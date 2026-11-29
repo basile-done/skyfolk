@@ -17,7 +17,7 @@ Decided in `DECISIONS.md`, "Release and test channels".
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
-- **Visual editor** for the card (today YAML only). (#9) Show selection as decided in `DECISIONS.md`, "Choosing shows": a searchable checkbox list of all holidays with "check all", a second list of everyday shows, and a culture field that preselects its holidays. Open: the stored YAML shape.
+- **Visual editor** for the card (today YAML only). (#9) Show selection as decided in `DECISIONS.md`, "Choosing shows": a searchable checkbox list of all holidays with "check all", a second list of everyday shows, and a culture field that preselects its holidays. The stored shape (`shows:` with `cultures`, `holidays`, `everyday`) is decided too.
 - **Size:** the built file is about 920 KB (about 290 KB gzipped). Reduce it: minify, pack the pixel art tighter, or load a season's art only when it is due.
 ## Technical debt
 

@@ -54,13 +54,22 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 ## Calendar
 
 - **First set: a Romanian calendar with 18 shows:** 17 holidays and a snowman, which is built whenever it snows on a date without a holiday. Orthodox Easter. The holidays: Moș Nicolae, Ignat, Christmas (carollers before, Capra and Ursul after), Anul Nou, Boboteaza and Sf. Ion, Dragobete, Mărțișor and Babele, 8 Martie, Florii, Paște, 1 Iunie, Rusalii, Sânziene, Sf. Ilie, Sf. Maria, Sf. Andrei, 1 Decembrie.
-- **Overlap rule:** the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the season's `priority`; then its id. A holiday must never lose its whole day to another (a conformance rule): 1 Iunie has priority 1 and Rusalii 0, so 1 Iunie keeps its day when they meet.
+- **Overlap rule:** any holiday beats every everyday show. Between holidays, the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the show id, alphabetically. One exception: a holiday never loses its only main day. When two holidays' main days meet, the one with more main days yields that date (Rusalii, Sunday and Monday, gives Pentecost Monday to 1 Iunie when it falls on 1 June). There is no priority number.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 
 ## Choosing shows
 
-For the visual editor (not built yet; the YAML shape underneath is still open):
+For the visual editor (not built yet). The YAML underneath stores only choices and changes, so a holiday added to a culture in a later release reaches everyone who picked that culture:
+
+```yaml
+shows:
+  cultures: [romania]          # none, one or several; preselects their holidays
+  holidays: { rusalii: false }  # only the changes to that preselection
+  everyday: { snowman: true }   # only the changes to the defaults
+```
+
+Today's `seasons:` keeps working and is read as changes. The label is derived: "Romania", "Romania (custom)" or "custom". In the editor:
 
 - **Holidays:** one long checkbox list of every holiday, with a search field at the top and "check all".
 - **Everyday shows:** a second checkbox list for the shows without a date (the snowman).
