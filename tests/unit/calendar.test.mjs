@@ -49,14 +49,14 @@ describe("Easter", () => {
       2027: "2027-05-02", 2028: "2028-04-16", 2029: "2029-04-08", 2030: "2030-04-28", 2031: "2031-04-13", 2035: "2035-04-29" };
     for (const [y, d] of Object.entries(known)) assert.equal(iso(orthodoxEaster(+y)), d, y);
   });
-  test("Orthodox Easter 1900â€“2099: a Sunday between 4 Apr and 8 May", () => {
+  test("Orthodox Easter 1900–2099: a Sunday between 4 Apr and 8 May", () => {
     for (let y = 1900; y <= 2099; y++) {
       const n = orthodoxEaster(y), [, m, d] = DAY.ymd(n);
       assert.equal(DAY.weekday(n), 0, `${y} Sunday`);
       assert.ok((m === 4 && d >= 4) || (m === 5 && d <= 8), `${y}: ${iso(n)}`);
     }
   });
-  test("Western Easter on known dates and 1900â€“2099 between 22 Mar and 25 Apr, a Sunday", () => {
+  test("Western Easter on known dates and 1900–2099 between 22 Mar and 25 Apr, a Sunday", () => {
     const known = { 2000: "2000-04-23", 2019: "2019-04-21", 2024: "2024-03-31", 2025: "2025-04-20", 2026: "2026-04-05", 2027: "2027-03-28", 2028: "2028-04-16", 2038: "2038-04-25" };
     for (const [y, d] of Object.entries(known)) assert.equal(iso(westernEaster(+y)), d, y);
     for (let y = 1900; y <= 2099; y++) {
@@ -65,7 +65,7 @@ describe("Easter", () => {
       assert.ok((m === 3 && d >= 22) || (m === 4 && d <= 25), `${y}: ${iso(n)}`);
     }
   });
-  test("offsets and lengths: Palm Sunday âˆ’7, Pentecost +49, Easter Sunday + Monday", () => {
+  test("offsets and lengths: Palm Sunday −7, Pentecost +49, Easter Sunday + Monday", () => {
     const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
     assert.deepEqual(o(DATE.orthodoxEaster(-7), 2027), [["2027-04-25", "2027-04-25"]]);
     assert.deepEqual(o(DATE.orthodoxEaster(49), 2027), [["2027-06-20", "2027-06-20"]]);
@@ -132,11 +132,11 @@ describe("beats and the resolver", () => {
     assert.equal(at([a2, z2], 2026, 9, 7), "z:after", "afterglows: z is nearer, though a comes first");
   });
   test("at equal distance the id decides, alphabetically, whatever the order", () => {
-    // 10 Sep: two lead-ups, both 1 day before the same day (11 Sep)â€¦
+    // 10 Sep: two lead-ups, both 1 day before the same day (11 Sep)…
     const b = fake("b-show", DATE.fixed(9, 11)), m = fake("m-show", DATE.fixed(9, 11));
     assert.equal(at([m, b], 2026, 9, 10), "b-show:lead");
     assert.equal(at([b, m], 2026, 9, 10), "b-show:lead");
-    // â€¦and two afterglows each 1 day after a day, from different days.
+    // …and two afterglows each 1 day after a day, from different days.
     const k = fake("k-show", DATE.fixed(9, 20), { after: 3 }), j = fake("j-show", DATE.fixed(9, 19, 9, 20));
     assert.equal(at([k, j], 2026, 9, 21), "j-show:after");
     assert.equal(at([j, k], 2026, 9, 21), "j-show:after");
@@ -158,7 +158,7 @@ describe("beats and the resolver", () => {
     const sun = fake("x-sun", DATE.fixed(5, 30)), mon = fake("x-mon", DATE.fixed(5, 31)), both = fake("a-both", DATE.fixed(5, 30, 5, 31));
     assert.deepEqual([at([both, sun, mon], 2026, 5, 30), at([both, sun, mon], 2026, 5, 31)], ["x-sun:day", "x-mon:day"]);
   });
-  test("2026: Rusalii (Pentecost Sunday and Monday, 31 May â€“ 1 Jun) gives Pentecost Monday to 1 Iunie", () => {
+  test("2026: Rusalii (Pentecost Sunday and Monday, 31 May – 1 Jun) gives Pentecost Monday to 1 Iunie", () => {
     const rus = T.season("rusalii"), iun = T.season("unu-iunie"); // the shipped seasons, both 2/2 days around their main days
     assert.equal(iso(orthodoxEaster(2026)), "2026-04-12");
     const got = [];
@@ -166,7 +166,7 @@ describe("beats and the resolver", () => {
     assert.deepEqual(got, [
       "05-27 -", "05-28 -", "05-29 rusalii:lead:0", "05-30 rusalii:lead:1", "05-31 rusalii:day:0", "06-01 unu-iunie:day:0",
       "06-02 rusalii:after:0", "06-03 rusalii:after:1", "06-04 -", "06-05 -",
-    ], "2â€“3 Jun: both afterglows a day from a main day, so the id: rusalii before unu-iunie");
+    ], "2–3 Jun: both afterglows a day from a main day, so the id: rusalii before unu-iunie");
   });
   test("any holiday beats every everyday show (weather moment), even in its afterglow", () => {
     const on = (date) => { const el = card({ ...only("ignat", "snowman"), preview: { date } }); el._sc = { condition: "snowy", band: "cool", phase: "afternoon" }; const b = T.seasonFor(el); return b && `${b.id}:${b.part}`; };
@@ -175,7 +175,7 @@ describe("beats and the resolver", () => {
     assert.equal(on("2026-12-23"), "snowman:day", "no holiday: the snowman");
     assert.equal(at([fake("a-moment", undefined, undefined, { weather: () => true }), fake("z-holiday", DATE.fixed(8, 10))], 2026, 8, 12), "z-holiday:after", "the resolver sees only dated shows");
   });
-  test("the Decâ€“Jan sequence of the Romanian holiday calendar (hypothetical seasons)", () => {
+  test("the Dec–Jan sequence of the Romanian holiday calendar (hypothetical seasons)", () => {
     const list = [
       fake("st-andrew", DATE.fixed(11, 30)), fake("national-day", DATE.fixed(12, 1)), fake("st-nicholas", DATE.fixed(12, 6)),
       fake("ignat", DATE.fixed(12, 20)), fake("christmas", DATE.fixed(12, 25), { lead: 4, after: 3 }),
@@ -218,7 +218,7 @@ describe("beats and the resolver", () => {
     assert.equal(T.phaseOk(b, { phase: "dusk" }), true);
     assert.equal(T.phaseOk(resolveDate(DAY.num(2026, 5, 31), [s]), { phase: "afternoon" }), true, "the lead-up has no limit");
   });
-  test("snowCaps defaults to true for seasons whose day is in Decâ€“Feb, false otherwise and for weather moments", () => {
+  test("snowCaps defaults to true for seasons whose day is in Dec–Feb, false otherwise and for weather moments", () => {
     assert.equal(fake("w1", DATE.fixed(1, 6)).snowCaps, true);
     assert.equal(fake("w2", DATE.fixed(12, 1)).snowCaps, true);
     assert.equal(fake("w3", DATE.fixed(2, 24)).snowCaps, true);
