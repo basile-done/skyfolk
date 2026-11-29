@@ -1,6 +1,6 @@
 # Decisions
 
-**Wording:** the public word is **show**. In the code and the developer guides one show is a `season` (`defineSeason`, `seasons/<id>.js`); the two words mean the same thing.
+**Wording:** the public word is **show**. In the code and the developer guides one show is a `season` (`defineSeason`, `seasons/<id>.js`); the two words mean the same thing. Shows without a date (the snowman) are **everyday shows** in public texts; the code calls them weather moments.
 
 The decision log of the card: what was decided, and why. It is the source of truth for design rules and product rules. Open work is in `BACKLOG.md`; how to build, test and add a holiday is in `dev/DEVELOPER.md`, `dev/SEASONS.md` and `tests/README.md`.
 
@@ -57,6 +57,14 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 - **Overlap rule:** the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the season's `priority`; then its id. A holiday must never lose its whole day to another (a conformance rule): 1 Iunie has priority 1 and Rusalii 0, so 1 Iunie keeps its day when they meet.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
+
+## Choosing shows
+
+For the visual editor (not built yet; the YAML shape underneath is still open):
+
+- **Holidays:** one long checkbox list of every holiday, with a search field at the top and "check all".
+- **Everyday shows:** a second checkbox list for the shows without a date (the snowman).
+- **Culture:** picking a culture preselects its holidays in the holiday list. Changing that list afterwards turns the label into "<culture> (custom)"; more than one culture, or none, is "custom".
 
 ## Schedule
 
