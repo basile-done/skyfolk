@@ -20,6 +20,12 @@ const onCard = (p, name, timeout) => until(p, (sel) => [...document.querySelecto
   return T.cards().some((c) => r.b >= c.t - 4 && r.b <= c.t + 6 && r.x >= c.l && r.x <= c.r);
 }), actor(name), timeout);
 const count = (p, name) => p.evaluate((sel) => document.querySelectorAll(sel).length, actor(name));
+// The x of each actor that can be seen now: shown (not faded out) and on the
+// screen. The ones still to come wait faded out under the weather strip (the
+// keep-clear zone), all at the drop-in point; those gone wait off the edge.
+const seenXs = (p, name) => p.evaluate((sel) => [...document.querySelectorAll(sel)]
+  .filter((a) => +getComputedStyle(a).opacity > 0.05)
+  .map((a) => T.rect(a)).filter((r) => r.l < innerWidth && r.l + r.w > 0 && r.t < innerHeight && r.b > 0).map((r) => r.x), actor(name));
 const part = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex]; });
 
 describe("Rusalii", () => {
@@ -54,10 +60,13 @@ describe("Rusalii", () => {
     // a star where a stick hits, and notes from the fiddle
     await until(p, () => T.stage().querySelectorAll(":scope > img").length > 0, null, 15000);
     await until(p, () => T.capsEl().querySelectorAll('[data-sf-decor="fiddler"] > img').length > 0, null, 5000);
-    // the dancers on the screen keep a gap (they do not stand on each other; the
-    // ones still to come wait above the screen at the drop-in point)
-    const xs = await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="calusar"]')].map((a) => T.rect(a)).filter((r) => r.b > 0).map((r) => r.x));
-    assert.equal(new Set(xs.map(Math.round)).size, xs.length);
+    // the troupe reads as five: they drop in one after another, so wait until
+    // all five can be seen at once behind the flag bearer
+    await until(p, (sel) => [...document.querySelectorAll(sel)].filter((a) => { const r = T.rect(a); return +getComputedStyle(a).opacity > 0.5 && r.l < innerWidth && r.l + r.w > 0; }).length === 5, actor("calusar"), 15000);
+    // the dancers that can be seen keep a gap (they do not stand on each other)
+    const xs = await seenXs(p, "calusar");
+    assert.ok(xs.length >= 2, `${xs.length} dancers seen`);
+    assert.equal(new Set(xs.map(Math.round)).size, xs.length, `dancers seen at x ${xs.map(Math.round)}`);
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 90000 });
 
   h.test("Monday, on a phone: four dancers, and the Mut tags along at the end of the line", async (p) => {
