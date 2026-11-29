@@ -1,0 +1,38 @@
+name: Show request
+description: Suggest a holiday or occasion for a new show.
+labels: ["show request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Shows are small original pixel-art stories. They use no religious figures, clergy, real people or copyrighted characters, and they must work in any weather and at any latitude.
+  - type: input
+    id: holiday
+    attributes:
+      label: Holiday or occasion
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where it is celebrated
+      description: Country, region or culture.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When
+      description: A fixed date, or the rule for a movable one.
+    validations:
+      required: true
+  - type: textarea
+    id: customs
+    attributes:
+      label: Customs and symbols
+      description: What people do and what the day looks like. Sources are welcome.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea for the show
+      description: Optional. A short story the characters could play out on the cards.

@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in the sky or a show looks or behaves wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please never attach files or links to downloads; screenshots and screen recordings are welcome.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: input
+    id: show
+    attributes:
+      label: Show
+      description: Which show was playing, if any (for example "Snowman").
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Conditions
+      description: Weather, time of day and temperature at the time, if you know them.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A preview link such as `#sf_preview=...` helps a lot.
+  - type: input
+    id: version
+    attributes:
+      label: Skyfolk version
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: For example "Chrome on a desktop" or "Companion app on Android".
+  - type: textarea
+    id: config
+    attributes:
+      label: Card configuration
+      description: Your Skyfolk card YAML, with anything private removed.
+      render: yaml
