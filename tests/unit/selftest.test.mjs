@@ -29,3 +29,18 @@ test("seasonDate: a dated season's day this year; for a weather moment a date wi
   assert.equal(seasonDate(T, T.season("snowman"), X, new Date(2026, 11, 22)), "2026-12-29", "after Christmas's window");
   assert.equal(seasonDate(T, T.season("snowman"), only("snowman"), new Date(2026, 11, 22)), "2026-12-22");
 });
+
+test("seasonDate: a main day the dated season wins, not one another holiday takes", () => {
+  const R = only("rusalii", "unu-iunie");
+  // 2031: Pentecost Sunday is 1 June, which goes to 1 Iunie; Rusalii keeps Monday.
+  assert.equal(T.CALENDAR.resolveDate(T.DAY.num(2031, 6, 1), [T.season("rusalii"), T.season("unu-iunie")]).id, "unu-iunie");
+  assert.equal(seasonDate(T, T.season("rusalii"), R, new Date(2031, 0, 10)), "2031-06-02");
+  assert.equal(seasonDate(T, T.season("unu-iunie"), R, new Date(2031, 0, 10)), "2031-06-01");
+  assert.equal(seasonDate(T, T.season("rusalii"), only("rusalii"), new Date(2031, 0, 10)), "2031-06-01", "1 Iunie switched off: the first main day");
+  // 2026: Pentecost Monday is 1 June; Rusalii keeps its first day.
+  assert.equal(seasonDate(T, T.season("rusalii"), R, new Date(2026, 10, 29)), "2026-05-31");
+  // 2040: Sânziene takes Pentecost Sunday (24 June).
+  const S = only("rusalii", "sanziene");
+  assert.equal(seasonDate(T, T.season("rusalii"), S, new Date(2040, 0, 10)), "2040-06-25");
+  assert.equal(seasonDate(T, T.season("sanziene"), S, new Date(2040, 0, 10)), "2040-06-24");
+});

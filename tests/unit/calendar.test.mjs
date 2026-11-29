@@ -131,6 +131,19 @@ describe("beats and the resolver", () => {
     const a2 = fake("a", DATE.fixed(9, 5)), z2 = fake("z", DATE.fixed(9, 6));
     assert.equal(at([a2, z2], 2026, 9, 7), "z:after", "afterglows: z is nearer, though a comes first");
   });
+  test("lead-ups and afterglows: the nearer main day wins, whatever the lengths", () => {
+    // 10 Oct: z-near's 4-day lead-up is 1 day from its 2 main days, a-far's
+    // 2-day lead-up 2 days from its 1 main day. The lengths of the parts and
+    // of the main days do not count outside a main day.
+    const zl = fake("z-near", DATE.fixed(10, 11, 10, 12), { lead: 4 }), al = fake("a-far", DATE.fixed(10, 12), { lead: 2 });
+    assert.equal(at([al, zl], 2026, 10, 10), "z-near:lead", "lead-ups: the nearer, though it is longer and a-far comes first");
+    assert.equal(at([zl, al], 2026, 10, 10), "z-near:lead", "whatever the order");
+    // 20 Oct: z-near's 4-day afterglow is 1 day after its 2 main days, a-far's
+    // 2-day afterglow 2 days after its 1 main day.
+    const za = fake("z-near", DATE.fixed(10, 18, 10, 19), { after: 4 }), aa = fake("a-far", DATE.fixed(10, 18), { after: 2 });
+    assert.equal(at([aa, za], 2026, 10, 20), "z-near:after", "afterglows: the nearer, though it is longer and a-far comes first");
+    assert.equal(at([za, aa], 2026, 10, 20), "z-near:after", "whatever the order");
+  });
   test("at equal distance the id decides, alphabetically, whatever the order", () => {
     // 10 Sep: two lead-ups, both 1 day before the same day (11 Sep)…
     const b = fake("b-show", DATE.fixed(9, 11)), m = fake("m-show", DATE.fixed(9, 11));
@@ -167,6 +180,16 @@ describe("beats and the resolver", () => {
       "05-27 -", "05-28 -", "05-29 rusalii:lead:0", "05-30 rusalii:lead:1", "05-31 rusalii:day:0", "06-01 unu-iunie:day:0",
       "06-02 rusalii:after:0", "06-03 rusalii:after:1", "06-04 -", "06-05 -",
     ], "2–3 Jun: both afterglows a day from a main day, so the id: rusalii before unu-iunie");
+  });
+  test("2040: Rusalii (Pentecost Sunday and Monday, 24–25 Jun) gives Pentecost Sunday to Sânziene", () => {
+    const rus = T.season("rusalii"), san = T.season("sanziene"); // the shipped seasons, both 2/2 days around their main days
+    assert.equal(iso(orthodoxEaster(2040)), "2040-05-06");
+    const got = [];
+    for (let n = DAY.num(2040, 6, 20); n <= DAY.num(2040, 6, 28); n++) { const b = resolveDate(n, [rus, san]); got.push(`${iso(n).slice(5)} ${b ? `${b.id}:${b.part}:${b.dayIndex}` : "-"}`); }
+    assert.deepEqual(got, [
+      "06-20 -", "06-21 -", "06-22 rusalii:lead:0", "06-23 rusalii:lead:1", "06-24 sanziene:day:0", "06-25 rusalii:day:1",
+      "06-26 rusalii:after:0", "06-27 rusalii:after:1", "06-28 -",
+    ], "Sânziene keeps its only day; 22–23 Jun both lead-ups are as near, so the id: rusalii; 26 Jun Rusalii's afterglow is nearer");
   });
   test("any holiday beats every everyday show (weather moment), even in its afterglow", () => {
     const on = (date) => { const el = card({ ...only("ignat", "snowman"), preview: { date } }); el._sc = { condition: "snowy", band: "cool", phase: "afternoon" }; const b = T.seasonFor(el); return b && `${b.id}:${b.part}`; };

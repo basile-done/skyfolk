@@ -45,7 +45,7 @@
  */
 
 export const API = 4; // must equal SELFTEST_API in skyfolk.js
-export const VERSION = "4.1.0";
+export const VERSION = "4.1.1";
 
 // The page names of the card under test, set by run() from __test (the
 // release names when a card passes none).
@@ -68,17 +68,20 @@ export function chooseSeason(api, card, requested) {
   const x = all.find((s) => s.id === "christmas") || all[0];
   return x ? { season: x, how: "default" } : { error: "no seasons in this file" };
 }
-// A local date (YYYY-MM-DD) on which the season resolves by itself: its day
-// this year for a dated season; for a weather moment a date without any
-// dated season (from today on).
+// A local date (YYYY-MM-DD) on which the season resolves by itself: for a
+// dated season the first of its main days this year that it wins under the
+// overlap rule (among the seasons on for cfg, and itself), else its first
+// main day; for a weather moment a date without any dated season (from
+// today on).
 export function seasonDate(api, season, cfg, today = new Date()) {
   const { DAY, resolveDate } = api.CALENDAR;
   const n0 = DAY.of(today);
+  const on = api.SEASONS.filter((s) => s === season || api.seasonOn(s, cfg));
   if (season.kind === "date") {
     const y = DAY.ymd(n0)[0], occ = season.date.occ(y)[0];
+    for (let n = occ.start; n <= occ.end; n++) { const b = resolveDate(n, on); if (b && b.id === season.id) return DAY.iso(n); }
     return DAY.iso(occ.start);
   }
-  const on = api.SEASONS.filter((s) => api.seasonOn(s, cfg));
   for (let n = n0; n < n0 + 400; n++) if (!resolveDate(n, on)) return DAY.iso(n);
   return DAY.iso(n0);
 }

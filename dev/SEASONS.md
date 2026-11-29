@@ -117,10 +117,13 @@ comparison of two lengths, so it settles every meeting the same way:
 Real examples: 8 Martie takes 8 March from Mărțișor (1 against 9 main
 days), and 1 Iunie takes Pentecost Monday from Rusalii when it falls on
 1 June (2026: Orthodox Easter on 12 April, Pentecost Sunday 31 May), or
-Pentecost Sunday (2031); Rusalii keeps its other day. Around such a date the
-lead-ups and afterglows of the two follow steps 4–5 (2–3 June 2026 are
+Pentecost Sunday (2031); Rusalii keeps its other day. Sânziene (24 June)
+takes Pentecost Sunday from Rusalii in 2040, and Pentecost Monday in 2002,
+2013, 2024 and 2097; again Rusalii keeps its other day. Around such a date
+the lead-ups and afterglows of the two follow steps 4–5 (2–3 June 2026 are
 Rusalii's afterglow: both are a day from a main day, and `rusalii` comes
-first). Example around Christmas (hypothetical seasons, Christmas with a
+first; 22–23 June 2040 are Rusalii's lead-up for the same reason, and 26 June
+2040 its afterglow, a day after Pentecost Monday). Example around Christmas (hypothetical seasons, Christmas with a
 4-day lead and 3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec
 Ignat day, 21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec
 Christmas, 26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan
