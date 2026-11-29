@@ -283,6 +283,12 @@ caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
 walks over. Start it after `await run.settle(1500)`. Resolves to the
 direction it left in (alternate `side` per pass).
 
+Your own card-tied pass (several characters at once) ends the same way:
+commit and cancel each running animation, then animate `hopOut(el)` (a hop
+up while fading out, from the opacity the actor has now), so one not shown
+yet or still fading in on its drop-in stays hidden instead of flashing under
+the strip.
+
 ### Fixed to the screen: `flyby(run, o)`
 
 ```js
@@ -500,6 +506,14 @@ it; `cfg.preview` too); `T.*` helpers are in `tests/browser/lib/instrument.js`
 decoration's boxes, `T.cards()`, `T.rect()`, `T.scrollBy()`, `T.hide()`).
 The snowman plays whenever the mock snows on a date without a holiday: set
 `seasons: { snowman: false }` if it would get in your way.
+
+**Count only what can be seen.** Under the keep-clear zone a character
+still to come (a group member with a later start) waits faded out at its
+drop-in point, right under the weather strip, not above the screen. A test
+that looks at actors by position must leave those out by opacity (e.g.
+opacity > 0.5 and on the screen), with the same test for the wait and the
+check after it; the Rusalii troupe test once counted three waiting dancers
+at one spot as dancers on the cards.
 
 ### The live self-test for your season
 
