@@ -105,7 +105,7 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 - One builder per holiday, touching only that holiday's three files, and a reviewer who merges (see `dev/SEASONS.md`).
 - Visual review: check the code before calling a short beat missing.
 - Changes to shared code are made once in the core or toolkit, not per season.
-- **Every push goes through the privacy check, test branches included** (`tools/README.md`, "Privacy check"). It runs locally, not on CI, because the private word list never leaves the machine.
+- **Every push goes through the privacy check, test branches included** (`tools/README.md`, "Privacy check"). It runs locally, not on CI, because the private word list never leaves the machine. Sprites (a PNG or GIF of at most 128×128 pixels) and `docs/images/*.png` pass once their metadata text is clean; any other binary or image file the check blocks is inspected before anyone approves it: for an image, the picture itself (no visible host names, URLs, device, entity or dashboard names) and its metadata; for another binary, what the file is. The inspection is reported to the maintainer, who then approves that one file for that one push (`SF_PRIVACY_ALLOW_BINARY`).
 - **Issues and the backlog.** GitHub issues hold what users can see: bugs and show requests. `BACKLOG.md` stays the one ordered plan; an entry backed by an issue carries its number (`#12`), and the commit that finishes the entry closes the issue (`Fixes #12`). Internal work (tests, tooling, refactoring) needs no issue.
 
 ## Names, files and release

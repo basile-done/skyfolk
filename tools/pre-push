@@ -7,12 +7,15 @@
 # pushed ref on stdin:
 #   <local ref> <local sha> <remote ref> <remote sha>
 # For each ref that is not a deletion it runs
-#   privacy-check.sh --commit <local sha> --range <new commits> --ref <local ref> --ref <remote ref>
-# where <new commits> is <remote sha>..<local sha>, or, for a new branch or
-# tag (or a remote sha not known here), every commit not on a
-# remote-tracking ref of that remote: <local sha> --not --remotes=<remote>.
-# <local sha> may be an annotated tag: the check then reads its message and
-# tagger too. Any hit, or a check that cannot run, blocks the push.
+#   privacy-check.sh --commit <local sha> --rev <arg>... --ref <local ref> --ref <remote ref>
+# where the --rev arguments (each passed as it is, never split) are
+# <remote sha>..<local sha>, or, for a new branch or tag (or a remote sha
+# not known here), every commit not on a remote-tracking ref of that remote:
+# <local sha> --not --remotes=<remote>. When $1 is not a plain remote name
+# (a URL, say), the whole history of <local sha> is checked. <local sha> may
+# be an annotated tag: the check then reads its message and tagger too. Any
+# hit, or a check that cannot run, blocks the push. A URL is never printed
+# (it may hold a password).
 #
 # There is no switch to turn it off: the explicit escape is git push
 # --no-verify (see tools/README.md, "Privacy check").
@@ -20,19 +23,21 @@ REMOTE="$1"
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 CHECK="$ROOT/tools/privacy-check.sh"
 zero() { case "$1" in *[!0]*) return 1;; *) return 0;; esac; }
+named=0
+case "$REMOTE" in ''|*[!A-Za-z0-9._-]*) ;; *) named=1;; esac
 status=0
-while read -r lref lsha rref rsha; do
+while read -r lref lsha rref rsha || [ -n "$lref" ]; do
   [ -n "$lsha" ] || continue
   if zero "$lsha"; then echo "pre-push: $rref deleted, nothing to check"; continue; fi
   if ! zero "$rsha" && git cat-file -e "$rsha^{commit}" 2>/dev/null; then
-    range="$rsha..$lsha"
-  elif [ -n "$REMOTE" ]; then
-    range="$lsha --not --remotes=$REMOTE"
+    revs=(--rev "$rsha..$lsha"); what="$rsha..$lsha"
+  elif [ "$named" = 1 ]; then
+    revs=(--rev "$lsha" --rev --not --rev "--remotes=$REMOTE"); what="$lsha, not on $REMOTE"
   else
-    range="$lsha --not --remotes"
+    revs=(--rev "$lsha"); what="$lsha and its whole history"
   fi
-  echo "pre-push: privacy check of $lref -> $rref ($range)"
-  "${BASH:-bash}" "$CHECK" --commit "$lsha" --range "$range" --ref "$lref" --ref "$rref" < /dev/null
+  echo "pre-push: privacy check of $lref -> $rref ($what)"
+  "${BASH:-bash}" "$CHECK" --commit "$lsha" "${revs[@]}" --ref "$lref" --ref "$rref" < /dev/null
   rc=$?
   if [ "$rc" -ne 0 ]; then
     status=1
@@ -40,6 +45,6 @@ while read -r lref lsha rref rsha; do
   fi
 done
 if [ "$status" -ne 0 ]; then
-  echo "pre-push: BLOCKED by the privacy check (see above). Fix the files, the commit or tag messages, the names or e-mails, or .privacy-local, then push again." >&2
+  echo "pre-push: BLOCKED by the privacy check (see above). Fix the files, the commit or tag messages, the names or e-mails, or .privacy-local, then push again. A binary or image file: inspect this file and get the maintainer's approval before allowing it." >&2
 fi
 exit $status

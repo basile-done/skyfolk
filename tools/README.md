@@ -63,7 +63,29 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   `noreply@github.com` for commits made on github.com);
 - for an annotated tag, its message, tagger name and tagger e-mail (the same
   rules);
-- the pushed ref names (against your own words, below).
+- the pushed ref names (against your own words, below);
+- text in UTF-16 (decoded with `iconv`) as text, and the metadata text of
+  the images (PNG `tEXt`, `iTXt`, `zTXt` chunks; GIF comment and
+  application extensions; their ASCII strings) allowed in
+  `docs/images/*.png`, and of sprites: a PNG or GIF of **at most 128×128
+  pixels** (read from its header) passes without approval once that scan
+  is clean.
+
+**Any other binary file** (a larger image included) added or changed by the new commits blocks the
+push, naming it. It is inspected before anyone approves it: for an image,
+the picture itself (no visible host names, URLs, device, entity or dashboard
+names) and its metadata; for another binary, what the file is. The
+inspection is reported to the maintainer, who then approves that file for
+that one push only, by listing its path (blank-separated) in
+`SF_PRIVACY_ALLOW_BINARY`, for example
+`SF_PRIVACY_ALLOW_BINARY="docs/guide.pdf" git push`. There is no blanket switch.
+
+Known and deliberate:
+
+- `git replace` cannot hide a pushed object: the check runs with `GIT_NO_REPLACE_OBJECTS=1`.
+- The PGP or SSH signature block of a tag message is not searched (it is not text anyone wrote).
+- `tools/privacy-check.sh` does not search its own contents (its rules would match themselves); its changes are read in review.
+- A commit message trailer that carries an e-mail address other than a noreply address blocks the push, by design.
 
 Deleting a remote branch is not checked. An invalid regular expression in
 `.privacy-local` blocks the push (the message names its line number). A
@@ -91,7 +113,9 @@ so you can check which address it carries.
 
 Put your own words (names, host names, places, device names) in a file called
 `.privacy-local` in the repository root, one extended regular expression per
-line (case-insensitive; `cs:` at the start matches the case exactly; `#`
-starts a comment). They are matched against the contents, the messages, the
+line (case-insensitive, non-ASCII letters too; `cs:` at the start matches
+the case exactly; `#` starts a comment). It must be UTF-8 with LF or CRLF
+line ends; a line that starts with a blank or ends with a tab, NUL bytes,
+UTF-16 or CR-only line ends stop the check, naming the line. They are matched against the contents, the messages, the
 file paths, the people's names and the ref names. That file is git-ignored:
 it is itself a list of what you want to keep private.

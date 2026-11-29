@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -60,13 +61,13 @@ function baseEnv(extra = {}) {
 let n = 0;
 // A repository with the hook and the check (or a stand-in) in tools/ (not
 // committed), one commit on main and a remote-tracking origin/main there.
-function repo({ local = LOCAL, stub = false } = {}) {
+function repo({ local = LOCAL, stub = false, first = "a clean start\n", check = (t) => t } = {}) {
   const dir = path.join(TMP, `r${++n}`);
   fs.mkdirSync(path.join(dir, "tools"), { recursive: true });
   const lf = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
   fs.writeFileSync(path.join(dir, "tools", "pre-push"), lf(HOOK));
   fs.writeFileSync(path.join(dir, "tools", "privacy-check.sh"),
-    stub ? "#!/bin/bash\necho \"check $*\"\n" : lf(CHECK));
+    stub ? "#!/bin/bash\necho \"check $*\"\n" : check(lf(CHECK)));
   if (local !== null) fs.writeFileSync(path.join(dir, ".privacy-local"), local);
   const r = {
     dir,
@@ -78,14 +79,14 @@ function repo({ local = LOCAL, stub = false } = {}) {
       return r.git(["rev-parse", "HEAD"]);
     },
     // runs the hook as git would: remote name and URL as arguments, the refs on stdin
-    push(stdin, extra) {
-      const p = spawnSync(BASH, [path.join(dir, "tools", "pre-push"), "origin", "file:///nowhere"],
+    push(stdin, extra, remote = "origin") {
+      const p = spawnSync(BASH, [path.join(dir, "tools", "pre-push"), remote, "file:///nowhere"],
         { cwd: dir, input: stdin, encoding: "utf8", env: baseEnv(extra) });
       return { status: p.status, out: p.stdout + p.stderr, checks: p.stdout.split("\n").filter((l) => l.startsWith("check ")) };
     },
   };
   r.git(["init", "-q", "-b", "main"]);
-  r.base = r.commit("README.md", "a clean start\n", "start");
+  r.base = r.commit("README.md", first, "start");
   r.git(["update-ref", "refs/remotes/origin/main", r.base]);
   r.git(["update-ref", "refs/remotes/other/main", r.base]);
   return r;
@@ -100,7 +101,7 @@ test("an existing remote branch: the new commits since the remote sha, and the r
   const head = r.commit("a.txt", "x\n");
   const p = r.push(branch(r, head));
   assert.equal(p.status, 0);
-  assert.deepEqual(p.checks, [`check --commit ${head} --range ${r.base}..${head} --ref refs/heads/main --ref refs/heads/main`]);
+  assert.deepEqual(p.checks, [`check --commit ${head} --rev ${r.base}..${head} --ref refs/heads/main --ref refs/heads/main`]);
 });
 
 test("a new branch, or a remote sha not known here: every commit not on that remote's refs", { skip }, () => {
@@ -109,8 +110,8 @@ test("a new branch, or a remote sha not known here: every commit not on that rem
   const unknown = "1234567".repeat(5) + "89abc";
   const p = r.push(`refs/heads/x ${head} refs/heads/test/new ${Z}\nrefs/heads/y ${head} refs/heads/test/y ${unknown}\n`);
   assert.deepEqual(p.checks, [
-    `check --commit ${head} --range ${head} --not --remotes=origin --ref refs/heads/x --ref refs/heads/test/new`,
-    `check --commit ${head} --range ${head} --not --remotes=origin --ref refs/heads/y --ref refs/heads/test/y`,
+    `check --commit ${head} --rev ${head} --rev --not --rev --remotes=origin --ref refs/heads/x --ref refs/heads/test/new`,
+    `check --commit ${head} --rev ${head} --rev --not --rev --remotes=origin --ref refs/heads/y --ref refs/heads/test/y`,
   ]);
 });
 
@@ -244,7 +245,223 @@ test("e-mails: noreply@github.com is allowed, any other non-noreply address bloc
   const r = repo();
   const p = r.push(branch(r, r.commit("a.txt", "clean\n", "change", { GIT_AUTHOR_EMAIL: BADMAIL })));
   blocked(p);
-  assert.match(p.out, /e-mail in [0-9a-f]{10}: /);
+  assert.match(p.out, /e-mail of the author of [0-9a-f]{10}: /);
+});
+
+// ---- the hook's input and output ----
+
+test("the last input line counts without a newline; a URL remote is never printed and checks the whole history", { skip }, () => {
+  const r = repo({ stub: true });
+  const head = r.commit("a.txt", "x\n");
+  const p1 = r.push(`refs/heads/main ${head} refs/heads/main ${r.base}`);
+  assert.deepEqual(p1.checks, [`check --commit ${head} --rev ${r.base}..${head} --ref refs/heads/main --ref refs/heads/main`]);
+  const url = `https://${["someone:hunter2pw", "git.test"].join("@")}/a b`;
+  const p2 = r.push(`refs/heads/x ${head} refs/heads/x ${Z}\n`, {}, url);
+  assert.deepEqual(p2.checks, [`check --commit ${head} --rev ${head} --ref refs/heads/x --ref refs/heads/x`]);
+  assert.ok(!p2.out.replace(/^check .*$/m, "").includes("hunter2pw"), p2.out);
+});
+
+// ---- what the real check reads ----
+
+test("a leak only in a merge commit is blocked", { skip }, () => {
+  const r = repo();
+  r.git(["checkout", "-q", "-b", "side"]);
+  r.commit("side.txt", "side\n", "Side");
+  r.git(["checkout", "-q", "main"]);
+  r.commit("main.txt", "main\n", "Main");
+  r.git(["merge", "-q", "--no-ff", "--no-commit", "side"]);
+  r.commit("merge.txt", `at ${IP}\n`, "Merge side");
+  const head = r.commit("merge.txt", null, "Remove");
+  const p = r.push(branch(r, head));
+  blocked(p);
+  assert.match(p.out, /added in [0-9a-f]{10} merge\.txt: /);
+});
+
+test("a leak in the root commit is blocked, whatever log.showRoot says", { skip }, () => {
+  const r = repo({ first: `${WORD}\n` });
+  const head = r.commit("README.md", "clean\n", "Clean");
+  const noRoot = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "log.showRoot", GIT_CONFIG_VALUE_0: "false" };
+  const p = r.push(`refs/heads/main ${head} refs/heads/main ${Z}\n`, noRoot, "elsewhere");
+  blocked(p);
+  assert.match(p.out, /added in [0-9a-f]{10} README\.md: /);
+});
+
+test("an empty range still checks the tree of the pushed commit", { skip }, () => {
+  const r = repo();
+  const head = r.commit("notes.txt", `${WORD}\n`);
+  r.git(["update-ref", "refs/remotes/origin/main", head]);
+  const p = r.push(`refs/heads/test/x ${head} refs/heads/test/x ${Z}\n`);
+  blocked(p);
+  assert.match(p.out, /0 new commits/);
+  assert.match(p.out, /^notes\.txt:1:/m);
+});
+
+test("a tag of a tag: the inner tag's message is checked", { skip }, () => {
+  const r = repo();
+  r.git(["tag", "-a", "inner", "-m", `For ${WORD}`, r.base]);
+  r.git(["-c", "advice.nestedTag=false", "tag", "-a", "outer", "-m", "Outer", "inner"]);
+  const p = r.push(`refs/tags/outer ${r.git(["rev-parse", "outer"])} refs/tags/outer ${Z}\n`);
+  blocked(p);
+  assert.match(p.out, /tag message inner: /);
+});
+
+test("messages: own words and the line rules", { skip }, () => {
+  for (const [msg, re] of [[`Fix for ${WORD}`, /message [0-9a-f]{10}: Fix/], [`Moved to ${IP}`, /message [0-9a-f]{10}: Moved/]]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("a.txt", "clean\n", msg)));
+    blocked(p);
+    assert.match(p.out, re);
+  }
+});
+
+test("the committer's name and e-mail are checked", { skip }, () => {
+  const r1 = repo();
+  const p1 = r1.push(branch(r1, r1.commit("a.txt", "clean\n", "change", { GIT_COMMITTER_NAME: `Ana ${WORD}` })));
+  blocked(p1);
+  assert.match(p1.out, /committer of [0-9a-f]{10}: /);
+  const r2 = repo();
+  const p2 = r2.push(branch(r2, r2.commit("a.txt", "clean\n", "change", { GIT_COMMITTER_EMAIL: BADMAIL })));
+  blocked(p2);
+  assert.match(p2.out, /e-mail of the committer of [0-9a-f]{10}: /);
+});
+
+test("file names: a .env in the tree, a .map added and removed again", { skip }, () => {
+  const r1 = repo();
+  const p1 = r1.push(branch(r1, r1.commit("config/.env", "A=1\n")));
+  blocked(p1);
+  assert.match(p1.out, /path in [0-9a-f]{10}: config\/\.env/);
+  const r2 = repo();
+  r2.commit("app.js.map", "{}\n");
+  const p2 = r2.push(branch(r2, r2.commit("app.js.map", null)));
+  blocked(p2);
+  assert.match(p2.out, /path in [0-9a-f]{10}: app\.js\.map/);
+});
+
+test(".privacy-local: CRLF and a byte-order mark work; NUL, UTF-16, CR-only and stray blanks stop the check", { skip }, () => {
+  const r = repo({ local: `﻿${WORD}\r\ncs:${CSWORD}  \r\n` });
+  blocked(r.push(branch(r, r.commit("a.txt", `a ${WORD.toUpperCase()}\n`))));
+  const r2 = repo({ local: `﻿first\r\ncs:${CSWORD}\r\n` });
+  blocked(r2.push(branch(r2, r2.commit("a.txt", `a ${CSWORD}\n`))));
+  for (const [local, re] of [
+    [Buffer.from(`${WORD}\n`, "utf16le"), /contains NUL bytes/],
+    [Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${WORD}\n`, "utf16le")]), /is UTF-16/],
+    [`first\r${WORD}\r`, /line 1 of \.privacy-local contains a carriage return/],
+    [`first\n ${WORD}\n`, /line 2 of \.privacy-local starts with a blank/],
+  ]) {
+    const r3 = repo({ local });
+    const p = r3.push(branch(r3, r3.commit("a.txt", "clean\n")));
+    assert.equal(p.status, 1, p.out);
+    assert.match(p.out, re);
+    assert.match(p.out, /could not run \(exit 2\)/);
+  }
+});
+
+test("a non-ASCII word matches without regard to case", { skip }, () => {
+  const r = repo({ local: "žarnöq\n" });
+  blocked(r.push(branch(r, r.commit("a.txt", "the ŽARNÖQ box\n"))));
+});
+
+test("UTF-16 text is decoded and checked; other binary files block unless approved for the push", { skip }, () => {
+  const utf16 = (s, bom) => Buffer.concat([Buffer.from(bom ? [0xff, 0xfe] : []), Buffer.from(s, "utf16le")]);
+  for (const bom of [true, false]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("notes.txt", utf16(`see ${WORD}\r\n`, bom))));
+    blocked(p);
+    assert.match(p.out, /UTF-16 text of notes\.txt .*: see/);
+  }
+  const bin = Buffer.from([0, 1, 2, 3, 0, 255, 0]);
+  const r = repo();
+  const head = r.commit("data/blob.bin", bin);
+  const p = r.push(branch(r, head));
+  blocked(p);
+  assert.match(p.out, /binary file: data\/blob\.bin .*inspect this file and get the maintainer's approval/);
+  assert.equal(r.push(branch(r, head), { SF_PRIVACY_ALLOW_BINARY: "other.bin data/blob.bin" }).status, 0);
+  // a NUL byte does not hide a word from the added lines
+  const r2 = repo();
+  const p2 = r2.push(branch(r2, r2.commit("data/x.bin", Buffer.concat([bin, Buffer.from(`\n${WORD}\n`)]))));
+  assert.match(p2.out, /added in [0-9a-f]{10} data\/x\.bin: /);
+});
+
+// a minimal PNG with the given extra chunks
+function png(chunks = [], size = 1) {
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body) >>> 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0]);
+  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr),
+    ...chunks.map(([t, d]) => chunk(t, Buffer.from(d, "latin1"))),
+    chunk("IDAT", zlib.deflateSync(Buffer.from([0, 0]))), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("the images in docs/images: their text chunks are checked", { skip }, () => {
+  const r1 = repo();
+  assert.equal(r1.push(branch(r1, r1.commit("docs/images/a.png", png([["tEXt", "Software\0painter"]])))).status, 0);
+  const r2 = repo();
+  const p2 = r2.push(branch(r2, r2.commit("docs/images/a.png", png([["tEXt", `Author\0Ana ${WORD}`]]))));
+  blocked(p2);
+  assert.match(p2.out, /text of the image docs\/images\/a\.png .*: Ana /);
+  const r3 = repo();
+  const p3 = r3.push(branch(r3, r3.commit("docs/images/b.png", "not an image\n")));
+  blocked(p3);
+  assert.match(p3.out, /image docs\/images\/b\.png .*not a PNG file/);
+});
+
+test("a sprite of at most 128x128 passes elsewhere; a larger image blocks", { skip }, () => {
+  const r1 = repo();
+  assert.equal(r1.push(branch(r1, r1.commit("src/sprites/cat.png", png([], 16)))).status, 0);
+  const r2 = repo();
+  const p2 = r2.push(branch(r2, r2.commit("src/sprites/big.png", png([], 200))));
+  blocked(p2);
+  assert.match(p2.out, /image src\/sprites\/big\.png .*200x200 pixels.*inspect this file/);
+});
+
+test("exemptions are judged per address, any case; only the documentation example domains", { skip }, () => {
+  const ok = ["docs@example.com and x@example.org", `${NOREPLY} and noreply@github.com`, "@media print { a { color: red } }"];
+  const r = repo();
+  assert.equal(r.push(branch(r, r.commit("a.txt", ok.join("\n") + "\n"))).status, 0);
+  for (const line of [`${NOREPLY} ${BADMAIL}`, `@media x ${BADMAIL}`, BADMAIL.toUpperCase(), ["x", "example.io"].join("@"), `localhost and http://${["nas", "lan"].join(".")}/`]) {
+    const r2 = repo();
+    const p = r2.push(branch(r2, r2.commit("a.txt", `${line}\n`)));
+    blocked(p);
+    assert.match(p.out, /added in [0-9a-f]{10} a\.txt: /, line);
+  }
+});
+
+test("a result that cannot be written blocks (exit 2)", { skip }, () => {
+  const r = repo({
+    check: (t) => {
+      assert.ok(t.includes('check > "$TMP/out"'));
+      return t.replaceAll('"$TMP/out"', '"$TMP/nowhere/out"');
+    },
+  });
+  const p = r.push(branch(r, r.commit("a.txt", "clean\n")));
+  assert.equal(p.status, 1, p.out);
+  assert.match(p.out, /could not write the result/);
+  assert.match(p.out, /could not run \(exit 2\)/);
+});
+
+test("500 new commits are checked in well under a minute", { skip }, () => {
+  const r = repo();
+  let s = "", t = 1700000000;
+  for (let i = 1; i <= 500; i++) {
+    const data = `line ${i}\nanother line ${i}\n`;
+    s += `commit refs/heads/main\ncommitter Test Person <${NOREPLY}> ${t + i} +0000\ndata 7\nchange\n`;
+    if (i === 1) s += `from ${r.base}\n`;
+    s += `M 100644 inline f${i % 20}.txt\ndata ${data.length}\n${data}\n`;
+  }
+  execFileSync("git", ["fast-import", "--quiet", "--force"], { cwd: r.dir, input: s, env: baseEnv() });
+  const head = r.git(["rev-parse", "main"]);
+  const t0 = Date.now();
+  const p = r.push(branch(r, head));
+  const secs = (Date.now() - t0) / 1000;
+  assert.equal(p.status, 0, p.out);
+  assert.match(p.out, /500 new commits, 1000 added lines/);
+  console.log(`# 500 commits checked in ${secs.toFixed(1)} s`);
+  assert.ok(secs < 60, `${secs} s`);
 });
 
 test("CRLF-free and installable: the hook starts with a bash shebang and has no CR", () => {
