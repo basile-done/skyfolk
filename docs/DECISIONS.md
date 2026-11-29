@@ -105,6 +105,15 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 - **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`. The test workflow stays manual.
 - **Review tools** live in `tools/`: the screenshot helper and one file of test links per show.
 
+## Release and test channels
+
+The card is tried on a real Home Assistant through two channels that cannot collide:
+
+- **Release channel:** real dashboards use `custom:skyfolk-card`, installed from the Marketplace by the repository's link. It changes only when a GitHub release is published and the user updates. Development never copies files into this install and never edits those dashboards.
+- **Test channel:** a separate test dashboard uses `custom:skyfolk-card-dev`, a **dev build** of the same code with its own card type, page element ids, globals, console banner ("Skyfolk dev <version>+<short commit>") and card-picker name ("Skyfolk (dev)"); its self-test file has its own name and globals too, so it can only test the dev card. The dev build lives in `dist-dev/`, is never committed and is never part of a release. It is deployed by hand into its own folder under `www/` with its own resource entry and `?v=`; the previous two files are kept with a `.prev` suffix for rollback.
+- Both resources load on every dashboard, but a card draws only where it is placed. The two must never share a view: **the dev card refuses to draw** on a view that also has the release card, and says so.
+- **The first release is 0.1.0**, published by a tag once the dev build and the deploy procedure exist. Releases are batched rather than frequent (see `BACKLOG.md` for the open question on update cadence).
+
 ## Competition and name (November 2026)
 
 - Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards. The repository name is the install folder and the shipped file must carry it.
