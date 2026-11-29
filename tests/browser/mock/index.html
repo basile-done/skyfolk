@@ -32,6 +32,15 @@
     sun={...}           sun.sun attributes overrides (JSON)
     src=/tests/.build/skyfolk.js?v=test   module URL to load (default: the
                         test build of src/, written by dev/build.mjs --test)
+    dev=1               also load the dev build (like a second resource), after src:
+                        devsrc=/tests/.build/dev/skyfolk-dev.js?v=test by default;
+                        its test hook is window.sfDevTest
+    tag2=<element>      a second weather card of that element on the same view, under
+                        the first (window.wb2), e.g. tag2=skyfolk-card-dev
+    view2=<element>     a second view (its own sections and tiles) whose weather card is
+                        that element (window.wbView2); mock.showView(1) shows it in place
+                        of the first, mock.showView(0) goes back (HA replaces the
+                        hui-view and fires location-changed)
     sf_selftest=1|force run the card's live self-test (handled by the card)
     sf_season=<id>      the season the self-test checks
     dialog=ha|legacy    ha (default): like HA 2026.11, more-info pushes a history entry
@@ -70,6 +79,10 @@ const CFG = JSON.parse(Q.get("cfg") || "{}");
 const TAG = Q.get("tag") || "skyfolk-card";
 const AUTO_ENTITY = Q.get("entity") === "auto";
 const SRC = Q.get("src") || "/tests/.build/skyfolk.js?v=test";
+const DEV = Q.get("dev") === "1";
+const DEVSRC = Q.get("devsrc") || "/tests/.build/dev/skyfolk-dev.js?v=test";
+const TAG2 = Q.get("tag2");
+const VIEW2 = Q.get("view2");
 const DIALOG_MODE = Q.get("dialog") || "ha";
 const SCROLLDELAY = Q.get("scrolldelay");
 if (Q.get("scrollbar") === "classic") {
@@ -108,6 +121,7 @@ const tile = (h) => hcard(shadow("hui-tile-card", `:host{display:block}${TILE_CS
 // Load the card like HA loads a "JavaScript module" resource. The test hook
 // (the same module instance) is kept for the suites.
 window.sfTest = (await import(SRC)).__test;
+if (DEV) window.sfDevTest = (await import(DEVSRC)).__test;
 
 const ha = shadow("home-assistant", ":host{display:block}");
 const main = shadow("home-assistant-main", `:host{display:block}
@@ -129,44 +143,53 @@ const root = shadow("hui-root", `:host{display:block}
   #view{display:block;padding-top:56px;box-sizing:border-box${MODE === "inner" ? ";height:100vh;overflow:auto" : ""}}`,
   '<hui-view-background></hui-view-background><div class="header">Home</div><div id="view"></div>');
 panel.appendChild(root);
-const view = shadow("hui-view", ":host{display:block}");
-root.shadowRoot.getElementById("view").appendChild(view);
-const sv = shadow("hui-sections-view", ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
-view.shadowRoot.appendChild(sv);
-const section = (span) => {
-  const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
-  const g = shadow("hui-grid-section", `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`);
-  s.shadowRoot.appendChild(g);
-  sv.shadowRoot.appendChild(s);
-  return g.shadowRoot;
-};
-
-const makeCard = (cfg) => {
-  const c = document.createElement(TAG);
+const makeCard = (cfg, tag = TAG) => {
+  const c = document.createElement(tag);
   c.setConfig({ ...(AUTO_ENTITY ? {} : { entity: "weather.home" }), ...cfg });
   c.hass = hass;
   return c;
 };
-const first = section(true);
-const wb = makeCard(CFG);
-first.appendChild(hcard(wb, true));
-window.wb = wb;
-const tiles = [];
-for (let s = 0; s < SECTIONS && TILES > 0; s++) {
-  const g = section(false);
-  for (let i = 0; i < TILES; i++) {
-    const t = tile([56, 120, 90][(s + i) % 3]);
-    tiles.push(t);
-    g.appendChild(t);
-    if (STACK && s === 0 && i === 3) {
-      // A vertical stack: its outer ha-card holds two tiles (the innermost rule keeps the inner ones).
-      const st = shadow("hui-vertical-stack-card", ":host{display:block}ha-card{display:block;padding:6px;background:#eee;border-radius:12px}", "<ha-card><div class=in></div></ha-card>");
-      const inner = st.shadowRoot.querySelector(".in");
-      inner.append(tile(50), tile(50));
-      g.appendChild(hcard(st, true));
+// A view: hui-view > hui-sections-view > sections; the first (full-width)
+// section holds the weather card of element `tag`, the others the tiles.
+const buildView = (tag) => {
+  const view = shadow("hui-view", ":host{display:block}");
+  const sv = shadow("hui-sections-view", ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
+  view.shadowRoot.appendChild(sv);
+  const section = (span) => {
+    const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
+    const g = shadow("hui-grid-section", `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`);
+    s.shadowRoot.appendChild(g);
+    sv.shadowRoot.appendChild(s);
+    return g.shadowRoot;
+  };
+  const first = section(true);
+  const wb = makeCard(CFG, tag);
+  first.appendChild(hcard(wb, true));
+  const tiles = [];
+  for (let s = 0; s < SECTIONS && TILES > 0; s++) {
+    const g = section(false);
+    for (let i = 0; i < TILES; i++) {
+      const t = tile([56, 120, 90][(s + i) % 3]);
+      tiles.push(t);
+      g.appendChild(t);
+      if (STACK && s === 0 && i === 3) {
+        // A vertical stack: its outer ha-card holds two tiles (the innermost rule keeps the inner ones).
+        const st = shadow("hui-vertical-stack-card", ":host{display:block}ha-card{display:block;padding:6px;background:#eee;border-radius:12px}", "<ha-card><div class=in></div></ha-card>");
+        const inner = st.shadowRoot.querySelector(".in");
+        inner.append(tile(50), tile(50));
+        g.appendChild(hcard(st, true));
+      }
     }
   }
-}
+  return { view, sv, first, wb, tiles };
+};
+const views = [buildView(TAG)];
+const { view, sv, first, wb, tiles } = views[0];
+root.shadowRoot.getElementById("view").appendChild(view);
+window.wb = wb;
+const extra = [];
+if (TAG2) { const c = makeCard(CFG, TAG2); extra.push(c); first.appendChild(hcard(c, true)); window.wb2 = c; }
+if (VIEW2) { views.push(buildView(VIEW2)); window.wbView2 = views[1].wb; extra.push(views[1].wb); }
 document.body.appendChild(ha);
 
 // HA-like dialogs: hass-more-info opens the more-info dialog in the top layer;
@@ -248,6 +271,13 @@ window.mock = {
     for (const c of window.mock.cards()) c.hass = hass;
   },
   cards: () => [wb, ...extra],
+  views,
+  // Show view i in place of the current one (HA replaces the hui-view).
+  showView(i) {
+    const host = root.shadowRoot.getElementById("view");
+    host.replaceChildren(views[i].view);
+    window.dispatchEvent(new Event("location-changed"));
+  },
   addCard(cfg = CFG) { const c = makeCard(cfg); extra.push(c); first.appendChild(hcard(c, true)); return c; },
   removeTiles() { for (const t of tiles.splice(0)) t.remove(); for (const s of sv.shadowRoot.querySelectorAll("hui-section")) if (!s.shadowRoot.querySelector("hui-grid-section").shadowRoot.querySelector(TAG)) s.remove(); },
   scroller,
@@ -256,7 +286,6 @@ window.mock = {
   // Close the open dialog the way a person would (more-info in "ha" mode: back).
   closeDialog: () => (dlg && dlg.className === "more-info" && DIALOG_MODE === "ha" && urlHas() ? history.back() : closeDialog()),
 };
-const extra = [];
 window.mockReady = true;
 </script>
 </body></html>

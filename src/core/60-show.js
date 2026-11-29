@@ -5,10 +5,10 @@ const SHOW_CSS = `
 #${SHOW_ID} .sq,#${SHOW_ID} .fl,#${SHOW_ID} .fr{position:absolute;inset:0;transform-origin:50% 100%}
 #${SHOW_ID} .fr{overflow:hidden}
 #${SHOW_ID} img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated}
-#${SHOW_ID} .glow{position:absolute;border-radius:50%;animation:wbs-glow 2.6s ease-in-out infinite;
+#${SHOW_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 #${SHOW_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
-@keyframes wbs-glow{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
 `;
 
 // One active window of a season: its overlay, timers, animations, listeners

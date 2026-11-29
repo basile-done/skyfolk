@@ -122,6 +122,7 @@ snow-cap outline. Files:
 | `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; the shared looks table; Santa / sleigh / gift sprites |
 | `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
 | `selftest.test.mjs` | the live self-test's season choice and the date it previews |
+| `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
 | `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all), the scene, the strip text, preview merging |
 | the others | weather, geometry, season selection |
@@ -145,6 +146,7 @@ snow-cap outline. Files:
 | `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through |
+| `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
 
 Every browser test also fails on any page error or console error.

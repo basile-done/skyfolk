@@ -442,6 +442,51 @@ commit, tag). The workflow runs only the unit tests, so the local `npm test`
 before the tag is the gate. A tag whose release already exists fails; to
 redo a release, delete it on GitHub first, or release the next version.
 
+## Dev build
+
+`npm run build:dev` writes `dist-dev/skyfolk-dev.js` and
+`dist-dev/skyfolk-dev-selftest.js` for the test channel (`DECISIONS.md`,
+"Release and test channels"). `dist-dev/` is git-ignored: it is never
+committed and never part of a release (the release workflow attaches only
+the two files in `dist/`, and the Marketplace looks only at releases and
+`dist/`).
+
+It is the same code as `dist/skyfolk.js`. Every name the card puts on the
+page comes from one table, `src/core/01-names.js`; the build rewrites two of
+its lines (`CHANNEL` picks the dev table, `BUILD_STAMP` gets the commit).
+What differs:
+
+| | release | dev |
+| --- | --- | --- |
+| card type | `custom:skyfolk-card` (+ alias `custom:weather-background`) | `custom:skyfolk-card-dev` (no alias) |
+| card picker | "Skyfolk" | "Skyfolk (dev)" |
+| console banner | `Skyfolk 0.1.0` | `Skyfolk dev 0.1.0+<short commit>` (`-dirty` with uncommitted changes, `+unknown` without git) |
+| page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
+| CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
+| self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
+
+The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
+the self-test takes every page name from the card it tests (`__test.names`,
+`__test.ids`), so the dev copy finds only the dev card's elements.
+
+Shared on purpose: the `sf_*` address switches (each build acts only on its
+own cards, and the two never draw on one view, so `?sf_selftest=1` runs the
+self-test of whichever card is on the view); the `data-sf-perch` marker
+(only read); `window.customCards` (one entry each); Home Assistant's CSS
+variables on `<html>` (both set the same values; a build leaving the page
+does not remove them while the other build's sky layer is there).
+
+**The refusal.** A dev card draws nothing (no sky layer, no strip overlay, no
+show; `playSeasonal()` resolves false) while an element `skyfolk-card` or
+`weather-background` is placed in the same dashboard view: its `hui-view`,
+searched through shadow roots. Its strip says "Skyfolk (dev) is off: this view
+also has the release card". Both modules being loaded (as on every dashboard)
+is not a reason: only a release card on the view is. The check runs when the
+card is attached, again 300 ms later (HA attaches the cards one by one; the
+dev card draws only after that check), and every second while it is attached,
+so it stops when a release card is added and starts when the release card
+goes. The release card never checks anything.
+
 ## Known limitations
 
 - Dialogs are detected through Home Assistant's events (`hass-more-info`,

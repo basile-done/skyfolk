@@ -266,9 +266,54 @@
 // ("Skyfolk 0.1.0") and exposes it as SkyfolkCard.version.
 const VERSION = "0.1.0";
 
+// ==== core/01-names.js ====
+// ---------------------------------------------------------------- page names
+// Every name the card puts on the page, or that the page shares with other
+// scripts, comes from this table: the custom element and its alias, the
+// card-picker entry, the console banner, page element ids, CSS keyframe
+// names, SVG mask ids, the self-test file, its global and its panel ids.
+// There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
+//   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
+//   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
+// The build picks the table by rewriting the CHANNEL line (and writes the
+// commit into BUILD_STAMP for the dev banner); nothing else differs. Both
+// builds can load on one page without sharing an element, an id or a global.
+// What stays shared on purpose: the sf_* address switches (each build acts
+// only on its own cards), the data-sf-perch marker that dashboards put on
+// elements (read-only), Home Assistant's CSS variables on <html> (see
+// SkyfolkCard._remove) and window.customCards (one entry each).
+const CHANNEL = "release";
+const BUILD_STAMP = "";
+const CHANNELS = {
+  release: {
+    tag: "skyfolk-card", alias: "weather-background", rivals: [],
+    title: "Skyfolk", banner: "Skyfolk",
+    description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
+    layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
+    keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest",
+    selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
+  },
+  dev: {
+    tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
+    title: "Skyfolk (dev)", banner: "Skyfolk dev",
+    description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
+    layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
+    keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest",
+    selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
+    off: "Skyfolk (dev) is off: this view also has the release card",
+  },
+};
+const NAMES = Object.freeze({ channel: CHANNEL, stamp: BUILD_STAMP, ...CHANNELS[CHANNEL] });
+// The sky layers of the other builds: while one of them is on the page, this
+// build leaves Home Assistant's variables on <html> to it.
+const OTHER_LAYERS = Object.values(CHANNELS).map((c) => c.layer).filter((id) => id !== NAMES.layer);
+
 // ==== core/10-sky.js ====
-const LAYER_ID = "skyfolk-layer";
-const SHOW_ID = "skyfolk-show";
+const LAYER_ID = NAMES.layer;
+const SHOW_ID = NAMES.show;
+const KF = NAMES.keyframes; // keyframe names are page-wide: each build has its own
 
 const ICONS = {
   "clear-night": "mdi:weather-night",
@@ -434,15 +479,15 @@ const CSS = `
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
 #${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);
-  animation:sf-pulse 14s ease-in-out infinite}
+  animation:${KF}pulse 14s ease-in-out infinite}
 #${LAYER_ID} .sun.am{right:auto;left:-22vmax;top:-18vmax;width:52vmax;height:52vmax}
 #${LAYER_ID} .sun.hot{background:radial-gradient(circle,rgba(255,250,225,.9) 0%,rgba(255,236,170,.45) 28%,rgba(255,220,120,0) 70%)}
 #${LAYER_ID} .glow{inset:auto;left:-10vw;right:-10vw;bottom:-20vh;height:70vh;
   background:radial-gradient(ellipse 60% 55% at 50% 100%,rgba(255,165,80,var(--sf-glow,.55)) 0%,rgba(255,140,90,calc(var(--sf-glow,.55) * .5)) 40%,rgba(255,140,90,0) 72%);
-  animation:sf-pulse 18s ease-in-out infinite}
+  animation:${KF}pulse 18s ease-in-out infinite}
 #${LAYER_ID} .moon{inset:auto;width:34vmax;height:34vmax;right:-8vmax;top:-10vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(230,236,255,.55) 0%,rgba(200,215,255,.2) 35%,rgba(200,215,255,0) 70%);
-  animation:sf-pulse 20s ease-in-out infinite}
+  animation:${KF}pulse 20s ease-in-out infinite}
 #${LAYER_ID} .stars{background-image:
   radial-gradient(1.5px 1.5px at 12% 18%,#fff 60%,transparent 61%),
   radial-gradient(1.5px 1.5px at 33% 42%,#fff 60%,transparent 61%),
@@ -452,12 +497,12 @@ const CSS = `
   radial-gradient(1px 1px at 45% 70%,#fff 60%,transparent 61%),
   radial-gradient(1.5px 1.5px at 20% 60%,#fff 60%,transparent 61%),
   radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
-  animation:sf-twinkle 6s ease-in-out infinite}
+  animation:${KF}twinkle 6s ease-in-out infinite}
 #${LAYER_ID} .cloud{background-image:
   radial-gradient(ellipse 28vmax 10vmax at 20% 22%,rgba(var(--sf-cloud,255,255,255),.55) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 34vmax 12vmax at 62% 15%,rgba(var(--sf-cloud,255,255,255),.5) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 24vmax 9vmax at 85% 40%,rgba(var(--sf-cloud,255,255,255),.45) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
-  animation:sf-drift var(--sf-drift,90s) linear infinite}
+  animation:${KF}drift var(--sf-drift,90s) linear infinite}
 #${LAYER_ID} .cloud.b{background-image:
   radial-gradient(ellipse 30vmax 11vmax at 40% 55%,rgba(var(--sf-cloud,255,255,255),.35) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 22vmax 8vmax at 75% 70%,rgba(var(--sf-cloud,255,255,255),.3) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
@@ -466,18 +511,18 @@ const CSS = `
 #${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
 #${LAYER_ID} .night.frozen .cloud{filter:brightness(.5)}
 #${LAYER_ID} .rain{background-image:repeating-linear-gradient(100deg,transparent 0 14px,rgba(255,255,255,var(--sf-drop-a,.28)) 14px calc(14px + var(--sf-drop-w,1px)),transparent calc(14px + var(--sf-drop-w,1px)) 30px);
-  background-size:30px 30px;animation:sf-fall var(--sf-fall,1.1s) linear infinite}
+  background-size:30px 30px;animation:${KF}fall var(--sf-fall,1.1s) linear infinite}
 #${LAYER_ID} .rain.b{background-image:repeating-linear-gradient(100deg,transparent 0 22px,rgba(255,255,255,calc(var(--sf-drop-a,.28) * .65)) 22px calc(22px + var(--sf-drop-w,1px)),transparent calc(22px + var(--sf-drop-w,1px)) 46px);
   background-size:46px 46px;animation-duration:calc(var(--sf-fall,1.1s) * 1.7)}
 #${LAYER_ID} .snow{background-image:
   radial-gradient(3px 3px at 10% 10%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 30% 40%,#fff 50%,transparent 52%),
   radial-gradient(3px 3px at 55% 20%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 70% 65%,#fff 50%,transparent 52%),
   radial-gradient(3px 3px at 85% 35%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 45% 85%,#fff 50%,transparent 52%);
-  background-size:220px 220px;animation:sf-snow 14s linear infinite}
+  background-size:220px 220px;animation:${KF}snow 14s linear infinite}
 #${LAYER_ID} .snow.b{background-size:300px 300px;animation-duration:22s;opacity:.6}
 #${LAYER_ID} .snow.sleet{background-size:340px 340px;animation-duration:9s;opacity:.5}
 #${LAYER_ID} .fog{background-image:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 60px,rgba(255,255,255,.25) 60px 120px);
-  animation:sf-drift 60s linear infinite;opacity:.8}
+  animation:${KF}drift 60s linear infinite;opacity:.8}
 #${LAYER_ID} .frost{inset:0;background:
   radial-gradient(circle at 0 0,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%),
   radial-gradient(circle at 100% 100%,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 38%),
@@ -486,16 +531,16 @@ const CSS = `
 #${LAYER_ID} .haze{inset:0;background:linear-gradient(0deg,rgba(255,238,200,var(--sf-haze,.35)) 0%,rgba(255,238,200,0) 55%)}
 #${LAYER_ID} .night .haze{opacity:.3}
 #${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18vmax,rgba(255,255,255,.07) 18vmax 24vmax);
-  animation:sf-shimmer 9s ease-in-out infinite alternate}
-#${LAYER_ID} .flash{background:#fff;opacity:0;animation:sf-flash 11s linear infinite}
+  animation:${KF}shimmer 9s ease-in-out infinite alternate}
+#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash 11s linear infinite}
 #${LAYER_ID} .tint{inset:0;background:var(--sf-tint,transparent)}
-@keyframes sf-drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
-@keyframes sf-fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
-@keyframes sf-snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
-@keyframes sf-pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
-@keyframes sf-twinkle{0%,100%{opacity:.5}50%{opacity:1}}
-@keyframes sf-shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
-@keyframes sf-flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
+@keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+@keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
+@keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
+@keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
+@keyframes ${KF}flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#${LAYER_ID} .l{animation:none !important}}
 `;
 
@@ -910,15 +955,20 @@ function platforms(cards) {
 // The weather strip itself (the owner's own ha-card) is never a card here,
 // wherever the dashboard puts it.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+// The dashboard view an element sits in: its hui-view, else the nearest
+// *-view ancestor (through shadow roots), else the document body.
+function viewRoot(owner) {
+  let root = null;
+  for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
+    const name = n.localName || "";
+    if (name === "hui-view") { root = n; break; }
+    if (!root && name.endsWith("-view")) root = n;
+  }
+  return root || document.body;
+}
 function perches(owner) {
   try {
-    let root = null;
-    for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
-      const name = n.localName || "";
-      if (name === "hui-view") { root = n; break; }
-      if (!root && name.endsWith("-view")) root = n;
-    }
-    root = root || document.body;
+    const root = viewRoot(owner);
     const clear = keepClear(owner);
     const found = [], stack = [root];
     for (let seen = 0; stack.length && seen < 6000; seen++) {
@@ -1025,16 +1075,16 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random) {
 // The keep-clear zone (core/40-cards.js): a season's box that would reach
 // above its line is not drawn (zoneBox → null), and pick() is offered the
 // platforms (cards with room under the strip), not the first row.
-const DECOR_ID = "skyfolk-decor";
+const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
 #${DECOR_ID} .dg{inset:0}
 #${DECOR_ID} svg{position:absolute;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(90,110,140,.35))}
 #${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;transform-origin:50% 100%}
 #${DECOR_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
-#${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:wbs-glow 2.6s ease-in-out infinite;
+#${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
-@keyframes wbs-glow{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
+@keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
 // Where a decoration's box goes on a card → { x, y, w, h } or null (no room;
 // or its top would be above the keep-clear line y, when given).
@@ -1286,7 +1336,7 @@ const CAPS = {
         let d = `M0 ${CAP_H}`;
         for (let px = 0; px < W; px += 3) d += `L${px} ${(CAP_H - shape(px)).toFixed(1)}`;
         d += `L${W} ${(CAP_H - shape(W)).toFixed(1)}L${W} ${CAP_H}Z`;
-        const id = `sf-cap-${++capSeq}`;
+        const id = `${NAMES.capMask}${++capSeq}`;
         box.el.innerHTML = `<svg width="${W}" height="${CAP_H}">`
           + `<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="-2" y="-2" width="${W + 4}" height="${CAP_H + 4}" fill="#fff"/><g></g></mask>`
           + `<path d="${d}" fill="#fff" stroke="rgba(120,145,180,.7)" stroke-width=".9" mask="url(#${id})"/></svg>`;
@@ -1329,10 +1379,10 @@ const SHOW_CSS = `
 #${SHOW_ID} .sq,#${SHOW_ID} .fl,#${SHOW_ID} .fr{position:absolute;inset:0;transform-origin:50% 100%}
 #${SHOW_ID} .fr{overflow:hidden}
 #${SHOW_ID} img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated}
-#${SHOW_ID} .glow{position:absolute;border-radius:50%;animation:wbs-glow 2.6s ease-in-out infinite;
+#${SHOW_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 #${SHOW_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
-@keyframes wbs-glow{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
 `;
 
 // One active window of a season: its overlay, timers, animations, listeners
@@ -15900,8 +15950,10 @@ defineSeason({
 // ---------------------------------------------------------------- live self-test loader
 // The checks live in skyfolk-selftest.js next to this file and are loaded
 // only on demand: ?sf_selftest=1 (or =force) in the dashboard URL, or
-// card.runSelfTest(). It gets the internals through __test (below). The
-// Promise is also kept as window.skyfolkSelfTest.
+// card.runSelfTest(). It gets the internals through __test (below), and the
+// page names it looks for through __test.names. The Promise is also kept as
+// window.skyfolkSelfTest. (The dev build: skyfolk-dev-selftest.js and
+// window.skyfolkDevSelfTest, from NAMES.)
 const SELFTEST_API = 4;
 let selfTestAuto = false;
 
@@ -15911,15 +15963,15 @@ let selfTestAuto = false;
 // other parameter) is carried over and both files are fetched fresh
 // together. The hash is dropped. Works for /local/…, /local/community/…,
 // /hacsfiles/… and the test server alike.
-function selfTestUrl(moduleUrl) {
-  const me = new URL(moduleUrl), url = new URL("skyfolk-selftest.js", me);
+function selfTestUrl(moduleUrl, file = NAMES.selfTestFile) {
+  const me = new URL(moduleUrl), url = new URL(file, me);
   url.search = me.search;
   url.hash = "";
   return url.href;
 }
 
 function selfTest(card, options) {
-  return (window.skyfolkSelfTest = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
+  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
 }
 
 // ==== card/15-url-preview.js ====
@@ -16010,6 +16062,23 @@ function weatherEntity(configured, states) {
   let first = null;
   for (const id in states || {}) if (id.startsWith("weather.") && (first === null || id < first)) first = id;
   return first;
+}
+
+// Whether an element named in `names` sits in the same dashboard view as
+// `card` (its hui-view, walked through shadow roots like perches(); the
+// document body when the card is in no view). The dev build passes the
+// release card's names: a dev card stays off such a view. The release build
+// has no rivals.
+function rivalOnView(card, names = NAMES.rivals) {
+  if (!names.length) return false;
+  const want = new Set(names), stack = [viewRoot(card)];
+  for (let seen = 0; stack.length && seen < 20000; seen++) {
+    const n = stack.pop();
+    if (n !== card && want.has(n.localName)) return true;
+    if (n.shadowRoot) stack.push(n.shadowRoot);
+    for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);
+  }
+  return false;
 }
 
 class SkyfolkCard extends HTMLElement {
@@ -16108,6 +16177,7 @@ class SkyfolkCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -16164,6 +16234,23 @@ class SkyfolkCard extends HTMLElement {
   connectedCallback() {
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
+    if (NAMES.rivals.length) {
+      // The dev build draws nothing on a view that also has the release card.
+      // Checked now, again once the view has settled (HA attaches the cards
+      // one by one), then every second while connected (the view may change).
+      this._off = rivalOnView(this) ? true : "wait";
+      clearTimeout(this._checkT);
+      clearInterval(this._watch);
+      this._checkT = setTimeout(() => this._check(), 300);
+      this._watch = setInterval(() => this._check(), 1000);
+      if (this._off === true && this._hass) this._notice();
+      if (this._off) return;
+    }
+    this._start();
+  }
+
+  // The card draws: it joins the live set (sky layer, shows, decorations).
+  _start() {
     SkyfolkCard._live.add(this);
     if (this._key) this._paint(this._key);
     SHOW.arm();
@@ -16171,8 +16258,43 @@ class SkyfolkCard extends HTMLElement {
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
+  // Dev build: look for the release card in this view; stop drawing when one
+  // is there (the notice replaces the strip), start again when it has gone.
+  _check() {
+    if (!this._connected) return;
+    if (rivalOnView(this)) {
+      if (this._off === true) return;
+      const drawing = this._off === false;
+      this._off = true;
+      if (drawing) {
+        SkyfolkCard._live.delete(this);
+        if (SHOW.run && SHOW.run.owner === this) SHOW.stop();
+        if (SkyfolkCard._live.size === 0) SkyfolkCard._remove();
+        else { SHOW.arm(); DECOR.sync(); }
+      }
+      if (this._hass) this._notice();
+    } else if (this._off !== false) {
+      this._off = false;
+      this._key = null;
+      this._start();
+      if (this._hass) this.hass = this._hass; // the strip back, and the sky painted
+    }
+  }
+
+  // The strip of a dev card that is off (see _check).
+  _notice() {
+    const r = this.shadowRoot;
+    if (!r) return;
+    r.querySelector("ha-icon").setAttribute("icon", "mdi:weather-cloudy-alert");
+    r.querySelector(".t").textContent = NAMES.off;
+    r.querySelector(".s").textContent = "";
+    r.querySelector(".p").hidden = true;
+  }
+
   disconnectedCallback() {
     this._connected = false;
+    clearTimeout(this._checkT);
+    clearInterval(this._watch);
     SkyfolkCard._live.delete(this);
     // A card pass was measured in this card's view: end it.
     if (SHOW.run && SHOW.run.owner === this) SHOW.run.halt();
@@ -16190,7 +16312,7 @@ class SkyfolkCard extends HTMLElement {
   }
 
   _paint(key) {
-    if (!this._connected) return;
+    if (!this._connected || this._off) return;
     const [condition, phase, darkStr, band] = key.split("|");
     const dark = darkStr === "true";
     const layer = SkyfolkCard._layer();
@@ -16252,6 +16374,7 @@ class SkyfolkCard extends HTMLElement {
   // seasonal_preview one or the one active on the effective date). Resolves
   // true once the window has played (or was stopped), false if none played.
   playSeasonal(id) {
+    if (this._off) return Promise.resolve(false);
     return SHOW.play(id, this);
   }
 
@@ -16269,6 +16392,9 @@ class SkyfolkCard extends HTMLElement {
     if (el) el.remove();
     const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
+    // The other build's sky is on the page (a dev card and a release card on
+    // two views of one dashboard): the variables on <html> are its own now.
+    if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     document.documentElement.style.removeProperty("--lovelace-background");
     document.documentElement.style.removeProperty("--ha-panel-background");
     SkyfolkCard._textVars(false);
@@ -16302,22 +16428,22 @@ for (const ev of ["popstate", "hashchange", "location-changed"]) window.addEvent
 
 // The card's name, and the old name as an alias (a subclass, because a
 // class can be registered only once), so dashboards written for the old
-// name keep working.
+// name keep working. The dev build has no alias (NAMES).
 class SkyfolkLegacyAlias extends SkyfolkCard {}
-if (!customElements.get("skyfolk-card")) customElements.define("skyfolk-card", SkyfolkCard);
-if (!customElements.get("weather-background")) customElements.define("weather-background", SkyfolkLegacyAlias);
+if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
+if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === "skyfolk-card")) {
+if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
   window.customCards.push({
-    type: "skyfolk-card",
-    name: "Skyfolk",
-    description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
+    type: NAMES.tag,
+    name: NAMES.title,
+    description: NAMES.description,
     preview: false,
   });
 }
-console.info(`Skyfolk ${VERSION}`);
+console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
@@ -16327,10 +16453,10 @@ console.info(`Skyfolk ${VERSION}`);
 // so the export changes nothing there. Not an API: names may change.
 // A season's own internals: __test.season(id).internals.
 export const __test = Object.freeze({
-  VERSION, SELFTEST_API, selfTestUrl, url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }),
+  VERSION, SELFTEST_API, selfTestUrl, url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
-  ancestors, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
+  ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,

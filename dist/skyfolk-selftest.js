@@ -10,6 +10,12 @@
  * (PASS / FAIL / SKIP per check, "Copy report" for the JSON) and resolves
  * the Promise (also window.skyfolkSelfTest) with the same JSON.
  *
+ * One file serves both builds of the card: every page name it looks for
+ * (element ids, its panel's ids, the title) comes from the card under test
+ * (__test.names and __test.ids), so the dev build's copy
+ * (skyfolk-dev-selftest.js, window.skyfolkDevSelfTest) tests only the dev
+ * card.
+ *
  * The basics (versions, configuration, sky layer and its visibility, the
  * view variables, reduced motion) are the same for every season; the season
  * checks come from the season's own `selftest` descriptor (in its file under
@@ -39,9 +45,12 @@
  */
 
 export const API = 4; // must equal SELFTEST_API in skyfolk.js
-export const VERSION = "4.0.0";
+export const VERSION = "4.1.0";
 
-const PANEL_ID = "sf-selftest-panel", PILL_ID = "sf-selftest-pill";
+// The page names of the card under test, set by run() from __test (the
+// release names when a card passes none).
+const RELEASE = { title: "Skyfolk", selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill", ids: { LAYER_ID: "skyfolk-layer", SHOW_ID: "skyfolk-show", DECOR_ID: "skyfolk-decor" } };
+let PAGE = RELEASE;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MORE_INFO = /[?&]more-info-entity-id=/;
 
@@ -80,12 +89,13 @@ export async function run(card, api, options = {}) {
   const force = options.force != null ? !!options.force : flag === "force";
   const showPanel = options.panel !== false;
   const { SHOW, DECOR, DIALOG, ids } = api;
+  PAGE = { ...RELEASE, ...(api.names || {}), ids: { ...RELEASE.ids, ...(ids || {}) } };
   const t0 = Date.now(), results = [], ctx = { started: false };
   const errors = [];
   const onErr = (e) => errors.push({ msg: String((e.error && e.error.message) || e.message || e.reason || e), src: String(e.filename || (e.error && e.error.stack) || (e.reason && e.reason.stack) || "") });
   window.addEventListener("error", onErr);
   window.addEventListener("unhandledrejection", onErr);
-  document.getElementById(PANEL_ID)?.remove();
+  document.getElementById(PAGE.selfTestPanel)?.remove();
   const pill = progress();
 
   // ---- the season under test and what it says to look for
@@ -167,7 +177,7 @@ export async function run(card, api, options = {}) {
       const main = new URL(api.url), self = new URL(import.meta.url);
       if (api.SELFTEST_API !== API) throw fail(`API ${api.SELFTEST_API} in skyfolk.js, ${API} here: install both files of the same release (manual install: bump ?v=)`);
       if (main.search !== self.search) throw fail(`cache tags differ: card "${main.search}", self-test "${self.search}"`);
-      return `${main.pathname}${main.search || " (no cache tag)"}; Skyfolk ${api.VERSION || "?"}; self-test ${VERSION}`;
+      return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}`;
     }],
     ["card", "Card configured, entities exist", 12000, [], async (w) => {
       if (!card._config) throw fail("card has no config");
@@ -356,7 +366,7 @@ export async function run(card, api, options = {}) {
   try {
     if (options.auto !== false) await sleep(300);
     for (const [id, name, ms, needs, fn] of checks) {
-      pill.textContent = `Skyfolk self-test: ${name}…`;
+      pill.textContent = `${PAGE.title} self-test: ${name}…`;
       const t = Date.now(), dep = needs.find((n) => { const r = results.find((x) => x.id === n); return !r || r.status !== "PASS"; });
       let status = "PASS", detail;
       if (dep) { status = "SKIP"; detail = `needs "${dep}"`; }
@@ -435,10 +445,11 @@ export async function run(card, api, options = {}) {
   }
 }
 
-// The card's own page-level elements, without the decorations overlay: that one
-// comes and goes with the weather (snow caps), also while a test forces other
-// weather, so it must not count as something a show left behind.
-const sfEls = () => document.querySelectorAll('[id^="skyfolk"]:not(#skyfolk-decor)').length;
+// The card's own page-level elements (sky layer, its style, the show stage),
+// without the decorations overlay: that one comes and goes with the weather
+// (snow caps), also while a test forces other weather, so it must not count
+// as something a show left behind.
+const sfEls = () => { const { LAYER_ID: L, SHOW_ID: S } = PAGE.ids; return document.querySelectorAll(`[id="${L}"],[id="${L}-style"],[id="${S}"]`).length; };
 const fail = (m) => new Error(m);
 const skip = (m) => Object.assign(new Error(m), { sfSkip: true });
 
@@ -496,7 +507,8 @@ function track(card, api) {
 // backdrops) above the z-index -1 sky layer.
 function skyVisible(card, api) {
   const vw = innerWidth, vh = innerHeight, area = vw * vh;
-  const own = (el) => el.id === PANEL_ID || el.id === PILL_ID || (el.id || "").startsWith("skyfolk");
+  const { LAYER_ID: L, SHOW_ID: S, DECOR_ID: D } = PAGE.ids;
+  const own = (el) => [PAGE.selfTestPanel, PAGE.selfTestPill, L, `${L}-style`, S, D].includes(el.id);
   const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return c === "transparent" ? 0 : 1; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
   const opaque = (cs) => cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > 0.5 && (alpha(cs.backgroundColor) >= 0.9 || (cs.backgroundImage && cs.backgroundImage !== "none"));
   const htmlBg = getComputedStyle(document.documentElement), bodyPropagates = alpha(htmlBg.backgroundColor) === 0 && htmlBg.backgroundImage === "none";
@@ -583,7 +595,7 @@ function cssVar(el, pseudo) {
 
 function progress() {
   const p = document.createElement("div");
-  p.id = PILL_ID;
+  p.id = PAGE.selfTestPill;
   p.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:rgba(20,24,30,.85);color:#fff;font:13px/1.3 system-ui,sans-serif;padding:6px 12px;border-radius:14px;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
   document.body.appendChild(p);
   return p;
@@ -592,13 +604,13 @@ function progress() {
 function panel(report) {
   const json = JSON.stringify(report, null, 2);
   const el = document.createElement("div");
-  el.id = PANEL_ID;
+  el.id = PAGE.selfTestPanel;
   el.setAttribute("role", "dialog");
   el.style.cssText = "position:fixed;inset:max(12px,env(safe-area-inset-top)) 12px 12px 12px;z-index:2147483647;display:flex;flex-direction:column;background:#fff;color:#1c1f24;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,.35);font:16px/1.35 system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto";
   const colour = { PASS: "#1b7f3b", FAIL: "#c62828", SKIP: "#8a6d00" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   el.innerHTML = `<div style="padding:14px 16px;border-bottom:1px solid #ddd;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <b style="flex:1 1 auto;font-size:18px">Skyfolk self-test: ${report.ok ? "all good" : "problems found"}</b>
+      <b style="flex:1 1 auto;font-size:18px">${esc(PAGE.title)} self-test: ${report.ok ? "all good" : "problems found"}</b>
       <button data-a="copy" style="font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#f3f3f3">Copy report</button>
       <button data-a="close" style="font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#f3f3f3">Close</button></div>
     <div data-r="summary" style="padding:8px 16px;font-weight:600">${report.summary.pass} passed · ${report.summary.fail} failed · ${report.summary.skip} skipped · ${(report.ms / 1000).toFixed(1)} s</div>

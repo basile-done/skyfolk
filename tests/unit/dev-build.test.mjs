@@ -1,0 +1,156 @@
+// The dev build (npm run build:dev, dist-dev/): the same code as the release
+// build with its own page names (core/01-names.js), so both can load on one
+// page. Both modules are imported here into one fake page (env.mjs).
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { build, devText, gitStamp, ROOT, SELFTEST, DEV_OUT, DEV_SELFTEST } from "../../dev/build.mjs";
+import { T, fake, BUILDS } from "./env.mjs";
+
+// The release module is loaded by env.mjs; now the dev build, on the same page.
+const banners = [];
+const info = console.info;
+console.info = (...a) => banners.push(a.join(" "));
+let D;
+try {
+  D = (await import(pathToFileURL(BUILDS.dev).href)).__test;
+} finally {
+  console.info = info;
+}
+
+// The names a build puts on the page (from its table), as a flat list.
+const pageNames = (n) => [n.tag, n.alias, n.layer, `${n.layer}-style`, n.show, n.decor, n.keyframes, n.glow, n.capMask, n.selfTestFile, n.selfTestGlobal, n.selfTestPanel, n.selfTestPill, n.title].filter(Boolean);
+// A build's text without the names table itself (which holds both channels).
+const code = (s) => s.replace(/const CHANNELS = \{[\s\S]*?\n\};\n/, "");
+
+describe("dev build", () => {
+  test("both builds load in one page: no registration error, three elements, two picker entries", () => {
+    assert.equal(fake.registry.get("skyfolk-card"), T.SkyfolkCard);
+    assert.equal(fake.registry.get("weather-background"), T.SkyfolkLegacyAlias, "the alias stays the release card's");
+    assert.equal(fake.registry.get("skyfolk-card-dev"), D.SkyfolkCard);
+    assert.notEqual(D.SkyfolkCard, T.SkyfolkCard);
+    assert.equal(fake.registry.size, 3, "the dev build registers no alias");
+    assert.deepEqual(window.customCards.map((c) => [c.type, c.name, c.preview]), [["skyfolk-card", "Skyfolk", false], ["skyfolk-card-dev", "Skyfolk (dev)", false]]);
+    assert.ok(window.customCards[1].description.length > 20 && !/\n/.test(window.customCards[1].description));
+  });
+
+  test("the dev names: card type, ids, globals, self-test file, notice", () => {
+    const n = D.names;
+    assert.equal(n.channel, "dev");
+    assert.equal(n.tag, "skyfolk-card-dev");
+    assert.equal(n.alias, null);
+    assert.deepEqual({ ...D.ids }, { LAYER_ID: "skyfolk-dev-layer", SHOW_ID: "skyfolk-dev-show", DECOR_ID: "skyfolk-dev-decor" });
+    assert.equal(n.selfTestGlobal, "skyfolkDevSelfTest");
+    assert.equal(n.selfTestFile, "skyfolk-dev-selftest.js");
+    assert.equal(n.off, "Skyfolk (dev) is off: this view also has the release card");
+    assert.deepEqual(n.rivals, ["skyfolk-card", "weather-background"]);
+    assert.deepEqual(T.names.rivals, [], "the release card refuses nothing");
+  });
+
+  test("no page name is shared between the two builds", () => {
+    const rel = pageNames(T.names), dev = pageNames(D.names);
+    for (const x of dev) assert.ok(!rel.includes(x), `shared: ${x}`);
+    // and no dev id is matched by a release id prefix selector, or the other way
+    for (const k of ["layer", "show", "decor"]) assert.notEqual(T.names[k], D.names[k]);
+  });
+
+  test("both sky layers coexist, each with its own CSS keyframes", () => {
+    const paint = (M) => M.SkyfolkCard.prototype._paint.call({ _connected: true, _config: { entity: "weather.test" } }, "snowy|night|false|freezing");
+    paint(T);
+    paint(D);
+    const rel = fake.doc.getElementById("skyfolk-layer"), dev = fake.doc.getElementById("skyfolk-dev-layer");
+    assert.ok(rel && dev && rel !== dev);
+    const css = (id) => fake.doc.getElementById(`${id}-style`).textContent;
+    assert.match(css("skyfolk-dev-layer"), /@keyframes sf-dev-snow\{/);
+    assert.match(css("skyfolk-dev-layer"), /#skyfolk-dev-layer \.snow\{/);
+    assert.doesNotMatch(css("skyfolk-dev-layer"), /@keyframes sf-snow\{|animation:sf-(?!dev-)/);
+    assert.match(css("skyfolk-layer"), /@keyframes sf-snow\{/);
+    assert.doesNotMatch(css("skyfolk-layer"), /sf-dev-|skyfolk-dev-/);
+  });
+
+  test("a build leaving the page leaves the variables on <html> to the other build's sky", () => {
+    const st = fake.doc.documentElement.style;
+    assert.equal(st.getPropertyValue("--lovelace-background"), "transparent");
+    D.SkyfolkCard._remove();
+    assert.equal(fake.doc.getElementById("skyfolk-dev-layer"), null);
+    assert.equal(st.getPropertyValue("--lovelace-background"), "transparent", "the release sky still needs it");
+    assert.equal(st.getPropertyValue("--app-header-text-color"), "#f2f5f8", "night text colours stay");
+    T.SkyfolkCard._remove();
+    assert.equal(st.getPropertyValue("--lovelace-background"), "");
+    assert.equal(st.getPropertyValue("--app-header-text-color"), "");
+  });
+
+  test("the console banner: Skyfolk dev <version>+<short commit>", () => {
+    assert.equal(banners.length, 1);
+    assert.equal(banners[0], `Skyfolk dev ${D.VERSION}${D.names.stamp}`);
+    assert.match(banners[0], /^Skyfolk dev \d+\.\d+\.\d+\+([0-9a-f]{4,}(-dirty)?|unknown)$/);
+    assert.equal(D.names.stamp, gitStamp());
+    assert.match(devText(build(), "+unknown"), /const BUILD_STAMP = "\+unknown";\n/);
+  });
+
+  test("the dev text is the release text with two lines swapped (and a first comment)", () => {
+    const rel = build(), dev = build({ dev: true, stamp: "+abc1234-dirty" });
+    const body = dev.split("\n").slice(2).join("\n");
+    assert.equal(body.replace('const CHANNEL = "dev";', 'const CHANNEL = "release";').replace('const BUILD_STAMP = "+abc1234-dirty";', 'const BUILD_STAMP = "";'), rel);
+    assert.match(dev, /^\/\/ Skyfolk dev build\+abc1234-dirty: card type custom:skyfolk-card-dev/);
+    assert.equal(build({ dev: true, stamp: "+x" }), build({ dev: true, stamp: "+x" }), "deterministic");
+  });
+
+  test("no page name is written outside the names table (in either build)", () => {
+    for (const [name, text] of [["release", build()], ["dev", build({ dev: true, stamp: "+x" })]]) {
+      const c = code(text);
+      assert.doesNotMatch(c, /["'`]skyfolk-(layer|show|decor|card|card-dev)["'`]|["'`]weather-background["'`]/, `${name}: an element name or id outside NAMES`);
+      assert.doesNotMatch(c, /@keyframes sf-|animation:sf-|wbs-glow|sf-cap-/, `${name}: a keyframe or mask name outside NAMES`);
+      assert.doesNotMatch(c, /window\.skyfolk(Dev)?SelfTest\s*=|["'`]skyfolk(-dev)?-selftest\.js["'`]/, `${name}: a self-test name outside NAMES`);
+      assert.doesNotMatch(c, /customElements\.define\("/, `${name}: a literal element name`);
+    }
+  });
+
+  test("the dev self-test: its own file next to the dev card, a copy of the shipped one", () => {
+    assert.equal(D.selfTestUrl("http://ha.example.org/local/skyfolk-dev/skyfolk-dev.js?v=12"), "http://ha.example.org/local/skyfolk-dev/skyfolk-dev-selftest.js?v=12");
+    assert.equal(T.selfTestUrl("http://ha.example.org/local/skyfolk-dev/skyfolk-dev.js?v=12"), "http://ha.example.org/local/skyfolk-dev/skyfolk-selftest.js?v=12");
+    const next = path.join(path.dirname(BUILDS.dev), "skyfolk-dev-selftest.js");
+    assert.equal(fs.readFileSync(next, "utf8"), fs.readFileSync(SELFTEST, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n");
+    const st = fs.readFileSync(SELFTEST, "utf8");
+    assert.doesNotMatch(st.replace(/const RELEASE = .*\n/, ""), /["'`]skyfolk-(layer|show|decor)["'`]|sf-selftest-(panel|pill)["'`]|\[id\^="skyfolk/, "the self-test takes its page names from the card");
+  });
+
+  test("dist-dev/ stays out of git, the release and the Marketplace", () => {
+    assert.equal(path.relative(ROOT, DEV_OUT).split(path.sep)[0], "dist-dev");
+    assert.equal(path.relative(ROOT, DEV_SELFTEST).split(path.sep)[0], "dist-dev");
+    assert.match(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"), /^dist-dev\/$/m);
+    const wf = fs.readFileSync(path.join(ROOT, ".github/workflows/release.yml"), "utf8");
+    assert.doesNotMatch(wf, /dist-dev/);
+    assert.match(wf, /dist\/skyfolk\.js dist\/skyfolk-selftest\.js\n/, "the release attaches exactly the two shipped files");
+    const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
+    assert.ok(!("filename" in hacs) && !hacs.content_in_root, "the Marketplace looks only in releases and dist/");
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", "skyfolk.js"]);
+  });
+
+  test("rivalOnView(): a release card in the same view, through shadow roots; not one in another view", () => {
+    // minimal element trees: { localName, children, shadow }
+    const el = (localName, children = [], shadow) => {
+      const n = { localName, nodeType: 1, children, parentNode: null, host: null, shadowRoot: null };
+      if (shadow) { n.shadowRoot = { nodeType: 11, host: n, children: shadow }; for (const c of shadow) c.parentNode = n.shadowRoot; }
+      for (const c of children) c.parentNode = n;
+      const kids = (p) => { for (let i = 0; i < p.children.length; i++) { p.children[i].previousElementSibling = p.children[i - 1] || null; } p.lastElementChild = p.children[p.children.length - 1] || null; };
+      kids(n);
+      if (n.shadowRoot) kids(n.shadowRoot);
+      return n;
+    };
+    const devCard = el("skyfolk-card-dev"), relCard = el("skyfolk-card");
+    const viewWith = (...cards) => el("hui-view", [], [el("hui-sections-view", [], cards.map((c) => el("hui-card", [c])))]);
+    const v1 = viewWith(devCard, relCard);
+    assert.equal(D.viewRoot(devCard), v1);
+    assert.equal(D.rivalOnView(devCard), true);
+    const dev2 = el("skyfolk-card-dev"), v2 = viewWith(dev2, el("hui-tile-card", [], [el("ha-card")]));
+    el("hui-root", [v1, v2]); // two views side by side: only the card's own view counts
+    assert.equal(D.rivalOnView(dev2), false);
+    const old = el("weather-background"), dev3 = el("skyfolk-card-dev");
+    viewWith(dev3, old);
+    assert.equal(D.rivalOnView(dev3), true, "the old name counts too");
+    assert.equal(T.rivalOnView(relCard), false, "the release card never refuses");
+  });
+});

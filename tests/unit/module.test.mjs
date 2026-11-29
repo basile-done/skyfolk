@@ -32,7 +32,8 @@ test("one version: in the source, on the class, in package.json", () => {
   const src = fs.readFileSync(FILE, "utf8");
   assert.equal(src.match(/const VERSION = "/g).length, 1, "written once");
   assert.equal(src.match(/console\.info\(/g).length, 1, "one console banner");
-  assert.match(src, /console\.info\(`Skyfolk \$\{VERSION\}`\)/);
+  assert.match(src, /console\.info\(`\$\{NAMES\.banner\} \$\{VERSION\}\$\{NAMES\.stamp\}`\)/);
+  assert.deepEqual([T.names.channel, T.names.banner, T.names.stamp], ["release", "Skyfolk", ""], 'the release banner is "Skyfolk 0.1.0"');
 });
 
 describe("selfTestUrl(): the self-test file from the card module's own URL", () => {

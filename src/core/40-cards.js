@@ -178,15 +178,20 @@ function platforms(cards) {
 // The weather strip itself (the owner's own ha-card) is never a card here,
 // wherever the dashboard puts it.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+// The dashboard view an element sits in: its hui-view, else the nearest
+// *-view ancestor (through shadow roots), else the document body.
+function viewRoot(owner) {
+  let root = null;
+  for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
+    const name = n.localName || "";
+    if (name === "hui-view") { root = n; break; }
+    if (!root && name.endsWith("-view")) root = n;
+  }
+  return root || document.body;
+}
 function perches(owner) {
   try {
-    let root = null;
-    for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
-      const name = n.localName || "";
-      if (name === "hui-view") { root = n; break; }
-      if (!root && name.endsWith("-view")) root = n;
-    }
-    root = root || document.body;
+    const root = viewRoot(owner);
     const clear = keepClear(owner);
     const found = [], stack = [root];
     for (let seen = 0; stack.length && seen < 6000; seen++) {

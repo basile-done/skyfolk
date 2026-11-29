@@ -4,6 +4,8 @@
 //
 //   npm run build                         # -> dist/skyfolk.js (the shipped file)
 //   node dev/build.mjs --check            # exit 1 if dist/skyfolk.js is stale
+//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js + dist-dev/skyfolk-dev-selftest.js
+//                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x.js --extra tests/fixtures/seasons   # a test build with extra seasons
 //
 // Order (deterministic, by sorted file name in each folder):
@@ -15,17 +17,29 @@
 // Every season file is wrapped in a block ({ ... }), so its top-level names
 // stay local to it: two seasons may both declare `const SPRITE`. A season
 // registers itself with defineSeason({...}) (core/80-seasons.js).
+//
+// The dev build is the same text with two lines of core/01-names.js
+// rewritten: CHANNEL picks the dev table of page names (card type
+// skyfolk-card-dev, its own ids, globals and self-test file) and BUILD_STAMP
+// carries the commit for the console banner ("Skyfolk dev 0.1.0+abc1234",
+// "-dirty" when the tree has changes, "+unknown" without git). Its self-test
+// is a copy of dist/skyfolk-selftest.js under the dev name: the self-test
+// takes every page name from the card (__test.names).
 // The first line of a season file must be "// <id>: <one-line summary>"; the
 // summary goes into the header comment.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = path.join(ROOT, "src");
 export const OUT = path.join(ROOT, "dist", "skyfolk.js");
 export const SELFTEST = path.join(ROOT, "dist", "skyfolk-selftest.js");
 export const FIXTURE_SEASONS = path.join(ROOT, "tests", "fixtures", "seasons");
+export const DEV_DIR = path.join(ROOT, "dist-dev");
+export const DEV_OUT = path.join(DEV_DIR, "skyfolk-dev.js");
+export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
 const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
@@ -43,8 +57,31 @@ export function seasonFiles(extra = []) {
   });
 }
 
-// The assembled module as a string. extra: more season folders (tests).
-export function build({ extra = [] } = {}) {
+// "+<short commit>" of the working tree, "-dirty" appended when it has
+// changes; "+unknown" without git.
+export function gitStamp() {
+  const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" });
+  const head = git("rev-parse", "--short", "HEAD");
+  if (head.error || head.status !== 0 || !head.stdout.trim()) return "+unknown";
+  const st = git("status", "--porcelain");
+  return `+${head.stdout.trim()}${st.status === 0 && st.stdout.trim() ? "-dirty" : ""}`;
+}
+
+// The release text turned into the dev build (see the top of this file).
+export function devText(text, stamp = gitStamp()) {
+  const swap = (s, from, to) => {
+    if (s.split(from).length !== 2) throw new Error(`build: expected exactly one "${from}" in core/01-names.js`);
+    return s.replace(from, () => to);
+  };
+  let s = swap(text, 'const CHANNEL = "release";\n', 'const CHANNEL = "dev";\n');
+  s = swap(s, 'const BUILD_STAMP = "";\n', `const BUILD_STAMP = ${JSON.stringify(stamp)};\n`);
+  return `// Skyfolk dev build${stamp}: card type custom:skyfolk-card-dev, for a test dashboard only.\n// Not a release: never committed, never published (dev/DEVELOPER.md, "Dev build").\n${s}`;
+}
+
+// The assembled module as a string. extra: more season folders (tests);
+// dev: the dev build (stamp: its "+commit", default from git).
+export function build({ extra = [], dev = false, stamp } = {}) {
+  if (dev) return devText(build({ extra }), stamp);
   const seasons = seasonFiles(extra);
   const ids = new Set();
   for (const s of seasons) {
@@ -87,21 +124,33 @@ export function write(file, text) {
   fs.renameSync(tmp, file);
 }
 
+// Write unless the file already holds exactly this text.
+const keep = (file, text) => { if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) write(file, text); };
+
+// The dev build and its self-test into dir (default dist-dev/).
+export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
+  const out = { main: path.join(dir, path.basename(DEV_OUT)), selftest: path.join(dir, path.basename(DEV_SELFTEST)) };
+  keep(out.main, build({ dev: true, stamp }));
+  keep(out.selftest, read(SELFTEST));
+  return out;
+}
+
 // The builds the tests use (git-ignored, under tests/.build/), each with a
 // copy of the self-test next to it (the card loads it from its own folder):
 //   tests/.build/skyfolk.js            the shipped set of seasons
 //   tests/.build/fixtures/skyfolk.js   + tests/fixtures/seasons/*
+//   tests/.build/dev/skyfolk-dev.js    the dev build (+ skyfolk-dev-selftest.js)
 export const TEST_BUILD = path.join(ROOT, "tests", ".build");
 export function writeTestBuilds() {
   const out = { main: path.join(TEST_BUILD, "skyfolk.js"), fixtures: path.join(TEST_BUILD, "fixtures", "skyfolk.js") };
   const self = read(SELFTEST);
   const put = (file, text) => {
-    if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) write(file, text);
-    const st = path.join(path.dirname(file), "skyfolk-selftest.js");
-    if (!fs.existsSync(st) || fs.readFileSync(st, "utf8") !== self) write(st, self);
+    keep(file, text);
+    keep(path.join(path.dirname(file), "skyfolk-selftest.js"), self);
   };
   put(out.main, build());
   put(out.fixtures, build({ extra: [FIXTURE_SEASONS] }));
+  out.dev = writeDev(path.join(TEST_BUILD, "dev")).main;
   return out;
 }
 
@@ -113,6 +162,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const ok = fs.existsSync(OUT) && fs.readFileSync(OUT, "utf8") === text;
     console.log(ok ? "dist/skyfolk.js is current" : "dist/skyfolk.js is stale: run npm run build");
     process.exit(ok ? 0 : 1);
+  } else if (args.includes("--dev")) {
+    const o = writeDev();
+    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.selftest)} (dev build${gitStamp()})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}`);

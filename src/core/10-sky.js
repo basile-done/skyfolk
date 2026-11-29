@@ -1,5 +1,6 @@
-const LAYER_ID = "skyfolk-layer";
-const SHOW_ID = "skyfolk-show";
+const LAYER_ID = NAMES.layer;
+const SHOW_ID = NAMES.show;
+const KF = NAMES.keyframes; // keyframe names are page-wide: each build has its own
 
 const ICONS = {
   "clear-night": "mdi:weather-night",
@@ -165,15 +166,15 @@ const CSS = `
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
 #${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);
-  animation:sf-pulse 14s ease-in-out infinite}
+  animation:${KF}pulse 14s ease-in-out infinite}
 #${LAYER_ID} .sun.am{right:auto;left:-22vmax;top:-18vmax;width:52vmax;height:52vmax}
 #${LAYER_ID} .sun.hot{background:radial-gradient(circle,rgba(255,250,225,.9) 0%,rgba(255,236,170,.45) 28%,rgba(255,220,120,0) 70%)}
 #${LAYER_ID} .glow{inset:auto;left:-10vw;right:-10vw;bottom:-20vh;height:70vh;
   background:radial-gradient(ellipse 60% 55% at 50% 100%,rgba(255,165,80,var(--sf-glow,.55)) 0%,rgba(255,140,90,calc(var(--sf-glow,.55) * .5)) 40%,rgba(255,140,90,0) 72%);
-  animation:sf-pulse 18s ease-in-out infinite}
+  animation:${KF}pulse 18s ease-in-out infinite}
 #${LAYER_ID} .moon{inset:auto;width:34vmax;height:34vmax;right:-8vmax;top:-10vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(230,236,255,.55) 0%,rgba(200,215,255,.2) 35%,rgba(200,215,255,0) 70%);
-  animation:sf-pulse 20s ease-in-out infinite}
+  animation:${KF}pulse 20s ease-in-out infinite}
 #${LAYER_ID} .stars{background-image:
   radial-gradient(1.5px 1.5px at 12% 18%,#fff 60%,transparent 61%),
   radial-gradient(1.5px 1.5px at 33% 42%,#fff 60%,transparent 61%),
@@ -183,12 +184,12 @@ const CSS = `
   radial-gradient(1px 1px at 45% 70%,#fff 60%,transparent 61%),
   radial-gradient(1.5px 1.5px at 20% 60%,#fff 60%,transparent 61%),
   radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
-  animation:sf-twinkle 6s ease-in-out infinite}
+  animation:${KF}twinkle 6s ease-in-out infinite}
 #${LAYER_ID} .cloud{background-image:
   radial-gradient(ellipse 28vmax 10vmax at 20% 22%,rgba(var(--sf-cloud,255,255,255),.55) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 34vmax 12vmax at 62% 15%,rgba(var(--sf-cloud,255,255,255),.5) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 24vmax 9vmax at 85% 40%,rgba(var(--sf-cloud,255,255,255),.45) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
-  animation:sf-drift var(--sf-drift,90s) linear infinite}
+  animation:${KF}drift var(--sf-drift,90s) linear infinite}
 #${LAYER_ID} .cloud.b{background-image:
   radial-gradient(ellipse 30vmax 11vmax at 40% 55%,rgba(var(--sf-cloud,255,255,255),.35) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
   radial-gradient(ellipse 22vmax 8vmax at 75% 70%,rgba(var(--sf-cloud,255,255,255),.3) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
@@ -197,18 +198,18 @@ const CSS = `
 #${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
 #${LAYER_ID} .night.frozen .cloud{filter:brightness(.5)}
 #${LAYER_ID} .rain{background-image:repeating-linear-gradient(100deg,transparent 0 14px,rgba(255,255,255,var(--sf-drop-a,.28)) 14px calc(14px + var(--sf-drop-w,1px)),transparent calc(14px + var(--sf-drop-w,1px)) 30px);
-  background-size:30px 30px;animation:sf-fall var(--sf-fall,1.1s) linear infinite}
+  background-size:30px 30px;animation:${KF}fall var(--sf-fall,1.1s) linear infinite}
 #${LAYER_ID} .rain.b{background-image:repeating-linear-gradient(100deg,transparent 0 22px,rgba(255,255,255,calc(var(--sf-drop-a,.28) * .65)) 22px calc(22px + var(--sf-drop-w,1px)),transparent calc(22px + var(--sf-drop-w,1px)) 46px);
   background-size:46px 46px;animation-duration:calc(var(--sf-fall,1.1s) * 1.7)}
 #${LAYER_ID} .snow{background-image:
   radial-gradient(3px 3px at 10% 10%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 30% 40%,#fff 50%,transparent 52%),
   radial-gradient(3px 3px at 55% 20%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 70% 65%,#fff 50%,transparent 52%),
   radial-gradient(3px 3px at 85% 35%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 45% 85%,#fff 50%,transparent 52%);
-  background-size:220px 220px;animation:sf-snow 14s linear infinite}
+  background-size:220px 220px;animation:${KF}snow 14s linear infinite}
 #${LAYER_ID} .snow.b{background-size:300px 300px;animation-duration:22s;opacity:.6}
 #${LAYER_ID} .snow.sleet{background-size:340px 340px;animation-duration:9s;opacity:.5}
 #${LAYER_ID} .fog{background-image:repeating-linear-gradient(180deg,rgba(255,255,255,0) 0 60px,rgba(255,255,255,.25) 60px 120px);
-  animation:sf-drift 60s linear infinite;opacity:.8}
+  animation:${KF}drift 60s linear infinite;opacity:.8}
 #${LAYER_ID} .frost{inset:0;background:
   radial-gradient(circle at 0 0,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%),
   radial-gradient(circle at 100% 100%,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 38%),
@@ -217,16 +218,16 @@ const CSS = `
 #${LAYER_ID} .haze{inset:0;background:linear-gradient(0deg,rgba(255,238,200,var(--sf-haze,.35)) 0%,rgba(255,238,200,0) 55%)}
 #${LAYER_ID} .night .haze{opacity:.3}
 #${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18vmax,rgba(255,255,255,.07) 18vmax 24vmax);
-  animation:sf-shimmer 9s ease-in-out infinite alternate}
-#${LAYER_ID} .flash{background:#fff;opacity:0;animation:sf-flash 11s linear infinite}
+  animation:${KF}shimmer 9s ease-in-out infinite alternate}
+#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash 11s linear infinite}
 #${LAYER_ID} .tint{inset:0;background:var(--sf-tint,transparent)}
-@keyframes sf-drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
-@keyframes sf-fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
-@keyframes sf-snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
-@keyframes sf-pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
-@keyframes sf-twinkle{0%,100%{opacity:.5}50%{opacity:1}}
-@keyframes sf-shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
-@keyframes sf-flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
+@keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+@keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
+@keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
+@keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
+@keyframes ${KF}flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#${LAYER_ID} .l{animation:none !important}}
 `;
 

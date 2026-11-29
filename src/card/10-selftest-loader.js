@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------- live self-test loader
 // The checks live in skyfolk-selftest.js next to this file and are loaded
 // only on demand: ?sf_selftest=1 (or =force) in the dashboard URL, or
-// card.runSelfTest(). It gets the internals through __test (below). The
-// Promise is also kept as window.skyfolkSelfTest.
+// card.runSelfTest(). It gets the internals through __test (below), and the
+// page names it looks for through __test.names. The Promise is also kept as
+// window.skyfolkSelfTest. (The dev build: skyfolk-dev-selftest.js and
+// window.skyfolkDevSelfTest, from NAMES.)
 const SELFTEST_API = 4;
 let selfTestAuto = false;
 
@@ -12,13 +14,13 @@ let selfTestAuto = false;
 // other parameter) is carried over and both files are fetched fresh
 // together. The hash is dropped. Works for /local/…, /local/community/…,
 // /hacsfiles/… and the test server alike.
-function selfTestUrl(moduleUrl) {
-  const me = new URL(moduleUrl), url = new URL("skyfolk-selftest.js", me);
+function selfTestUrl(moduleUrl, file = NAMES.selfTestFile) {
+  const me = new URL(moduleUrl), url = new URL(file, me);
   url.search = me.search;
   url.hash = "";
   return url.href;
 }
 
 function selfTest(card, options) {
-  return (window.skyfolkSelfTest = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
+  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
 }

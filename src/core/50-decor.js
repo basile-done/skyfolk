@@ -38,16 +38,16 @@
 // The keep-clear zone (core/40-cards.js): a season's box that would reach
 // above its line is not drawn (zoneBox → null), and pick() is offered the
 // platforms (cards with room under the strip), not the first row.
-const DECOR_ID = "skyfolk-decor";
+const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
 #${DECOR_ID} .dg{inset:0}
 #${DECOR_ID} svg{position:absolute;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(90,110,140,.35))}
 #${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;transform-origin:50% 100%}
 #${DECOR_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
-#${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:wbs-glow 2.6s ease-in-out infinite;
+#${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
-@keyframes wbs-glow{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
+@keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
 // Where a decoration's box goes on a card → { x, y, w, h } or null (no room;
 // or its top would be above the keep-clear line y, when given).
@@ -299,7 +299,7 @@ const CAPS = {
         let d = `M0 ${CAP_H}`;
         for (let px = 0; px < W; px += 3) d += `L${px} ${(CAP_H - shape(px)).toFixed(1)}`;
         d += `L${W} ${(CAP_H - shape(W)).toFixed(1)}L${W} ${CAP_H}Z`;
-        const id = `sf-cap-${++capSeq}`;
+        const id = `${NAMES.capMask}${++capSeq}`;
         box.el.innerHTML = `<svg width="${W}" height="${CAP_H}">`
           + `<mask id="${id}" maskUnits="userSpaceOnUse"><rect x="-2" y="-2" width="${W + 4}" height="${CAP_H + 4}" fill="#fff"/><g></g></mask>`
           + `<path d="${d}" fill="#fff" stroke="rgba(120,145,180,.7)" stroke-width=".9" mask="url(#${id})"/></svg>`;

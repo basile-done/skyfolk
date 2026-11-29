@@ -5,10 +5,10 @@
 // so the export changes nothing there. Not an API: names may change.
 // A season's own internals: __test.season(id).internals.
 export const __test = Object.freeze({
-  VERSION, SELFTEST_API, selfTestUrl, url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }),
+  VERSION, SELFTEST_API, selfTestUrl, url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
-  ancestors, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
+  ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,

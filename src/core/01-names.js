@@ -1,0 +1,42 @@
+// ---------------------------------------------------------------- page names
+// Every name the card puts on the page, or that the page shares with other
+// scripts, comes from this table: the custom element and its alias, the
+// card-picker entry, the console banner, page element ids, CSS keyframe
+// names, SVG mask ids, the self-test file, its global and its panel ids.
+// There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
+//   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
+//   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
+// The build picks the table by rewriting the CHANNEL line (and writes the
+// commit into BUILD_STAMP for the dev banner); nothing else differs. Both
+// builds can load on one page without sharing an element, an id or a global.
+// What stays shared on purpose: the sf_* address switches (each build acts
+// only on its own cards), the data-sf-perch marker that dashboards put on
+// elements (read-only), Home Assistant's CSS variables on <html> (see
+// SkyfolkCard._remove) and window.customCards (one entry each).
+const CHANNEL = "release";
+const BUILD_STAMP = "";
+const CHANNELS = {
+  release: {
+    tag: "skyfolk-card", alias: "weather-background", rivals: [],
+    title: "Skyfolk", banner: "Skyfolk",
+    description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
+    layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
+    keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest",
+    selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
+  },
+  dev: {
+    tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
+    title: "Skyfolk (dev)", banner: "Skyfolk dev",
+    description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
+    layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
+    keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest",
+    selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
+    off: "Skyfolk (dev) is off: this view also has the release card",
+  },
+};
+const NAMES = Object.freeze({ channel: CHANNEL, stamp: BUILD_STAMP, ...CHANNELS[CHANNEL] });
+// The sky layers of the other builds: while one of them is on the page, this
+// build leaves Home Assistant's variables on <html> to it.
+const OTHER_LAYERS = Object.values(CHANNELS).map((c) => c.layer).filter((id) => id !== NAMES.layer);

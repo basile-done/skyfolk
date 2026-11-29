@@ -18,3 +18,5 @@ desktop.ini
 .privacy-local
 # README screenshots are tracked (keep this after any image rule)
 !docs/images/*.png
+# the dev build (npm run build:dev): never committed or released
+dist-dev/

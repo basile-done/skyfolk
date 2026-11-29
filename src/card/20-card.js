@@ -10,6 +10,23 @@ function weatherEntity(configured, states) {
   return first;
 }
 
+// Whether an element named in `names` sits in the same dashboard view as
+// `card` (its hui-view, walked through shadow roots like perches(); the
+// document body when the card is in no view). The dev build passes the
+// release card's names: a dev card stays off such a view. The release build
+// has no rivals.
+function rivalOnView(card, names = NAMES.rivals) {
+  if (!names.length) return false;
+  const want = new Set(names), stack = [viewRoot(card)];
+  for (let seen = 0; stack.length && seen < 20000; seen++) {
+    const n = stack.pop();
+    if (n !== card && want.has(n.localName)) return true;
+    if (n.shadowRoot) stack.push(n.shadowRoot);
+    for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);
+  }
+  return false;
+}
+
 class SkyfolkCard extends HTMLElement {
   // The card picker's starting config: no entity needed (see weatherEntity()).
   static getStubConfig() {
@@ -106,6 +123,7 @@ class SkyfolkCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -162,6 +180,23 @@ class SkyfolkCard extends HTMLElement {
   connectedCallback() {
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
+    if (NAMES.rivals.length) {
+      // The dev build draws nothing on a view that also has the release card.
+      // Checked now, again once the view has settled (HA attaches the cards
+      // one by one), then every second while connected (the view may change).
+      this._off = rivalOnView(this) ? true : "wait";
+      clearTimeout(this._checkT);
+      clearInterval(this._watch);
+      this._checkT = setTimeout(() => this._check(), 300);
+      this._watch = setInterval(() => this._check(), 1000);
+      if (this._off === true && this._hass) this._notice();
+      if (this._off) return;
+    }
+    this._start();
+  }
+
+  // The card draws: it joins the live set (sky layer, shows, decorations).
+  _start() {
     SkyfolkCard._live.add(this);
     if (this._key) this._paint(this._key);
     SHOW.arm();
@@ -169,8 +204,43 @@ class SkyfolkCard extends HTMLElement {
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
+  // Dev build: look for the release card in this view; stop drawing when one
+  // is there (the notice replaces the strip), start again when it has gone.
+  _check() {
+    if (!this._connected) return;
+    if (rivalOnView(this)) {
+      if (this._off === true) return;
+      const drawing = this._off === false;
+      this._off = true;
+      if (drawing) {
+        SkyfolkCard._live.delete(this);
+        if (SHOW.run && SHOW.run.owner === this) SHOW.stop();
+        if (SkyfolkCard._live.size === 0) SkyfolkCard._remove();
+        else { SHOW.arm(); DECOR.sync(); }
+      }
+      if (this._hass) this._notice();
+    } else if (this._off !== false) {
+      this._off = false;
+      this._key = null;
+      this._start();
+      if (this._hass) this.hass = this._hass; // the strip back, and the sky painted
+    }
+  }
+
+  // The strip of a dev card that is off (see _check).
+  _notice() {
+    const r = this.shadowRoot;
+    if (!r) return;
+    r.querySelector("ha-icon").setAttribute("icon", "mdi:weather-cloudy-alert");
+    r.querySelector(".t").textContent = NAMES.off;
+    r.querySelector(".s").textContent = "";
+    r.querySelector(".p").hidden = true;
+  }
+
   disconnectedCallback() {
     this._connected = false;
+    clearTimeout(this._checkT);
+    clearInterval(this._watch);
     SkyfolkCard._live.delete(this);
     // A card pass was measured in this card's view: end it.
     if (SHOW.run && SHOW.run.owner === this) SHOW.run.halt();
@@ -188,7 +258,7 @@ class SkyfolkCard extends HTMLElement {
   }
 
   _paint(key) {
-    if (!this._connected) return;
+    if (!this._connected || this._off) return;
     const [condition, phase, darkStr, band] = key.split("|");
     const dark = darkStr === "true";
     const layer = SkyfolkCard._layer();
@@ -250,6 +320,7 @@ class SkyfolkCard extends HTMLElement {
   // seasonal_preview one or the one active on the effective date). Resolves
   // true once the window has played (or was stopped), false if none played.
   playSeasonal(id) {
+    if (this._off) return Promise.resolve(false);
     return SHOW.play(id, this);
   }
 
@@ -267,6 +338,9 @@ class SkyfolkCard extends HTMLElement {
     if (el) el.remove();
     const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
+    // The other build's sky is on the page (a dev card and a release card on
+    // two views of one dashboard): the variables on <html> are its own now.
+    if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     document.documentElement.style.removeProperty("--lovelace-background");
     document.documentElement.style.removeProperty("--ha-panel-background");
     SkyfolkCard._textVars(false);
@@ -300,19 +374,19 @@ for (const ev of ["popstate", "hashchange", "location-changed"]) window.addEvent
 
 // The card's name, and the old name as an alias (a subclass, because a
 // class can be registered only once), so dashboards written for the old
-// name keep working.
+// name keep working. The dev build has no alias (NAMES).
 class SkyfolkLegacyAlias extends SkyfolkCard {}
-if (!customElements.get("skyfolk-card")) customElements.define("skyfolk-card", SkyfolkCard);
-if (!customElements.get("weather-background")) customElements.define("weather-background", SkyfolkLegacyAlias);
+if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
+if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === "skyfolk-card")) {
+if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
   window.customCards.push({
-    type: "skyfolk-card",
-    name: "Skyfolk",
-    description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
+    type: NAMES.tag,
+    name: NAMES.title,
+    description: NAMES.description,
     preview: false,
   });
 }
-console.info(`Skyfolk ${VERSION}`);
+console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
