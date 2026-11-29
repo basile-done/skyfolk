@@ -46,12 +46,37 @@ once after cloning:
 npm run hooks           # copies tools/pre-push to .git/hooks/pre-push
 ```
 
+Run `npm run hooks` again whenever `tools/pre-push` changes: the installed
+copy does not update itself.
+
 The hook then checks what each push sends and **blocks the push** when
-"MUST BE EMPTY" is not empty: the files of the pushed commit, the messages of
-the new commits (since the remote branch, or every commit not on a remote
-branch yet for a new one), and their author and committer e-mails, which must
-be GitHub noreply addresses (`…@users.noreply.github.com`). Deleting a remote
-branch is not checked. The same check by hand:
+"MUST BE EMPTY" is not empty, or when the check cannot run. The new commits
+are those since the remote branch, or, for a new branch or tag, every commit
+not on a remote-tracking branch of the remote being pushed to. It checks:
+
+- the files of the pushed commit, and **every line added by every new
+  commit** (merged side branches included), so a leak added and removed again
+  before the push is still caught: the history is published too;
+- the file names of the pushed commit and of every new commit;
+- the new commits' messages, author and committer names, and their e-mails,
+  which must be GitHub noreply addresses (`…@users.noreply.github.com`, or
+  `noreply@github.com` for commits made on github.com);
+- for an annotated tag, its message, tagger name and tagger e-mail (the same
+  rules);
+- the pushed ref names (against your own words, below).
+
+Deleting a remote branch is not checked. An invalid regular expression in
+`.privacy-local` blocks the push (the message names its line number). A
+missing `.privacy-local` blocks it too (in a linked worktree the main
+worktree's file is used); to push with the generic rules only, set
+`SF_PRIVACY_NO_LOCAL=1` for that push.
+
+**The explicit escape** is `git push --no-verify`, which skips the hook. It is
+never used for this repository without the maintainer's say-so. The hook only
+covers pushes from a clone where it is installed: a push from another clone,
+or an edit or merge made on GitHub, is not checked by it.
+
+The same check by hand:
 
 ```sh
 bash tools/privacy-check.sh                                # the working tree
@@ -65,5 +90,8 @@ nothing. Without arguments it then shows the last commit's author and message,
 so you can check which address it carries.
 
 Put your own words (names, host names, places, device names) in a file called
-`.privacy-local` in the repository root, one regular expression per line. That
-file is git-ignored: it is itself a list of what you want to keep private.
+`.privacy-local` in the repository root, one extended regular expression per
+line (case-insensitive; `cs:` at the start matches the case exactly; `#`
+starts a comment). They are matched against the contents, the messages, the
+file paths, the people's names and the ref names. That file is git-ignored:
+it is itself a list of what you want to keep private.

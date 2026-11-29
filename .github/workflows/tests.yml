@@ -3,7 +3,8 @@
 # WHAT RUNS WHERE: this workflow runs the whole browser suite (~370 tests),
 # and that run is the gate before a release or a merge to main. Locally you
 # run the unit tests and the browser suites your change touches. It never
-# runs on main or on pull requests.
+# runs automatically on main or on pull requests (by hand it can run on any
+# branch, main included).
 #
 # HOW TO START A RUN:
 #   - push a branch named test/<name> (git push origin HEAD:test/<name>);

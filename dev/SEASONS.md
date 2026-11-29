@@ -46,8 +46,9 @@ Nothing else. In particular:
   tests never use it: they build `src/` into `tests/.build/` (git-ignored)
   themselves. The reviewer runs `npm run build` after each merge and commits
   the result. In your branch, run the tests with
-  `SF_SKIP_BUILT_CHECK=1 npm test` (that variable skips only the one test
-  that checks the built file is current). If you ran `npm run build` by
+  `SF_SKIP_BUILT_CHECK=1 npm run test:unit` plus your own suites, not the
+  full `npm test` (that variable skips only the one test that checks the
+  built file is current; the full browser suite runs on CI). If you ran `npm run build` by
   habit, `git checkout -- dist/skyfolk.js` before committing.
 - **Do not touch `tests/fixtures/*`** (the render baseline and the test-only
   season) or any shared file (`core/`, `card/`, `header.js`, the self-test,
@@ -146,8 +147,8 @@ stateless: they play while the condition holds; nothing is remembered.
    `const card = document.getElementById("card"); card.setPreview({ condition: "snowy" }); card.playSeasonal("<id>:day")`).
 5. Write `tests/unit/seasons/<id>.test.mjs` and
    `tests/browser/seasons/<id>.test.mjs` (skeletons below).
-6. `SF_SKIP_BUILT_CHECK=1 npm test` (all layers must pass), or while working
-   `npm run test:unit` and `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
+6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
+   `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
 7. Commit the three files only. Report (see the end).
 
 ## The season object (`defineSeason({...})`)
@@ -548,15 +549,17 @@ seasons; you can run it for yours in the console of the mock:
    (or the stand-in, and why).
 3. Dates: the rule, lead/after lengths, priority, any overlaps you saw with
    the other holidays.
-4. Test results: `SF_SKIP_BUILT_CHECK=1 npm test` totals; your own tests.
+4. Test results: `SF_SKIP_BUILT_CHECK=1 npm run test:unit` totals; your own suites.
 5. **Promote:** helpers you wrote locally that look shared (name, contract).
 6. Anything you could not do within the contract.
 
 ## Merging (the reviewer)
 
 After merging a holiday branch: `npm run build` (the build is deterministic,
-so the result does not depend on the merge order), `npm test` (now including
-the "built file is current" check), and commit `dist/skyfolk.js`. The
+so the result does not depend on the merge order), `npm run test:unit` (now including
+the "built file is current" check) and the merged holiday's own suites, and
+commit `dist/skyfolk.js` (the full browser suite runs on CI, see
+`tests/README.md`). The
 Marketplace adds its own cache tag; for a manual install bump the
 resource's `?v=`. If two holidays fight for a day,
 the unit conformance test names them.

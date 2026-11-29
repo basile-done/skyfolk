@@ -344,8 +344,9 @@ which runs the privacy check (`tools/privacy-check.sh --commit`) on every
 push, test branches included, and blocks the push on any hit: a private
 address, a local host name, an e-mail, a path on somebody's machine, a
 secret, a file that must not be in the repository or a word of your
-`.privacy-local`, in the pushed files or in the new commits' messages, and
-any author or committer e-mail that is not a GitHub noreply address
+`.privacy-local`, in the pushed files, in any line a new commit adds, in the
+file names, the commit or tag messages, the names or the ref names, and any
+author, committer or tagger e-mail that is not a GitHub noreply address
 (`tools/README.md`, "Privacy check").
 
 **Rule: every new season ships with tests in all three layers**, without

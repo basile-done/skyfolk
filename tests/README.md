@@ -64,9 +64,11 @@ npm run test:shard -- 3/8            # repeat one CI shard locally
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
-(`npm run hooks` once after cloning): the privacy check of `tools/README.md`
-on the pushed files, the new commits' messages and their author and committer
-e-mails (GitHub noreply addresses only). A hit blocks the push.
+(`npm run hooks` once after cloning, and again when `tools/pre-push` changes):
+the privacy check of `tools/README.md` on the pushed files, every line the new
+commits add, their file names, messages, names and author and committer
+e-mails (GitHub noreply addresses only), annotated tags and the ref names. A
+hit blocks the push.
 
 The shards come from `tests/tools/shards.mjs`: it finds every
 `tests/browser/**/*.test.mjs` file and every season, splits the two
