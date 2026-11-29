@@ -25,3 +25,5 @@ First public release.
   so a Marketplace install gets the self-test too.
 - Scrolling early in a show no longer flashes characters under the weather
   strip: characters leave from the opacity they have at that moment.
+- Sfânta Maria's afterglow: the sailor now starts on a card with bunting and
+  takes it down from the first pass.
