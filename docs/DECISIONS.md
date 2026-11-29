@@ -89,6 +89,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 - One builder per holiday in its own branch, touching only that holiday's three files; a reviewer checks the branch, merges, rebuilds and runs the unit tests and that season's browser tests.
 - Visual review: every test link of a holiday is opened on the mock dashboard at desktop and phone width and compared with its label. Screenshots at a few moments miss beats shorter than a few seconds, so "not seen" is checked in the code before it is called a bug.
 - Changes to shared code are made once in the core or toolkit, not per season.
+- **Issues and the backlog.** GitHub issues hold what users can see: bugs and show requests. `BACKLOG.md` stays the one ordered plan; an entry backed by an issue carries its number (`#12`), and the commit that finishes the entry closes the issue (`Fixes #12`). Internal work (tests, tooling, refactoring) needs no issue.
 
 ## Names, files and release
 

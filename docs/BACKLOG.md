@@ -1,6 +1,8 @@
 # Backlog
 
 Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.md`.
+
+This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 ## Before the first public release
 
 - **Publishing:** a release workflow that builds `dist/` and attaches the files to the release (the Marketplace prefers release assets); repository description and topics; the first release (`0.1.0`); short animations for the README.
