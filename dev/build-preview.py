@@ -24,5 +24,5 @@ inlined = re.sub(
 )
 assert inlined != template, "CARD markers not found in dev/preview.html"
 out = root / "dev" / "preview.build.html"
-out.write_text(inlined, encoding="utf-8")
+out.write_bytes(inlined.encode("utf-8"))  # bytes: the same line ends on every OS
 print(f"wrote {out} ({out.stat().st_size} bytes)")

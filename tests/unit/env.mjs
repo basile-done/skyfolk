@@ -6,6 +6,7 @@
 // beyond what the tests start. The production file is not changed for this.
 // Run it before importing the module (it installs the globals).
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { writeTestBuilds } from "../../dev/build.mjs";
 
 class FakeStyle {
@@ -78,7 +79,7 @@ globalThis.customElements = { get: (n) => registry.get(n), define: (n, c) => reg
 const builds = writeTestBuilds();
 export const FILE = process.env.SF_MODULE ? path.resolve(process.env.SF_MODULE) : builds.main;
 export const BUILDS = builds;
-const mod = await import(FILE);
+const mod = await import(pathToFileURL(FILE).href);
 export const T = mod.__test;
 export const fake = { doc, win, layer: () => byId.get(T.ids.LAYER_ID) || null, registry };
 

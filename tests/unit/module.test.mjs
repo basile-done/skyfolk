@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { ROOT } from "../../dev/build.mjs";
 import { T, fake, events, FILE } from "./env.mjs";
 
@@ -66,7 +66,7 @@ test("at load it only adds listeners: HA dialog events, popstate and visibilityc
 });
 
 test("the test hook is one frozen export", async () => {
-  const mod = await import(FILE);
+  const mod = await import(pathToFileURL(FILE).href);
   assert.deepEqual(Object.keys(mod), ["__test"]);
   assert.ok(Object.isFrozen(mod.__test));
   assert.equal(mod.__test.SELFTEST_API, 4);

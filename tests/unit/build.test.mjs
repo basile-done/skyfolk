@@ -12,13 +12,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { build, seasonFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import "./env.mjs";
 
 const SKIP_BUILT = process.env.SF_SKIP_BUILT_CHECK === "1";
 // Load a built module in a fresh Node process (own globals) and list its seasons.
 const seasonsOf = (file) => {
-  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `const { T } = await import(${JSON.stringify(path.join(ROOT, "tests/unit/env.mjs"))}); console.log(JSON.stringify(T.SEASONS.map((s) => s.id)));`], { env: { ...process.env, SF_MODULE: file }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `const { T } = await import(${JSON.stringify(pathToFileURL(path.join(ROOT, "tests/unit/env.mjs")).href)}); console.log(JSON.stringify(T.SEASONS.map((s) => s.id)));`], { env: { ...process.env, SF_MODULE: file }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout.trim().split("\n").pop());
 };
