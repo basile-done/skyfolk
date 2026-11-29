@@ -355,6 +355,22 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.equal(keepBelow({ transform: ["translate(0px,0px)"] }, lim).transform[0], "translate(0px,0px)", "the object form: left alone");
   });
 
+  test("hopOut(): from the opacity the actor has now, so a hidden one stays hidden; ends faded out, 24 px higher", () => {
+    const { hopOut } = T.TOOLKIT;
+    const el = { style: { transform: "translate(40px,115px)" } };
+    const from = (op) => hopOut(el, op)[0].opacity;
+    assert.equal(from(0), 0, "not shown yet: stays hidden");
+    assert.equal(from(0.3), 0.3, "fading in: fades out from where it is");
+    assert.equal(from(1), 1, "shown");
+    assert.equal(from(NaN), 0, "unreadable: hidden");
+    assert.equal(from(2), 1, "clamped to 1");
+    assert.deepEqual(hopOut(el, 0.3), [{ transform: "translate(40px,115px)", opacity: 0.3 }, { transform: "translate(40px,115px) translateY(-24px)", opacity: 0 }]);
+    // without op: the computed opacity (a stub getComputedStyle)
+    const gcs = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = () => ({ opacity: "0.6" });
+    try { assert.equal(hopOut(el)[0].opacity, 0.6); } finally { globalThis.getComputedStyle = gcs; }
+  });
+
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "") => ({ localName: tag, style: { top: top == null ? "" : `${top}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);

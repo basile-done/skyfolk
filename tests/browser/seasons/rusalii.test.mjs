@@ -64,37 +64,53 @@ describe("Rusalii", () => {
     await until(p, () => T.stage().querySelectorAll(":scope > img").length > 0, null, 15000);
     await until(p, () => T.capsEl().querySelectorAll('[data-sf-decor="fiddler"] > img').length > 0, null, 5000);
     // the troupe reads as five: they drop in one after another, so wait until
-    // all five can be seen at once behind the flag bearer
+    // all five can be seen at once behind the flag bearer; and those five
+    // keep a gap (they do not stand on each other), measured on x and y
+    // together (a route may turn, and dancers on different rows can share an
+    // x). The count and the gap come from the same sample, the one the wait
+    // ended on.
     await installSeen(p);
-    await until(p, (sel) => __seen(sel).length === 5, actor("calusar"), 30000);
-    // and those five keep a gap (they do not stand on each other), measured
-    // on x and y together: a route may turn, and dancers on different rows
-    // can share an x
-    const r = await p.evaluate((sel) => {
+    const seen = await until(p, (sel) => {
       const s = __seen(sel);
+      if (s.length !== 5) return false;
       let min = Infinity;
       for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) min = Math.min(min, Math.hypot(s[i].x - s[j].x, s[i].y - s[j].y));
       return { n: s.length, min, at: s.map((q) => `${Math.round(q.x)},${Math.round(q.y)}`).join(" ") };
-    }, actor("calusar"));
+    }, actor("calusar"), 30000);
+    const r = await seen.jsonValue();
     assert.equal(r.n, 5, `${r.n} dancers seen`);
     assert.ok(r.min >= 8, `dancers seen ${r.min.toFixed(1)} px apart at most closely (at ${r.at})`);
-  }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 90000 });
+  }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 120000 }); // the waits above add up to 100 s
 
   h.test("a scroll early in the Sunday pass: the dancers still to come stay hidden as the troupe hops out (nothing flashes under the strip)", async (p) => {
     // the pass has started: the five dancers exist, the ones still to come
     // faded out at the drop-in point (the first one shows after 0.7 s)
     await until(p, (sel) => { const a = [...document.querySelectorAll(sel)]; return a.length === 5 && a.some((e) => +getComputedStyle(e).opacity <= 0.05); }, actor("calusar"), 20000);
+    // Each dancer's opacity at the scroll event (read in a capturing listener
+    // on window, before the show's own listeners start the hop-out), then
+    // every frame until the troupe is gone: never above where it was (plus a
+    // little), whether it was waiting hidden or still fading in.
     const r = await p.evaluate(async (sel) => {
-      const hidden = [...document.querySelectorAll(sel)].filter((e) => +getComputedStyle(e).opacity <= 0.05), max = hidden.map(() => 0);
-      T.rec(() => { hidden.forEach((e, i) => { max[i] = Math.max(max[i], +getComputedStyle(e).opacity); }); return {}; });
+      const all = [...document.querySelectorAll(sel)], op = (e) => +getComputedStyle(e).opacity;
+      let at = null, after = 0;
+      const max = all.map(() => 0);
+      addEventListener("scroll", () => { at = all.map(op); }, { capture: true, once: true });
+      T.rec(() => {
+        if (at && all.some((e) => e.isConnected)) { after++; all.forEach((e, i) => { max[i] = Math.max(max[i], op(e)); }); }
+        return {};
+      });
       await T.scrollBy(120);
-      const gone = await T.until(() => hidden.every((e) => !e.isConnected), 3000);
+      const gone = await T.until(() => all.every((e) => !e.isConnected), 3000);
       T.stopRec();
-      return { hidden: hidden.length, max, gone: !!gone };
+      return { at, max, after, gone: !!gone };
     }, actor("calusar"));
-    assert.ok(r.hidden >= 1, "scrolled while some dancers were still to come");
+    assert.ok(r.at, "the scroll event was seen");
+    const hidden = r.at.filter((o) => o <= 0.05).length;
+    assert.ok(hidden >= 1, `scrolled while some dancers were still to come (opacity at the scroll: ${r.at.map((o) => o.toFixed(2))})`);
+    assert.ok(r.after >= 3, `${r.after} samples after the scroll (the recorder must see the hop-out)`);
     assert.ok(r.gone, "the troupe was removed after the hop-out");
-    assert.ok(r.max.every((o) => o <= 0.05), `opacity of the ${r.hidden} waiting dancers during the hop-out: ${r.max.map((o) => o.toFixed(2))}`);
+    const fmt = (a) => a.map((o) => o.toFixed(2)).join(" ");
+    assert.ok(r.max.every((o, i) => o <= r.at[i] + 0.02), `opacity of the dancers during the hop-out ${fmt(r.max)}, at the scroll ${fmt(r.at)}`);
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 90000 });
 
   h.test("Monday, on a phone: four dancers, and the Mut tags along at the end of the line", async (p) => {

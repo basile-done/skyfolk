@@ -20,7 +20,7 @@ src/
   core/40-cards.js          card measurement (perches), ancestors, route planning
   core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
-  core/70-toolkit.js        cardPass, flyby, dropOnCards, puff, LOOKS
+  core/70-toolkit.js        cardPass, hopOut, flyby, dropOnCards, puff, LOOKS
   core/80-seasons.js        defineSeason, seasonFor, the season context
   core/90-schedule.js       SHOW: the run / pause rhythm
   seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted)
@@ -285,9 +285,9 @@ direction it left in (alternate `side` per pass).
 
 Your own card-tied pass (several characters at once) ends the same way:
 commit and cancel each running animation, then animate `hopOut(el)` (a hop
-up while fading out, from the opacity the actor has now), so one not shown
-yet or still fading in on its drop-in stays hidden instead of flashing under
-the strip.
+up while fading out, from the opacity the actor has now), so nothing
+flashes under the strip: one not shown yet stays hidden, and one still
+fading in on its drop-in fades out from where it is.
 
 ### Fixed to the screen: `flyby(run, o)`
 

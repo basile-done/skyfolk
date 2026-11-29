@@ -488,6 +488,10 @@ async function troupe(run, S, ctx, plan, side) {
   const epoch = performance.now();
   const members = plan.members.map((kind, i) => {
     const sp = SPR[kind], el = run.actor(sp, ACTORS[kind].name);
+    // hidden until its animation shows it (on the card tops the drop-in's
+    // fill sets the opacity from the start), so a hop-out never starts from
+    // 1 even if commitStyles fails; the bottom-edge stroll clears it
+    el.style.opacity = "0";
     if (snow && kind === "calusar") run.wear(el, S.calusarSnow, null, null, "snow");
     if (snow && kind === "mut") run.wear(el, S.mutSnow, null, null, "snow");
     if (kind === "bearer" && lanterns(ctx)) { run.wear(el, S.lantern, 26 - S.lantern.w / 2, 24, "lantern"); run.glow(el, 90, 26, 32); }
@@ -556,6 +560,7 @@ async function troupe(run, S, ctx, plan, side) {
       total = ms + (members.length - 1) * plan.gap;
       for (const m of members) {
         m.el.dataset.sfFixed = "";
+        m.el.style.opacity = "";
         const bottom = (t) => { const u = side > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * m.sp.w}px),calc(100vh - ${m.sp.h}px))` }; };
         m.el.style.transform = bottom(0).transform;
         anims.push(run.fx(m.el, [bottom(0), bottom(1)], { duration: ms, delay: m.delay, fill: "both" }));

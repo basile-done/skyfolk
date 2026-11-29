@@ -55,10 +55,12 @@ const LOOKS = {
 
 // The hop-out that ends a card-tied pass on a scroll, resize or dialog: a
 // short hop up while the actor fades out, from the opacity it has now (call
-// it after the running animation is committed and cancelled). An actor not
-// shown yet (a group member still to come, waiting faded out under the
-// weather strip) or still fading in on its drop-in so stays hidden instead
-// of flashing → the keyframes, for run.move or run.fx.
+// it after the running animation is committed and cancelled), so nothing
+// flashes: an actor not shown yet (a group member still to come, waiting
+// faded out under the weather strip) stays hidden, and one still fading in
+// on its drop-in fades out from where it is. op: the opacity to start from
+// (default: the computed one now; NaN counts as 0, above 1 as 1) → the
+// keyframes, for run.move or run.fx.
 function hopOut(el, op = +getComputedStyle(el).opacity) {
   const tr = el.style.transform;
   return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
@@ -308,4 +310,4 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, LOOKS, cardPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, PAL, UMBRELLA, sharedArt };
