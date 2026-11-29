@@ -385,8 +385,7 @@ function cast(run, tied) {
     for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
     live.clear();
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      const tr = a.el.style.transform;
-      return run.fx(a.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms

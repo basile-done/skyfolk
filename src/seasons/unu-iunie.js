@@ -779,9 +779,8 @@ async function visit(run, o) {
       ok = await run.move(el, kf, Math.min(1400, 420 + Math.abs(kf.length) * 90));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(JUMP, d);
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
     return ok;
   } finally {

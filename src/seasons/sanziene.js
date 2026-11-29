@@ -601,8 +601,7 @@ function troupe(run) {
     for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
     live.clear();
     C.hops = Promise.all(C.list.filter((el) => el.isConnected).map((el) => {
-      const tr = el.style.transform, op = +el.style.opacity || 0;
-      return run.fx(el, [{ transform: tr, opacity: op }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(el, hopOut(el), { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   C.watch = async () => {

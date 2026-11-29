@@ -312,7 +312,8 @@ function buildPath(legs, o) {
     x = x1;
     P();
   };
-  // drop in from above the screen
+  // drop in from the top of the screen (the keep-clear safety net starts it
+  // under the weather strip, fading in on the way down)
   y = -8;
   P("cubic-bezier(.5,0,1,1)");
   const drop = Math.min(1000, 450 + legs[0].y * 0.6);
@@ -564,13 +565,12 @@ async function troupe(run, S, ctx, plan, side) {
     const ok = await run.move(clock, [{ opacity: 0 }, { opacity: 0 }], total);
     live = false;
     if (!ok && run.halted && !run.dead) {
-      // hop out, everyone at once
+      // hop out, everyone at once (those still to come stay hidden)
       for (const m of members) {
         const a = m.anim;
         if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
         pose(m, "jump", 0);
-        const tr = m.el.style.transform;
-        run.fx(m.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+        run.fx(m.el, hopOut(m.el), { duration: 300, easing: "ease-out", fill: "forwards" });
       }
       await run.sleep(320);
     }

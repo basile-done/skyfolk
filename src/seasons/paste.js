@@ -776,10 +776,9 @@ async function huntPass(run, ctx, d, side, mode) {
       ok = await run.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(JUMP, d0);
       flying.forEach((g) => g.remove());
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
   } finally {
     loops.forEach((a) => a.cancel());

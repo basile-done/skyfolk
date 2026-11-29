@@ -1532,6 +1532,7 @@ class ShowRun {
 // Reusable pieces for seasons (dev/SEASONS.md documents each contract):
 //   LOOKS.of(ctx) / LOOKS.dress(...)  weather looks for any character
 //   cardPass(run, o)                  walk/jump/land along card tops, hop off on scroll, bottom-edge fallback
+//   hopOut(el)                        the keyframes of that hop-out, from the actor's opacity now
 //   flyby(run, o)                     a viewport-fixed pass along a path in vw/vh
 //   dropOnCards(run, o)               things falling from a flyby onto card tops
 //   puff(run, x, y, o)                a little burst of particles
@@ -1581,6 +1582,17 @@ const LOOKS = {
     if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
   },
 };
+
+// The hop-out that ends a card-tied pass on a scroll, resize or dialog: a
+// short hop up while the actor fades out, from the opacity it has now (call
+// it after the running animation is committed and cancelled). An actor not
+// shown yet (a group member still to come, waiting faded out under the
+// weather strip) or still fading in on its drop-in so stays hidden instead
+// of flashing → the keyframes, for run.move or run.fx.
+function hopOut(el, op = +getComputedStyle(el).opacity) {
+  const tr = el.style.transform;
+  return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
+}
 
 // A character's pass along the card tops: drop onto a top card from above,
 // walk 3–4 legs (route()), jumping between cards, then jump off the screen.
@@ -1696,9 +1708,8 @@ async function cardPass(run, o) {
       ok = await run.move(el, [bottom(0), bottom(1)], Math.min(16000, ((vw + 2 * w) / SPEED) * 1000));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(F.jump, d);
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
   } finally {
     walk.forEach((a) => a.cancel());
@@ -3274,8 +3285,7 @@ function cast(run, tied) {
     for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
     live.clear();
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      const tr = a.el.style.transform;
-      return run.fx(a.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms
@@ -4522,8 +4532,7 @@ function troupe(run, tied) {
     for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
     live.clear();
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      const tr = a.el.style.transform;
-      return run.fx(a.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
@@ -6759,8 +6768,7 @@ function cast(run, tied) {
     for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
     live.clear();
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      const tr = a.el.style.transform;
-      return run.fx(a.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
@@ -10208,10 +10216,9 @@ async function huntPass(run, ctx, d, side, mode) {
       ok = await run.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(JUMP, d0);
       flying.forEach((g) => g.remove());
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
   } finally {
     loops.forEach((a) => a.cancel());
@@ -10761,7 +10768,8 @@ function buildPath(legs, o) {
     x = x1;
     P();
   };
-  // drop in from above the screen
+  // drop in from the top of the screen (the keep-clear safety net starts it
+  // under the weather strip, fading in on the way down)
   y = -8;
   P("cubic-bezier(.5,0,1,1)");
   const drop = Math.min(1000, 450 + legs[0].y * 0.6);
@@ -11013,13 +11021,12 @@ async function troupe(run, S, ctx, plan, side) {
     const ok = await run.move(clock, [{ opacity: 0 }, { opacity: 0 }], total);
     live = false;
     if (!ok && run.halted && !run.dead) {
-      // hop out, everyone at once
+      // hop out, everyone at once (those still to come stay hidden)
       for (const m of members) {
         const a = m.anim;
         if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
         pose(m, "jump", 0);
-        const tr = m.el.style.transform;
-        run.fx(m.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+        run.fx(m.el, hopOut(m.el), { duration: 300, easing: "ease-out", fill: "forwards" });
       }
       await run.sleep(320);
     }
@@ -11720,8 +11727,7 @@ function troupe(run) {
     for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
     live.clear();
     C.hops = Promise.all(C.list.filter((el) => el.isConnected).map((el) => {
-      const tr = el.style.transform, op = +el.style.opacity || 0;
-      return run.fx(el, [{ transform: tr, opacity: op }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(el, hopOut(el), { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   C.watch = async () => {
@@ -13701,8 +13707,7 @@ function cast(run, tied) {
     for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
     live.clear();
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      const tr = a.el.style.transform;
-      return run.fx(a.el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
     }));
   };
   C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms
@@ -15124,9 +15129,8 @@ async function visit(run, o) {
       ok = await run.move(el, kf, Math.min(1400, 420 + Math.abs(kf.length) * 90));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(JUMP, d);
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
     return ok;
   } finally {

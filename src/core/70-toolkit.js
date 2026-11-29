@@ -2,6 +2,7 @@
 // Reusable pieces for seasons (dev/SEASONS.md documents each contract):
 //   LOOKS.of(ctx) / LOOKS.dress(...)  weather looks for any character
 //   cardPass(run, o)                  walk/jump/land along card tops, hop off on scroll, bottom-edge fallback
+//   hopOut(el)                        the keyframes of that hop-out, from the actor's opacity now
 //   flyby(run, o)                     a viewport-fixed pass along a path in vw/vh
 //   dropOnCards(run, o)               things falling from a flyby onto card tops
 //   puff(run, x, y, o)                a little burst of particles
@@ -51,6 +52,17 @@ const LOOKS = {
     if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
   },
 };
+
+// The hop-out that ends a card-tied pass on a scroll, resize or dialog: a
+// short hop up while the actor fades out, from the opacity it has now (call
+// it after the running animation is committed and cancelled). An actor not
+// shown yet (a group member still to come, waiting faded out under the
+// weather strip) or still fading in on its drop-in so stays hidden instead
+// of flashing → the keyframes, for run.move or run.fx.
+function hopOut(el, op = +getComputedStyle(el).opacity) {
+  const tr = el.style.transform;
+  return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
+}
 
 // A character's pass along the card tops: drop onto a top card from above,
 // walk 3–4 legs (route()), jumping between cards, then jump off the screen.
@@ -166,9 +178,8 @@ async function cardPass(run, o) {
       ok = await run.move(el, [bottom(0), bottom(1)], Math.min(16000, ((vw + 2 * w) / SPEED) * 1000));
     }
     if (run.halted && !run.dead) {
-      const tr = el.style.transform;
       pose(F.jump, d);
-      await run.move(el, [{ transform: tr, opacity: 1 }, { transform: `${tr} translateY(-24px)`, opacity: 0 }], 350, "ease-out");
+      await run.move(el, hopOut(el), 350, "ease-out");
     }
   } finally {
     walk.forEach((a) => a.cancel());
