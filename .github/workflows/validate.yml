@@ -3,6 +3,9 @@
 # dashboard category ("plugin" in hacs.json and in the action). It checks
 # the repository description, topics, README with images, hacs.json and
 # the shipped file, not the card's behaviour (that is tests.yml).
+# Pinned to the action's latest release tag (22.5.0). The action runs the
+# validator image ghcr.io/hacs/action:main, so the tag fixes the action's
+# inputs, not the checks themselves.
 name: Validate
 
 on:
@@ -19,6 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: HACS validation
-        uses: hacs/action@main
+        uses: hacs/action@22.5.0
         with:
           category: plugin

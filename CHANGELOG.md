@@ -19,4 +19,9 @@ First public release.
   an installed card with the live self-test (`?sf_selftest=1`), which is
   loaded from the card's own folder.
 - Installable from the Home Assistant Marketplace as a custom repository, or
-  by hand.
+  by hand. The README's install steps follow the Marketplace documentation
+  (Home Assistant 2026.11).
+- Each release carries both files, `skyfolk.js` and `skyfolk-selftest.js`,
+  so a Marketplace install gets the self-test too.
+- Scrolling early in a show no longer flashes characters under the weather
+  strip: characters leave from the opacity they have at that moment.

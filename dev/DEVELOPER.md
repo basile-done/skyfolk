@@ -433,6 +433,15 @@ also still matched after the move to `src/` and the season refactor.
   ancestors and `window`. It stops any window already playing before it
   counts.
 
+## Releasing
+
+A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
+checks it and publishes the release with both files in `dist/`. Its header
+lists the steps (version in two places, `CHANGELOG.md`, build, `npm test`,
+commit, tag). The workflow runs only the unit tests, so the local `npm test`
+before the tag is the gate. A tag whose release already exists fails; to
+redo a release, delete it on GitHub first, or release the next version.
+
 ## Known limitations
 
 - Dialogs are detected through Home Assistant's events (`hass-more-info`,
