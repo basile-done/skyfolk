@@ -1,15 +1,15 @@
 # Decisions
 
-**Wording:** the public word is **show** ("18 shows"). In the code and the developer guides one show is a `season` (`defineSeason`, `seasons/<id>.js`); the two words mean the same thing.
+**Wording:** the public word is **show**. In the code and the developer guides one show is a `season` (`defineSeason`, `seasons/<id>.js`); the two words mean the same thing.
 
 The decision log of the card: what was decided, and why. It is the source of truth for design rules and product rules. Open work is in `BACKLOG.md`; how to build, test and add a holiday is in `dev/DEVELOPER.md`, `dev/SEASONS.md` and `tests/README.md`.
 
-The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/skyfolk.js`, card type `custom:skyfolk-card`. The old working name survives only as an alias (see "Names, files and release").
+The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/skyfolk.js`, card type `custom:skyfolk-card`.
 
 ## What the card is
 
 1. **A living sky.** It paints the whole dashboard background from the weather entity and the sun: condition, temperature and time of day. A slim strip at the top shows condition, temperature and "feels like".
-2. **Shows.** There are 18 today. On and around holidays, small original pixel-art characters play short stories on the dashboard cards themselves; the cards are platforms seen from the side.
+2. **Shows.** On and around holidays, small original pixel-art characters play short stories on the dashboard cards themselves; the cards are platforms seen from the side.
 
 ## The sky
 
@@ -54,18 +54,17 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 ## Calendar
 
 - **First set: a Romanian calendar with 18 shows:** 17 holidays and a snowman, which is built whenever it snows on a date without a holiday. Orthodox Easter. The holidays: Moș Nicolae, Ignat, Christmas (carollers before, Capra and Ursul after), Anul Nou, Boboteaza and Sf. Ion, Dragobete, Mărțișor and Babele, 8 Martie, Florii, Paște, 1 Iunie, Rusalii, Sânziene, Sf. Ilie, Sf. Maria, Sf. Andrei, 1 Decembrie.
-- **Overlap rule:** the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the season's `priority`; then its id. An afterglow is cut as soon as the next holiday's lead-up starts. A holiday must never lose its whole day to another (a conformance rule): 1 Iunie has priority 1 and Rusalii 0, so 1 Iunie keeps its day when they meet.
+- **Overlap rule:** the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the season's `priority`; then its id. A holiday must never lose its whole day to another (a conformance rule): 1 Iunie has priority 1 and Rusalii 0, so 1 Iunie keeps its day when they meet.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
-- **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region. Not built yet.
+- **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 
 ## Schedule
 
-- Today: about one minute of show, then a three-minute pause (`seasonal_run`, `seasonal_pause`); the first window starts about 1.8 s after the card appears; returning to a hidden tab starts a fresh window at most once a minute.
-- Decided, not built: the loop runs continuously by default; a toggle turns pauses on, and then the two timers apply (see `BACKLOG.md`).
+- The loop is to run continuously by default, with an option for pauses (#10); until that is built: about 1 min of show, then 3 min of pause. Timing details are in `dev/DEVELOPER.md`, "Schedule".
 
 ## Structure
 
-- **Source of truth is `src/`:** `header.js`, `core/` (version, sky, art, calendar, cards, decorations, show engine, toolkit, season registry, schedule), `card/` (the element, the address-switch preview, the self-test loader), `seasons/<id>.js`.
+- **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
 - **Shipped files live in `dist/`:** `dist/skyfolk.js` (built) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the single shipped file. Never edit the built file by hand; a unit test fails when it is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
@@ -73,47 +72,45 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 
 ## Options and developer switches
 
-- Card options: `entity` (optional), `sun`, `intensity`, `feels_like`, `band_strength`, `phase_strength`, `bands`, `seasonal`, `seasons: { <id>: true|false }`, `seasonal_run`, `seasonal_pause`, `seasonal_preview`, and a `preview:` block.
-- **No user-facing replay gesture.** Testing uses developer options: the `preview:` block, `setPreview()` / `clearPreview()` / `playSeasonal()` on the element, and the address switch `?sf_preview=<tokens>` (or `#sf_preview=`): season and part, condition, time of day, band, temperature, date, `force` (plays despite reduced motion), `off`. Precedence: address > `setPreview()` > YAML. The strip shows a PREVIEW tag with what is forced.
+- Card options are listed in `README.md`, "Configuration"; developer options and preview tokens in `dev/DEVELOPER.md`.
+- **No user-facing replay gesture.** Testing uses developer options (the `preview:` block, `setPreview()` / `clearPreview()` / `playSeasonal()` on the element, the address switch `?sf_preview=`). Precedence: address > `setPreview()` > YAML. The strip shows a PREVIEW tag with what is forced.
 - **Default weather entity:** `entity` is optional. Without it the card follows the first `weather.*` entity in `hass.states` in alphabetical order (stable whatever order the states arrive in). With none, the strip says "No weather entity", the sky stays neutral (the cloudy family, the cool band, the time of day from the sun), nothing is thrown, and tapping the strip opens nothing. `sun` keeps its default `sun.sun`. Examples use the neutral id `weather.home`.
 
 ## Tests
 
 - **Unit tests** (node's test runner) and **browser tests** (headless Chromium on a mock dashboard): shared suites plus, for every season, generic conformance (parts, cleanup, scrolling rule, dialogs, reduced motion, no requests, no storage, keep-clear zone) and its own story test.
-- **Live self-test** for a deployed card on a real dashboard: `?sf_selftest=1` (`=force` to override reduced motion), `&sf_season=<id>`; a separate file loaded on demand.
+- **Live self-test** for a deployed card on a real dashboard: a separate file loaded on demand (see `tests/README.md`).
 - **The full browser suite runs on GitHub Actions** (`.github/workflows/tests.yml`, sharded over parallel runners) from a pushed `test/**` branch or by hand, never on `main`; **that run is the gate** before a release or a merge to `main`. Locally: the unit tests and the browser suites a change touches.
 - Tests use condition-based waits, never exact timings.
 
 ## How the work is done
 
-- One builder per holiday in its own branch, touching only that holiday's three files; a reviewer checks the branch, merges, rebuilds and runs the unit tests and that season's browser tests.
-- Visual review: every test link of a holiday is opened on the mock dashboard at desktop and phone width and compared with its label. Screenshots at a few moments miss beats shorter than a few seconds, so "not seen" is checked in the code before it is called a bug.
+- One builder per holiday, touching only that holiday's three files, and a reviewer who merges (see `dev/SEASONS.md`).
+- Visual review: check the code before calling a short beat missing.
 - Changes to shared code are made once in the core or toolkit, not per season.
-- **Every push goes through the privacy check, test branches included.** The pre-push hook (`tools/pre-push`, installed with `npm run hooks` once after cloning) runs `tools/privacy-check.sh --commit` on what is pushed: the pushed commit's files, every line each new commit adds (history is published too, so a leak removed before the push still counts), the file names, the commit and tag messages, the names and ref names, and the author, committer and tagger e-mails, which must be GitHub noreply addresses. Any hit blocks the push. The private word list (`.privacy-local`) never leaves the machine, so this check runs locally, not on CI.
+- **Every push goes through the privacy check, test branches included** (`tools/README.md`, "Privacy check"). It runs locally, not on CI, because the private word list never leaves the machine.
 - **Issues and the backlog.** GitHub issues hold what users can see: bugs and show requests. `BACKLOG.md` stays the one ordered plan; an entry backed by an issue carries its number (`#12`), and the commit that finishes the entry closes the issue (`Fixes #12`). Internal work (tests, tooling, refactoring) needs no issue.
 
 ## Names, files and release
 
 - **Card type `custom:skyfolk-card`** (element `skyfolk-card`, class `SkyfolkCard`). **`custom:weather-background` stays registered as an alias** (a trivial subclass, because one class can be defined only once), so dashboards written for the old name keep working. Only the new name is listed in the card picker.
 - **Card picker:** one `window.customCards` entry (type `skyfolk-card`, name "Skyfolk", a one-line description, `preview: false`: a live preview would start the sky and shows inside the picker). `getStubConfig()` returns `{}`: no entity is needed.
-- **Address switches use the `sf_` prefix:** `sf_preview`, `sf_selftest`, `sf_season`, `sf_weather`, `sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_motion`. The old prefix has no alias: these are developer switches, not configuration.
-- **Page and console names:** element ids `skyfolk-layer`, `skyfolk-decor`, `skyfolk-show`; attributes `data-sf-*` (`data-sf-perch`, `data-sf-reach`, …); `window.skyfolkSelfTest`; the console helper `skyfolkFind`. Internal prefixes follow: CSS classes, keyframes and variables `sf-…`, the sky object `SF`, environment variables `SF_…`.
+- **Address switches use the `sf_` prefix** (listed in `dev/DEVELOPER.md`). The old prefix has no alias: these are developer switches, not configuration.
+- **Page and console names:** element ids `skyfolk-layer`, `skyfolk-decor`, `skyfolk-show`; attributes `data-sf-*` (`data-sf-perch`, `data-sf-reach`, …); `window.skyfolkSelfTest`; the console helper `skyfolkFind`. Internal prefixes follow: CSS classes, keyframes and variables `sf-…` (one legacy exception, the keyframe `wbs-glow`), the sky object `SF`, environment variables `SF_…`.
 - **Version** `0.1.0`, written once (`src/core/00-version.js`), printed in one console line ("Skyfolk 0.1.0"), exposed as `SkyfolkCard.version`; `package.json` carries the same number (a unit test checks it).
 - **Self-test location:** the card derives the self-test's URL from its own module URL (`import.meta.url`): same folder, same query string, hash dropped. So it works from `/local/…`, from a Marketplace install (`/local/community/skyfolk/skyfolk.js?v=…`, or an older `/hacsfiles/…?hacstag=…`) and in the test server, with the install's cache tag carried over.
 - **Cache tag:** the Marketplace adds its own; for a manual install the resource is `/local/skyfolk.js?v=N`, bumped after every update.
-- **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release the card was verified on: it neutralises the panel backdrop that 2026.11 added). No `filename`: `dist/skyfolk.js` carries the repository's name.
-- **Release:** pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which checks that `dist/skyfolk.js` matches `src/`, that the tag equals the version in `package.json` and `src/core/00-version.js`, and that the unit tests pass, then publishes the release with that version's `CHANGELOG.md` section as notes. It never overwrites an existing release. Every release carries both `dist/skyfolk.js` and `dist/skyfolk-selftest.js`: the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
-- **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`. The test workflow runs on `test/**` branches and by hand ("Tests").
-- **Review tools** live in `tools/`: the screenshot helper and one file of test links per show.
+- **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release verified; see "The sky"). No `filename`: the Marketplace uses the repository name as the install folder, and `dist/skyfolk.js` carries it.
+- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries both `dist/skyfolk.js` and `dist/skyfolk-selftest.js`: the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
+- **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`.
 
 ## Release and test channels
 
 The card is tried on a real Home Assistant through two channels that cannot collide:
 
 - **Release channel:** real dashboards use `custom:skyfolk-card`, installed from the Marketplace by the repository's link. It changes only when a GitHub release is published and the user updates. Development never copies files into this install and never edits those dashboards.
-- **Test channel:** a separate test dashboard uses `custom:skyfolk-card-dev`, a **dev build** of the same code with its own card type, page element ids, globals, console banner ("Skyfolk dev <version>+<short commit>") and card-picker name ("Skyfolk (dev)"); its self-test file has its own name and globals too, so it can only test the dev card. The dev build lives in `dist-dev/`, is never committed and is never part of a release. It is deployed by hand into its own folder under `www/` with its own resource entry and `?v=`; the previous two files are kept with a `.prev` suffix for rollback.
+- **Test channel:** a separate test dashboard uses `custom:skyfolk-card-dev`, a **dev build** of the same code with its own card type (and its own names throughout, including its self-test, so it can only test the dev card). The dev build is never committed and is never part of a release. It is deployed by hand into its own folder with its own resource entry (see `dev/DEVELOPER.md`).
 - Both resources load on every dashboard, but a card draws only where it is placed. The two must never share a view: **the dev card refuses to draw** when a release card is placed on the same view, and says so. Having both files loaded is normal and never a reason to refuse; a view with only the dev card draws it.
-- **The first release is 0.1.0**, published by a tag once the dev build and the deploy procedure exist.
 
 ## Release cadence
 
@@ -121,12 +118,11 @@ Every published release becomes an update offer in each user's Home Assistant (a
 
 - **Stable releases at most every two to four weeks,** batching changes; a fix for a real breakage ships at once.
 - **Pre-releases for outside testers:** a tag `vX.Y.Z-beta.N` publishes a GitHub pre-release, which the Marketplace offers only to users who switch on pre-releases. Day-to-day testing happens on the test channel, not through releases.
-- **Never re-tag or replace a published release's files** (the version is the browser's cache key) and **never delete old releases** (users can install an older version).
+- **Never re-tag, replace or delete a published release** (the version is the browser's cache key, and users can install older versions); the release workflow fails on an existing tag.
 - **Each release's notes stand alone,** with anything users must do at the top.
 
 ## Competition and name (November 2026)
 
-- Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards. The repository name is the install folder and the shipped file must carry it.
-- Other projects found: animated characters in a card of their own or along the bottom of the screen; particle overlays with a sleigh or a bunny; weather overlays; full-page weather skies without shows. None places anything on the dashboard cards, none has multi-day stories, none combines sky and shows.
-- **Name: Skyfolk.** No culture, religion, hemisphere or season in it. A region template is a "Skyfolk calendar", community content a "Skyfolk pack". Trademark registers and domains were not checked.
+- Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards.
+- **Name: Skyfolk.** No culture, religion, hemisphere or season in it. A region template is a "Skyfolk calendar", community content a "Skyfolk pack".
 - **Licence: MIT.**

@@ -9,13 +9,13 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 Decided in `DECISIONS.md`, "Release and test channels".
 
 - **A–D are done:** the update and cadence research (`DECISIONS.md`, "Release cadence"), the dev build and the deploy procedure (`dev/DEVELOPER.md`, "Dev build" and "Deploying the dev build to a test channel"), the release workflow (`.github/workflows/release.yml`).
-- **E. First release (0.1.0)** when A, B and D are done, after the full local test run.
+- **E. First release (0.1.0)** when A, B and D are done, after a green run of the browser suite on Actions.
 
 ## Before the first public release
 
 - **Publishing:** the first release (`0.1.0`, by pushing the tag `v0.1.0`; see "Names, files and release" in `DECISIONS.md`); short animations for the README.
+- **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
-- **Configuration shape for holidays:** a `calendar:` option (region or culture template) with Romania as the first template, and `seasons:` as per-holiday overrides on top, so later releases do not break early settings.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
 - **Visual editor** for the card (today YAML only). (#9)
 - **Size:** the built file is about 920 KB (about 290 KB gzipped). Reduce it: minify, pack the pixel art tighter, or load a season's art only when it is due.
