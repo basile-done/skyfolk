@@ -65,7 +65,7 @@ function urlPreviewRead() {
   if (!r) return false;
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));
-    console.warn(`skyfolk: sf_preview ignored: ${r.unknown.join(", ")}`);
+    console.warn(`${NAMES.log}: sf_preview ignored: ${r.unknown.join(", ")}`);
   }
   const next = r.selftest || r.off || !r.label ? null : { season: r.season, overrides: r.overrides, force: r.force, label: r.label };
   if (JSON.stringify(next) === JSON.stringify(URLP)) return false;

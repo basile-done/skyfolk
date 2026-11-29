@@ -49,7 +49,7 @@ export const VERSION = "4.1.0";
 
 // The page names of the card under test, set by run() from __test (the
 // release names when a card passes none).
-const RELEASE = { title: "Skyfolk", selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill", ids: { LAYER_ID: "skyfolk-layer", SHOW_ID: "skyfolk-show", DECOR_ID: "skyfolk-decor" } };
+const RELEASE = { title: "Skyfolk", log: "skyfolk", selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill", ids: { LAYER_ID: "skyfolk-layer", SHOW_ID: "skyfolk-show", DECOR_ID: "skyfolk-decor" } };
 let PAGE = RELEASE;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MORE_INFO = /[?&]more-info-entity-id=/;
@@ -358,7 +358,10 @@ export async function run(card, api, options = {}) {
     }]);
   checks.push(
     ["errors", "No errors thrown", 1000, [], async () => {
-      const mine = errors.filter((e) => /skyfolk/.test(e.src + e.msg));
+      // Only this card's errors: thrown from its module or from this file
+      // (their address, not the other build's), or carrying its prefix.
+      const files = [api.url, import.meta.url].map((u) => { const x = new URL(u); return x.origin + x.pathname; });
+      const mine = errors.filter((e) => files.some((f) => e.src.includes(f)) || e.msg.startsWith(`${PAGE.log}:`));
       if (mine.length) throw fail(mine.map((e) => e.msg).join("; ").slice(0, 300));
       return errors.length ? `none from the card (${errors.length} from the page: ${errors[0].msg.slice(0, 80)})` : "none";
     }]);

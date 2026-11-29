@@ -127,9 +127,10 @@ export function write(file, text) {
 // Write unless the file already holds exactly this text.
 const keep = (file, text) => { if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) write(file, text); };
 
-// The dev build and its self-test into dir (default dist-dev/).
+// The dev build and its self-test into dir (default dist-dev/), stamped
+// with stamp (default: from git) → { main, selftest, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
-  const out = { main: path.join(dir, path.basename(DEV_OUT)), selftest: path.join(dir, path.basename(DEV_SELFTEST)) };
+  const out = { main: path.join(dir, path.basename(DEV_OUT)), selftest: path.join(dir, path.basename(DEV_SELFTEST)), stamp };
   keep(out.main, build({ dev: true, stamp }));
   keep(out.selftest, read(SELFTEST));
   return out;
@@ -139,8 +140,11 @@ export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
 // copy of the self-test next to it (the card loads it from its own folder):
 //   tests/.build/skyfolk.js            the shipped set of seasons
 //   tests/.build/fixtures/skyfolk.js   + tests/fixtures/seasons/*
-//   tests/.build/dev/skyfolk-dev.js    the dev build (+ skyfolk-dev-selftest.js)
+//   tests/.build/dev/skyfolk-dev.js    the dev build (+ skyfolk-dev-selftest.js),
+//                                      stamped TEST_STAMP, not the commit: the
+//                                      test builds do not depend on git
 export const TEST_BUILD = path.join(ROOT, "tests", ".build");
+export const TEST_STAMP = "+test";
 export function writeTestBuilds() {
   const out = { main: path.join(TEST_BUILD, "skyfolk.js"), fixtures: path.join(TEST_BUILD, "fixtures", "skyfolk.js") };
   const self = read(SELFTEST);
@@ -150,7 +154,7 @@ export function writeTestBuilds() {
   };
   put(out.main, build());
   put(out.fixtures, build({ extra: [FIXTURE_SEASONS] }));
-  out.dev = writeDev(path.join(TEST_BUILD, "dev")).main;
+  out.dev = writeDev(path.join(TEST_BUILD, "dev"), TEST_STAMP).main;
   return out;
 }
 
@@ -164,7 +168,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(ok ? 0 : 1);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.selftest)} (dev build${gitStamp()})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}`);

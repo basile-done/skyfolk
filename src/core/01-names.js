@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------- page names
 // Every name the card puts on the page, or that the page shares with other
 // scripts, comes from this table: the custom element and its alias, the
-// card-picker entry, the console banner, page element ids, CSS keyframe
-// names, SVG mask ids, the self-test file, its global and its panel ids.
+// card-picker entry, the console banner, the prefix of the card's warnings
+// and errors, page element ids, CSS keyframe names, SVG mask ids, the
+// self-test file, its global and its panel ids.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -18,7 +19,7 @@ const BUILD_STAMP = "";
 const CHANNELS = {
   release: {
     tag: "skyfolk-card", alias: "weather-background", rivals: [],
-    title: "Skyfolk", banner: "Skyfolk",
+    title: "Skyfolk", banner: "Skyfolk", log: "skyfolk",
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
@@ -27,7 +28,7 @@ const CHANNELS = {
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
-    title: "Skyfolk (dev)", banner: "Skyfolk dev",
+    title: "Skyfolk (dev)", banner: "Skyfolk dev", log: "Skyfolk dev",
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",

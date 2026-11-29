@@ -463,13 +463,17 @@ What differs:
 | card type | `custom:skyfolk-card` (+ alias `custom:weather-background`) | `custom:skyfolk-card-dev` (no alias) |
 | card picker | "Skyfolk" | "Skyfolk (dev)" |
 | console banner | `Skyfolk 0.1.0` | `Skyfolk dev 0.1.0+<short commit>` (`-dirty` with uncommitted changes, `+unknown` without git) |
+| warnings and errors | `skyfolk: …` | `Skyfolk dev: …` |
 | page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
 | CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
 | self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
 
 The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
 the self-test takes every page name from the card it tests (`__test.names`,
-`__test.ids`), so the dev copy finds only the dev card's elements.
+`__test.ids`), so the dev copy finds only the dev card's elements. Its
+"No errors thrown" check counts only errors from the module of the card
+under test (by its address) or from the self-test file, and messages with
+that build's prefix, so the other build's errors do not count.
 
 Shared on purpose: the `sf_*` address switches (each build acts only on its
 own cards, and the two never draw on one view, so `?sf_selftest=1` runs the
@@ -487,7 +491,18 @@ is not a reason: only a release card on the view is. The check runs when the
 card is attached, again 300 ms later (HA attaches the cards one by one; the
 dev card draws only after that check), and every second while it is attached,
 so it stops when a release card is added and starts when the release card
-goes. The release card never checks anything.
+goes. A dev card that was drawing and is attached again (a view re-render,
+edit mode, a card moved) carries on at once, like the release card: no
+teardown, the same sky layer. The checks pause while the tab is hidden and
+run again as soon as it is shown. Outside a dashboard view (the card
+editor's preview in its dialog) the card has no `hui-view`, so the whole page
+is searched, from the document body: a release card on the dashboard behind
+the dialog then counts. The search stops after 20000 nodes; a release card
+beyond that on a very large view is not seen. The release card never checks
+anything.
+
+The test builds (`tests/.build/dev/`) carry the fixed stamp `+test`, not the
+commit, so the tests do not depend on git.
 
 ## Deploying the dev build to a test channel
 

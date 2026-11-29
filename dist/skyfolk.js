@@ -270,8 +270,9 @@ const VERSION = "0.1.0";
 // ---------------------------------------------------------------- page names
 // Every name the card puts on the page, or that the page shares with other
 // scripts, comes from this table: the custom element and its alias, the
-// card-picker entry, the console banner, page element ids, CSS keyframe
-// names, SVG mask ids, the self-test file, its global and its panel ids.
+// card-picker entry, the console banner, the prefix of the card's warnings
+// and errors, page element ids, CSS keyframe names, SVG mask ids, the
+// self-test file, its global and its panel ids.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -287,7 +288,7 @@ const BUILD_STAMP = "";
 const CHANNELS = {
   release: {
     tag: "skyfolk-card", alias: "weather-background", rivals: [],
-    title: "Skyfolk", banner: "Skyfolk",
+    title: "Skyfolk", banner: "Skyfolk", log: "skyfolk",
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
@@ -296,7 +297,7 @@ const CHANNELS = {
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
-    title: "Skyfolk (dev)", banner: "Skyfolk dev",
+    title: "Skyfolk (dev)", banner: "Skyfolk dev", log: "Skyfolk dev",
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
@@ -1918,8 +1919,8 @@ const PARTS = ["lead", "day", "after"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { priority: 0, defaultOn: true, ...spec };
-  if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`skyfolk: bad season id ${s.id}`);
-  if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`skyfolk: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
+  if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
@@ -1930,7 +1931,7 @@ function makeSeason(spec) {
 }
 function defineSeason(spec) {
   const s = makeSeason(spec);
-  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`skyfolk: season ${s.id} defined twice`);
+  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
   SEASONS.push(s);
   return s;
 }
@@ -16042,7 +16043,7 @@ function urlPreviewRead() {
   if (!r) return false;
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));
-    console.warn(`skyfolk: sf_preview ignored: ${r.unknown.join(", ")}`);
+    console.warn(`${NAMES.log}: sf_preview ignored: ${r.unknown.join(", ")}`);
   }
   const next = r.selftest || r.off || !r.label ? null : { season: r.season, overrides: r.overrides, force: r.force, label: r.label };
   if (JSON.stringify(next) === JSON.stringify(URLP)) return false;
@@ -16089,7 +16090,7 @@ class SkyfolkCard extends HTMLElement {
 
   setConfig(config) {
     config = config || {};
-    if (config.entity != null && typeof config.entity !== "string") throw new Error("skyfolk: 'entity' must be a weather.* entity id");
+    if (config.entity != null && typeof config.entity !== "string") throw new Error(`${NAMES.log}: 'entity' must be a weather.* entity id`);
     this._config = { sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3, ...config };
     this._key = null;
     this._band = null;
@@ -16238,9 +16239,14 @@ class SkyfolkCard extends HTMLElement {
       // The dev build draws nothing on a view that also has the release card.
       // Checked now, again once the view has settled (HA attaches the cards
       // one by one), then every second while connected (the view may change).
-      this._off = rivalOnView(this) ? true : "wait";
+      // A card that was drawing and is attached again (a view re-render, edit
+      // mode, a card moved) carries on at once, as the release card does:
+      // waiting would leave it out of the live set for 300 ms, and the old
+      // attachment's teardown timer would take the sky down and rebuild it.
+      this._off = rivalOnView(this) ? true : this._off === false ? false : "wait";
       clearTimeout(this._checkT);
       clearInterval(this._watch);
+      SkyfolkCard._watched.add(this);
       this._checkT = setTimeout(() => this._check(), 300);
       this._watch = setInterval(() => this._check(), 1000);
       if (this._off === true && this._hass) this._notice();
@@ -16260,8 +16266,10 @@ class SkyfolkCard extends HTMLElement {
 
   // Dev build: look for the release card in this view; stop drawing when one
   // is there (the notice replaces the strip), start again when it has gone.
+  // Not while the tab is hidden (nothing is drawn then); the tab coming back
+  // checks at once (the listener after the class).
   _check() {
-    if (!this._connected) return;
+    if (!this._connected || document.hidden) return;
     if (rivalOnView(this)) {
       if (this._off === true) return;
       const drawing = this._off === false;
@@ -16295,6 +16303,7 @@ class SkyfolkCard extends HTMLElement {
     this._connected = false;
     clearTimeout(this._checkT);
     clearInterval(this._watch);
+    SkyfolkCard._watched.delete(this);
     SkyfolkCard._live.delete(this);
     // A card pass was measured in this card's view: end it.
     if (SHOW.run && SHOW.run.owner === this) SHOW.run.halt();
@@ -16411,6 +16420,12 @@ class SkyfolkCard extends HTMLElement {
 
 // Connected instances; the shared layer is removed only when this is empty.
 SkyfolkCard._live = new Set();
+// Dev build: the attached cards that look for a release card on their view
+// (_check), drawing or not. The tab coming back checks them at once.
+SkyfolkCard._watched = new Set();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) for (const c of SkyfolkCard._watched) c._check();
+});
 SkyfolkCard.version = VERSION;
 // Exposed for dev/preview.html; SEASONS for adding or testing seasons (dev/DEVELOPER.md).
 SkyfolkCard.SF = SF;

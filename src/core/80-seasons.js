@@ -23,8 +23,8 @@ const PARTS = ["lead", "day", "after"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { priority: 0, defaultOn: true, ...spec };
-  if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`skyfolk: bad season id ${s.id}`);
-  if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`skyfolk: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
+  if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
@@ -35,7 +35,7 @@ function makeSeason(spec) {
 }
 function defineSeason(spec) {
   const s = makeSeason(spec);
-  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`skyfolk: season ${s.id} defined twice`);
+  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
   SEASONS.push(s);
   return s;
 }

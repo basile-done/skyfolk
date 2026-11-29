@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { build, devText, gitStamp, ROOT, SELFTEST, DEV_OUT, DEV_SELFTEST } from "../../dev/build.mjs";
+import { build, devText, gitStamp, ROOT, SELFTEST, DEV_OUT, DEV_SELFTEST, TEST_STAMP } from "../../dev/build.mjs";
 import { T, fake, BUILDS } from "./env.mjs";
 
 // The release module is loaded by env.mjs; now the dev build, on the same page.
@@ -71,7 +71,13 @@ describe("dev build", () => {
   });
 
   test("a build leaving the page leaves the variables on <html> to the other build's sky", () => {
+    // Its own state: both builds paint a night sky (which also sets the text colours on <html>).
+    const paint = (M) => M.SkyfolkCard.prototype._paint.call({ _connected: true, _config: { entity: "weather.test" } }, "clear-night|night|false|cool");
+    paint(T);
+    paint(D);
     const st = fake.doc.documentElement.style;
+    assert.ok(fake.doc.getElementById("skyfolk-layer") && fake.doc.getElementById("skyfolk-dev-layer"));
+    assert.equal(st.getPropertyValue("--app-header-text-color"), "#f2f5f8");
     assert.equal(st.getPropertyValue("--lovelace-background"), "transparent");
     D.SkyfolkCard._remove();
     assert.equal(fake.doc.getElementById("skyfolk-dev-layer"), null);
@@ -82,12 +88,24 @@ describe("dev build", () => {
     assert.equal(st.getPropertyValue("--app-header-text-color"), "");
   });
 
-  test("the console banner: Skyfolk dev <version>+<short commit>", () => {
+  test("the console banner: Skyfolk dev <version><stamp>; the test build's stamp is fixed", () => {
     assert.equal(banners.length, 1);
     assert.equal(banners[0], `Skyfolk dev ${D.VERSION}${D.names.stamp}`);
-    assert.match(banners[0], /^Skyfolk dev \d+\.\d+\.\d+\+([0-9a-f]{4,}(-dirty)?|unknown)$/);
-    assert.equal(D.names.stamp, gitStamp());
+    assert.match(banners[0], /^Skyfolk dev \d+\.\d+\.\d+\+test$/);
+    assert.equal(D.names.stamp, TEST_STAMP, "the test builds do not depend on git");
     assert.match(devText(build(), "+unknown"), /const BUILD_STAMP = "\+unknown";\n/);
+  });
+
+  test("gitStamp(): +<short commit>, -dirty with uncommitted changes, +unknown without git", () => {
+    assert.match(gitStamp(), /^\+([0-9a-f]{4,}(-dirty)?|unknown)$/);
+  });
+
+  test("the dev build's warnings and errors carry its banner name", () => {
+    assert.equal(D.names.log, "Skyfolk dev");
+    assert.equal(T.names.log, "skyfolk");
+    assert.throws(() => new D.SkyfolkCard().setConfig({ entity: 3 }), /^Error: Skyfolk dev: 'entity' must be/);
+    assert.throws(() => new T.SkyfolkCard().setConfig({ entity: 3 }), /^Error: skyfolk: 'entity' must be/);
+    assert.throws(() => D.makeSeason({ id: "Bad Id", date: D.DATE.fixed(1, 1), play() {} }), /^Error: Skyfolk dev: bad season id/);
   });
 
   test("the dev text is the release text with two lines swapped (and a first comment)", () => {
@@ -152,5 +170,25 @@ describe("dev build", () => {
     viewWith(dev3, old);
     assert.equal(D.rivalOnView(dev3), true, "the old name counts too");
     assert.equal(T.rivalOnView(relCard), false, "the release card never refuses");
+  });
+
+  test("viewRoot(): outside a dashboard view (the card editor's preview), the document body, so the whole page is searched", () => {
+    const node = (localName, parentNode = null) => ({ localName, nodeType: 1, parentNode, host: null });
+    const preview = node("skyfolk-card-dev", node("hui-card-preview", node("ha-dialog", node("home-assistant"))));
+    assert.equal(D.viewRoot(preview), fake.doc.body);
+    assert.equal(D.viewRoot(node("skyfolk-card-dev")), fake.doc.body, "a card attached nowhere");
+    const panel = node("hui-panel-view");
+    assert.equal(D.viewRoot(node("skyfolk-card-dev", panel)), panel, "no hui-view: the nearest *-view ancestor");
+    // rivalOnView() then walks the body: a release card anywhere on the page counts
+    const rel = { localName: "skyfolk-card", nodeType: 1, shadowRoot: null, lastElementChild: null, previousElementSibling: null };
+    const body = fake.doc.body, keep = body.lastElementChild;
+    try {
+      body.lastElementChild = rel;
+      assert.equal(D.rivalOnView(preview), true);
+      body.lastElementChild = null;
+      assert.equal(D.rivalOnView(preview), false);
+    } finally {
+      body.lastElementChild = keep;
+    }
   });
 });

@@ -43,7 +43,8 @@ export const PHONE = { width: 390, height: 800 };
 // Open the mock dashboard. Options:
 //   mode: "inner" | "window"; viewport; cfg (card config); reduced (true → prefers-reduced-motion);
 //   query: extra query params; hash: text after "#" (e.g. "sf_preview=snowy"); clock: Date/ISO string → Playwright fake clock installed at that time
-//   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting.
+//   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting;
+//   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript).
 export async function openMock(env, o = {}) {
   const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
@@ -51,6 +52,7 @@ export async function openMock(env, o = {}) {
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) p.errs.push(`console: ${m.text()}`); });
   await p.addInitScript({ path: INSTRUMENT });
+  if (o.init) await p.addInitScript(o.init, o.initArg);
   if (o.clock) await p.clock.install({ time: new Date(o.clock) });
   const q = new URLSearchParams({ mode: o.mode || "inner", ...(o.query || {}) });
   if (o.cfg) q.set("cfg", JSON.stringify(o.cfg));
