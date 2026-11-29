@@ -32,13 +32,13 @@ test("the fixtures build registers every season file, in build order (and the te
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
   const src = fs.readFileSync(files.get(s.id).file, "utf8");
 
-  test("shape: id = file name, kind, parts, priority, defaultOn, snowCaps, play", () => {
+  test("shape: id = file name, kind, parts, defaultOn, snowCaps, play (no priority)", () => {
     assert.match(s.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
     assert.equal(typeof s.name, "string", "a name for people");
     assert.ok(["date", "weather"].includes(s.kind));
     assert.equal(typeof s.play, "function");
-    assert.ok(Number.isFinite(s.priority));
+    assert.ok(!("priority" in s), "no priority field: overlaps follow the overlap rule");
     assert.ok(typeof s.defaultOn === "boolean" || typeof s.defaultOn === "function");
     assert.equal(typeof (typeof s.defaultOn === "function" ? s.defaultOn() : s.defaultOn), "boolean");
     assert.equal(typeof s.snowCaps, "boolean");
@@ -48,7 +48,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
       if (p !== "day") assert.ok(Number.isInteger(part.days) && part.days >= 0 && part.days <= 14, `${p}.days ${part.days} (0–14)`);
       if (part.phases) for (const ph of part.phases) assert.ok(PHASES.has(ph), `${p}.phases: ${ph}`);
     }
-    const known = new Set(["id", "name", "date", "weather", "parts", "priority", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps"]);
+    const known = new Set(["id", "name", "date", "weather", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 
@@ -63,6 +63,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
         }
       }
     });
+    // The overlap rule: a holiday never loses its only main day (when two main
+    // days meet, the one with more main days yields), so every occurrence
+    // keeps at least one of its main days.
     test("the resolver returns it on its day (2026–2035), and its whole window resolves to it or to a higher-ranked beat", () => {
       const all = T.SEASONS.filter((x) => T.seasonOn(x, {}));
       for (const y of YEARS) for (const o of s.date.occ(y)) {
@@ -72,7 +75,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
           assert.equal(b && b.part, "day", `${DAY.iso(n)}: a day, never less`);
           if (b.id === s.id) won++;
         }
-        assert.ok(won > 0, `${s.id} loses its whole day ${DAY.iso(o.start)} to ${resolveDate(o.start, all).id}: set a priority or move a date`);
+        assert.ok(won > 0, `${s.id} loses every main day from ${DAY.iso(o.start)} (to ${resolveDate(o.start, all).id}): the overlap rule says a holiday never loses its only main day, and the one with more main days yields; here the dates cannot go round, so move a date`);
         for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) {
           const b = resolveDate(n, all), mine = T.CALENDAR.beatOn(s, n);
           assert.ok(b && (b.id === s.id || T.CALENDAR.better(b, mine)), `${DAY.iso(n)}: resolved ${b && b.id}`);

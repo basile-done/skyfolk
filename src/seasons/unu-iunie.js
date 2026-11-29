@@ -955,9 +955,9 @@ defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
   date: DATE.fixed(6, 1),
-  // Pentecost Monday (Rusalii, a two-day feast at priority 0) can fall on
-  // 1 June, e.g. in 2026: this one-day holiday keeps its day, Rusalii its Sunday.
-  priority: 1,
+  // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in
+  // 2026: by the overlap rule this one-day holiday keeps its day, Rusalii its
+  // Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: ziuaCopilului,
   art: ART,

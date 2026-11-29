@@ -57,8 +57,7 @@ describe("Mărțișor on the calendar", () => {
     assert.deepEqual(at("2027-03-11"), ["martisor", "after", 1]);
     assert.equal(at("2027-03-01", { seasons: { ...only("martisor").seasons, martisor: false } }), null);
   });
-  test("priority 0; snow caps in snow even though it is a March season", () => {
-    assert.equal(S.priority, 0);
+  test("snow caps in snow even though it is a March season", () => {
     assert.equal(S.snowCaps, true);
     assert.equal(S.caps({ family: "snow" }), true);
     assert.equal(S.caps({ family: "rain" }), false);

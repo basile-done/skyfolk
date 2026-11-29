@@ -722,14 +722,18 @@ function beatIn(s, o, n) {
   else return null;
   return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, phases: s.parts[part].phases || null };
 }
-// a better than b? day > lead > after; then the nearer day; then the higher
-// priority; then the id (alphabetical).
+// The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
+// dated beat beats every weather moment: seasonFor asks for a moment only
+// when no dated season is on.) The main day beats a lead-up, which beats an
+// afterglow. Two main days on one date: the occurrence with fewer main days
+// keeps it, so a holiday never loses its only main day to a longer one. Then
+// the nearer main day; then the id, alphabetically.
 function better(a, b) {
   if (!b) return true;
   if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
+  if (a.part === "day" && a.partDays !== b.partDays) return a.partDays < b.partDays;
   const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
   if (da !== db) return da < db;
-  if (a.season.priority !== b.season.priority) return a.season.priority > b.season.priority;
   return a.id < b.id;
 }
 // The occurrences of a season around day n (they start in the year before,
@@ -1908,8 +1912,6 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
 //               these phases of the day (e.g. ["dusk", "night"])
-//   priority    0; breaks ties between two seasons in the same part, after
-//               "nearer day wins"
 //   defaultOn   true (or a function of nothing, later of the locale)
 //   snowCaps    caps on every card while it snows; default true for seasons
 //               whose day is in Dec–Feb, false otherwise
@@ -1917,12 +1919,15 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// There is no priority field (makeSeason rejects one): overlaps follow the
+// overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
-  const s = { priority: 0, defaultOn: true, ...spec };
+  const s = { defaultOn: true, ...spec };
   if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
@@ -1958,7 +1963,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
@@ -7323,9 +7328,9 @@ defineSeason({
 // proverbially capricious. This season is built on that: Baba Dochia, an
 // affectionate, stubborn grandmother (headscarf, grey fringe, rosy cheeks,
 // a crooked staff), comments on the REAL weather of each day while she
-// sheds the day's coat. 8 March belongs to another season (Women's Day,
-// higher priority); the story counts days by the date, so a skipped day
-// only means one coat was hung while she was away.
+// sheds the day's coat. 8 March belongs to another season (Women's Day, its
+// only main day, so Mărțișor yields it); the story counts days by the date,
+// so a skipped day only means one coat was hung while she was away.
 //
 // The child, the cord, the snowdrops, the charms, the coats, the scene of
 // the day, the stork's nest and the grazing sheep are card decorations
@@ -8807,10 +8812,11 @@ defineSeason({
 // in a shawl with her glasses, a mother in a coat, a teacher with a book) and
 // never with kitchen or housework things; the one heart comes with the hug.
 //
-// The date sits inside Mărțișor's days (1–9 March, priority 0), so this
-// season has priority 1: on 8 March both are on their day and the higher
-// priority wins. 6–7 and 9–10 March are Mărțișor's, so the lead-up and the
-// afterglow show only in preview; they are kept light but real.
+// The date sits inside Mărțișor's days (1–9 March): on 8 March both are on
+// their main day, and by the overlap rule the holiday with more main days
+// (Mărțișor, nine) yields the date, so 8 Martie keeps its only day. 6–7 and
+// 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
+// preview; they are kept light but real.
 //
 // Card-tied (run.decorate): the flowers on the cards, the drawing, the hidden
 // bouquet, the meeting, the vase. On the cards (cardPass): the child.
@@ -9473,8 +9479,7 @@ defineSeason({
   name: "8 Martie",
   date: DATE.fixed(3, 8),
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  // Inside Mărțișor's days (1–9 March): the higher priority takes the 8th.
-  priority: 1,
+  // Inside Mărțișor's days (1–9 March): its one main day wins the 8th.
   snowCaps: true,
   play,
   art: ART,
@@ -11161,10 +11166,9 @@ defineSeason({
   id: "rusalii",
   name: "Rusalii",
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
-  // 1 June (Children's Day, a one-day season at priority 1) falls on Pentecost
-  // Monday in some years, e.g. 2026: it takes that Monday and Rusalii keeps its
-  // Sunday, so neither holiday loses its whole day.
-  priority: 0,
+  // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
+  // years, e.g. 2026: by the overlap rule the holiday with more main days
+  // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // June snow is rare, but the self-test runs in snow
   play,
@@ -15368,9 +15372,9 @@ defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
   date: DATE.fixed(6, 1),
-  // Pentecost Monday (Rusalii, a two-day feast at priority 0) can fall on
-  // 1 June, e.g. in 2026: this one-day holiday keeps its day, Rusalii its Sunday.
-  priority: 1,
+  // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in
+  // 2026: by the overlap rule this one-day holiday keeps its day, Rusalii its
+  // Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: ziuaCopilului,
   art: ART,

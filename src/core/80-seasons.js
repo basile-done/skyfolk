@@ -9,8 +9,6 @@
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
 //               these phases of the day (e.g. ["dusk", "night"])
-//   priority    0; breaks ties between two seasons in the same part, after
-//               "nearer day wins"
 //   defaultOn   true (or a function of nothing, later of the locale)
 //   snowCaps    caps on every card while it snows; default true for seasons
 //               whose day is in Dec–Feb, false otherwise
@@ -18,12 +16,15 @@
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// There is no priority field (makeSeason rejects one): overlaps follow the
+// overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
-  const s = { priority: 0, defaultOn: true, ...spec };
+  const s = { defaultOn: true, ...spec };
   if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
@@ -59,7 +60,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;

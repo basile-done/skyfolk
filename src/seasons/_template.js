@@ -78,7 +78,6 @@ defineSeason({
   name: "My holiday",
   date: DATE.fixed(6, 15), // or DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.nthWeekday(5, 0, 2), …
   parts: { lead: { days: 2 }, after: { days: 2 } }, // defaults; { day: { phases: ["dusk", "night"] } } limits a part to those phases
-  // priority: 0,          // only to break a tie with another season in the same part
   // defaultOn: true,      // switched on unless the card says seasons: { my-holiday: false }
   // snowCaps: false,      // caps on the cards while it snows (default: true for Dec–Feb days)
   play,

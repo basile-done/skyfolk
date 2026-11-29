@@ -40,9 +40,8 @@ describe("Rusalii on the calendar: lead-up Fri–Sat, the days Sun–Mon, afterg
         [["lead", 5], ["lead", 6], ["day", 0], ["day", 1], ["after", 2], ["after", 3]], `${y}`);
     }
   });
-  test("priority 0: a one-day holiday at priority 1 on Pentecost Monday (1 June, Children's Day) takes that day; Rusalii keeps its Sunday", () => {
-    assert.equal(S.priority, 0);
-    const june1 = T.makeSeason({ id: "stand-in-1-june", date: T.DATE.fixed(6, 1), priority: 1, play: async () => {} });
+  test("a one-day holiday on Pentecost Monday (1 June, Children's Day) takes that day: the one with more main days yields; Rusalii keeps its Sunday", () => {
+    const june1 = T.makeSeason({ id: "stand-in-1-june", date: T.DATE.fixed(6, 1), play: async () => {} });
     const on = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S, june1]); return b && [b.id, b.part, b.dayIndex]; };
     assert.deepEqual(on(2026, 5, 31), ["rusalii", "day", 0], "2026: Pentecost Sunday stays with Rusalii");
     assert.deepEqual(on(2026, 6, 1), ["stand-in-1-june", "day", 0], "2026: Pentecost Monday is 1 June");

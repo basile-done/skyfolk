@@ -40,7 +40,6 @@ Decided in `DECISIONS.md`, "Release and test channels".
 
 ## Open product questions
 
-- 1 Iunie against Rusalii when they meet (today 1 Iunie keeps its day).
 - The Christmas tree on 25 Dec (not shown today).
 - Sf. Andrei's garlic braids over tile text; its afterglow is never seen on real dates.
 - Paște's night egg hunt: sleeping hare or a lantern hunt.

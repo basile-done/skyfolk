@@ -84,11 +84,43 @@ day happened. `ctx.dayIndex` tells you which day of the part it is, so a
 three-day lead-up can build up (day 0: a few lights, day 1: more, day 2:
 all).
 
-**Overlap rule.** On any date exactly one season (or none) plays. Priority:
-`day` > `lead` > `after`, so another holiday's lead-up cuts your afterglow
-short, and your lead-up yields to another holiday's actual day. Within the
-same part, the season whose day is nearer wins; then the higher `priority`;
-then the id. Example around Christmas (hypothetical seasons, Christmas with a
+**Overlap rule.** On any date exactly one season (or none) plays. There is
+no priority number; the rule decides, in this order:
+
+1. Any holiday (a dated season, in any part) beats every weather moment.
+2. `day` > `lead` > `after`, so another holiday's lead-up cuts your
+   afterglow short, and your lead-up yields to another holiday's main day.
+3. Two main days on one date: the occurrence with **more main days yields
+   that date**, so a holiday never loses its only main day to a longer one.
+   "Main days" counts the days of that occurrence's `day` part (Rusalii: 2,
+   Mărțișor: 9, 8 Martie: 1).
+4. Then the nearer main day (lead-ups count the days to it, afterglows the
+   days since it).
+5. Then the season id, alphabetically.
+
+The result does not depend on the order of the seasons. Step 3 is a
+comparison of two lengths, so it settles every meeting the same way:
+
+- **Both single-day** (or both the same length): nothing to yield, so it
+  falls to step 5 and one of them loses that date; for two one-day holidays
+  that is its whole day, which the conformance suite reports.
+- **Both multi-day:** the shorter keeps the shared dates; the longer always
+  has days the shorter does not cover.
+- **Three or more on one date:** the fewest main days wins; equal lengths go
+  by id.
+- **A multi-day holiday whose every main day meets a shorter holiday**
+  (Rusalii if one one-day holiday sat on its Sunday and another on its
+  Monday) yields them all: the dates cannot go round, and the rule protects
+  the ones with a single day. The conformance suite reports this too, so a
+  contributor sees it and moves a date.
+
+Real examples: 8 Martie takes 8 March from Mărțișor (1 against 9 main
+days), and 1 Iunie takes Pentecost Monday from Rusalii when it falls on
+1 June (2026: Orthodox Easter on 12 April, Pentecost Sunday 31 May), or
+Pentecost Sunday (2031); Rusalii keeps its other day. Around such a date the
+lead-ups and afterglows of the two follow steps 4–5 (2–3 June 2026 are
+Rusalii's afterglow: both are a day from a main day, and `rusalii` comes
+first). Example around Christmas (hypothetical seasons, Christmas with a
 4-day lead and 3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec
 Ignat day, 21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec
 Christmas, 26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan
@@ -160,7 +192,6 @@ stateless: they play while the condition holds; nothing is remembered.
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | `(ctx) => boolean`; makes it a weather moment (no `date`) |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
-| `priority` | no | default 0; only breaks a tie with another season in the same part |
 | `defaultOn` | no | default `true`; a boolean or a function of nothing (later: of the locale). Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
@@ -433,8 +464,9 @@ They run against every season of the fixtures build (shipped seasons plus
 
 - **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
   date rule for 1950–2100; the resolver returns it on its day in 2026–2035
-  and its window resolves to it or to a higher-ranked beat (if another holiday
-  takes your whole day, it says so: set a `priority` or rethink); each
+  and its window resolves to it or to a higher-ranked beat (if other holidays
+  take every main day of yours, it says so, naming the overlap rule: move a
+  date or rethink; `priority` no longer exists and `defineSeason` rejects it); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; source rules (no network, storage, HA
   calls, `setTimeout`/`setInterval`/`requestAnimationFrame`, `addEventListener`,
@@ -547,7 +579,7 @@ seasons; you can run it for yours in the console of the mock:
 2. The story: what each part shows, how it reacts to weather, daylight and
    temperature, and why it keeps the spirit of the holiday; the character
    (or the stand-in, and why).
-3. Dates: the rule, lead/after lengths, priority, any overlaps you saw with
+3. Dates: the rule, lead/after lengths, any overlaps you saw with
    the other holidays.
 4. Test results: `SF_SKIP_BUILT_CHECK=1 npm run test:unit` totals; your own suites.
 5. **Promote:** helpers you wrote locally that look shared (name, contract).

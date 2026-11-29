@@ -7,10 +7,11 @@
 // in a shawl with her glasses, a mother in a coat, a teacher with a book) and
 // never with kitchen or housework things; the one heart comes with the hug.
 //
-// The date sits inside Mărțișor's days (1–9 March, priority 0), so this
-// season has priority 1: on 8 March both are on their day and the higher
-// priority wins. 6–7 and 9–10 March are Mărțișor's, so the lead-up and the
-// afterglow show only in preview; they are kept light but real.
+// The date sits inside Mărțișor's days (1–9 March): on 8 March both are on
+// their main day, and by the overlap rule the holiday with more main days
+// (Mărțișor, nine) yields the date, so 8 Martie keeps its only day. 6–7 and
+// 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
+// preview; they are kept light but real.
 //
 // Card-tied (run.decorate): the flowers on the cards, the drawing, the hidden
 // bouquet, the meeting, the vase. On the cards (cardPass): the child.
@@ -673,8 +674,7 @@ defineSeason({
   name: "8 Martie",
   date: DATE.fixed(3, 8),
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  // Inside Mărțișor's days (1–9 March): the higher priority takes the 8th.
-  priority: 1,
+  // Inside Mărțișor's days (1–9 March): its one main day wins the 8th.
   snowCaps: true,
   play,
   art: ART,

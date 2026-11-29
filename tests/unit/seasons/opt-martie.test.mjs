@@ -1,6 +1,6 @@
 // 8 Martie (id opt-martie): the window on the calendar (lead-up 6–7 Mar,
 // the day 8 Mar, afterglow 9–10 Mar), winning 8 March inside Mărțișor's
-// days through its priority, the beat each part plays, what the weather and
+// days by the overlap rule (its only main day), the beat each part plays, what the weather and
 // the daylight change, and the sprite rules (the child, the three women, the
 // hug, the card, the flowers).
 import { test, describe } from "node:test";
@@ -38,10 +38,8 @@ describe("8 Martie on the calendar", () => {
     const a = T.resolveDate(T.DAY.num(2027, 3, 10), [S]);
     assert.deepEqual([a.partDays, a.daysFromDay], [2, 2]);
   });
-  test("inside Mărțișor's days (a stand-in for 1–9 Mar, priority 0): priority 1 wins the 8th; the 6th, 7th, 9th and 10th stay Mărțișor's", () => {
-    assert.equal(S.priority, 1);
+  test("inside Mărțișor's days (a stand-in for 1–9 Mar): its only main day wins the 8th; the 6th, 7th, 9th and 10th stay Mărțișor's", () => {
     const martisor = T.makeSeason({ id: "martisor", name: "stand-in", date: T.DATE.fixed(3, 1, 3, 9), play: async () => {}, art: {}, selftest: {} });
-    assert.equal(martisor.priority, 0);
     for (let y = 2026; y <= 2040; y++) {
       const list = [martisor, S];
       assert.deepEqual(beatIn(list, y, 3, 8), [ID, "day", 0], `${y}-03-08`);
@@ -49,9 +47,8 @@ describe("8 Martie on the calendar", () => {
       assert.deepEqual(beatIn(list, y, 3, 10).slice(0, 2), ["martisor", "after"], `${y}-03-10: its afterglow is nearer`);
       assert.deepEqual(beatIn(list, y, 3, 11).slice(0, 2), ["martisor", "after"]);
     }
-    // Without the priority the tie would go by id, to Mărțișor.
-    const flat = T.makeSeason({ id: ID, name: "8 Martie", date: T.DATE.fixed(3, 8), play: async () => {}, art: {}, selftest: {} });
-    assert.equal(beatIn([martisor, flat], 2027, 3, 8)[0], "martisor");
+    // Not the id: by id alone the date would go to Mărțișor.
+    assert.ok("martisor" < ID);
   });
   test("through the card with the others switched off; seasons: { opt-martie: false } turns it off", () => {
     const at = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };

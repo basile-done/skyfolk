@@ -10,9 +10,9 @@
 // proverbially capricious. This season is built on that: Baba Dochia, an
 // affectionate, stubborn grandmother (headscarf, grey fringe, rosy cheeks,
 // a crooked staff), comments on the REAL weather of each day while she
-// sheds the day's coat. 8 March belongs to another season (Women's Day,
-// higher priority); the story counts days by the date, so a skipped day
-// only means one coat was hung while she was away.
+// sheds the day's coat. 8 March belongs to another season (Women's Day, its
+// only main day, so Mărțișor yields it); the story counts days by the date,
+// so a skipped day only means one coat was hung while she was away.
 //
 // The child, the cord, the snowdrops, the charms, the coats, the scene of
 // the day, the stork's nest and the grazing sheep are card decorations

@@ -76,14 +76,18 @@ function beatIn(s, o, n) {
   else return null;
   return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, phases: s.parts[part].phases || null };
 }
-// a better than b? day > lead > after; then the nearer day; then the higher
-// priority; then the id (alphabetical).
+// The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
+// dated beat beats every weather moment: seasonFor asks for a moment only
+// when no dated season is on.) The main day beats a lead-up, which beats an
+// afterglow. Two main days on one date: the occurrence with fewer main days
+// keeps it, so a holiday never loses its only main day to a longer one. Then
+// the nearer main day; then the id, alphabetically.
 function better(a, b) {
   if (!b) return true;
   if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
+  if (a.part === "day" && a.partDays !== b.partDays) return a.partDays < b.partDays;
   const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
   if (da !== db) return da < db;
-  if (a.season.priority !== b.season.priority) return a.season.priority > b.season.priority;
   return a.id < b.id;
 }
 // The occurrences of a season around day n (they start in the year before,

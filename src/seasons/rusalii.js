@@ -649,10 +649,9 @@ defineSeason({
   id: "rusalii",
   name: "Rusalii",
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
-  // 1 June (Children's Day, a one-day season at priority 1) falls on Pentecost
-  // Monday in some years, e.g. 2026: it takes that Monday and Rusalii keeps its
-  // Sunday, so neither holiday loses its whole day.
-  priority: 0,
+  // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
+  // years, e.g. 2026: by the overlap rule the holiday with more main days
+  // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // June snow is rare, but the self-test runs in snow
   play,
