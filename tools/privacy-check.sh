@@ -282,7 +282,8 @@ for r in "${REFS[@]}"; do printf 'ref name\t%s\n' "$r" | located names; done
 # (docs/DECISIONS.md): left out of every range, so a push to a new remote
 # does not block on them
 for pub in 11e78c829af9492e5063263a2484c5776bb92535; do
-  git cat-file -e "$pub^{commit}" 2>/dev/null && RANGE+=("^$pub")
+  # first, so a later --not in the range cannot flip it into an include
+  git cat-file -e "$pub^{commit}" 2>/dev/null && RANGE=("^$pub" "${RANGE[@]}")
 done
 N=$(git rev-list --count "${RANGE[@]}" 2>/dev/null) || { echo "privacy-check: bad range $(printf '%s ' "${RANGE[@]}" | redact)" >&2; exit 2; }
 LOG=(git -c core.quotepath=false log --no-show-signature --no-color --no-relative --no-ext-diff --no-textconv --no-renames -m --root)
