@@ -118,7 +118,10 @@ describe("Sfânta Maria", () => {
     await until(p, () => T.decor("flags").length >= 2, null, 15000);
     const n0 = await p.evaluate(() => T.decor("flags").length);
     await onCard(p, "sailor", 20000);
-    await until(p, (n0) => T.decor("flags").length < n0, n0, 30000);
+    // The sailor starts on a card with bunting, so his first pass takes some
+    // down (taken down by him, not cleared at the end of the window).
+    await until(p, (n0) => { const r = sfTest.SHOW.run, f = r && r.sm && r.sm.flags; return f && f.data.down.size >= 1 && T.decor("flags").length < n0; }, n0, 30000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pass), 1, "the first pass took bunting down");
     const d = await p.evaluate(() => ({ hat: T.decor("hat").length, boat: T.decor("paper-boat").length, birds: T.decor("swallows").map((b) => b.querySelectorAll(".sm-bird").length) }));
     assert.ok(d.hat === 1 && d.boat === 1 && d.birds.length === 1 && d.birds[0] >= 2, JSON.stringify(d));
   }, { mode: "window", cfg: cfg(`${ID}:after`), timeout: 90000 });

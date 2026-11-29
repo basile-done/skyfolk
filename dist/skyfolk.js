@@ -1002,8 +1002,9 @@ const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.r
 // always the nearest card that still has room ahead in the walking direction;
 // turning round costs extra, so the route mostly keeps one direction. On a
 // snow cap Santa stands 2 px higher, in the snow. rnd: the random source
-// (tests pass a seeded one).
-function route(cards, pad, vw, vh, side = 1, rnd = Math.random) {
+// (tests pass a seeded one). start(card): optional, the cards to start on
+// when any of them is there (e.g. the cards with something to do on them).
+function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s
   const leg = (c, from, d) => {
@@ -1013,7 +1014,8 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random) {
     return { c, x0, x1, y: c.top - (c.cap ? 2 : 0) };
   };
   // Enter from the given side, on one of the three top-most cards on that side.
-  const tops = cards.slice().sort((a, b) => Math.round((a.top - b.top) / 8) || side * (a.l - b.l));
+  const all = cards.slice().sort((a, b) => Math.round((a.top - b.top) / 8) || side * (a.l - b.l));
+  const wanted = start ? all.filter(start) : [], tops = wanted.length ? wanted : all;
   const first = tops[Math.floor(rnd() * Math.min(3, tops.length))];
   const legs = [leg(first, side > 0 ? first.l : first.r, side)], used = new Set([first]), want = 3 + Math.floor(rnd() * 2);
   let d = side;
@@ -1663,6 +1665,7 @@ function hopOut(el, op = +getComputedStyle(el).opacity) {
 //   footprints: true,        // dents in snow caps, one per step
 //   puffs: true,             // snow puff when landing on a cap
 //   pickUp: false,           // pick up things on cards (run.gifts) it walks over
+//   start(card),             // optional: start on one of these cards when any is there (route())
 // }
 async function cardPass(run, o) {
   const vw = innerWidth, vh = innerHeight, sp = o.sprite, { w, h } = sp, look = o.look || {};
@@ -1726,7 +1729,7 @@ async function cardPass(run, o) {
   // Only cards with room for all of it under the keep-clear line (the
   // platforms have room for an ordinary character; a tall rig needs more).
   const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
-  const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side) : null;
+  const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
@@ -14203,10 +14206,12 @@ function tugOfWar(run, S, ctx, side) {
   });
 }
 // After the day: a sailor walks the cards and takes the bunting down on each
-// card he lands on.
+// card he lands on. He starts on a card that still has bunting, so every
+// pass takes some down (a route from the top-most cards could miss them all).
 async function sailorTakeDown(run, S, ctx, side, flags) {
   const look = LOOKS.of(ctx);
-  const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look) });
+  const hung = (c) => !!flags && !flags.dead && !!flags.boxes && flags.boxes.has(c.el) && !flags.data.taking.has(c.el) && !flags.data.down.has(c.el);
+  const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look), start: hung });
   const el = run.stage.querySelector('[data-sf-actor="sailor"]');
   while (flags && !flags.dead && el && el.isConnected && !run.dead) {
     if (!run.halted && DECOR.state === "shown") {

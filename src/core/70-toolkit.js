@@ -82,6 +82,7 @@ function hopOut(el, op = +getComputedStyle(el).opacity) {
 //   footprints: true,        // dents in snow caps, one per step
 //   puffs: true,             // snow puff when landing on a cap
 //   pickUp: false,           // pick up things on cards (run.gifts) it walks over
+//   start(card),             // optional: start on one of these cards when any is there (route())
 // }
 async function cardPass(run, o) {
   const vw = innerWidth, vh = innerHeight, sp = o.sprite, { w, h } = sp, look = o.look || {};
@@ -145,7 +146,7 @@ async function cardPass(run, o) {
   // Only cards with room for all of it under the keep-clear line (the
   // platforms have room for an ordinary character; a tall rig needs more).
   const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
-  const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side) : null;
+  const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";

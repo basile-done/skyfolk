@@ -912,10 +912,12 @@ function tugOfWar(run, S, ctx, side) {
   });
 }
 // After the day: a sailor walks the cards and takes the bunting down on each
-// card he lands on.
+// card he lands on. He starts on a card that still has bunting, so every
+// pass takes some down (a route from the top-most cards could miss them all).
 async function sailorTakeDown(run, S, ctx, side, flags) {
   const look = LOOKS.of(ctx);
-  const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look) });
+  const hung = (c) => !!flags && !flags.dead && !!flags.boxes && flags.boxes.has(c.el) && !flags.data.taking.has(c.el) && !flags.data.down.has(c.el);
+  const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look), start: hung });
   const el = run.stage.querySelector('[data-sf-actor="sailor"]');
   while (flags && !flags.dead && el && el.isConnected && !run.dead) {
     if (!run.halted && DECOR.state === "shown") {

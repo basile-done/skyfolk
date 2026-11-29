@@ -175,6 +175,14 @@ describe("route(): Santa's legs across card tops", () => {
       assert.equal(l[0].x0, l[0].c.r - PAD);
     }
   });
+  test("start(card): starts on one of those cards (the same draw), else as usual", () => {
+    for (let s = 1; s <= 40; s++) for (const side of [1, -1]) {
+      const cards = grid(), low = (c) => c.top === 250 && c.l <= 330; // two cards of the second row, on the left
+      const legs = route(cards, PAD, VW, VH, side, seeded(s), low);
+      assert.ok(low(legs[0].c), `seed ${s}, side ${side}: starts on ${legs[0].c.l},${legs[0].c.top}`);
+      assert.equal(sig(route(grid(), PAD, VW, VH, side, seeded(s), () => false)), sig(plan(grid(), side, s)), "none of them there: the usual route");
+    }
+  });
   test("jumps stay within the distance caps", () => {
     for (let s = 1; s <= 80; s++) {
       const legs = plan(grid(), s % 2 ? 1 : -1, s);

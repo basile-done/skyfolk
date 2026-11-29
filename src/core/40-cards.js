@@ -224,8 +224,9 @@ const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.r
 // always the nearest card that still has room ahead in the walking direction;
 // turning round costs extra, so the route mostly keeps one direction. On a
 // snow cap Santa stands 2 px higher, in the snow. rnd: the random source
-// (tests pass a seeded one).
-function route(cards, pad, vw, vh, side = 1, rnd = Math.random) {
+// (tests pass a seeded one). start(card): optional, the cards to start on
+// when any of them is there (e.g. the cards with something to do on them).
+function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s
   const leg = (c, from, d) => {
@@ -235,7 +236,8 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random) {
     return { c, x0, x1, y: c.top - (c.cap ? 2 : 0) };
   };
   // Enter from the given side, on one of the three top-most cards on that side.
-  const tops = cards.slice().sort((a, b) => Math.round((a.top - b.top) / 8) || side * (a.l - b.l));
+  const all = cards.slice().sort((a, b) => Math.round((a.top - b.top) / 8) || side * (a.l - b.l));
+  const wanted = start ? all.filter(start) : [], tops = wanted.length ? wanted : all;
   const first = tops[Math.floor(rnd() * Math.min(3, tops.length))];
   const legs = [leg(first, side > 0 ? first.l : first.r, side)], used = new Set([first]), want = 3 + Math.floor(rnd() * 2);
   let d = side;
