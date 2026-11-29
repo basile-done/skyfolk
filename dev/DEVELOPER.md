@@ -439,8 +439,10 @@ A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
 checks it and publishes the release with both files in `dist/`. Its header
 lists the steps (version in two places, `CHANGELOG.md`, build, `npm test`,
 commit, tag). The workflow runs only the unit tests, so the local `npm test`
-before the tag is the gate. A tag whose release already exists fails; to
-redo a release, delete it on GitHub first, or release the next version.
+before the tag is the gate. A tag whose release already exists fails; a
+published release is never replaced or deleted (`DECISIONS.md`, "Release
+cadence"): fix it with the next version. A tag `vX.Y.Z-beta.N` publishes a
+pre-release.
 
 ## Dev build
 
@@ -486,6 +488,38 @@ card is attached, again 300 ms later (HA attaches the cards one by one; the
 dev card draws only after that check), and every second while it is attached,
 so it stops when a release card is added and starts when the release card
 goes. The release card never checks anything.
+
+## Deploying the dev build to a test channel
+
+For trying a change on a real Home Assistant without touching the release
+install. One-time setup on that Home Assistant: a folder
+`www/skyfolk-dev/` in its configuration folder (served as
+`/local/skyfolk-dev/`), a dashboard resource
+`/local/skyfolk-dev/skyfolk-dev.js?v=1` of type **JavaScript module**, and a
+separate test dashboard whose views carry `custom:skyfolk-card-dev` and
+never `custom:skyfolk-card`. The release install, its resource and the
+everyday dashboards are left alone.
+
+Each deployment:
+
+1. `npm run build:dev` from a clean, committed tree, so the banner names a
+   commit (`+<short commit>`, not `-dirty`).
+2. Open file access to the configuration folder (for example a file-sharing
+   add-on), only for the deployment.
+3. In `www/skyfolk-dev/`, rename the two current files to
+   `skyfolk-dev.prev.js` and `skyfolk-dev-selftest.prev.js` (replacing the
+   older `.prev` pair), then copy the two new files from `dist-dev/`.
+4. Compare checksums of the copied files with `dist-dev/`
+   (`Get-FileHash` on Windows, `sha256sum` elsewhere); they must match.
+5. Bump the resource's number (`?v=2`, `?v=3`, …) under **Settings →
+   Dashboards → ⋮ → Resources**.
+6. Open the test dashboard with `?sf_selftest=1` (`=force` on a device
+   with reduced motion): the console banner shows the new commit, and the
+   self-test must pass.
+7. Close the file access again.
+
+**Rollback:** if the self-test fails or the card misbehaves, copy the two
+`.prev` files back over the current names, bump `?v=` again and reload.
 
 ## Known limitations
 

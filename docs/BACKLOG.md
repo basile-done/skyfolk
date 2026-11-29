@@ -8,10 +8,7 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 Decided in `DECISIONS.md`, "Release and test channels".
 
-- **A. Marketplace updates and cadence.** Confirm from the official documentation whether each GitHub release offers an update to installed dashboard cards, whether an automation can trigger that update, and whether Home Assistant or the Marketplace has rules or limits against releasing often; settle a release cadence.
-- **B. Dev build.** Done (`dev/DEVELOPER.md`, "Dev build"): `npm run build:dev` writes `dist-dev/skyfolk-dev.js` and its self-test file: card type `skyfolk-card-dev`, its own element ids, globals, console banner and card-picker name; the dev self-test tests only the dev card; the dev card refuses to draw on a view with the release card. Unit tests: both builds load on one page without a registration error or a shared element id. Browser test: the release card on one mock view, the dev card on another, and the refusal when both share a view.
-- **C. Release workflow.** Done: a tag `vX.Y.Z` checks the build, the version and the changelog, runs the unit tests and publishes the release with both files.
-- **D. Test-channel deploy procedure** in `dev/DEVELOPER.md`: build the dev build, copy both files into the dev folder under `www/` (keeping the previous two as `.prev`), compare checksums, bump the resource's `?v=`, run the live self-test on the test dashboard; roll back from `.prev` if it fails.
+- **A–D are done:** the update and cadence research (`DECISIONS.md`, "Release cadence"), the dev build and the deploy procedure (`dev/DEVELOPER.md`, "Dev build" and "Deploying the dev build to a test channel"), the release workflow (`.github/workflows/release.yml`).
 - **E. First release (0.1.0)** when A, B and D are done, after the full local test run.
 
 ## Before the first public release
