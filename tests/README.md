@@ -14,23 +14,30 @@ by the npm scripts and by the test harnesses themselves):
 One unit test checks that `dist/skyfolk.js` is exactly what the
 build produces. **Holiday branches do not commit a rebuilt
 `dist/skyfolk.js`** (it would conflict on every merge; the
-reviewer rebuilds after merging), so they run `SF_SKIP_BUILT_CHECK=1 npm test`,
-which skips only that test.
+reviewer rebuilds after merging), so they run `SF_SKIP_BUILT_CHECK=1 npm run test:unit`,
+which skips only that test. (The CI workflow always checks it: a holiday
+branch is tested on CI after the reviewer's rebuild.)
 
 Three layers, one command for the first two:
 
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~5 min |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~35 min locally, ~10 min on CI (sharded) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
-**The local run is the required gate:** run `npm test` before every push of a
-change to the card and before every deploy. The GitHub Actions workflow
-(`.github/workflows/tests.yml`) is in the repo but
-**manual for now**: it only runs when started
-by hand from the Actions tab (Run workflow). Its header says which lines to
-uncomment to run it on every push/PR; expect ~6–8 runner minutes per run.
+**The GitHub Actions run is the required gate** before a release or a merge
+to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
+whole browser suite in 8 parallel shards (Playwright's Chromium, two browsers
+per runner), in about 8–10 minutes. It runs when you push a branch named
+`test/<name>` (every later push to it runs again and cancels the run still
+going) or when started by hand (Actions tab → Skyfolk tests → Run workflow);
+never on `main` or on pull requests. A failing shard uploads its screenshots
+as the artefact `skyfolk-test-artifacts-shard-<n>`.
+
+**Locally** run the unit tests and the browser suites your change touches
+(see Running); the full local run (`npm test`, ~35 minutes) still works but is
+no longer required.
 
 ## Running
 
@@ -38,19 +45,44 @@ Needs Node 22 or newer.
 
 ```sh
 npm ci                  # once: installs Playwright (dev dependency only; nothing is deployed)
+npm run hooks           # once: the pre-push hook (the privacy check, below)
 npm run build           # src/ -> dist/skyfolk.js (reviewer / main branch)
-npm test                # unit, then browser (each builds tests/.build/ first)
-npm run test:unit
-npm run test:browser
-SF_SKIP_BUILT_CHECK=1 npm test     # in a holiday branch (dist/ is not rebuilt there)
+npm run test:unit       # always, before every push (builds tests/.build/ first)
+node --test tests/browser/caps.test.mjs   # the browser suites your change touches
+SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
+SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
+npm test                # everything, unit then browser (~35 min; CI does this, see above)
+npm run test:browser    # the whole browser suite
 ```
+
+The full run on GitHub Actions:
+
+```sh
+git push origin HEAD:test/<name>     # starts the workflow on that branch
+node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
+npm run test:shard -- 3/8            # repeat one CI shard locally
+```
+
+Every push, a `test/<name>` branch included, first passes the pre-push hook
+(`npm run hooks` once after cloning): the privacy check of `tools/README.md`
+on the pushed files, the new commits' messages and their author and committer
+e-mails (GitHub noreply addresses only). A hit blocks the push.
+
+The shards come from `tests/tools/shards.mjs`: it finds every
+`tests/browser/**/*.test.mjs` file and every season, splits the two
+conformance files by season (each shard runs them with `SF_SEASON=<its
+seasons>`) and balances the shards by the durations in its table (a file or
+season missing from the table gets a default estimate, so nothing is left
+out; `tests/unit/shards.test.mjs` checks that every file and every season
+lands in exactly one shard). Refresh the table when a file's duration
+changes a lot.
 
 Options (environment variables):
 
 | Variable | Effect |
 | --- | --- |
 | `SF_SKIP_BUILT_CHECK=1` | skip the "dist/skyfolk.js is current" unit test |
-| `SF_SEASON=<id>` | the conformance suites check only that season |
+| `SF_SEASON=<id>` | the conformance suites check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error) |
 | `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
 | `SF_BROWSER` | which browser, below |
 | `SF_MODULE=<file>` | the unit tests load that build instead of `tests/.build/skyfolk.js` |
@@ -61,7 +93,7 @@ Browser choice (`SF_BROWSER`):
   launched, else Playwright's bundled Chromium;
 - `chrome`: only the system Chrome;
 - `chromium`: only the bundled Chromium (install it once with
-  `npx playwright install chromium`; the CI workflow does this).
+  `npx playwright install chromium`; the CI workflow uses this one).
 
 One file or one test: `node --test tests/browser/caps.test.mjs` (the harness
 builds `tests/.build/` itself),

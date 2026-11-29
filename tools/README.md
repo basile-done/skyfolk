@@ -39,17 +39,30 @@ The same tokens work on a real dashboard: open it with
 
 ## Privacy check
 
-Run it before every push:
+Every push goes through it, test branches included. Install the pre-push hook
+once after cloning:
 
 ```sh
-bash tools/privacy-check.sh
+npm run hooks           # copies tools/pre-push to .git/hooks/pre-push
+```
+
+The hook then checks what each push sends and **blocks the push** when
+"MUST BE EMPTY" is not empty: the files of the pushed commit, the messages of
+the new commits (since the remote branch, or every commit not on a remote
+branch yet for a new one), and their author and committer e-mails, which must
+be GitHub noreply addresses (`…@users.noreply.github.com`). Deleting a remote
+branch is not checked. The same check by hand:
+
+```sh
+bash tools/privacy-check.sh                                # the working tree
+bash tools/privacy-check.sh --commit HEAD --range "origin/main..HEAD"   # what a push of HEAD sends
 ```
 
 It lists every line that looks like a private network address, a local host
 name, an e-mail address, a path on somebody's machine or a secret, and files
 that should not be in the repository. The section "MUST BE EMPTY" has to print
-nothing. It then shows the last commit's author and message, so you can check
-which address it carries.
+nothing. Without arguments it then shows the last commit's author and message,
+so you can check which address it carries.
 
 Put your own words (names, host names, places, device names) in a file called
 `.privacy-local` in the repository root, one regular expression per line. That

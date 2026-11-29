@@ -1,0 +1,38 @@
+#!/bin/bash
+# Git pre-push hook: the privacy check (tools/privacy-check.sh) on everything
+# a push sends, test branches included. Install it once after cloning with
+# npm run hooks (copies this file to .git/hooks/pre-push).
+#
+# Git writes one line per pushed ref on stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
+# For each ref that is not a deletion it checks the tree of <local sha> and
+# the messages and author/committer e-mails of the new commits: <remote
+# sha>..<local sha>, or, for a new branch (or a remote sha not known here),
+# every commit not on any remote-tracking ref. Any hit blocks the push.
+#
+# SF_PRE_PUSH_DRY=1 prints the checks it would run instead of running them
+# (used by tests/unit/pre-push.test.mjs).
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+CHECK="$ROOT/tools/privacy-check.sh"
+zero() { case "$1" in *[!0]*) return 1;; *) return 0;; esac; }
+status=0 n=0
+while read -r lref lsha rref rsha; do
+  [ -n "$lsha" ] || continue
+  if zero "$lsha"; then echo "pre-push: $rref deleted, nothing to check"; continue; fi
+  if ! zero "$rsha" && git cat-file -e "$rsha^{commit}" 2>/dev/null; then
+    range="$rsha..$lsha"
+  else
+    range="$lsha --not --remotes"
+  fi
+  n=$((n + 1))
+  echo "pre-push: privacy check of $lref -> $rref ($range)"
+  if [ -n "$SF_PRE_PUSH_DRY" ]; then
+    echo "check --commit $lsha --range $range"
+  elif ! bash "$CHECK" --commit "$lsha" --range "$range"; then
+    status=1
+  fi
+done
+if [ "$status" -ne 0 ]; then
+  echo "pre-push: BLOCKED by the privacy check (see \"MUST BE EMPTY\" above). Fix the files, the commit messages or the author e-mail, then push again." >&2
+fi
+exit $status

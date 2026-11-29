@@ -1,11 +1,24 @@
 // Shared by the browser conformance suites (conformance-*.test.mjs): the
 // seasons to check (every season file of the fixtures build: shipped ones
-// plus tests/fixtures/seasons/*; SF_SEASON=<id> narrows to one) and the page
-// they run on (the fixtures build of the card on the mock dashboard).
+// plus tests/fixtures/seasons/*; SF_SEASON=<id> narrows to one, a
+// comma-separated list to several, as the CI shards do: tests/tools/shards.mjs)
+// and the page they run on (the fixtures build of the card on the mock
+// dashboard).
 import { seasonFiles, FIXTURE_SEASONS } from "../../../dev/build.mjs";
 
 export const SRC = "/tests/.build/fixtures/skyfolk.js?v=test";
-export const IDS = seasonFiles([FIXTURE_SEASONS]).map((s) => s.id).filter((id) => !process.env.SF_SEASON || id === process.env.SF_SEASON);
+export const ALL_IDS = seasonFiles([FIXTURE_SEASONS]).map((s) => s.id);
+// The seasons a SF_SEASON value selects, in build order: all of them when it
+// is empty. An unknown id is an error, so a typo or a renamed season cannot
+// pass by checking nothing.
+export function pickSeasons(all, spec) {
+  const want = String(spec || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!want.length) return all;
+  const unknown = want.filter((id) => !all.includes(id));
+  if (unknown.length) throw new Error(`SF_SEASON: unknown season ${unknown.join(", ")} (known: ${all.join(", ")})`);
+  return all.filter((id) => want.includes(id));
+}
+export const IDS = pickSeasons(ALL_IDS, process.env.SF_SEASON);
 // Seasons checked at the same time (separate pages); default 1, so timing-
 // sensitive checks are not starved on a small machine.
 export const CONCURRENCY = Math.max(1, +(process.env.SF_CONFORMANCE_CONCURRENCY || 1));

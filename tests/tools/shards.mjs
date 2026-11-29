@@ -1,0 +1,156 @@
+// Splits the browser suite into shards for the CI workflow
+// (.github/workflows/tests.yml), balanced by expected duration.
+//
+//   node tests/tools/shards.mjs              # print the plan (8 shards)
+//   node tests/tools/shards.mjs --count 6    # the plan for another count
+//   node tests/tools/shards.mjs --run 3/8    # run shard 3 of 8 (npm run test:shard -- 3/8)
+//
+// The work is every tests/browser/**/*.test.mjs file, except that the two
+// conformance files, which loop over every season, are split by season: a
+// shard that gets seasons runs both conformance files with SF_SEASON=<its
+// seasons> (tests/browser/lib/conformance.mjs). Every other file goes to
+// exactly one shard. Files and seasons are found on disk, so a new one is
+// never left out; one missing from the timing table below gets a default
+// estimate.
+//
+// Each shard runs its files two at a time (--test-concurrency=2), so its
+// time is estimated as two lanes: files longest first, each on the lane that
+// is free first. Units (a file, or one season of both conformance files) are
+// placed longest first on the shard whose estimate stays the lowest, ties to
+// the lower shard number: the plan depends only on the file list, the season
+// list and the table.
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { seasonFiles, FIXTURE_SEASONS } from "../../dev/build.mjs";
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
+export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
+export const DEFAULT_COUNT = 8;
+
+// Seconds per file and per season, from a full local run (Node 24, system
+// Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
+// balance the shards. Refresh them when a file changes a lot.
+export const FILE_SECONDS = {
+  "caps.test.mjs": 10, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28,
+  "looks.test.mjs": 62, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
+  "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
+  "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
+  "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,
+  "seasons/dragobete.test.mjs": 70, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
+  "seasons/martisor.test.mjs": 103, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
+  "seasons/paste.test.mjs": 58, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
+  "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
+  "seasons/snowman.test.mjs": 49, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
+};
+// [conformance-parts, conformance-rules] seconds for one season.
+export const SEASON_SECONDS = {
+  "anul-nou": [96, 7], boboteaza: [70, 11], christmas: [124, 9], dragobete: [106, 7], florii: [109, 7],
+  ignat: [100, 9], martisor: [74, 7], "mos-nicolae": [92, 7], "opt-martie": [116, 7], paste: [92, 7],
+  rusalii: [118, 6], sanziene: [93, 7], "sf-andrei": [126, 6], "sf-ilie": [129, 6], "sf-maria": [101, 6],
+  snowman: [20, 7], "test-hello": [42, 6], "unu-iunie": [77, 7], "ziua-nationala": [101, 6],
+};
+export const DEFAULT_FILE = 60, DEFAULT_SEASON = [100, 7];
+const START = 2; // per file: browser launch and test build
+
+// Every browser test file, relative to tests/browser, with "/" separators, sorted.
+export function browserFiles(dir = BROWSER_DIR) {
+  const out = [];
+  const walk = (d, rel) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.isDirectory()) { if (e.name !== "lib" && e.name !== "mock") walk(path.join(d, e.name), rel + e.name + "/"); }
+      else if (e.name.endsWith(".test.mjs")) out.push(rel + e.name);
+    }
+  };
+  walk(dir, "");
+  return out.sort();
+}
+
+// Every season the conformance files check (the fixtures build), in build order.
+export const seasonIds = () => seasonFiles([FIXTURE_SEASONS]).map((s) => s.id);
+
+// Two lanes, longest first, each job on the lane free first.
+export function laneTime(jobs) {
+  const lanes = [0, 0];
+  for (const j of [...jobs].sort((a, b) => b - a)) lanes[lanes[0] <= lanes[1] ? 0 : 1] += j;
+  return Math.max(...lanes);
+}
+
+// A shard's jobs: { file: seconds }, the conformance files summed over its seasons.
+function jobsOf(s, seasonSec) {
+  const jobs = Object.fromEntries(s.files.map((f) => [f, s.sec[f]]));
+  if (s.seasons.length) CONFORMANCE.forEach((f, i) => { jobs[f] = START + s.seasons.reduce((t, id) => t + seasonSec(id)[i], 0); });
+  return jobs;
+}
+
+// The plan: [{ shard, files, seasons, jobs, est }], shard counted from 1.
+export function plan({ files = browserFiles(), seasons = seasonIds(), count = DEFAULT_COUNT, fileSec = FILE_SECONDS, seasonSec = SEASON_SECONDS } = {}) {
+  if (!Number.isInteger(count) || count < 1) throw new Error(`shard count must be a positive integer, not ${count}`);
+  const fsec = (f) => START + (fileSec[f] ?? DEFAULT_FILE);
+  const ssec = (id) => seasonSec[id] ?? DEFAULT_SEASON;
+  const hasConf = CONFORMANCE.filter((f) => files.includes(f));
+  const units = [
+    ...files.filter((f) => !CONFORMANCE.includes(f)).map((f) => ({ key: f, file: f, sec: fsec(f) })),
+    ...(hasConf.length ? seasons.map((id) => ({ key: `season ${id}`, season: id, sec: ssec(id)[0] + ssec(id)[1] })) : []),
+  ].sort((a, b) => b.sec - a.sec || (a.key < b.key ? -1 : 1));
+  const shards = Array.from({ length: count }, (_, i) => ({ shard: i + 1, files: [], seasons: [], sec: {}, est: 0 }));
+  const estOf = (s) => laneTime(Object.values(jobsOf(s, ssec)));
+  for (const u of units) {
+    let best = null, bestEst = Infinity;
+    for (const s of shards) {
+      const t = { ...s, files: u.file ? [...s.files, u.file] : s.files, seasons: u.season ? [...s.seasons, u.season] : s.seasons, sec: u.file ? { ...s.sec, [u.file]: u.sec } : s.sec };
+      const e = estOf(t);
+      if (e < bestEst) { best = s; bestEst = e; }
+    }
+    if (u.file) { best.files.push(u.file); best.sec[u.file] = u.sec; } else best.seasons.push(u.season);
+    best.est = bestEst;
+  }
+  return shards.map((s) => {
+    const seasonsInOrder = seasons.filter((id) => s.seasons.includes(id));
+    const jobs = jobsOf({ ...s, seasons: seasonsInOrder }, ssec);
+    // the files longest first, so the test runner's two lanes start with the long ones
+    const order = Object.keys(jobs).filter((f) => s.files.includes(f) || hasConf.includes(f)).sort((a, b) => jobs[b] - jobs[a] || (a < b ? -1 : 1));
+    return { shard: s.shard, files: order, seasons: seasonsInOrder, jobs, est: laneTime(order.map((f) => jobs[f])) };
+  });
+}
+
+// "3/8" -> { index: 3, count: 8 }
+export function parseShard(spec) {
+  const m = /^(\d+)\/(\d+)$/.exec(String(spec || "").trim());
+  if (!m || +m[1] < 1 || +m[1] > +m[2]) throw new Error(`expected a shard like 3/8, not "${spec}"`);
+  return { index: +m[1], count: +m[2] };
+}
+
+const min = (s) => (s / 60).toFixed(1);
+export function describePlan(p, count = p.length, totals = true) {
+  const lines = [];
+  for (const s of p) {
+    lines.push(`shard ${s.shard}/${count}: ~${min(s.est)} min (${s.files.length} files)`);
+    for (const f of s.files) lines.push(`  ${f.padEnd(38)} ${String(Math.round(s.jobs[f])).padStart(4)} s`);
+    if (s.seasons.length) lines.push(`  SF_SEASON=${s.seasons.join(",")}`);
+  }
+  if (!totals) return lines.join("\n");
+  const total = p.reduce((t, s) => t + Object.values(s.jobs).reduce((a, b) => a + b, 0), 0);
+  lines.push(`total ${min(total)} min of tests; longest shard ~${min(Math.max(...p.map((s) => s.est)))} min (plus setup)`);
+  return lines.join("\n");
+}
+
+function main(argv) {
+  const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+  if (argv.includes("--run")) {
+    const { index, count } = parseShard(at("--run"));
+    const s = plan({ count })[index - 1];
+    console.log(describePlan([s], count, false));
+    if (!s.files.length) return 0;
+    const env = { ...process.env };
+    if (s.seasons.length) env.SF_SEASON = s.seasons.join(","); else delete env.SF_SEASON;
+    const r = spawnSync(process.execPath, ["--test", "--test-concurrency=2", ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env, stdio: "inherit" });
+    return r.status ?? 1;
+  }
+  console.log(describePlan(plan({ count: at("--count") ? +at("--count") : DEFAULT_COUNT })));
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

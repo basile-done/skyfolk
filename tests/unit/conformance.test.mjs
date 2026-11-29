@@ -4,7 +4,8 @@
 // (tests/.build/fixtures/skyfolk.js = the shipped seasons + those
 // in tests/fixtures/seasons/), so it also proves that a season file is
 // picked up with no edit anywhere else.
-//   SF_SEASON=<id>   only that season (faster while working on one)
+//   SF_SEASON=<id>   only that season (faster while working on one); a
+//                    comma-separated list selects several
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,8 +15,8 @@ process.env.SF_MODULE = writeTestBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
 const { DAY, resolveDate, SF } = T;
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));
-const only = process.env.SF_SEASON;
-const SEASONS = T.SEASONS.filter((s) => !only || s.id === only);
+const only = (process.env.SF_SEASON || "").split(",").map((s) => s.trim()).filter(Boolean);
+const SEASONS = T.SEASONS.filter((s) => !only.length || only.includes(s.id));
 const PHASES = new Set(SF.PHASES), PARTS = ["lead", "day", "after"];
 const YEARS = Array.from({ length: 10 }, (_, i) => 2026 + i);
 

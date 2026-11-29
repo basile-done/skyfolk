@@ -81,7 +81,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 
 - **Unit tests** (node's test runner) and **browser tests** (headless Chromium on a mock dashboard): shared suites plus, for every season, generic conformance (parts, cleanup, scrolling rule, dialogs, reduced motion, no requests, no storage, keep-clear zone) and its own story test.
 - **Live self-test** for a deployed card on a real dashboard: `?sf_selftest=1` (`=force` to override reduced motion), `&sf_season=<id>`; a separate file loaded on demand.
-- **The local run is the gate** before every release. The GitHub Actions workflow is in the repository with only the manual trigger active.
+- **The full browser suite runs on GitHub Actions** (`.github/workflows/tests.yml`, sharded over parallel runners) from a pushed `test/**` branch or by hand, never on `main`; **that run is the gate** before a release or a merge to `main`. Locally: the unit tests and the browser suites a change touches.
 - Tests use condition-based waits, never exact timings.
 
 ## How the work is done
@@ -89,6 +89,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 - One builder per holiday in its own branch, touching only that holiday's three files; a reviewer checks the branch, merges, rebuilds and runs the unit tests and that season's browser tests.
 - Visual review: every test link of a holiday is opened on the mock dashboard at desktop and phone width and compared with its label. Screenshots at a few moments miss beats shorter than a few seconds, so "not seen" is checked in the code before it is called a bug.
 - Changes to shared code are made once in the core or toolkit, not per season.
+- **Every push goes through the privacy check, test branches included.** The pre-push hook (`tools/pre-push`, installed with `npm run hooks` once after cloning) runs `tools/privacy-check.sh --commit` on what is pushed: the pushed commit's files, the new commits' messages, and their author and committer e-mails, which must be GitHub noreply addresses. Any hit blocks the push. The private word list (`.privacy-local`) never leaves the machine, so this check runs locally, not on CI.
 - **Issues and the backlog.** GitHub issues hold what users can see: bugs and show requests. `BACKLOG.md` stays the one ordered plan; an entry backed by an issue carries its number (`#12`), and the commit that finishes the entry closes the issue (`Fixes #12`). Internal work (tests, tooling, refactoring) needs no issue.
 
 ## Names, files and release
@@ -102,7 +103,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 - **Cache tag:** the Marketplace adds its own; for a manual install the resource is `/local/skyfolk.js?v=N`, bumped after every update.
 - **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release the card was verified on: it neutralises the panel backdrop that 2026.11 added). No `filename`: `dist/skyfolk.js` carries the repository's name.
 - **Release:** pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which checks that `dist/skyfolk.js` matches `src/`, that the tag equals the version in `package.json` and `src/core/00-version.js`, and that the unit tests pass, then publishes the release with that version's `CHANGELOG.md` section as notes. It never overwrites an existing release. Every release carries both `dist/skyfolk.js` and `dist/skyfolk-selftest.js`: the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
-- **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`. The test workflow stays manual.
+- **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`. The test workflow runs on `test/**` branches and by hand ("Tests").
 - **Review tools** live in `tools/`: the screenshot helper and one file of test links per show.
 
 ## Release and test channels

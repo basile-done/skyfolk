@@ -232,7 +232,9 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 - [tools/README.md](tools/README.md): screenshots of a show for review.
 
 `npm ci` once, `npm run build` to build `dist/skyfolk.js` from `src/`, and
-`npm test` before every pull request.
+`npm run test:unit` plus the browser suites you touched locally; the full
+browser suite runs on GitHub Actions when you push a `test/<name>` branch
+(see [tests/README.md](tests/README.md)).
 
 ## Licence
 

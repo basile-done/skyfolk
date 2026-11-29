@@ -8,7 +8,8 @@
 # builds, when the tag (without "v") differs from the version in
 # package.json or src/core/00-version.js, when CHANGELOG.md has no section
 # for that version, or when the unit tests fail. Browser tests are not run
-# here: the local run (npm test) is the gate. The job "publish" creates the
+# here: the gate is a green run of tests.yml (the full browser suite on
+# GitHub Actions) on the commit being tagged. The job "publish" creates the
 # release with that CHANGELOG section as its notes, and fails if a release
 # for the tag already exists (it never overwrites one). A tag with a beta
 # suffix (vX.Y.Z-beta.N, version X.Y.Z-beta.N) is published as a GitHub
@@ -20,8 +21,10 @@
 #      (npm version X.Y.Z --no-git-tag-version also updates package-lock.json)
 #   2. add a "## X.Y.Z" section to CHANGELOG.md
 #   3. npm run build
-#   4. npm test (unit and browser tests, locally)
-#   5. commit, then: git tag vX.Y.Z && git push origin vX.Y.Z
+#   4. commit, npm run test:unit, then push that commit to a test/<name>
+#      branch (git push origin HEAD:test/<name>) and wait for the
+#      "Skyfolk tests" run on it to pass (unit and all browser shards)
+#   5. git tag vX.Y.Z && git push origin vX.Y.Z (the same commit)
 name: Release
 
 on:

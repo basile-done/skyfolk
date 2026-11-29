@@ -332,8 +332,21 @@ for experiments in the console. Shows never run with
 
 `tests/README.md` has the commands and what each layer covers. In short:
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
-Chrome on a mock dashboard, `tests/browser/mock/index.html`); the local run is
-the gate before every push and deploy.
+Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
+unit tests and the browser suites a change touches; the full browser suite
+runs on GitHub Actions (`.github/workflows/tests.yml`, 8 parallel shards,
+~10 min) when a branch `test/<name>` is pushed or by hand, and that run is
+the gate before a release or a merge to `main`.
+
+**Once after cloning: `npm run hooks`.** It installs the pre-push hook
+(`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
+which runs the privacy check (`tools/privacy-check.sh --commit`) on every
+push, test branches included, and blocks the push on any hit: a private
+address, a local host name, an e-mail, a path on somebody's machine, a
+secret, a file that must not be in the repository or a word of your
+`.privacy-local`, in the pushed files or in the new commits' messages, and
+any author or committer e-mail that is not a GitHub noreply address
+(`tools/README.md`, "Privacy check").
 
 **Rule: every new season ships with tests in all three layers**, without
 touching shared test code: `tests/unit/seasons/<id>.test.mjs` (its dates and
@@ -437,9 +450,10 @@ also still matched after the move to `src/` and the season refactor.
 
 A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
 checks it and publishes the release with both files in `dist/`. Its header
-lists the steps (version in two places, `CHANGELOG.md`, build, `npm test`,
-commit, tag). The workflow runs only the unit tests, so the local `npm test`
-before the tag is the gate. A tag whose release already exists fails; a
+lists the steps (version in two places, `CHANGELOG.md`, build, commit, a
+green "Skyfolk tests" run, tag). The release workflow runs only the unit
+tests, so the gate is the full test workflow on the commit to be tagged:
+push it to a branch `test/<name>` and wait for every shard to pass. A tag whose release already exists fails; a
 published release is never replaced or deleted (`DECISIONS.md`, "Release
 cadence"): fix it with the next version. A tag `vX.Y.Z-beta.N` publishes a
 pre-release.
