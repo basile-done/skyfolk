@@ -3,34 +3,35 @@
 Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
+
 ## Before the first public release
 
 - **Publishing:** a release workflow that builds `dist/` and attaches the files to the release (the Marketplace prefers release assets); repository description and topics; the first release (`0.1.0`); short animations for the README.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
 - **Configuration shape for holidays:** a `calendar:` option (region or culture template) with Romania as the first template, and `seasons:` as per-holiday overrides on top, so later releases do not break early settings.
-- **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them.
-- **Visual editor** for the card (today YAML only).
+- **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
+- **Visual editor** for the card (today YAML only). (#9)
 - **Size:** the built file is about 920 KB (about 290 KB gzipped). Reduce it: minify, pack the pixel art tighter, or load a season's art only when it is due.
 - **Pin the validation action:** `.github/workflows/validate.yml` uses `hacs/action@main`; pin it to a release tag, so a change to the validator upstream cannot start failing Validate without a change here.
 
 ## Technical debt
 
-- **Every holiday in every weather.** Remove the calendar bias from snow caps (the registry turns them on by default only in December to February; two summer seasons leave them off). Give every season a deliberate look in the full weather matrix (all condition families, all temperature bands, day and night). Make the conformance suite run every part of every season under each family and band.
-- **A fallback for a time of day that never comes** (polar day, polar night). Parts that depend on a phase: Sânziene's night scenes, Anul Nou's rockets, Sf. Andrei's wolves and ghosts, Moș Nicolae filling the boots, Christmas on 24 Dec from dusk, Sf. Maria's quiet beat, Paște's egg hunt. Decide per holiday what plays when the phase is missing all day; add a test with a day of only night and a day of only daylight.
+- **Every holiday in every weather.** Remove the calendar bias from snow caps (the registry turns them on by default only in December to February; two summer seasons leave them off). Give every season a deliberate look in the full weather matrix (all condition families, all temperature bands, day and night). Make the conformance suite run every part of every season under each family and band. (#1)
+- **A fallback for a time of day that never comes** (polar day, polar night). Parts that depend on a phase: Sânziene's night scenes, Anul Nou's rockets, Sf. Andrei's wolves and ghosts, Moș Nicolae filling the boots, Christmas on 24 Dec from dusk, Sf. Maria's quiet beat, Paște's egg hunt. Decide per holiday what plays when the phase is missing all day; add a test with a day of only night and a day of only daylight. (#2)
 - **Phases from the sun's position** everywhere; check that nothing reads the clock.
 - **Toolkit consolidation.** The same helpers exist several times inside season files (following an actor, frame drawing, snow stamps, breath puffs, card picking, four variants of a multi-actor card pass). Known faults in the copies: a wait that a scroll does not interrupt in two seasons; nested images in decoration boxes that may render soft; decorations that can outlive a date change.
-- **Keep-clear zone, remaining gaps:** particles and glows are not counted by the check; a rotating rig must declare its reach and only the kite does; if the weather card sits lower on a dashboard, cards above it get no shows; on a one-row layout decorations do not show.
+- **Keep-clear zone, remaining gaps:** particles and glows are not counted by the check; a rotating rig must declare its reach and only the kite does; if the weather card sits lower on a dashboard, cards above it get no shows; on a one-row layout decorations do not show. (#3)
 - **Followers that copy a leader's trail pop in under the strip.** Mărțișor's sheep (and Anul Nou's kids, built the same way) follow the points the leader passed, at full opacity from the first one. Under the keep-clear zone the leader's first points are its drop-in, which starts faded out right under the weather strip, so each follower appears there at once instead of fading in (measured: the sheep show at opacity 1 at y 140, just under the strip, at 1280×800). Fade each follower in with the leader's opacity at that point, or start its trail where the leader has landed.
 - **Browser tests sensitive to machine load** (a dialog test, one conformance cleanup, the snow-caps suite and the Sf. Maria story suite have each failed once in a group run); they pass alone.
 
 ## Review backlog, in fix order
 
-1. **Readable headline moments.** Anul Nou's fireworks (faint, rare); 1 Decembrie's fly-past and bursts (tiny, one colour seen); Boboteaza's river and dive (about 14 px tall); Ignat's victory lap (about 3.6 s after a 20–28 s chase); 8 Martie's wind petals and closed tulip (too like the open one); Dragobete's eggs (about 6 px) and snowdrops; Mărțișor's snowdrops (read as green tufts); 1 Iunie's hopscotch digits; the Capra's head (reads as a horse); Sânziene's night fairies and fireflies on white cards; Florii's swallows, bee and violet; Sf. Maria's lighthouse beam.
-2. **Weather variants that deliver, or new labels.** Not seen in review stills: Sf. Maria "full sails" and "towed" (no rope); Rusalii "mopped brows", "bells first" and the duck; Boboteaza "thicker ice", "relieved swimmers", the mug, "icicles melt"; Anul Nou wind on confetti and the rain fizzle; 8 Martie snow hats and the hidden bouquet; Paște fog bump and wind ears; Sf. Ilie fog, snow and the fair-weather chariot (and the chariot has no rider); Mărțișor "eight coats" on 1 Mar and the wind cue; Dragobete's twig; the slip on ice at Christmas; Sf. Andrei's wolf tracks, breath puffs, wave and sowing; Moș Nicolae's lead-up. Check each in the code first. Pairs of days that look the same: 2 and 3 Jan, 10 and 11 Mar, 4 and 5 Jan, the Christmas tree on 22–24 Dec.
-3. **Placement glitches.** Dragobete's nest floating under a card in rain; 1 Iunie's stuck kite with a detached tail; Rusalii's troupe over card faces at phone width and a ghost figure in fog; Paște's hare overhanging a card corner; Boboteaza's swimmers in mid-air at night and lantern glows on a fog morning; items straddling card gaps (8 Martie's drawing, Anul Nou's clock, Mărțișor's nest); bunting across stacked inner cards at phone width.
-4. **Characters on second-row cards overlap the bottom of the first-row cards** (a consequence of the keep-clear zone). Judge on a real dashboard.
+1. **Readable headline moments.** Anul Nou's fireworks (faint, rare); 1 Decembrie's fly-past and bursts (tiny, one colour seen); Boboteaza's river and dive (about 14 px tall); Ignat's victory lap (about 3.6 s after a 20–28 s chase); 8 Martie's wind petals and closed tulip (too like the open one); Dragobete's eggs (about 6 px) and snowdrops; Mărțișor's snowdrops (read as green tufts); 1 Iunie's hopscotch digits; the Capra's head (reads as a horse); Sânziene's night fairies and fireflies on white cards; Florii's swallows, bee and violet; Sf. Maria's lighthouse beam. (#4)
+2. **Weather variants that deliver, or new labels.** Not seen in review stills: Sf. Maria "full sails" and "towed" (no rope); Rusalii "mopped brows", "bells first" and the duck; Boboteaza "thicker ice", "relieved swimmers", the mug, "icicles melt"; Anul Nou wind on confetti and the rain fizzle; 8 Martie snow hats and the hidden bouquet; Paște fog bump and wind ears; Sf. Ilie fog, snow and the fair-weather chariot (and the chariot has no rider); Mărțișor "eight coats" on 1 Mar and the wind cue; Dragobete's twig; the slip on ice at Christmas; Sf. Andrei's wolf tracks, breath puffs, wave and sowing; Moș Nicolae's lead-up. Check each in the code first. Pairs of days that look the same: 2 and 3 Jan, 10 and 11 Mar, 4 and 5 Jan, the Christmas tree on 22–24 Dec. (#5)
+3. **Placement glitches.** Dragobete's nest floating under a card in rain; 1 Iunie's stuck kite with a detached tail; Rusalii's troupe over card faces at phone width and a ghost figure in fog; Paște's hare overhanging a card corner; Boboteaza's swimmers in mid-air at night and lantern glows on a fog morning; items straddling card gaps (8 Martie's drawing, Anul Nou's clock, Mărțișor's nest); bunting across stacked inner cards at phone width. (#6)
+4. **Characters on second-row cards overlap the bottom of the first-row cards** (a consequence of the keep-clear zone). Judge on a real dashboard. (#7)
 5. **Taste, small.** Ignat's dream bubble: the dark silhouette reads slightly ominous; soften.
-6. **Moș Nicolae, 4 Dec:** after the polishing action the boots should look shiny and stay shiny.
+6. **Moș Nicolae, 4 Dec:** after the polishing action the boots should look shiny and stay shiny. (#8)
 
 ## Open product questions
 
@@ -42,8 +43,8 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 ## Features
 
-- **Lying snow should count.** Weather integrations can expose a snow accumulation value while snow lies on the ground; use it so snow caps (and the snowman) hold when nothing is falling. Open: where the value lives across integrations, an optional setting, what each show does with "snow on the ground, nothing falling".
-- **Calendars for other cultures and regions,** and community packs.
+- **Lying snow should count.** Weather integrations can expose a snow accumulation value while snow lies on the ground; use it so snow caps (and the snowman) hold when nothing is falling. Open: where the value lives across integrations, an optional setting, what each show does with "snow on the ground, nothing falling". (#11)
+- **Calendars for other cultures and regions,** and community packs. (#12)
 - **Optional, undecided:** moon phase in the sky; zodiac sign of the date.
 - **Birthdays and family occasions:** other projects have them; not decided here.
 
