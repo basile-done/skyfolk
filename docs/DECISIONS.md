@@ -111,7 +111,7 @@ The card is tried on a real Home Assistant through two channels that cannot coll
 
 - **Release channel:** real dashboards use `custom:skyfolk-card`, installed from the Marketplace by the repository's link. It changes only when a GitHub release is published and the user updates. Development never copies files into this install and never edits those dashboards.
 - **Test channel:** a separate test dashboard uses `custom:skyfolk-card-dev`, a **dev build** of the same code with its own card type, page element ids, globals, console banner ("Skyfolk dev <version>+<short commit>") and card-picker name ("Skyfolk (dev)"); its self-test file has its own name and globals too, so it can only test the dev card. The dev build lives in `dist-dev/`, is never committed and is never part of a release. It is deployed by hand into its own folder under `www/` with its own resource entry and `?v=`; the previous two files are kept with a `.prev` suffix for rollback.
-- Both resources load on every dashboard, but a card draws only where it is placed. The two must never share a view: **the dev card refuses to draw** on a view that also has the release card, and says so.
+- Both resources load on every dashboard, but a card draws only where it is placed. The two must never share a view: **the dev card refuses to draw** when a release card is placed on the same view, and says so. Having both files loaded is normal and never a reason to refuse; a view with only the dev card draws it.
 - **The first release is 0.1.0**, published by a tag once the dev build and the deploy procedure exist.
 
 ## Release cadence
