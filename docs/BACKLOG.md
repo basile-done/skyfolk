@@ -1,7 +1,6 @@
 # Backlog
 
 Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.md`.
-
 ## Before the first public release
 
 - **Publishing:** a release workflow that builds `dist/` and attaches the files to the release (the Marketplace prefers release assets); repository description and topics; the first release (`0.1.0`); short animations for the README.
@@ -10,6 +9,7 @@ Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.m
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them.
 - **Visual editor** for the card (today YAML only).
 - **Size:** the built file is about 920 KB (about 290 KB gzipped). Reduce it: minify, pack the pixel art tighter, or load a season's art only when it is due.
+- **Pin the validation action:** `.github/workflows/validate.yml` uses `hacs/action@main`; pin it to a release tag, so a change to the validator upstream cannot start failing Validate without a change here.
 
 ## Technical debt
 
