@@ -4,16 +4,9 @@ Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.m
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
-## Release and test channels (in this order)
+## Next
 
-Decided in `DECISIONS.md`, "Release and test channels".
-
-- **A–D are done:** the update and cadence research (`DECISIONS.md`, "Release cadence"), the dev build and the deploy procedure (`dev/DEVELOPER.md`, "Dev build" and "Deploying the dev build to a test channel"), the release workflow (`.github/workflows/release.yml`).
-- **E. First release (0.1.0)** when A, B and D are done, after a green run of the browser suite on Actions.
-
-## Before the first public release
-
-- **Publishing:** the first release (`0.1.0`, by pushing the tag `v0.1.0`; see "Names, files and release" in `DECISIONS.md`); short animations for the README.
+- **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
