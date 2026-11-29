@@ -112,7 +112,16 @@ The card is tried on a real Home Assistant through two channels that cannot coll
 - **Release channel:** real dashboards use `custom:skyfolk-card`, installed from the Marketplace by the repository's link. It changes only when a GitHub release is published and the user updates. Development never copies files into this install and never edits those dashboards.
 - **Test channel:** a separate test dashboard uses `custom:skyfolk-card-dev`, a **dev build** of the same code with its own card type, page element ids, globals, console banner ("Skyfolk dev <version>+<short commit>") and card-picker name ("Skyfolk (dev)"); its self-test file has its own name and globals too, so it can only test the dev card. The dev build lives in `dist-dev/`, is never committed and is never part of a release. It is deployed by hand into its own folder under `www/` with its own resource entry and `?v=`; the previous two files are kept with a `.prev` suffix for rollback.
 - Both resources load on every dashboard, but a card draws only where it is placed. The two must never share a view: **the dev card refuses to draw** on a view that also has the release card, and says so.
-- **The first release is 0.1.0**, published by a tag once the dev build and the deploy procedure exist. Releases are batched rather than frequent (see `BACKLOG.md` for the open question on update cadence).
+- **The first release is 0.1.0**, published by a tag once the dev build and the deploy procedure exist.
+
+## Release cadence
+
+Every published release becomes an update offer in each user's Home Assistant (an update entity under Settings → Updates; link installs are checked every 48 hours, catalog installs every 6). No Marketplace or catalog rule limits how often a repository releases; the cost is one update and one browser reload per user per release, and release notes reach back only five releases. So:
+
+- **Stable releases at most every two to four weeks,** batching changes; a fix for a real breakage ships at once.
+- **Pre-releases for outside testers:** a tag `vX.Y.Z-beta.N` publishes a GitHub pre-release, which the Marketplace offers only to users who switch on pre-releases. Day-to-day testing happens on the test channel, not through releases.
+- **Never re-tag or replace a published release's files** (the version is the browser's cache key) and **never delete old releases** (users can install an older version).
+- **Each release's notes stand alone,** with anything users must do at the top.
 
 ## Competition and name (November 2026)
 

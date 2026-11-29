@@ -10,7 +10,10 @@
 # for that version, or when the unit tests fail. Browser tests are not run
 # here: the local run (npm test) is the gate. The job "publish" creates the
 # release with that CHANGELOG section as its notes, and fails if a release
-# for the tag already exists (it never overwrites one).
+# for the tag already exists (it never overwrites one). A tag with a beta
+# suffix (vX.Y.Z-beta.N, version X.Y.Z-beta.N) is published as a GitHub
+# pre-release: the Marketplace offers it only to users who switch on
+# pre-releases for Skyfolk.
 #
 # To release X.Y.Z:
 #   1. set the version in src/core/00-version.js and package.json
@@ -87,8 +90,11 @@ jobs:
         run: |
           v="${TAG#v}"
           awk -v h="## $v" '$0 == h { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > notes.md
+          pre=""
+          case "$v" in *-beta.*) pre="--prerelease";; esac
           gh release create "$TAG" \
             --verify-tag \
+            $pre \
             --title "Skyfolk $v" \
             --notes-file notes.md \
             dist/skyfolk.js dist/skyfolk-selftest.js
