@@ -43,11 +43,22 @@ only when you run the live self-test.
 
 ### From the Marketplace (custom repository)
 
-1. In Home Assistant, open **Settings → Marketplace**, choose **Add from
-   link** and enter `https://github.com/basile-done/skyfolk`.
-2. Install **Skyfolk**. The Marketplace downloads both files and adds the
-   dashboard resource for you, with its own cache tag.
+Needs Home Assistant 2026.11 or later, where the Marketplace is built in, and
+an administrator account.
+
+1. In Home Assistant, open **Settings → Marketplace**, select **Add from
+   link** (upper-right corner), enter `https://github.com/basile-done/skyfolk`
+   under **GitHub link** and select **Add**. The first time, the Marketplace
+   asks you to connect GitHub; custom repositories need that connection.
+2. Open **Skyfolk** and select **Install**. The Marketplace downloads both
+   files into `www/community/skyfolk/` and adds the dashboard resource
+   `/local/community/skyfolk/skyfolk.js` for you, with a version tag that
+   changes on every update.
 3. Reload the browser, then add the card to a dashboard (below).
+
+If you manage dashboard resources in YAML, the Marketplace cannot add the
+resource itself: the install dialog shows the entry to add to your
+configuration (type `module`).
 
 ### Manual
 
@@ -59,7 +70,7 @@ only when you run the live self-test.
 3. After every update, bump the number (`?v=2`, `?v=3`, …): browsers cache
    the file.
 
-The Marketplace adds its own cache tag; for a manual install bump `?v=`.
+The Marketplace adds its own version tag; for a manual install bump `?v=`.
 
 ## Configuration
 

@@ -6,7 +6,7 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 ## Before the first public release
 
-- **Publishing:** a release workflow that builds `dist/` and attaches the files to the release (the Marketplace prefers release assets); repository description and topics; the first release (`0.1.0`); short animations for the README.
+- **Publishing:** a release workflow that builds `dist/` and attaches the files to the release (the Marketplace takes the latest release's assets before the root and `dist/`, so the release must carry both `skyfolk.js` and `skyfolk-selftest.js`); repository description and topics; the first release (`0.1.0`); short animations for the README.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
 - **Configuration shape for holidays:** a `calendar:` option (region or culture template) with Romania as the first template, and `seasons:` as per-holiday overrides on top, so later releases do not break early settings.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
