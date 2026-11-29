@@ -6,6 +6,8 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 ## Next
 
+- **Gate `main` on GitHub:** a repository ruleset on `main` so changes arrive only through a pull request and the "Skyfolk tests" check (unit tests and every browser shard) must be green before merging; `tests.yml` then also runs on pull requests to `main`. Turn on "require branches to be up to date before merging", so a pull request is tested again after `main` moves; optionally run the tests once more on `main` after a merge.
+- **Release only a tested commit:** a step in `release.yml` that asks GitHub's API whether "Skyfolk tests" succeeded on the tagged commit, and refuses the release if not.
 - **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
