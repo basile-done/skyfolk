@@ -1,0 +1,3 @@
+Snowman: snow on a date with no holiday | snowman,snowy,afternoon,freezing,-8
+Snowman at night | snowman,snowy,night,freezing,-8
+Snowman when the snow is replaced by sun (should not play) | snowman,sunny,afternoon

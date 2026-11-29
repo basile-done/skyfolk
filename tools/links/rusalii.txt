@@ -1,0 +1,12 @@
+Friday: one dancer practises | rusalii:lead:0,sunny,afternoon,warm,24
+Saturday: the flag is planted | rusalii:lead:1,sunny,afternoon,warm,24
+Sunday, sunny: the full troupe | rusalii:day:0,sunny,afternoon,warm,24
+Monday: the Mut tags along | rusalii:day:1,sunny,afternoon,warm,24
+Sunday, rain: they dance anyway | rusalii:day:0,rainy,afternoon
+Sunday, wind: ribbons stream | rusalii:day:0,windy,afternoon
+Sunday, storm: they duck (no flash) | rusalii:day:0,lightning,afternoon
+Sunday, heat: mopped brows | rusalii:day:0,sunny,afternoon,hot,33
+Sunday, night: lantern on the flag | rusalii:day:0,clear-night,night
+Sunday, fog: bells first | rusalii:day:0,fog,morning
+Tuesday: the flag leaves last | rusalii:after:0,sunny,afternoon
+Wednesday: resting with his hat | rusalii:after:1,sunny,afternoon,hot,33

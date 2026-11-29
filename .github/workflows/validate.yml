@@ -1,0 +1,24 @@
+# Repository validation for the Home Assistant Marketplace (the catalog
+# format of the former community store): the official HACS action with the
+# dashboard category ("plugin" in hacs.json and in the action). It checks
+# the repository description, topics, README with images, hacs.json and
+# the shipped file, not the card's behaviour (that is tests.yml).
+name: Validate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate-hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: plugin

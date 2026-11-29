@@ -1,0 +1,10 @@
+6 Mar: drawing the card | opt-martie:lead:0,cloudy,afternoon
+7 Mar: bouquet hidden behind a card | opt-martie:lead:1,cloudy,afternoon
+The day, sunny: flowers, the hug, bees | opt-martie:day,sunny,afternoon,18
+The day, rain | opt-martie:day,rainy,afternoon
+The day, snow: flowers with snow hats | opt-martie:day,snowy,morning,freezing,-8
+The day, wind: petals | opt-martie:day,windy,afternoon
+The day, heat: watering can | opt-martie:day,sunny,afternoon,hot,33
+The day, night: flowers closed | opt-martie:day,clear-night,night
+9 Mar: bouquet in the vase | opt-martie:after:0,cloudy,afternoon
+10 Mar: petals falling | opt-martie:after:1,cloudy,afternoon

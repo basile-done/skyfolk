@@ -1,0 +1,27 @@
+{
+  "name": "skyfolk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Skyfolk, a Home Assistant dashboard card: a living weather sky behind the dashboard and small pixel-art holiday shows on the cards. This package is only the build and the tests (npm run build writes dist/skyfolk.js); nothing from it is installed in Home Assistant.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/basile-done/skyfolk"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node dev/build.mjs",
+    "build:check": "node dev/build.mjs --check",
+    "build:test": "node dev/build.mjs --test",
+    "test:unit": "node dev/build.mjs --test && node --test \"tests/unit/**/*.test.mjs\"",
+    "test:browser": "node dev/build.mjs --test && node --test --test-concurrency=2 \"tests/browser/**/*.test.mjs\"",
+    "test": "npm run test:unit && npm run test:browser",
+    "baseline": "node dev/build.mjs --test && node tests/tools/make-baseline.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

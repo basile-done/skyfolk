@@ -1,0 +1,10 @@
+22 Feb: birds call from far apart | dragobete:lead:0,sunny,morning
+23 Feb: closer, the lad picks snowdrops | dragobete:lead:1,sunny,morning
+The day, morning: nest begun, the meeting | dragobete:day,sunny,morning,mild,12
+The day, dusk: nest nearly done | dragobete:day,cloudy,dusk
+The day, rain: one umbrella | dragobete:day,rainy,afternoon
+The day, snow: snowdrops through the caps | dragobete:day,snowy,morning,freezing,-8
+The day, wind: the twig blows off | dragobete:day,windy,afternoon
+The day, night: the pair asleep | dragobete:day,clear-night,night
+25 Feb: hen on the nest | dragobete:after:0,sunny,morning
+26 Feb: two eggs | dragobete:after:1,sunny,morning

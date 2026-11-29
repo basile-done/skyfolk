@@ -1,0 +1,548 @@
+# Adding a holiday (a "season", a "show" in public texts) to Skyfolk
+
+This is the guide for adding one holiday to the card. It is written so that
+many contributors can each add one holiday in their own branch or git
+worktree, and the branches merge without conflicts. Read it all once; then
+follow **Step by step**.
+
+The card is `dist/skyfolk.js`, a single ES module that Home
+Assistant serves as a dashboard resource. It is **built**: `npm run build`
+assembles it from `src/` (`dev/build.mjs`, no
+dependencies, plain concatenation). Never edit the built file by hand.
+
+```
+src/
+  header.js                 the header comment of the built file ({{SEASONS}} = the season list)
+  core/00-version.js        VERSION (the only place the version is written)
+  core/10-sky.js            sky colours and layers (SF, layersFor)
+  core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA
+  core/30-calendar.js       DAY, DATE rules, Easter, the resolver
+  core/40-cards.js          card measurement (perches), ancestors, route planning
+  core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
+  core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
+  core/70-toolkit.js        cardPass, flyby, dropOnCards, puff, LOOKS
+  core/80-seasons.js        defineSeason, seasonFor, the season context
+  core/90-schedule.js       SHOW: the run / pause rhythm
+  seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted)
+  seasons/_template.js      the commented template (not shipped)
+  card/…                    the self-test loader, the card element, the __test export
+tests/fixtures/seasons/     test-only seasons (built only into the test build)
+```
+
+## The parallel-development contract
+
+**A holiday is exactly three new files:**
+
+| File | What |
+| --- | --- |
+| `src/seasons/<id>.js` | the season: art, story, `defineSeason({...})` |
+| `tests/unit/seasons/<id>.test.mjs` | the story's pure logic (dates, which beat on which day, looks, sprite rules) |
+| `tests/browser/seasons/<id>.test.mjs` | the story on the mock dashboard (what each part shows) |
+
+Nothing else. In particular:
+
+- **Do not commit `dist/skyfolk.js`** (the built file). Every
+  holiday changes it, so committing it would conflict on every merge. The
+  tests never use it: they build `src/` into `tests/.build/` (git-ignored)
+  themselves. The reviewer runs `npm run build` after each merge and commits
+  the result. In your branch, run the tests with
+  `SF_SKIP_BUILT_CHECK=1 npm test` (that variable skips only the one test
+  that checks the built file is current). If you ran `npm run build` by
+  habit, `git checkout -- dist/skyfolk.js` before committing.
+- **Do not touch `tests/fixtures/*`** (the render baseline and the test-only
+  season) or any shared file (`core/`, `card/`, `header.js`, the self-test,
+  the mock, `tests/browser/lib/`, docs). The render baseline does not depend
+  on which seasons exist (it renders with `seasonal: false`); if it fails in
+  your branch, you changed shared code.
+- **Need a new shared helper?** Write it inside your own season file first (it
+  is block-scoped there), use it, and list it under "Promote" in your report.
+  The reviewer moves it to `core/70-toolkit.js` later.
+- The id is the file name: lowercase letters, digits and hyphens
+  (`st-andrew`, `martisor`, `orthodox-easter`). The **first line** of the file
+  must be `// <id>: <one-line summary>` (the build copies the summary into
+  the header comment of the shipped file).
+
+Nothing needs registering: the build discovers `seasons/*.js` (sorted, files
+starting with `_` skipped), the test runners discover
+`tests/unit/**/*.test.mjs` and `tests/browser/**/*.test.mjs`, and the
+**conformance suites** run against every season automatically (below).
+
+## The idea: a small story over several days
+
+Each holiday has three parts, and the show tells **a different beat in each**:
+
+| Part | Default | For example |
+| --- | --- | --- |
+| `lead` | the 2 days before | preparations, a countdown (`ctx.daysToDay` days to go) |
+| `day` | the day(s) itself | the main event |
+| `after` | the 2 days after | an afterglow, tidying up, a quieter echo |
+
+Keep the spirit of the holiday rather than a one-day doodle: the lead-up
+should make the day feel anticipated, the afterglow should feel like the
+day happened. `ctx.dayIndex` tells you which day of the part it is, so a
+three-day lead-up can build up (day 0: a few lights, day 1: more, day 2:
+all).
+
+**Overlap rule.** On any date exactly one season (or none) plays. Priority:
+`day` > `lead` > `after`, so another holiday's lead-up cuts your afterglow
+short, and your lead-up yields to another holiday's actual day. Within the
+same part, the season whose day is nearer wins; then the higher `priority`;
+then the id. Example around Christmas (hypothetical seasons, Christmas with a
+4-day lead and 3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec
+Ignat day, 21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec
+Christmas, 26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan
+New Year, 2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
+has the whole sequence from 28 Nov to 9 Jan).
+
+**Weather moments** are a second kind of season: no date, active while a
+weather condition holds and only on dates where no dated season is on. The
+snowman (`seasons/snowman.js`) is one: whenever it snows. They are
+stateless: they play while the condition holds; nothing is remembered.
+
+## Product rules (the tests enforce most)
+
+- **The host stays idle.** The card reads only `hass.states` of its weather
+  and sun entities (through `ctx`) and the date. No Home Assistant calls, no
+  `fetch`, no storage (localStorage, cookies, IndexedDB…), no external files:
+  all art is original pixel art embedded as data in your file. Client-side
+  richness is fine (more frames, more elements).
+- **Cards and the screen.** Things tied to the cards (a character walking on
+  them, decorations on them, things that landed on them) fade when scrolling
+  starts and come back re-measured after it stops; a character on the cards
+  hops off and returns for a new pass when scrolling is quiet. Things fixed
+  to the viewport (flybys) ignore scroll and resize. A dialog hides card-tied
+  things. Taps always pass through. Reduced motion: nothing. Hidden tab:
+  everything stops. **The toolkit does all of this for you** if you use
+  `cardPass`, `dropOnCards`, `run.decorate` and `flyby`.
+- **Rhythm.** The scheduler plays your sequence again and again for
+  `seasonal_run` minutes, then pauses for `seasonal_pause` minutes; the first
+  window starts ~1.8 s after the card appears. Your `play()` is one sequence
+  (about 10–25 s).
+- **Keep the weather strip clear.** Nothing of a show covers the strip
+  (condition, PREVIEW tag, temperature) or reaches above it into Home
+  Assistant's top bar, and nothing starts above the top of the screen. The
+  toolkit does this for you (below, "The keep-clear zone"); the conformance
+  suite and the live self-test check it.
+- **Animate `transform` and `opacity` only** (GPU-cheap on phones).
+- **Content.** Always a character, unless showing it would be offensive;
+  then a stand-in from the tradition that cannot be mistaken for the figure
+  left out. No clergy or sacred figures, no copyrighted characters, no flags
+  of other countries, no real people. Keep it light and charming.
+
+## Step by step
+
+1. Branch or worktree from the integration branch. `npm ci` once (installs
+   Playwright; the browser tests use the system Chrome or Playwright's
+   Chromium, see tests/README.md).
+2. `cp src/seasons/_template.js src/seasons/<id>.js`
+   and replace `my-holiday` with your id everywhere; rewrite the first line.
+3. Set the date rule and the parts (`date`, `parts`), the art (`ART`) and the
+   story (`play`). Fill in `selftest` (what the live self-test looks for).
+4. Try it: `node dev/build.mjs --test` then
+   `python3 -m http.server` at the repo root and open
+   `tests/browser/mock/index.html?src=/tests/.build/skyfolk.js&cfg={"seasonal_preview":"<id>:lead"}`
+   (or the preview page: `python3 dev/build-preview.py tests/.build/skyfolk.js`
+   and open `dev/preview.build.html`; in its console:
+   `const card = document.getElementById("card"); card.setPreview({ condition: "snowy" }); card.playSeasonal("<id>:day")`).
+5. Write `tests/unit/seasons/<id>.test.mjs` and
+   `tests/browser/seasons/<id>.test.mjs` (skeletons below).
+6. `SF_SKIP_BUILT_CHECK=1 npm test` (all layers must pass), or while working
+   `npm run test:unit` and `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
+7. Commit the three files only. Report (see the end).
+
+## The season object (`defineSeason({...})`)
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | the file name |
+| `name` | yes | for people ("Christmas") |
+| `date` | dated | a date rule for the **day** part (below) |
+| `weather` | moments | `(ctx) => boolean`; makes it a weather moment (no `date`) |
+| `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
+| `priority` | no | default 0; only breaks a tie with another season in the same part |
+| `defaultOn` | no | default `true`; a boolean or a function of nothing (later: of the locale). Every season of the Romanian home set is on by default |
+| `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
+| `play` | yes | `async (run, ctx) => {...}`: one sequence |
+| `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
+| `selftest` | yes | what the live self-test and conformance look for (below) |
+| `internals` | no | anything your unit tests need: `__test.season("<id>").internals` |
+
+### Date rules (`DATE`)
+
+All dates are local calendar dates (day numbers; DST and midnight are
+handled, never add milliseconds to dates yourself).
+
+```js
+DATE.fixed(12, 25)               // 25 Dec
+DATE.fixed(3, 1, 3, 8)           // 1–8 Mar
+DATE.fixed(12, 31, 1, 1)         // 31 Dec – 1 Jan (ranges may cross New Year)
+DATE.orthodoxEaster()            // Orthodox Easter Sunday (Julian computus → Gregorian)
+DATE.orthodoxEaster(0, 2)        // Easter Sunday and Monday
+DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pentecost
+DATE.westernEaster(-2)           // Good Friday (Western)
+DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
+DATE.custom("label", (y) => [[y, 6, 24, 2]])   // anything else: [y, m, d, days]
+```
+
+## The context (`ctx`) and the run
+
+`play(run, ctx)` gets a fresh `ctx` per sequence (`run.ctx()` gives one at
+any moment, e.g. between steps):
+
+| Key | Meaning |
+| --- | --- |
+| `part` | `"lead"`, `"day"` or `"after"` (a weather moment: `"day"`) |
+| `dayIndex`, `partDays` | which day of the part (0-based) and how many it has |
+| `daysToDay` | lead-up: days until the day (1 = tomorrow); else 0 |
+| `daysFromDay` | afterglow: days since the (last) day (1 = yesterday); else 0 |
+| `season`, `kind` | your id; `"date"` or `"weather"` |
+| `family` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional` |
+| `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
+| `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
+| `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
+| `temperature`, `feelsLike` | °C |
+| `dark`, `date` | dark theme; the effective local date |
+
+React to the weather through `LOOKS.of(ctx)` (the same looks for every
+character) and your own choices, e.g. lanterns from dusk, a scarf when
+`band` is `freezing`, people under umbrellas in `rain`. The values are fixed
+per sequence; a weather change shows from the next sequence (the caps
+follow at once).
+
+## The toolkit
+
+Everything a season needs is in scope in its file. The Promises resolve
+`false` once the window has ended or the pass was halted: when you get
+`false`, return.
+
+### Pixel art
+
+```js
+const MY_PAL = { ...PAL, p: "#c77dff" };            // extra colours on top of PAL
+const HERO = [ /* frame 0 */ ["..pp..", ".pppp.", …], /* frame 1 */ […] ];  // rows of characters
+const HERO_JUMP = fr(HERO[0], { 5: ".p..p." });     // a frame from another, rows replaced
+const ART = { hero: { frames: HERO, pal: MY_PAL }, star: { frames: [STAR], scale: 1, ring: false } };
+const sprites = lazyArt(ART);                       // sprites().hero → { url, w, h, n } (painted once)
+```
+
+- `.` is clear. PAL: `r` red, `d` dark red, `w` off-white, `s` skin, `k`
+  dark, `y` yellow, `b` brown, `l` light brown, `a` dark brown, `u` blue,
+  `v` light blue, `g` pale blue, `n` white, `e` green; `o` is the outline
+  colour `paint()` adds around the sprite (`ring: false` for overlays drawn
+  on another sprite's outlined grid).
+- **Sizes.** Scale 2 (each art pixel = 2 screen px). A character is about
+  12–18 art px wide and 14–24 tall (Santa 14 × 17 → 32 × 38 px; the snowman
+  17 × 22). Flybys up to ~50 × 16 art px (the sleigh with reindeer is
+  48 × 13). Small things 5–9 px (a gift is 7 × 7). Every frame of a sprite
+  has the same size; frames sit side by side in one image.
+- For `cardPass`, a character's frames are: a walk cycle (frames 0…3), a jump
+  frame (4) and a slip frame (5); other layouts with `frames: { walk, jump, slip }`.
+- `UMBRELLA` (17 × 17, shaft in column 8) is shared: `LOOKS.dress` puts it in
+  any character's hand.
+
+### The run (`ShowRun`)
+
+| Call | Does |
+| --- | --- |
+| `run.actor(sprite, name)` | a sprite element on the show overlay (fixed, above cards and decorations, taps pass through) with layers `.sq` (squash), `.fl` (mirror), `.fr` (frame window); `data-sf-actor=name` |
+| `run.wear(el, sprite, x?, y?, name?)` | pins another sprite: without x/y a strip on the same frame grid that steps with the body; with x/y a fixed picture |
+| `run.glow(parent, size, x, y)` | a warm pulsing lantern glow |
+| `run.move(el, keyframes, ms, easing)` | animate transform/opacity; `false` if cancelled |
+| `run.fx(el, keyframes, opts)` | a one-off effect nobody waits for |
+| `run.loop(img, frameWidth, ms, n)` | an n-frame cycle |
+| `run.sleep(ms)`, `run.later(ms, fn)` | wait; schedule (never `setTimeout`) |
+| `run.beats(fn, 1500, fn, …)` | steps in order: numbers sleep, functions are awaited; stops on `false` |
+| `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
+| `run.decorate(spec)` | a decoration on the cards for this window (below) |
+| `run.ctx()`, `run.left()` | the context now; ms left in the window |
+| `run.gifts` | things that landed on cards (faded for good on scroll) |
+| `run.stage` | the overlay element (particles, your own elements) |
+
+Remove each sequence's own elements when they are done (the toolkit
+functions do); `run.kill()` cancels every animation and timer made through
+`run`, removes its listeners, its decorations and the overlay when the window
+ends or the tab is hidden.
+
+### A character on the cards: `cardPass(run, o)`
+
+```js
+const look = LOOKS.of(ctx);
+const side = await cardPass(run, {
+  sprite: S.hero, name: "hero", side: 1, look,          // enter from the left; looks: hurry, slip
+  dress: (el) => LOOKS.dress(run, el, look, { umbrella: [8, -12], strips: { snow: S.heroSnow }, glow: 100 }),
+  // frames: { walk: 4, jump: 4, slip: 5 }, speed: 70, cycle: 480, footprints: true, puffs: true, pickUp: false
+});
+```
+
+It drops onto one of the top platforms on that side (from just under the
+weather strip, fading in), walks 3–4 legs along card tops (jumping between
+cards, its jumps kept under the strip), then jumps off the screen. A scroll, resize or
+dialog ends it at once with a hop-out; without two usable cards it strolls
+along the bottom edge of the screen instead. It leaves footprints in snow
+caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
+walks over. Start it after `await run.settle(1500)`. Resolves to the
+direction it left in (alternate `side` per pass).
+
+### Fixed to the screen: `flyby(run, o)`
+
+```js
+await flyby(run, {
+  sprite: S.balloon, name: "balloon", dir: -1,            // right to left; the sprite faces right
+  path: (t) => ({ u: 1 - t, yv: 30 - 10 * t }),          // t 0…1 → u (0 off the left … 1 off the right), yv in vh; default: a gentle arc
+  ms: 3000, frames: 2, frameMs: 300,                      // an animation cycle while flying
+  glow: { size: 80, x: 18 }, trail: { colour: "#ffe6a0" },
+  drop: { sprites: [S.flower], name: "flower" },          // dropOnCards while it flies (only when calm)
+  // high: true,                                          // fly the path as given (see "The keep-clear zone")
+});
+```
+
+The path is lowered, if needed, to pass under the weather strip (the
+keep-clear zone below); write it for the sky you want and let the toolkit
+keep it clear of the strip.
+
+### Things that land on cards: `dropOnCards(run, o)`
+
+Usually through `flyby`'s `drop`. 1–3 things (`n`) fall from the flyer onto
+card tops below its path, bounce, sit for 8 s and fade; on scroll they fade
+for good. Without cards they fall off the screen.
+
+### Decorations on the cards: `run.decorate(spec)`
+
+For things that stay put on cards: garlands, lanterns, a snowman, sprouts.
+`DECOR` owns the measurement, the scroll / resize / dialog rules and the
+cleanup; you only draw. Several decorations coexist (also with the snow caps).
+
+```js
+const sp = sprites().lantern;
+const d = run.decorate({
+  id: "lanterns",                 // data-sf-decor (the self-test descriptor's decor.id)
+  zone: "top-right",              // top | bottom (strips along that edge) | top-left | centre-top | top-right
+  w: sp.w, h: sp.h, inset: 10, sink: 2,   // box size; px in from the sides; px into the card
+  // at: 0.3,                     // centre-top only: fraction along the top edge
+  pick: (cards, d) => cards.slice(0, 3),   // which cards (keep the choice by card.el: it is called on every redraw)
+  draw: (box) => { box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w}" height="${sp.h}">`; },
+  grow: (box) => box.el.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 600 }),  // first draw only
+  leave: (group) => …Promise,     // the exit when the window ends (default: fade)
+  keep: () => run.ctx().phase === "night",   // optional: retired (leave) as soon as false
+  data: { stage: 0 },             // your state; box.data; DECOR.redraw(d) after changing it
+});
+```
+
+`box` = `{ el, card, x, y, w, h, i, first, ctx, data }`. Boxes are redrawn
+(without `grow`) after every scroll or resize, so keep everything you need in
+`data`. Decorations end with the window (`leave`, then removed); they do not
+persist through the pause (only the weather's snow caps do).
+
+### The keep-clear zone
+
+The **zone** is the weather strip's rectangle (measured from the real strip,
+so it follows its height on desktop and phone) plus everything above it
+(the top bar), across the whole width of the screen. `keepClear(owner)`
+(core/40-cards.js) measures it; `KEEP.y` is its line (the strip's bottom +
+2 px), updated with every card measurement and at the start of each window
+and flyby. What the core does with it, for every season:
+
+- **Platforms.** `DECOR.forPass()` (and `DECOR.cards`, and what a
+  decoration's `pick` is offered) holds only the cards with at least
+  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`):
+  the first row of cards, right under the strip, is not one, so characters
+  and a season's decorations play on the second row and below. With fewer
+  than two platforms there are none: a card pass strolls along the bottom
+  edge of the screen, and a decoration goes on the cards only where its box
+  fits under the line. The strip itself is never a card. `cardPass` also
+  leaves out cards without room for the character and what it carries.
+- **Decorations.** A box that would reach above the line is not drawn
+  (the snow caps, weather that hugs every card edge, are exempt).
+- **Characters (the safety net).** `run.move` / `run.fx` on an actor that is
+  not fixed to the screen (`data-sf-fixed`) keep keyframes of the form
+  `translate(Xpx, Ypx)` under the line, allowing for what is pinned above
+  its frame: a jump keeps its shape with its rise flattened just enough, a
+  drop-in from the top of the screen starts under the strip and fades in on
+  the way down, anything else is held at the line. Keyframes in `vw`/`vh`
+  or `calc()` are left alone. Your own walks and jumps therefore need no
+  change if they go through `run.move` / `run.fx`.
+- **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
+  enough that the sprite passes under the strip; the default arc and your
+  own `path` alike. `high: true` flies the path as given: only for a pass
+  that keeps clear of the strip by itself (e.g. above it). Anything you draw
+  along the same path yourself (a smoke trail) must use the same lowered
+  path: `const p = clearPath(run, path, sprite.h, false, { w: sprite.w })`
+  (with the width, the sprite's tilt along the path counts) and pass
+  `path: p` to `flyby` as well.
+
+What stays yours:
+
+- A rig that swings or turns (a kite on its string) can reach higher than
+  its inline position says: declare it, `el.dataset.sfReach = "<px above the
+  frame>"`, so cards without room for it are skipped.
+- Elements you move yourself that are not actors (particles, bubbles, a
+  decoration's own children): keep them under `KEEP.y` (e.g. a bubble pops
+  at `Math.max(KEEP.y + h / 2, …)`).
+- Fixed things you animate yourself in `vh` (not through `flyby`): keep them
+  under the strip, e.g. start from `clearPath()`'s lowered path or a `yv`
+  below `KEEP.y`.
+
+### Weather looks: `LOOKS`
+
+`LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail }`: `acc` is `umbrella`
+(rain, storm) > `snow` (snow on the head) > `shades` (hot) > `null`; `hurry`
+in storms (1.5× speed); `glow` at night or in fog; `slip` when freezing
+without snow (one slip per pass on a long leg); `trail` in snow or at night.
+`LOOKS.dress(run, el, look, { umbrella: [x, y], strips: { snow, shades }, glow })`
+applies them to any character (only what you provide).
+
+### Particles: `puff(run, x, y, { n, spread, colour, parent })`
+
+A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
+decoration's group.
+
+### Snow caps
+
+Set `snowCaps: true` to get caps on every card while it snows (they are a
+weather decoration, shown also during the pause). Characters walking on caps
+stand in the snow and leave footprints automatically.
+
+## Testing
+
+### seasonal_preview and the preview date
+
+```yaml
+seasonal_preview: martisor            # the real beat if the date is in its window, else its day
+seasonal_preview: martisor:lead       # the first lead-up day
+seasonal_preview: martisor:lead:1     # the second lead-up day (index clamped)
+seasonal_preview: martisor:after
+preview: { date: 2027-03-01, condition: rainy, phase: dusk }   # through the real resolver
+seasons: { martisor: false }          # switch one season off
+```
+
+`card.playSeasonal("martisor:after:1")` starts a window now with the same
+syntax. Forced (`seasonal_preview`, `playSeasonal(id)`) beats ignore the
+`seasons:` switches.
+
+### The conformance suites (automatic)
+
+They run against every season of the fixtures build (shipped seasons plus
+`tests/fixtures/seasons/`), with no per-season code:
+
+- **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
+  date rule for 1950–2100; the resolver returns it on its day in 2026–2035
+  and its window resolves to it or to a higher-ranked beat (if another holiday
+  takes your whole day, it says so: set a `priority` or rethink); each
+  `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
+  palette); the self-test descriptor; source rules (no network, storage, HA
+  calls, `setTimeout`/`setInterval`/`requestAnimationFrame`, `addEventListener`,
+  imports, URLs).
+- **browser** (`conformance-parts` / `conformance-rules`): each part plays a
+  full sequence to completion and shows something (an actor or a
+  decoration) with no page or console errors, no network
+  request, no storage access, taps passing through, and everything removed
+  after the window; card-tied things hide on scroll and come back,
+  viewport-fixed ones do not; a dialog hides card-tied things; a hidden tab
+  and the card leaving the page remove everything (listeners too); reduced
+  motion shows nothing; no cards on the page does not throw; while each part
+  plays, nothing covers the weather strip, nothing card-tied reaches above
+  it and nothing is above the top of the screen (sampled every 100 ms).
+
+`SF_SEASON=<id>` limits both to your season (about 1–2 minutes;
+`SF_CONFORMANCE_CONCURRENCY=2` checks two seasons at a time in the full run).
+
+### Your own tests: only the story
+
+`tests/unit/seasons/<id>.test.mjs`:
+
+```js
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { T, card, only } from "../env.mjs";
+
+const S = T.season("martisor");
+// your season alone: other holidays (also future ones) must not change your test
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+// through the card: card({ ...only("martisor"), preview: { date: "2027-03-01" } })
+
+test("lead-up 27–28 Feb, the day 1 Mar, afterglow 2–3 Mar", () => {
+  assert.equal(beat(2027, 2, 26), null);
+  assert.deepEqual(beat(2027, 2, 27), ["martisor", "lead", 0]);
+  assert.deepEqual(beat(2027, 3, 1), ["martisor", "day", 0]);
+  assert.deepEqual(beat(2027, 3, 3), ["martisor", "after", 1]);
+});
+test("the story picks the right beat per part", () => { /* S.internals.… */ });
+```
+
+`tests/browser/seasons/<id>.test.mjs`:
+
+```js
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
+
+const h = harness();
+describe("martisor", () => {
+  h.test("lead-up: the vendor sets up on a card", async (p) => {
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="vendor"]'), null, 10000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "lead");
+  }, { mode: "window", cfg: { seasonal_preview: "martisor:lead" } });
+  h.test("on its real dates", async (p) => { /* … */ }, { mode: "window", cfg: { ...only("martisor"), preview: { date: "2027-02-28" } } });
+});
+```
+
+**Keep your tests independent of the other holidays**: resolve with your
+season alone (`[S]`) and switch the others off with `only("<id>")` (both
+`tests/unit/env.mjs` and `tests/browser/lib/helpers.mjs` export it) whenever
+a test goes through the card's own date resolution. Another branch may add a
+holiday next to yours; your tests must not notice. Overlaps between
+holidays are the conformance suite's and the reviewer's business.
+
+The mock (`tests/browser/mock/index.html`) snows by default (`wx=` changes
+it; `cfg.preview` too); `T.*` helpers are in `tests/browser/lib/instrument.js`
+(`T.stage()`, `T.capsEl()` = the decorations overlay, `T.decor(id)` = a
+decoration's boxes, `T.cards()`, `T.rect()`, `T.scrollBy()`, `T.hide()`).
+The snowman plays whenever the mock snows on a date without a holiday: set
+`seasons: { snowman: false }` if it would get in your way.
+
+### The live self-test for your season
+
+On the real dashboard: `…/<dashboard>/<view>?sf_selftest=1&sf_season=<id>`
+(`?sf_selftest=force` overrides reduced motion; `&sf_season=<id>:lead` tests
+the lead-up). It checks the basics, then what your `selftest` descriptor
+lists:
+
+```js
+selftest: {
+  part: "day",                                    // the beat it plays
+  weather: { condition: "snowy" },                // forced into the preview for the run
+  caps: true,                                     // snow caps on every card (snowy weather + snowCaps)
+  actor: { name: "the vendor", select: '[data-sf-actor="vendor"]' },   // on a card top, hops off on scroll, returns
+  flyby: { name: "the stork", select: '[data-sf-actor="stork"]' },     // seen within ~20 s
+  decor: { name: "the strings", id: "strings", min: 1 },               // at least min boxes, hide on scroll, back
+}
+```
+
+At least one of `actor`, `flyby`, `decor`. For every season it also checks
+that nothing of the show covers the weather strip or reaches above it
+(12 s sampled while the show plays). The browser test
+`selftest.test.mjs` runs the self-test against the mock for the shipped
+seasons; you can run it for yours in the console of the mock:
+`wb.runSelfTest({ season: "<id>", panel: false })` (`wb` is the mock's card).
+
+## What to report
+
+1. The three file paths, and that nothing else changed (`git status`).
+2. The story: what each part shows, how it reacts to weather, daylight and
+   temperature, and why it keeps the spirit of the holiday; the character
+   (or the stand-in, and why).
+3. Dates: the rule, lead/after lengths, priority, any overlaps you saw with
+   the other holidays.
+4. Test results: `SF_SKIP_BUILT_CHECK=1 npm test` totals; your own tests.
+5. **Promote:** helpers you wrote locally that look shared (name, contract).
+6. Anything you could not do within the contract.
+
+## Merging (the reviewer)
+
+After merging a holiday branch: `npm run build` (the build is deterministic,
+so the result does not depend on the merge order), `npm test` (now including
+the "built file is current" check), and commit `dist/skyfolk.js`. The
+Marketplace adds its own cache tag; for a manual install bump the
+resource's `?v=`. If two holidays fight for a day,
+the unit conformance test names them.

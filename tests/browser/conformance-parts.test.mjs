@@ -1,0 +1,112 @@
+// Conformance, browser layer (1/2): runs against EVERY season of the
+// fixtures build with no per-season code. For each season:
+//   - every part (lead, day, after; a weather moment: its one beat) plays one
+//     full sequence to completion through seasonal_preview syntax, with no
+//     page or console errors, no network request, no storage access, taps
+//     passing through whatever it shows, and everything it added (elements,
+//     listeners, decorations, animations) gone afterwards;
+//   - while it plays, nothing of it (actors, flybys, decorations; sampled
+//     every 100 ms) covers the weather strip, nothing card-tied reaches above
+//     the strip's bottom, nothing is above the top of the screen (the
+//     keep-clear zone, core/40-cards.js; KEEP_TOL px tolerance);
+//   - reduced motion: nothing at all;
+//   - no cards on the page: it still plays without an error.
+// The scrolling, dialog and teardown rules: conformance-rules.test.mjs.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness } from "./lib/browser.mjs";
+import { SRC, IDS, CONCURRENCY, setup } from "./lib/conformance.mjs";
+
+const h = harness();
+const base = { query: { src: SRC }, mode: "window" };
+
+describe("conformance: every part of every season", { concurrency: CONCURRENCY }, () => {
+  for (const id of IDS) {
+    h.test(`${id}: each part plays to completion; no network, no storage; taps pass through; everything removed afterwards`, async (p) => {
+      const requests = [];
+      p.on("request", (r) => requests.push(r.url()));
+      const info = await setup(p, id);
+      const out = await p.evaluate(async (id) => {
+        sfTest.SHOW.runMs = () => 1; // one sequence per window
+        const res = [];
+        for (const part of T.parts) {
+          wb.setPreview(T.weather(part));
+          await T.sleep(700); // caps (if the weather changed) have settled
+          const base = { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length };
+          const seen = { actors: new Set(), decor: 0, hits: 0, through: 0, clear: new Map(), samples: 0 };
+          // the keep-clear zone, measured independently of the card's own KEEP
+          const zone = () => { const s = __rect(wb.shadowRoot.querySelector("ha-card")); return { bottom: Math.max(56, s.bottom), strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } }; };
+          let done = false;
+          const pr = wb.playSeasonal(`${id}:${part}`).then((v) => { done = true; return v; });
+          const t0 = performance.now();
+          while (!done && performance.now() - t0 < 90000) {
+            for (const a of T.actors()) {
+              seen.actors.add(a.dataset.sfActor);
+              const r = __rect(a), x = r.left + r.width / 2, y = r.top + r.height / 2;
+              if (x > 2 && y > 2 && x < innerWidth - 2 && y < innerHeight - 2) {
+                seen.hits++;
+                const hit = document.elementFromPoint(x, y);
+                if (!(hit && hit.closest && hit.closest("#skyfolk-show,#skyfolk-decor"))) seen.through++;
+              }
+            }
+            seen.decor = Math.max(seen.decor, T.ownDecor().length);
+            seen.samples++;
+            for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone(), innerWidth)) {
+              const k = `${x.why}:${x.kind}:${x.name}`;
+              if (!seen.clear.has(k)) seen.clear.set(k, `${k} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)} (${Math.round(performance.now() - t0)} ms)`);
+            }
+            await T.sleep(100);
+          }
+          const v = done ? await pr : "timeout";
+          await T.until(() => !T.ownDecor().length, 3000);
+          const anims = document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show") && a.playState !== "finished").length;
+          res.push({ part, v, actors: [...seen.actors], decor: seen.decor, hits: seen.hits, through: seen.through, clear: [...seen.clear.values()], samples: seen.samples,
+            after: { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length, stage: !!T.stage(), own: T.ownDecor().length, anims }, base });
+        }
+        return res;
+      }, id);
+      assert.deepEqual(out.map((r) => r.part), info.parts);
+      for (const r of out) {
+        assert.equal(r.v, true, `${r.part}: playSeasonal resolved ${r.v}`);
+        assert.ok(r.actors.length || r.decor, `${r.part}: something was shown (actors ${r.actors}, decorations ${r.decor})`);
+        assert.equal(r.through, r.hits, `${r.part}: taps pass through (${r.through} of ${r.hits} points)`);
+        assert.ok(r.samples >= 5, `${r.part}: sampled the keep-clear zone (${r.samples} samples)`);
+        assert.deepEqual(r.clear, [], `${r.part}: nothing covers the weather strip or reaches above it`);
+        assert.deepEqual(r.after, { ...r.base, stage: false, own: 0, anims: 0 }, `${r.part}: everything removed after the window`);
+      }
+      const origin = new URL(p.url()).origin;
+      const extra = requests.filter((u) => !u.startsWith("data:") && new URL(u).origin !== origin);
+      assert.deepEqual(extra, [], "no request to anywhere else");
+      const late = requests.filter((u) => !u.startsWith("data:") && !/\/tests\/browser\/mock\/index\.html|\/tests\/\.build\/fixtures\/skyfolk\.js/.test(u));
+      assert.deepEqual(late, [], "no request beyond the page and the card");
+      assert.deepEqual(await p.evaluate(() => __S), [], "no storage access");
+    }, { ...base, timeout: 400000 });
+
+    h.test(`${id}: reduced motion: nothing plays, nothing is added`, async (p) => {
+      await setup(p, id);
+      const r = await p.evaluate(async (id) => {
+        wb.setPreview(T.weather(T.mainPart));
+        await T.sleep(400);
+        const v = await wb.playSeasonal(`${id}:${T.mainPart}`);
+        await T.sleep(500);
+        return { v, stage: !!T.stage(), decor: !!T.capsEl(), run: __count_by("run") };
+      }, id);
+      assert.deepEqual(r, { v: false, stage: false, decor: false, run: 0 });
+    }, { ...base, reduced: true });
+
+    h.test(`${id}: no cards on the page: every part still plays without an error and cleans up`, async (p) => {
+      await setup(p, id);
+      const r = await p.evaluate(async (id) => {
+        sfTest.SHOW.runMs = () => 1;
+        const out = [];
+        for (const part of T.parts) {
+          wb.setPreview(T.weather(part));
+          const v = await Promise.race([wb.playSeasonal(`${id}:${part}`), T.sleep(90000).then(() => "timeout")]);
+          out.push({ part, v, stage: !!T.stage(), own: T.ownDecor().length, run: __count_by("run") });
+        }
+        return out;
+      }, id);
+      for (const x of r) assert.deepEqual(x, { part: x.part, v: true, stage: false, own: 0, run: 0 });
+    }, { ...base, query: { ...base.query, tiles: "0" }, timeout: 400000 });
+  }
+});

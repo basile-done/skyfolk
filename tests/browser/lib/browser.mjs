@@ -1,0 +1,134 @@
+// Shared harness for the browser suites (node:test + node:assert + Playwright).
+//
+//   const h = harness();             // in a test file: one browser + server per file
+//   h.test("name", async (p) => { … }, { mode, viewport, cfg, … });
+//
+// Every test gets a fresh page (its own browser context) on the mock
+// dashboard, fails on any page error or console error, and leaves a
+// screenshot in tests/artifacts/ when it fails.
+//
+// Browser choice: SF_BROWSER=chrome (system Chrome, channel "chrome"),
+// SF_BROWSER=chromium (Playwright's bundled Chromium), or unset/auto: system
+// Chrome when it can be launched, else the bundled Chromium.
+import { test, before, after } from "node:test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { serve, ROOT } from "./server.mjs";
+import { writeTestBuilds } from "../../../dev/build.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ARTIFACTS = path.join(ROOT, "tests", "artifacts");
+const INSTRUMENT = path.join(HERE, "instrument.js");
+const ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check", "--disable-domain-reliability", "--disable-client-side-phishing-detection"];
+
+// o.scrollbars: keep classic scrollbars (Playwright hides them in headless
+// mode with --hide-scrollbars; the scrollbar=classic mock mode needs them).
+export async function launch(o = {}) {
+  const want = (process.env.SF_BROWSER || "auto").toLowerCase();
+  const base = { args: ARGS, ...(o.scrollbars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {}) };
+  if (want === "chrome") return chromium.launch({ channel: "chrome", ...base });
+  if (want === "chromium") return chromium.launch(base);
+  try {
+    return await chromium.launch({ channel: "chrome", ...base });
+  } catch {
+    return chromium.launch(base);
+  }
+}
+
+export const DESKTOP = { width: 1280, height: 800 };
+export const PHONE = { width: 390, height: 800 };
+
+// Open the mock dashboard. Options:
+//   mode: "inner" | "window"; viewport; cfg (card config); reduced (true → prefers-reduced-motion);
+//   query: extra query params; hash: text after "#" (e.g. "sf_preview=snowy"); clock: Date/ISO string → Playwright fake clock installed at that time
+//   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting.
+export async function openMock(env, o = {}) {
+  const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, reducedMotion: o.reduced ? "reduce" : "no-preference" });
+  const p = await ctx.newPage();
+  p.errs = [];
+  p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
+  p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) p.errs.push(`console: ${m.text()}`); });
+  await p.addInitScript({ path: INSTRUMENT });
+  if (o.clock) await p.clock.install({ time: new Date(o.clock) });
+  const q = new URLSearchParams({ mode: o.mode || "inner", ...(o.query || {}) });
+  if (o.cfg) q.set("cfg", JSON.stringify(o.cfg));
+  if (o.wx) q.set("wx", JSON.stringify(o.wx));
+  await p.goto(`${env.url}/tests/browser/mock/index.html?${q}${o.hash ? `#${o.hash}` : ""}`);
+  if (o.waitCard !== false) {
+    try {
+      await p.waitForFunction(() => window.mockReady === true, null, { timeout: 15000 });
+    } catch (e) {
+      await ctx.close();
+      throw new Error(`mock page did not load: ${e.message}\n  ${p.errs.join("\n  ")}`);
+    }
+  }
+  return p;
+}
+
+// harness({ scrollbars: true }): a browser that shows classic scrollbars.
+export function harness(opts = {}) {
+  const env = {};
+  before(async () => {
+    writeTestBuilds(); // tests/.build/: the card as built from src/ (and with the fixture seasons)
+    env.server = await serve();
+    env.url = env.server.url;
+    env.browser = await launch(opts);
+  });
+  after(async () => {
+    if (env.browser) await env.browser.close();
+    if (env.server) await env.server.close();
+  });
+  // A test on a fresh mock page. fn(page, env). Extra: o.timeout (ms), o.allowErrors.
+  const pageTest = (name, fn, o = {}) => test(name, { timeout: o.timeout || 120000, concurrency: false, skip: o.skip }, async () => {
+    const p = await openMock(env, o);
+    try {
+      await fn(p, env);
+      if (!o.allowErrors) assertNoErrors(p);
+    } catch (e) {
+      await snap(p, name);
+      throw e;
+    } finally {
+      await p.context().close();
+    }
+  });
+  return { env, test: pageTest, open: (o) => openMock(env, o) };
+}
+
+export function assertNoErrors(p) {
+  if (p.errs.length) throw new Error(`page errors:\n  ${p.errs.join("\n  ")}`);
+}
+
+export async function snap(p, name) {
+  try {
+    fs.mkdirSync(ARTIFACTS, { recursive: true });
+    await p.screenshot({ path: path.join(ARTIFACTS, name.replace(/[^\w.-]+/g, "_").slice(0, 120) + ".png") });
+  } catch { /* page already gone */ }
+}
+
+// Minimal PNG decoder (8-bit RGB/RGBA, non-interlaced: what Playwright writes)
+// → { width, height, px(x, y) → [r, g, b] }. Used for the top-layer pixel test.
+import zlib from "node:zlib";
+export function decodePng(buf) {
+  let o = 8, width, height, ctype, idat = [];
+  while (o < buf.length) {
+    const len = buf.readUInt32BE(o), type = buf.toString("ascii", o + 4, o + 8), data = buf.subarray(o + 8, o + 8 + len);
+    if (type === "IHDR") { width = data.readUInt32BE(0); height = data.readUInt32BE(4); ctype = data[9]; if (data[8] !== 8 || data[12]) throw new Error("unsupported PNG"); }
+    if (type === "IDAT") idat.push(data);
+    o += 12 + len;
+  }
+  const bpp = ctype === 6 ? 4 : ctype === 2 ? 3 : (() => { throw new Error("unsupported PNG colour type " + ctype); })();
+  const raw = zlib.inflateSync(Buffer.concat(idat)), stride = width * bpp, out = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), row = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[row + x - bpp] : 0, b = y ? out[row - stride + x] : 0, c = x >= bpp && y ? out[row - stride + x - bpp] : 0;
+      let v = src[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[row + x] = v & 255;
+    }
+  }
+  return { width, height, px: (x, y) => [...out.subarray(y * stride + x * bpp, y * stride + x * bpp + 3)] };
+}

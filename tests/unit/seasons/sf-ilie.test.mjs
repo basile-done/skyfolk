@@ -1,0 +1,186 @@
+// Sfântul Ilie: the window on the calendar (lead-up 18–19 Jul, the day
+// 20 Jul, afterglow 21–22 Jul), the story's pure choices (bees, hives, the
+// chariot's ride in each weather, what each part puts on the cards, where
+// things go) and the sprite rules (the chariot has no rider).
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T, card } from "../env.mjs";
+
+const S = T.season("sf-ilie");
+const I = S.internals;
+// Its own beat on a local date, this season alone (other holidays must not change this test).
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (o) => ({ family: "clear", condition: "sunny", band: "warm", phase: "afternoon", part: "day", dayIndex: 0, ...o });
+
+describe("Sfântul Ilie on the calendar", () => {
+  test("lead-up 18–19 Jul, the day 20 Jul, afterglow 21–22 Jul", () => {
+    assert.equal(beat(2027, 7, 17), null);
+    assert.deepEqual(beat(2027, 7, 18), ["sf-ilie", "lead", 0]);
+    assert.deepEqual(beat(2027, 7, 19), ["sf-ilie", "lead", 1]);
+    assert.deepEqual(beat(2027, 7, 20), ["sf-ilie", "day", 0]);
+    assert.deepEqual(beat(2027, 7, 21), ["sf-ilie", "after", 0]);
+    assert.deepEqual(beat(2027, 7, 22), ["sf-ilie", "after", 1]);
+    assert.equal(beat(2027, 7, 23), null);
+  });
+  test("every year the same dates (2026–2040)", () => {
+    for (let y = 2026; y <= 2040; y++) {
+      assert.equal(beat(y, 7, 17), null, `${y}-07-17`);
+      assert.deepEqual(beat(y, 7, 20), ["sf-ilie", "day", 0], `${y}-07-20`);
+      assert.equal(beat(y, 7, 23), null, `${y}-07-23`);
+    }
+  });
+  test("countdown and count-up in the context", () => {
+    const l = T.resolveDate(T.DAY.num(2027, 7, 18), [S]);
+    assert.deepEqual([l.partDays, l.daysToDay, l.daysFromDay], [2, 2, 0]);
+    const a = T.resolveDate(T.DAY.num(2027, 7, 22), [S]);
+    assert.deepEqual([a.partDays, a.daysToDay, a.daysFromDay], [2, 0, 2]);
+  });
+  test("seasonal_preview picks each part whatever the date", () => {
+    const pick = (pv) => { const b = T.seasonFor(card({ seasonal_preview: pv, preview: { date: "2026-12-01" } })); return b && [b.part, b.dayIndex, b.daysToDay, b.daysFromDay]; };
+    assert.deepEqual(pick("sf-ilie:lead"), ["lead", 0, 2, 0]);
+    assert.deepEqual(pick("sf-ilie:lead:1"), ["lead", 1, 1, 0]);
+    assert.deepEqual(pick("sf-ilie"), ["day", 0, 0, 0]);
+    assert.deepEqual(pick("sf-ilie:after:1"), ["after", 1, 0, 2]);
+  });
+  test("snow caps only while it snows (the self-test forces snow), no phase limits", () => {
+    assert.equal(S.snowCaps, true);
+    assert.equal(S.caps({ family: "snow" }), true);
+    for (const f of ["clear", "partly", "cloudy", "rain", "storm", "fog"]) assert.equal(S.caps({ family: f }), false, f);
+    for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
+    assert.equal(S.selftest.part, "day");
+    assert.equal(S.selftest.weather.condition, "snowy");
+  });
+});
+
+describe("the story's choices", () => {
+  test("bees fly on dry, warm-enough days; they stay in at night, in rain, storm, fog, snow and when it is cool or colder", () => {
+    assert.equal(I.beesFly(ctx()), true);
+    assert.equal(I.beesFly(ctx({ band: "mild", phase: "dusk" })), true);
+    assert.equal(I.beesFly(ctx({ band: "hot", family: "partly", condition: "windy" })), true);
+    for (const o of [{ phase: "night" }, { family: "rain" }, { family: "storm" }, { family: "fog" }, { family: "snow" }, { band: "cool" }, { band: "cold" }, { band: "freezing" }]) assert.equal(I.beesFly(ctx(o)), false, JSON.stringify(o));
+  });
+  test("the hives: open; covered in rain and storms; wrapped in straw when cool or colder, or in snow", () => {
+    assert.equal(I.hiveLook(ctx()), 0);
+    assert.equal(I.hiveLook(ctx({ band: "hot" })), 0);
+    assert.equal(I.hiveLook(ctx({ family: "rain" })), 1);
+    assert.equal(I.hiveLook(ctx({ family: "storm", band: "cold" })), 1, "the tarp first");
+    assert.equal(I.hiveLook(ctx({ band: "cool" })), 2);
+    assert.equal(I.hiveLook(ctx({ family: "snow", band: "mild" })), 2);
+  });
+  test("a parasol in the heat (not in the rain); wind from the condition", () => {
+    assert.equal(I.parasol(ctx({ band: "hot" })), true);
+    assert.equal(I.parasol(ctx({ band: "hot", family: "storm" })), false);
+    assert.equal(I.parasol(ctx({ band: "warm" })), false);
+    assert.equal(I.windy(ctx({ condition: "windy" })), true);
+    assert.equal(I.windy(ctx({ condition: "windy-variant" })), true);
+    assert.equal(I.windy(ctx({ condition: "sunny" })), false);
+  });
+  test("the chariot rides the real storm: twice a sequence, larger, lower, with a spark shower and a stronger rumble", () => {
+    const fair = I.chariotPlan(ctx()), storm = I.chariotPlan(ctx({ family: "storm", condition: "lightning-rainy" }));
+    assert.deepEqual([fair.big, fair.passes, fair.shower, fair.high], [false, 1, false, true]);
+    assert.deepEqual([storm.big, storm.passes, storm.shower, storm.high], [true, 2, true, false]);
+    assert.ok(storm.ms < fair.ms, "faster in the storm");
+    assert.ok(storm.shake > fair.shake);
+    assert.ok(storm.glow > fair.glow);
+  });
+  test("the chariot at night is the only light (big glow, long embers); in fog only the glow shows; wind streams the trail", () => {
+    const fair = I.chariotPlan(ctx()), night = I.chariotPlan(ctx({ phase: "night" })), fog = I.chariotPlan(ctx({ family: "fog" }));
+    assert.ok(night.glow > fair.glow && night.embers > fair.embers);
+    assert.ok(fog.alpha < 0.2 && fog.glow >= night.glow);
+    assert.equal(fair.alpha, 1);
+    assert.equal(I.chariotPlan(ctx({ family: "partly", condition: "windy" })).wind, true);
+    assert.equal(fair.wind, false);
+  });
+  test("each part's beat: lead with smoker (the cloud on the eve), the day with honey and the scene, the afterglow winding down", () => {
+    const lead0 = I.plan(ctx({ part: "lead", dayIndex: 0 })), lead1 = I.plan(ctx({ part: "lead", dayIndex: 1 }));
+    assert.deepEqual([lead0.hives, lead0.honey.length, lead0.cloud, lead0.smoker], [2, 0, false, true]);
+    assert.equal(lead1.cloud, true);
+    const day = I.plan(ctx()), rainy = I.plan(ctx({ family: "rain" }));
+    assert.deepEqual([day.hives, day.honey, day.share, day.cloud], [2, [0, 1, 0], true, false]);
+    assert.ok(day.honey.includes(1), "the basket of the first apples");
+    assert.equal(rainy.share, false, "no honey scene in the rain");
+    const a0 = I.plan(ctx({ part: "after", dayIndex: 0 })), a1 = I.plan(ctx({ part: "after", dayIndex: 1 }));
+    assert.deepEqual([a0.hives, a0.honey.length, a0.scorch, a0.carry, a0.apple], [2, 2, true, true, true]);
+    assert.deepEqual([a1.hives, a1.honey.length, a1.scorch], [1, 1, false]);
+  });
+  const k = (left, top, width, height = 80) => ({ left, top, width, height, l: left, r: left + width, el: { id: `${left},${top}` } });
+  test("hives on every other card from the top, honey on the others; a wide hive card also takes honey", () => {
+    const a = k(0, 120, 300), b = k(320, 120, 300), c = k(0, 220, 300), d = k(320, 220, 300);
+    const p = I.pickCards([d, c, b, a], 2, 3);
+    assert.deepEqual(p.apiary, [a, c]);
+    assert.deepEqual(p.honey.slice(0, 2), [b, d]);
+    assert.equal(p.honey[2], a, "a third jar goes on a wide hive card");
+    const narrow = I.pickCards([k(0, 120, 100), k(120, 120, 100)], 2, 2);
+    assert.deepEqual(narrow.apiary, [], "no hive on cards too narrow for it");
+    assert.equal(narrow.honey.length, 2);
+    const two = I.pickCards([k(0, 120, 300), k(0, 220, 300)], 2, 0);
+    assert.equal(two.apiary.length, 2, "only two cards: both get a hive");
+  });
+  test("the honey scene goes on a free card, else beside the honey, else nowhere", () => {
+    const a = k(0, 150, 300), b = k(320, 150, 300), c = k(0, 260, 300);
+    assert.equal(I.shareSpot([a, b, c], 800, [a.el], [b.el]).c, c);
+    assert.deepEqual(I.shareSpot([a, b], 800, [a.el], [b.el]), { c: b, at: 0.3 });
+    assert.equal(I.shareSpot([k(0, 150, 150), k(160, 150, 150)], 800, [], [k(0, 150, 150).el]).at, 0.5);
+    assert.equal(I.shareSpot([k(0, 150, 120), k(130, 150, 120)], 800, [], []).c.left, 0);
+    const n1 = k(0, 150, 150), n2 = k(160, 150, 150);
+    assert.equal(I.shareSpot([n1, n2], 800, [n1.el], [n2.el]), null, "both cards taken and too narrow to share");
+  });
+});
+
+describe("sprite data", () => {
+  const size = (f) => [f[0].length, f.length];
+  const ink = (f, re) => (f.join("").match(re) || []).length;
+  test("the beekeeper: 6 walk frames of 16 × 22 (Santa's scale); the walk only moves the legs; the veil covers his face", () => {
+    assert.equal(I.KEEPER.length, 6);
+    for (const f of [...I.KEEPER, ...I.KEEPER_POSE]) assert.deepEqual(size(f), [16, 22]);
+    for (let i = 1; i < 4; i++) assert.deepEqual(I.KEEPER[i].slice(0, 16), I.KEEPER[0].slice(0, 16));
+    assert.notDeepEqual(I.KEEPER[0].slice(16), I.KEEPER[1].slice(16));
+    assert.ok(I.KEEPER[0].slice(3, 8).every((r) => r.includes("N")), "net over the face");
+  });
+  test("the beekeeper's poses: stand, cut (a honeycomb up), give (a jar)", () => {
+    assert.equal(I.KEEPER_POSE.length, 3);
+    assert.equal(ink(I.KEEPER_POSE[0], /C/g), 0);
+    assert.ok(ink(I.KEEPER_POSE[1], /C/g) >= 6);
+    assert.ok(ink(I.KEEPER_POSE[2], /A/g) >= 4);
+  });
+  test("the child: 6 walk frames and 3 poses of 12 × 16", () => {
+    assert.equal(I.CHILD.length, 6);
+    for (const f of [...I.CHILD, ...I.CHILD_POSE]) assert.deepEqual(size(f), [12, 16]);
+    assert.ok(ink(I.CHILD_POSE[1], /A/g) > 0, "holding the jar");
+  });
+  test("the chariot: 4 frames of 50 × 17, the wheel turns and the legs gallop", () => {
+    assert.equal(I.CHARIOT.length, 4);
+    for (const f of I.CHARIOT) assert.deepEqual(size(f), [50, 17]);
+    assert.notDeepEqual(I.CHARIOT[0], I.CHARIOT[1]);
+    assert.deepEqual(I.CHARIOT[0].slice(6).map((r) => r.slice(3, 14)), I.CHARIOT[2].slice(6).map((r) => r.slice(3, 14)), "wheel A on frames 0 and 2");
+  });
+  test("nobody rides in the chariot: no skin, eyes or cloth in the car, only flame tips above its rim", () => {
+    for (const f of I.CHARIOT) {
+      assert.equal(ink(f, /[swnHN]/g), 0, "no figure colours anywhere");
+      for (let y = 0; y < 3; y++) assert.match(f[y].slice(0, 18), /^[.FYRG]*$/, `row ${y} above the car's rim`);
+      assert.equal(ink(f.map((r) => r.slice(0, 18)), /k/g), 0, "no eyes in the car");
+    }
+  });
+  test("hives: open, covered, wrapped, the entrance in the same place; flowers, bees, honey, the cloud", () => {
+    assert.equal(I.HIVE.length, 3);
+    for (const f of I.HIVE) { assert.deepEqual(size(f), [12, 13]); assert.equal(f[9].slice(4, 8), "kkkk"); }
+    assert.ok(ink(I.HIVE[1], /T/g) > 20, "a tarp");
+    assert.ok(ink(I.HIVE[2], /Z/g) > 20, "straw");
+    assert.deepEqual(size(I.FLOWERS[0]), [14, 9]);
+    for (const f of I.BEE) assert.deepEqual(size(f), [5, 3]);
+    assert.equal(I.ART.bee.ring, false);
+    assert.equal(I.HONEY.length, 3);
+    for (const f of I.HONEY) { assert.deepEqual(size(f), [20, 10]); assert.ok(ink(f, /A/g) > 0); }
+    assert.ok(ink(I.HONEY[1], /[PQ]/g) > 10, "the basket of apples");
+    assert.deepEqual(size(I.CLOUD[0]), [26, 9]);
+  });
+  test("held things: the apple is eaten in three steps; the parasol's shaft in column 6", () => {
+    const red = I.APPLE.map((f) => ink(f, /P/g));
+    assert.ok(red[0] > red[1] && red[1] > red[2]);
+    assert.ok(I.PARASOL[0].slice(4).every((r) => r[6] === "k"));
+  });
+  test("the big chariot for storms is the same art at scale 3", () => {
+    assert.equal(I.ART.chariotBig.frames, I.ART.chariot.frames);
+    assert.equal(I.ART.chariotBig.scale, 3);
+  });
+});

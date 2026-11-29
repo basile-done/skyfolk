@@ -1,0 +1,391 @@
+// Card measurement (perches), the route planning of a card pass, decoration
+// zones and the snow-cap shape.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T, seeded } from "./env.mjs";
+
+const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
+
+// ---- a fake element tree with shadow roots and rects
+const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+function el(tag, rect, { attrs = {}, kids = [], shadow } = {}) {
+  const n = { localName: tag, nodeType: 1, _attrs: attrs, hasAttribute: (k) => k in attrs, getBoundingClientRect: () => rect || R(0, 0, 0, 0) };
+  link(n, kids);
+  if (shadow) { const s = { nodeType: 11, host: n }; link(s, shadow); n.shadowRoot = s; }
+  return n;
+}
+function link(parent, kids) {
+  let prev = null;
+  for (const k of kids) { k.parentNode = parent; k.previousElementSibling = prev; prev = k; }
+  parent.lastElementChild = prev;
+}
+const wrap = (rect, extra = {}) => el("hui-card", null, { shadow: [el("hui-tile-card", null, { shadow: [el("ha-card", rect, extra)] })] });
+
+describe("perches(): the cards Santa and the caps use", () => {
+  const VW = 1280, VH = 800;
+  const setVP = () => { globalThis.innerWidth = VW; globalThis.innerHeight = VH; };
+  const build = (cards, { viewTag = "hui-view", outside = [] } = {}) => {
+    const owner = el("skyfolk-card", R(16, 72, 1248, 48));
+    const grid = el("div", null, { kids: [el("hui-card", null, { kids: [owner] }), ...cards] });
+    const view = el(viewTag, null, { shadow: [grid] });
+    const doc = el("html", null, { kids: [view, ...outside] });
+    doc.nodeType = 9;
+    return { owner, view };
+  };
+  test("finds ha-cards through shadow roots and data-sf-perch elements, in document order", () => {
+    setVP();
+    const { owner, view } = build([wrap(R(16, 140, 300, 100)), el("div", R(330, 140, 300, 100), { attrs: { "data-sf-perch": "" } }), wrap(R(644, 140, 300, 56))]);
+    const p = perches(owner);
+    assert.deepEqual(p.map((c) => c.left), [16, 330, 644]);
+    assert.equal(p.root, view);
+    assert.deepEqual(Object.keys(p[0]).sort(), ["el", "height", "l", "left", "r", "room", "top", "width"]);
+  });
+  test("size, header and viewport rules", () => {
+    setVP();
+    const ok = R(400, 300, 200, 80);
+    const cases = [
+      [R(16, PERCH_TOP - 1, 300, 100), false, "top under the header"],
+      [R(16, PERCH_TOP, 300, 100), true, "top at the limit"],
+      [R(16, VH - 24, 300, 100), true, "top 24 px above the bottom"],
+      [R(16, VH - 23, 300, 100), false, "top too low"],
+      [R(16, 300, 79, 100), false, "narrower than 80"],
+      [R(16, 300, 80, 27), false, "lower than 28"],
+      [R(VW - 60, 300, 200, 100), false, "starts in the last 60 px"],
+      [R(-140, 300, 200, 60), false, "ends in the first 60 px"],
+      [R(-139, 300, 200, 60), true, "ends just past 60 px"],
+    ];
+    for (const [rect, want, why] of cases) {
+      const { owner } = build([wrap(ok), wrap(rect)]);
+      assert.equal(perches(owner).length, want ? 2 : 1, why);
+    }
+  });
+  test("the strip itself (an ha-card under the header) is not a perch", () => {
+    setVP();
+    const owner = el("skyfolk-card", null, { shadow: [el("ha-card", R(16, 64, 1248, 48))] });
+    const view = el("hui-view", null, { shadow: [el("div", null, { kids: [owner, wrap(R(16, 140, 300, 100))] })] });
+    assert.equal(perches(owner).length, 1);
+    assert.equal(perches(owner).root, view);
+  });
+  test("innermost cards only: a stack's outer ha-card is dropped", () => {
+    setVP();
+    const outer = el("ha-card", R(16, 140, 600, 220), { kids: [wrap(R(22, 146, 588, 100)), wrap(R(22, 252, 588, 100))] });
+    const { owner } = build([el("hui-vertical-stack-card", null, { shadow: [outer] }), wrap(R(644, 140, 300, 100))]);
+    assert.deepEqual(perches(owner).map((c) => [c.left, c.top]), [[22, 146], [22, 252], [644, 140]]);
+  });
+  test("duplicate rects (same rounded box) count once", () => {
+    setVP();
+    const { owner } = build([wrap(R(16, 140, 300, 100)), wrap(R(16.2, 140.3, 300.1, 99.8)), wrap(R(330, 140, 300, 100))]);
+    assert.equal(perches(owner).length, 2);
+  });
+  test("l/r are clamped to the screen (4 px), left/width stay raw", () => {
+    setVP();
+    const { owner } = build([wrap(R(-30, 140, 200, 100)), wrap(R(1200, 300, 200, 100))]);
+    const [a, b] = perches(owner);
+    assert.deepEqual([a.l, a.r, a.left, a.width], [4, 170, -30, 200]);
+    assert.deepEqual([b.l, b.r, b.left, b.width], [1200, VW - 4, 1200, 200]);
+  });
+  test("only the card's own view is searched; without hui-view the innermost *-view, else body", () => {
+    setVP();
+    const stray = wrap(R(16, 400, 300, 100));
+    const { owner } = build([wrap(R(16, 140, 300, 100))], { outside: [stray] });
+    assert.equal(perches(owner).length, 1);
+    const sv = build([wrap(R(16, 140, 300, 100))], { viewTag: "hui-sections-view" });
+    assert.equal(perches(sv.owner).root, sv.view);
+    const lone = el("skyfolk-card", null);
+    const body = el("body", null, { kids: [lone] });
+    const prevBody = document.body;
+    document.body = body;
+    try { assert.equal(perches(lone).root, body); } finally { document.body = prevBody; }
+  });
+  test("at most 80 cards; a throwing tree gives []", () => {
+    setVP();
+    const many = [];
+    for (let i = 0; i < 120; i++) many.push(wrap(R(16 + (i % 4) * 310, 100 + Math.floor(i / 4) * 20, 300, 30)));
+    globalThis.innerHeight = 5000;
+    const { owner } = build(many);
+    assert.equal(perches(owner).length, 80);
+    setVP();
+    const bad = el("hui-view", null, { kids: [] });
+    const o2 = el("skyfolk-card", null);
+    o2.parentNode = bad;
+    link(bad, [o2, { localName: "x", hasAttribute: () => { throw new Error("boom"); } }]);
+    assert.deepEqual(perches(o2), []);
+  });
+  test("cardsKey: rounded left, top, width per card", () => {
+    assert.equal(cardsKey([{ left: 16.4, top: 139.6, width: 300.5 }, { left: -3.2, top: 200, width: 80 }]), "16,140,301;-3,200,80");
+    assert.equal(cardsKey([]), "");
+  });
+  test("ancestors(): every element and the document up through shadow hosts, no shadow roots", () => {
+    const leaf = el("ha-card", null);
+    const host = el("hui-card", null, { shadow: [el("div", null, { kids: [leaf] })] });
+    const doc = { nodeType: 9 };
+    const top = el("body", null, { kids: [host] });
+    top.parentNode = doc;
+    const chain = ancestors(leaf);
+    assert.deepEqual(chain.map((n) => n.localName || "#document"), ["ha-card", "div", "hui-card", "body", "#document"]);
+  });
+});
+
+describe("route(): Santa's legs across card tops", () => {
+  const VW = 1280, VH = 800, PAD = 22; // pad = half Santa (32/2) + 6
+  const card = (l, top, w = 300, cap) => ({ l, r: l + w, top, left: l, width: w, el: {}, ...(cap ? { cap: {} } : {}) });
+  const grid = () => [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((col) => card(16 + col * 314, 120 + row * 130)));
+  const plan = (cards, side, seed) => route(cards, PAD, VW, VH, side, seeded(seed));
+  const sig = (legs) => legs && legs.map((g) => [g.x0, g.x1, g.y].map((v) => Math.round(v)).join(",")).join(" ");
+  const maxWalk = Math.max(110, Math.min(160, VW * 0.16));
+
+  test("fewer than two cards: null (the bottom-edge walk takes over)", () => {
+    assert.equal(route([], PAD, VW, VH, 1), null);
+    assert.equal(route([card(16, 120)], PAD, VW, VH, 1), null);
+  });
+  test("cards too far apart to jump: null", () => {
+    assert.equal(plan([card(16, 120, 200), card(1000, 120, 200)], 1, 1), null, "dx above max(300, vw/2)");
+    assert.equal(plan([card(16, 120), card(16, 700)], 1, 1), null, "dy above max(200, 0.45 vh)");
+  });
+  test("deterministic for a given random source", () => {
+    for (const seed of [1, 2, 3, 42, 1234]) assert.equal(sig(plan(grid(), 1, seed)), sig(plan(grid(), 1, seed)));
+  });
+  test("the random source changes the start card and the length", () => {
+    const seen = new Set(), lengths = new Set();
+    for (let s = 1; s <= 60; s++) { const legs = plan(grid(), 1, s); seen.add(sig(legs).split(" ")[0]); lengths.add(legs.length); }
+    assert.ok(seen.size >= 2, "more than one start");
+    assert.deepEqual([...lengths].sort(), [3, 4]);
+  });
+  test("3 or 4 legs, on distinct cards, each inside its card and at most maxWalk long", () => {
+    for (let s = 1; s <= 80; s++) for (const side of [1, -1]) {
+      const cards = grid(), legs = plan(cards, side, s);
+      assert.ok(legs.length >= 3 && legs.length <= 4);
+      assert.equal(new Set(legs.map((g) => g.c)).size, legs.length, "no card twice");
+      for (const [i, g] of legs.entries()) {
+        assert.ok(g.x0 >= g.c.l + PAD - 1e-9 && g.x0 <= g.c.r - PAD + 1e-9, "x0 on the card");
+        assert.ok(Math.abs(g.x1 - g.x0) <= maxWalk + 1e-9, "walk capped");
+        assert.equal(g.y, g.c.top);
+        if (i) assert.ok(Math.abs(g.x1 - g.x0) >= 40, "room ahead >= 40 px");
+      }
+    }
+  });
+  test("starts on one of the three top-most cards on the entering side, walking inwards", () => {
+    for (let s = 1; s <= 40; s++) {
+      const r = plan(grid(), 1, s), l = plan(grid(), -1, s);
+      assert.ok([16, 330, 644].includes(r[0].c.l), "from the left: one of the three left-most top cards");
+      assert.ok(r[0].x1 > r[0].x0);
+      assert.equal(r[0].x0, r[0].c.l + PAD, "enters at the card's left edge");
+      assert.ok([330, 644, 958].includes(l[0].c.l), "from the right: one of the three right-most top cards");
+      assert.ok(l[0].x1 < l[0].x0);
+      assert.equal(l[0].x0, l[0].c.r - PAD);
+    }
+  });
+  test("jumps stay within the distance caps", () => {
+    for (let s = 1; s <= 80; s++) {
+      const legs = plan(grid(), s % 2 ? 1 : -1, s);
+      for (let i = 1; i < legs.length; i++) {
+        assert.ok(Math.abs(legs[i].x0 - legs[i - 1].x1) <= Math.max(300, VW * 0.5));
+        assert.ok(Math.abs(legs[i].y - legs[i - 1].y) <= Math.max(200, VH * 0.45));
+      }
+    }
+  });
+  test("keeps its direction while it can (turning costs 300 px)", () => {
+    // one long row, entering from the left: he walks right and turns only
+    // after the right-most card
+    const row = [0, 1, 2, 3].map((i) => card(16 + i * 314, 200));
+    for (let s = 1; s <= 40; s++) {
+      const legs = plan(row, 1, s), turn = legs.findIndex((g) => g.x1 < g.x0);
+      if (turn >= 0) assert.equal(legs[turn - 1].c.l, 958, `seed ${s}: turned before the end of the row`);
+      for (const g of legs.slice(0, turn < 0 ? legs.length : turn)) assert.ok(g.x1 > g.x0);
+    }
+    // a dead end on the right: the only way on is back to the left
+    const end = [card(700, 200, 250), card(380, 330, 250)];
+    const legs = route(end, PAD, VW, VH, 1, () => 0); // starts on the top card
+    assert.equal(legs.length, 2);
+    assert.ok(legs[0].x1 > legs[0].x0 && legs[1].x1 < legs[1].x0, "turned round");
+  });
+  test("on a snow cap he stands 2 px higher", () => {
+    const cards = [card(16, 200, 300, true), card(330, 200, 300, true), card(644, 200, 300)];
+    const legs = plan(cards, 1, 3);
+    for (const g of legs) assert.equal(g.y, g.c.top - (g.c.cap ? 2 : 0));
+  });
+  test("narrow screens: walks are at least 110 px", () => {
+    const phone = [0, 1, 2, 3].map((i) => ({ l: 16, r: 374, top: 120 + i * 110, left: 16, width: 358, el: {} }));
+    const legs = route(phone, PAD, 390, 800, 1, seeded(5));
+    assert.ok(legs.length >= 2);
+    assert.ok(Math.abs(legs[0].x1 - legs[0].x0) <= 110 + 1e-9);
+  });
+});
+
+describe("capShape(): the snow outline", () => {
+  const sample = (W, seed) => Array.from({ length: Math.ceil(W / 3) + 1 }, (_, i) => capShape(W, seed)(Math.min(W, i * 3)));
+  test("deterministic: the same card (width, seed) gives the same outline", () => {
+    assert.deepEqual(sample(294, 16 * 7919 + 300 * 104729), sample(294, 16 * 7919 + 300 * 104729));
+  });
+  test("different cards give different outlines", () => {
+    const a = sample(294, 16 * 7919 + 300 * 104729), b = sample(294, 330 * 7919 + 300 * 104729), c = sample(294, 16 * 7919 + 301 * 104729);
+    assert.notDeepEqual(a, b);
+    assert.notDeepEqual(a, c);
+  });
+  test("thickness within (0, CAP_H − 1], thin at both ends, lumpy in the middle", () => {
+    for (const seed of [1, 99, 123456, 2 ** 31 + 5]) for (const W of [20, 80, 294, 900]) {
+      const s = capShape(W, seed), v = sample(W, seed);
+      for (const t of v) assert.ok(t > 0 && t <= CAP_H - 1 + 1e-9, `t=${t}`);
+      assert.ok(s(0) <= 0.3 * (CAP_H - 1) + 1e-9 && s(W) <= 0.3 * (CAP_H - 1) + 1e-9, "tapered ends");
+      if (W >= 80) assert.ok(new Set(v.slice(5, -5).map((t) => t.toFixed(2))).size > 3, "not flat");
+    }
+  });
+});
+
+describe("decoration zones (zoneBox)", () => {
+  const c = { left: 100.4, top: 200.6, width: 300, height: 120, l: 100.4, r: 400.4 };
+  test("strips along the top and bottom edges; the caps' numbers (left + 3, bottom = top + 3, width − 6)", () => {
+    assert.deepEqual(T.zoneBox({ zone: "top", h: T.CAP_H }, c), { x: 103, y: 201 + 3 - T.CAP_H, w: 294, h: T.CAP_H });
+    assert.deepEqual(T.zoneBox({ zone: "bottom", h: 10, inset: 0, sink: 4 }, c), { x: 100, y: 317, w: 300, h: 10 });
+    assert.equal(T.zoneBox({ zone: "top", h: 5 }, { ...c, width: 10 }).w, 20, "at least 20 px");
+  });
+  test("points on the top edge: corners, centre, a fraction along; none when the card is too narrow", () => {
+    const z = (o) => T.zoneBox({ w: 40, h: 30, inset: 8, sink: 2, ...o }, c);
+    assert.deepEqual(z({ zone: "top-left" }), { x: 108, y: 201 + 2 - 30, w: 40, h: 30 });
+    assert.equal(z({ zone: "top-right" }).x, Math.round(100.4 + 300 - 8 - 40));
+    assert.equal(z({ zone: "centre-top" }).x, Math.round(100.4 + 150 - 20));
+    assert.equal(z({ zone: "centre-top", at: 0 }).x, Math.round(100.4 + 8), "kept inside the insets");
+    assert.equal(z({ zone: "centre-top", at: 1 }).x, Math.round(100.4 + 300 - 8 - 40));
+    assert.equal(T.zoneBox({ zone: "top-left", w: 296, h: 10 }, c), null, "300 px < 296 + 2 × 3");
+  });
+});
+
+describe("the keep-clear zone: the weather strip and everything above it", () => {
+  const { keepClear, zoneHits, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP, KEEP_TOL, clearPath } = T;
+  const VW = 1280, VH = 800;
+  const setVP = (w = VW, h = VH) => { globalThis.innerWidth = w; globalThis.innerHeight = h; };
+  // a weather card whose strip (its own ha-card) is at `strip`, in a view with the given cards
+  const page = (strip, cards) => {
+    const hc = el("ha-card", strip);
+    const owner = el("skyfolk-card", R(0, 0, 0, 0), { shadow: [hc] });
+    owner.shadowRoot.querySelector = (sel) => (sel === "ha-card" ? hc : null);
+    const grid = el("div", null, { kids: [el("hui-card", null, { kids: [owner] }), ...cards.map((r) => wrap(r))] });
+    el("hui-view", null, { shadow: [grid] });
+    return owner;
+  };
+
+  test("keepClear(): measured from the strip itself; never above the top bar", () => {
+    setVP();
+    assert.deepEqual(keepClear(page(R(16, 72, 1248, 35), [])), { y: 109, bottom: 107, strip: { left: 16, top: 72, right: 1264, bottom: 107 } });
+    assert.equal(KEEP.y, 109, "KEEP holds the last measurement");
+    assert.equal(keepClear(page(R(16, 72, 358, 58.4), [])).y, 133, "a taller strip (phone): its real bottom, rounded up, + 2");
+    const scrolled = keepClear(page(R(16, -60, 1248, 35), []));
+    assert.equal(scrolled.y, 58, "strip scrolled away: the top bar (56) + 2");
+    assert.equal(scrolled.strip, null);
+    assert.equal(keepClear(null).y, 58, "no card: the top bar");
+  });
+
+  test("perches(): the strip is never a card, even where it would pass the header rule", () => {
+    setVP();
+    const owner = page(R(16, 120, 1248, 40), [R(16, 180, 300, 100), R(330, 260, 300, 100)]);
+    const p = perches(owner);
+    assert.deepEqual(p.map((c) => c.top), [180, 260], "only the two tiles");
+    assert.equal(p.clear.y, 162);
+    assert.deepEqual(p.map((c) => c.room), [18, 98], "room: px from the line down to the card's top");
+  });
+
+  test("platforms(): cards with PLATFORM_ROOM px under the line, at least two, else none", () => {
+    setVP();
+    const owner = page(R(16, 72, 1248, 35), [R(16, 125, 300, 56), R(330, 125, 300, 120), R(16, 189, 300, 90), R(330, 253, 300, 56)]);
+    const all = perches(owner), p = platforms(all);
+    assert.equal(all.length, 4);
+    assert.deepEqual(p.map((c) => c.top), [189, 253], "the first row (16 px under the strip) is not one");
+    assert.ok(p.every((c) => c.room >= PLATFORM_ROOM));
+    assert.equal(p.clear, all.clear);
+    assert.equal(p.root, all.root);
+    const one = platforms(perches(page(R(16, 72, 1248, 35), [R(16, 125, 300, 56), R(330, 125, 300, 56), R(644, 300, 300, 56)])));
+    assert.deepEqual([...one], [], "one row (plus a single lower card): no platforms");
+    assert.ok(one.clear, "still carries the zone");
+  });
+
+  test("zoneHits(): strip overlap for everything, the zone for card-tied things, the top of the screen", () => {
+    const zone = { y: 109, bottom: 107, strip: { left: 16, top: 72, right: 1264, bottom: 107 } };
+    const it = (kind, l, t, r, b, name = kind) => ({ kind, name, l, t, r, b });
+    const why = (items) => zoneHits(items, zone, VW).map((h) => `${h.name}:${h.why}`);
+    assert.deepEqual(why([it("tied", 100, 110, 132, 148)]), [], "under the strip");
+    assert.deepEqual(why([it("tied", 100, 107 - KEEP_TOL, 132, 148)]), [], "within the tolerance");
+    assert.deepEqual(why([it("tied", 100, 90, 132, 128)]), ["tied:strip"], "a head in the strip");
+    assert.deepEqual(why([it("decor", 100, 90, 132, 128)]), ["decor:strip"]);
+    assert.deepEqual(why([it("fixed", 300, 60, 350, 80)]), ["fixed:strip"], "a flyby through the text");
+    assert.deepEqual(why([it("fixed", 300, 10, 350, 40)]), [], "a high pass over the top bar, clear of the strip");
+    assert.deepEqual(why([it("tied", 2, 20, 12, 40)]), ["tied:zone"], "card-tied, beside the strip but above its bottom");
+    assert.deepEqual(why([it("actor", 2, 20, 12, 40)]), ["actor:zone"]);
+    assert.deepEqual(why([it("fixed", 500, -30, 540, 0)]), ["fixed:top"], "above the top of the screen");
+    assert.deepEqual(why([it("tied", -60, -30, -20, 0), it("tied", VW + 4, 20, VW + 40, 50)]), [], "off the sides: not on screen");
+    assert.deepEqual(why([it("tied", 10, 10, 10, 40)]), [], "empty");
+    assert.deepEqual(zoneHits([it("tied", 100, 100, 132, 138)], zone, VW, 10).length, 0, "a looser tolerance");
+  });
+
+  test("keepBelow(): a jump keeps its shape, its rise flattened to the line", () => {
+    const arc = (y0, y1, lift) => Array.from({ length: 9 }, (_, i) => { const t = i / 8; return { transform: `translate(${100 + 10 * i}px,${Math.round(y0 + (y1 - y0) * t - lift * 4 * t * (1 - t))}px)` }; });
+    const kf = arc(150, 150, 70), out = keepBelow(kf, 109, 38);
+    const ys = out.map((k) => +/,(-?\d+)px\)/.exec(k.transform)[1]);
+    assert.ok(Math.min(...ys) >= 109, `apex ${Math.min(...ys)} under the line`);
+    assert.equal(Math.min(...ys), 109, "just enough");
+    assert.deepEqual([ys[0], ys[8]], [150, 150], "ends unchanged");
+    assert.ok(ys[4] < ys[2] && ys[2] < ys[0], "still an arc");
+    assert.deepEqual(out.map((k) => /translate\((-?\d+)px/.exec(k.transform)[1]), kf.map((k) => /translate\((-?\d+)px/.exec(k.transform)[1]), "x unchanged");
+    assert.equal(keepBelow(arc(200, 200, 30), 109, 38)[4].transform, arc(200, 200, 30)[4].transform, "a low jump: untouched");
+    assert.equal(keepBelow(arc(200, 200, 30), 109, 38).length, 9);
+    assert.ok(!("opacity" in out[0]), "no fade for a jump");
+  });
+
+  test("keepBelow(): a drop-in from above the screen starts under the line and fades in", () => {
+    const out = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,151px)" }], 109, 38);
+    assert.deepEqual(out.map((k) => k.transform), ["translate(300px,109px)", "translate(300px,151px)"]);
+    assert.deepEqual(out.map((k) => k.opacity), [0, 1]);
+    const op = keepBelow([{ transform: "translate(1px,-44px)", opacity: 1 }, { transform: "translate(1px,151px)", opacity: 1 }], 109, 38);
+    assert.deepEqual(op.map((k) => k.opacity), [1, 1], "its own opacity is kept");
+  });
+
+  test("keepBelow(): what it reads and what it leaves alone", () => {
+    const lim = 109;
+    // the hop-out after a halt: a committed matrix plus translateY
+    const hop = keepBelow([{ transform: "matrix(1, 0, 0, 1, 40, 115)", opacity: 1 }, { transform: "matrix(1, 0, 0, 1, 40, 115) translateY(-24px)", opacity: 0 }], lim, 38);
+    assert.deepEqual(hop.map((k) => k.transform), ["translate(40px,115px)", "translate(40px,109px)"]);
+    // other functions after the translation are kept
+    assert.equal(keepBelow([{ transform: "translate(5px,200px)" }, { transform: "translate(5px,40px) rotate(12deg)" }], lim)[1].transform, "translate(5px,109px) rotate(12deg)");
+    // explicit offsets are honoured
+    const off = keepBelow([{ transform: "translate(0px,200px)" }, { transform: "translate(0px,60px)", offset: 0.25 }, { transform: "translate(0px,200px)" }], lim);
+    assert.equal(off[1].transform, "translate(0px,109px)");
+    const same = [{ transform: "translate(calc(10vw - 4px),calc(12vh - 8px))" }, { transform: "translate(calc(90vw - 4px),calc(2vh - 8px))" }];
+    assert.equal(keepBelow(same, lim), same, "viewport units: left alone (flybys)");
+    const op = [{ opacity: 1 }, { opacity: 0 }];
+    assert.equal(keepBelow(op, lim), op, "no transform");
+    assert.equal(keepBelow({ transform: ["translate(0px,0px)"] }, lim).transform[0], "translate(0px,0px)", "the object form: left alone");
+  });
+
+  test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
+    const node = (tag, top, kids = [], cls = "") => ({ localName: tag, style: { top: top == null ? "" : `${top}px` }, classList: { contains: (c) => cls === c }, children: kids });
+    const fr = node("div", null, [node("img", 0)]);
+    const actor = (kids, reach) => ({ fl: { children: [fr, ...kids] }, fr, dataset: reach == null ? {} : { sfReach: String(reach) } });
+    assert.equal(headroom(actor([])), 0, "just the frame");
+    assert.equal(headroom(actor([node("img", -14)])), 14, "an umbrella");
+    assert.equal(headroom(actor([node("div", 0, [node("div", -52, [node("img", 0)]), node("img", -38)])])), 52, "a kite on its string (nested)");
+    assert.equal(headroom(actor([node("div", -80, [], "glow")])), 0, "glows do not count");
+    assert.equal(headroom(actor([node("img", -14)], 70)), 70, "a declared reach");
+    assert.equal(headroom(actor([node("img", -14)], 5)), 14);
+  });
+
+  test("clearPath(): a flyby path lowered as a whole to pass under the strip; a high pass as given", () => {
+    setVP();
+    const owner = page(R(16, 72, 1248, 35), []), run = { owner };
+    const path = (t) => ({ u: t, yv: 10 + 6 * Math.sin(t * Math.PI) });
+    const p = clearPath(run, path, 26);
+    const need = ((109 + 4 + 13) / VH) * 100;
+    let min = Infinity;
+    for (let i = 0; i <= 48; i++) min = Math.min(min, p(i / 48).yv);
+    assert.ok(Math.abs(min - need) < 1e-9, `lowest point ${min} vh = just under the strip`);
+    assert.ok(Math.abs(p(0.5).yv - p(0).yv - (path(0.5).yv - path(0).yv)) < 1e-9, "shape kept");
+    assert.equal(p(0.3).u, 0.3);
+    assert.equal(clearPath(run, p, 26), p, "already cleared: as is");
+    const low = (t) => ({ u: t, yv: 40 });
+    assert.equal(clearPath(run, low, 26)(0.5).yv, 40, "already low: unchanged");
+    assert.equal(clearPath(run, path, 26, true), path, "high: as given");
+    // a tilted sprite reaches higher: with its width, the tilt along the path counts
+    const steep = (t) => ({ u: t, yv: 12 + 30 * t });
+    const flat = clearPath(run, steep, 20), tilted = clearPath(run, steep, 20, false, { w: 160 });
+    assert.ok(tilted.cleared > flat.cleared, `tilted ${tilted.cleared} > ${flat.cleared}`);
+    assert.equal(clearPath(run, steep, 20, false, { w: 160, slope: () => 0 }).cleared, flat.cleared, "a level sprite (slope 0): as without");
+  });
+});

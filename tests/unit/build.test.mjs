@@ -1,0 +1,105 @@
+// The build (dev/build.mjs): deterministic, auto-discovers season files,
+// keeps each season's names local, writes the season list into the header,
+// and the committed dist/skyfolk.js is exactly what it produces.
+//
+// SF_SKIP_BUILT_CHECK=1 skips only the "built file is current" test: holiday
+// branches do not commit a rebuilt dist/skyfolk.js (it would
+// conflict on every merge); the reviewer rebuilds after merging
+// (dev/SEASONS.md, "Merging").
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { build, seasonFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import "./env.mjs";
+
+const SKIP_BUILT = process.env.SF_SKIP_BUILT_CHECK === "1";
+// Load a built module in a fresh Node process (own globals) and list its seasons.
+const seasonsOf = (file) => {
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `const { T } = await import(${JSON.stringify(path.join(ROOT, "tests/unit/env.mjs"))}); console.log(JSON.stringify(T.SEASONS.map((s) => s.id)));`], { env: { ...process.env, SF_MODULE: file }, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(r.stderr);
+  return JSON.parse(r.stdout.trim().split("\n").pop());
+};
+
+describe("build", () => {
+  test("dist/skyfolk.js is what `npm run build` produces (skip: SF_SKIP_BUILT_CHECK=1)", { skip: SKIP_BUILT && "SF_SKIP_BUILT_CHECK=1 (holiday branch: the reviewer rebuilds)" }, () => {
+    const want = build(), have = fs.readFileSync(OUT, "utf8");
+    assert.ok(have === want, "dist/skyfolk.js is stale or was edited by hand: edit src/ and run npm run build");
+  });
+  test("deterministic: the same sources give the same bytes", () => {
+    assert.equal(build(), build());
+    assert.equal(build({ extra: [FIXTURE_SEASONS] }), build({ extra: [FIXTURE_SEASONS] }));
+  });
+  test("one ES module: header first, one export at the end, no imports", () => {
+    const s = build();
+    assert.ok(s.startsWith("/*\n * Skyfolk"), "the header comment comes first");
+    assert.doesNotMatch(s, /^\s*import\s/m);
+    assert.deepEqual(s.match(/^export /gm), ["export "]);
+    assert.match(s, /export const __test = Object\.freeze\(\{[\s\S]*\}\);\n$/);
+  });
+  test("seasons are discovered from seasons/*.js, sorted; _template.js and the fixtures are not shipped", () => {
+    const ids = seasonFiles().map((s) => s.id);
+    assert.ok(ids.includes("christmas") && ids.includes("snowman"), ids.join());
+    assert.deepEqual(ids, ids.slice().sort(), "sorted");
+    const s = build();
+    assert.doesNotMatch(s, /season _template|test-hello/);
+    assert.ok(fs.existsSync(path.join(ROOT, "src/seasons/_template.js")), "the template exists (not shipped)");
+    assert.deepEqual(seasonFiles([FIXTURE_SEASONS]).map((s) => s.id), [...ids, "test-hello"], "extra folders come after seasons/");
+  });
+  test("the header lists every season of the build with its summary, and documents seasons: and the preview syntax", () => {
+    const head = build({ extra: [FIXTURE_SEASONS] }).split("*/")[0];
+    for (const { id } of seasonFiles([FIXTURE_SEASONS])) assert.match(head, new RegExp(`\\n \\*   ${id} +\\S`), id);
+    assert.doesNotMatch(build().split("*/")[0], /test-hello/);
+    assert.match(head, /seasons: +# optional; turn single seasons on or off by id/);
+    assert.match(head, /christmas:lead:1/);
+    assert.match(head, /sf_season=<id>/);
+    const list = head.slice(head.indexOf("Seasons in this file"), head.indexOf(" * Things placed on cards"));
+    for (const line of list.split("\n")) assert.ok(line.length <= 79, `season list line too long: ${line}`);
+  });
+  test("each season is a block: two seasons may use the same top-level names", () => {
+    const s = build();
+    assert.match(s, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ christmas:/);
+    assert.ok((s.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "christmas and snowman both declare ART and sprites");
+  });
+  test("adding a season = adding one file: a new folder of seasons is built and registered with no other edit", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
+    try {
+      fs.writeFileSync(path.join(dir, "zz-extra.js"), '// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n');
+      const file = path.join(dir, "skyfolk.js");
+      fs.writeFileSync(file, build({ extra: [dir] }));
+      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "zz-extra"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("the template, copied to seasons/<id>.js, builds and registers as it is", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
+    try {
+      fs.copyFileSync(path.join(ROOT, "src/seasons/_template.js"), path.join(dir, "my-holiday.js"));
+      const file = path.join(dir, "skyfolk.js");
+      fs.writeFileSync(file, build({ extra: [dir] }));
+      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "my-holiday"], "extra folders come after seasons/");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("a season file must start with '// <id>: <summary>' naming itself", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
+    try {
+      fs.writeFileSync(path.join(dir, "oops.js"), "defineSeason({});\n");
+      assert.throws(() => build({ extra: [dir] }), /the first line must be "\/\/ oops: <one-line summary>"/);
+      fs.writeFileSync(path.join(dir, "oops.js"), "// other: wrong name\n");
+      assert.throws(() => build({ extra: [dir] }), /names "other", the file is "oops"/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test("dev/build-preview.py still builds the preview page", { skip: spawnSync("python3", ["--version"]).status !== 0 && "no python3" }, () => {
+    const r = spawnSync("python3", [path.join(ROOT, "dev/build-preview.py")], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const html = fs.readFileSync(path.join(ROOT, "dev/preview.build.html"), "utf8");
+    assert.match(html, /<script type="module">\n\/\*\n \* Skyfolk/);
+  });
+});

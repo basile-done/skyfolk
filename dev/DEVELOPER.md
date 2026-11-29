@@ -1,0 +1,469 @@
+# Skyfolk: developer and testing notes
+
+`dist/skyfolk.js` is a single self-contained ES module (no imports,
+no network, no external assets). It is **built** from `src/`
+by `npm run build` (`dev/build.mjs`): never edit it by hand. **Adding a
+holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout, the season
+contract, the toolkit, the parallel-development rules). This page covers the
+developer/testing options, the methods on the card element, the preview page,
+the shared machinery (scheduler, decorations, scrolling rule, dialogs) and
+the test hook. User-facing options are documented in the header comment of
+the JS file (`src/header.js`; the build adds the list of
+seasons).
+
+## Testing options (YAML)
+
+Both options are for testing and demos. Leave them out in normal use.
+
+```yaml
+type: custom:skyfolk-card
+entity: weather.home          # optional: without it, the first weather.* entity
+seasonal_preview: christmas   # play this season's show whatever the date
+                              # (christmas:lead, christmas:after:1 … pick a beat, see SEASONS.md)
+seasons: { snowman: false }   # (not a test option) switch single seasons off
+preview:                      # force any subset of the inputs
+  condition: snowy            # any weather state, see below
+  phase: dusk                 # night | dawn | morning | afternoon | dusk
+  # elevation: 3              # or a raw sun elevation in degrees ...
+  # rising: false             # ... plus rising (dawn/morning vs dusk/afternoon)
+  temperature: -4             # in the weather entity's units
+  humidity: 80                # %
+  wind_speed: 20              # in the weather entity's units (km/h by default)
+  # band: freezing            # or force the band: freezing | cold | cool | mild | warm | hot
+  date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local)
+```
+
+- Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
+  `rainy`, `pouring`, `snowy`, `snowy-rainy`, `hail`, `lightning`,
+  `lightning-rainy`, `windy`, `windy-variant`, `exceptional`.
+- Keys you leave out keep following the live entities. For example,
+  `temperature` alone forces the temperature but keeps the real humidity, wind,
+  condition and time of day.
+- `phase` and `band` win over `elevation`/`rising` and over the temperature.
+  Without `band`, the band comes from the (forced) temperature, humidity and
+  wind through the normal feels-like calculation, so that path can be tested.
+- Forced values are merged into the entity states and then go through the
+  same code as live data (`_scene()` → `set hass` → `_paint()`).
+- While any override is active, the strip shows a small **PREVIEW** tag, so
+  nobody mistakes a forced sky for real weather.
+- `seasonal_preview` only chooses which show plays (`<id>`: the real beat if
+  the effective date is in the season's window, else its day; `<id>:lead`,
+  `<id>:day`, `<id>:after`, plus a day index `<id>:lead:1`). The schedule
+  stays the same (see below). It also turns on the snow caps while it snows
+  if that season wants them. It ignores the `seasons:` switches.
+- `preview.date` goes through the real calendar resolver (all seasons that
+  are switched on, then weather moments).
+- For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
+  looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
+
+## Schedule
+
+- About 1.8 s after the card appears, an **active window** starts for the
+  season the calendar resolves (dev/SEASONS.md: one season per date, `day` >
+  `lead` > `after`; else a weather moment whose weather holds). Within it,
+  the season's sequence loops for `seasonal_run` minutes (default 1), with a
+  2–3 s breather between sequences. Christmas's sequence is a Santa pass,
+  then 2–4 s later the sleigh. The sequence in progress when the time is up
+  still finishes, so a window can run over by one sequence; then the
+  season's decorations leave (the snowman melts).
+- Between sequences of a window that was not forced, the season is resolved
+  again: if another one would play now (the snow stopped for the snowman, a
+  part limited to some phases of the day ended), the window ends; at midnight
+  the next sequence gets the new beat (`ctx.part`, `dayIndex`).
+- Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
+  decoration stays on screen during the pause (the snow caps). Then the next
+  window starts, and so on while the card stays on screen.
+- A hidden tab stops everything at once. When the tab comes back, a fresh
+  window starts about 1.8 s later, but at most once a minute after the last
+  window ended (so quick tab flicks don't replay it). The same rule applies
+  when the card reappears after you navigate away and back.
+- Santa passes alternate the side he enters from and start on a random one of
+  the three top platforms on that side (see "The keep-clear zone"), so the
+  loop does not look like a replay.
+
+## Methods on the card element
+
+| Method | What it does |
+| --- | --- |
+| `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
+| `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
+| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. After the window, the normal pause follows. |
+| `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
+
+A `setPreview()` override lives on that element only. Home Assistant
+re-creates card elements when you edit the dashboard or reload, and the
+override is lost then; use the YAML `preview:` block for anything that must
+survive a reload.
+
+### Preview from the page address
+
+For tablets and phones (no console, no quick YAML edits): add `sf_preview`
+to the dashboard address, in the query or in the hash (Home Assistant
+sometimes rewrites the query, so `#sf_preview=…` is the safer form):
+
+```
+http://<your-home-assistant>/<dashboard>/<view>?sf_preview=paste:day:1,snowy,night,-5
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas:lead:1,force
+```
+
+The value is comma-separated tokens in any order (case does not matter):
+
+| Token | Means |
+| --- | --- |
+| `<id>[:lead\|day\|after[:index]]` | the season and beat, same grammar as `seasonal_preview`; at most one; optional (without it the effective date decides) |
+| a weather state | `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`, `rainy`, `pouring`, `snowy`, `snowy-rainy`, `hail`, `lightning`, `lightning-rainy`, `windy`, `windy-variant`, `exceptional` |
+| a phase | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
+| a band | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` |
+| a number | the temperature in the weather entity's unit (`-5`, `21.5`, `7°`) |
+| `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
+| `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
+| `off` | alone: clear a remembered URL preview without reloading |
+
+Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_motion=force` (each must be
+of its kind). Only the first token of each kind counts; `sf_preview` comes
+before the separate parameters, and the hash wins over the query for the same
+parameter. Unknown or repeated tokens are ignored and listed once in a
+`console.warn`; a malformed value never breaks the card.
+
+- **Precedence:** URL preview > `setPreview()` > YAML `preview:` /
+  `seasonal_preview`, key by key (a URL `condition` keeps a `setPreview`
+  `phase`), on every card of the page. An explicit `playSeasonal(id)` still
+  plays that id. It takes the same path as the other overrides (the merged
+  `_overrides()`, `seasonFor()`), so the sky, the beat and the scheduler are
+  the normal ones: the first window starts ~1.8 s after the card appears and
+  repeats on the usual run/pause rhythm.
+- **Remembered:** the address is read when the module loads, when a card
+  connects and on `popstate` / `hashchange` / `location-changed`. An address
+  without the parameter keeps the remembered preview (moving between views
+  drops the query), in a module variable only: a full reload without the
+  parameter is back to normal, `sf_preview=off` clears it at once.
+- **On screen:** the strip's tag reads `PREVIEW <spec>`, e.g.
+  `PREVIEW paste:day:1 · snowy · night · -5°`, cut with an ellipsis on a
+  narrow card (the full text is the tag's tooltip).
+- With `sf_selftest` in the address the self-test owns the page: `sf_season`
+  picks its season and the URL preview is ignored (and cleared).
+- Test hook: `__test.parseUrlPreview(search, hash)` (pure),
+  `__test.urlPreviewRead()`, `__test.urlPreview()`.
+
+### Browser console on a real dashboard
+
+The card sits several shadow roots deep (home-assistant → … → hui-root →
+hui-view → hui-sections-view → hui-section → hui-grid-section → hui-card).
+Paste this into the browser console (F12) on the dashboard view:
+
+```js
+// Find every Skyfolk card through the shadow DOM.
+const skyfolkFind = (root = document, out = []) => {
+  for (const el of root.querySelectorAll("*")) {
+    if (el.localName === "skyfolk-card") out.push(el);
+    if (el.shadowRoot) skyfolkFind(el.shadowRoot, out);
+  }
+  return out;
+};
+const card = skyfolkFind()[0];
+
+card.setPreview({ condition: "snowy", phase: "night", band: "freezing" }); // force a sky
+card.setPreview({ temperature: 34, humidity: 70, wind_speed: 5 });         // test feels-like
+card.setPreview({ date: "2026-12-24" });   // Christmas's lead-up: the show starts in ~2 s
+card.playSeasonal("christmas");            // a full active window now, whatever the date
+card.playSeasonal("christmas:after:2");    // the last afterglow day
+card.setPreview({ condition: "snowy", date: "2026-11-29" });   // no holiday, snow: the snowman
+card.setPreview({ condition: "snowy", date: "2026-12-24" });   // snow caps on every card
+card.setPreview({ condition: "sunny", band: "freezing" });     // Santa slips on the ice
+card.clearPreview();                       // back to live data
+```
+
+## Preview page
+
+`dev/preview.html` is a mock dashboard that loads the real card, with a
+control sheet (condition, time of day, temperature, humidity, wind, options,
+dark mode, a **Christmas preview** checkbox that sets
+`seasonal_preview: christmas`, and **Play show now**, which starts a
+Christmas window; other seasons from the console, see dev/SEASONS.md).
+The mock tiles carry `data-sf-perch`, so Santa treats them as cards. The
+season context follows the mock weather, so every look below can be tried
+there: pick a condition, time of day and temperature, tick Christmas preview.
+
+```sh
+python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), from dist/skyfolk.js
+node dev/build.mjs --test && python3 dev/build-preview.py tests/.build/skyfolk.js   # from the sources
+```
+
+Open the built file in a browser (no server needed), or publish it as an
+artifact. While working on the JS, you can also serve the repo root
+(`python3 -m http.server`) and open `dev/preview.html`, which loads
+`../dist/skyfolk.js` directly (run `npm run build` first), or the
+test mock `tests/browser/mock/index.html`, which loads the test build.
+
+## Christmas looks by weather
+
+All looks come from the season context, so `setPreview` / `preview:` forces
+them. Santa wears one accessory at most; the rest combine. The table is the
+shared `LOOKS.of(ctx)` (core/70-toolkit.js), the same for every character.
+
+| Inputs | What you see |
+| --- | --- |
+| family rain (`rainy`, `pouring`, `hail`, `snowy-rainy`) | umbrella over his head |
+| family storm (`lightning`, `lightning-rainy`) | umbrella, and he hurries (1.5× speed, quicker steps) |
+| family snow (`snowy`) | snow on his hat and shoulders; snow caps on every card, with his footprint dents in them and a snow puff when he lands; snow dust trailing behind the sleigh |
+| band `hot` (not rain, storm or snow) | sunglasses |
+| phase `night`, or family fog | a warm lantern glow around Santa and around the sleigh; at night golden sparkles trail behind the sleigh |
+| band `freezing`, not snow | once per sequence, on a long enough card, he slips: steps stop, arms out, he slides on with a wobble, then walks on |
+| any | 4-frame walk with a bob, landing squash, arms-up jump; the sleigh drops 1–3 gifts onto cards below its path |
+
+Accessory precedence: umbrella (rain or storm) > snow > sunglasses. No
+reindeer has a red or glowing nose.
+
+## The scrolling rule
+
+Anything placed relative to the cards fades out while the page is scrolling,
+and comes back after scrolling stops. Anything fixed to the screen ignores
+scrolling.
+
+- **Tied to cards** (measured positions): decorations (snow caps, the
+  snowman, a season's `run.decorate` boxes), a character's card pass
+  (`cardPass`: Santa), things that landed on cards (`dropOnCards`: gifts).
+  Elements of the show overlay carry `data-sf-tied`.
+  - Decorations live in one overlay (`#skyfolk-decor`, z-index 5)
+    owned by `DECOR` (core/50-decor.js). It fades out within ~150 ms of the
+    first scroll event. When scrolling has been quiet for 280 ms, the cards
+    are measured once and every decoration is redrawn at the new positions
+    (no build-up, the caps' dents dropped), fading back in. There are no
+    layout reads while scrolling.
+  - Decorations are also re-measured, fading out and in, on resize, when the
+    tab comes back, when a card changes size without a scroll
+    (ResizeObserver, plus a 4 s check for cards that move without resizing),
+    and when a dialog closes. At the start of each card pass or flyby with
+    drops they are re-measured too, and redrawn only if something moved.
+    Decorations, routes and drop targets share that one measurement.
+  - A character on the cards hops off at once on a scroll, a resize or a
+    dialog opening. Flybys still follow. The next card pass in the window
+    starts only after scrolling has been quiet for 280 ms and no dialog is
+    open, so while you keep scrolling only flybys fly.
+  - Things that landed on cards fade out on a scroll and do not come back.
+    Drops still to come on that flight are cancelled.
+- **Fixed to the screen** (paths in `vw`/`vh`, `data-sf-fixed`): flybys
+  (the sleigh) and their trails, and a character's bottom-edge walk when no
+  cards are found.
+- **Dialogs**: `hass-more-info` (with an entity) and `show-dialog` hide the
+  decorations and things on cards and end a card pass. `dialog-closed` (or a
+  history `popstate`) brings the decorations back. Dialogs that use the
+  browser's top layer (a modal `<dialog>`) are painted above both overlays
+  anyway; this was checked in the test mock. Observed on HA 2026.11: the
+  more-info dialog adds `more-info-entity-id=…` to the URL (a history entry),
+  ignores an entity-less `hass-more-info`, and closes on `history.back()`,
+  firing `wa-hide`, `popstate`, `wa-after-hide`, `closed`, `dialog-closed` on
+  window in that order; the card needs only `popstate` / `dialog-closed`.
+  HA's dialog manager has its own `popstate` listener while a dialog is open.
+- Scroll listening: `scroll` events neither bubble nor leave a shadow root,
+  and Home Assistant's scroller may live inside one. So the card listens
+  (passive) on every ancestor of the card, through shadow hosts up to the
+  document, plus the window. A scroller that does not contain the cards,
+  such as a side panel, is not on that chain and is ignored. `DECOR` attaches
+  these listeners while any decoration exists; a show attaches them for its
+  window. Both remove them when they end. (On HA 2026.11 the document itself
+  scrolls; there is no scrollable ancestor.)
+
+## The keep-clear zone
+
+The shows keep the weather strip readable. The zone is the strip's
+rectangle, measured from the card's own `ha-card` (so it follows its real
+height on desktop and phone), plus everything above it (Home Assistant's top
+bar), across the whole width; its line `KEEP.y` is the strip's bottom
+(at least the 56 px top bar) + 2 px. One source of truth in
+core/40-cards.js (`keepClear`, `KEEP`), measured with every card
+measurement and at the start of each window and flyby; moves read `KEEP`
+without layout reads.
+
+- The strip is never a card (`perches()` skips the card's own subtree), so
+  nothing stands or walks on it, wherever the dashboard puts it.
+- Platforms (`platforms()`): characters and a season's decorations use only
+  cards with `PLATFORM_ROOM` (64) px between their top and the line
+  (`card.room`). The first row, ~16 px under the strip, is not one: the
+  shows play on the second row and below. Fewer than two platforms (a
+  layout with one row of cards in view): none, so a card pass strolls along
+  the bottom edge (fixed to the screen) and decorations are drawn only where
+  their box fits under the line. `cardPass` also skips cards without room
+  for the character plus what is pinned above it (`headroom()`, or a
+  declared `data-sf-reach`).
+- Decorations: a box reaching above the line is not drawn (`zoneBox(spec,
+  card, line)`); the snow caps (weather, on every card) are exempt.
+- The safety net (`ShowRun.move` / `fx` → `keepBelow()`): an actor's
+  `translate(px, px)` keyframes stay under the line; a jump's rise is
+  flattened, a drop-in from the top of the screen starts under the strip and
+  fades in, anything else is held at the line. Fixed actors and keyframes in
+  `vw`/`vh` are left alone.
+- Flybys: `flyby()` lowers its path as a whole to pass under the strip
+  (`clearPath()`), unless the season passes `high: true`.
+- The check (`zoneHits()` on `showRects()`): nothing overlaps the strip by
+  more than `KEEP_TOL` (3) px, nothing card-tied reaches above the strip's
+  bottom, nothing is above the top of the screen. The browser conformance
+  suite samples it for every part of every season; the live self-test
+  samples it for 12 s ("clear"). The sky's own layers (rain, the storm
+  flash) are weather, not part of the show, and do not count.
+
+## Design principle: the host stays idle
+
+The card may be served by a small, low-power Home Assistant host. Everything here
+runs in the browser, so client-side richness is fine: more elements, more
+frames, a bigger file. But a season must never add load on Home Assistant:
+
+- no new entities, helpers or automations;
+- no extra websocket or REST calls, no polling, no forecast or history
+  requests;
+- only what `hass.states` already delivers for the configured weather and sun
+  entities (through the season context);
+- one self-contained JS file, no fetched assets.
+
+## Adding a seasonal show
+
+See **[dev/SEASONS.md](SEASONS.md)**: one file per holiday under
+`src/seasons/`, auto-discovered by the build and by the
+tests; the season object, the date rules, the three-part story, the toolkit
+(`cardPass`, `flyby`, `dropOnCards`, `run.decorate`, `LOOKS`, `puff`, pixel
+art), the content rules, testing and the live self-test descriptor.
+`SEASONS` is also exposed as `customElements.get("skyfolk-card").SEASONS`
+for experiments in the console. Shows never run with
+`prefers-reduced-motion: reduce`. Users turn them all off with
+`seasonal: false`, or one with `seasons: { <id>: false }`.
+
+## Tests
+
+`tests/README.md` has the commands and what each layer covers. In short:
+`npm test` runs the unit tests (plain Node) and the browser tests (headless
+Chrome on a mock dashboard, `tests/browser/mock/index.html`); the local run is
+the gate before every push and deploy.
+
+**Rule: every new season ships with tests in all three layers**, without
+touching shared test code: `tests/unit/seasons/<id>.test.mjs` (its dates and
+beats), `tests/browser/seasons/<id>.test.mjs` (its story on screen) and its
+`selftest` descriptor (the live self-test). The generic conformance suites
+(`tests/unit/conformance.test.mjs`, `tests/browser/conformance-*.test.mjs`)
+check every season against the shared rules automatically. Extend the
+regression baseline only if the sky itself changes (`npm run baseline`,
+review the diff). Changes to shared code (core, toolkit, self-test) get tests
+in the shared files.
+
+### Test hook
+
+The module ends with one export, `export const __test = Object.freeze({...})`
+(`src/card/99-test-hook.js`): references to the internals
+(`SF`, `SEASONS`, `season(id)`, `CALENDAR`, `route`, `perches`, `zoneBox`,
+`capShape`, the keep-clear helpers `KEEP`, `keepClear`, `zoneHits`,
+`showRects`, `keepBelow`, `platforms`, `LOOKS`, `TOOLKIT`, `SHOW`, `DECOR`,
+`CAPS`, `DIALOG`, the class, ...), nothing new computed. A season's own internals (Christmas's sprites,
+the snowman's frames) are `__test.season(id).internals`: seasons are
+block-scoped in the built file. Why one frozen object rather than many named exports: a single,
+clearly marked name keeps the module's surface obvious ("not an API"), and the
+self-test receives exactly the same object, so tests and self-test cannot drift
+apart. The object is frozen; the objects it points to (`SHOW`, `DECOR`) are the
+live ones (the self-test's `force` swaps `SHOW.reduced` for its run and puts it
+back). Home Assistant loads the file as a `type: module` resource and never
+imports it, so the export has no effect there. It does mean the file must be
+loaded as a module (it already must be; a classic `js` resource would now fail
+on `export` and `import.meta`).
+
+The tests never load `dist/skyfolk.js`: they build `src/` into
+`tests/.build/` (git-ignored) first (`writeTestBuilds()` in dev/build.mjs:
+the shipped set, and a fixtures build that adds `tests/fixtures/seasons/`).
+`tests/unit/build.test.mjs` checks that the committed file equals the build
+(`SF_SKIP_BUILT_CHECK=1` skips that one test in holiday branches).
+
+The unit tests import the module in plain Node: `tests/unit/env.mjs` installs a
+tiny stand-in for the globals it touches (`window`/`document` listeners,
+`HTMLElement`, `customElements`, the layer element, `<html>` style). The
+production file has no Node guards. Two behaviour-neutral edits were made for
+testing: `route()` takes an optional random source as a sixth parameter
+(default `Math.random`, so callers are unchanged), and the self-test loader
+below. The regression baseline (`tests/fixtures/render-baseline.json`,
+generated before these edits) proves the rendered output is unchanged; it
+also still matched after the move to `src/` and the season refactor.
+
+### Live self-test design
+
+- The card holds only a ~12-line loader: with `?sf_selftest=` in the page URL
+  (checked once per page, when the first card connects) or on
+  `card.runSelfTest()`, it imports `skyfolk-selftest.js` resolved
+  against its own `import.meta.url` (`selfTestUrl()`, a pure function with
+  unit tests: same folder, same query string, so the Marketplace's cache tag
+  or a manual `?v=` is carried over; the hash is dropped), and calls
+  `run(card, __test, options)`. Nothing is fetched otherwise. In
+  `dev/preview.build.html` (the card inlined into the page) the self-test URL
+  resolves next to the page and is not found; use the mock or the real
+  dashboard.
+- `SELFTEST_API` in the card must equal `API` in the self-test (now 4); bump
+  both when the hook changes in a way the self-test depends on. The first
+  check reports a mismatch (usually a cached old file: the Marketplace adds
+  its own cache tag; for a manual install bump `?v=`).
+- The basics are the same for every season; the season checks come from the
+  season's `selftest` descriptor (dev/SEASONS.md), for the season given by
+  `&sf_season=<id>` (default: the one active now, else christmas). Checks a
+  descriptor does not ask for are left out (not SKIP).
+- Real-HA lessons (HA 2026.11.2, desktop Chrome), each reproduced by a mock
+  mode in `tests/browser/selftest-real-ha.test.mjs`: the layer is compared
+  with `documentElement.clientWidth/clientHeight` (a classic scrollbar makes
+  `innerWidth` wider; mock `scrollbar=classic`); every scroll-based step waits
+  for the scroll event itself (up to 3 s; frames, and so scroll events, can be
+  late in a window that is not focused) and reports SKIP "page did not
+  deliver scroll events (background tab?)" when none comes (mock
+  `scrolldelay=1000` / `never`); the more-info dialog is closed with
+  `history.back()` while the URL carries `more-info-entity-id` (never
+  otherwise, so it cannot leave the dashboard), then the entity-less event,
+  then `closeDialog()` (mock `dialog=ha`, the default; `dialog=legacy` for the
+  old behaviour; `dialog=stuck` for one nothing can close); the listener
+  check counts only listeners added by the card's own file (HA's popstate
+  listener of an open dialog is not one).
+- Checks run in order, each with its own timeout and a list of prerequisites;
+  a failed prerequisite turns dependants into SKIP, other checks still run.
+  Waiting is cooperative: a timed-out check stops polling.
+- Zero cost to the host: no websocket or REST calls, no entities; it reads
+  `hass.states` already in the page. Read-only for the home: no clicks; the
+  only dialog is the card's own weather more-info, closed again with
+  `hass-more-info` without an entity (HA's dialog closes on it; HA's own
+  `closeDialog()` is the fallback).
+- It leaves the page as it found it: preview (method override restored, else
+  cleared so the YAML `preview:` applies), the show it started is stopped and
+  the normal pause is armed as after a window, scroll position, reduced-motion
+  override, its own listener tracker, progress line; the panel goes when
+  closed.
+- The listener check wraps `addEventListener`/`removeEventListener` only while
+  the show window runs, and only counts listeners the card's file adds (its
+  URL is on the call stack) for the events the card uses on the card's
+  ancestors and `window`. It stops any window already playing before it
+  counts.
+
+## Known limitations
+
+- Dialogs are detected through Home Assistant's events (`hass-more-info`,
+  `show-dialog`, `dialog-closed`, `popstate`). A dialog or overlay opened any
+  other way is not detected. The decorations (z-index 5) and the show (z-index 6)
+  are at body level, so they could be drawn over a non-top-layer overlay
+  until the next scroll. Dialogs in the browser's top layer are always
+  painted above them.
+- If a dialog never fires `dialog-closed`, the decorations stay hidden and
+  card passes stay out until the next history `popstate` or `dialog-closed`
+  event.
+- Positions are measured at the start of a pass and after a scroll settles.
+  A card that moves without resizing is followed by the decorations within
+  4 s, but a character and things on cards already placed are not moved.
+- A decoration whose card scrolls under the header or out of view is not
+  drawn until its card is back (it keeps its state, e.g. the snowman's stage).
+- Caps sit above the card tops and straight across; on strongly rounded
+  corners the tapered ends overhang a little.
+- Looks are fixed per sequence (from the context at its start); a weather
+  change mid-sequence shows from the next sequence on. The caps follow the
+  weather at once; a decoration with `keep()` (the snowman) leaves at once.
+- Caps follow the season resolved for the card (date, preview, switches), not
+  a window started with `playSeasonal(id)` on another date.
+- A part limited to some phases of the day starts within one pause
+  (`seasonal_pause`) of its phase beginning.
+- In `dev/preview.html` the control sheet (z-index 6) covers the show; collapse
+  it with **Hide** to watch.
+- The keep-clear zone is everything above the strip's bottom: a dashboard
+  that puts the weather card lower down leaves the cards above it to the
+  sky only. A layout with a single row of cards in view gets the
+  bottom-edge stroll instead of card passes. The safety net cannot read
+  keyframes in `vw`/`vh` or `calc()`, nor see a pinned rig rotate (seasons
+  declare `data-sf-reach`); things a season moves that are not actors
+  (particles, bubbles) are the season's to keep under `KEEP.y`.

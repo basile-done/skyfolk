@@ -1,0 +1,20 @@
+node_modules
+tests/.build/
+tests/artifacts/
+test-results/
+playwright-report/
+dev/preview.build.html
+*.bundle
+*.map
+*.log
+.env*
+secrets*.yaml
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+# your private word list for tools/privacy-check.sh
+.privacy-local
+# README screenshots are tracked (keep this after any image rule)
+!docs/images/*.png

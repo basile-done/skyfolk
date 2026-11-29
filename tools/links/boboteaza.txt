@@ -1,0 +1,10 @@
+4 Jan: frost arrives | boboteaza:lead:0,sunny,morning,freezing,-8
+5 Jan: thicker ice, horse groomed | boboteaza:lead:1,sunny,morning,freezing,-8
+6 Jan, freezing: the dive and the race | boboteaza:day:0,sunny,morning,freezing,-8
+6 Jan, snow | boboteaza:day:0,snowy,morning,freezing,-8
+6 Jan, mild winter: no ice, relieved swimmers | boboteaza:day:0,sunny,afternoon,mild,12
+6 Jan, fog: riders as silhouettes | boboteaza:day:0,fog,morning,cold,2
+6 Jan, night: lanterns | boboteaza:day:0,clear-night,night,freezing,-8
+7 Jan, Sf. Ion: the bucket of water | boboteaza:day:1,sunny,morning,cold,2
+8 Jan: basil and the hot mug | boboteaza:after:0,cloudy,morning,cool,7
+9 Jan: icicles melt | boboteaza:after:1,sunny,afternoon,mild,12

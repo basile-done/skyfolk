@@ -1,0 +1,108 @@
+// Anul Nou's story on the mock dashboard: the Plugușorul children crossing
+// the cards together (the bell, the whip, the plough with its furrow in the
+// snow), the sorcova being made, the dusk set-up, the midnight fireworks
+// (bursts, soft glows in fog, a fizzle now and then in rain), the sorcova
+// tapping cards into flower among confetti, and the sweeping afterwards.
+// Scrolling, dialogs and teardown: the conformance suites.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
+
+const h = harness();
+const ID = "anul-nou";
+const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
+const cfg = (part, condition, phase) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { condition, phase } });
+const ctx = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex, c.phase, c.family]; });
+// The frame shown by each box of a decoration (spots: one picture per card).
+const frames = (p, id) => p.evaluate((id) => T.decor(id).map((b) => {
+  const win = b.querySelector("div") || b, img = b.querySelector("img"), m = /translateX\((-?[\d.]+)px\)/.exec(img.style.transform || "");
+  return m ? Math.round(-parseFloat(m[1]) / parseFloat(win.style.width || b.style.width)) + 0 : 0; // + 0: no -0
+}), id);
+
+describe("anul-nou", () => {
+  h.test("31 Dec at night: the clock at twelve, rockets in bottles go up fixed to the screen and burst; the sparkler child walks the first row with the fountains", async (p) => {
+    await until(p, () => T.decor("rockets").length >= 2 && T.decor("fountains").length >= 1 && T.decor("clock").length === 1, null, 15000);
+    assert.deepEqual(await ctx(p), ["day", 0, "night", "clear"]);
+    assert.deepEqual(await frames(p, "clock"), [1], "the clock shows twelve");
+    await until(p, (s) => document.querySelector(s), actor("sparkler"), 25000);
+    assert.ok(await p.evaluate((s) => !!document.querySelector(s + " .glow"), actor("sparkler")), "a warm glow around the child at night");
+    await until(p, (s) => document.querySelector(s), actor("rocket"), 30000);
+    assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-fixed"), actor("rocket")), true, "fixed to the screen");
+    await until(p, () => document.querySelectorAll('#skyfolk-show [data-an="spark"]').length >= 20, null, 20000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-an="glow"]').length), 0, "sparks, not glows, on a clear night");
+    // the fireworks stay small: no burst element anywhere near the size of the screen
+    const big = await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show [data-an]")].filter((e) => e.offsetWidth > 200 || e.offsetHeight > 200).length);
+    assert.equal(big, 0);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 120000 });
+
+  h.test("fog at night: the bursts open as soft coloured glows", async (p) => {
+    await until(p, () => document.querySelectorAll('#skyfolk-show [data-an="glow"]').length > 0, null, 45000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-an="spark"]').length), 0);
+  }, { mode: "window", cfg: cfg("day", "fog", "night"), timeout: 90000 });
+
+  h.test("rain at night: a rocket fizzles now and then, the others still fly", async (p) => {
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="rocket"][data-fate="fizzle"]'), null, 45000);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="rocket"][data-fate="burst"]'), null, 45000);
+  }, { mode: "window", cfg: cfg("day", "rainy", "night"), timeout: 120000 });
+
+  h.test("31 Dec at dusk: rockets stand ready, the clock is not yet at twelve, the bell boy sets the fountains down", async (p) => {
+    await until(p, () => T.decor("rockets").length >= 2 && T.decor("clock").length === 1, null, 15000);
+    assert.deepEqual(await frames(p, "clock"), [0]);
+    assert.ok((await frames(p, "rockets")).every((f) => f < 3), "every bottle holds a rocket");
+    await until(p, (s) => document.querySelector(s), actor("carrier"), 20000);
+    await until(p, () => T.decor("fountains").some((b) => /translateX\(-[1-9]/.test(b.querySelector("img").style.transform)), null, 40000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="rocket"]').length), 0, "nothing goes up before night");
+  }, { mode: "window", cfg: cfg("day", "cloudy", "dusk"), timeout: 90000 });
+
+  h.test("31 Dec by day: Plugușorul crosses the cards together, the plough first, then the bell and the whip; the finished sorcova lies on a card", async (p) => {
+    await until(p, () => ["plough", "bell", "whip"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && __rect(e).left > 0; }), null, 30000);
+    const tied = await p.evaluate(() => ["plough", "bell", "whip"].map((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`).hasAttribute("data-sf-tied")));
+    assert.deepEqual(tied, [true, true, true], "all three tied to the cards");
+    assert.deepEqual(await frames(p, "sorcova"), [5]);
+    assert.deepEqual(await ctx(p), ["day", 0, "afternoon", "clear"]);
+  }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 60000 });
+
+  h.test("29 Dec: the bell boy leads, the whip boy follows; the sorcova on a card has its first flower", async (p) => {
+    await until(p, () => T.decor("sorcova").length === 1, null, 12000);
+    assert.deepEqual(await frames(p, "sorcova"), [0]);
+    await until(p, (s) => document.querySelector(s), actor("bell"), 15000);
+    await until(p, (s) => document.querySelector(s), actor("whip"), 15000);
+    assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("plough")), false, "no plough yet");
+    assert.deepEqual((await ctx(p)).slice(0, 2), ["lead", 0]);
+  }, { mode: "window", cfg: cfg("lead", "sunny", "morning"), timeout: 60000 });
+
+  h.test("30 Dec in snow: the plough cuts a furrow through the snow caps", async (p) => {
+    await until(p, (s) => document.querySelector(s), actor("plough"), 15000);
+    // a furrow: a run of at least 8 dents no more than 4 px apart on one cap (footprints are ~15 px apart)
+    await until(p, () => T.caps().some((c) => {
+      const xs = c.dents.slice().sort((a, b) => a - b);
+      let run = 1, best = 1;
+      for (let i = 1; i < xs.length; i++) { run = xs[i] - xs[i - 1] <= 4 ? run + 1 : 1; best = Math.max(best, run); }
+      return best >= 8;
+    }), null, 30000);
+  }, { mode: "window", cfg: cfg("lead:1", "snowy", "morning"), timeout: 60000 });
+
+  h.test("1 Jan: confetti on the cards; the girl taps cards with the sorcova and they get paper flowers", async (p) => {
+    await until(p, () => T.decor("confetti").length >= 2, null, 12000);
+    await until(p, (s) => document.querySelector(s), actor("sorcova"), 15000);
+    await until(p, () => T.decor("flowers").length >= 1, null, 30000);
+    assert.deepEqual((await ctx(p)).slice(0, 2), ["day", 1]);
+  }, { mode: "window", cfg: cfg("day:1", "sunny", "morning"), timeout: 60000 });
+
+  h.test("2 Jan in the wind: the hat, the glass and the spent stick on a card; the girl sweeps the confetti away; pieces blow off sideways", async (p) => {
+    await until(p, () => T.decor("leftovers").length === 1 && T.decor("confetti").length >= 2, null, 12000);
+    assert.deepEqual(await frames(p, "leftovers"), [0], "the glass is still there");
+    const shown = () => p.evaluate(() => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor="confetti"] rect')].filter((r) => r.style.display !== "none").length);
+    const before = await shown();
+    await until(p, (s) => document.querySelector(s), actor("sweeper"), 15000);
+    await until(p, () => document.querySelectorAll('#skyfolk-decor [data-sf-decor="confetti"] .pt').length > 0, null, 15000);
+    await until(p, (n) => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor="confetti"] rect')].filter((r) => r.style.display !== "none").length < n, before, 30000);
+  }, { mode: "window", cfg: cfg("after", "windy", "afternoon"), timeout: 90000 });
+
+  h.test("on its real dates: 31 Dec is the first day, 3 Jan the last afterglow (no glass left, less confetti)", async (p) => {
+    await until(p, () => T.stage() && T.decor("leftovers").length === 1, null, 15000);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex, c.daysFromDay]; }), [ID, "after", 1, 2]);
+    assert.deepEqual(await frames(p, "leftovers"), [1]);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-03", condition: "cloudy" } } });
+});

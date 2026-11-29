@@ -1,0 +1,130 @@
+// ---------------------------------------------------------------- calendar
+// Dates are LOCAL calendar dates, handled as day numbers (days since
+// 1970-01-01 of the proleptic Gregorian calendar, computed from the local
+// year/month/day with Date.UTC). No milliseconds are ever added to a local
+// Date, so DST changes and midnight cannot shift a day.
+const DAY = {
+  num: (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5), // m 1–12; overflowing d rolls over
+  of: (date) => DAY.num(date.getFullYear(), date.getMonth() + 1, date.getDate()),
+  ymd(n) { const u = new Date(n * 864e5); return [u.getUTCFullYear(), u.getUTCMonth() + 1, u.getUTCDate()]; },
+  date(n) { const [y, m, d] = DAY.ymd(n); return new Date(y, m - 1, d, 12); }, // local noon
+  iso(n) { const [y, m, d] = DAY.ymd(n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; },
+  weekday: (n) => (((n + 4) % 7) + 7) % 7, // 0 = Sunday (1970-01-01 was a Thursday)
+};
+
+// Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
+// calendar (+13 days in 1900–2099). Returns a day number.
+function orthodoxEaster(y) {
+  const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+  const month = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+  return DAY.num(y, month, day) + Math.floor(y / 100) - Math.floor(y / 400) - 2;
+}
+// Western (Gregorian) Easter: the anonymous Gregorian algorithm.
+function westernEaster(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return DAY.num(y, Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
+}
+
+// Date rules for a season's `day`: rule.occ(year) → [{ start, end }] (day
+// numbers, inclusive) of the occurrences that START in that year.
+const rule = (label, occ) => Object.freeze({ label, occ });
+const DATE = {
+  // A fixed month/day, or a range to (m2, d2); a range may cross New Year
+  // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
+  // other years.
+  fixed(m, d, m2 = m, d2 = d) {
+    const wrap = m2 * 100 + d2 < m * 100 + d;
+    return rule(`${d}.${m}${m2 !== m || d2 !== d ? `–${d2}.${m2}` : ""}`, (y) => [{ start: DAY.num(y, m, d), end: DAY.num(wrap ? y + 1 : y, m2, d2) }]);
+  },
+  // Orthodox Easter Sunday + offset days (Palm Sunday −7, Pentecost +49), `days` long.
+  orthodoxEaster(offset = 0, days = 1) {
+    return rule(`Orthodox Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = orthodoxEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+  },
+  westernEaster(offset = 0, days = 1) {
+    return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+  },
+  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
+  nthWeekday(m, weekday, n, days = 1) {
+    return rule(`weekday ${weekday} #${n} of ${m}`, (y) => {
+      let s;
+      if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
+      else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
+      return [{ start: s, end: s + days - 1 }];
+    });
+  },
+  // Anything else: fn(year) → [[y, m, d, days = 1], …].
+  custom(label, fn) {
+    return rule(label, (y) => fn(y).map(([yy, m, d, days = 1]) => { const s = DAY.num(yy, m, d); return { start: s, end: s + days - 1 }; }));
+  },
+};
+
+// ---- the resolver (pure)
+// A beat = where a date falls in a season's story:
+//   { season, id, part: "lead" | "day" | "after", dayIndex (0-based within
+//     the part), partDays, daysToDay (lead: days until the day, else 0),
+//     daysFromDay (after: days since the last day, else 0), start, end (day
+//     numbers of the day part), kind: "date" | "weather", phases }
+const RANK = { day: 3, lead: 2, after: 1 };
+function beatIn(s, o, n) {
+  const lead = s.parts.lead.days, after = s.parts.after.days;
+  let part, dayIndex, partDays, toDay = 0, fromDay = 0;
+  if (n >= o.start && n <= o.end) { part = "day"; dayIndex = n - o.start; partDays = o.end - o.start + 1; }
+  else if (n < o.start && n >= o.start - lead) { part = "lead"; dayIndex = n - (o.start - lead); partDays = lead; toDay = o.start - n; }
+  else if (n > o.end && n <= o.end + after) { part = "after"; dayIndex = n - o.end - 1; partDays = after; fromDay = n - o.end; }
+  else return null;
+  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, phases: s.parts[part].phases || null };
+}
+// a better than b? day > lead > after; then the nearer day; then the higher
+// priority; then the id (alphabetical).
+function better(a, b) {
+  if (!b) return true;
+  if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
+  const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
+  if (da !== db) return da < db;
+  if (a.season.priority !== b.season.priority) return a.season.priority > b.season.priority;
+  return a.id < b.id;
+}
+// The occurrences of a season around day n (they start in the year before,
+// the year of, or the year after n), best beat first.
+function beatOn(s, n) {
+  const y = DAY.ymd(n)[0];
+  let best = null;
+  for (const yy of [y - 1, y, y + 1]) for (const o of s.date.occ(yy)) { const b = beatIn(s, o, n); if (b && better(b, best)) best = b; }
+  return best;
+}
+// The one dated season active on day n among `seasons` (or null).
+function resolveDate(n, seasons) {
+  let best = null;
+  for (const s of seasons) if (s.kind === "date") { const b = beatOn(s, n); if (b && better(b, best)) best = b; }
+  return best;
+}
+// The occurrence of s whose day is nearest to n (for a forced part).
+function nearestOcc(s, n) {
+  const y = DAY.ymd(n)[0];
+  let best = null, dist = Infinity;
+  for (const yy of [y - 1, y, y + 1]) for (const o of s.date.occ(yy)) {
+    const k = n < o.start ? o.start - n : n > o.end ? n - o.end : 0;
+    if (k < dist) { dist = k; best = o; }
+  }
+  return best;
+}
+// A forced beat (seasonal_preview / playSeasonal): part and index given, or
+// the real beat if n is in the season's window, else its day (index 0).
+function forcedBeat(s, n, part, index) {
+  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, phases: s.parts.day.phases || null };
+  if (!part) { const real = beatOn(s, n); if (real) return real; part = "day"; }
+  const o = nearestOcc(s, n), len = o.end - o.start + 1;
+  const partDays = part === "day" ? len : s.parts[part].days;
+  if (!partDays) return null;
+  const i = Math.min(partDays - 1, Math.max(0, Math.floor(Number(index) || 0)));
+  const day = part === "lead" ? o.start - partDays + i : part === "day" ? o.start + i : o.end + 1 + i;
+  return beatIn(s, o, day);
+}
+// "christmas", "christmas:lead", "christmas:lead:1" → { id, part, index }
+function parsePick(v) {
+  const [id, part, index] = String(v).trim().split(":");
+  return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
+}
+const CALENDAR = { DAY, DATE, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };

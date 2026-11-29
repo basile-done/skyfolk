@@ -1,0 +1,228 @@
+# Skyfolk
+
+Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
+behind the whole dashboard: the colours and the animated layers (clouds, rain,
+snow, fog, stars, a storm's lightning) follow the current weather, the
+temperature and the time of day. Around holidays, 18 small pixel-art shows
+play on the dashboard cards themselves: characters walk on the card tops, jump
+from card to card and leave things behind. Today there are 17 Romanian
+holidays and a snowman for snowy days without a holiday; calendars for other
+cultures are planned.
+
+On the dashboard the card itself is a slim weather strip (condition,
+temperature, "feels like"); tapping it opens the weather entity's dialog.
+
+![Christmas night in the snow: the sleigh over the cards, snow caps and a gift on a card](docs/images/christmas-snow-night.png)
+
+| | |
+| --- | --- |
+| ![Easter Monday: the egg hunt on the cards](docs/images/easter-egg-hunt.png) | ![Children's Day: a kite over the cards](docs/images/childrens-day-kite.png) |
+| ![A thunderstorm at dusk, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
+
+The screenshots come from the test dashboard, whose cards are empty white tiles.
+
+## What makes it different
+
+- **The cards are the stage.** Characters use your dashboard's cards as
+  platforms seen from the side: they stand and walk on the card tops, hop
+  across the gaps, and things land on the cards. Nothing is drawn inside a
+  card, and taps always reach the card underneath.
+- **Holidays are small stories over several days.** Most shows have a lead-up
+  (usually the two days before), the day itself and an afterglow (usually the
+  two days after), and each day looks different.
+- **Shows react to the real weather, daylight and temperature.** Umbrellas in
+  rain, snow on hats and snow caps on the cards, lanterns at night and in fog,
+  sunglasses in the heat, a slip on ice. The aim is that every show works in
+  every weather, in either hemisphere; a few gaps remain (see Known limits).
+
+## Install
+
+Skyfolk is one JavaScript module, `skyfolk.js`, loaded as a dashboard
+resource. A second file, `skyfolk-selftest.js`, sits next to it and is loaded
+only when you run the live self-test.
+
+### From the Marketplace (custom repository)
+
+1. In Home Assistant, open **Settings → Marketplace**, choose **Add from
+   link** and enter `https://github.com/basile-done/skyfolk`.
+2. Install **Skyfolk**. The Marketplace downloads both files and adds the
+   dashboard resource for you, with its own cache tag.
+3. Reload the browser, then add the card to a dashboard (below).
+
+### Manual
+
+1. Download `dist/skyfolk.js` and `dist/skyfolk-selftest.js` and copy both
+   into the same folder, for example the `www` folder in your Home Assistant
+   configuration folder (it is served as `/local/`).
+2. Add the resource: **Settings → Dashboards → ⋮ → Resources → Add
+   resource**, URL `/local/skyfolk.js?v=1`, type **JavaScript module**.
+3. After every update, bump the number (`?v=2`, `?v=3`, …): browsers cache
+   the file.
+
+The Marketplace adds its own cache tag; for a manual install bump `?v=`.
+
+## Configuration
+
+Add the card at the top of a view, full width (it asks for the full width
+itself). The minimal configuration:
+
+```yaml
+type: custom:skyfolk-card
+```
+
+Without `entity`, the card follows the first `weather.*` entity in
+alphabetical order. If there is none, the strip says "No weather entity" and
+the sky stays neutral. Dashboards written for the card's old name,
+`custom:weather-background`, keep working (an alias).
+
+A fuller example:
+
+```yaml
+type: custom:skyfolk-card
+entity: weather.home
+sun: sun.sun
+intensity: 0.8
+seasons:
+  snowman: false
+```
+
+All options (YAML only; there is no visual editor yet):
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
+| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). |
+| `intensity` | `1` | Speed and strength of the sky's animation, 0.3–1.5. |
+| `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
+| `band_strength` | `1` | How far the temperature pushes the colours, 0.5–1.6. |
+| `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
+| `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
+| `seasonal` | `true` | `false` turns all shows off (the sky stays). |
+| `seasons` | every show on | Turn single shows on or off by id, e.g. `seasons: { snowman: false, christmas: true }`. |
+| `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
+| `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
+| `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`. |
+
+While a preview is active the strip shows a small PREVIEW tag. The developer
+options and the card's methods are described in
+[dev/DEVELOPER.md](dev/DEVELOPER.md).
+
+## The shows
+
+Dates are the window in which a show plays: lead-up, the day, afterglow.
+When two windows meet, the day itself beats a lead-up, which beats an
+afterglow, so a show may be cut short by its neighbour. In the YAML a show's
+id goes under `seasons:`.
+
+| Id | Show | When |
+| --- | --- | --- |
+| `sf-andrei` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
+| `ziua-nationala` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
+| `mos-nicolae` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
+| `ignat` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
+| `christmas` | Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
+| `anul-nou` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers | 4–9 Jan (days 6–7 Jan) |
+| `dragobete` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
+| `martisor` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
+| `opt-martie` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste` | Paște, Orthodox Easter: red eggs, the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `unu-iunie` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
+| `rusalii` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
+| `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
+| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
+
+## The host stays idle
+
+Everything runs in the browser. Skyfolk adds no entities, helpers or
+automations, makes no extra requests to Home Assistant (no forecast, no
+history, no polling) and stores nothing (no browser storage, no memory of
+earlier days). It reads only what the dashboard already receives for the
+weather and sun entities. The file has no external assets.
+
+## Accessibility and behaviour
+
+- **Reduced motion:** when the device asks for reduced motion, no show plays.
+- **Taps pass through:** the sky and the shows never take pointer events.
+- **Hidden tab:** a hidden tab or leaving the view stops everything and
+  removes the overlays; the normal theme comes back on other pages.
+- **Scrolling:** things tied to the cards fade out while you scroll and come
+  back, re-measured, when scrolling stops. Things fixed to the screen (a
+  sleigh flying past) keep going.
+- **Dialogs:** things on the cards hide while a Home Assistant dialog is open.
+- **The weather strip stays readable:** nothing of a show covers it, so the
+  shows play from the second row of cards down.
+- **Nothing flashes.** The only flash is the storm sky's own lightning, which
+  is weather, not part of a show.
+- On dark skies, headings and the top bar switch to light text, and switch
+  back when you leave the view.
+
+## Trying a show out of season
+
+Add `sf_preview` to the dashboard address (the hash form is safer, because
+Home Assistant sometimes rewrites the query):
+
+```
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas:day,snowy,night,-8
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste:day:1,sunny,morning
+```
+
+The tokens are comma-separated: a show and beat (`<id>`, `<id>:lead`,
+`<id>:day`, `<id>:after`, plus a day index such as `christmas:lead:1`), a
+weather state, a time of day, a temperature band, a temperature, a date
+(`YYYY-MM-DD`), and `force` to play even when the device asks for reduced
+motion. `#sf_preview=off` or a reload without it returns to normal; nothing
+is stored. The full grammar is in [dev/DEVELOPER.md](dev/DEVELOPER.md).
+
+**Live self-test:** open the dashboard with `?sf_selftest=1` at the end of the
+address (`?sf_selftest=force` under reduced motion; add `&sf_season=<id>` for
+one show). It checks the installed card on your real dashboard (the sky is
+visible, the show plays on the cards, scrolling and dialogs behave, nothing
+is left behind) and shows a PASS / FAIL / SKIP panel. It is read-only: it
+clicks nothing and calls no Home Assistant API. Details in
+[tests/README.md](tests/README.md).
+
+## Known limits
+
+- **YAML only:** there is no visual editor yet.
+- **File size:** `skyfolk.js` is about 900 KB (921,797 bytes; about 290 KB
+  gzipped). All pixel art is embedded. The live self-test is a separate
+  39 KB file, loaded only on demand.
+- **Snow means "snowing now":** only the weather entity's current state is
+  read, so snow lying on the ground without falling snow is not known.
+- **Not every show has a look for every weather yet:** two summer shows get
+  no snow caps when it snows, and a few scenes need night or dusk and have no
+  fallback where that time of day never comes.
+- **Romanian calendar only** for now. Calendars for other cultures and
+  regions are planned.
+- **Layout:** shows play from the second row of cards down. With the weather
+  card lower on the page, the cards above it get only the sky; with a single
+  row of cards in view, characters walk along the bottom of the screen.
+- **Tested:** Home Assistant 2026.11; the automated tests run in Chromium at a
+  desktop width (1280 px) and a phone width (390 px). Safari, iPhones and
+  tablets are covered only by the live self-test.
+
+More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
+
+## Contributing
+
+- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is three files:
+  the show and its two tests).
+- [dev/DEVELOPER.md](dev/DEVELOPER.md): the build, the developer options, the
+  shared machinery.
+- [tests/README.md](tests/README.md): running the unit and browser tests, and
+  the live self-test.
+- [docs/DECISIONS.md](docs/DECISIONS.md): the design rules and product rules.
+- [docs/BACKLOG.md](docs/BACKLOG.md): open work.
+- [tools/README.md](tools/README.md): screenshots of a show for review.
+
+`npm ci` once, `npm run build` to build `dist/skyfolk.js` from `src/`, and
+`npm test` before every pull request.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

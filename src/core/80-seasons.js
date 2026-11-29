@@ -1,0 +1,82 @@
+// ---------------------------------------------------------------- season registry
+// Every season file calls defineSeason({...}) once (dev/SEASONS.md has the
+// full contract). Fields:
+//   id          "christmas" (= the file name; lowercase, digits, hyphens)
+//   name        "Christmas" (for people: self-test, docs)
+//   date        a DATE rule for the day(s) of a dated season, or
+//   weather     (ctx) → bool for a weather moment (no date; plays only when
+//               no dated season is active on the date)
+//   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
+//               (a number is the same as { days }); phases: only plays in
+//               these phases of the day (e.g. ["dusk", "night"])
+//   priority    0; breaks ties between two seasons in the same part, after
+//               "nearer day wins"
+//   defaultOn   true (or a function of nothing, later of the locale)
+//   snowCaps    caps on every card while it snows; default true for seasons
+//               whose day is in Dec–Feb, false otherwise
+//   play        async (run, ctx) → one sequence; the scheduler repeats it
+//   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
+//   selftest    what the live self-test looks for (see the self-test file)
+//   internals   anything the season's own unit tests need (not an API)
+const SEASONS = [];
+const PARTS = ["lead", "day", "after"];
+// The season object with its defaults filled in (not registered).
+function makeSeason(spec) {
+  const s = { priority: 0, defaultOn: true, ...spec };
+  if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`skyfolk: bad season id ${s.id}`);
+  if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`skyfolk: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
+  s.kind = s.weather ? "weather" : "date";
+  const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
+  s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
+  if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
+  if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
+  s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
+  return s;
+}
+function defineSeason(spec) {
+  const s = makeSeason(spec);
+  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`skyfolk: season ${s.id} defined twice`);
+  SEASONS.push(s);
+  return s;
+}
+// Is a season switched on for this card? seasons: { id: true|false } wins over defaultOn.
+function seasonOn(s, cfg) {
+  const m = cfg && cfg.seasons;
+  if (m && typeof m === "object" && Object.prototype.hasOwnProperty.call(m, s.id)) return m[s.id] !== false;
+  return typeof s.defaultOn === "function" ? !!s.defaultOn() : s.defaultOn !== false;
+}
+
+// The beat to play for a card: the given id (playSeasonal), else the season
+// from the page address (sf_preview), else its seasonal_preview, else what the calendar resolves on its effective date
+// among the seasons switched on, else a weather moment whose condition holds.
+// id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
+function seasonFor(o, id) {
+  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview, n = DAY.of(o._date());
+  if (want) {
+    const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
+    return s && p.part !== "?" ? forcedBeat(s, n, p.part, p.index) : null;
+  }
+  const on = SEASONS.filter((s) => seasonOn(s, cfg));
+  const b = resolveDate(n, on);
+  if (b) return b;
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1));
+  if (!moments.length) return null;
+  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
+  return s ? forcedBeat(s, n) : null;
+}
+// May this beat play now? (its part's phases, if any)
+const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The weather side of the context: the effective inputs, overrides applied.
+function seasonCtx(o) {
+  const sc = o._sc || {};
+  return {
+    date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase,
+    temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+  };
+}
+// What play() and decorations get: the weather context plus the beat.
+function beatCtx(o, b) {
+  const c = seasonCtx(o);
+  if (!b) return c;
+  return { ...c, season: b.id, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+}

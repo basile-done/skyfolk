@@ -1,0 +1,70 @@
+# Tests for dist/skyfolk.js (unit + browser), see tests/README.md.
+#
+# MANUAL FOR NOW: the tests are run locally (npm test) before every push and
+# every release; that local run is the required gate. The workflow never runs
+# automatically: the only active trigger is workflow_dispatch (Actions tab ->
+# Run workflow).
+#
+# To run it on every push and pull request:
+# in "on:" below, uncomment the lines between "# --- automatic triggers" and
+# "# --- end" (remove the leading "# " from push:, pull_request: and their
+# paths), and keep workflow_dispatch.
+# Expected cost per run: ~6-8 runner minutes (npm ci + Chromium with system
+# deps ~1.5-2 min, unit tests seconds, browser suite ~5 min on a 2-core
+# runner).
+name: Skyfolk tests
+
+on:
+  workflow_dispatch:
+  # --- automatic triggers (disabled on purpose)
+  # push:
+  #   paths:
+  #     - "dist/**"
+  #     - "src/**"
+  #     - "dev/build.mjs"
+  #     - "tests/**"
+  #     - "package*.json"
+  #     - ".github/workflows/tests.yml"
+  # pull_request:
+  #   paths:
+  #     - "dist/**"
+  #     - "src/**"
+  #     - "dev/build.mjs"
+  #     - "tests/**"
+  #     - "package*.json"
+  #     - ".github/workflows/tests.yml"
+  # --- end
+
+concurrency:
+  group: skyfolk-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SF_BROWSER: chromium   # Playwright's bundled Chromium, installed below
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Browser tests
+        run: npm run test:browser
+      - name: Upload failure artefacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyfolk-test-artifacts
+          path: tests/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

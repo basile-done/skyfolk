@@ -1,0 +1,269 @@
+<!--
+  Live preview of dist/skyfolk.js: a mock dashboard with the
+  real card and a control panel to force condition, temperature, humidity,
+  wind, time of day, dark mode and the card options, and to play the
+  seasonal show (the mock tiles carry data-sf-perch so Santa finds them).
+  The show's looks follow the mock weather: e.g. Snowy + Christmas preview
+  gives snow caps and footprints; "Play show now" starts a 1-minute window.
+
+  Build (inlines the card so the page is self-contained):
+      python3 dev/build-preview.py  ->  dev/preview.build.html
+  The built file is not committed; open it locally or host it anywhere.
+-->
+<title>Weather Sky Preview</title>
+<style>
+  /* Layout: a mock HA dashboard (header bar + room sections of tiles) over the
+     card's own fixed background layer; a collapsible control sheet at the bottom. */
+  :root {
+    --bg: #fafafa;            /* HA primary-background-color (light) */
+    --fg: #212121;
+    --fg-2: #727272;
+    --tile: #ffffff;
+    --tile-fg: #212121;
+    --tile-sub: #727272;
+    --accent: #03a9f4;
+    --sheet: rgba(255, 255, 255, .92);
+    --sheet-fg: #1c1f24;
+    --line: rgba(0, 0, 0, .1);
+    --header: #ffffff;
+    --header-fg: #212121;
+    --font: -apple-system, "SF Pro Text", Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111111; --fg: #e1e1e1; --fg-2: #9e9e9e; --tile: #1c1c1c; --tile-fg: #e1e1e1; --tile-sub: #9e9e9e;
+      --sheet: rgba(28, 28, 28, .94); --sheet-fg: #e6e6e6; --line: rgba(255, 255, 255, .14); --header: #1c1c1c; --header-fg: #e1e1e1; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111111; --fg: #e1e1e1; --fg-2: #9e9e9e; --tile: #1c1c1c; --tile-fg: #e1e1e1; --tile-sub: #9e9e9e;
+    --sheet: rgba(28, 28, 28, .94); --sheet-fg: #e6e6e6; --line: rgba(255, 255, 255, .14); --header: #1c1c1c; --header-fg: #e1e1e1; color-scheme: dark;
+  }
+  /* The card paints a fixed z-index:-1 layer into <body>. The page ground must
+     therefore sit on the canvas (html), not on body, or it would cover the sky. */
+  html { background: var(--bg); }
+  body { background: transparent; color: var(--fg); font-family: var(--font); margin: 0; }
+  .bar {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; height: 56px; display: flex; align-items: center; gap: 14px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--app-header-background-color, var(--header)); color: var(--app-header-text-color, var(--header-fg));
+    font-size: 20px; font-weight: 400; backdrop-filter: blur(8px);
+  }
+  .bar .menu { width: 24px; height: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+  .bar .menu i { display: block; height: 2px; background: currentColor; border-radius: 1px; }
+  main {
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 12px 300px; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 24px;
+  }
+  .strip { grid-column: 1 / -1; min-height: 48px; }
+  skyfolk-card { display: block; min-height: 48px; border-radius: 12px; overflow: hidden; }
+  section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  h2 { margin: 6px 0 2px; font-size: 16px; font-weight: 500; letter-spacing: .01em; display: flex; align-items: center; gap: 8px;
+    color: var(--ha-heading-card-title-color, var(--fg)); }
+  h2 svg { width: 20px; height: 20px; fill: currentColor; opacity: .9; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile { background: var(--tile); color: var(--tile-fg); border-radius: 12px; height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06); min-width: 0; }
+  .tile.wide { grid-column: 1 / -1; }
+  .tile .ic { width: 36px; height: 36px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c, #727272) 20%, transparent); }
+  .tile .ic svg { width: 20px; height: 20px; fill: var(--c, #727272); }
+  .tile .tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .tile .nm { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .st { font-size: 12px; color: var(--tile-sub); }
+  /* control sheet */
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet); color: var(--sheet-fg); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(0, 0, 0, .12);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 10px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; font-size: 13px;
+  }
+  .sheet .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sheet .head b { font-weight: 600; font-size: 14px; }
+  .sheet .key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .sheet button.toggle { margin-left: auto; border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  .sheet[data-collapsed="true"] .body { display: none; }
+  .body { display: flex; flex-direction: column; gap: 10px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button, .row button { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .presets button:hover, .presets button:focus-visible, .row button:hover, .row button:focus-visible { border-color: var(--accent); outline: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 16px; }
+  label.ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  label.ctl span.v { font-variant-numeric: tabular-nums; color: var(--fg-2); font-size: 12px; }
+  label.ctl input[type="range"], label.ctl select { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); font: inherit; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; } }
+</style>
+
+<header class="bar"><span class="menu" aria-hidden="true"><i></i><i></i><i></i></span>Home</header>
+
+<main>
+  <div class="strip"><skyfolk-card id="card"></skyfolk-card></div>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3a2 2 0 0 1 2 2v6h-2v-2H4v2H2v-6a2 2 0 0 1 2-2zm2 0h12V7a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/></svg>Room one</h2>
+    <div class="tiles">
+      <div class="tile" style="--c:#ff9800"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2 18h4v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/></svg></span><span class="tx"><span class="nm">Lamp</span><span class="st">On</span></span></div>
+      <div class="tile" style="--c:#2196f3"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/></svg></span><span class="tx"><span class="nm">Fan</span><span class="st">Off · 48 %</span></span></div>
+      <div class="tile wide" style="--c:#03a9f4"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v8H3zm2 10h14v2H5zm2 3h10v2H7z"/></svg></span><span class="tx"><span class="nm">Climate</span><span class="st">Cool · 23 °C → 22 °C</span></span></div>
+      <div class="tile" style="--c:#4caf50"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zm5 14h8v2H8z"/></svg></span><span class="tx"><span class="nm">Switch</span><span class="st">Off</span></span></div>
+      <div class="tile" style="--c:#9e9e9e"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zm3 3v3h6V6z"/></svg></span><span class="tx"><span class="nm">Computer</span><span class="st">Off</span></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zm0 8h16v8H4zm2-6h12V6H6z"/></svg>Room two</h2>
+    <div class="tiles">
+      <div class="tile" style="--c:#f44336"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3v10.17A4 4 0 1 0 14 13.17V3zm2 2h0z"/></svg></span><span class="tx"><span class="nm">Temperature</span><span class="st">21.4 °C</span></span></div>
+      <div class="tile" style="--c:#2196f3"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/></svg></span><span class="tx"><span class="nm">Humidity</span><span class="st">52 %</span></span></div>
+      <div class="tile" style="--c:#607d8b"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20H6zm2 2v7h8V4z"/></svg></span><span class="tx"><span class="nm">Door</span><span class="st">Closed</span></span></div>
+      <div class="tile" style="--c:#ff5722"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-3.5 2-6 5-10z"/></svg></span><span class="tx"><span class="nm">Heater</span><span class="st">On · 210 W</span></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18v9H3zm2-5h14v3H5z"/></svg>Room three</h2>
+    <div class="tiles">
+      <div class="tile wide" style="--c:#03a9f4"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v8H3zm2 10h14v2H5zm2 3h10v2H7z"/></svg></span><span class="tx"><span class="nm">Climate 2</span><span class="st">Off</span></span></div>
+      <div class="tile" style="--c:#9c27b0"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zm5 14h8v2H8z"/></svg></span><span class="tx"><span class="nm">Media player</span><span class="st">Off</span></span></div>
+      <div class="tile" style="--c:#9e9e9e"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4zm6 12h4v2h-4z"/></svg></span><span class="tx"><span class="nm">Speaker</span><span class="st">Idle</span></span></div>
+    </div>
+  </section>
+</main>
+
+<aside class="sheet" id="sheet" data-collapsed="false" aria-label="Preview controls">
+  <div class="head">
+    <b>Sky controls</b>
+    <span class="key" id="key">—</span>
+    <button class="toggle" id="toggle" type="button" aria-expanded="true">Hide</button>
+  </div>
+  <div class="body">
+    <div class="presets" id="presets"></div>
+    <div class="grid">
+      <label class="ctl">Condition <span class="v"></span>
+        <select id="condition">
+          <option value="sunny">Sunny / clear</option><option value="partlycloudy">Partly cloudy</option><option value="cloudy">Cloudy</option>
+          <option value="windy">Windy</option><option value="rainy" selected>Rainy</option><option value="pouring">Pouring</option>
+          <option value="lightning-rainy">Thunderstorm</option><option value="lightning">Lightning</option><option value="hail">Hail</option>
+          <option value="snowy-rainy">Sleet</option><option value="snowy">Snowy</option><option value="fog">Fog</option><option value="exceptional">Exceptional</option>
+        </select>
+      </label>
+      <label class="ctl">Time of day <span class="v"></span>
+        <select id="phase">
+          <option value="dawn">Dawn</option><option value="morning">Morning</option><option value="afternoon" selected>Afternoon</option><option value="dusk">Dusk</option><option value="night">Night</option>
+        </select>
+      </label>
+      <label class="ctl">Temperature <span class="v" id="tempV"></span><input id="temp" type="range" min="-15" max="40" step="0.5" value="10"></label>
+      <label class="ctl">Humidity <span class="v" id="humV"></span><input id="hum" type="range" min="10" max="100" step="5" value="80"></label>
+      <label class="ctl">Wind <span class="v" id="windV"></span><input id="wind" type="range" min="0" max="60" step="1" value="12"></label>
+      <label class="ctl">Animation intensity <span class="v" id="intV"></span><input id="int" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
+      <label class="ctl">Band strength <span class="v" id="bsV"></span><input id="bs" type="range" min="0.5" max="1.6" step="0.1" value="1"></label>
+      <label class="ctl">Low-sun strength <span class="v" id="psV"></span><input id="ps" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
+    </div>
+    <div class="row">
+      <label class="chk"><input id="feels" type="checkbox" checked> Colour by feels-like</label>
+      <label class="chk"><input id="dark" type="checkbox"> Dark mode</label>
+      <label class="chk"><input id="tour" type="checkbox"> Tour the presets</label>
+      <label class="chk"><input id="xmas" type="checkbox"> Christmas preview</label>
+      <button id="play" type="button">Play show now</button>
+      <span class="key" id="feelsOut"></span>
+    </div>
+  </div>
+</aside>
+
+<!-- CARD -->
+<script type="module" src="../dist/skyfolk.js"></script>
+<!-- /CARD -->
+
+<script type="module">
+  // Minimal stand-ins for the HA elements the card uses.
+  if (!customElements.get("ha-icon")) {
+    customElements.define("ha-icon", class extends HTMLElement {
+      connectedCallback() {
+        this.style.cssText = "display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center";
+        this.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6.5 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.6 8.5h.4a5.25 5.25 0 0 1 0 10.5z"/></svg>';
+      }
+    });
+  }
+  if (!customElements.get("ha-card")) customElements.define("ha-card", class extends HTMLElement {});
+
+  const card = document.getElementById("card");
+  // The mock tiles are plain divs: mark them as cards for the seasonal show.
+  for (const t of document.querySelectorAll(".tile")) t.setAttribute("data-sf-perch", "");
+  const $ = (id) => document.getElementById(id);
+  const SUN = { night: [-20, false], dawn: [3, true], morning: [35, true], afternoon: [35, false], dusk: [3, false] };
+  const PRESETS = [
+    ["Rain 1 °C", { condition: "rainy", temp: 1, hum: 90, wind: 20, phase: "afternoon" }],
+    ["Rain 10 °C", { condition: "rainy", temp: 10, hum: 80, wind: 12, phase: "afternoon" }],
+    ["Rain 30 °C", { condition: "rainy", temp: 30, hum: 75, wind: 5, phase: "afternoon" }],
+    ["Storm 20 °C", { condition: "lightning-rainy", temp: 20, hum: 85, wind: 15, phase: "afternoon" }],
+    ["Storm 33 °C dusk", { condition: "lightning-rainy", temp: 33, hum: 70, wind: 10, phase: "dusk" }],
+    ["Clear −8 °C morning", { condition: "sunny", temp: -8, hum: 70, wind: 10, phase: "morning" }],
+    ["Clear 12 °C dawn", { condition: "sunny", temp: 12, hum: 60, wind: 5, phase: "dawn" }],
+    ["Clear 24 °C afternoon", { condition: "sunny", temp: 24, hum: 45, wind: 8, phase: "afternoon" }],
+    ["Clear 35 °C afternoon", { condition: "sunny", temp: 35, hum: 30, wind: 6, phase: "afternoon" }],
+    ["Clear 18 °C night", { condition: "sunny", temp: 18, hum: 60, wind: 4, phase: "night" }],
+    ["Snow −5 °C night", { condition: "snowy", temp: -5, hum: 85, wind: 20, phase: "night" }],
+    ["Cloudy 6 °C dusk", { condition: "cloudy", temp: 6, hum: 75, wind: 15, phase: "dusk" }],
+    ["Fog 3 °C morning", { condition: "fog", temp: 3, hum: 98, wind: 2, phase: "morning" }],
+    ["Partly 27 °C dusk", { condition: "partlycloudy", temp: 27, hum: 50, wind: 10, phase: "dusk" }],
+  ];
+
+  const presets = $("presets");
+  PRESETS.forEach(([label, p], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.i = i;
+    b.addEventListener("click", () => { set(p); apply(); });
+    presets.appendChild(b);
+  });
+
+  function set(p) {
+    if (p.condition) $("condition").value = p.condition;
+    if (p.phase) $("phase").value = p.phase;
+    if (p.temp !== undefined) $("temp").value = p.temp;
+    if (p.hum !== undefined) $("hum").value = p.hum;
+    if (p.wind !== undefined) $("wind").value = p.wind;
+  }
+
+  function apply() {
+    const cond = $("condition").value, phase = $("phase").value;
+    const temp = Number($("temp").value), hum = Number($("hum").value), wind = Number($("wind").value);
+    const dark = $("dark").checked;
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    card.setConfig({
+      entity: "weather.home", sun: "sun.sun",
+      intensity: Number($("int").value), band_strength: Number($("bs").value), phase_strength: Number($("ps").value),
+      feels_like: $("feels").checked,
+      ...($("xmas").checked ? { seasonal_preview: "christmas" } : {}),
+    });
+    const [elevation, rising] = SUN[phase];
+    card.hass = {
+      states: {
+        "weather.home": { state: cond, attributes: { temperature: temp, temperature_unit: "°C", humidity: hum, wind_speed: wind, wind_speed_unit: "km/h" } },
+        "sun.sun": { state: elevation < 0 ? "below_horizon" : "above_horizon", attributes: { elevation, rising } },
+      },
+      themes: { darkMode: dark },
+    };
+    $("tempV").textContent = `${temp} °C`; $("humV").textContent = `${hum} %`; $("windV").textContent = `${wind} km/h`;
+    $("intV").textContent = $("int").value; $("bsV").textContent = $("bs").value; $("psV").textContent = $("ps").value;
+    const SF = customElements.get("skyfolk-card").SF;
+    const feels = SF.feelsLike(temp, hum, wind / 3.6);
+    $("feelsOut").textContent = `feels like ${feels.toFixed(1)} °C`;
+    const layer = document.getElementById("skyfolk-layer");
+    $("key").textContent = layer ? layer.dataset.key.replace(/\|(true|false)\|/, " · ").replace(/\|/g, " · ") : "—";
+  }
+
+  for (const id of ["condition", "phase", "temp", "hum", "wind", "int", "bs", "ps", "feels", "dark", "xmas"]) $(id).addEventListener("input", apply);
+  $("toggle").addEventListener("click", () => {
+    const s = $("sheet"); const c = s.dataset.collapsed !== "true";
+    s.dataset.collapsed = String(c); $("toggle").textContent = c ? "Show" : "Hide"; $("toggle").setAttribute("aria-expanded", String(!c));
+  });
+  $("play").addEventListener("click", () => card.playSeasonal("christmas"));
+  let tourTimer = null, tourIdx = 0;
+  $("tour").addEventListener("change", () => {
+    clearInterval(tourTimer); tourTimer = null;
+    if ($("tour").checked) tourTimer = setInterval(() => { tourIdx = (tourIdx + 1) % PRESETS.length; set(PRESETS[tourIdx][1]); apply(); }, 5000);
+  });
+  apply();
+</script>

@@ -1,0 +1,271 @@
+# Tests for `dist/skyfolk.js`
+
+The card is built from `src/` (`npm run build`, see
+`dev/SEASONS.md` for the layout and for adding a holiday). **The tests never
+load the committed `dist/skyfolk.js`**: they first build the
+sources into `tests/.build/` (git-ignored; `node dev/build.mjs --test`, done
+by the npm scripts and by the test harnesses themselves):
+
+- `tests/.build/skyfolk.js`: the shipped set of seasons (byte for
+  byte what `npm run build` writes to `dist/`);
+- `tests/.build/fixtures/skyfolk.js`: the same plus the test-only
+  seasons in `tests/fixtures/seasons/` (used by the conformance suites).
+
+One unit test checks that `dist/skyfolk.js` is exactly what the
+build produces. **Holiday branches do not commit a rebuilt
+`dist/skyfolk.js`** (it would conflict on every merge; the
+reviewer rebuilds after merging), so they run `SF_SKIP_BUILT_CHECK=1 npm test`,
+which skips only that test.
+
+Three layers, one command for the first two:
+
+| Layer | What | Where | Time |
+| --- | --- | --- | --- |
+| Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~5 min |
+| Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
+
+**The local run is the required gate:** run `npm test` before every push of a
+change to the card and before every deploy. The GitHub Actions workflow
+(`.github/workflows/tests.yml`) is in the repo but
+**manual for now**: it only runs when started
+by hand from the Actions tab (Run workflow). Its header says which lines to
+uncomment to run it on every push/PR; expect ~6–8 runner minutes per run.
+
+## Running
+
+Needs Node 22 or newer.
+
+```sh
+npm ci                  # once: installs Playwright (dev dependency only; nothing is deployed)
+npm run build           # src/ -> dist/skyfolk.js (reviewer / main branch)
+npm test                # unit, then browser (each builds tests/.build/ first)
+npm run test:unit
+npm run test:browser
+SF_SKIP_BUILT_CHECK=1 npm test     # in a holiday branch (dist/ is not rebuilt there)
+```
+
+Options (environment variables):
+
+| Variable | Effect |
+| --- | --- |
+| `SF_SKIP_BUILT_CHECK=1` | skip the "dist/skyfolk.js is current" unit test |
+| `SF_SEASON=<id>` | the conformance suites check only that season |
+| `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
+| `SF_BROWSER` | which browser, below |
+| `SF_MODULE=<file>` | the unit tests load that build instead of `tests/.build/skyfolk.js` |
+
+Browser choice (`SF_BROWSER`):
+
+- unset / `auto`: the system Google Chrome (`channel: "chrome"`) if it can be
+  launched, else Playwright's bundled Chromium;
+- `chrome`: only the system Chrome;
+- `chromium`: only the bundled Chromium (install it once with
+  `npx playwright install chromium`; the CI workflow does this).
+
+One file or one test: `node --test tests/browser/caps.test.mjs` (the harness
+builds `tests/.build/` itself),
+`node --test --test-name-pattern="fling" tests/browser/scroll.test.mjs`.
+The browser files run two at a time (`--test-concurrency=2`); every test opens a
+fresh page. A failing browser test leaves a screenshot in `tests/artifacts/`
+(git-ignored).
+
+## The regression baseline
+
+`tests/fixtures/render-baseline.json` holds what the card renders with **no
+season and no preview** for 533 scenes (`tests/browser/lib/matrix.mjs`): the 14
+presets of `dev/preview.html` × dark × feels-like, every condition × time of day
+× band, and the options, clamps, units and missing-data cases. Per scene: the
+layer key, class, gradient and HTML, the strip text and icon, the preview tag
+and the CSS variables on `<html>`. `render.test.mjs` fails on any difference and
+prints the first ten.
+
+The scenes render with `seasonal: false`, so the baseline does not depend on
+which seasons a build contains: adding a season never changes it (if it
+fails in a holiday branch, shared code was changed).
+
+Regenerate it **only on purpose**, after a deliberate change to the sky, and
+review the JSON diff in the commit:
+
+```sh
+npm run baseline        # from the test build of src/ (tests/.build/skyfolk.js)
+node tests/tools/make-baseline.mjs --file some/other.js --out /tmp/b.json   # compare another version
+```
+
+The committed baseline was generated
+before the test hook and the self-test loader were added; it still matches,
+which is the proof that those edits, and the later move to `src/` with the
+season refactor, did not change the rendered output.
+
+## What each layer covers
+
+**Unit** (`tests/unit/`, the module imported in Node through a small stub
+environment in `env.mjs`; see "Test hook" in `dev/DEVELOPER.md`):
+feels-like and wind units, bands and the 0.5 °C hysteresis at every boundary,
+custom bands, phases at every sun threshold, the 15 conditions → families,
+colour mixing, `sky()` and `layersFor()`, config defaults and clamps
+(`intensity`, `band_strength`, `phase_strength`, `seasonal_run`,
+`seasonal_pause`), the scene from states (°F, mph, missing data), strip text,
+preview merge rules, the effective date (several time zones, `Date` input,
+midnight), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
+switches, weather moments and early exits, the season context and the beat,
+card measurement (`perches()`: shadow roots, header rule, innermost cards,
+clamps, the strip never a card), the keep-clear zone (`keepClear`,
+`platforms`, `zoneHits`, `keepBelow`, `headroom`, `clearPath`), decoration zones, route planning with a seeded random source, the
+snow-cap outline. Files:
+
+| File | Covers |
+| --- | --- |
+| `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snowCaps defaults |
+| `build.test.mjs` | the built file is current (skippable); deterministic; one module, one export; seasons auto-discovered and sorted, `_template.js` and fixtures not shipped; the header's season list; block scoping; a new season folder builds with no other edit; the template builds as a season; the first-line rule; `dev/build-preview.py` |
+| `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, source rules (no network, storage, HA calls, own timers or listeners) |
+| `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; the shared looks table; Santa / sleigh / gift sprites |
+| `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
+| `selftest.test.mjs` | the live self-test's season choice and the date it previews |
+| `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
+| `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all), the scene, the strip text, preview merging |
+| the others | weather, geometry, season selection |
+
+**Browser** (`tests/browser/`, mock page `tests/browser/mock/index.html`):
+
+| File | Covers |
+| --- | --- |
+| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no network request, no storage access, taps pass through, nothing covers the weather strip or reaches above it, everything removed after); reduced motion: nothing; no cards: no error |
+| `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep flying; a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
+| `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
+| `seasons/snowman.test.mjs` | built step by step on a card top with caps; a second one on another card; melts when the snow stops (the window ends) or when the window ends; not on a holiday |
+| `selftest-real-ha.test.mjs` | the self-test under real-HA 2026.11 conditions in the mock: classic scrollbar, late and missing scroll events, the more-info dialog that closes only via `history.back()`, a dialog nothing can close (HA's popstate listener not counted) |
+| `render.test.mjs` | regression baseline; override matrix; override = live equivalence; header/heading variables; sky visible through the view and panel backdrops; YAML vs `setPreview` precedence, clearing, strip text; `custom:skyfolk-card` and the `custom:weather-background` alias render the same sky; no `entity`: the first weather entity, or a note and a neutral sky when there is none |
+| `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; the default 1 min / 3 min rhythm and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances |
+| `caps.test.mjs` | caps on every card in both scroll modes at 1280 and 390 px; stacks; build-up only once; outline determinism; card resize, card move (4 s check), viewport resize; weather changes; taps pass through |
+| `scroll.test.mjs` | fade on scroll with zero layout reads, return re-measured; a 40-event fling; back to the same offset; Santa hops off and returns; continuous scrolling; a side-panel scroller is ignored |
+| `santa.test.mjs` | feet on card tops below the header; alternating sides; dents and puffs; only transform/opacity animated; stage z-order and tap-through |
+| `dialogs.test.mjs` | `show-dialog`, more-info from the strip (closed through history like HA 2026.11), `dialog-closed`, entity-less more-info and `popstate`; Santa during a dialog; a window stopped with the dialog open leaves no show listener; a top-layer `<dialog>` paints above everything (pixel check) |
+| `sleigh-gifts.test.mjs` | the sleigh ignores scroll and resize; gifts land on card tops and fade for good on scroll |
+| `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
+| `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
+| `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through |
+| `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
+
+Every browser test also fails on any page error or console error.
+
+**Not covered** (check by eye, see the checklist below): how the sky and the
+sprites look (no screenshot comparison); Safari/WebKit and Firefox (the suites
+run in Chromium only; the iPhone and the tablet are covered by the live
+self-test); the real Home Assistant DOM (the mock mirrors its structure, but HA
+updates change it, which is what the self-test is for); performance on the
+real client devices (frame rate, battery); real `sun.sun` / Met.no data over
+time; dialogs opened without HA's events (see Known limitations in
+`dev/DEVELOPER.md`). Not unit-tested because they need a real layout or WAAPI
+(left to the browser layer on purpose rather than refactored): `paint()`
+(canvas), the toolkit's sequences (`cardPass`, `flyby`, `dropOnCards`,
+`puff`), `ShowRun`, `DECOR.build/settle/forPass`, the scheduler's timers.
+
+## Reviewing a holiday on a tablet or phone
+
+No console needed: open the dashboard with `sf_preview` in the address
+(details in `dev/DEVELOPER.md`, "Preview from the page address"). Prefer the
+hash form; Home Assistant sometimes rewrites the query.
+
+1. Pick the season and beat (`<id>`, `<id>:lead|day|after`, plus a day index)
+   and, if you like, the weather, the time of day and a temperature.
+2. Open, for example:
+   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas:day` (Santa, live weather)
+   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste:day:1,snowy,night,-5`
+   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=sf-andrei:lead:1,dusk,force`
+     (`force`: plays even with animations switched off on the device, for example a desktop with animations turned off)
+3. The strip shows `PREVIEW` and the spec, so you know what is forced. The
+   show starts ~2 s after the card appears and repeats every few minutes.
+   Switching views keeps the preview; open `#sf_preview=off` or reload the
+   plain address to return to normal.
+
+Tests: `tests/unit/url-preview.test.mjs` (parser, memory, precedence) and
+`tests/browser/url-preview.test.mjs` (on the mock).
+
+## Live self-test on the real dashboard
+
+`dist/skyfolk-selftest.js` is a separate file (not part of the card's
+size). The card loads it only on demand, from its own folder (derived from
+the card module's URL) and with the same query string (cache tag) as itself.
+**It ships with the card**: a Marketplace install downloads both files of
+`dist/` into one folder; for a manual install copy both into the same folder
+(for example the `www` folder of the Home Assistant configuration, served as `/local/`). The
+Marketplace adds its own cache tag; for a manual install bump the resource's
+`?v=N`, and both files are fetched fresh.
+
+Start it in one of two ways:
+
+- **URL flag** (phone, tablet, desktop; no console needed): open the dashboard
+  with `?sf_selftest=1` at the end of the address, e.g.
+  `http://<your-home-assistant>/<dashboard>/<view>?sf_selftest=1`. With
+  `?sf_selftest=force` it also runs the show checks on a device set to reduce
+  motion (for this run only). Add `&sf_season=<id>` to test one season
+  (`&sf_season=snowman`, `&sf_season=christmas:lead`); without it the season
+  active now is tested, else Christmas. If the address already has a `?`, add
+  `&sf_selftest=1`. The flag works on the page load; the test starts about a
+  second after the card appears.
+  - iPhone (Safari or the Companion app's browser): type the address in
+    Safari. In the Companion app there is no address bar;
+    use Safari.
+  - Kiosk tablet (a kiosk app or a browser): set the start URL with the flag
+    once, reload, then remove it again.
+- **Console**: `skyfolkFind()[0].runSelfTest()` (see `dev/DEVELOPER.md` for
+  `skyfolkFind`); `runSelfTest({ panel: false })` skips the panel,
+  `runSelfTest({ force: true })` overrides reduced motion,
+  `runSelfTest({ season: "snowman" })` tests that season.
+
+A progress line shows at the top while it runs (15 s to a minute; do not
+scroll or tap meanwhile). Then a panel lists each check as PASS, FAIL or SKIP
+with one line of detail, a summary line, **Copy report** (copies the JSON; on
+`http://` pages it selects the JSON in the box below for you to copy) and
+**Close**. The same JSON is the result of the Promise and of
+`await window.skyfolkSelfTest`.
+
+Checks, the basics: module and self-test versions match (and the cache tag);
+card configured and its entities exist; sky layer present and covering the
+layout viewport; **sky actually visible** (at empty spots between the cards
+it walks the paint stack through the shadow roots and fails if anything
+opaque, including a `::before`/`::after` backdrop, sits above the sky, naming
+the element and the CSS variable behind its background); background
+variables applied; reduced-motion state; the season under test; the forced
+preview (the season's weather and a date on which it is active) shows the
+PREVIEW tag. Then what the season's `selftest` descriptor asks for (Christmas:
+snow caps on every card top; caps hide on scroll and come back aligned, it
+scrolls the real scroller by 120 px and back; Santa on a card top; Santa hops
+off on scroll; sleigh seen; Santa returns. The snowman: the caps, and the
+snowman decoration on a card, hidden on scroll and back). For every season:
+nothing of the show covers the weather strip or reaches above it (12 s
+sampled). Last: the weather
+more-info dialog hides what is on the cards and closing brings it back; the
+card's listeners and elements are cleaned up after the show is stopped; no
+errors from the card. Each check has its own time limit; a check whose
+prerequisite did not pass is skipped, the others still run. Scroll steps wait
+for the browser to deliver the scroll event (up to 3 s) and SKIP with "page
+did not deliver scroll events (background tab?)" when it never comes: keep
+the tab in front while it runs.
+
+It is read-only for the home: it never taps or clicks anything, calls no
+Home Assistant API and creates nothing; it reads `hass.states` already in the
+page. The only dialog it opens is the more-info of the card's own weather
+entity, and it closes it again (with `history.back()` while the URL carries
+HA's `more-info-entity-id`, as HA 2026.11 needs; never otherwise), also when
+a check failed. Afterwards it restores the preview (any YAML
+`preview:` applies again), stops the show it started (the normal pause
+follows), restores the scroll position and the reduced-motion setting, and
+removes the panel when you close it.
+
+## After a Home Assistant update (manual checklist)
+
+1. Open your dashboard with `?sf_selftest=1` in a desktop browser: all PASS?
+   A FAIL on "Sky actually visible" names the new backdrop and its variable:
+   add that variable to `_layer()` / `_remove()` in the card (as was done for
+   `--ha-panel-background` in 2026.11), add it to the mock and to the tests.
+2. Same on a tablet and a phone.
+3. By eye, a minute on the dashboard: the sky matches the weather and time of
+   day; the strip text is right; night turns the header and headings light.
+4. In season (or with `seasonal_preview: christmas`, or `?sf_selftest=1&sf_season=<id>`
+   for each season): Santa walks on the card tops, not under the header; caps
+   sit on the card tops; scrolling hides them and they come back; the
+   more-info dialog covers everything.
+5. Leave the dashboard for Settings: the normal theme comes back (no sky).
+6. Browser console: no errors from `skyfolk`.

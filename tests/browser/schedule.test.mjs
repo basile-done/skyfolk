@@ -1,0 +1,204 @@
+// Seasons, dates and the scheduler: which dates play, the 1 min / 3 min
+// rhythm (Playwright's fake clock jumps through the long parts), tab flicks,
+// playSeasonal(), seasonal: false.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness } from "./lib/browser.mjs";
+import { until, only } from "./lib/helpers.mjs";
+
+const h = harness();
+const NOV = "2026-11-28T10:00:00";
+
+// The mock snows; the snowman (a weather moment) would play on every date
+// without a holiday, and other holidays may border Christmas: the Christmas
+// date tests switch every other season off.
+const NO_SNOWMAN = only("christmas");
+
+describe("seasons and dates (fake clock)", () => {
+  for (const [d, on] of [["2026-11-28", false], ["2026-12-20", false], ["2026-12-21", true], ["2026-12-25", true], ["2026-12-28", true], ["2026-12-29", false], ["2027-01-01", false]]) {
+    h.test(`real date ${d}: show ${on ? "starts ~1.8 s after the card appears" : "does not start"}`, async (p) => {
+      await p.clock.runFor(1500);
+      assert.equal(await p.evaluate(() => !!T.stage()), false, "nothing before 1.8 s");
+      await p.clock.runFor(1000);
+      assert.equal(await p.evaluate(() => !!T.stage()), on);
+      assert.equal(await p.evaluate(() => !!T.capsEl()), on, "snow caps (it snows) only in season");
+      await p.clock.runFor(4000);
+      assert.equal(await p.evaluate(() => !!T.stage()), on);
+      if (on) assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "christmas");
+    }, { clock: `${d}T12:00:00`, mode: "window", cfg: NO_SNOWMAN });
+  }
+
+  h.test("28 Nov in snow, no holiday: the snowman moment plays, with snow caps", async (p) => {
+    await p.clock.runFor(2500);
+    assert.deepEqual(await p.evaluate(() => [!!T.stage(), !!T.capsEl(), sfTest.SHOW.run && sfTest.SHOW.run.pick.id]), [true, true, "snowman"]);
+  }, { clock: "2026-11-28T12:00:00", mode: "window", cfg: only("snowman") });
+
+  h.test("preview date: 20 Dec none; 21 Dec caps + show; 29 Dec caps fade away", async (p) => {
+    await p.clock.runFor(3000);
+    assert.deepEqual(await p.evaluate(() => [!!T.capsEl(), !!T.stage()]), [false, false], "28 Nov, snowing (snowman off): nothing");
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-20" }));
+    await p.clock.runFor(3000);
+    assert.deepEqual(await p.evaluate(() => [!!T.capsEl(), !!T.stage()]), [false, false]);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-21" }));
+    await p.clock.runFor(2500);
+    assert.deepEqual(await p.evaluate(() => [!!T.capsEl(), !!T.stage()]), [true, true]);
+    await until(p, () => T.match().ok, null, 8000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-29" }));
+    await until(p, () => !T.capsEl(), null, 3000);
+  }, { clock: NOV, mode: "window", cfg: NO_SNOWMAN });
+
+  h.test("playSeasonal(): no id uses the effective date; an id plays whatever the date", async (p) => {
+    const r = await p.evaluate(async () => {
+      const out = {};
+      for (const d of ["2026-12-20", "2026-12-21", "2026-12-28", "2026-12-29", "2027-01-01"]) {
+        wb.setPreview({ date: d });
+        const pr = wb.playSeasonal(), started = !!T.stage();
+        T.hide(true); out[d] = [started, await pr]; T.hide(false);
+      }
+      wb.setPreview({ date: new Date(2026, 11, 24) });
+      { const pr = wb.playSeasonal(); out.dateObject = !!T.stage(); T.hide(true); await pr; T.hide(false); }
+      wb.setPreview({ date: "2026-12-29" });
+      { const pr = wb.playSeasonal("christmas"); out.forced = !!T.stage(); T.hide(true); out.forcedResult = await pr; T.hide(false); }
+      out.unknown = await wb.playSeasonal("easter");
+      return out;
+    });
+    assert.deepEqual(r["2026-12-20"], [false, false]);
+    assert.deepEqual(r["2026-12-21"], [true, true], "true when the (stopped) window ends");
+    assert.deepEqual(r["2026-12-28"], [true, true]);
+    assert.deepEqual(r["2026-12-29"], [false, false]);
+    assert.deepEqual(r["2027-01-01"], [false, false]);
+    assert.equal(r.dateObject, true);
+    assert.equal(r.forced, true);
+    assert.equal(r.forcedResult, true);
+    assert.equal(r.unknown, false);
+  }, { clock: NOV, mode: "window", cfg: { seasonal: true, ...NO_SNOWMAN } });
+
+  h.test("seasonal_preview plays whatever the date; an unknown one plays nothing", async (p) => {
+    await p.clock.runFor(2500);
+    assert.equal(await p.evaluate(() => !!T.stage()), true);
+    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "easter" }));
+    assert.equal(await p.evaluate(() => !!T.stage()), true, "a running window is not stopped by a config change alone");
+    assert.equal(await p.evaluate(() => wb.playSeasonal()), false);
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas" } });
+});
+
+describe("scheduler rhythm", () => {
+  h.test("defaults: windows of ~1 min, then 3 min of rest (fake clock)", async (p) => {
+    await until(p, () => !!T.stage(), null, 6000);
+    const t1 = await p.evaluate(() => Date.now());
+    // 55 s in: the window still runs, a new sequence starts after the jump
+    await p.clock.fastForward(55000);
+    await p.evaluate(() => { T.sawSanta = false; (function f() { if (T.santa()) T.sawSanta = true; else setTimeout(f, 30); })(); });
+    await until(p, () => T.sawSanta, null, 30000);
+    assert.equal(await p.evaluate(() => !!T.stage()), true, "still in the window at 55 s");
+    // past 60 s: the window ends within one sequence
+    await p.clock.fastForward(6000);
+    await until(p, () => !T.stage(), null, 30000);
+    const tEnd = await p.evaluate(() => Date.now());
+    assert.ok(tEnd - t1 >= 60000, `window lasted ${tEnd - t1} ms`);
+    // the pause: 3 min with caps but no show
+    await p.clock.fastForward(170000);
+    assert.deepEqual(await p.evaluate(() => [!!T.stage(), !!T.capsEl(), __count_by("run")]), [false, true, 0], "pause: caps only, no run listeners");
+    await p.clock.fastForward(12000);
+    await until(p, () => !!T.stage(), null, 5000);
+    const t2 = await p.evaluate(() => Date.now());
+    assert.ok(t2 - tEnd >= 180000 && t2 - tEnd < 195000, `pause ${t2 - tEnd} ms`);
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas" }, timeout: 150000 });
+
+  h.test("seasonal_run 0.5: the window loops (≥2 Santa, ≥2 sleighs), ends after ~30 s; pause is quiet; next window after seasonal_pause", async (p) => {
+    const r = await p.evaluate(async () => {
+      const tl = [], t0 = performance.now(), before = T.nodes();
+      let firstOn = null, end = null;
+      while (performance.now() - t0 < 70000) {
+        const x = { t: performance.now() - t0, st: !!T.stage(), s: !!T.santa(), l: !!T.sleigh() };
+        tl.push(x);
+        if (x.st && firstOn === null) firstOn = x.t;
+        if (firstOn !== null && !x.st) { end = x.t; break; }
+        await T.sleep(100);
+      }
+      const ent = (k) => tl.filter((x, i) => i && x[k] && !tl[i - 1][k]).length;
+      const pause = [];
+      for (let i = 0; i < 10; i++) { await T.sleep(100); pause.push({ st: !!T.stage(), runL: __count_by("run"), nodes: T.nodes() }); }
+      return { firstOn, end, santa: ent("s"), sleigh: ent("l"), before, pause };
+    });
+    assert.ok(r.firstOn > 1500 && r.firstOn < 3000, `first window at ${r.firstOn} ms`);
+    assert.ok(r.santa >= 2 && r.sleigh >= 2, `passes: ${r.santa} Santa, ${r.sleigh} sleighs`);
+    assert.ok(r.end - r.firstOn > 30000 && r.end - r.firstOn < 55000, `window ${r.end - r.firstOn} ms`);
+    for (const x of r.pause) {
+      assert.equal(x.st, false);
+      assert.equal(x.runL, 0, "no run listeners in the pause");
+      assert.equal(x.nodes, r.before, "element count back to the baseline (caps aside)");
+    }
+    const tEnd = await p.evaluate(() => Date.now());
+    await p.clock.fastForward(25000);
+    assert.equal(await p.evaluate(() => !!T.stage()), false, "still pausing");
+    await p.clock.fastForward(7000);
+    await until(p, () => !!T.stage(), null, 5000);
+    const t2 = await p.evaluate(() => Date.now());
+    assert.ok(t2 - tEnd >= 28000 && t2 - tEnd < 34000, `pause ${t2 - tEnd} ms`);
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", seasonal_run: 0.5, seasonal_pause: 0.5 }, timeout: 150000 });
+
+  h.test("tab back mid-window: a fresh window ~1.8 s later; right after a window ended: no replay within the 60 s cool-down", async (p) => {
+    await until(p, () => !!T.stage(), null, 6000);
+    await p.evaluate(() => { T.hide(true); });
+    assert.deepEqual(await p.evaluate(() => [!!T.stage(), !!T.capsEl(), __count_by("run"), __count_by("caps")]), [false, false, 0, 0], "hidden: everything stops at once");
+    await p.evaluate(() => { T.hide(false); });
+    await p.clock.runFor(1500);
+    assert.equal(await p.evaluate(() => !!T.stage()), false);
+    await p.clock.runFor(600);
+    assert.equal(await p.evaluate(() => !!T.stage()), true, "fresh window after ~1.8 s");
+    // let this window end (seasonal_run 0.25 = 15 s)
+    await p.clock.fastForward(16000);
+    await until(p, () => !T.stage(), null, 30000);
+    await p.evaluate(() => { T.hide(true); T.hide(false); });
+    await p.clock.runFor(5000);
+    assert.equal(await p.evaluate(() => !!T.stage()), false, "no replay within the cool-down");
+    await p.clock.runFor(57000);
+    assert.equal(await p.evaluate(() => !!T.stage()), true, "after the cool-down (not the 10 min pause) a window starts");
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", seasonal_run: 0.25, seasonal_pause: 10 }, timeout: 120000 });
+
+  h.test("playSeasonal() ends a pause at once and resolves true when its window ends", async (p) => {
+    await until(p, () => !!T.stage(), null, 6000);
+    await p.clock.fastForward(16000);
+    await until(p, () => !T.stage(), null, 30000);
+    const now = await p.evaluate(() => { T.pr = wb.playSeasonal("christmas"); return !!T.stage(); });
+    assert.equal(now, true, "started at once");
+    await p.clock.fastForward(16000);
+    const r = await p.evaluate(async () => ({ v: await T.pr, after: !!T.stage() }));
+    assert.deepEqual(r, { v: true, after: false });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", seasonal_run: 0.25, seasonal_pause: 10 }, timeout: 120000 });
+
+  h.test("playSeasonal() during a window replaces it (one window at a time)", async (p) => {
+    await until(p, () => !!T.santa(), null, 6000);
+    const r = await p.evaluate(async () => {
+      const first = T.stage();
+      const pr = wb.playSeasonal("christmas");
+      return { replaced: T.stage() !== first && !first.isConnected, count: document.querySelectorAll("#skyfolk-show").length, pending: await Promise.race([pr.then(() => "done"), T.sleep(300).then(() => "running")]) };
+    });
+    assert.deepEqual(r, { replaced: true, count: 1, pending: "running" });
+  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+
+  h.test("seasonal: false: no show, no caps; switching it off mid-window stops the show", async (p) => {
+    await until(p, () => !!T.stage(), null, 6000);
+    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "christmas", seasonal: false }));
+    await until(p, () => !T.stage() && !T.capsEl(), null, 2000);
+    assert.equal(await p.evaluate(() => __count_by("run") + __count_by("caps")), 0);
+    await p.waitForTimeout(2500);
+    assert.equal(await p.evaluate(() => !!T.stage() || !!T.capsEl()), false);
+  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+
+  h.test("two card instances: one show, one caps overlay", async (p) => {
+    await p.evaluate(() => mock.addCard({ seasonal_preview: "christmas" }));
+    const r = await p.evaluate(async () => {
+      let maxStage = 0, maxCaps = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6000) {
+        maxStage = Math.max(maxStage, document.querySelectorAll("#skyfolk-show").length);
+        maxCaps = Math.max(maxCaps, document.querySelectorAll("#skyfolk-decor").length);
+        await T.sleep(50);
+      }
+      return { maxStage, maxCaps, layers: document.querySelectorAll("#skyfolk-layer").length };
+    });
+    assert.deepEqual(r, { maxStage: 1, maxCaps: 1, layers: 1 });
+  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+});

@@ -1,0 +1,93 @@
+// The rendering matrix: scenes driven through LIVE entity states (no preview,
+// no season options), and the in-page collector that snapshots what the card
+// rendered for each: the sky layer (key, class, gradient, layer HTML), the
+// strip (label, temperature text, icon, preview tag) and the CSS variables on
+// <html>. Used by render.test.mjs and by tests/tools/make-baseline.mjs.
+
+const SUN = { night: [-20, false], dawn: [3, true], morning: [35, true], afternoon: [35, false], dusk: [3, false] };
+const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "fog", "rainy", "pouring", "snowy", "snowy-rainy", "hail",
+  "lightning", "lightning-rainy", "windy", "windy-variant", "exceptional"];
+// The presets of dev/preview.html (kept in step by hand).
+const PRESETS = [
+  ["Rain 1 °C", { condition: "rainy", temp: 1, hum: 90, wind: 20, phase: "afternoon" }],
+  ["Rain 10 °C", { condition: "rainy", temp: 10, hum: 80, wind: 12, phase: "afternoon" }],
+  ["Rain 30 °C", { condition: "rainy", temp: 30, hum: 75, wind: 5, phase: "afternoon" }],
+  ["Storm 20 °C", { condition: "lightning-rainy", temp: 20, hum: 85, wind: 15, phase: "afternoon" }],
+  ["Storm 33 °C dusk", { condition: "lightning-rainy", temp: 33, hum: 70, wind: 10, phase: "dusk" }],
+  ["Clear −8 °C morning", { condition: "sunny", temp: -8, hum: 70, wind: 10, phase: "morning" }],
+  ["Clear 12 °C dawn", { condition: "sunny", temp: 12, hum: 60, wind: 5, phase: "dawn" }],
+  ["Clear 24 °C afternoon", { condition: "sunny", temp: 24, hum: 45, wind: 8, phase: "afternoon" }],
+  ["Clear 35 °C afternoon", { condition: "sunny", temp: 35, hum: 30, wind: 6, phase: "afternoon" }],
+  ["Clear 18 °C night", { condition: "sunny", temp: 18, hum: 60, wind: 4, phase: "night" }],
+  ["Snow −5 °C night", { condition: "snowy", temp: -5, hum: 85, wind: 20, phase: "night" }],
+  ["Cloudy 6 °C dusk", { condition: "cloudy", temp: 6, hum: 75, wind: 15, phase: "dusk" }],
+  ["Fog 3 °C morning", { condition: "fog", temp: 3, hum: 98, wind: 2, phase: "morning" }],
+  ["Partly 27 °C dusk", { condition: "partlycloudy", temp: 27, hum: 50, wind: 10, phase: "dusk" }],
+];
+
+const weather = (state, attributes) => ({ state, attributes: { temperature_unit: "°C", wind_speed_unit: "km/h", ...attributes } });
+const sun = (phase) => ({ state: SUN[phase][0] < 0 ? "below_horizon" : "above_horizon", attributes: { elevation: SUN[phase][0], rising: SUN[phase][1] } });
+
+export function scenes() {
+  const out = [];
+  const add = (name, cfg, w, s, dark = false) => out.push({ name, cfg, states: { "weather.home": w, ...(s ? { "sun.sun": s } : {}) }, dark });
+  // 1. Preview presets × dark × feels-like (the old regress.py matrix).
+  for (const dark of [false, true]) for (const feels of [true, false]) for (const [label, p] of PRESETS) {
+    add(`preset ${label}${dark ? " dark" : ""}${feels ? "" : " raw"}`, { feels_like: feels },
+      weather(p.condition, { temperature: p.temp, humidity: p.hum, wind_speed: p.wind }), sun(p.phase), dark);
+  }
+  // 2. Every condition × phase × band (raw temperature picks the band).
+  const BAND_T = { freezing: -5, cold: 5, cool: 12, mild: 20, warm: 27, hot: 35 };
+  for (const c of CONDITIONS) for (const phase of Object.keys(SUN)) for (const [band, t] of Object.entries(BAND_T)) {
+    add(`grid ${c} ${phase} ${band}`, { feels_like: false }, weather(c, { temperature: t, humidity: 50, wind_speed: 5 }), sun(phase));
+  }
+  // 3. Options, clamps, units and missing data.
+  const base = () => weather("rainy", { temperature: 10, humidity: 80, wind_speed: 12 });
+  for (const intensity of [0.3, 1.5, 0.1, 9, "x", 0]) add(`intensity ${intensity}`, { intensity }, base(), sun("afternoon"));
+  for (const band_strength of [0.5, 1.6, 0.1, 5]) add(`band_strength ${band_strength}`, { band_strength }, weather("sunny", { temperature: 35, humidity: 30, wind_speed: 5 }), sun("afternoon"));
+  for (const phase_strength of [0.3, 1.5, 0.1, 5]) add(`phase_strength ${phase_strength}`, { phase_strength }, weather("sunny", { temperature: 12 }), sun("dusk"));
+  add("custom bands", { bands: { freezing: -10, cold: 0, cool: 5, mild: 10, warm: 15 }, feels_like: false }, weather("sunny", { temperature: 12 }), sun("afternoon"));
+  add("custom bands partial", { bands: { warm: 20 }, feels_like: false }, weather("sunny", { temperature: 22 }), sun("afternoon"));
+  add("fahrenheit mph", {}, { state: "sunny", attributes: { temperature: 95, temperature_unit: "°F", humidity: 40, wind_speed: 5, wind_speed_unit: "mph" } }, sun("afternoon"));
+  add("fahrenheit cold", {}, { state: "snowy", attributes: { temperature: 20, temperature_unit: "°F", humidity: 80, wind_speed: 15, wind_speed_unit: "mph" } }, sun("night"));
+  add("m/s wind", {}, { state: "cloudy", attributes: { temperature: 8, humidity: 70, wind_speed: 12, wind_speed_unit: "m/s" } }, sun("morning"));
+  add("no humidity, no wind", {}, { state: "cloudy", attributes: { temperature: 8 } }, sun("morning"));
+  add("no temperature", {}, { state: "fog", attributes: {} }, sun("morning"));
+  add("unknown condition", {}, weather("weird-state", { temperature: 10 }), sun("afternoon"));
+  add("entity missing", {}, null, sun("afternoon"));
+  add("no sun entity, day", {}, weather("sunny", { temperature: 15 }), null);
+  add("no sun entity, clear-night", {}, weather("clear-night", { temperature: 15 }), null);
+  add("sun without elevation", {}, weather("sunny", { temperature: 15 }), { state: "below_horizon", attributes: {} });
+  add("dark mode snow", {}, weather("snowy", { temperature: -3, humidity: 85, wind_speed: 10 }), sun("dusk"), true);
+  return out;
+}
+
+// Runs in the page: snapshot every scene. setConfig before each scene resets
+// the band hysteresis, so each snapshot is independent of the order.
+export async function collect(page, list) {
+  return page.evaluate((list) => {
+    const out = [];
+    for (const sc of list) {
+      wb.setConfig({ entity: "weather.home", ...sc.cfg });
+      const states = {};
+      for (const [k, v] of Object.entries(sc.states)) if (v) states[k] = v;
+      wb.hass = { states, themes: { darkMode: sc.dark } };
+      out.push({ name: sc.name, ...T.layerSnap() });
+    }
+    return out;
+  }, list);
+}
+
+// Baseline file format: { html: [distinct layer HTML], scenes: { name: {…, html: index} } }.
+export function pack(snaps) {
+  const html = [], idx = new Map(), out = {};
+  for (const s of snaps) {
+    if (!idx.has(s.html)) { idx.set(s.html, html.length); html.push(s.html); }
+    const { name, ...rest } = s;
+    out[name] = { ...rest, html: idx.get(s.html) };
+  }
+  return { html, scenes: out };
+}
+export function unpack(b) {
+  return Object.entries(b.scenes).map(([name, s]) => ({ name, ...s, html: b.html[s.html] }));
+}
