@@ -36,7 +36,7 @@ export const DEFAULT_COUNT = 10;
 export const FILE_SECONDS = {
   "caps.test.mjs": 10, "demo.test.mjs": 12, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
   "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
-  "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
+  "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,

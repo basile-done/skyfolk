@@ -97,8 +97,9 @@ export function harness(opts = {}) {
     if (env.browser) await env.browser.close();
     if (env.server) await env.server.close();
   });
-  // A test on a fresh mock page. fn(page, env). Extra: o.timeout (ms), o.allowErrors.
-  const pageTest = (name, fn, o = {}) => test(name, { timeout: o.timeout || 120000, concurrency: false, skip: o.skip }, async () => {
+  // A test on a fresh mock page. fn(page, env). Extra: o.timeout (ms), o.allowErrors,
+  // o.skip, o.todo (a known gap: runs, and a failure is reported, not counted).
+  const pageTest = (name, fn, o = {}) => test(name, { timeout: o.timeout || 120000, concurrency: false, skip: o.skip, todo: o.todo }, async () => {
     const p = await openMock(env, o);
     try {
       await fn(p, env);
