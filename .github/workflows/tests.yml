@@ -15,9 +15,7 @@
 #   - or Actions tab -> Skyfolk tests -> Run workflow (any branch).
 #
 # THE GATE: the last job, named "Skyfolk tests", passes only when "unit" and
-# every browser shard passed, or when nothing outside the docs (.md files,
-# docs/, LICENSE, issue templates) differs from main: then "changes" skips
-# both and the gate passes at once. It is the one check the ruleset on main
+# every browser shard passed. It is the one check the ruleset on main
 # requires (a ruleset names checks by job name, not by workflow), and the
 # release workflow refuses a tag whose files no successful run has tested.
 #
@@ -52,47 +50,7 @@ permissions:
   contents: read
 
 jobs:
-  # Docs-only changes skip the suites. Compared with main (the merge base),
-  # since main only ever holds tested files: if nothing outside the docs
-  # differs from main, there is nothing new to test. Runs by hand always
-  # test everything. The gate job below still reports, so the required
-  # check never waits for a run that does not come.
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Does anything outside the docs differ from main?
-        id: diff
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
-            echo "started by hand: test everything"
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          base=$(git merge-base origin/main HEAD)
-          files=$(git diff --name-only "$base" HEAD)
-          echo "changed since main ($base):"
-          echo "$files"
-          # docs: any .md file, docs/ (README images included), LICENSE,
-          # the issue templates
-          code=$(printf '%s\n' "$files" | grep -vE '\.md$|^docs/|^LICENSE$|^\.github/ISSUE_TEMPLATE/' | grep -c . || true)
-          if [ "$code" -gt 0 ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "docs only: unit and browser tests skipped"
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
-
   unit:
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -142,20 +100,16 @@ jobs:
   # job it needs failed, was skipped or was cancelled, and passes only when
   # both passed: a skipped required check would count as passing.
   gate:
-    needs: [changes, unit, browser]
+    needs: [unit, browser]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     name: Skyfolk tests
     env:
-      CHANGES: ${{ needs.changes.result }}
-      CODE: ${{ needs.changes.outputs.code }}
       UNIT: ${{ needs.unit.result }}
       BROWSER: ${{ needs.browser.result }}
     steps:
-      - name: Unit tests and every browser shard passed, or docs only
+      - name: Unit tests and every browser shard passed
         run: |
-          echo "changes: $CHANGES (code: $CODE), unit: $UNIT, browser shards: $BROWSER"
-          test "$CHANGES" = success || exit 1
-          if [ "$CODE" = false ]; then echo "docs only"; exit 0; fi
+          echo "unit: $UNIT, browser shards: $BROWSER"
           test "$UNIT" = success && test "$BROWSER" = success
