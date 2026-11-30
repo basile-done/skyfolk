@@ -127,8 +127,8 @@ preview:                      # force any subset of the inputs
 ## Schedule
 
 - About 1.8 s after the card appears, an **active window** starts for the
-  season the calendar resolves (dev/SEASONS.md: one season per date, `day` >
-  `lead` > `after`; else a weather moment whose weather holds). Within it,
+  season the calendar resolves (dev/SEASONS.md: `day` > `lead` > `after`,
+  then the nearer main day; else a weather moment whose weather holds). Within it,
   the season's sequence loops for `seasonal_run` minutes (default 1), with a
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
@@ -155,6 +155,15 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Shows that take turns.** When several shows are due on a date (main
+  days on the same date, or lead-ups or afterglows as near to their main
+  days), each window plays one of them, in turn by id: the first id in the
+  first window after the page opens, then the next after the one the last
+  window played (`TURN.at` in core/80-seasons.js; in memory, never stored;
+  a window cut short passes the turn on too). A show whose phase gate is
+  closed, or whose file is not here, is passed over for that window. The
+  turn passing on is not a change of what is due: the next show comes after
+  the pause. All their files are loaded.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
   window starts, and so on while the card stays on screen. When nothing is
@@ -657,8 +666,10 @@ also still matched after the move to `src/` and the season refactor.
   (`api.loadShow`), whether or not the show is due; its first check, "Module,
   self-test and show file versions match", fails when that file did not
   load (missing next to the card, or of another version).
-- `SELFTEST_API` in the card must equal `API` in the self-test (now 5: a show
-  may be listed but not loaded yet); bump both when the hook changes in a
+- `SELFTEST_API` in the card must equal `API` in the self-test (now 6: the
+  self-test asks `CALENDAR.resolveAll` for a date its show has to itself,
+  as shows that share a main day take turns; 5: a show may be listed but not
+  loaded yet); bump both when the hook changes in a
   way the self-test depends on. The first check reports a mismatch (usually
   a cached old file: the Marketplace adds its own cache tag; for a manual
   install bump `?v=`).

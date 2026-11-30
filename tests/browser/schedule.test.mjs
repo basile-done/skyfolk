@@ -1,6 +1,6 @@
 // Seasons, dates and the scheduler: which dates play, the 1 min / 3 min
 // rhythm (Playwright's fake clock jumps through the long parts), tab flicks,
-// playSeasonal(), seasonal: false.
+// playSeasonal(), seasonal: false, shows that share a day taking turns.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
@@ -283,4 +283,27 @@ describe("an idle card reacts at once (fake clock)", () => {
     await p.clock.runFor(5000);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run === T.r, document.querySelectorAll("#skyfolk-show").length, !!sfTest.SHOW.timer]), [true, 1, false], "the same window, one stage, no look pending");
   }, { clock: "2026-12-22T12:00:00", mode: "window", cfg: { ...only("christmas"), seasonal_run: 2, ...IDLE }, wx: CLOUDY });
+});
+
+describe("shows that share a day take turns (fake clock)", () => {
+  // 8 March: Mărțișor's eighth day and 8 Martie's only main day. Windows of
+  // 15 s, pauses of 30 s: each window plays the other show, first by id,
+  // whatever the lengths of their main days; both files are loaded.
+  h.test("8 March: Mărțișor and 8 Martie alternate window by window, after the pause each time", async (p) => {
+    const played = [];
+    for (let i = 0; i < 4; i++) {
+      await until(p, () => !!sfTest.SHOW.run, null, i ? 60000 : LATER);
+      const r = await p.evaluate(() => ({ id: sfTest.SHOW.run.pick.id, turns: sfTest.SHOW.run.pick.turns, at: Date.now() }));
+      assert.deepEqual(r.turns, ["martisor", "opt-martie"], "the window knows the shows taking turns");
+      played.push(r);
+      await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
+      await until(p, () => !sfTest.SHOW.run, null, 60000);
+      assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() > 20000), "the turn passing on keeps the pause");
+      await p.clock.fastForward(29000);
+    }
+    assert.deepEqual(played.map((r) => r.id), ["martisor", "opt-martie", "martisor", "opt-martie"]);
+    assert.deepEqual(await p.evaluate(() => ["martisor", "opt-martie"].map((id) => sfTest.season(id).loaded)), [true, true], "both show files are loaded");
+    const on = await p.evaluate(() => sfTest.whatsOn([...sfTest.SkyfolkCard._live][0]));
+    assert.deepEqual([on.date, on.shows.map((s) => `${s.id}:${s.part}`), on.takingTurns], ["2027-03-08", ["martisor:day", "opt-martie:day"], true]);
+  }, { clock: "2027-03-08T12:00:00", mode: "window", cfg: { ...only("martisor", "opt-martie"), seasonal_run: 0.25, seasonal_pause: 0.5 }, timeout: 240000 });
 });

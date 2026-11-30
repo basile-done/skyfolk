@@ -45,7 +45,7 @@
  * the same query string (cache tag).
  */
 
-export const API = 5; // must equal SELFTEST_API in skyfolk.js
+export const API = 6; // must equal SELFTEST_API in skyfolk.js
 export const VERSION = "5.0.0";
 
 // The page names of the card under test, set by run() from __test (the
@@ -70,18 +70,24 @@ export function chooseSeason(api, card, requested) {
   return x ? { season: x, how: "default" } : { error: "no seasons in this file" };
 }
 // A local date (YYYY-MM-DD) on which the season resolves by itself: for a
-// dated season the first of its main days this year that it wins under the
-// overlap rule (among the seasons on for cfg, and itself), else its first
-// main day; for a weather moment a date without any dated season (from
-// today on).
+// dated season the first of its main days this year that it has to itself
+// under the overlap rule (among the seasons on for cfg, and itself), else
+// the first it shares (shows that share a main day take turns), else its
+// first main day; for a weather moment a date without any dated season
+// (from today on).
 export function seasonDate(api, season, cfg, today = new Date()) {
-  const { DAY, resolveDate } = api.CALENDAR;
+  const { DAY, resolveDate, resolveAll } = api.CALENDAR;
   const n0 = DAY.of(today);
   const on = api.SEASONS.filter((s) => s === season || api.seasonOn(s, cfg));
   if (season.kind === "date") {
     const y = DAY.ymd(n0)[0], occ = season.date.occ(y)[0];
-    for (let n = occ.start; n <= occ.end; n++) { const b = resolveDate(n, on); if (b && b.id === season.id) return DAY.iso(n); }
-    return DAY.iso(occ.start);
+    let shared = null;
+    for (let n = occ.start; n <= occ.end; n++) {
+      const due = resolveAll(n, on);
+      if (due.length === 1 && due[0].id === season.id) return DAY.iso(n);
+      if (shared == null && due.some((b) => b.id === season.id)) shared = n;
+    }
+    return DAY.iso(shared != null ? shared : occ.start);
   }
   for (let n = n0; n < n0 + 400; n++) if (!resolveDate(n, on)) return DAY.iso(n);
   return DAY.iso(n0);

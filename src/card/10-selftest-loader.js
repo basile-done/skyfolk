@@ -5,7 +5,7 @@
 // page names it looks for through __test.names. The Promise is also kept as
 // window.skyfolkSelfTest. (The dev build: skyfolk-dev-selftest.js and
 // window.skyfolkDevSelfTest, from NAMES.)
-const SELFTEST_API = 5; // 5: a show may be listed but not loaded (the self-test loads the one it checks)
+const SELFTEST_API = 6; // 6: CALENDAR.resolveAll (shows that take turns); 5: a show may be listed but not loaded
 let selfTestAuto = false;
 
 // Pure: the self-test's URL from this module's own URL (import.meta.url):

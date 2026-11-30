@@ -8,9 +8,8 @@
 // never with kitchen or housework things; the one heart comes with the hug.
 //
 // The date sits inside Mărțișor's days (1–9 March): on 8 March both are on
-// their main day, and by the overlap rule the holiday with more main days
-// (Mărțișor, nine) yields the date, so 8 Martie keeps its only day. 6–7 and
-// 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
+// their main day, and by the overlap rule they take turns, window by window.
+// 6–7 and 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
 // preview; they are kept light but real.
 //
 // Card-tied (run.decorate): the flowers on the cards, the drawing, the hidden

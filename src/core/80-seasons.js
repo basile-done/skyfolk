@@ -106,23 +106,61 @@ function seasonOn(s, cfg) {
   return s.defaultOn !== false;
 }
 
+// The beats due for a card on its effective date, by id, among the seasons
+// switched on: what the calendar resolves (several when they take turns),
+// else a weather moment whose condition holds, else [].
+function dueBeats(o) {
+  const cfg = o._config || {}, n = DAY.of(o._date());
+  const on = SEASONS.filter((s) => seasonOn(s, cfg));
+  const list = resolveAll(n, on);
+  if (list.length) return list;
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (!moments.length) return [];
+  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
+  return s ? [forcedBeat(s, n)] : [];
+}
+// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
+// page-wide and in memory only (nothing stored): the first id at or after
+// TURN.at, round to the start; null (a page just opened): the first id. The
+// scheduler moves it on after each window that played one of them.
+const TURN = { at: null };
+// The beat whose turn it is among `list` (dueBeats), for card o: from
+// TURN.at on, the first that may play now (its phase gate open; ok(season):
+// the scheduler's "its file is here"), else the first whose file is here,
+// else the turn itself. With several, the beat carries `turns`: their ids.
+function takeTurn(list, o, ok = () => true) {
+  if (list.length < 2) return list[0] || null;
+  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
+  b.turns = list.map((x) => x.id);
+  return b;
+}
 // The beat to play for a card: the given id (playSeasonal), else the season
-// from the page address (sf_preview), else its seasonal_preview, else what the calendar resolves on its effective date
-// among the seasons switched on, else a weather moment whose condition holds.
+// from the page address (sf_preview), else its seasonal_preview, else what
+// is due on its effective date (dueBeats), the one whose turn it is when
+// several take turns (takeTurn; ok as there).
 // id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
-function seasonFor(o, id) {
-  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview, n = DAY.of(o._date());
+function seasonFor(o, id, ok) {
+  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
     const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
-    return s && p.part !== "?" ? forcedBeat(s, n, p.part, p.index) : null;
+    return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
-  const on = SEASONS.filter((s) => seasonOn(s, cfg));
-  const b = resolveDate(n, on);
-  if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
-  if (!moments.length) return null;
-  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
-  return s ? forcedBeat(s, n) : null;
+  return takeTurn(dueBeats(o), o, ok);
+}
+// What is on today for a card, in plain data (for people: the "what's on
+// today" card, #29, will read it; nothing else does): the effective date,
+// every show due on it (dueBeats: one, several taking turns, or none),
+// each with its part of the story, and the one whose turn it is now.
+// Forced previews are left out: this is the calendar's answer.
+function whatsOn(o) {
+  const list = dueBeats(o), now = takeTurn(list, o);
+  return {
+    date: DAY.iso(DAY.of(o._date())),
+    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region || null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
+    takingTurns: list.length > 1,
+    now: now ? now.id : null,
+  };
 }
 // May this beat play now? A part limited to some phases of the day
 // (parts.<part>.phases) plays only while the sun is in one of them. The rule

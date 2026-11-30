@@ -125,50 +125,57 @@ day happened. `ctx.dayIndex` tells you which day of the part it is, so a
 three-day lead-up can build up (day 0: a few lights, day 1: more, day 2:
 all).
 
-**Overlap rule.** On any date exactly one season (or none) plays. There is
-no priority number; the rule decides, in this order:
+**Overlap rule.** On any date one season plays at a time, or several take
+turns. There is no priority number and no show wins by its id; the rule
+decides, in this order:
 
 1. Any holiday (a dated season, in any part) beats every weather moment.
 2. `day` > `lead` > `after`, so another holiday's lead-up cuts your
-   afterglow short, and your lead-up yields to another holiday's main day.
-3. Two main days on one date: the occurrence with **more main days yields
-   that date**, so a holiday never loses its only main day to a longer one.
-   "Main days" counts the days of that occurrence's `day` part (Rusalii: 2,
-   Mărțișor: 9, 8 Martie: 1).
-4. Then the nearer main day (lead-ups count the days to it, afterglows the
-   days since it).
-5. Then the season id, alphabetically.
+   afterglow short, and your lead-up or afterglow yields to another
+   holiday's main day.
+3. Between two lead-ups, or two afterglows: the nearer main day (lead-ups
+   count the days to it, afterglows the days since it). The lengths of the
+   parts do not count.
+4. Shows still level **take turns**: two or more main days on one date
+   (whatever the number of main days each has: Mărțișor's nine and
+   8 Martie's one), or two lead-ups or two afterglows as near to their main
+   days. They alternate run windows: the first id alphabetically in the
+   first window after the page opens, then the next one, round and round
+   (the scheduler keeps whose turn it is in memory; nothing is stored).
+   A show whose part may not play in the phase of the day now (its
+   `phases`) is passed over for that window; so is one whose file could
+   not be loaded. Every show taking turns has its file loaded.
 
-The result does not depend on the order of the seasons. Step 3 is a
-comparison of two lengths, so it settles every meeting the same way:
+The result does not depend on the order of the seasons. A main day is never
+lost: on each of its main days a show plays, alone or taking turns (the
+conformance suite checks this for every show, and that no show taking turns
+is starved in any phase of the day). A lead-up or afterglow day can be lost
+to a neighbour's main day or nearer part; the part is kept and plays for
+anyone who switches the other show off (docs/DECISIONS.md).
 
-- **Both single-day** (or both the same length): nothing to yield, so it
-  falls to step 5 and one of them loses that date; for two one-day holidays
-  that is its whole day, which the conformance suite reports.
-- **Both multi-day:** the shorter keeps the shared dates; the longer always
-  has days the shorter does not cover.
-- **Three or more on one date:** the fewest main days wins; equal lengths go
-  by id.
-- **A multi-day holiday whose every main day meets a shorter holiday**
-  (Rusalii if one one-day holiday sat on its Sunday and another on its
-  Monday) yields them all: the dates cannot go round, and the rule protects
-  the ones with a single day. The conformance suite reports this too, so a
-  contributor sees it and moves a date.
+`resolveAll(n, seasons)` (core/30-calendar.js) returns every beat due on day
+number `n`, by id: one, several that take turns, or none. `resolveDate(n,
+seasons, at)` returns the one whose turn it is (the first id at or after
+`at`, round to the start; the first id when `at` is left out).
+`whatsOn(card)` (core/80-seasons.js) says the same for a card in plain
+data: the effective date, every show due with its part, whether they take
+turns and whose turn it is now (for a future "what's on today" card).
 
-Real examples: 8 Martie takes 8 March from Mărțișor (1 against 9 main
-days), and 1 Iunie takes Pentecost Monday from Rusalii when it falls on
-1 June (2026: Orthodox Easter on 12 April, Pentecost Sunday 31 May), or
-Pentecost Sunday (2031); Rusalii keeps its other day. Sânziene (24 June)
-takes Pentecost Sunday from Rusalii in 2040, and Pentecost Monday in 2002,
-2013, 2024 and 2097; again Rusalii keeps its other day. Around such a date
-the lead-ups and afterglows of the two follow steps 4–5 (2–3 June 2026 are
-Rusalii's afterglow: both are a day from a main day, and `rusalii` comes
-first; 22–23 June 2040 are Rusalii's lead-up for the same reason, and 26 June
-2040 its afterglow, a day after Pentecost Monday). Example around Christmas (hypothetical seasons, Christmas with a
-4-day lead and 3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec
-Ignat day, 21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec
-Christmas, 26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan
-New Year, 2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
+Real examples: 8 Martie and Mărțișor take turns on 8 March (Mărțișor's
+eighth day); 6–7 and 9–10 March are Mărțișor's (main days, then its nearer
+afterglow), so 8 Martie's lead-up and afterglow play only in preview.
+Rusalii and 1 Iunie take turns on 1 June when Pentecost Monday (2026) or
+Pentecost Sunday (2031) falls on it; Rusalii has its other day to itself.
+Around such a date the lead-ups and afterglows follow steps 3–4: 2–3 June
+2026 are both shows' afterglows, as near to a main day, so they take turns
+too. Sânziene (24 June) and Rusalii take turns on Pentecost Sunday 2040,
+and on 22–23 June (both lead-ups as near); 26 June 2040 is Rusalii's
+afterglow (a day after Pentecost Monday, two after Sânziene). Example
+around Christmas (hypothetical seasons, Christmas with a 4-day lead and
+3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec Ignat day,
+21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec Christmas,
+26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan New Year,
+2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
 has the whole sequence from 28 Nov to 9 Jan).
 
 **Weather moments** are a second kind of season: no date, active while a
@@ -759,10 +766,11 @@ They run against every season of the fixtures build (shipped seasons plus
 `tests/fixtures/seasons/`), with no per-season code:
 
 - **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
-  date rule for 1950–2100; the resolver returns it on its day in 2026–2035
-  and its window resolves to it or to a higher-ranked beat (if other holidays
-  take every main day of yours, it says so, naming the overlap rule: move a
-  date or rethink; `priority` no longer exists and `defineSeason` rejects it); each
+  date rule for 1950–2100; the resolver returns it on every main day in
+  2026–2035, alone or taking turns, and its window resolves to it, to a show
+  it takes turns with, or to a higher-ranked beat; shows that take turns are
+  never starved, in any phase of the day (`priority` no longer exists and
+  `defineSeason` rejects it); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; every function in your `internals`
   whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every

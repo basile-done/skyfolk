@@ -1,15 +1,16 @@
 // The calendar: day numbers from local dates (DST, midnight), the date rules
 // (fixed days and ranges across New Year, Orthodox and Western Easter with
 // offsets, n-th weekday), the three-part beats and the resolver's overlap
-// rule (any holiday beats every everyday show; day > lead > after; two main
-// days on one date: fewer main days keeps it; then the nearer main day; then
-// the id), and that the old priority field is rejected.
+// rule (any holiday beats every everyday show; day > lead > after; then the
+// nearer main day; shows still level take turns, whatever the lengths of
+// their main days), the turn order, and that the old priority field is
+// rejected.
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "./env.mjs";
 
-const { DAY, DATE, resolveDate, forcedBeat, parsePick, makeSeason } = T;
-const { orthodoxEaster, westernEaster } = T.CALENDAR;
+const { DAY, DATE, resolveDate, resolveAll, forcedBeat, parsePick, makeSeason } = T;
+const { orthodoxEaster, westernEaster, turnOf, nextTurn } = T.CALENDAR;
 const TZ0 = process.env.TZ;
 after(() => { if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0; });
 const iso = (n) => DAY.iso(n);
@@ -87,6 +88,21 @@ describe("date rules", () => {
     assert.deepEqual(o(DATE.nthWeekday(11, 4, 4), 2026), [["2026-11-26", "2026-11-26"]], "4th Thursday of November");
     assert.deepEqual(o(DATE.custom("two", (y) => [[y, 2, 3], [y, 9, 1, 2]]), 2026), [["2026-02-03", "2026-02-03"], ["2026-09-01", "2026-09-02"]]);
   });
+  test("the regional shows' rules: DATE.orthodoxEaster(offset, days) and DATE.nthWeekday(month, weekday, n), kept as data", () => {
+    // Caloianul: the third Tuesday after Orthodox Easter to the Thursday
+    assert.deepEqual(o(DATE.orthodoxEaster(16, 3), 2027), [["2027-05-18", "2027-05-20"]]);
+    assert.deepEqual(o(DATE.orthodoxEaster(16, 3), 2031), [["2031-04-29", "2031-05-01"]]);
+    for (let y = 2026; y <= 2040; y++) assert.deepEqual([0, 1, 2].map((k) => DAY.weekday(DATE.orthodoxEaster(16, 3).occ(y)[0].start + k)), [2, 3, 4], `${y}: Tue–Thu`);
+    // Sâmbra oilor: the first Sunday of May; Tânjaua: the second
+    assert.deepEqual(o(DATE.nthWeekday(5, 0, 1), 2027), [["2027-05-02", "2027-05-02"]]);
+    assert.deepEqual(o(DATE.nthWeekday(5, 0, 1), 2030), [["2030-05-05", "2030-05-05"]]);
+    assert.deepEqual(o(DATE.nthWeekday(5, 0, 2), 2027), [["2027-05-09", "2027-05-09"]]);
+    assert.deepEqual(o(DATE.nthWeekday(5, 0, 2), 2026), [["2026-05-10", "2026-05-10"]]);
+    // the core keeps them as data and makes them again (calendar facts)
+    assert.deepEqual(DATE.orthodoxEaster(16, 3).how, ["orthodoxEaster", 16, 3]);
+    assert.deepEqual(DATE.nthWeekday(5, 0, 1).how, ["nthWeekday", 5, 0, 1, 1]);
+    assert.deepEqual(o(DATE.nthWeekday(5, 0, 1, 2), 2027), [["2027-05-02", "2027-05-03"]], "an optional day count");
+  });
 });
 
 describe("beats and the resolver", () => {
@@ -110,86 +126,180 @@ describe("beats and the resolver", () => {
     assert.deepEqual([b.part, b.dayIndex, b.phases], ["after", 4, ["night"]]);
   });
   const at = (list, y, m, d) => { const b = resolveDate(DAY.num(y, m, d), list); return b && `${b.id}:${b.part}`; };
-  test("overlaps: day > lead > after; same part: the nearer main day; then the id", () => {
+  // every show due on a date: "a:day+b:day" (they take turns), "-" for none
+  const all = (list, y, m, d) => resolveAll(DAY.num(y, m, d), list).map((b) => `${b.id}:${b.part}`).join("+") || "-";
+  test("overlaps: day > lead > after; same part: the nearer main day", () => {
     const a = fake("a", DATE.fixed(6, 10)), b = fake("b", DATE.fixed(6, 12));
-    assert.equal(at([a, b], 2026, 6, 11), "b:lead", "b's lead-up cuts a's afterglow");
-    assert.equal(at([a, b], 2026, 6, 12), "b:day");
+    assert.equal(all([a, b], 2026, 6, 11), "b:lead", "b's lead-up cuts a's afterglow");
+    assert.equal(all([a, b], 2026, 6, 12), "b:day");
     const c = fake("c", DATE.fixed(6, 11), { lead: 3 });
-    assert.equal(at([b, c], 2026, 6, 11), "c:day", "a day beats a lead-up");
+    assert.equal(all([b, c], 2026, 6, 11), "c:day", "a day beats a lead-up");
     const x = fake("x", DATE.fixed(7, 3)), y = fake("y", DATE.fixed(7, 4));
-    assert.equal(at([x, y], 2026, 7, 2), "x:lead", "both in their lead-up: the nearer day wins");
-    assert.equal(at([x, y], 2026, 7, 5), "y:after", "both in their afterglow: the nearer day wins");
-    const p = fake("p", DATE.fixed(8, 1)), r = fake("r", DATE.fixed(8, 1));
-    assert.equal(at([r, p], 2026, 8, 1), "p:day", "two one-day holidays on one date: the id");
-    assert.equal(at([p, r], 2026, 8, 1), "p:day", "whatever the order");
+    assert.equal(all([x, y], 2026, 7, 2), "x:lead", "both in their lead-up: the nearer day wins");
+    assert.equal(all([x, y], 2026, 7, 5), "y:after", "both in their afterglow: the nearer day wins");
   });
   test("the nearer main day beats the alphabetical order", () => {
     // 4 Sep: z's lead-up is 1 day from its day, a's 2 days. 7 Sep: z's
     // afterglow is 1 day after its day, a's 2 days.
     const a = fake("a", DATE.fixed(9, 6)), z = fake("z", DATE.fixed(9, 5));
-    assert.equal(at([a, z], 2026, 9, 4), "z:lead", "lead-ups: z is nearer, though a comes first");
+    assert.equal(all([a, z], 2026, 9, 4), "z:lead", "lead-ups: z is nearer, though a comes first");
     const a2 = fake("a", DATE.fixed(9, 5)), z2 = fake("z", DATE.fixed(9, 6));
-    assert.equal(at([a2, z2], 2026, 9, 7), "z:after", "afterglows: z is nearer, though a comes first");
+    assert.equal(all([a2, z2], 2026, 9, 7), "z:after", "afterglows: z is nearer, though a comes first");
   });
   test("lead-ups and afterglows: the nearer main day wins, whatever the lengths", () => {
     // 10 Oct: z-near's 4-day lead-up is 1 day from its 2 main days, a-far's
     // 2-day lead-up 2 days from its 1 main day. The lengths of the parts and
     // of the main days do not count outside a main day.
     const zl = fake("z-near", DATE.fixed(10, 11, 10, 12), { lead: 4 }), al = fake("a-far", DATE.fixed(10, 12), { lead: 2 });
-    assert.equal(at([al, zl], 2026, 10, 10), "z-near:lead", "lead-ups: the nearer, though it is longer and a-far comes first");
-    assert.equal(at([zl, al], 2026, 10, 10), "z-near:lead", "whatever the order");
+    assert.equal(all([al, zl], 2026, 10, 10), "z-near:lead", "lead-ups: the nearer, though it is longer and a-far comes first");
+    assert.equal(all([zl, al], 2026, 10, 10), "z-near:lead", "whatever the order");
     // 20 Oct: z-near's 4-day afterglow is 1 day after its 2 main days, a-far's
     // 2-day afterglow 2 days after its 1 main day.
     const za = fake("z-near", DATE.fixed(10, 18, 10, 19), { after: 4 }), aa = fake("a-far", DATE.fixed(10, 18), { after: 2 });
-    assert.equal(at([aa, za], 2026, 10, 20), "z-near:after", "afterglows: the nearer, though it is longer and a-far comes first");
-    assert.equal(at([za, aa], 2026, 10, 20), "z-near:after", "whatever the order");
+    assert.equal(all([aa, za], 2026, 10, 20), "z-near:after", "afterglows: the nearer, though it is longer and a-far comes first");
+    assert.equal(all([za, aa], 2026, 10, 20), "z-near:after", "whatever the order");
   });
-  test("at equal distance the id decides, alphabetically, whatever the order", () => {
+  test("two main days on one date take turns, whatever the lengths of the main days; resolveAll lists them by id", () => {
+    const p = fake("p", DATE.fixed(8, 1)), r = fake("r", DATE.fixed(8, 1));
+    assert.equal(all([r, p], 2026, 8, 1), "p:day+r:day", "two one-day holidays");
+    assert.equal(all([p, r], 2026, 8, 1), "p:day+r:day", "whatever the order");
+    const long = fake("a-long", DATE.fixed(3, 1, 3, 9)), one = fake("z-one", DATE.fixed(3, 8));
+    assert.equal(all([long, one], 2026, 3, 8), "a-long:day+z-one:day", "one main day against nine: they take turns, no show yields by length");
+    assert.equal(all([long, one], 2026, 3, 7), "a-long:day", "z-one's lead-up does not cut a main day");
+    assert.equal(all([long, one], 2026, 3, 9), "a-long:day", "nor its afterglow");
+    const two = fake("b-two", DATE.fixed(4, 10, 4, 11)), three = fake("a-three", DATE.fixed(4, 11, 4, 13));
+    assert.equal(all([two, three], 2026, 4, 11), "a-three:day+b-two:day", "two days against three");
+    assert.equal(all([two, three], 2026, 4, 12), "a-three:day");
+    const t1 = fake("t-c", DATE.fixed(5, 5)), t2 = fake("t-a", DATE.fixed(5, 4, 5, 5)), t3 = fake("t-b", DATE.fixed(5, 5, 5, 6));
+    assert.equal(all([t3, t1, t2], 2026, 5, 5), "t-a:day+t-b:day+t-c:day", "three on one date: all three");
+    // a multi-day holiday whose every main day meets another holiday still plays on each of them
+    const sun = fake("x-sun", DATE.fixed(5, 30)), mon = fake("x-mon", DATE.fixed(5, 31)), both = fake("a-both", DATE.fixed(5, 30, 5, 31));
+    assert.deepEqual([all([both, sun, mon], 2026, 5, 30), all([both, sun, mon], 2026, 5, 31)], ["a-both:day+x-sun:day", "a-both:day+x-mon:day"]);
+  });
+  test("two lead-ups, or two afterglows, as near to their main days take turns too", () => {
     // 10 Sep: two lead-ups, both 1 day before the same day (11 Sep)…
     const b = fake("b-show", DATE.fixed(9, 11)), m = fake("m-show", DATE.fixed(9, 11));
-    assert.equal(at([m, b], 2026, 9, 10), "b-show:lead");
-    assert.equal(at([b, m], 2026, 9, 10), "b-show:lead");
+    assert.equal(all([m, b], 2026, 9, 10), "b-show:lead+m-show:lead");
     // …and two afterglows each 1 day after a day, from different days.
     const k = fake("k-show", DATE.fixed(9, 20), { after: 3 }), j = fake("j-show", DATE.fixed(9, 19, 9, 20));
-    assert.equal(at([k, j], 2026, 9, 21), "j-show:after");
-    assert.equal(at([j, k], 2026, 9, 21), "j-show:after");
+    assert.equal(all([k, j], 2026, 9, 21), "j-show:after+k-show:after");
+    // a lead-up and an afterglow as near: the lead-up (day > lead > after)
+    const e = fake("e-show", DATE.fixed(9, 25)), f = fake("f-show", DATE.fixed(9, 27));
+    assert.equal(all([e, f], 2026, 9, 26), "f-show:lead");
   });
-  test("two main days on one date: the occurrence with more main days yields it, so no holiday loses its only main day", () => {
-    const long = fake("a-long", DATE.fixed(3, 1, 3, 9)), one = fake("z-one", DATE.fixed(3, 8));
-    assert.equal(at([long, one], 2026, 3, 8), "z-one:day", "one day against nine: the one-day holiday, though a-long comes first");
-    assert.equal(at([long, one], 2026, 3, 7), "a-long:day", "z-one's lead-up does not cut a main day");
-    assert.equal(at([long, one], 2026, 3, 9), "a-long:day", "nor its afterglow");
-    // both multi-day: the shorter occurrence keeps the shared dates
-    const two = fake("b-two", DATE.fixed(4, 10, 4, 11)), three = fake("a-three", DATE.fixed(4, 11, 4, 13));
-    assert.equal(at([two, three], 2026, 4, 11), "b-two:day", "two days against three");
-    assert.equal(at([two, three], 2026, 4, 12), "a-three:day");
-    // three on one date: the fewest main days wins; then the id
-    const t1 = fake("t-c", DATE.fixed(5, 5)), t2 = fake("t-a", DATE.fixed(5, 4, 5, 5)), t3 = fake("t-b", DATE.fixed(5, 5, 5, 6));
-    assert.equal(at([t2, t3, t1], 2026, 5, 5), "t-c:day", "three-way: the one-day holiday");
-    assert.equal(at([t2, t3], 2026, 5, 5), "t-a:day", "two days each: the id");
-    // a multi-day holiday whose every main day meets a shorter one yields them all (the conformance suite flags that)
-    const sun = fake("x-sun", DATE.fixed(5, 30)), mon = fake("x-mon", DATE.fixed(5, 31)), both = fake("a-both", DATE.fixed(5, 30, 5, 31));
-    assert.deepEqual([at([both, sun, mon], 2026, 5, 30), at([both, sun, mon], 2026, 5, 31)], ["x-sun:day", "x-mon:day"]);
+  test("whose turn it is: resolveDate gives the first id, or the first at or after a given id, round to the start", () => {
+    const p = fake("p", DATE.fixed(8, 1)), r = fake("r", DATE.fixed(8, 1)), t = fake("t", DATE.fixed(8, 1)), n = DAY.num(2026, 8, 1);
+    assert.equal(resolveDate(n, [t, r, p]).id, "p", "no turn yet: the first id");
+    assert.deepEqual(["p", "q", "r", "s", "t", "u"].map((x) => resolveDate(n, [t, r, p], x).id), ["p", "r", "r", "t", "t", "p"]);
+    const ids = resolveAll(n, [t, r, p]).map((b) => b.id);
+    assert.deepEqual([nextTurn(ids, "p"), nextTurn(ids, "r"), nextTurn(ids, "t")], ["r", "t", "p"]);
+    assert.equal(turnOf([], "p"), null);
+    // window by window: every show plays, in turn, also when one has more main days
+    const long = fake("a-long", DATE.fixed(3, 1, 3, 9)), one = fake("z-one", DATE.fixed(3, 8)), m8 = DAY.num(2026, 3, 8);
+    assert.deepEqual(windows(m8, [long, one], 5), ["a-long", "z-one", "a-long", "z-one", "a-long"]);
   });
-  test("2026: Rusalii (Pentecost Sunday and Monday, 31 May – 1 Jun) gives Pentecost Monday to 1 Iunie", () => {
+  // The shows played by k windows in a row on day n (each window passes the turn on).
+  const windows = (n, list, k) => {
+    const ids = resolveAll(n, list).map((b) => b.id), played = [];
+    let turn = null;
+    for (let i = 0; i < k; i++) { const b = resolveDate(n, list, turn); played.push(b.id); turn = nextTurn(ids, b.id); }
+    return played;
+  };
+  const days = (list, from, to) => {
+    const got = [];
+    for (let n = from; n <= to; n++) got.push(`${iso(n).slice(5)} ${resolveAll(n, list).map((b) => `${b.id}:${b.part}:${b.dayIndex}`).join("+") || "-"}`);
+    return got;
+  };
+  test("Rusalii and 1 Iunie take turns when they meet: Pentecost Monday 2026, Pentecost Sunday 2031", () => {
     const rus = T.season("rusalii"), iun = T.season("unu-iunie"); // the shipped seasons, both 2/2 days around their main days
     assert.equal(iso(orthodoxEaster(2026)), "2026-04-12");
-    const got = [];
-    for (let n = DAY.num(2026, 5, 27); n <= DAY.num(2026, 6, 5); n++) { const b = resolveDate(n, [rus, iun]); got.push(`${iso(n).slice(5)} ${b ? `${b.id}:${b.part}:${b.dayIndex}` : "-"}`); }
-    assert.deepEqual(got, [
-      "05-27 -", "05-28 -", "05-29 rusalii:lead:0", "05-30 rusalii:lead:1", "05-31 rusalii:day:0", "06-01 unu-iunie:day:0",
-      "06-02 rusalii:after:0", "06-03 rusalii:after:1", "06-04 -", "06-05 -",
-    ], "2–3 Jun: both afterglows a day from a main day, so the id: rusalii before unu-iunie");
+    assert.deepEqual(days([rus, iun], DAY.num(2026, 5, 27), DAY.num(2026, 6, 5)), [
+      "05-27 -", "05-28 -", "05-29 rusalii:lead:0", "05-30 rusalii:lead:1", "05-31 rusalii:day:0", "06-01 rusalii:day:1+unu-iunie:day:0",
+      "06-02 rusalii:after:0+unu-iunie:after:0", "06-03 rusalii:after:1+unu-iunie:after:1", "06-04 -", "06-05 -",
+    ], "2–3 Jun: both afterglows as near to a main day: they take turns too");
+    assert.deepEqual(windows(DAY.num(2026, 6, 1), [iun, rus], 4), ["rusalii", "unu-iunie", "rusalii", "unu-iunie"]);
+    assert.equal(iso(orthodoxEaster(2031)), "2031-04-13");
+    assert.deepEqual(days([rus, iun], DAY.num(2031, 5, 30), DAY.num(2031, 6, 3)), [
+      "05-30 rusalii:lead:0+unu-iunie:lead:0", "05-31 rusalii:lead:1+unu-iunie:lead:1", "06-01 rusalii:day:0+unu-iunie:day:0", "06-02 rusalii:day:1", "06-03 rusalii:after:0",
+    ], "3 Jun: Rusalii's afterglow is a day from its Monday, 1 Iunie's two days from its day");
   });
-  test("2040: Rusalii (Pentecost Sunday and Monday, 24–25 Jun) gives Pentecost Sunday to Sânziene", () => {
+  test("2040: Rusalii (Pentecost Sunday and Monday, 24–25 Jun) and Sânziene take turns on Pentecost Sunday", () => {
     const rus = T.season("rusalii"), san = T.season("sanziene"); // the shipped seasons, both 2/2 days around their main days
     assert.equal(iso(orthodoxEaster(2040)), "2040-05-06");
-    const got = [];
-    for (let n = DAY.num(2040, 6, 20); n <= DAY.num(2040, 6, 28); n++) { const b = resolveDate(n, [rus, san]); got.push(`${iso(n).slice(5)} ${b ? `${b.id}:${b.part}:${b.dayIndex}` : "-"}`); }
-    assert.deepEqual(got, [
-      "06-20 -", "06-21 -", "06-22 rusalii:lead:0", "06-23 rusalii:lead:1", "06-24 sanziene:day:0", "06-25 rusalii:day:1",
+    assert.deepEqual(days([rus, san], DAY.num(2040, 6, 20), DAY.num(2040, 6, 28)), [
+      "06-20 -", "06-21 -", "06-22 rusalii:lead:0+sanziene:lead:0", "06-23 rusalii:lead:1+sanziene:lead:1", "06-24 rusalii:day:0+sanziene:day:0", "06-25 rusalii:day:1",
       "06-26 rusalii:after:0", "06-27 rusalii:after:1", "06-28 -",
-    ], "Sânziene keeps its only day; 22–23 Jun both lead-ups are as near, so the id: rusalii; 26 Jun Rusalii's afterglow is nearer");
+    ], "22–23 Jun: both lead-ups as near; 26 Jun Rusalii's afterglow is nearer");
+  });
+  test("8 Martie and Mărțișor (Baba Dochia's eighth day) take turns on 8 March, every year", () => {
+    const mar = T.season("martisor"), opt = T.season("opt-martie"); // the shipped seasons
+    for (const y of [2026, 2027, 2028, 2031, 2040]) {
+      assert.deepEqual(days([opt, mar], DAY.num(y, 3, 6), DAY.num(y, 3, 10)), [
+        "03-06 martisor:day:5", "03-07 martisor:day:6", "03-08 martisor:day:7+opt-martie:day:0", "03-09 martisor:day:8", "03-10 martisor:after:0",
+      ], `${y}: 8 Martie's lead-up and afterglow stay under Mărțișor's main days and nearer afterglow`);
+      assert.deepEqual(windows(DAY.num(y, 3, 8), [opt, mar], 3), ["martisor", "opt-martie", "martisor"], `${y}: window by window`);
+    }
+  });
+  // The regional shows' calendar facts as designed (the shows are not built
+  // yet): Caloianul Orthodox Easter +16 for 3 days (lead 1, after 2),
+  // Paparuda Easter +18 (lead 1, after 1), Armindeni 1 May (lead 1, after 2).
+  const caloianul = fake("caloianul", DATE.orthodoxEaster(16, 3), { lead: 1, after: 2 });
+  const paparuda = fake("paparuda", DATE.orthodoxEaster(18), { lead: 1, after: 1 });
+  const armindeni = fake("armindeni", DATE.fixed(5, 1), { lead: 1, after: 2 });
+  test("Caloianul and Paparuda take turns on the Thursday (Orthodox Easter +18) every year", () => {
+    for (let y = 2026; y <= 2045; y++) {
+      const e = orthodoxEaster(y), on = (k) => resolveAll(e + k, [paparuda, caloianul]).map((b) => `${b.id}:${b.part}`).join("+");
+      assert.equal(on(15), "caloianul:lead", `${y}: Monday, making the doll`);
+      assert.equal(on(16), "caloianul:day", `${y}: Tuesday`);
+      assert.equal(on(17), "caloianul:day", `${y}: Wednesday: Paparuda's lead-up yields to Caloianul's main day`);
+      assert.equal(on(18), "caloianul:day+paparuda:day", `${y}: Thursday: they take turns`);
+      assert.equal(on(19), "caloianul:after+paparuda:after", `${y}: Friday: both afterglows a day from a main day, so they take turns too`);
+      assert.equal(on(20), "caloianul:after", `${y}: Saturday`);
+      assert.deepEqual(windows(e + 18, [paparuda, caloianul], 4), ["caloianul", "paparuda", "caloianul", "paparuda"], `${y}: window by window`);
+    }
+  });
+  test("1 May 2031: Armindeni, Paparuda and Caloianul's Thursday take turns three ways", () => {
+    assert.equal(iso(orthodoxEaster(2031) + 18), "2031-05-01");
+    const list = [paparuda, armindeni, caloianul];
+    assert.deepEqual(days(list, DAY.num(2031, 4, 28), DAY.num(2031, 5, 4)), [
+      "04-28 caloianul:lead:0", "04-29 caloianul:day:0", "04-30 caloianul:day:1",
+      "05-01 armindeni:day:0+caloianul:day:2+paparuda:day:0",
+      "05-02 armindeni:after:0+caloianul:after:0+paparuda:after:0", "05-03 armindeni:after:1+caloianul:after:1", "05-04 -",
+    ]);
+    assert.deepEqual(windows(DAY.num(2031, 5, 1), list, 6), ["armindeni", "caloianul", "paparuda", "armindeni", "caloianul", "paparuda"], "window by window, none starved");
+  });
+  test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate; whatsOn tells what is on", () => {
+    const at0 = T.TURN.at;
+    try {
+      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
+      T.TURN.at = null;
+      const b = T.seasonFor(el);
+      assert.deepEqual([b.id, b.turns], ["martisor", ["martisor", "opt-martie"]], "a page just opened: the first id");
+      T.TURN.at = "opt-martie";
+      assert.equal(T.seasonFor(el).id, "opt-martie");
+      assert.equal(T.seasonFor(el, undefined, (s) => s.id !== "opt-martie").id, "martisor", "a show whose file is not here is passed over");
+      assert.deepEqual(T.whatsOn(el), {
+        date: "2027-03-08",
+        shows: [
+          { id: "martisor", name: T.season("martisor").name, region: T.season("martisor").region || null, kind: "date", part: "day", dayIndex: 7, partDays: 9, phases: null },
+          { id: "opt-martie", name: T.season("opt-martie").name, region: T.season("opt-martie").region || null, kind: "date", part: "day", dayIndex: 0, partDays: 1, phases: null },
+        ],
+        takingTurns: true,
+        now: "opt-martie",
+      });
+      // a phase gate: the gated show is passed over while its phase has not come
+      const dusk = fake("a-dusk", DATE.fixed(8, 1), { day: { phases: ["dusk"] } }), any = fake("b-any", DATE.fixed(8, 1));
+      const n = DAY.num(2026, 8, 1), ctx = (phase) => ({ _config: {}, _date: () => DAY.date(n), _sc: { condition: "cloudy", band: "cool", phase } });
+      T.TURN.at = null;
+      assert.equal(T.takeTurn(resolveAll(n, [dusk, any]), ctx("afternoon")).id, "b-any", "a-dusk's turn, but not its phase");
+      assert.equal(T.takeTurn(resolveAll(n, [dusk, any]), ctx("dusk")).id, "a-dusk");
+      const quiet = card({ ...only("christmas"), preview: { date: "2027-07-01" } });
+      quiet._sc = { condition: "sunny", band: "warm", phase: "afternoon" };
+      assert.deepEqual(T.whatsOn(quiet), { date: "2027-07-01", shows: [], takingTurns: false, now: null });
+    } finally {
+      T.TURN.at = at0;
+    }
   });
   test("any holiday beats every everyday show (weather moment), even in its afterglow", () => {
     const on = (date) => { const el = card({ ...only("ignat", "snowman"), preview: { date } }); el._sc = { condition: "snowy", band: "cool", phase: "afternoon" }; const b = T.seasonFor(el); return b && `${b.id}:${b.part}`; };

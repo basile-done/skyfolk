@@ -619,8 +619,8 @@ defineSeason({
   name: "Rusalii",
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
-  // years, e.g. 2026: by the overlap rule the holiday with more main days
-  // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
+  // years, e.g. 2026: by the overlap rule the two take turns on that Monday,
+  // and Rusalii has its Sunday to itself.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,

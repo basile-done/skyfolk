@@ -643,16 +643,15 @@ function beatIn(s, o, n) {
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
-// afterglow. Two main days on one date: the occurrence with fewer main days
-// keeps it, so a holiday never loses its only main day to a longer one. Then
-// the nearer main day; then the id, alphabetically.
+// afterglow; between two lead-ups or two afterglows, the nearer main day.
+// Neither better than the other (two main days on one date, whatever their
+// lengths; two lead-ups or two afterglows as near): they take turns
+// (resolveAll). No show wins by its id.
 function better(a, b) {
   if (!b) return true;
   if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
-  if (a.part === "day" && a.partDays !== b.partDays) return a.partDays < b.partDays;
-  const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
-  if (da !== db) return da < db;
-  return a.id < b.id;
+  if (a.part === "day") return false;
+  return a.daysToDay + a.daysFromDay < b.daysToDay + b.daysFromDay;
 }
 // The occurrences of a season around day n (they start in the year before,
 // the year of, or the year after n), best beat first.
@@ -662,12 +661,30 @@ function beatOn(s, n) {
   for (const yy of [y - 1, y, y + 1]) for (const o of s.date.occ(yy)) { const b = beatIn(s, o, n); if (b && better(b, best)) best = b; }
   return best;
 }
-// The one dated season active on day n among `seasons` (or null).
-function resolveDate(n, seasons) {
-  let best = null;
-  for (const s of seasons) if (s.kind === "date") { const b = beatOn(s, n); if (b && better(b, best)) best = b; }
-  return best;
+// Every dated season due on day n among `seasons`, as beats, by id: the
+// ones no other beats (one, or several that take turns), or [] for none.
+function resolveAll(n, seasons) {
+  let top = [];
+  for (const s of seasons) if (s.kind === "date") {
+    const b = beatOn(s, n);
+    if (!b) continue;
+    if (!top.length || better(b, top[0])) top = [b];
+    else if (!better(top[0], b)) top.push(b);
+  }
+  return top.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+// The turn among beats that take turns (resolveAll's list): the first whose
+// id is `at` or comes after it, round to the start (at null: the first).
+function turnOf(list, at = null) {
+  if (!list.length) return null;
+  const i = at == null ? 0 : list.findIndex((b) => b.id >= at);
+  return list[i < 0 ? 0 : i];
+}
+// The id after `id` in a turn order (a list of ids by id), round to the start.
+const nextTurn = (ids, id) => ids[(ids.indexOf(id) + 1) % ids.length];
+// One dated season due on day n (or null): the one whose turn it is when
+// several take turns (at: as for turnOf; the first id by default).
+const resolveDate = (n, seasons, at = null) => turnOf(resolveAll(n, seasons), at);
 // The occurrence of s whose day is nearest to n (for a forced part).
 function nearestOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -695,7 +712,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -2448,23 +2465,61 @@ function seasonOn(s, cfg) {
   return s.defaultOn !== false;
 }
 
+// The beats due for a card on its effective date, by id, among the seasons
+// switched on: what the calendar resolves (several when they take turns),
+// else a weather moment whose condition holds, else [].
+function dueBeats(o) {
+  const cfg = o._config || {}, n = DAY.of(o._date());
+  const on = SEASONS.filter((s) => seasonOn(s, cfg));
+  const list = resolveAll(n, on);
+  if (list.length) return list;
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (!moments.length) return [];
+  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
+  return s ? [forcedBeat(s, n)] : [];
+}
+// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
+// page-wide and in memory only (nothing stored): the first id at or after
+// TURN.at, round to the start; null (a page just opened): the first id. The
+// scheduler moves it on after each window that played one of them.
+const TURN = { at: null };
+// The beat whose turn it is among `list` (dueBeats), for card o: from
+// TURN.at on, the first that may play now (its phase gate open; ok(season):
+// the scheduler's "its file is here"), else the first whose file is here,
+// else the turn itself. With several, the beat carries `turns`: their ids.
+function takeTurn(list, o, ok = () => true) {
+  if (list.length < 2) return list[0] || null;
+  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
+  b.turns = list.map((x) => x.id);
+  return b;
+}
 // The beat to play for a card: the given id (playSeasonal), else the season
-// from the page address (sf_preview), else its seasonal_preview, else what the calendar resolves on its effective date
-// among the seasons switched on, else a weather moment whose condition holds.
+// from the page address (sf_preview), else its seasonal_preview, else what
+// is due on its effective date (dueBeats), the one whose turn it is when
+// several take turns (takeTurn; ok as there).
 // id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
-function seasonFor(o, id) {
-  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview, n = DAY.of(o._date());
+function seasonFor(o, id, ok) {
+  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
     const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
-    return s && p.part !== "?" ? forcedBeat(s, n, p.part, p.index) : null;
+    return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
-  const on = SEASONS.filter((s) => seasonOn(s, cfg));
-  const b = resolveDate(n, on);
-  if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
-  if (!moments.length) return null;
-  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
-  return s ? forcedBeat(s, n) : null;
+  return takeTurn(dueBeats(o), o, ok);
+}
+// What is on today for a card, in plain data (for people: the "what's on
+// today" card, #29, will read it; nothing else does): the effective date,
+// every show due on it (dueBeats: one, several taking turns, or none),
+// each with its part of the story, and the one whose turn it is now.
+// Forced previews are left out: this is the calendar's answer.
+function whatsOn(o) {
+  const list = dueBeats(o), now = takeTurn(list, o);
+  return {
+    date: DAY.iso(DAY.of(o._date())),
+    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region || null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
+    takingTurns: list.length > 1,
+    now: now ? now.id : null,
+  };
 }
 // May this beat play now? A part limited to some phases of the day
 // (parts.<part>.phases) plays only while the sun is in one of them. The rule
@@ -2499,10 +2554,12 @@ function beatCtx(o, b) {
 // Every show ships as its own file next to this one (skyfolk-show-<id>.js,
 // NAMES.showFile), loaded with import() only when it is needed
 // (docs/DECISIONS.md, "Show files"):
-//   - before a window: the scheduler waits for the due show's file;
+//   - before a window: the scheduler waits for the due show's file (for
+//     shows that take turns on a day: all of their files);
 //   - at the end of a window: the show due at the next look and the one due
 //     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
-//     file), so a dashboard left open gets a newly due show without a reload;
+//     file), every one of them when shows take turns, so a dashboard left
+//     open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
@@ -2611,15 +2668,16 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight (the effective date's: solar midnight, card _date()).
+  // next midnight (the effective date's: solar midnight, card _date()),
+  // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
-    const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
+    const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
     const cur = seasonFor(o);
-    this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
+    this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
   // Release the painted sprites of every show not in keep.
@@ -2720,13 +2778,15 @@ const SHOW = {
     const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
+    // Shows that take turns: all their files are loaded; the turn passes
+    // over one whose file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      await LOADER.load(pick.id);
+      await Promise.all((pick.turns || [pick.id]).map((x) => LOADER.load(x)));
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
-      pick = seasonFor(owner, id);
+      pick = seasonFor(owner, id, (s) => LOADER.ready(s));
     }
     const cfg = owner._config;
     this.seen = this.due(owner);
@@ -2746,14 +2806,25 @@ const SHOW = {
     }
     if (!run.dead && DECOR.ofRun(run).length) await run.finish();
     run.kill();
-    if (this.run !== run) return true; // stopped, or replaced by another window
+    // Shows that take turns: the next window is the next one's (also after
+    // a window cut short), whatever the lengths of their main days.
+    const turn = !forced && run.pick.turns ? nextTurn(run.pick.turns, run.pick.id) : null;
+    if (this.run !== run) { // stopped, or replaced by another window
+      if (turn) TURN.at = turn;
+      return true;
+    }
     this.run = null;
     this.last = Date.now();
     // Something else due now than what the window played (the date rolled
     // into a holiday, a phase began): a fresh look after the cool-down, not
-    // after the whole pause.
-    const now = this.due(owner);
-    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
+    // after the whole pause. The turn passing on is not such a change: the
+    // next show of a shared day comes after the pause, like any next window.
+    const now = this.due(owner), changed = now !== this.seen && this.playable(now);
+    if (turn) {
+      TURN.at = turn;
+      if (!changed) this.seen = this.due(owner);
+    }
+    this.arm(changed ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
@@ -2790,7 +2861,7 @@ document.addEventListener("visibilitychange", () => {
 // page names it looks for through __test.names. The Promise is also kept as
 // window.skyfolkSelfTest. (The dev build: skyfolk-dev-selftest.js and
 // window.skyfolkDevSelfTest, from NAMES.)
-const SELFTEST_API = 5; // 5: a show may be listed but not loaded (the self-test loads the one it checks)
+const SELFTEST_API = 6; // 6: CALENDAR.resolveAll (shows that take turns); 5: a show may be listed but not loaded
 let selfTestAuto = false;
 
 // Pure: the self-test's URL from this module's own URL (import.meta.url):
@@ -3273,8 +3344,8 @@ export const __test = Object.freeze({
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
+  CALENDAR, DAY, DATE, solarDate, resolveDate, resolveAll, forcedBeat, parsePick,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, whatsOn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

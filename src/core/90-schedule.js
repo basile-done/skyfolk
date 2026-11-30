@@ -89,13 +89,15 @@ const SHOW = {
     const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
+    // Shows that take turns: all their files are loaded; the turn passes
+    // over one whose file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      await LOADER.load(pick.id);
+      await Promise.all((pick.turns || [pick.id]).map((x) => LOADER.load(x)));
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
-      pick = seasonFor(owner, id);
+      pick = seasonFor(owner, id, (s) => LOADER.ready(s));
     }
     const cfg = owner._config;
     this.seen = this.due(owner);
@@ -115,14 +117,25 @@ const SHOW = {
     }
     if (!run.dead && DECOR.ofRun(run).length) await run.finish();
     run.kill();
-    if (this.run !== run) return true; // stopped, or replaced by another window
+    // Shows that take turns: the next window is the next one's (also after
+    // a window cut short), whatever the lengths of their main days.
+    const turn = !forced && run.pick.turns ? nextTurn(run.pick.turns, run.pick.id) : null;
+    if (this.run !== run) { // stopped, or replaced by another window
+      if (turn) TURN.at = turn;
+      return true;
+    }
     this.run = null;
     this.last = Date.now();
     // Something else due now than what the window played (the date rolled
     // into a holiday, a phase began): a fresh look after the cool-down, not
-    // after the whole pause.
-    const now = this.due(owner);
-    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
+    // after the whole pause. The turn passing on is not such a change: the
+    // next show of a shared day comes after the pause, like any next window.
+    const now = this.due(owner), changed = now !== this.seen && this.playable(now);
+    if (turn) {
+      TURN.at = turn;
+      if (!changed) this.seen = this.due(owner);
+    }
+    this.arm(changed ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
