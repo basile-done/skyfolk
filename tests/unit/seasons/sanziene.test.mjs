@@ -38,9 +38,10 @@ describe("Sânziene on the calendar", () => {
     assert.deepEqual(at("2027-06-23"), ["sanziene", "lead"]);
     assert.equal(at("2027-06-24", { seasons: { ...only("sanziene").seasons, sanziene: false } }), null);
   });
-  test("a June season: no snow caps", () => {
-    assert.equal(S.snowCaps, false);
-    assert.equal(S.caps({ family: "snow" }), false);
+  test("snow caps while it snows, as for every show", () => {
+    assert.equal(S.snowCaps, true);
+    assert.equal(S.caps({ family: "snow" }), true);
+    assert.equal(S.caps({ family: "clear" }), false);
   });
 });
 
@@ -84,6 +85,7 @@ describe("Sânziene: the beat per part", () => {
     const wet = plan(ctx("day", "morning", { family: "rain" })), hot = plan(ctx("day", "afternoon", { band: "hot" })), wind = plan(ctx("day", "morning", { family: "partly", condition: "windy" }));
     assert.deepEqual([wet.cover, wet.fan], [true, false]);
     assert.deepEqual([hot.cover, hot.fan], [false, true]);
+    assert.equal(plan(ctx("lead", "morning", { family: "snow", condition: "snowy", band: "freezing" })).cover, true, "in snow too");
     assert.equal(plan(ctx("day", "afternoon", { band: "hot", family: "rain" })).fan, false, "the umbrella wins over the fan");
     assert.ok(slideChance(wind) > slideChance(plan(ctx("day", "morning"))), "wreaths slide off more often in the wind");
   });

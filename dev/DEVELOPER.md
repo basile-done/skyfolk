@@ -378,13 +378,16 @@ shared `LOOKS.of(ctx)` (core/70-toolkit.js), the same for every character.
 | family rain (`rainy`, `pouring`, `hail`, `snowy-rainy`) | umbrella over his head |
 | family storm (`lightning`, `lightning-rainy`) | umbrella, and he hurries (1.5× speed, quicker steps) |
 | family snow (`snowy`) | snow on his hat and shoulders; snow caps on every card, with his footprint dents in them and a snow puff when he lands; snow dust trailing behind the sleigh |
+| family exceptional (`exceptional`) | he hurries, as in a storm |
 | band `hot` (not rain, storm or snow) | sunglasses |
 | phase `night`, or family fog | a warm lantern glow around Santa and around the sleigh; at night golden sparkles trail behind the sleigh |
 | band `freezing`, not snow | once per sequence, on a long enough card, he slips: steps stop, arms out, he slides on with a wobble, then walks on |
 | any | 4-frame walk with a bob, landing squash, arms-up jump; the sleigh drops 1–3 gifts onto cards below its path |
 
 Accessory precedence: umbrella (rain or storm) > snow > sunglasses. No
-reindeer has a red or glowing nose.
+reindeer has a red or glowing nose. A character dressed through
+`LOOKS.dress` with no sunglasses of its own (the carollers, the dancers)
+sweats in the hot band instead: two small drops from the brow now and then.
 
 ## The scrolling rule
 
@@ -550,8 +553,8 @@ for experiments in the console. Shows never run with
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 8 parallel shards,
-~10 min) when a branch `test/<name>` is pushed or by hand, and that run is
+runs on GitHub Actions (`.github/workflows/tests.yml`, 10 parallel shards,
+~15 min) when a branch `test/<name>` is pushed or by hand, and that run is
 the gate before a release or a merge to `main`.
 
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook

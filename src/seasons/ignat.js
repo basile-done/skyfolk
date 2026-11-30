@@ -301,6 +301,7 @@ const ART = {
   sitShades: { frames: SIT_SHADES, pal: IG_PAL },
   farmer: { frames: FARMER, pal: IG_PAL },
   farmerLamp: { frames: FARMER_LAMP, pal: IG_PAL },
+  farmerSnow: { frames: snowTop(FARMER, { rel: true }), ring: false, pal: IG_PAL }, farmerLampSnow: { frames: snowTop(FARMER_LAMP, { rel: true }), ring: false, pal: IG_PAL },
   hen: { frames: HEN, pal: IG_PAL },
   apple: { frames: APPLE, pal: IG_PAL },
   corn: { frames: CORN, pal: IG_PAL },
@@ -430,7 +431,8 @@ async function escape(run, ctx, S, look, side) {
     const far = C.actor(night ? S.farmerLamp : S.farmer, "farmer", {
       speed: 80 * k, cycle: 440 / k,
       dress: (el) => {
-        if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 6, -16, "umbrella");
+        // an umbrella in the rain, snow on his fur hat; sweat in a heatwave (the pig wears shades)
+        LOOKS.dress(run, el, look, { umbrella: [6, -16], strips: { snow: night ? S.farmerLampSnow : S.farmerSnow } });
         if (night) run.glow(el, 90, 29, 29);
       },
     });

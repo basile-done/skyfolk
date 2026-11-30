@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop, sweat } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -335,6 +335,7 @@ function dressVillager(run, el, look, ctx, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 9, -14, "umbrella");
   else if (look.acc === "snow" && snowSp) run.wear(el, snowSp, null, null, "snow");
   if (lampOn(ctx)) { run.glow(el, 100, 30, 26); run.wear(el, sprites().lantern, 22, 22, "lantern"); }
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 
 // ---- decorations

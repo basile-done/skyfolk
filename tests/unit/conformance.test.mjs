@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { seasonFiles, writeTestBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import { pickSeasons } from "../browser/lib/conformance.mjs";
+import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weatherRuns } from "../browser/lib/matrix.mjs";
 
 process.env.SF_MODULE = writeTestBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
@@ -27,6 +28,32 @@ const YEARS = Array.from({ length: 10 }, (_, i) => 2026 + i);
 test("the fixtures build registers every season file, in build order (and the test-only season)", () => {
   assert.deepEqual(T.SEASONS.map((s) => s.id), [...files.keys()]);
   assert.ok(files.has("test-hello"), "tests/fixtures/seasons/test-hello.js is picked up");
+});
+
+test("the browser suite's weather runs: every part meets every family once and every band, by day and by night; the same every time", () => {
+  for (const s of SEASONS) {
+    const f = T.factsOf(s);
+    for (const part of s.kind === "weather" ? ["day"] : PARTS.filter((p) => p === "day" || s.parts[p].days)) {
+      const runs = weatherRuns(f, part), at = `${s.id}:${part}`;
+      assert.deepEqual(weatherRuns(JSON.parse(JSON.stringify(f)), part), runs, `${at}: deterministic`);
+      const fams = s.when && s.when.family ? FAMILIES.filter((x) => s.when.family.includes(x)) : FAMILIES;
+      assert.deepEqual([...new Set(runs.map((r) => r.family))].sort(), [...fams].sort(), `${at}: every family`);
+      assert.equal(runs.length, Math.max(fams.length, BANDS.length), `${at}: as few runs as the families or bands need`);
+      assert.deepEqual([...new Set(runs.map((r) => r.band))].sort(), [...BANDS].sort(), `${at}: every band`);
+      const allowed = s.parts[part].phases;
+      if (!allowed || (allowed.includes("night") && allowed.some((p) => p !== "night"))) {
+        assert.ok(runs.some((r) => r.phase === "night") && runs.some((r) => r.phase !== "night"), `${at}: by day and by night`);
+      }
+      for (const r of runs) {
+        assert.equal(SF.FAMILY[r.condition], r.family, `${at}: ${r.condition} is ${r.family}`);
+        assert.equal(SF.band(r.temperature), r.band, `${at}: ${r.temperature} °C is ${r.band}`);
+        if (allowed) assert.ok(allowed.includes(r.phase), `${at}: ${r.phase} is a phase the part plays in`);
+      }
+    }
+  }
+  // a part that may play only at dusk and night meets both, never another
+  const only = weatherRuns({ id: "x", parts: { lead: { days: 2 }, day: { phases: ["dusk", "night"] }, after: { days: 2 } } }, "day");
+  assert.deepEqual([...new Set(only.map((r) => r.phase))].sort(), ["dusk", "night"]);
 });
 
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
@@ -156,6 +183,34 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     assert.ok(st.actor || st.flyby || st.decor, "at least one thing for the live self-test to look for");
   });
 
+  test("every weather: its planning functions of the context work for every condition, band and phase, in every part and day", () => {
+    // the internals whose first parameter is the context (plan, weatherOf,
+    // windOf, …), called for every family (each of its conditions) × band ×
+    // phase × rising, on every day of every part; a second argument (a pass,
+    // a step) gets 1 and 2. They must return without throwing. The browser
+    // layer plays every part in every family and band (conformance-parts).
+    const takesCtx = (f) => typeof f === "function" && /^(?:async\s*)?(?:function\b[^(]*)?\(?\s*ctx\s*[,)=]/.test(f.toString());
+    const fns = Object.entries(s.internals || {}).filter(([, f]) => takesCtx(f));
+    if (!fns.length) return;
+    const n = DAY.num(2027, 6, 15), bad = new Set();
+    for (const part of PARTS) {
+      if (part !== "day" && !s.parts[part].days) continue;
+      if (s.kind === "weather" && part !== "day") continue;
+      const days = part === "day" ? 1 : s.parts[part].days;
+      for (let i = 0; i < days; i++) {
+        const b = T.forcedBeat(s, n, part, i);
+        const date = new Date(2027, 5, 15, 12);
+        for (const family of FAMILIES) for (const condition of CONDITIONS_OF[family].concat(family === "clear" ? ["clear-night"] : [])) for (const band of BANDS) for (const phase of ALL_PHASES) for (const rising of [true, false, null]) {
+          const ctx = { date, condition, family, band, phase, rising, temperature: BAND_TEMP[band], feelsLike: BAND_TEMP[band], dark: false,
+            season: s.id, kind: s.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+          for (const [name, f] of fns) for (const extra of [[], [1], [2]]) {
+            try { f(ctx, ...extra); } catch (e) { bad.add(`${name}(${[part + ":" + i, condition, band, phase, ...extra].join(", ")}): ${e.message}`); }
+          }
+        }
+      }
+    }
+    assert.deepEqual([...bad].slice(0, 10), [], `${bad.size} failures`);
+  });
   test("source rules: the host stays idle (no network, storage, HA calls, own timers or listeners)", () => {
     const code = src.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [re, why] of [

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -309,6 +309,7 @@ const ART = {
   sitShades: { frames: SIT_SHADES, pal: IG_PAL },
   farmer: { frames: FARMER, pal: IG_PAL },
   farmerLamp: { frames: FARMER_LAMP, pal: IG_PAL },
+  farmerSnow: { frames: snowTop(FARMER, { rel: true }), ring: false, pal: IG_PAL }, farmerLampSnow: { frames: snowTop(FARMER_LAMP, { rel: true }), ring: false, pal: IG_PAL },
   hen: { frames: HEN, pal: IG_PAL },
   apple: { frames: APPLE, pal: IG_PAL },
   corn: { frames: CORN, pal: IG_PAL },
@@ -438,7 +439,8 @@ async function escape(run, ctx, S, look, side) {
     const far = C.actor(night ? S.farmerLamp : S.farmer, "farmer", {
       speed: 80 * k, cycle: 440 / k,
       dress: (el) => {
-        if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 6, -16, "umbrella");
+        // an umbrella in the rain, snow on his fur hat; sweat in a heatwave (the pig wears shades)
+        LOOKS.dress(run, el, look, { umbrella: [6, -16], strips: { snow: night ? S.farmerLampSnow : S.farmerSnow } });
         if (night) run.glow(el, 90, 29, 29);
       },
     });

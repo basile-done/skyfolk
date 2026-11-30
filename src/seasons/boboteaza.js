@@ -327,6 +327,7 @@ function dressVillager(run, el, look, ctx, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 9, -14, "umbrella");
   else if (look.acc === "snow" && snowSp) run.wear(el, snowSp, null, null, "snow");
   if (lampOn(ctx)) { run.glow(el, 100, 30, 26); run.wear(el, sprites().lantern, 22, 22, "lantern"); }
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 
 // ---- decorations

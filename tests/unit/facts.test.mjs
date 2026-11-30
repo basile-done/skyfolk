@@ -32,6 +32,13 @@ describe("calendar facts", () => {
     const play = async () => {};
     assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.custom("c", () => [[2026, 1, 1]]), play })), /date rule must be/);
     assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), defaultOn: () => true, play })), /defaultOn must be true or false/);
+    assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), snowCaps: () => true, play })), /snowCaps must be true or false/);
+  });
+  test("snow caps follow the weather for every show: none sets them from its date", () => {
+    // docs/DECISIONS.md, "Snow caps follow the weather": the default is on for
+    // every show; a show may switch them off only for its own scene on the card
+    // tops, and none of this build does
+    for (const f of FACTS) assert.equal(f.snowCaps, true, f.id);
   });
   test("a season known from its facts resolves like the show itself", () => {
     const all = T.SEASONS.filter((s) => s.kind === "date"), bare = FACTS.filter((f) => f.date).map(T.fromFacts);

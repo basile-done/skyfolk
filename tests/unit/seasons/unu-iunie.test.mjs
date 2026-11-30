@@ -43,8 +43,8 @@ describe("1 Iunie on the calendar", () => {
     assert.deepEqual(at("2027-06-03"), [ID, "after"]);
     assert.equal(at("2027-06-01", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
   });
-  test("a June season: no snow caps; the display name", () => {
-    assert.equal(S.snowCaps, false);
+  test("snow caps while it snows, as for every show; the display name", () => {
+    assert.equal(S.snowCaps, true);
     assert.equal(S.name, "1 Iunie");
   });
 });

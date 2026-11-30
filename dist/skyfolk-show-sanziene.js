@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sanziene";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SHOW, actorNamed, cardPass, castPass, defineSeason, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, ownCard, puff, rise, route, sharedArt, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, SHOW, actorNamed, cardPass, castPass, defineSeason, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, ownCard, puff, rise, route, sharedArt, snowTop, sweat, upperCards } = K;
 { // the show's own code
 // sanziene: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -134,6 +134,7 @@ const STAR = ["..........jn..", "..jjjjjnnnnnnn", "..........jn.."];
 
 const ART = {
   girl: { frames: girl(false), pal: SZ_PAL }, girlCrown: { frames: girl(true), pal: SZ_PAL },
+  girlSnow: { frames: snowTop(girl(false), { rel: true }), ring: false }, girlCrownSnow: { frames: snowTop(girl(true), { rel: true }), ring: false },
   stand: { frames: stander(), pal: SZ_PAL }, sitting: { frames: SITTING, pal: SZ_PAL },
   fairy: { frames: FAIRIES, pal: FAIRY_PAL },
   wreath: { frames: WREATHS, pal: SZ_PAL }, tuft: { frames: TUFTS, pal: SZ_PAL },
@@ -159,7 +160,8 @@ function fireflies(ctx) {
 // scene: gather | weave (lead), toss | dance | hide (day), omen | herbs (after)
 function plan(ctx) {
   const wet = ctx.family === "rain" || ctx.family === "storm", hot = ctx.band === "hot";
-  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet, windy: windy(ctx) };
+  // cover: in rain and in snow the wreath stays under her shawl (or umbrella)
+  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet || ctx.family === "snow", windy: windy(ctx) };
   if (ctx.part === "lead") {
     return ctx.daysToDay >= 2
       ? { ...base, scene: "gather", flowers: { cards: 3, per: 3, young: true } }
@@ -353,7 +355,7 @@ function peekFor(run) {
 function girlPass(run, ctx, o = {}) {
   const S = sprites(), look = LOOKS.of(ctx), gl = girlLook(look, ctx);
   const dress = (el) => {
-    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, glow: 70 });
+    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, strips: { snow: S[`${gl.key}Snow`] }, glow: 70, sweat: !gl.fan, mouth: [5, 13] });
     if (gl.fan) {
       const fan = run.wear(el, S.fan, FAN_AT[0], FAN_AT[1], "fan");
       fan.style.transformOrigin = "50% 100%";

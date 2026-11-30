@@ -1652,37 +1652,71 @@ function puff(run, x, y, o = {}) {
 const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650, ...o });
 // A follow() tick that breathes now and then (every o.every ms, 1100, plus
 // up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
-// the way it faces) and from its top; several mouths take turns.
+// the way it faces) and from its top; several mouths take turns. o.fx: what
+// comes out instead of a breath (sweat). Only while the actor is shown.
 function breather(run, mouths, o = {}) {
-  const list = typeof mouths[0] === "number" ? [mouths] : mouths;
+  const list = typeof mouths[0] === "number" ? [mouths] : mouths, fx = o.fx || breath;
   let next = 0, i = 0;
-  return (pos) => {
+  return (pos, el) => {
     const now = performance.now();
-    if (now < next) return;
+    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
-    breath(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
+    fx(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
   };
 }
+// A drop of sweat in the heat: two small drops from the brow at x, y
+// (viewport px) that fall a little and fade. o: n, parent.
+function sweat(run, x, y, o = {}) {
+  const parent = o.parent || run.stage, n = o.n || 2;
+  y = Math.min(Math.max(y, KEEP.y + 2), KEEP.floor);
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("div");
+    p.className = "pt";
+    p.style.background = "#9ad0ff";
+    parent.appendChild(p);
+    const dx = (Math.random() - 0.5) * 8, base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
+    run.fx(p, [{ transform: `${base} translate(0,0)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${8 + Math.random() * 6}px)`, opacity: 0 }],
+      { duration: 620 + Math.random() * 200, delay: i * 140, easing: "ease-in", fill: "both" }).finished.then(() => p.remove(), () => p.remove());
+  }
+}
 
-// Weather looks, the same for every character.
+// Weather looks, the same for every character, in every weather (every
+// family, band and time of day: docs/DECISIONS.md, "A deliberate look in
+// every weather"). acc: umbrella (rain, storm) > snow on the head > shades (hot);
+// hurry: storm and exceptional weather; glow: night and fog; slip: ice
+// (freezing without snow); trail: snow and night; sweat: the hot band when
+// it is dry (no shades on: a drop from the brow now and then); breath: the
+// freezing band (a puff from the mouth, for a character that says where).
 const LOOKS = {
   of(ctx) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
     return {
       acc: wet ? "umbrella" : f === "snow" ? "snow" : ctx.band === "hot" ? "shades" : null,
-      hurry: f === "storm",
+      hurry: f === "storm" || f === "exceptional",
       glow: ctx.phase === "night" || f === "fog",
       slip: ctx.band === "freezing" && f !== "snow",
       trail: f === "snow" || ctx.phase === "night",
+      sweat: ctx.band === "hot" && !wet && f !== "snow",
+      breath: ctx.band === "freezing",
     };
   },
   HURRY: 1.5,
-  // Put the look on an actor (at most one accessory, only what it has).
+  // Put the look on an actor (at most one accessory, only what it has). o:
+  // umbrella [x, y] (its top-left; the shaft ends in the hand), strips {
+  // snow, shades } (overlays on the body's frame grid), glow (size), brow
+  // [dx, dy] (where sweat starts: px from the centre towards the way it
+  // faces, from the top; default a little ahead of the centre, a fifth
+  // down), sweat: false (the show has its own look for the heat), mouth
+  // [dx, dy] (the same way: breath in the freezing band; none without it).
   dress(run, el, look, o = {}) {
-    if (look.acc === "umbrella") { if (o.umbrella) run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); }
-    else if (look.acc && o.strips && o.strips[look.acc]) run.wear(el, o.strips[look.acc], null, null, look.acc);
-    if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
+    let acc = null;
+    if (look.acc === "umbrella") { if (o.umbrella) { run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); acc = "umbrella"; } }
+    else if (look.acc && o.strips && o.strips[look.acc]) { run.wear(el, o.strips[look.acc], null, null, look.acc); acc = look.acc; }
+    const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+    if (look.glow && o.glow) run.glow(el, o.glow, w / 2, h / 2);
+    if (look.sweat && acc !== "shades" && o.sweat !== false) follow(run, el, breather(run, o.brow || [Math.round(w / 6), Math.round(h / 5)], { every: 1400, fx: sweat }), 150);
+    if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
   },
 };
 
@@ -2233,8 +2267,10 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   defaultOn   true or false
-//   snowCaps    caps on every card while it snows; default true for seasons
-//               whose day is in Dec–Feb, false otherwise
+//   snowCaps    caps on every card while it snows; default true for every
+//               show. They follow the weather, never the calendar: a show
+//               may set false only when its own scene covers the card tops
+//               (docs/DECISIONS.md, "Snow caps follow the weather")
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
@@ -2271,7 +2307,7 @@ function makeSeason(spec) {
       throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
     }
   }
-  if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
+  if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
@@ -2282,10 +2318,11 @@ function factsOf(s) {
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -2323,12 +2360,12 @@ const SHOW_FACTS = [
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
@@ -2426,7 +2463,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

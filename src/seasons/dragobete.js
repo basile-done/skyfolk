@@ -601,6 +601,7 @@ function dressUp(run, el, look, sp, umbrella, snowSp, glow) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
   if (look.glow) run.glow(el, glow, sp.w / 2, sp.h / 2);
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 // The lad's pass in the lead-up: he picks every open snowdrop he walks over.
 function ladPass(run, ctx, side) {

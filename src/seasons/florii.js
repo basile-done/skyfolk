@@ -250,6 +250,7 @@ function dress(run, el, look, sp, umbrella, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
   if (look.glow) run.glow(el, Math.max(100, sp.w * 2), sp.w / 2, sp.h / 2);
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 
 // ---- the twigs (lead-up): a few bare twigs at card corners, budding
