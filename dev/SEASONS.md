@@ -252,7 +252,13 @@ stateless: they play while the condition holds; nothing is remembered.
 ### Date rules (`DATE`)
 
 All dates are local calendar dates (day numbers; DST and midnight are
-handled, never add milliseconds to dates yourself).
+handled, never add milliseconds to dates yourself). The date a show plays
+on is the **effective date**: a preview date, else the date of the solar
+day running now. A day starts at solar midnight (the sun's lowest point,
+from the sun entity's `next_midnight`), not at the clock's midnight, so a
+night belongs to the day whose evening it began in: at 1 am on 24 Dec the
+card still plays the 23rd until the sun passes its lowest point. Without
+`next_midnight` the clock's date applies.
 
 ```js
 DATE.fixed(12, 25)               // 25 Dec
@@ -298,7 +304,7 @@ any moment, e.g. between steps):
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
 | `temperature`, `feelsLike` | °C |
-| `dark`, `date` | dark theme; the effective local date (its calendar day only: never read the hour from it) |
+| `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
 
 **The time of day comes from the sun, never the clock.** Use `phase` and
 `rising` for anything that depends on the time of day ("from dusk", "the
@@ -516,7 +522,7 @@ const d = run.decorate({
 (without `grow`) after every scroll or resize, so keep everything you need in
 `data`. Decorations end with the window (`leave`, then removed); they do not
 persist through the pause (only the weather's snow caps do). They also leave
-(`leave`) as soon as the date moves (midnight, a new preview date) to one
+(`leave`) as soon as the date moves (solar midnight, a new preview date) to one
 where the window's show is no longer due (`run.due()`); a forced window
 (`seasonal_preview`, `playSeasonal(id)`) keeps them. Every picture in the
 decoration layer is drawn pixelated, nested ones too (frame windows inside a

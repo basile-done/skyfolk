@@ -85,7 +85,7 @@ const SHOW = {
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, midnight)?
+  // still the one for now (a weather moment whose weather went, solar midnight)?
   // Keeps the beat up to date (a new day of the story).
   still(run) {
     const b = seasonFor(run.owner);

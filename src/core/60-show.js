@@ -180,7 +180,7 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still the one due (not after midnight or a new
+  // Is this window's show still the one due (not after solar midnight or a new
   // preview date moved past it)? A forced window always is. Its decorations
   // leave as soon as it is not (DECOR.sync).
   due() {

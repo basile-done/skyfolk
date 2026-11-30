@@ -53,7 +53,9 @@
  * over several days in three parts: the lead-up (usually the 2 days before),
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
- * another's afterglow. On dates without a holiday a weather "moment" may play
+ * another's afterglow. A date starts at solar midnight (the sun's lowest
+ * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
  * minutes, and so on while the card stays on screen. One show at a time per

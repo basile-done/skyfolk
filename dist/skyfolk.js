@@ -53,7 +53,9 @@
  * over several days in three parts: the lead-up (usually the 2 days before),
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
- * another's afterglow. On dates without a holiday a weather "moment" may play
+ * another's afterglow. A date starts at solar midnight (the sun's lowest
+ * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
  * minutes, and so on while the card stays on screen. One show at a time per
@@ -551,6 +553,22 @@ const DAY = {
   weekday: (n) => (((n + 4) % 7) + 7) % 7, // 0 = Sunday (1970-01-01 was a Thursday)
 };
 
+// The day rolls over at solar midnight (the sun's lowest point), not at the
+// clock's midnight: a night belongs to the day whose evening it began in.
+// From sun.sun's next_midnight (the next solar midnight, an ISO time): the
+// solar day running at time `at` (ms) ends at the first solar midnight after
+// it, and its noon is 12 hours before that. A next_midnight already past
+// (the entity updates it at the event) counts from a day later. → that date
+// at local noon, or null without a usable value (then the clock's date
+// applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+function solarDate(next, at = Date.now()) {
+  let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
+  if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
+  while (m <= at) m += 864e5;
+  const d = new Date(m - 432e5);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+}
+
 // Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
 // calendar (+13 days in 1900–2099). Returns a day number.
 function orthodoxEaster(y) {
@@ -673,7 +691,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -1561,7 +1579,7 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still the one due (not after midnight or a new
+  // Is this window's show still the one due (not after solar midnight or a new
   // preview date moved past it)? A forced window always is. Its decorations
   // leave as soon as it is not (DECOR.sync).
   due() {
@@ -2351,7 +2369,7 @@ function beatCtx(o, b) {
 // (docs/DECISIONS.md, "Show files"):
 //   - before a window: the scheduler waits for the due show's file;
 //   - at the end of a window: the show due at the next look and the one due
-//     after the next midnight (a holiday's lead-up, day and afterglow are one
+//     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
 //     file), so a dashboard left open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
@@ -2461,11 +2479,12 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight. Then the painted art of every other show is let go.
+  // next midnight (the effective date's: solar midnight, card _date()).
+  // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
-    const on = SEASONS.filter((s) => seasonOn(s, o._config)), d = o._date();
-    const next = DAY.of(new Date(d.getTime() + SHOW.pauseMs(o._config))), midnight = DAY.of(d) + 1;
+    const on = SEASONS.filter((s) => seasonOn(s, o._config));
+    const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
     const cur = seasonFor(o);
     this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
@@ -2565,7 +2584,7 @@ const SHOW = {
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, midnight)?
+  // still the one for now (a weather moment whose weather went, solar midnight)?
   // Keeps the beat up to date (a new day of the story).
   still(run) {
     const b = seasonFor(run.owner);
@@ -2758,12 +2777,17 @@ class SkyfolkCard extends HTMLElement {
     return Object.keys(o).length ? o : null;
   }
 
-  // The effective local date (preview `date` or today), for seasons.
-  _date() {
+  // The effective local date for seasons: the preview `date`, else the date
+  // of the solar day running now (or at time `at`, ms): it changes at solar
+  // midnight, from the sun entity's next_midnight (solarDate); without it,
+  // the clock's date.
+  _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
-    return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, sun = states && this._config && states[this._config.sun];
+    return solarDate(sun && sun.attributes && sun.attributes.next_midnight, now) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.
@@ -3066,7 +3090,7 @@ export const __test = Object.freeze({
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
+  CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,

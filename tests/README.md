@@ -205,7 +205,8 @@ colour mixing, `sky()` and `layersFor()`, config defaults and clamps
 (`intensity`, `band_strength`, `phase_strength`, `seasonal_run`,
 `seasonal_pause`), the scene from states (°F, mph, missing data), strip text,
 preview merge rules, the effective date (several time zones, `Date` input,
-midnight), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
+midnight, the solar day from sun.sun's `next_midnight` before and after the
+clock's midnight), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
 switches, weather moments and early exits, the season context and the beat,
 card measurement (`perches()`: shadow roots, header rule, innermost cards,
 clamps, the strip never a card), the keep-clear zone (`keepClear`,
@@ -242,7 +243,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
 | `seasons/martisor.test.mjs`, `seasons/anul-nou.test.mjs` | among their stories: followers on a leader's trail (Baba Dochia's sheep, the whip boy) are never more opaque near the weather strip than the leader was there, at 1280 and 390 px (`followerFade` in `lib/helpers.mjs`) |
 | `seasons/snowman.test.mjs` | built step by step on a card top with caps; a second one on another card; melts when the snow stops (the window ends) or when the window ends; not on a holiday |
-| `open-page.test.mjs` | a dashboard left open (fake clock): past midnight into Christmas's lead-up, the next look starts the show; snow starts: caps at once, the snowman at the next look; snow stops: it melts away |
+| `open-page.test.mjs` | a dashboard left open (fake clock): past solar midnight into Christmas's lead-up, the next look starts the show, with solar midnight after the clock's (nothing at 00:10) and before it (the show on the clock's previous date); snow starts: caps at once, the snowman at the next look; snow stops: it melts away |
 | `selftest-real-ha.test.mjs` | the self-test under real-HA 2026.11 conditions in the mock: classic scrollbar, late and missing scroll events, the more-info dialog that closes only via `history.back()`, a dialog nothing can close (HA's popstate listener not counted) |
 | `render.test.mjs` | regression baseline; override matrix; override = live equivalence; header/heading variables; sky visible through the view and panel backdrops; YAML vs `setPreview` precedence, clearing, strip text; `custom:skyfolk-card` and the `custom:weather-background` alias render the same sky; no `entity`: the first weather entity, or a note and a neutral sky when there is none |
 | `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; the default 1 min / 3 min rhythm and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances |
@@ -256,7 +257,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
-| `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over midnight and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
+| `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over solar midnight (after the clock's) and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
 
 Every browser test also fails on any page error or console error.

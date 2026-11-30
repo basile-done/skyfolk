@@ -53,7 +53,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   dashboards need no extra resource entries.
 - **A dashboard left open** gets a newly due show without a reload: the
   scheduler loads the file before the window starts, and preloads the
-  show due at the next look and after the next midnight. Everyday shows
+  show due at the next look and after the next (solar) midnight. Everyday shows
   are loaded once after start.
 - **Failure is silent:** a show whose file cannot be loaded is skipped,
   the sky is untouched, and the core retries later with growing gaps.
@@ -95,6 +95,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 
 - **First set: a Romanian calendar with 18 shows:** 17 holidays and a snowman, which is built whenever it snows on a date without a holiday. Orthodox Easter. The holidays: Moș Nicolae, Ignat, Christmas (carollers before, Capra and Ursul after), Anul Nou, Boboteaza and Sf. Ion, Dragobete, Mărțișor and Babele, 8 Martie, Florii, Paște, 1 Iunie, Rusalii, Sânziene, Sf. Ilie, Sf. Maria, Sf. Andrei, 1 Decembrie.
 - **Overlap rule:** any holiday beats every everyday show. Between holidays, the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the show id, alphabetically. One exception: a holiday never loses its only main day. When two holidays' main days meet, the one with more main days yields that date (Rusalii, Sunday and Monday, gives Pentecost Monday to 1 Iunie when it falls on 1 June). There is no priority number. The card resolves overlaps at runtime, every day, from the shows switched on and each show's date rule (Easter is computed, nothing is fetched); the editor never stores a schedule, though it may preview the coming weeks with the same function.
+- **A day starts at solar midnight,** the sun's lowest point, not at the clock's midnight: a night belongs to the day whose evening it began in, so Christmas Eve's dusk-and-night Santa never turns up at 1 am on the 24th. The card reads it from the sun entity, never from the clock's hour: the effective date is the local date of `next_midnight` (the next solar midnight) minus 12 hours, which holds whether solar midnight falls before or after the clock's. Without a usable `next_midnight` the clock's date applies; a preview date is used as given. No hemisphere logic. **Known gap: the poles.** At the poles themselves the sun's lowest point is not a useful boundary and the date may misbehave there; nothing is written for that case.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 

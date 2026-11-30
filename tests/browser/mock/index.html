@@ -33,6 +33,12 @@
                         name of the card tests its alias)
     wx={...}            weather entity state/attributes overrides (JSON)
     sun={...}           sun.sun attributes overrides (JSON)
+    solar=<minutes>     solar midnight that many minutes after the clock's midnight
+                        (negative: before it; default 0): sun.sun's next_midnight is
+                        the next one after the page's clock at load (like HA, an ISO
+                        time in UTC). The mock does not move it on when it passes (the
+                        card counts a past value from a day later); mock.setSun(attrs)
+                        changes sun.sun's attributes and pushes hass to the cards
     src=/tests/.build/skyfolk.js?v=test   module URL to load (default: the
                         test build of src/, written by dev/build.mjs --test)
     lazy=1              leave the show files to the card: it loads each one when the
@@ -109,6 +115,12 @@ const hass = {
 const wx = JSON.parse(Q.get("wx") || "{}");
 if (wx.state) hass.states["weather.home"].state = wx.state;
 Object.assign(hass.states["weather.home"].attributes, wx.attributes || {});
+{ // the next solar midnight after now, `solar` minutes from a clock midnight
+  const off = +(Q.get("solar") || 0) * 60000, now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  let m = 0;
+  for (let i = 0; i < 4 && m <= now.getTime(); i++) m = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getTime() + off;
+  hass.states["sun.sun"].attributes.next_midnight = new Date(m).toISOString();
+}
 Object.assign(hass.states["sun.sun"].attributes, JSON.parse(Q.get("sun") || "{}"));
 if (Q.get("weather") === "none") delete hass.states["weather.home"];
 
@@ -285,6 +297,11 @@ window.mock = {
   setWeather(state, attributes = {}) {
     const w = hass.states["weather.home"];
     hass.states = { ...hass.states, "weather.home": { ...w, state: state || w.state, attributes: { ...w.attributes, ...attributes } } };
+    for (const c of window.mock.cards()) c.hass = hass;
+  },
+  setSun(attributes = {}) {
+    const s = hass.states["sun.sun"], at = { ...s.attributes, ...attributes };
+    hass.states = { ...hass.states, "sun.sun": { ...s, state: at.elevation < 0 ? "below_horizon" : "above_horizon", attributes: at } };
     for (const c of window.mock.cards()) c.hass = hass;
   },
   cards: () => [wb, ...extra],
