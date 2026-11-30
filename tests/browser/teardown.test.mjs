@@ -7,6 +7,7 @@ import { harness } from "./lib/browser.mjs";
 import { XMAS, LATER, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
 
 const h = harness();
+const MARTISOR = { ...only("martisor"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } };
 
 describe("teardown", () => {
   h.test("hidden tab: show and caps gone at once with all their listeners; visible again: caps back", async (p) => {
@@ -102,5 +103,44 @@ describe("teardown", () => {
     await p.evaluate(() => wb.setPreview({ date: "2027-10-10", condition: "cloudy", phase: "afternoon" }));
     await until(p, () => !T.ownDecor().length, null, 5000);
     assert.ok(await p.evaluate(() => !!sfTest.SHOW.run), "the window was still playing");
-  }, { mode: "window", cfg: { ...only("martisor"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+    const late = await p.evaluate(() => { const run = sfTest.SHOW.run, d = run.decorate({ id: "probe", zone: "top", h: 6, draw() {} }); return { due: run.due(), dead: d.dead, drawn: !!document.querySelector('[data-sf-decor="probe"]') }; });
+    assert.deepEqual(late, { due: false, dead: true, drawn: false }, "run.decorate() adds nothing once the show is not due on the date");
+  }, { mode: "window", cfg: MARTISOR, timeout: 60000 });
+
+  // Only the date retires a window's decorations early: a weather change or
+  // a seasons: switch lets the sequence in progress finish; then the window
+  // ends and they leave.
+  h.test("the show switched off mid-window: its decorations stay while the sequence runs; then the window ends", async (p) => {
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await until(p, () => T.ownDecor().length, null, 30000);
+    const r = await p.evaluate(() => {
+      const run = (T.r = sfTest.SHOW.run);
+      wb.setConfig({ ...wb._config, seasons: { ...wb._config.seasons, martisor: false } });
+      sfTest.DECOR.sync(false);
+      const mine = sfTest.DECOR.ofRun(run);
+      return { due: run.due(), same: sfTest.SHOW.run === run, staying: mine.filter((d) => !d.leaving).length };
+    });
+    assert.equal(r.due, true, "still due on the date");
+    assert.equal(r.same, true, "the window plays on");
+    assert.ok(r.staying > 0, "its decorations are not retired by the switch");
+    await until(p, () => !sfTest.SHOW.run, null, 60000);
+    assert.equal(await p.evaluate(() => T.ownDecor().length), 0, "gone once the window ended");
+  }, { mode: "window", cfg: { ...MARTISOR, seasonal_run: 5 }, timeout: 120000 });
+
+  h.test("the window ends while a decoration is leaving: finish() waits for that leave instead of cutting it", async (p) => {
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await until(p, () => T.ownDecor().length && sfTest.DECOR.state === "shown", null, 30000);
+    const r = await p.evaluate(async () => {
+      const run = sfTest.SHOW.run;
+      let left = false;
+      const d = run.decorate({ id: "probe", zone: "top", h: 6, draw() {}, leave: () => new Promise((res) => setTimeout(() => { left = true; res(); }, 2300)) });
+      const leaving = sfTest.DECOR.retire(d), t0 = performance.now();
+      await run.finish();
+      const out = { ms: performance.now() - t0, left, dead: d.dead, same: leaving === sfTest.DECOR.retire(d) };
+      run.kill();
+      return out;
+    });
+    assert.ok(r.ms >= 2100, `finish() resolved after ${Math.round(r.ms)} ms`);
+    assert.deepEqual({ left: r.left, dead: r.dead, same: r.same }, { left: true, dead: true, same: true });
+  }, { mode: "window", cfg: { ...MARTISOR, seasonal_run: 5 }, timeout: 60000 });
 });

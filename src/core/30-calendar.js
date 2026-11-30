@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- calendar
-// Dates are LOCAL calendar dates, handled as day numbers (days since
+// Dates are LOCAL calendar dates (the browser's time zone, not the home's:
+// docs/DECISIONS.md, "Calendar"), handled as day numbers (days since
 // 1970-01-01 of the proleptic Gregorian calendar, computed from the local
 // year/month/day with Date.UTC). No milliseconds are ever added to a local
 // Date, so DST changes and midnight cannot shift a day.
@@ -18,8 +19,8 @@ const DAY = {
 // solar day running at time `at` (ms) ends at the first solar midnight after
 // it, and its noon is 12 hours before that. A next_midnight already past
 // (the entity updates it at the event) counts from a day later. → that date
-// at local noon, or null without a usable value (then the clock's date
-// applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+// at local noon, or null without a usable value (then the card keeps the
+// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
 function solarDate(next, at = Date.now()) {
   let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
   if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;

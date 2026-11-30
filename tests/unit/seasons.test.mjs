@@ -110,7 +110,7 @@ describe("the effective date (_date)", () => {
       process.env.TZ = TZ0 || "UTC";
     }
   });
-  test("the card: the date of the solar day from sun.sun, the clock's without it; a preview date wins", () => {
+  test("the card: the date of the solar day from sun.sun, the last usable one while it has none, the clock's if it never had one; a preview date wins", () => {
     const sun = (next) => ({ state: "below_horizon", attributes: { elevation: -20, rising: false, ...(next ? { next_midnight: next } : {}) } });
     const states = (next) => ({ states: { "weather.test": { state: "cloudy", attributes: { temperature: 3 } }, "sun.sun": sun(next) } });
     mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 21, 0, 20).getTime() }); // 00:20 on 21 Dec
@@ -127,13 +127,21 @@ describe("the effective date (_date)", () => {
       mock.timers.tick(23 * 3600000); // 23:50 on 21 Dec
       assert.deepEqual(ymd(el._date()), [2026, 12, 22], "23:50, past a solar midnight at 23:30: the 22nd");
       el.hass = states("not a time");
-      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "an invalid value: the clock's date");
+      assert.deepEqual(ymd(el._date()), [2026, 12, 22], "an invalid value (the entity restarting): the last usable one, not the clock's date");
       el.hass = states(null);
-      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "no value: the clock's date");
+      assert.deepEqual(ymd(el._date()), [2026, 12, 22], "no value: still the last usable one");
+      assert.deepEqual(ymd(card({}, states(null))._date()), [2026, 12, 21], "never a usable value: the clock's date");
+      assert.deepEqual(ymd(card({}, states("not a time"))._date()), [2026, 12, 21], "never a usable value (invalid): the clock's date");
       el.hass = states(new Date(2026, 11, 22, 0, 40).toISOString());
       el.setPreview({ date: "2026-12-24" });
       assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a preview date wins");
       assert.deepEqual(ymd(card({ sun: "sun.other" }, states(new Date(2026, 11, 22, 0, 40).toISOString()))._date()), [2026, 12, 21], "the configured sun entity");
+      el.clearPreview();
+      el.hass = states(null);
+      mock.timers.tick(3 * 24 * 3600000); // 23:50 on 24 Dec: the last usable value is days old
+      assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a last value too old to roll forward: the clock's date");
+      el.hass = states(new Date(2026, 11, 25, 0, 40).toISOString());
+      assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a usable value again");
     } finally {
       mock.timers.reset();
     }
@@ -259,13 +267,14 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
   // pause; the clock and the timers are fake (nothing fires here).
   const sun = (elevation, rising) => ({ state: elevation < 0 ? "below_horizon" : "above_horizon", attributes: { elevation, rising } });
   const states = (cond, temp, s, date) => hass(cond, { temperature: temp }, s);
-  function setup(t0 = new Date(2026, 10, 28, 12).getTime()) {
+  function setup(t0 = new Date(2026, 10, 28, 12).getTime(), preview) {
     mock.timers.enable({ apis: ["Date", "setTimeout"], now: t0 });
-    const el = card({ ...only("snowman", "christmas"), seasonal_pause: 30 }, states("cloudy", 3, sun(30, false)));
+    T.DECOR.sync = () => {}; // no decorations here (snow would put caps up)
+    const el = card({ ...only("snowman", "christmas"), seasonal_pause: 30, ...(preview ? { preview } : {}) }, states("cloudy", 3, sun(30, false)));
     el._connected = true;
     T.SHOW.owner = () => el; // it owns the schedule (not in the live set; no snow: no decorations here)
-    el.hass = el._hass; // seen once
     T.SHOW.stop();
+    T.SHOW.seen = T.SHOW.due(el); // what the last look saw
     T.SHOW.last = 0;
     T.SHOW.arm(T.SHOW.pauseMs(el._config)); // idle: the next look after the pause
     return el;
@@ -274,17 +283,18 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
     T.SHOW.run = null;
     T.SHOW.stop();
     T.SHOW.owner = OWNER; // the scheduler's own again
+    T.DECOR.sync = SYNC;
     mock.timers.reset();
   }
-  const due = () => T.SHOW.at - Date.now(), OWNER = T.SHOW.owner;
-  test("rain starts, the band or the phase changes, the date moves: the look comes at the start delay", () => {
-    for (const change of [
-      (el) => { el.hass = states("rainy", 3, sun(30, false)); }, // the family
-      (el) => { el.hass = states("cloudy", 20, sun(30, false)); }, // the band
-      (el) => { el.hass = states("cloudy", 3, sun(2, false)); }, // the phase: dusk
-      (el) => { el.setPreview({ date: "2026-12-21" }); }, // the date
+  const due = () => T.SHOW.at - Date.now(), OWNER = T.SHOW.owner, SYNC = T.DECOR.sync;
+  test("what is due changes (snow starts, the date moves into a holiday, a new phase for the show due): the look comes at the start delay", () => {
+    for (const [preview, change] of [
+      [null, (el) => { el.hass = states("snowy", -2, sun(30, false)); }], // the snowman becomes due
+      [null, (el) => { el.setPreview({ date: "2026-12-21" }); }], // the date: Christmas's lead-up
+      [{ date: "2026-12-24" }, (el) => { el.hass = states("cloudy", 3, sun(2, false)); }], // Christmas Eve, dusk: Santa
+      [{ date: "2026-12-21" }, (el) => { el.setPreview({ date: "2026-12-22" }); }], // the next day of its story
     ]) {
-      const el = setup();
+      const el = setup(undefined, preview);
       try {
         assert.equal(due(), 30 * 60000, "the pause first");
         change(el);
@@ -294,13 +304,22 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
       }
     }
   });
-  test("the same inputs, a window running, or within a minute of the last window: no earlier look than the rules allow", () => {
+  test("a weather change that leaves what is due, a window running, or within a minute of the last window: no earlier look than the rules allow", () => {
+    for (const preview of [null, { date: "2026-12-21" }]) { // nothing due; Christmas's lead-up due
+      const el = setup(undefined, preview);
+      try {
+        for (const [cond, temp] of [["rainy", 3], ["cloudy", 20], ["lightning-rainy", 30], ["fog", -5], ["cloudy", 3]]) {
+          el.hass = states(cond, temp, sun(28, false)); // another family or band, the same show due
+          assert.equal(due(), 30 * 60000, `${JSON.stringify(preview)} ${cond} ${temp}: the pause stays`);
+        }
+      } finally {
+        done(el);
+      }
+    }
     let el = setup();
     try {
-      el.hass = states("cloudy", 3.4, sun(28, false)); // same family, band and phase
-      assert.equal(due(), 30 * 60000, "nothing that matters changed");
       T.SHOW.last = Date.now() - 20000; // a window ended 20 s ago
-      el.hass = states("rainy", 3, sun(28, false));
+      el.hass = states("snowy", -2, sun(28, false));
       assert.equal(due(), 40000, "the cool-down: a minute after the last window");
     } finally {
       done(el);
@@ -308,7 +327,7 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
     el = setup();
     try {
       T.SHOW.run = { owner: el, kill() {} }; // a window is running
-      el.hass = states("rainy", 3, sun(30, false));
+      el.hass = states("snowy", -2, sun(30, false));
       assert.equal(due(), 30 * 60000, "no second window, no new look");
     } finally {
       done(el);
@@ -319,6 +338,7 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
     const el = setup(t0);
     try {
       el.hass = states("cloudy", 3, { ...sun(-30, false), attributes: { elevation: -30, rising: false, next_midnight: next(21) } });
+      T.SHOW.seen = T.SHOW.due(el); // 20 Dec: nothing due
       T.SHOW.arm(T.SHOW.pauseMs(el._config));
       mock.timers.tick(16 * 60000); // 00:06, past solar midnight
       assert.ok(due() > 60000);

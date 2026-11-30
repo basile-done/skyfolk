@@ -17,6 +17,7 @@ class ShowRun {
   constructor(owner, pick) {
     this.owner = owner;
     this.pick = pick || null;
+    this.day = DAY.of(owner._date()); // the effective date the beat is for (see due)
     this.endsAt = Infinity;
     this.dead = this.halted = false;
     this.cur = null;
@@ -180,13 +181,23 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still the one due (not after solar midnight or a new
-  // preview date moved past it)? A forced window always is. Its decorations
-  // leave as soon as it is not (DECOR.sync).
+  // Is this window's show still due on the effective date? Only a move of
+  // the date (solar midnight, a new preview date) to one where the show is
+  // not due makes it false; a change of weather or of the seasons: switches
+  // does not (the sequence in progress finishes, then the window ends:
+  // SHOW.still). A forced window always is. Its decorations leave as soon as
+  // it is not (DECOR.sync), and run.decorate() adds none. Cheap: the calendar
+  // is asked once per new date.
   due() {
     if (this.forced || !this.pick) return true;
-    const b = seasonFor(this.owner);
-    return !!b && b.id === this.pick.id;
+    const n = DAY.of(this.owner._date());
+    if (n === this.day) return true;
+    if (this._dueOn !== n) {
+      const b = seasonFor(this.owner);
+      this._dueOn = n;
+      this._dueOk = !!b && b.id === this.pick.id;
+    }
+    return this._dueOk;
   }
   // The season context now (weather, time of day, the beat).
   ctx() {
@@ -195,10 +206,11 @@ class ShowRun {
   left() {
     return Math.max(0, this.endsAt - Date.now());
   }
-  // A DECOR decoration for this window (retired when it ends).
+  // A DECOR decoration for this window (retired when it ends). None (a dead
+  // one) once the show is no longer due on the date (due()).
   decorate(spec) {
     const o = DECOR.wantedOwner();
-    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner ? o : null);
+    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner && this.due() ? o : null);
   }
   // Steps in turn: a number sleeps, a function is awaited; false stops.
   async beats(...steps) {
@@ -209,7 +221,8 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: decorations leave.
+  // The window ends normally: decorations leave; those already leaving
+  // finish their leave (DECOR.retire waits for it) before kill().
   async finish() {
     const list = DECOR.ofRun(this);
     if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));

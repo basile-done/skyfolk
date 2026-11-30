@@ -133,7 +133,10 @@ preview:                      # force any subset of the inputs
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
   still finishes, so a window can run over by one sequence; then the
-  season's decorations leave (the snowman melts).
+  season's decorations leave (the snowman melts), and those already leaving
+  finish their leave first. A window's decorations leave earlier only when
+  the effective date moves to one where its show is not due (`run.due()`,
+  checked on every state update and every 4 s, once per new date).
 - Between sequences of a window that was not forced, the season is resolved
   again: if another one would play now (the snow stopped for the snowman, a
   part limited to some phases of the day ended), the window ends; at solar
@@ -145,25 +148,35 @@ preview:                      # force any subset of the inputs
   minus 12 hours (`solarDate()` in core/30-calendar.js), so a night belongs
   to the day it began in, whether solar midnight comes before or after the
   clock's; a `next_midnight` already past (before the entity moves it on)
-  counts from a day later. Without a usable `next_midnight` (missing,
-  invalid, more than two days away) the clock's date applies. Nothing reads
-  the clock's hour.
+  counts from a day later. When the entity has no usable `next_midnight`
+  (missing, invalid, more than two days away; sun.sun unavailable while Home
+  Assistant restarts), the card keeps using the last usable one it saw (in
+  memory, never stored; rolled forward a day at a time for up to two days),
+  so the date does not jump back to the clock's for a moment; the clock's
+  date applies only when the card never had one. Nothing reads the clock's
+  hour.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
   window starts, and so on while the card stays on screen. When nothing is
   due, the scheduler looks again after the pause too.
 - **An idle card reacts at once.** While no window runs and a look is
   pending, the card's state updates (`set hass`, which also follows a
-  preview change) are compared with what the last look saw: the effective
-  date, the weather condition family, the temperature band and the phase of
-  the day (`SHOW.inputs()`). When one of them changed, the next look comes
-  forward to the usual start delay (about 1.8 s), still not within 60 s of
-  the last window's end (`SHOW.nudge()`). So snow brings the snowman within
-  seconds, a date that rolls into a holiday (sun.sun moving `next_midnight`
-  on at solar midnight) starts its show, and a part limited to some phases
-  starts soon after its phase begins. Nothing is requested and nothing is
-  stored; a change while a window runs never starts a second window (the
-  window's own checks between sequences handle it).
+  preview change) are compared with what was due at the last look
+  (`SHOW.due()`): the show resolved now, its part and day, whether its phase
+  gate lets it play, and the phase of the day. When that changed and a show
+  may play now, the next look comes forward to the usual start delay (about
+  1.8 s), still not within 60 s of the last window's end (`SHOW.nudge()`).
+  So snow brings the snowman within seconds, a date that rolls into a
+  holiday (sun.sun moving `next_midnight` on at solar midnight) starts its
+  show, the next day of a story starts at once, and a part limited to some
+  phases (or a scene of its own, like Santa from dusk on 24 Dec) starts soon
+  after its phase begins. A change of weather or temperature that leaves
+  the same show due does not: the pause stays. Nothing is requested and
+  nothing is stored; a change while a window runs never starts a second
+  window (the window's own checks between sequences handle it), and when the
+  window ends with something else due than what it played (the date moved
+  into a holiday while the snowman played), the next look comes after the
+  60 s cool-down instead of the pause.
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.

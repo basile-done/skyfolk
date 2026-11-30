@@ -248,6 +248,31 @@ describe("an idle card reacts at once (fake clock)", () => {
     assert.deepEqual(r, { id: "christmas", phase: "dusk", show: "santa" }, "dusk: Santa, well before the 30 min pause");
   }, { clock: "2026-12-24T15:00:00", mode: "window", cfg: { ...only("christmas"), seasonal_run: 0.25, ...IDLE }, wx: CLOUDY, query: { sun: JSON.stringify({ elevation: 20, rising: false }) }, timeout: 150000 });
 
+  h.test("idle, a weather change that leaves the same show due: no early window (the pause stays)", async (p) => {
+    await p.clock.runFor(2500);
+    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+    await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
+    await until(p, () => !sfTest.SHOW.run, null, LATER);
+    await p.clock.runFor(61000); // past the cool-down
+    for (const [cond, temp] of [["rainy", 12], ["sunny", 31], ["fog", -4]]) { // other families and bands, Christmas's lead-up still due
+      await p.evaluate(([c, t]) => mock.setWeather(c, { temperature: t }), [cond, temp]);
+      await p.clock.runFor(3000);
+      assert.equal(await run(p), null, `${cond} ${temp}: no window`);
+    }
+    assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() > 20 * 60000), "the next look still after the pause");
+  }, { clock: "2026-12-21T12:00:00", mode: "window", cfg: { ...only("christmas"), seasonal_run: 0.25, ...IDLE }, wx: CLOUDY, timeout: 120000 });
+
+  h.test("the date moves into a holiday during a snowman window: the window ends, and the holiday comes after the cool-down, not after the pause", async (p) => {
+    await p.clock.runFor(2500);
+    assert.deepEqual(await run(p), { id: "snowman", part: "day" }, "20 Dec in snow: the snowman");
+    await p.clock.runFor(5000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-21" })); // a state update while the window runs
+    await until(p, () => !sfTest.SHOW.run, null, LATER); // its sequence ends early (the snowman leaves), and the window with it
+    assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() <= 61000), "the next look after the cool-down, not the 30 min pause");
+    await p.clock.runFor(62000);
+    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+  }, { clock: "2026-12-20T12:00:00", mode: "window", cfg: { ...only("snowman", "christmas"), seasonal_run: 2, ...IDLE }, timeout: 150000 });
+
   h.test("a change while a window runs does not start a second window", async (p) => {
     await p.clock.runFor(2500);
     assert.deepEqual(await run(p), { id: "christmas", part: "lead" });

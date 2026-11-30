@@ -58,9 +58,10 @@
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen; while it rests, a new
- * date, weather, temperature band or time of day brings the next look
- * forward (at most once a minute after a show). One show at a time per
+ * minutes, and so on while the card stays on screen; while it rests, a show
+ * that becomes due (a new date, snow for the snowman) or a new part, day or
+ * time of day of the show due brings the next look forward (at most once a
+ * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
@@ -542,7 +543,8 @@ ART_MADE.length = 0; // the core's own art is kept
 
 // ==== core/30-calendar.js ====
 // ---------------------------------------------------------------- calendar
-// Dates are LOCAL calendar dates, handled as day numbers (days since
+// Dates are LOCAL calendar dates (the browser's time zone, not the home's:
+// docs/DECISIONS.md, "Calendar"), handled as day numbers (days since
 // 1970-01-01 of the proleptic Gregorian calendar, computed from the local
 // year/month/day with Date.UTC). No milliseconds are ever added to a local
 // Date, so DST changes and midnight cannot shift a day.
@@ -561,8 +563,8 @@ const DAY = {
 // solar day running at time `at` (ms) ends at the first solar midnight after
 // it, and its noon is 12 hours before that. A next_midnight already past
 // (the entity updates it at the event) counts from a day later. → that date
-// at local noon, or null without a usable value (then the clock's date
-// applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+// at local noon, or null without a usable value (then the card keeps the
+// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
 function solarDate(next, at = Date.now()) {
   let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
   if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
@@ -1159,7 +1161,8 @@ const DECOR = {
     const o = SHOW.owner();
     return !o || !o._sc || document.hidden || SHOW.reduced() ? null : o;
   },
-  // Called on every state update; cheap unless something changes.
+  // Called on every state update and every 4 s; cheap unless something
+  // changes (run.due() asks the calendar once per new date).
   sync(grow = true) {
     const o = this.wantedOwner();
     if (this.on && o !== this.owner) this.stop(!o);
@@ -1194,16 +1197,19 @@ const DECOR = {
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
   },
-  // Play its leave() (default: a fade), then remove it. Resolves when done.
-  async retire(d) {
-    if (d.dead || d.leaving) return;
-    d.leaving = true;
-    try {
-      const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
-      await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    } finally {
-      this.remove(d, false);
-    }
+  // Play its leave() (default: a fade), then remove it. Resolves when done;
+  // a decoration already leaving: when that leave is done (d.leaving).
+  retire(d) {
+    if (d.leaving) return d.leaving;
+    if (d.dead) return Promise.resolve();
+    return (d.leaving = (async () => {
+      try {
+        const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
+        await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      } finally {
+        this.remove(d, false);
+      }
+    })());
   },
   // Every decoration of a show run (run.kill: at once; run.finish: retire).
   ofRun(run) { return this.list.filter((d) => d.run === run); },
@@ -1418,6 +1424,7 @@ class ShowRun {
   constructor(owner, pick) {
     this.owner = owner;
     this.pick = pick || null;
+    this.day = DAY.of(owner._date()); // the effective date the beat is for (see due)
     this.endsAt = Infinity;
     this.dead = this.halted = false;
     this.cur = null;
@@ -1581,13 +1588,23 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still the one due (not after solar midnight or a new
-  // preview date moved past it)? A forced window always is. Its decorations
-  // leave as soon as it is not (DECOR.sync).
+  // Is this window's show still due on the effective date? Only a move of
+  // the date (solar midnight, a new preview date) to one where the show is
+  // not due makes it false; a change of weather or of the seasons: switches
+  // does not (the sequence in progress finishes, then the window ends:
+  // SHOW.still). A forced window always is. Its decorations leave as soon as
+  // it is not (DECOR.sync), and run.decorate() adds none. Cheap: the calendar
+  // is asked once per new date.
   due() {
     if (this.forced || !this.pick) return true;
-    const b = seasonFor(this.owner);
-    return !!b && b.id === this.pick.id;
+    const n = DAY.of(this.owner._date());
+    if (n === this.day) return true;
+    if (this._dueOn !== n) {
+      const b = seasonFor(this.owner);
+      this._dueOn = n;
+      this._dueOk = !!b && b.id === this.pick.id;
+    }
+    return this._dueOk;
   }
   // The season context now (weather, time of day, the beat).
   ctx() {
@@ -1596,10 +1613,11 @@ class ShowRun {
   left() {
     return Math.max(0, this.endsAt - Date.now());
   }
-  // A DECOR decoration for this window (retired when it ends).
+  // A DECOR decoration for this window (retired when it ends). None (a dead
+  // one) once the show is no longer due on the date (due()).
   decorate(spec) {
     const o = DECOR.wantedOwner();
-    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner ? o : null);
+    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner && this.due() ? o : null);
   }
   // Steps in turn: a number sleeps, a function is awaited; false stops.
   async beats(...steps) {
@@ -1610,7 +1628,8 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: decorations leave.
+  // The window ends normally: decorations leave; those already leaving
+  // finish their leave (DECOR.retire waits for it) before kill().
   async finish() {
     const list = DECOR.ofRun(this);
     if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));
@@ -2563,16 +2582,19 @@ const LOADER = {
 // then a pause of seasonal_pause minutes, and again. When the card appears or
 // the tab comes back, a fresh window starts ~1.8 s later, but at most once a
 // minute after the last window ended (quick tab flicks do not replay it).
-// While idle (no window, a look pending), a change of the effective date,
-// the weather family, the temperature band or the phase of the day, seen on
-// the card's state updates, brings the next look forward the same way
-// (nudge), so a newly due show starts within seconds, not after the pause.
+// While idle (no window, a look pending), a change of what is due (another
+// show, another part or day of its story, its phase gate opening, a new
+// phase of the day for the show due), seen on the card's state updates,
+// brings the next look forward the same way (nudge), so a newly due show
+// starts within seconds, not after the pause; a weather change that leaves
+// the same show due keeps the rhythm. A window that ends with something
+// else due than what it played is followed by a fresh look the same way.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // no fresh window within a minute of the last one ending
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
-  seen: "", // what a look depends on, as of the last look or state update (see nudge)
+  seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
   ticket: 0, // the latest play() or stop(); see play()
@@ -2597,22 +2619,31 @@ const SHOW = {
     this.at = Date.now() + delay;
     this.timer = setTimeout(() => { this.timer = 0; this.play(); }, delay);
   },
-  // What a look depends on that can change under an idle card: the effective
-  // date, the weather family, the temperature band and the phase of the day.
-  inputs(o) {
-    const sc = o._sc || {};
-    return [DAY.of(o._date()), SF.FAMILY[sc.condition] || "cloudy", sc.band, sc.phase].join("|");
+  // What is due for a card, as a key: the show the calendar (or the weather,
+  // for a weather moment) resolves, its part and day, whether its phase gate
+  // lets it play, and the phase of the day (a show plays each phase its own
+  // way: Christmas Eve's Santa from dusk). "" when nothing is due. The raw
+  // weather is not in it: a change of weather that leaves the same show due
+  // changes nothing.
+  due(o, b = seasonFor(o)) {
+    if (!b) return "";
+    const ctx = seasonCtx(o);
+    return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
   },
-  // The card's state was updated (set hass). If one of those inputs changed
-  // while idle (no window running, a look pending), the next look comes at
-  // the usual start delay, still not within COOL of the last window. Nothing
-  // is fetched or stored; a window that is running is left alone.
+  playable: (key) => !!key && key.split("|")[3] === "on",
+  // The fresh-look delay: soon, but not within COOL of the last window.
+  soon() { return Math.max(this.FIRST, this.last + this.COOL - Date.now()); },
+  // The card's state was updated (set hass). If, while idle (no window
+  // running, a look pending), a show that may play now is due and what is
+  // due changed since the last look, the next look comes at the usual start
+  // delay, still not within COOL of the last window. Nothing is fetched or
+  // stored; a window that is running is left alone (see play()).
   nudge(o) {
-    if (o !== this.owner()) return;
-    const now = this.inputs(o), was = this.seen;
+    if (o !== this.owner() || this.run || !this.timer || this.seen == null) return;
+    const now = this.due(o);
+    if (now === this.seen || !this.playable(now)) return;
     this.seen = now;
-    if (!was || was === now || this.run || !this.timer) return;
-    const delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
+    const delay = this.soon();
     if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
@@ -2645,7 +2676,7 @@ const SHOW = {
       pick = seasonFor(owner, id);
     }
     const cfg = owner._config;
-    this.seen = this.inputs(owner);
+    this.seen = this.due(owner);
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
@@ -2665,17 +2696,24 @@ const SHOW = {
     if (this.run !== run) return true; // stopped, or replaced by another window
     this.run = null;
     this.last = Date.now();
-    this.arm(this.pauseMs(cfg));
+    // Something else due now than what the window played (the date rolled
+    // into a holiday, a phase began): a fresh look after the cool-down, not
+    // after the whole pause.
+    const now = this.due(owner);
+    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
   // still the one for now (a weather moment whose weather went, solar midnight)?
-  // Keeps the beat up to date (a new day of the story).
+  // Keeps the beat up to date (a new day of the story), and what the window
+  // plays (seen).
   still(run) {
     const b = beatNow(run.owner);
     if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
+    run.day = DAY.of(run.owner._date());
+    this.seen = this.due(run.owner, b);
     return true;
   },
   stop() {
@@ -2865,15 +2903,20 @@ class SkyfolkCard extends HTMLElement {
 
   // The effective local date for seasons: the preview `date`, else the date
   // of the solar day running now (or at time `at`, ms): it changes at solar
-  // midnight, from the sun entity's next_midnight (solarDate); without it,
-  // the clock's date.
+  // midnight, from the sun entity's next_midnight (solarDate). While the
+  // entity has no usable value (unavailable while Home Assistant restarts),
+  // the last usable one this card saw is used (in memory only; solarDate
+  // rolls it forward up to two days), so the date does not jump back to the
+  // clock's for a moment; the clock's date only when there never was one.
   _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
     if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
-    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, sun = states && this._config && states[this._config.sun];
-    return solarDate(sun && sun.attributes && sun.attributes.next_midnight, now) || new Date(now);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
+    if (d) { this._mid = { id, next }; return d; }
+    return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.

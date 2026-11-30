@@ -251,14 +251,17 @@ stateless: they play while the condition holds; nothing is remembered.
 
 ### Date rules (`DATE`)
 
-All dates are local calendar dates (day numbers; DST and midnight are
-handled, never add milliseconds to dates yourself). The date a show plays
+All dates are local calendar dates in the browser's time zone (day
+numbers; DST and midnight are handled, never add milliseconds to dates
+yourself). A viewer far from the home's time zone may see the neighbouring
+date for a few hours around the rollover (docs/DECISIONS.md, "Calendar"). The date a show plays
 on is the **effective date**: a preview date, else the date of the solar
 day running now. A day starts at solar midnight (the sun's lowest point,
 from the sun entity's `next_midnight`), not at the clock's midnight, so a
 night belongs to the day whose evening it began in: at 1 am on 24 Dec the
-card still plays the 23rd until the sun passes its lowest point. Without
-`next_midnight` the clock's date applies.
+card still plays the 23rd until the sun passes its lowest point. While the
+entity has no usable `next_midnight` the card keeps the last one it saw;
+with none ever, the clock's date applies.
 
 ```js
 DATE.fixed(12, 25)               // 25 Dec
@@ -397,7 +400,7 @@ of a season file, where the build reads its art):
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
-| `run.due()` | is this window's show still the one due on the date (always, when forced)? |
+| `run.due()` | is this window's show still due on the effective date (always, when forced)? Only a move of the date can make it false, not the weather or the `seasons:` switches |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
 
@@ -545,8 +548,13 @@ const d = run.decorate({
 `data`. Decorations end with the window (`leave`, then removed); they do not
 persist through the pause (only the weather's snow caps do). They also leave
 (`leave`) as soon as the date moves (solar midnight, a new preview date) to one
-where the window's show is no longer due (`run.due()`); a forced window
-(`seasonal_preview`, `playSeasonal(id)`) keeps them. Every picture in the
+where the window's show is no longer due (`run.due()`), and `run.decorate()`
+then adds none (it returns a dead decoration); a forced window
+(`seasonal_preview`, `playSeasonal(id)`) keeps them. A change of weather or of
+the `seasons:` switches does not retire them: the sequence in progress
+finishes, then the window ends and they leave (a decoration's own `keep` can
+retire it sooner: the snowman melts as soon as the snow stops). A decoration
+already leaving when the window ends finishes its `leave` first. Every picture in the
 decoration layer is drawn pixelated, nested ones too (frame windows inside a
 box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 

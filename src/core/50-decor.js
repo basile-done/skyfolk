@@ -59,7 +59,8 @@ const DECOR = {
     const o = SHOW.owner();
     return !o || !o._sc || document.hidden || SHOW.reduced() ? null : o;
   },
-  // Called on every state update; cheap unless something changes.
+  // Called on every state update and every 4 s; cheap unless something
+  // changes (run.due() asks the calendar once per new date).
   sync(grow = true) {
     const o = this.wantedOwner();
     if (this.on && o !== this.owner) this.stop(!o);
@@ -94,16 +95,19 @@ const DECOR = {
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
   },
-  // Play its leave() (default: a fade), then remove it. Resolves when done.
-  async retire(d) {
-    if (d.dead || d.leaving) return;
-    d.leaving = true;
-    try {
-      const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
-      await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    } finally {
-      this.remove(d, false);
-    }
+  // Play its leave() (default: a fade), then remove it. Resolves when done;
+  // a decoration already leaving: when that leave is done (d.leaving).
+  retire(d) {
+    if (d.leaving) return d.leaving;
+    if (d.dead) return Promise.resolve();
+    return (d.leaving = (async () => {
+      try {
+        const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
+        await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      } finally {
+        this.remove(d, false);
+      }
+    })());
   },
   // Every decoration of a show run (run.kill: at once; run.finish: retire).
   ofRun(run) { return this.list.filter((d) => d.run === run); },
