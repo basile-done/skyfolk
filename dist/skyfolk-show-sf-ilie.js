@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-ilie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, puff, setFrame, snowTop, stamp, sweat, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, particle, puff, setFrame, snowTop, stamp, sweat, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: the fire chariot crosses the sky, often, big and with spark showers in a real storm, high and small in fair weather, while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
@@ -501,7 +501,7 @@ async function childPass(run, ctx, look, side, o = {}) {
 async function share(run, st) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), K = S.keeperPose, Ch = S.childPose, gap = 4, W = K.w + gap + Ch.w, H = K.h;
-  const spot = shareSpot(DECOR.forPass(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
+  const spot = shareSpot(DECOR.forDecor(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
   if (!spot) return false;
   const cx = K.w + gap, cy = H - Ch.h;
   const d = run.decorate({
@@ -643,7 +643,7 @@ async function play(run, ctx) {
   let side = st.pass % 2 ? 1 : -1;
   if (!st.setup) {
     st.setup = true;
-    const { apiary, honey } = pickCards(DECOR.forPass(run.owner), P.hives, P.honey.length);
+    const { apiary, honey } = pickCards(DECOR.forDecor(run.owner), P.hives, P.honey.length);
     st.apiary = apiaryOn(run, ctx, apiary.map((c) => c.el));
     if (P.honey.length) st.honey = honeyOn(run, honey.map((c) => c.el), P.honey);
   }

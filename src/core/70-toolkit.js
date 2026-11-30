@@ -3,14 +3,23 @@
 // contract and its options.
 
 // A burst of particles at x, y (viewport px), held where its rise (up to
-// PUFF_RISE px) stays out of the keep-clear zone.
+// PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
+// fixed to the screen (the bottom-edge stroll): the particles are too
+// (data-sf-fixed), not held above a lower strip's floor.
 const PUFF_RISE = 16;
+// A particle on the stage: data-sf-fixed when its source is fixed to the screen.
+function particle(fixed) {
+  const p = document.createElement("div");
+  p.className = "pt";
+  if (fixed) p.dataset.sfFixed = "";
+  return p;
+}
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
-  y = Math.min(Math.max(y, KEEP.y + PUFF_RISE), KEEP.floor);
+  y = Math.max(y, KEEP.y + PUFF_RISE);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "pt";
+    const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
     const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
@@ -25,7 +34,8 @@ const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#ee
 // A follow() tick that breathes now and then (every o.every ms, 1100, plus
 // up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
 // the way it faces) and from its top; several mouths take turns. o.fx: what
-// comes out instead of a breath (sweat). Only while the actor is shown.
+// comes out instead of a breath (sweat). Only while the actor is shown; an
+// actor fixed to the screen puts out fixed particles (o.fixed of puff).
 function breather(run, mouths, o = {}) {
   const list = typeof mouths[0] === "number" ? [mouths] : mouths, fx = o.fx || breath;
   let next = 0, i = 0;
@@ -34,17 +44,17 @@ function breather(run, mouths, o = {}) {
     if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
-    fx(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
+    fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
   };
 }
 // A drop of sweat in the heat: two small drops from the brow at x, y
-// (viewport px) that fall a little and fade. o: n, parent.
+// (viewport px) that fall a little and fade. o: n, parent, fixed (as puff's).
 function sweat(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 2;
-  y = Math.min(Math.max(y, KEEP.y + 2), KEEP.floor);
+  y = Math.max(y, KEEP.y + 2);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "pt";
+    const p = particle(o.fixed);
     p.style.background = "#9ad0ff";
     parent.appendChild(p);
     const dx = (Math.random() - 0.5) * 8, base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
@@ -108,14 +118,16 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 }
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene need px wide; o: avoid, own, room, tall, rnd.
+// A card for a scene need px wide; o: avoid, own, room (px free above it,
+// under the keep-clear line: card.room as measured), tall, rnd.
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
   if (own && o.tall && !ob && own.getBoundingClientRect) { const b = own.getBoundingClientRect(); ob = { top: b.top, height: b.height, l: b.left, r: b.right }; }
   const under = (c) => ob && c.top >= ob.top && c.top - (ob.top + (ob.height || 0)) < o.tall && c.l < ob.r && c.r > ob.l;
   const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
-  const best = fit.filter((c) => !under(c) && (!o.room || c.top >= 56 + o.room));
+  const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
+  const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
   const list = best.length ? best : fit;
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
 }
@@ -201,11 +213,12 @@ function actorNamed(run, name) {
   return all[all.length - 1] || null;
 }
 // tick(actorAt(el), el) every `every` ms while el is on the stage and the
-// window lives; skipped while a pass is halted (hopping out). Resolves when
-// el is gone.
+// window lives; it stops when el's pass is halted (hopping out; an actor
+// fixed to the screen goes on). Resolves when it stops.
 async function follow(run, el, tick, every = 100) {
   while (el && el.isConnected && !run.dead) {
-    const pos = run.halted ? null : actorAt(el);
+    if (run.halted && !("sfFixed" in el.dataset)) return;
+    const pos = actorAt(el);
     if (pos) tick(pos, el);
     if (!(await run.sleep(every))) return;
   }
@@ -215,7 +228,9 @@ async function follow(run, el, tick, every = 100) {
 // facing and opacity (never more opaque than the leader was there). Card-tied
 // like it, until the last is done. o: pose(f, m), tick(f, pos). → true if
 // they walked it all.
+const TRAIL_TICK = 60; // ms between a follower's points (each move lasts no longer)
 async function followTrail(run, lead, list, o = {}) {
+  if (!lead) { list.forEach((f) => f.el.remove()); return false; }
   const tied = "sfTied" in lead.dataset, t0 = performance.now(), trail = [];
   for (const f of list) {
     for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) f.el.dataset[k] = "";
@@ -224,16 +239,17 @@ async function followTrail(run, lead, list, o = {}) {
   const place = (f, p) => {
     const to = `translate(${Math.round(p.x - f.w / 2)}px,${Math.round(p.y - f.h + 2)}px)`;
     if (f.a) f.a.cancel();
-    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? 100 : 1, fill: "forwards" });
+    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? TRAIL_TICK : 1, fill: "forwards" });
     f.at = to;
     f.op = p.op;
   };
-  let held = false, ok = false;
+  // card-tied until the last one is done (the leader's pass lets go when it leaves)
+  if (tied) run.holds = (run.holds || 0) + 1;
+  let ok = false;
   try {
     while (!run.dead && !run.halted) {
       const now = performance.now() - t0, on = lead.isConnected, q = on && actorAt(lead);
       if (q && q.x > -500) trail.push({ t: now, x: q.x, y: q.y, d: q.d, op: +getComputedStyle(lead).opacity });
-      if (!on && tied && !held) { held = true; run.tied = true; } // until the last one is done
       const end = trail.length ? trail[trail.length - 1].t + 150 : 0;
       let walking = false;
       for (const f of list) {
@@ -251,11 +267,11 @@ async function followTrail(run, lead, list, o = {}) {
         if (o.tick && now - f.last > 95) { f.last = now; o.tick(f, { x: p.x, y: p.y, left: p.x - f.w / 2, top: p.y - f.h + 2, w: f.w, h: f.h, d: p.d }); }
       }
       if (!walking) { ok = true; break; }
-      if (!(await run.sleep(60))) break;
+      if (!(await run.sleep(TRAIL_TICK))) break;
     }
     return ok;
   } finally {
-    if (held) run.tied = false;
+    if (tied) run.holds--;
     for (const f of list) {
       if (f.a) f.a.cancel();
       if (run.dead || !f.op) { f.el.remove(); continue; }
@@ -280,6 +296,7 @@ async function cardPass(run, o) {
   const k = look.hurry ? LOOKS.HURRY : 1, F = { walk: 4, jump: 4, slip: 5, ...o.frames };
   const SPEED = (o.speed || 70) * k, CYCLE = (o.cycle || 480) / k; // px/s; ms per step cycle
   const side = o.side || 1;
+  run.halted = false; // before dress: a follow() it starts sees this pass
   const el = run.actor(sp, o.name);
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
@@ -333,11 +350,10 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only platforms (not stand-ins, platforms()) with room for all of it (a
-  // tall rig needs more) under the line.
-  const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
+  // Only platforms (DECOR.forPass: never stand-ins) with room for all of it
+  // (a tall rig needs more) under the line.
+  const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
-  run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
   const long = legs ? legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 ? i : -1)).filter((i) => i >= 0) : [];
@@ -384,7 +400,7 @@ async function cardPass(run, o) {
 // ---- several characters on the cards at once
 // cast(run, tied, o) → C, the stage manager of a scene with several actors,
 // on cardPass's rules (a halt hops them all out at once); its calls resolve
-// false once halted. o: speed, cycle, jump, stand, jumpMax. See castPass.
+// false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
@@ -407,7 +423,8 @@ function cast(run, tied, o = {}) {
     an.finished.then(() => {
       live.delete(an);
       if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
+      const end = an.effect.getKeyframes().pop(); // as the run kept them clear of the zone
+      for (const k of ["transform", "opacity"]) if (end[k] != null) el.style[k] = end[k];
       an.cancel();
       res(true);
     }, () => { live.delete(an); res(false); });
@@ -464,6 +481,7 @@ function cast(run, tied, o = {}) {
   };
   // Drop in at x on leg g (from under the weather strip, fading in).
   C.drop = async (a, g, x, d) => {
+    if (C.halted || run.dead) return false;
     C.place(a, x, g.y, d);
     C.pose(a, JUMP, d);
     const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
@@ -477,11 +495,17 @@ function cast(run, tied, o = {}) {
     C.pose(a, -1, d);
     return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0)], ms);
   };
+  // A halt: every move stops where it is (the scene's own, and whatever
+  // else animates an actor itself: a path of the show's own), o.halt(C) (a
+  // pose for the hop-out, things in the air removed), then every actor hops out.
   C.halt = () => {
     if (C.halted) return;
     C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
+    const stop = (an) => { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); };
+    for (const an of live) stop(an);
     live.clear();
+    for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
   // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
@@ -591,7 +615,7 @@ async function flyby(run, o) {
 // fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
-  const all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all, plan = [];
+  const cards = DECOR.forPass(run.owner), plan = [];
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
   const tAt = (X) => { const u = (X - w / 2 + w) / (vw + w); return d > 0 ? u : 1 - u; }; // flyer centre over X
   if (cards.length >= 2) {

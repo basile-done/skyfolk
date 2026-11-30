@@ -434,7 +434,7 @@ const lightsOn = (ctx) => !!ctx && (ctx.phase === "night" || ctx.phase === "dusk
 // they glow.
 function treeFor(run, stage) {
   if (run.xmTree) return run.xmTree.dead ? null : run.xmTree; // made once per window (gone: retired)
-  const S = sprites(), all = DECOR.forPass(run.owner), cards = upperCards(all, 150, 0.8);
+  const S = sprites(), all = DECOR.forDecor(run.owner), cards = upperCards(all, 150, 0.8);
   if (all.length < 2 || !cards.length) return null;
   const c = cards[Math.min(cards.length - 1, 1)];
   const sp = (box) => (box.ctx && box.ctx.family === "snow" ? S.treeSnow : S.tree);
@@ -505,7 +505,7 @@ function giveReward(run, c, x, kind) {
 function earlierRewards(run, n) {
   if (!n || run.xmEarlier) return;
   run.xmEarlier = true;
-  const d = rewardsFor(run), t = run.xmTree, cards = upperCards(DECOR.forPass(run.owner), 100, 0.8);
+  const d = rewardsFor(run), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (!d || d.dead) return;
   const pickFrom = cards.filter((c) => !(t && !t.dead && t.data.el === c.el)).concat(cards.filter((c) => t && !t.dead && t.data.el === c.el));
   pickFrom.slice(0, n).forEach((c, i) => d.data.spots.push({ el: c.el, frac: rewardFrac(run, c, c.left + c.width * (0.2 + 0.15 * i)), kind: i % 3 }));
@@ -514,7 +514,7 @@ function earlierRewards(run, n) {
 // The wrappings of the opened presents, next to the tree (or on a card of their own).
 function wrapsFor(run) {
   if (run.xmWraps) return run.xmWraps.dead ? null : run.xmWraps;
-  const S = sprites(), t = run.xmTree, cards = upperCards(DECOR.forPass(run.owner), 100, 0.8);
+  const S = sprites(), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   const onTree = t && !t.dead && cards.find((c) => c.el === t.data.el && c.width >= 190);
   const c = onTree || cards.find((k) => !(t && !t.dead && t.data.el === k.el));
   if (!c) return null;

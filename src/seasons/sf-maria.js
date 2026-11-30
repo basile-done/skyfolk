@@ -537,12 +537,14 @@ function swallowsFly(run, d) {
 }
 
 // ---- the sea (the day): fixed to the bottom of the screen
-// A ribbon of waves along the bottom of the viewport: scenery for the ship
-// (no data-sf-* tag; it ignores scrolling and goes with the ship).
+// A ribbon of waves along the bottom of the viewport: scenery for the ship,
+// fixed to the screen (data-sf-fixed: it ignores scrolling, goes with the
+// ship, and stays at the bottom when the weather card sits lower down).
 function seaOn(run, ctx) {
   const S = sprites(), sp = ctx.phase === "night" || ctx.phase === "dusk" ? S.wavesNight : ctx.family === "fog" ? S.wavesFog : S.waves, H = sp.h;
   const el = document.createElement("div");
   el.className = "sm-sea";
+  el.dataset.sfFixed = "";
   el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
   el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
   run.stage.appendChild(el);
@@ -620,6 +622,7 @@ async function ripples(run, sea, sp, dir, ms) {
     const u = dir > 0 ? t : 1 - t, x = u * innerWidth + (u - 1) * sp.w + sp.w * (dir > 0 ? 0.85 : 0.15);
     const r = document.createElement("div");
     r.className = "sm-ripple";
+    r.dataset.sfFixed = ""; // on the sea, fixed to the screen like it
     r.style.cssText = `position:absolute;left:0;top:0;width:24px;height:6px;border:1px solid rgba(255,255,255,.75);border-radius:50%;z-index:3`;
     run.stage.appendChild(r);
     const at = `translate(${Math.round(x - 12)}px,${Math.round(innerHeight - sea.H + 2)}px)`;

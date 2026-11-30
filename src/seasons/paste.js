@@ -296,15 +296,6 @@ function roomAbove(c, cards, h) {
   return !cards.some((o) => o !== c && o.top + (o.height || 0) > c.top - h && o.top < c.top - 2 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
 const pop = (run, el, delay = 0) => el && run.fx(el, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 480, delay, easing: "ease-out", fill: "backwards" });
-// A pause in a card pass that ends at once when the pass is halted (scroll, dialog).
-async function hold(run, ms) {
-  const end = performance.now() + ms;
-  while (performance.now() < end) {
-    if (run.halted || run.dead) return false;
-    if (!(await run.sleep(Math.min(60, end - performance.now())))) return false;
-  }
-  return !run.halted;
-}
 const stateOf = (run) => run.pe || (run.pe = { seq: 0 });
 
 // ---- eggs on the card tops (Friday drying, Saturday painted, shells after)
@@ -345,7 +336,7 @@ function eggTo(run, d, s, frame, glint) {
 function oneOn(run, key, o) {
   const st = stateOf(run);
   if (st[key] && !st[key].dead) return st[key];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, o.spec.h)), cards = roomy.length ? roomy : up;
   const c = o.choose ? o.choose(cards) : cards[0];
   if (!c) return null;
@@ -445,7 +436,7 @@ function riseTo(run, d, stage) {
 // Sunday: two children meet on a card, each with a red egg; they knock.
 function knockFor(run, pair, loser, avoid) {
   const S = sprites(), st = stateOf(run), a = S[pair[0]];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, a.h)), cards = roomy.length ? roomy : up;
   if (!cards.length) return null;
   const c = cards[st.seq % cards.length];
@@ -509,7 +500,7 @@ function huntFor(run, ctx, mode) {
   let eggs;
   if (old) { eggs = old.data.eggs.filter((e) => !e.fresh); DECOR.retire(old); }
   else {
-    const cards = upperCards(DECOR.forPass(run.owner), 80);
+    const cards = upperCards(DECOR.forDecor(run.owner), 80);
     eggs = spotsOn(cards, 8, used(run, "nap")).map((s, i) => ({ ...s, frame: hiddenFrame(i, ctx.dayIndex || 0), found: false }));
   }
   const snow = ctx.family === "snow", show = snow ? 11 : 8;
@@ -569,8 +560,8 @@ function huntLeft(run, d) {
 
 // The hare's hunt: he drops onto a card, hops to an egg, stops, sniffs
 // (or, in fog, bumps into it), the egg pops into his basket, and on to the
-// next one; then away. A card pass (data-sf-tied): a scroll, resize or
-// dialog ends it at once with a hop-out, like cardPass.
+// next one; then away. A card pass on castPass (one leg per egg): a scroll,
+// resize or dialog ends it at once with a hop-out.
 async function huntPass(run, ctx, d, side, mode) {
   const S = sprites(), w = weatherOf(ctx), sp = w.wind ? S.hareWind : S.hare, bk = w.wind ? S.basketWind : S.basket;
   const cards = DECOR.forPass(run.owner), eggs = huntLeft(run, d);
@@ -579,133 +570,133 @@ async function huntPass(run, ctx, d, side, mode) {
     return cardPass(run, { sprite: sp, name: "hare", side, look: { ...LOOKS.of(ctx), acc: null }, dress: (el) => setFrame(wearFrame(el, bk, BASKET_AT[0], BASKET_AT[1], "basket"), bk, fill()) });
   }
   const targets = chooseTargets(eggs, side, mode.finds), { w: W, h: H } = sp, vw = innerWidth;
-  const el = run.actor(sp, "hare");
-  el.dataset.sfTied = "";
-  const basket = wearFrame(el, bk, BASKET_AT[0], BASKET_AT[1], "basket");
-  setFrame(basket, bk, fill());
-  if (w.wet) run.wear(el, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
-  else if (w.snow) run.wear(el, S.hareSnow, null, null, "snow");
-  const leaf = w.hot ? run.wear(el, S.leaf, LEAF_AT[0], LEAF_AT[1], "leaf") : null;
-  if (leaf) leaf.style.opacity = "0";
-  const strips = el.querySelectorAll("img.st"), flying = new Set();
-  const k = mode.speed || 1, HOP_MS = 300 / k, HOP_PX = 24;
-  let loops = [], x = 0, y = 0, d0 = side;
-  const at = (X, Y) => ({ transform: `translate(${Math.round(X - W / 2)}px,${Math.round(Y - H + 2)}px)` });
   const yOn = (c) => c.top - (c.cap ? 2 : 0);
+  const legs = targets.map((t) => ({ c: t.c, x0: t.cx, x1: t.cx, y: yOn(t.c) })); // one stop per egg
+  const flying = new Set(), k = mode.speed || 1, HOP_MS = 300 / k, HOP_PX = 24;
+  let loops = [], x = 0, y = 0, d0 = side, el = null, strips = [];
+  const at = (X, Y) => ({ transform: `translate(${Math.round(X - W / 2)}px,${Math.round(Y - H + 2)}px)` });
   const pose = (f, dir) => {
     loops.forEach((a) => a.cancel());
     loops = [];
     el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
     strips.forEach((img) => { if (f < 0) loops.push(run.loop(img, W, HOP_MS * 2, 4)); else img.style.transform = `translateX(${-f * W}px)`; });
   };
-  const land = (c) => {
-    run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (c.cap) { puff(run, x, y); CAPS.dent(c, x); }
-  };
-  // Hop along a card to X1: little bounces, a footprint in the snow at each landing.
-  const hopTo = (c, X1) => {
-    const dist = Math.abs(X1 - x), n = Math.max(1, Math.round(dist / HOP_PX)), dir = Math.sign(X1 - x) || d0, kf = [];
-    if (dist < 2) return Promise.resolve(true);
-    pose(-1, dir);
-    for (let i = 0; i <= n * 4; i++) {
-      const t = i / (n * 4), q = (i % 4) / 4;
-      kf.push(at(x + (X1 - x) * t, y - 9 * 4 * q * (1 - q)));
-    }
-    if (c.cap) for (let i = 1; i <= n; i++) run.later(i * HOP_MS, () => { if (!run.halted) CAPS.dent(c, x + ((X1 - x) * i) / n - dir * 4); });
-    const p = run.move(el, kf, n * HOP_MS);
-    x = X1;
-    d0 = dir;
-    return p;
-  };
-  const leap = (c, X1) => {
-    const Y1 = yOn(c), dist = Math.hypot(X1 - x, Y1 - y), lift = 30 + Math.abs(X1 - x) * 0.15, x0 = x, y0 = y;
-    pose(JUMP, Math.sign(X1 - x) || d0);
-    d0 = Math.sign(X1 - x) || d0;
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (X1 - x0) * t, y0 + (Y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    x = X1;
-    y = Y1;
-    return run.move(el, kf, Math.min(1400, 420 + dist * 0.7) / Math.sqrt(k));
-  };
-  // The egg pops out and flies into the basket.
-  const find = (e) => {
-    e.found = true;
-    if (e.wrap) e.wrap.style.opacity = "0";
-    const g = run.actor(S.egg, "egg");
-    g.dataset.sfTied = "";
-    g.querySelector("img").style.transform = `translateX(${-e.frame * S.egg.w}px)`;
-    flying.add(g);
-    const bx = x + d0 * (BASKET_AT[0] + bk.w / 2 - W / 2), by = y - H + 2 + BASKET_AT[1] + 4;
-    const kf = Array.from({ length: 9 }, (_, i) => {
-      const t = i / 8, X = e.cx + (bx - e.cx) * t, Y = e.cy + (by - e.cy) * t - 34 * 4 * t * (1 - t);
-      return { transform: `translate(${Math.round(X - S.egg.w / 2)}px,${Math.round(Y - S.egg.h / 2)}px) scale(${1 - 0.45 * t})`, opacity: t > 0.85 ? 0 : 1 };
-    });
-    run.fx(g, kf, { duration: 650, easing: "ease-out", fill: "forwards" }).finished.then(() => { flying.delete(g); g.remove(); }, () => { flying.delete(g); g.remove(); });
-    puff(run, e.cx, e.cy, { n: 5, spread: 16, colour: w.snow ? "#ffffff" : "#f2c443" });
-    run.later(600, () => { if (d && !d.dead) { d.data.found++; setFrame(basket, bk, fill()); run.fx(basket, [{ transform: "scale(1)" }, { transform: "scale(1.2,.85)" }, { transform: "scale(1)" }], { duration: 300 }); } });
-  };
-  run.halted = false;
-  run.tied = true;
-  if (w.freezing) follow(run, el, breather(run, HARE_MOUTH));
+  // a halt (scroll, resize, dialog): the hop-out in the jump frame, the eggs in the air gone
+  const halt = () => { if (el) pose(JUMP, d0); flying.forEach((g) => g.remove()); };
   try {
-    const t0 = targets[0], c0 = t0.c;
-    x = Math.min(c0.r - W / 2, Math.max(c0.l + W / 2, t0.cx - side * 70));
-    y = yOn(c0);
-    d0 = Math.sign(t0.cx - x) || side;
-    pose(JUMP, d0);
-    let ok = await run.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) land(c0);
-    let cur = c0;
-    for (const t of targets) {
-      if (!ok || run.halted) break;
-      const dir = t.c === cur ? Math.sign(t.cx - x) || d0 : Math.sign(t.cx - x) || d0;
-      const reach = mode.sense === "bump" ? W / 2 - 4 : W / 2 + 4;
-      const stand = Math.min(t.c.r - 4, Math.max(t.c.l + 4, t.cx - dir * reach));
-      if (t.c !== cur) {
-        ok = await leap(t.c, stand);
-        if (ok) land(t.c);
-        cur = t.c;
-      } else ok = await hopTo(cur, stand);
-      if (!ok || run.halted) break;
-      d0 = Math.sign(t.cx - x) || d0;
-      if (mode.sense === "bump") {
-        // He bumps into it, a start, a step back: oh, an egg.
+    await castPass(run, { side, legs, halt }, async (C) => {
+      let basket = null, leaf = null;
+      const hare = C.actor(sp, "hare", {
+        dress: (e) => {
+          basket = wearFrame(e, bk, BASKET_AT[0], BASKET_AT[1], "basket");
+          setFrame(basket, bk, fill());
+          if (w.wet) run.wear(e, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
+          else if (w.snow) run.wear(e, S.hareSnow, null, null, "snow");
+          leaf = w.hot ? run.wear(e, S.leaf, LEAF_AT[0], LEAF_AT[1], "leaf") : null;
+          if (leaf) leaf.style.opacity = "0";
+        },
+      });
+      el = hare.el;
+      strips = hare.strips;
+      const land = (c) => {
+        run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+        if (c.cap) { puff(run, x, y); CAPS.dent(c, x); }
+      };
+      // Hop along a card to X1: little bounces, a footprint in the snow at each landing.
+      const hopTo = (c, X1) => {
+        const dist = Math.abs(X1 - x), n = Math.max(1, Math.round(dist / HOP_PX)), dir = Math.sign(X1 - x) || d0, kf = [];
+        if (dist < 2) return Promise.resolve(true);
+        pose(-1, dir);
+        for (let i = 0; i <= n * 4; i++) {
+          const t = i / (n * 4), q = (i % 4) / 4;
+          kf.push(at(x + (X1 - x) * t, y - 9 * 4 * q * (1 - q)));
+        }
+        if (c.cap) for (let i = 1; i <= n; i++) run.later(i * HOP_MS, () => { if (!C.halted) CAPS.dent(c, x + ((X1 - x) * i) / n - dir * 4); });
+        const p = C.move(el, kf, n * HOP_MS);
+        x = X1;
+        d0 = dir;
+        return p;
+      };
+      const leap = (c, X1) => {
+        const Y1 = yOn(c), dist = Math.hypot(X1 - x, Y1 - y), lift = 30 + Math.abs(X1 - x) * 0.15, x0 = x, y0 = y;
+        pose(JUMP, Math.sign(X1 - x) || d0);
+        d0 = Math.sign(X1 - x) || d0;
+        const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (X1 - x0) * t, y0 + (Y1 - y0) * t - lift * 4 * t * (1 - t)); });
+        x = X1;
+        y = Y1;
+        return C.move(el, kf, Math.min(1400, 420 + dist * 0.7) / Math.sqrt(k));
+      };
+      // The egg pops out and flies into the basket.
+      const find = (e) => {
+        e.found = true;
+        if (e.wrap) e.wrap.style.opacity = "0";
+        const g = run.actor(S.egg, "egg");
+        g.dataset.sfTied = "";
+        g.querySelector("img").style.transform = `translateX(${-e.frame * S.egg.w}px)`;
+        flying.add(g);
+        const bx = x + d0 * (BASKET_AT[0] + bk.w / 2 - W / 2), by = y - H + 2 + BASKET_AT[1] + 4;
+        const kf = Array.from({ length: 9 }, (_, i) => {
+          const t = i / 8, X = e.cx + (bx - e.cx) * t, Y = e.cy + (by - e.cy) * t - 34 * 4 * t * (1 - t);
+          return { transform: `translate(${Math.round(X - S.egg.w / 2)}px,${Math.round(Y - S.egg.h / 2)}px) scale(${1 - 0.45 * t})`, opacity: t > 0.85 ? 0 : 1 };
+        });
+        run.fx(g, kf, { duration: 650, easing: "ease-out", fill: "forwards" }).finished.then(() => { flying.delete(g); g.remove(); }, () => { flying.delete(g); g.remove(); });
+        puff(run, e.cx, e.cy, { n: 5, spread: 16, colour: w.snow ? "#ffffff" : "#f2c443" });
+        run.later(600, () => { if (d && !d.dead) { d.data.found++; setFrame(basket, bk, fill()); run.fx(basket, [{ transform: "scale(1)" }, { transform: "scale(1.2,.85)" }, { transform: "scale(1)" }], { duration: 300 }); } });
+      };
+      if (w.freezing) follow(run, el, breather(run, HARE_MOUTH));
+      const t0 = targets[0], c0 = t0.c;
+      x = Math.min(c0.r - W / 2, Math.max(c0.l + W / 2, t0.cx - side * 70));
+      y = yOn(c0);
+      d0 = Math.sign(t0.cx - x) || side;
+      pose(JUMP, d0);
+      let ok = await C.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
+      if (ok) land(c0);
+      let cur = c0;
+      for (const t of targets) {
+        if (!ok) break;
+        const dir = Math.sign(t.cx - x) || d0;
+        const reach = mode.sense === "bump" ? W / 2 - 4 : W / 2 + 4;
+        const stand = Math.min(t.c.r - 4, Math.max(t.c.l + 4, t.cx - dir * reach));
+        if (t.c !== cur) {
+          ok = await leap(t.c, stand);
+          if (ok) land(t.c);
+          cur = t.c;
+        } else ok = await hopTo(cur, stand);
+        if (!ok) break;
+        d0 = Math.sign(t.cx - x) || d0;
+        if (mode.sense === "bump") {
+          // He bumps into it, a start, a step back: oh, an egg.
+          pose(HOP, d0);
+          run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(.82,1.12)", offset: 0.3 }, { transform: "scale(1,1)" }], { duration: 320 });
+          ok = await C.move(el, [at(x, y), at(x - d0 * 6, y - 5), at(x - d0 * 8, y)], 300);
+          x -= d0 * 8;
+          if (ok) rise(run, el, S.bang, W / 2 + d0 * 6, 0, { dx: 0, up: 14, ms: 700 });
+          if (ok) ok = await C.wait(700);
+        } else {
+          pose(SNIFF, d0);
+          ok = await C.wait(mode.sniff / 2);
+          if (ok) { run.fx(el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 220, iterations: 3 }); ok = await C.wait(mode.sniff / 2); }
+        }
+        if (!ok) break;
         pose(HOP, d0);
-        run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(.82,1.12)", offset: 0.3 }, { transform: "scale(1,1)" }], { duration: 320 });
-        ok = await run.move(el, [at(x, y), at(x - d0 * 6, y - 5), at(x - d0 * 8, y)], 300);
-        x -= d0 * 8;
-        if (ok) rise(run, el, S.bang, W / 2 + d0 * 6, 0, { dx: 0, up: 14, ms: 700 });
-        if (ok) ok = await hold(run, 700);
-      } else {
-        pose(SNIFF, d0);
-        ok = await hold(run, mode.sniff / 2);
-        if (ok) { run.fx(el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 220, iterations: 3 }); ok = await hold(run, mode.sniff / 2); }
+        find(t);
+        ok = await C.wait(650);
+        if (ok && mode.rest) { // the heat: a rest under the burdock leaf
+          pose(REST, d0);
+          if (leaf) run.fx(leaf, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
+          ok = await C.wait(mode.rest);
+          if (leaf) run.fx(leaf, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        }
       }
-      if (!ok) break;
-      pose(HOP, d0);
-      find(t);
-      ok = await hold(run, 650);
-      if (ok && mode.rest) { // the heat: a rest under the burdock leaf
-        pose(REST, d0);
-        if (leaf) run.fx(leaf, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
-        ok = await hold(run, mode.rest);
-        if (leaf) run.fx(leaf, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      if (ok) {
+        pose(JUMP, d0);
+        const x0 = x, x1 = d0 > 0 ? vw + W : -W;
+        await C.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
       }
-    }
-    if (ok && !run.halted) {
-      pose(JUMP, d0);
-      const x0 = x, x1 = d0 > 0 ? vw + W : -W;
-      ok = await run.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
-    }
-    if (run.halted && !run.dead) {
-      pose(JUMP, d0);
-      flying.forEach((g) => g.remove());
-      await run.move(el, hopOut(el), 350, "ease-out");
-    }
+    });
   } finally {
     loops.forEach((a) => a.cancel());
-    run.tied = false;
     flying.forEach((g) => g.remove());
-    el.remove();
   }
   return d0;
 }
@@ -817,7 +808,7 @@ async function paste(run, ctx) {
     // Good Friday: quiet. The pot of red dye; one by one the eggs come out
     // white, blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const base = dyedBase(ctx.phase);
     const eggs = eggsFor(run, spotsOn(cards, DYE_EGGS, used(run, "pot")).map((s, i) => ({ ...s, frame: i < base ? RED : -1 })));
     if (!w.night) steam(run, pot);
@@ -837,7 +828,7 @@ async function paste(run, ctx) {
   } else if (p.scene === "paint") {
     // Holy Saturday: the red eggs on the cards; the grandmother paints the
     // patterns and the child watches; the cozonac rises; the hen wanders.
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const painting = p.characters ? paintingFor(run) : null;
     const coz = tableFor(run, false, used(run, "painting"));
     riseTo(run, coz, cozonacStage(ctx.phase, st.seq));
@@ -894,7 +885,7 @@ async function paste(run, ctx) {
     // the hare asleep beside it; the lamb skips by. On the last day the hare
     // wakes and the two walk off together.
     const nap = napFor(run, FULL, !p.lamb);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     eggsFor(run, spotsOn(cards, 3, used(run, "nap")).map((s, i) => ({ ...s, frame: i % 2 ? SHELLS : CRACKED })));
     if (p.scene === "nap") {
       if (!(await snooze(run, nap, p.lamb ? 4000 : 10000))) return;

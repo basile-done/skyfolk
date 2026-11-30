@@ -606,7 +606,7 @@ async function eve(run, ctx, S, look, side) {
   const st = run.ig || (run.ig = {});
   if (!st.nap || st.nap.dead) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, { room: 90, own: ownCard(run) }) : null;
+    const cards = DECOR.forDecor(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, { room: 90, own: ownCard(run) }) : null;
     if (!c) { await cardPass(run, { sprite: S.pigPlain, name: "pig", side, look, speed: 40, cycle: 700 }); return; } // a sleepy stroll along the bottom
     st.nap = napSpot(run, c, 0.35 + Math.random() * 0.3, S);
     if (st.nap.dead || !(await run.sleep(900))) return;
@@ -705,14 +705,14 @@ async function afterglow(run, ctx, S, look, side) {
   if (!st.started) {
     st.started = true;
     if (!(await run.settle(1500))) return;
-    let cards = DECOR.forPass(run.owner);
+    let cards = DECOR.forDecor(run.owner);
     const lampW = yardW(S, ctx.phase === "night" || ctx.family === "fog"), both = lampW + SNACK_W + 4 * SPOT_INSET + 12;
     const yc = cards.length >= 2 ? (pals && pickCard(cards, both, { own: ownCard(run) })) || pickCard(cards, lampW + 2 * SPOT_INSET + 4, { own: ownCard(run) }) : null;
     if (yc) st.yard = yardSpot(run, yc, pals && yc.width >= both ? (SPOT_INSET + lampW / 2) / yc.width : 0.5, S);
     // the free pig strolls over the cards (tracks in the snow), then settles down to eat
     if (await run.settle(1500)) await cardPass(run, { sprite: S.pigFree, name: "pig", side, look, speed: 55, cycle: 420 });
     if (run.dead) return;
-    cards = DECOR.forPass(run.owner);
+    cards = DECOR.forDecor(run.owner);
     const yardCard = st.yard && !st.yard.dead ? cards.find((k) => k.el === st.yard.data.card) : null;
     const sc = pals && yardCard && yardCard.width >= both ? yardCard : cards.length >= 2 ? pickCard(cards, SNACK_W + 2 * SPOT_INSET + 4, { avoid: st.yard ? [st.yard.data.card] : [], own: ownCard(run) }) : null;
     if (sc) st.snack = snackSpot(run, sc, sc === yardCard ? 1 - (SPOT_INSET + SNACK_W / 2) / sc.width : 0.5, S, food);

@@ -193,7 +193,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // edge, the braid hanging down the card's face. data.cards: the card elements
 // that carry one (kept by element, so they follow re-measuring).
 function garlicOn(run, ctx) {
-  const sp = sprites().garlic, cards = DECOR.forPass(run.owner);
+  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner);
   const long = ctx.part !== "lead" || ctx.dayIndex > 0;
   // Already up: yesterday's braids on the second lead-up day; on the day
   // every other card; in the afterglow the first two (the next day: taken down).
@@ -284,8 +284,9 @@ const SHY_R = 66;
 const GHOST_HALO = "drop-shadow(0 0 3px rgba(140,180,255,.85))";
 const GHOST_ACTOR = { name: "ghost" }; // data-sf-actor of the drifting ghosts (the self-test looks for it)
 // top: the highest the ghost's centre may go (under the weather strip, the
-// keep-clear zone): braids it could not pass over are passed under.
-function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity) {
+// keep-clear zone): braids it could not pass over are passed under; bottom:
+// the lowest (above the strip when it sits lower down).
+function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity, bottom = Infinity) {
   const base = (t) => from.y + (to.y - from.y) * t + ampl * Math.sin(phase + t * Math.PI * 3) * (to.stop ? 1 - t : 1);
   // Each braid is passed on one side, over or under, as the ghost's own course
   // would take it there (so it never cuts through a braid between samples).
@@ -316,7 +317,7 @@ function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity) {
     });
     if (hit && !near) shy.push(t);
     near = hit;
-    pts.push({ t, x: X, y: Math.max(top, Y) });
+    pts.push({ t, x: X, y: Math.max(top, Math.min(bottom, Y)) });
   }
   return { pts, shy };
 }
@@ -329,8 +330,9 @@ async function drift(run, o) {
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   const from = { x: d > 0 ? -w : vw + w, y: (o.yv * vh) / 100 };
   const to = o.to ? { ...o.to, stop: true } : { x: d > 0 ? vw + w : -w, y: from.y + rnd(-0.08, 0.08) * vh };
-  const top = keepClear(run.owner).y + h / 2 + 4; // fixed to the screen, but under the weather strip
-  const { pts, shy } = ghostPath(from, to, braids(run), o.ampl != null ? o.ampl : 16, rnd(0, 6), 64, top);
+  // fixed to the screen, but clear of the weather strip: under it, or above it when it sits lower down
+  const z = keepClear(run.owner), top = z.y + h / 2 + 4, bottom = z.under < Infinity ? z.under - h / 2 - 4 : Infinity;
+  const { pts, shy } = ghostPath(from, to, braids(run), o.ampl != null ? o.ampl : 16, rnd(0, 6), 64, top, bottom);
   let cyc = run.loop(img, w, 900, 2);
   const ms = o.ms || rnd(6500, 9000);
   for (const t of shy) run.later(Math.max(0, t * ms - 250), () => {
@@ -407,7 +409,7 @@ function ghosts(run, ctx) {
 // ---- a wolf sits on a card and howls at the moon (a decoration: it hops in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
-  const S = sprites(), sp = S.howl, cards = DECOR.forPass(run.owner);
+  const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.7)[Math.floor(rnd(0, 3))];
   if (!c) return run.sleep(2000);
   const d = run.decorate({
@@ -469,7 +471,7 @@ function dishCard(cards) {
 // seed falls into the soil, again; the soil shows the seeds; she hops off.
 async function sow(run) {
   if (!(await run.settle(1500))) return false;
-  const c = dishCard(DECOR.forPass(run.owner));
+  const c = dishCard(DECOR.forDecor(run.owner));
   if (!c) return false;
   const d = (run.sfa.dish = dishOn(run, c, 0, true)), S = sprites();
   if (d.dead) return false;
@@ -503,7 +505,7 @@ async function sow(run) {
 // box clips it), looks around, then floats up and away; on the last day it
 // waves goodbye. A decoration: it follows the card.
 async function peek(run, ctx) {
-  const sp = sprites().ghost, cards = DECOR.forPass(run.owner);
+  const sp = sprites().ghost, cards = DECOR.forDecor(run.owner);
   const dish = run.sfa.dish && run.sfa.dish.data.card;
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.75 && k.el !== dish)[Math.floor(rnd(0, 3))];
   if (!c) return false;
@@ -566,7 +568,7 @@ async function play(run, ctx) {
     // Afterglow: the wheat has sprouted (taller on the second day); a last
     // ghost peeks over a card and leaves; she comes to look at the wheat.
     if (!st.dish && (await run.settle(1500))) {
-      const c = dishCard(DECOR.forPass(run.owner));
+      const c = dishCard(DECOR.forDecor(run.owner));
       if (c) st.dish = dishOn(run, c, ctx.dayIndex > 0 ? 3 : 2, false);
     }
     if (run.dead) return;

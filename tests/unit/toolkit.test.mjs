@@ -93,6 +93,7 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.pickCard([D], 100), null, "too low on the screen");
     assert.equal(K.pickCard([A, B, C], 100, { rnd: one, room: 200 }).el, "c", "room above preferred");
     assert.equal(K.pickCard([A, B], 100, { rnd: one, room: 200 }).el, "b", "else any");
+    assert.equal(K.pickCard([{ ...A, room: 250 }, { ...C, room: 120 }], 100, { rnd: one, room: 200 }).el, "a", "room as measured under the keep-clear line (card.room), not from the top bar");
     const own = card("own", 0, 40, 600), under = card("u", 10, 160);
     assert.equal(K.pickCard([own, under, C], 100, { rnd: one, own: "own", tall: 50 }).el, "c", "not right under the weather card");
     assert.equal(K.pickCard([own, under], 100, { rnd: one, own: "own", tall: 50 }).el, "u", "unless nothing else fits");

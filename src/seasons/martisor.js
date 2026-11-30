@@ -401,7 +401,7 @@ const FRACS = [0.62, 0.38, 0.7, 0.3, 0.55, 0.45];
 function flowersFor(run, frames, avoid = []) {
   const st = run.ma;
   if (st.flowers && !st.flowers.dead) return st.flowers;
-  const cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const S = sprites(), sp = S.flowers;
   const spots = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i] }));
@@ -443,7 +443,7 @@ const CHARM_SINK = 20;
 function charmsFor(run, n, avoid = []) {
   const st = run.ma;
   if (st.charms && !st.charms.dead) return st.charms;
-  const sp = sprites().charm0, cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const sp = sprites().charm0, cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   const spots = cards.filter((_, i) => i % 2 === 0).concat(cards.filter((_, i) => i % 2)).slice(0, n)
     .map((c, i) => ({ el: c.el, frac: [0.22, 0.5, 0.3, 0.42][i % 4], kind: i % CHARMS.length }));
   return (st.charms = run.decorate({
@@ -492,7 +492,7 @@ function coatSlots(cards, sceneEl) {
 function coatsFor(run, p, sceneEl) {
   const st = run.ma;
   if (st.coats && !st.coats.dead) return st.coats;
-  const sp = sprites().coat0, slots = coatSlots(DECOR.forPass(run.owner), sceneEl);
+  const sp = sprites().coat0, slots = coatSlots(DECOR.forDecor(run.owner), sceneEl);
   // the previous days' coats; the scene card's right corner is kept for today's
   const hung = slots.slice(sceneEl ? 1 : 0, (sceneEl ? 1 : 0) + p.hung).map((s, i) => ({ ...s, kind: i % 3 }));
   return (st.coats = run.decorate({
@@ -524,7 +524,7 @@ function todaySlotAt(d) {
 function sceneFor(run, p) {
   const st = run.ma;
   if (st.scene && !st.scene.dead) return st.scene;
-  const c = stageCard(DECOR.forPass(run.owner), 150);
+  const c = stageCard(DECOR.forDecor(run.owner), 150);
   if (!c) return null;
   const S = sprites();
   return (st.scene = run.decorate({
@@ -774,7 +774,7 @@ const CORD_MAX = 60; // art px of cord when it is done
 function cordFor(run, p) {
   const st = run.ma;
   if (st.cord && !st.cord.dead) return st.cord;
-  const S = sprites(), c = stageCard(DECOR.forPass(run.owner), 160) || stageCard(DECOR.cards, 120);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160) || stageCard(DECOR.cards, 120);
   if (!c) return null;
   return (st.cord = run.decorate({
     id: "snur", zone: "top", h: S.childSit.h + 14, inset: 8, sink: 2,
@@ -820,7 +820,7 @@ async function twist(run, d, p, steps) {
 function nestFor(run, p) {
   const st = run.ma;
   if (st.nest && !st.nest.dead) return st.nest;
-  const S = sprites(), U = upperCards(DECOR.forPass(run.owner), 120);
+  const S = sprites(), U = upperCards(DECOR.forDecor(run.owner), 120);
   const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.7);
   const c = low[0] || U[1] || U[0];
   if (!c) return null;
@@ -848,7 +848,7 @@ async function clatter(run, d) {
 function grazeFor(run, p, avoid) {
   const st = run.ma;
   if (st.graze && !st.graze.dead) return st.graze;
-  const S = sprites(), c = stageCard(DECOR.forPass(run.owner), 150, avoid);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid);
   if (!c) return null;
   return (st.graze = run.decorate({
     id: "oi", zone: "top", h: S.sheep.h, inset: 6, sink: 2, data: { el: c.el, off: 0, sleep: p.sleep },

@@ -429,12 +429,12 @@ caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
 walks over. Start it after `await run.settle(1500)`. Resolves to the
 direction it left in (alternate `side` per pass).
 
-Your own card-tied pass ends the same way: commit and cancel each running
-animation, then animate `hopOut(el)` (a hop up while fading out, from the
-opacity the actor has now), so nothing flashes under the strip: one not
-shown yet stays hidden, and one still fading in on its drop-in fades out
-from where it is. For several characters at once, use `castPass` (below),
-which does all of this.
+A card-tied pass of your own goes on `castPass` (below), with `o.legs` for a
+route of your own (one leg on one card, a leg per stop): it owns
+`run.halted` / `run.tied`, stops every move where it is on a halt and hops
+every actor out (`hopOut(el)`: a hop up while fading out, from the opacity
+the actor has now, so one not shown yet stays hidden and one still fading
+in on its drop-in fades out from where it is), and removes them.
 
 ### Several characters at once: `castPass(run, o, script)`
 
@@ -458,7 +458,10 @@ actor hops out (`hopOut`); the actors are removed when it ends. Resolves
 `speed` (px/s, 70), `cycle` (ms per walk cycle, 480), `jump` (the jump
 frame, 4), `stand` (a frame to stand in after a walk or landing), `jumpMax`
 (ms, 1400). Every call of `C` resolves `false` once the scene is halted or
-the window has ended: then return.
+the window has ended: then return. On a halt every animation of an
+actor's own element stops where it is (also a path you gave it with
+`run.fx`), `o.halt(C)` runs (pose them for the hop-out, remove what is in
+the air), then each one hops out.
 
 | Call | Does |
 | --- | --- |
@@ -479,10 +482,10 @@ flower pinned where it stops, a prop that sparkles):
 | --- | --- |
 | `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
-| `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; skipped while a pass is halted (hopping out); resolves when `el` is gone |
+| `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
 | `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
-| `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied until the last one is done: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted or the window ended; they are removed either way |
+| `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
 
 ```js
 const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
@@ -574,20 +577,24 @@ docs/DECISIONS.md. Everything a show draws counts: actors with what they
 carry, particles, the visible part of glows, decorations. What the core
 does with it, for every season:
 
-- **Platforms.** `DECOR.forPass()` (and `DECOR.cards`, and what a
-  decoration's `pick` is offered) holds only the cards with at least
-  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`)
-  (and above the floor): the first row of cards, right under the strip, is
-  not one, so characters and a season's decorations play on the second row
-  and below. With fewer than two platforms (one row of cards right under
-  the strip), the cards wholly under the line stand in, if there are two
-  (the list's `standIn` is true): your decorations go on them (a box that
-  would reach above the line is lowered to it, onto the card), but no
-  character: `cardPass` strolls along the bottom edge of the screen,
-  `route()` leaves those cards out (your own pass gets `null` legs, as with
-  no cards) and gifts fall off the screen. Else there are none. The strip
-  itself is never a card. `cardPass` also leaves out cards without room for
-  the character and what it carries.
+- **Platforms.** `DECOR.forPass()` (for characters) and
+  `DECOR.forDecor()` (for decorations; `DECOR.cards` and what a
+  decoration's `pick` is offered are the same) hold only the cards with at
+  least `PLATFORM_ROOM` (64) px between their top edge and the line
+  (`card.room`) (and above the floor): the first row of cards, right under
+  the strip, is not one, so characters and a season's decorations play on
+  the second row and below. With fewer than two platforms (one row of cards
+  right under the strip), the cards wholly under the line stand in, if
+  there are two, for decorations only: `forDecor()` has them (its
+  `standIn` is true), and your decorations go on them (a box that would
+  reach above the line is lowered to it, onto the card); `forPass()` has
+  none, so no character goes there: `cardPass` strolls along the bottom
+  edge of the screen, `castPass` gets `null` legs, your own placing finds
+  no cards, and gifts fall off the screen. Choose the cards for a
+  decoration with `forDecor()`, the cards a character walks or stands on
+  with `forPass()`. Else there are none. The strip itself is never a card.
+  `cardPass` also leaves out cards without room for the character and what
+  it carries.
 - **Decorations.** A box that would reach above the line is not drawn
   (the snow caps, weather that hugs every card edge, are exempt).
 - **Characters (the safety net).** `run.move` / `run.fx` on an actor that is
@@ -606,9 +613,20 @@ does with it, for every season:
   positions and the angles of the sweep), so cards without room for it are
   skipped. A rig turned any other way (`el.animate`, CSS) has no reach, and
   the checks report it; declare it yourself then, `el.dataset.sfReach =
-  "<px above the frame>"` (a larger declared reach wins).
+  "<px above the frame>"` (a larger declared reach wins). A turn that lifts
+  the actor by no more than a few px (a slip, a shiver of the body) is no
+  rig: its reach is not raised.
+- **Scenery fixed to the screen** (a sea or a river along the bottom edge,
+  what floats on it): mark it `data-sf-fixed`. It is then held only to the
+  strip, also when the weather card sits lower on the dashboard and the
+  shows play above it. A scene that needs both the cards and such scenery
+  (swimmers diving from the cards into the river) cannot cross the strip:
+  when `KEEP.floor` is finite (`keepClear(run.owner).floor < Infinity`),
+  play it without the cards (Boboteaza's swimmers only swim across).
 - **Particles and your own things on the overlay.** `puff()` keeps its
-  burst under the line. Anything else you put on `run.stage` and move with
+  burst under the line (and above the floor, unless `o.fixed`: from
+  something fixed to the screen, its particles are fixed too; `breather`
+  sets it for an actor fixed to the screen). Anything else you put on `run.stage` and move with
   `run.fx` / `run.move` in `translate(Xpx, Ypx)` keyframes (notes, bubbles,
   sparks) is held under the line the same way, its top at the line at most.
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
@@ -657,8 +675,9 @@ through frames (`run.loop(img, sp.w, ms, n)`).
 
 ### Picking cards
 
-Cards as `DECOR.forPass(run.owner)` gives them (`{ el, top, left, width,
-height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
+Cards as `DECOR.forPass(run.owner)` (for characters) or
+`DECOR.forDecor(run.owner)` (for decorations) give them (`{ el, top, left,
+width, height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
 is called on every redraw.
 
 | Helper | Does |
@@ -666,7 +685,7 @@ is called on every redraw.
 | `byTop(cards, ok)` | the cards that pass `ok`, top rows first (tops within 8 px are one row), then left to right |
 | `upperCards(cards, minW, below)` | `byTop` of the cards at least `minW` (90) px wide whose top is in the upper `below` (0.85) of the screen |
 | `keepChoice(cards, chosen, max, ok)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen` |
-| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it (under the strip) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
+| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
 | `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
 | `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
 
@@ -697,10 +716,11 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
-### Particles: `puff(run, x, y, { n, spread, colour, parent })`
+### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group. `sweat(run, x, y, { n, parent })`: two small drops that
+decoration's group; `fixed`: from something fixed to the screen.
+`sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).
 

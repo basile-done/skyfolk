@@ -175,8 +175,16 @@ const DECOR = {
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
-  // decorations and routes agree) → the platforms.
+  // decorations and routes agree) → the platforms, for characters: never
+  // the stand-ins of one row right under the strip (none then).
   forPass(owner) {
+    const p = this.forDecor(owner);
+    return p.standIn ? Object.assign([], { clear: p.clear, root: p.root, standIn: false }) : p;
+  },
+  // The same for a show's decorations: the platforms, else their stand-ins
+  // (.standIn; DECOR lowers a box onto the card where it would reach above
+  // the line), as DECOR.cards and a decoration's pick have them.
+  forDecor(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {

@@ -76,7 +76,7 @@ async function snowman(run, ctx) {
   const room = st.length === 0 || (st.length < 2 && run.left() > 25000);
   if (room) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, 120, { avoid: st.map((d) => d.data.card) }) : null;
+    const cards = DECOR.forDecor(run.owner), c = cards.length >= 2 ? pickCard(cards, 120, { avoid: st.map((d) => d.data.card) }) : null;
     if (!c) { await run.sleep(3000); return; }
     const d = snowmanOn(run, c, 0.3 + Math.random() * 0.4);
     if (d.dead) return;

@@ -197,7 +197,7 @@ function ringAt(i, n, cx, y, R, th) {
 // over a card). Falls back to every upper card but its own.
 function roofs(run, minW = 90, tall = 56) {
   const own = ownCard(run), o = own && own.getBoundingClientRect ? own.getBoundingClientRect() : null;
-  const all = upperCards(DECOR.forPass(run.owner), minW).filter((c) => c.el !== own);
+  const all = upperCards(DECOR.forDecor(run.owner), minW).filter((c) => c.el !== own);
   const ok = all.filter((c) => !(o && c.top >= o.top && c.top - o.bottom < tall && c.l < o.right && c.r > o.left));
   return ok.length >= 2 ? ok : all;
 }
@@ -298,7 +298,9 @@ function fireflyEl(run, i) {
   el.style.cssText = "width:5px;height:5px";
   el.innerHTML = '<div style="position:absolute;inset:0;border-radius:50%;background:#f1ff9a;box-shadow:0 0 6px 3px rgba(215,255,110,.65)"></div>';
   run.stage.appendChild(el);
-  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: 28 + Math.random() * 66 }));
+  // 28–94 vh, clear of the weather strip (above it when it sits lower down)
+  const z = keepClear(run.owner), vh = innerHeight || 1, lo = Math.max(28, ((z.y + 8) / vh) * 100), hi = z.under < Infinity ? Math.min(94, ((z.under - 12) / vh) * 100) : 94;
+  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: lo + Math.random() * Math.max(0, hi - lo) }));
   run.fx(el, pts.map((q) => ({ transform: `translate(${q.u.toFixed(1)}vw,${q.v.toFixed(1)}vh)` })), { duration: 11000 + Math.random() * 7000, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -i * 900 });
   run.fx(el.firstChild, [{ opacity: 0.1 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.55 }, { opacity: 0.95, offset: 0.75 }, { opacity: 0.1 }], { duration: 1800 + Math.random() * 1800, iterations: Infinity, delay: -Math.random() * 2000 });
   return el;
@@ -310,7 +312,7 @@ function ensureFireflies(run, n) {
 // In the rain: fireflies tucked under the cards' bottom edges, glowing there (card-tied).
 function shelterFor(run) {
   if (run.szShelter && !run.szShelter.dead) return run.szShelter;
-  const cards = upperCards(DECOR.forPass(run.owner), 80).slice(0, 5).map((c) => c.el);
+  const cards = upperCards(DECOR.forDecor(run.owner), 80).slice(0, 5).map((c) => c.el);
   return (run.szShelter = run.decorate({
     id: "fireflies-shelter", zone: "bottom", h: 12, inset: 10, sink: 0, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
