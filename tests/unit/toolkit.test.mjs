@@ -44,3 +44,24 @@ describe("toolkit: snowTop", () => {
     assert.deepEqual(K.snowTop([["..ss.."]], { on: "f" })[0], ["........", "........", "........"], "no such colour: bare");
   });
 });
+
+describe("toolkit: drawing pictures", () => {
+  const sp = { url: "data:x", w: 6, h: 4, n: 3 };
+  test("frameHtml: whole pixels, a clipped window on the frame, pixelated", () => {
+    const h = K.frameHtml(sp, 2, 3.6, 1.2, { cls: "kid", attrs: 'data-k="1"' });
+    assert.match(h, /^<div class="kid" data-k="1" style="position:absolute;left:4px;top:1px;width:6px;height:4px;">/);
+    assert.match(h, /overflow:hidden/);
+    assert.match(h, /width="18" height="4"/, "the whole strip in the window");
+    assert.match(h, /image-rendering:pixelated;transform:translateX\(-12px\)/);
+    assert.doesNotMatch(h, /scaleX/);
+  });
+  test("frameHtml: flip mirrors the window, foot puts the box's origin at its feet", () => {
+    const h = K.frameHtml(sp, 0, 0, 0, { flip: true, foot: true });
+    assert.match(h, /^<div style="[^"]*transform-origin:50% 100%;">/);
+    assert.match(h, /overflow:hidden;transform-origin:50% 100%;transform:scaleX\(-1\)"/);
+  });
+  test("imgHtml: the whole image, placed at whole pixels", () => {
+    const h = K.imgHtml(sp, 2.5, 7, { cls: "a", style: "transform:rotate(3deg)" });
+    assert.match(h, /^<img alt="" class="a" src="data:x" width="18" height="4" style="position:absolute;[^"]*image-rendering:pixelated;left:3px;top:7px;transform:rotate\(3deg\)">$/);
+  });
+});

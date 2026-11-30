@@ -287,18 +287,8 @@ function plan(ctx) {
 
 // ---- small helpers (local; see "Promote" in the report)
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:pixelated";
 // Cards, top rows first, then left to right; ok(c) filters.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-// One frame of a sprite strip in a clipping box at x, y (HTML).
-const framed = (sp, f, x, y, extra = "", attrs = "") => `<div ${attrs} style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;${extra}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${IMG};transform:translateX(${-f * sp.w}px)"></div>`;
-// Pin one frame of a sprite to an actor at x, y (moves and mirrors with it);
-// returns a setter for the frame.
-function pin(el, sp, x, y, f = 0, name = "") {
-  el.fl.insertAdjacentHTML("beforeend", framed(sp, f, x, y, "", `data-look="${name}"`));
-  const img = el.fl.lastElementChild.firstChild;
-  return (k) => { img.style.transform = `translateX(${-k * sp.w}px)`; };
-}
 // A particle on the show stage (a .pt square), animated once and removed.
 function spark(run, base, kf, opts, colour, size, glow) {
   const p = document.createElement("div");
@@ -360,7 +350,7 @@ function apiaryOn(run, ctx, cardEls) {
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
     draw(box) {
       const D = box.data, hive = D.all.indexOf(box.card.el) % 2 ? S.hiveYellow : S.hiveBlue, fl = S.flowers;
-      box.el.innerHTML = framed(hive, D.look, 0, AP.H - hive.h, "", 'data-part="hive"') + framed(fl, 0, AP.W - fl.w, AP.H - fl.h, "transform-origin:50% 100%", 'data-part="flowers"');
+      box.el.innerHTML = frameHtml(hive, D.look, 0, AP.H - hive.h, { attrs: 'data-part="hive"' }) + frameHtml(fl, 0, AP.W - fl.w, AP.H - fl.h, { attrs: 'data-part="flowers"', foot: true });
       const flowers = box.el.lastElementChild;
       if (D.sway) run.fx(flowers, [{ transform: `skewX(${-2 * D.sway}deg)` }, { transform: `skewX(${2 * D.sway}deg)` }], { duration: D.sway > 1 ? 900 : 1800, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
       if (D.bees === "out") addBees(run, box, D.fan);
@@ -373,7 +363,7 @@ function apiaryOn(run, ctx, cardEls) {
 const ENTRANCE = { x: 14, y: AP.H - 9 };
 const BLOOMS = [{ x: 56, y: AP.H - 18 }, { x: 64, y: AP.H - 16 }, { x: 72, y: AP.H - 18 }, { x: 64, y: AP.H - 12 }];
 function beeEl(box, sp) {
-  box.el.insertAdjacentHTML("beforeend", framed(sp, 0, 0, 0, "", "data-bee"));
+  box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, 0, 0, { attrs: "data-bee" }));
   return box.el.lastElementChild;
 }
 function addBees(run, box, fan) {
@@ -381,7 +371,7 @@ function addBees(run, box, fan) {
   const n = fan ? 4 : 3;
   for (let i = 0; i < n; i++) {
     const b = beeEl(box, sp);
-    run.loop(b.firstChild, sp.w, 160, 2);
+    run.loop(b.querySelector("img"), sp.w, 160, 2);
     if (fan && i < 2) {
       // fanning at the entrance: hover in place, wings going
       const p = { x: ENTRANCE.x - 6 + i * 12, y: ENTRANCE.y - 4 };
@@ -426,7 +416,7 @@ function honeyOn(run, cardEls, frames) {
     id: "honey", zone: "top-right", w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: cardEls.slice(), frames },
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
-    draw(box) { box.el.innerHTML = framed(sp, box.data.frames[box.data.cards.indexOf(box.card.el)] || 0, 0, 0); },
+    draw(box) { box.el.innerHTML = frameHtml(sp, box.data.frames[box.data.cards.indexOf(box.card.el)] || 0, 0, 0); },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-18px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, delay: 300 + box.i * 160, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
   });
 }
@@ -463,8 +453,8 @@ async function keeperPass(run, ctx, look, side, o = {}) {
     sprite: S.keeper, name: "keeper", side, look, speed: 56,
     dress: (el) => {
       LOOKS.dress(run, el, look, { umbrella: [8, -12] });
-      if (o.hive) pin(el, o.hive.sp, 10, 18, o.hive.look, "hive");
-      else if (o.smoker) pin(el, S.smoker, 24, 24, 0, "smoker");
+      if (o.hive) wearFrame(el, o.hive.sp, 10, 18, "hive", o.hive.look);
+      else if (o.smoker) wearFrame(el, S.smoker, 24, 24, "smoker");
     },
   });
   const el = actorNamed(run, "keeper");
@@ -482,9 +472,9 @@ async function childPass(run, ctx, look, side, o = {}) {
     sprite: S.child, name: "child", side, look, speed: 64, cycle: 420,
     dress: (el) => {
       LOOKS.dress(run, el, look, { umbrella: [2, -18] });
-      if (look.acc !== "umbrella" && parasol(ctx)) pin(el, S.parasol, 6, -9, 0, "parasol");
-      if (o.jar) pin(el, S.jar, 16, 14, 0, "jar");
-      if (o.apple) bite = pin(el, S.apple, 17, 8, 0, "apple");
+      if (look.acc !== "umbrella" && parasol(ctx)) wearFrame(el, S.parasol, 6, -9, "parasol");
+      if (o.jar) wearFrame(el, S.jar, 16, 14, "jar");
+      if (o.apple) bite = wearFrame(el, S.apple, 17, 8, "apple");
     },
   });
   const el = actorNamed(run, "child");
@@ -492,7 +482,7 @@ async function childPass(run, ctx, look, side, o = {}) {
     for (const [ms, f] of [[2600, 1], [6200, 2]]) run.later(ms, () => {
       const p = !run.halted && actorAt(el);
       if (!p) return;
-      bite(f);
+      setFrame(bite, S.apple, f);
       puff(run, p.left + (p.d > 0 ? 26 : p.w - 26), p.top + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
     });
   }
@@ -511,7 +501,7 @@ async function share(run, st) {
     id: "share", zone: "centre-top", at: spot.at, w: W, h: H, inset: 10, sink: 2, data: { card: spot.c.el, kf: 0, cf: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
-      box.el.innerHTML = framed(K, box.data.kf, 0, 0, "", 'data-part="keeper"') + framed(Ch, box.data.cf, cx, cy, "transform:scaleX(-1)", 'data-part="child"');
+      box.el.innerHTML = frameHtml(K, box.data.kf, 0, 0, { attrs: 'data-part="keeper"' }) + frameHtml(Ch, box.data.cf, cx, cy, { attrs: 'data-part="child"', flip: true });
     },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
     leave: (g) => run.fx(g, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }], { duration: 420, fill: "forwards" }).finished,
@@ -536,7 +526,7 @@ async function share(run, st) {
   const hop = () => {
     for (const b of d.boxes.values()) {
       const c = b.el.querySelector('[data-part="child"]');
-      run.fx(c, [{ transform: "scaleX(-1) translateY(0)" }, { transform: "scaleX(-1) translateY(-9px)", offset: 0.45 }, { transform: "scaleX(-1) translateY(0)" }], { duration: 420, easing: "ease-out" });
+      run.fx(c, [{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
     }
   };
   const ok = await run.beats(900,

@@ -227,30 +227,11 @@ function roomBelow(c, cards) {
   return b < innerHeight - 50 && !cards.some((o) => o !== c && o.top > b - 2 && o.top < b + 46 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
 const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent (a note, a heart).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 // Twinkling stars above a box (night).
 function stars(run, box, n = 3) {
   const sp = sprites().star;
   for (let i = 0; i < n; i++) {
-    const el = pix(sp, 4 + ((box.w - 14) * (i + 0.5)) / n + (i % 2 ? 6 : -6), -14 - (i % 2) * 12 - Math.random() * 6);
+    const el = frameEl(sp, 0, 4 + ((box.w - 14) * (i + 0.5)) / n + (i % 2 ? 6 : -6), -14 - (i % 2) * 12 - Math.random() * 6);
     box.el.appendChild(el);
     run.fx(el, [{ opacity: 0.25 }, { opacity: 1 }, { opacity: 0.25 }], { duration: 1800 + i * 500, iterations: Infinity, easing: "ease-in-out", delay: -i * 600 });
   }
@@ -274,7 +255,7 @@ function flowersFor(run, frames, avoid) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, "fl"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, { cls: "fl" }));
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
         s.box = box.el.lastChild;
@@ -336,7 +317,7 @@ function birdsFor(run, p) {
         if (b.el !== box.card.el) continue;
         const k = birdSp(b.who), left = Math.round(b.frac * (box.w - k.w));
         if (box.data.under) box.el.insertAdjacentHTML("beforeend", frameHtml(P, 0, Math.max(0, Math.min(box.w - P.w, left - 4)), k.h - 4));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, birdFrame(box.data), left, 0, "bird", b.face < 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, birdFrame(box.data), left, 0, { cls: "bird", flip: b.face < 0 }));
         b.node = box.el.lastChild;
         b.x = box.x + left;
         b.y = box.y;
@@ -423,11 +404,11 @@ function drawNest(run, box) {
   if (D.under) html += frameHtml(S.perch, 0, P.nx, P.ny + sp.h - 6);
   const together = D.mate === "in" && D.sitter;
   if (together) {
-    html += frameHtml(S.cock, bf, P.pair[0], P.pair[1], "cock") + frameHtml(S.hen, bf, P.pair2[0], P.pair2[1], "hen", true);
-  } else if (D.sitter) html += frameHtml(S.hen, bf, P.sit[0], P.sit[1], "hen");
-  html += frameHtml(sp, f, P.nx, P.ny, "nst");
-  if (D.mate === "rim") html += frameHtml(S.cock, bf, P.rim[0], P.rim[1], "cock", true);
-  else if (D.mate === "in" && !D.sitter) html += frameHtml(S.cock, bf, P.sit[0], P.sit[1], "cock");
+    html += frameHtml(S.cock, bf, P.pair[0], P.pair[1], { cls: "cock" }) + frameHtml(S.hen, bf, P.pair2[0], P.pair2[1], { cls: "hen", flip: true });
+  } else if (D.sitter) html += frameHtml(S.hen, bf, P.sit[0], P.sit[1], { cls: "hen" });
+  html += frameHtml(sp, f, P.nx, P.ny, { cls: "nst" });
+  if (D.mate === "rim") html += frameHtml(S.cock, bf, P.rim[0], P.rim[1], { cls: "cock", flip: true });
+  else if (D.mate === "in" && !D.sitter) html += frameHtml(S.cock, bf, P.sit[0], P.sit[1], { cls: "cock" });
   box.el.innerHTML = html;
   // The sitters sit in the nest: the nest's front covers their feet.
   if (D.sleep) stars(run, box, 3);
@@ -439,7 +420,7 @@ async function flight(run, d, out, carry, side) {
   if (!box || DECOR.state !== "shown") return run.sleep(1500);
   const P = nestSpots(box), [rx, ry] = P.rim, far = [rx + side * Math.max(160, innerWidth * 0.25), ry - 110];
   const el = document.createElement("div");
-  el.innerHTML = frameHtml(k, FLAP, 0, 0, "fly", side > 0);
+  el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: side > 0 });
   const node = el.firstChild;
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
@@ -478,7 +459,7 @@ async function bringTwig(run, d, side) {
 async function windTwig(run, d, side) {
   const box = firstBox(d), S = sprites();
   if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
-  const P = nestSpots(box), el = pix(S.twig, P.nx + 10, P.ny + 2);
+  const P = nestSpots(box), el = frameEl(S.twig, 0, P.nx + 10, P.ny + 2);
   box.el.appendChild(el);
   run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${side * 90}px,-40px) rotate(${side * 300}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${side * 220}px,-20px) rotate(${side * 600}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "forwards" });
   d.data.stage--;
@@ -561,7 +542,7 @@ function drawMeeting(run, box) {
   if (D.stage === "together") {
     // Along the card to its end, then a hop down off it, fading.
     const t = Math.min(1, (performance.now() - D.t0) / D.ms), x0 = P.meet - 2, dx = Math.max(0, box.w - S.couple.w + 6 - x0);
-    box.el.innerHTML = frameHtml(S.couple, 0, x0, 0, "pair");
+    box.el.innerHTML = frameHtml(S.couple, 0, x0, 0, { cls: "pair" });
     const el = box.el.firstChild, img = el.querySelector("img");
     if (wet) umbrellaOn(el, COUPLE_UMBRELLA[0], COUPLE_UMBRELLA[1]);
     run.fx(img, [{ transform: "translateX(0)" }, { transform: `translateX(${-4 * S.couple.w}px)` }], { duration: 640, iterations: Infinity, easing: "steps(4)" });
@@ -572,10 +553,10 @@ function drawMeeting(run, box) {
     return;
   }
   const gf = D.stage === "give" ? 1 : D.stage === "kiss" ? 2 : 0;
-  let html = frameHtml(S.maiden, gf, P.gx, 0, "maiden", true);
+  let html = frameHtml(S.maiden, gf, P.gx, 0, { cls: "maiden", flip: true });
   if (D.stage === "walk") {
     const t = Math.min(1, (performance.now() - D.t0) / D.ms);
-    html += frameHtml(S.suitor, 0, P.start + (P.meet - P.start) * t, 0, "suitor");
+    html += frameHtml(S.suitor, 0, P.start + (P.meet - P.start) * t, 0, { cls: "suitor" });
     box.el.innerHTML = html;
     const el = box.el.querySelector(".suitor"), img = el.querySelector("img");
     if (wet) umbrellaOn(el, LAD_UMBRELLA[0], LAD_UMBRELLA[1]);
@@ -583,7 +564,7 @@ function drawMeeting(run, box) {
     run.fx(el, [{ transform: "translateX(0)" }, { transform: `translateX(${(P.meet - P.start) * (1 - t)}px)` }], { duration: Math.max(1, D.ms * (1 - t)), fill: "forwards" });
     return;
   }
-  if (D.stage !== "wait") html += frameHtml(S.suitor, D.stage === "give" ? 4 : 5, P.meet, 0, "suitor");
+  if (D.stage !== "wait") html += frameHtml(S.suitor, D.stage === "give" ? 4 : 5, P.meet, 0, { cls: "suitor" });
   box.el.innerHTML = html;
   if (wet && D.stage !== "wait") umbrellaOn(box.el.querySelector(".suitor"), 16, LAD_UMBRELLA[1]); // over both
 }

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "paste";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, dots, follow, fr, hopOut, lazyArt, orthodoxEaster, paint, puff, rule, sharedArt, snowTop, stamp, zoneBox } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, dots, follow, fr, frameEl, frameHtml, hopOut, imgHtml, lazyArt, orthodoxEaster, paint, puff, rise, rule, setFrame, sharedArt, snowTop, stamp, wearFrame, zoneBox } = K;
 { // the show's own code
 // paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
@@ -307,27 +307,7 @@ function roomAbove(c, cards, h) {
   return !cards.some((o) => o !== c && o.top + (o.height || 0) > c.top - h && o.top < c.top - 2 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
 const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-const PIX = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:pixelated";
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX};transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX}">`;
-  return el;
-}
 const pop = (run, el, delay = 0) => el && run.fx(el, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 480, delay, easing: "ease-out", fill: "backwards" });
-// A small thing rising and fading from (x, y) in parent (a Z, a toc).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 // A pause in a card pass that ends at once when the pass is halted (scroll, dialog).
 async function hold(run, ms) {
   const end = performance.now() + ms;
@@ -336,13 +316,6 @@ async function hold(run, ms) {
     if (!(await run.sleep(Math.min(60, end - performance.now())))) return false;
   }
   return !run.halted;
-}
-// A frame window pinned on an actor (it moves and flips with it).
-function wearFrame(run, el, sp, x, y, look) {
-  el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, 0, x, y, ""));
-  const w = el.fl.lastChild;
-  w.dataset.look = look;
-  return w;
 }
 const stateOf = (run) => run.pe || (run.pe = { seq: 0 });
 
@@ -360,7 +333,7 @@ function eggsFor(run, spots) {
         s.node = null;
         if (s.frame < 0) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.frame, left, 0, "egg"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.frame, left, 0, { cls: "egg", foot: true }));
         s.node = box.el.lastChild;
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
@@ -377,7 +350,7 @@ function eggTo(run, d, s, frame, glint) {
   if (was < 0 || !s.node || !s.node.isConnected) { DECOR.redraw(d); pop(run, s.node); return; }
   setFrame(s.node, sprites().egg, frame);
   run.fx(s.node, [{ transform: "scale(1,1)" }, { transform: "scale(1.12,.9)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 420, easing: "ease-out" });
-  if (glint) { const g = pix(sprites().glint, parseFloat(s.node.style.left) + 1, -4); s.node.parentNode.appendChild(g); run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.4 }, { opacity: 0, transform: "scale(.3)" }], { duration: 900, fill: "forwards" }).finished.then(() => g.remove(), () => g.remove()); }
+  if (glint) { const g = frameEl(sprites().glint, 0, parseFloat(s.node.style.left) + 1, -4); s.node.parentNode.appendChild(g); run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.4 }, { opacity: 0, transform: "scale(.3)" }], { duration: 900, fill: "forwards" }).finished.then(() => g.remove(), () => g.remove()); }
 }
 
 // ---- one thing on one card (the pot, the painting, the table, the nap)
@@ -399,7 +372,7 @@ function potFor(run, w) {
     choose: (cards) => cards[Math.min(1, cards.length - 1)],
     spec: {
       id: "dye-pot", at: 0.5, w: S.pot.w, h: S.pot.h, data: { lid: w.wet },
-      draw(box) { box.el.innerHTML = frameHtml(S.pot, box.data.lid ? 1 : 0, 0, 0, "pot"); },
+      draw(box) { box.el.innerHTML = frameHtml(S.pot, box.data.lid ? 1 : 0, 0, 0, { cls: "pot", foot: true }); },
       grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1400, easing: "ease-out", fill: "backwards" }),
     },
   });
@@ -428,8 +401,8 @@ function paintingFor(run) {
       id: "painting", at: 0.5, w: W, h: S.gran.h, data: { egg: RED, brush: 0 },
       draw(box) {
         const D = box.data, h = box.h, tx = S.gran.w - 4, kx = tx + S.table.w - 2;
-        box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, "gran") + frameHtml(S.table, 0, tx, h - S.table.h, "table")
-          + frameHtml(S.egg, D.egg, tx + (S.table.w - S.egg.w) / 2, h - S.table.h - S.egg.h + 4, "tegg") + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, "kid", true);
+        box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, { cls: "gran", foot: true }) + frameHtml(S.table, 0, tx, h - S.table.h, { cls: "table", foot: true })
+          + frameHtml(S.egg, D.egg, tx + (S.table.w - S.egg.w) / 2, h - S.table.h - S.egg.h + 4, { cls: "tegg", foot: true }) + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, { cls: "kid", flip: true, foot: true });
       },
       grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, delay: i * 150, easing: "ease-out", fill: "backwards" })),
     },
@@ -466,7 +439,7 @@ function tableFor(run, withBowl, avoid) {
     spec: {
       id: withBowl ? "table" : "cozonac", at: 0.4, w: W, h: S.cozonac.h, data: { stage: withBowl ? BAKED : 0 },
       draw(box) {
-        box.el.innerHTML = frameHtml(S.cozonac, box.data.stage, 0, 0, "coz") + (withBowl ? frameHtml(S.bowl, 0, S.cozonac.w + 4, S.cozonac.h - S.bowl.h, "bowl") : "");
+        box.el.innerHTML = frameHtml(S.cozonac, box.data.stage, 0, 0, { cls: "coz", foot: true }) + (withBowl ? frameHtml(S.bowl, 0, S.cozonac.w + 4, S.cozonac.h - S.bowl.h, { cls: "bowl", foot: true }) : "");
       },
       grow: (box) => [...box.el.children].forEach((el, i) => pop(run, el, 300 + i * 250)),
     },
@@ -503,11 +476,11 @@ function drawKnock(run, box) {
   const xs = [cx - KNOCK_GAP - A.w + 6, cx + KNOCK_GAP - 6];
   let html = "";
   [A, B].forEach((sp, i) => {
-    html += frameHtml(sp, frames[i], xs[i], h - sp.h, `kid k${i}`, i === 1);
+    html += frameHtml(sp, frames[i], xs[i], h - sp.h, { cls: `kid k${i}`, flip: i === 1, foot: true });
     const [hx, hy] = KID_HAND[frames[i]], e = S.handEgg, ex = i === 0 ? xs[0] + hx : xs[1] + sp.w - hx;
     const cracked = D.stage === "done" && i === D.loser;
-    html += frameHtml(e, cracked ? 1 : 0, ex - e.w / 2, h - sp.h + hy - e.h / 2, `hegg e${i}`, i === 1);
-    if (wet) html += `<img alt="" data-look="umbrella" src="${sharedArt().umbrella.url}" width="${sharedArt().umbrella.w}" height="${sharedArt().umbrella.h}" style="${PIX};left:${Math.round(xs[i] + sp.w / 2 - sharedArt().umbrella.w / 2 + (i ? 6 : -6))}px;top:${h - sp.h - 22}px">`;
+    html += frameHtml(e, cracked ? 1 : 0, ex - e.w / 2, h - sp.h + hy - e.h / 2, { cls: `hegg e${i}`, flip: i === 1, foot: true });
+    if (wet) html += imgHtml(sharedArt().umbrella, xs[i] + sp.w / 2 - sharedArt().umbrella.w / 2 + (i ? 6 : -6), h - sp.h - 22, { attrs: 'data-look="umbrella"' });
   });
   box.el.innerHTML = html;
 }
@@ -572,7 +545,7 @@ function drawHidden(run, box) {
     const w = document.createElement("div");
     w.className = "hid";
     w.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${sp.w}px;height:${show}px;overflow:hidden`;
-    w.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX};top:${imgTop}px;transform:translateX(${-e.frame * sp.w}px)">`;
+    w.innerHTML = imgHtml(sp, 0, imgTop, { style: `transform:translateX(${-e.frame * sp.w}px)` });
     if (M.glow) { // night: the eggs glow softly, like little lamps
       const g = document.createElement("div");
       g.className = "glow";
@@ -581,7 +554,7 @@ function drawHidden(run, box) {
     }
     box.el.appendChild(w);
     if (M.glint && !full) { // dawn, dusk: a tiny sparkle shows where one is
-      const g = pix(S.glint, left + sp.w / 2 - S.glint.w / 2, D.under ? show - 2 : top - S.glint.h + 4);
+      const g = frameEl(S.glint, 0, left + sp.w / 2 - S.glint.w / 2, D.under ? show - 2 : top - S.glint.h + 4);
       box.el.appendChild(g);
       run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.08 }, { opacity: 0, transform: "scale(.3)", offset: 0.18 }, { opacity: 0 }], { duration: 2600, delay: (i * 610) % 2600, iterations: Infinity });
     }
@@ -615,12 +588,12 @@ async function huntPass(run, ctx, d, side, mode) {
   const cards = DECOR.forPass(run.owner), eggs = huntLeft(run, d);
   const fill = () => basketFill(stateOf(run).basketBase || 0, d && !d.dead ? d.data.found : 0);
   if (cards.length < 2 || !eggs.length) { // no cards to hunt on: a stroll with the basket
-    return cardPass(run, { sprite: sp, name: "hare", side, look: { ...LOOKS.of(ctx), acc: null }, dress: (el) => setFrame(wearFrame(run, el, bk, BASKET_AT[0], BASKET_AT[1], "basket"), bk, fill()) });
+    return cardPass(run, { sprite: sp, name: "hare", side, look: { ...LOOKS.of(ctx), acc: null }, dress: (el) => setFrame(wearFrame(el, bk, BASKET_AT[0], BASKET_AT[1], "basket"), bk, fill()) });
   }
   const targets = chooseTargets(eggs, side, mode.finds), { w: W, h: H } = sp, vw = innerWidth;
   const el = run.actor(sp, "hare");
   el.dataset.sfTied = "";
-  const basket = wearFrame(run, el, bk, BASKET_AT[0], BASKET_AT[1], "basket");
+  const basket = wearFrame(el, bk, BASKET_AT[0], BASKET_AT[1], "basket");
   setFrame(basket, bk, fill());
   if (w.wet) run.wear(el, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
   else if (w.snow) run.wear(el, S.hareSnow, null, null, "snow");
@@ -806,9 +779,9 @@ function napFor(run, fill, lamb, avoid = []) {
       draw(box) {
         const D = box.data, h = box.h;
         let html = "";
-        if (D.hare) html += frameHtml(S.hare, D.hare === "sleep" ? ASLEEP : REST, 0, 0, "hare");
-        html += frameHtml(S.basket, D.fill, S.hare.w - 6, h - S.basket.h, "basket");
-        if (D.lamb) html += frameHtml(S.lambSleep, 0, S.hare.w + S.basket.w - 6, h - S.lambSleep.h, "lamb");
+        if (D.hare) html += frameHtml(S.hare, D.hare === "sleep" ? ASLEEP : REST, 0, 0, { cls: "hare", foot: true });
+        html += frameHtml(S.basket, D.fill, S.hare.w - 6, h - S.basket.h, { cls: "basket", foot: true });
+        if (D.lamb) html += frameHtml(S.lambSleep, 0, S.hare.w + S.basket.w - 6, h - S.lambSleep.h, { cls: "lamb", foot: true });
         box.el.innerHTML = html;
         // Asleep: a slow breath.
         box.el.querySelectorAll(D.hare === "sleep" ? ".hare, .lamb" : ".lamb").forEach((el, i) => run.fx(el, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, delay: -i * 900, iterations: Infinity, easing: "ease-in-out" }));
@@ -896,7 +869,7 @@ async function paste(run, ctx) {
       const nap = oneOn(run, "lambNap", {
         avoid: used(run, "table"), spec: {
           id: "lamb-sleep", at: 0.6, w: sprites().lambSleep.w, h: sprites().lambSleep.h,
-          draw(box) { box.el.innerHTML = frameHtml(sprites().lambSleep, 0, 0, 0, "lamb"); run.fx(box.el.firstChild, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, iterations: Infinity }); },
+          draw(box) { box.el.innerHTML = frameHtml(sprites().lambSleep, 0, 0, 0, { cls: "lamb", foot: true }); run.fx(box.el.firstChild, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, iterations: Infinity }); },
         },
       });
       const end = performance.now() + 9000;

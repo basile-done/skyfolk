@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, cardPass, defineSeason, follow, fr, hopOut, lazyArt, orthodoxEaster, puff, route, rule, snowTop } = K;
+const { DATE, DECOR, PAL, cardPass, defineSeason, follow, fr, hopOut, imgHtml, lazyArt, orthodoxEaster, puff, rise, route, rule, snowTop } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -340,7 +340,6 @@ function buildPath(legs, o) {
 const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
 
 // ---- small helpers
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
 // Keep a choice of cards by element: the chosen ones still measured, topped
 // up with the top-most cards that pass ok, up to max.
 function keepCards(cards, chosen, max, ok = () => true) {
@@ -356,13 +355,13 @@ function keepCards(cards, chosen, max, ok = () => true) {
 function stripIn(el, sp, a, n, ms) {
   const win = document.createElement("div");
   win.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  win.innerHTML = pxImg(sp, `left:0;top:0;transform:translateX(${-a * sp.w}px)`);
+  win.innerHTML = imgHtml(sp, 0, 0, { style: `transform:translateX(${-a * sp.w}px)` });
   el.appendChild(win);
   if (n > 1) win.firstChild.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
   return win;
 }
 // A little picture rising and fading from x, y (in parent): notes, stars.
-function rise(run, parent, sp, x, y, o = {}) {
+function floatUp(run, parent, sp, x, y, o = {}) {
   const n = document.createElement("img");
   n.alt = "";
   n.src = sp.url;
@@ -389,7 +388,7 @@ function leavesDecor(run, S, plan) {
         if (st === 2 && (box.i + side) % 2) continue; // dry: some sprigs are gone
         const wrap = document.createElement("div");
         wrap.style.cssText = `position:absolute;left:${side ? box.w - sp.w : 0}px;top:0;width:${sp.w}px;height:${sp.h}px;transform:${side ? "scaleX(-1)" : "none"}`;
-        wrap.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:12% 92%");
+        wrap.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:12% 92%" });
         box.el.appendChild(wrap);
         wrap.firstChild.animate([{ transform: `rotate(${-sw.deg}deg)` }, { transform: `rotate(${sw.deg}deg)` }],
           { duration: sw.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * sw.ms });
@@ -420,7 +419,7 @@ function flagDecor(run, S, avoid) {
       g.className = "glow";
       g.style.cssText = `width:90px;height:90px;left:${26 - 45}px;top:${34 - 45}px`;
       box.el.insertBefore(g, box.el.firstChild);
-      box.el.insertAdjacentHTML("beforeend", pxImg(L, `left:${26 - L.w / 2}px;top:${30}px`));
+      box.el.insertAdjacentHTML("beforeend", imgHtml(L, 26 - L.w / 2, 30));
     }
   }, {
     // pulled up by the bearer: it rises and fades
@@ -443,7 +442,7 @@ function fiddlerDecor(run, S, avoid, cycle) {
   let k = 0;
   const tick = () => {
     if (d.dead || d.leaving || run.dead) return;
-    if (DECOR.state === "shown") for (const box of d.boxes.values()) rise(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + 6);
+    if (DECOR.state === "shown") for (const box of d.boxes.values()) floatUp(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + 6);
     run.later(cycle * 2, tick);
   };
   run.later(600, tick);
@@ -587,7 +586,7 @@ async function troupe(run, S, ctx, plan, side) {
     pose(m, p, s.dir);
     if (star) {
       const r = m.el.getBoundingClientRect(), sx = s.dir < 0 ? r.left + m.sp.w - 31 : r.left + 31;
-      rise(run, run.stage, S.star, sx, r.bottom - 4, { dx: 0, dy: -10, ms: 520 });
+      floatUp(run, run.stage, S.star, sx, r.bottom - 4, { dx: 0, dy: -10, ms: 520 });
       if (wet) puff(run, sx, r.bottom - 2, { n: 4, spread: 14, colour: "#a8d4ff" });
     }
     later(dur, () => { if (m.seg === s) pose(m, plan.walk, s.dir); });

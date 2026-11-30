@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, lazyArt, puff, route, sharedArt, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, puff, route, sharedArt, stamp } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -534,12 +534,6 @@ function victoryLap(run, ctx, S, d) {
 }
 
 // ---- spots on the cards (decorations): the nap, the snack, the farmyard
-// A sprite frame as HTML, at x, y in a decoration box; cls names it; flip mirrors it.
-function pix(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px${flip ? ";transform:scaleX(-1)" : ""}">`
-    + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;left:0;top:0;max-width:none;image-rendering:pixelated;transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const glowHtml = (size, x, y) => `<div class="glow" style="width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px"></div>`;
 // A card for a spot: wide enough, in the upper part of the screen, not one in avoid; one of the
 // top four. room: px wanted above the card (the dream bubble), if any card has it; own: the
 // weather card itself (its text stays readable).
@@ -549,7 +543,7 @@ function pickCard(cards, need, avoid = [], room = 0, own = null) {
   return ok.length ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
 }
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-const inner = (el) => el && el.firstChild; // the frame window of a pix() element
+const inner = (el) => el && el.firstChild; // the frame window of a frameHtml box
 const boxesOf = (d) => [...d.boxes.values()];
 
 const NAP_W = 44, NAP_H = 40, NAP_INSET = 34;
@@ -561,13 +555,13 @@ function napSpot(run, c, at, S) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data;
       let h = "";
-      if (ctx.band === "hot") h += pix(S.mud, 0, (NAP_W - S.mud.w) / 2, NAP_H - S.mud.h + 2);
-      if (ctx.phase === "night" || ctx.family === "fog") h += glowHtml(70, -8, NAP_H - 12) + pix(S.lantern, 0, -16, NAP_H - S.lantern.h);
+      if (ctx.band === "hot") h += frameHtml(S.mud, 0, (NAP_W - S.mud.w) / 2, NAP_H - S.mud.h + 2);
+      if (ctx.phase === "night" || ctx.family === "fog") h += glowHtml(70, -8, NAP_H - 12) + frameHtml(S.lantern, 0, -16, NAP_H - S.lantern.h);
       const sp = S[dt.sp];
-      h += pix(sp, dt.f, 2, NAP_H - sp.h, "ig-pig", dt.flip);
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(S.leaf, 0, NAP_W / 2 - S.leaf.w / 2, NAP_H - sp.h - S.leaf.h + 12);
+      h += frameHtml(sp, dt.f, 2, NAP_H - sp.h, { cls: "ig-pig", flip: dt.flip });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(S.leaf, 0, NAP_W / 2 - S.leaf.w / 2, NAP_H - sp.h - S.leaf.h + 12);
       box.el.innerHTML = h;
-      if (dt.sp.startsWith("nap") && !run.dead) run.fx(inner(box.el.querySelector(".ig-pig")), [{ transform: "scaleY(1)" }, { transform: "scaleY(1.06)" }, { transform: "scaleY(1)" }], { duration: 2400, iterations: Infinity, easing: "ease-in-out" });
+      if (dt.sp.startsWith("nap") && !run.dead) { const m = dt.flip ? "scaleX(-1) " : ""; run.fx(inner(box.el.querySelector(".ig-pig")), [{ transform: `${m}scaleY(1)` }, { transform: `${m}scaleY(1.06)` }, { transform: `${m}scaleY(1)` }], { duration: 2400, iterations: Infinity, easing: "ease-in-out" }); }
     },
     grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
   });
@@ -583,7 +577,7 @@ function zeds(run, d, S, n) {
     for (let i = 0; i < n; i++) {
       for (const box of boxesOf(d)) {
         const z = document.createElement("div");
-        z.innerHTML = pix(S.zed, 0, NAP_W - 16, NAP_H - 34);
+        z.innerHTML = frameHtml(S.zed, 0, NAP_W - 16, NAP_H - 34);
         box.el.appendChild(z);
         run.fx(z, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(4px,-8px) scale(.9)", opacity: 1, offset: 0.25 }, { transform: "translate(14px,-30px) scale(1.1)", opacity: 0 }],
           { duration: 2000, easing: "ease-out", fill: "forwards" }).finished.then(() => z.remove(), () => z.remove());
@@ -596,7 +590,7 @@ function zeds(run, d, S, n) {
 function dream(run, d, S, ms) {
   for (const box of boxesOf(d)) {
     const b = document.createElement("div");
-    b.innerHTML = pix(S.dream, 0, NAP_W - S.dream.w + 2, NAP_H - 22 - S.dream.h);
+    b.innerHTML = frameHtml(S.dream, 0, NAP_W - S.dream.w + 2, NAP_H - 22 - S.dream.h);
     box.el.appendChild(b);
     run.loop(b.querySelector("img"), S.dream.w, 900, 2);
     run.fx(b, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 400, easing: "ease-out" });
@@ -672,10 +666,10 @@ function yardSpot(run, c, at, S) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data, fw = S.farmer.w;
       let h = "";
-      if (lamp(ctx)) h += glowHtml(80, w - 8, YARD_H - 12) + pix(S.lantern, 0, w - 14, YARD_H - S.lantern.h);
-      h += pix(S.farmer, dt.ff, 0, YARD_H - S.farmer.h, "ig-far", dt.flip);
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(sharedArt().umbrella, 0, 6, YARD_H - S.farmer.h - 16);
-      dt.hen.forEach((f, i) => { h += pix(S.hen, f, fw + HEN_GAP + i * (S.hen.w + HEN_GAP), YARD_H - S.hen.h, "", i === 1); });
+      if (lamp(ctx)) h += glowHtml(80, w - 8, YARD_H - 12) + frameHtml(S.lantern, 0, w - 14, YARD_H - S.lantern.h);
+      h += frameHtml(S.farmer, dt.ff, 0, YARD_H - S.farmer.h, { cls: "ig-far", flip: dt.flip });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(sharedArt().umbrella, 0, 6, YARD_H - S.farmer.h - 16);
+      dt.hen.forEach((f, i) => { h += frameHtml(S.hen, f, fw + HEN_GAP + i * (S.hen.w + HEN_GAP), YARD_H - S.hen.h, { flip: i === 1 }); });
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }),
@@ -689,11 +683,11 @@ function snackSpot(run, c, at, S, food) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data, hot = ctx.band === "hot", sp = hot ? S.sitShades : S.sit;
       let h = "";
-      if (hot) h += pix(S.mud, 0, (SNACK_W - S.mud.w) / 2, SNACK_H - S.mud.h + 2);
-      h += pix(sp, dt.f, 0, SNACK_H - sp.h, "ig-pig");
+      if (hot) h += frameHtml(S.mud, 0, (SNACK_W - S.mud.w) / 2, SNACK_H - S.mud.h + 2);
+      h += frameHtml(sp, dt.f, 0, SNACK_H - sp.h, { cls: "ig-pig" });
       const fd = S[dt.food];
-      h += pix(fd, Math.min(2, dt.bite), dt.food === "corn" ? 32 : 30, dt.food === "corn" ? 6 : 10, "ig-food");
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(S.leaf, 0, -2, SNACK_H - sp.h - S.leaf.h + 10);
+      h += frameHtml(fd, Math.min(2, dt.bite), dt.food === "corn" ? 32 : 30, dt.food === "corn" ? 6 : 10, { cls: "ig-food" });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(S.leaf, 0, -2, SNACK_H - sp.h - S.leaf.h + 10);
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ transform: "translateY(-60px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: 0.7 }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 900, easing: "ease-in" }),

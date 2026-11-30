@@ -164,33 +164,6 @@ function upperCards(cards, minW = 90) {
   return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => a.top - b.top || a.left - b.left);
 }
 
-// One decoration of little things standing on chosen cards: spots = [{ el
-// (the card), frac (along its top), frame }]. sprite(box) picks the picture
-// (e.g. with snow); frames sit side by side, shown through a window.
-function spots(run, id, list, o) {
-  return run.decorate({
-    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
-    data: { spots: list },
-    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
-    draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = `<div style="position:absolute;left:${left}px;top:${box.h - sp.h}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-(s.frame || 0) * sp.w}px)"></div>`;
-      s.cx = box.x + left + sp.w / 2;
-      s.top = box.card.top;
-      if (o.drawn) o.drawn(box, s);
-    },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
-  });
-}
-// Change one spot's frame in place (and remember it for redraws).
-function setFrame(d, s, frame) {
-  s.frame = frame;
-  const box = d.boxes.get(s.el), img = box && box.el.querySelector("img");
-  if (!img) return null;
-  img.style.transform = `translateX(${-frame * parseFloat(img.parentNode.style.width)}px)`;
-  return box.el.firstChild;
-}
 
 // The boots of this window: made once (on the first sequence), on the upper cards.
 function bootsFor(run, p) {
@@ -200,7 +173,7 @@ function bootsFor(run, p) {
   const list = cards.slice(0, p.boots).map((c) => ({ el: c.el, frac: 0.18 + Math.random() * 0.64, frame: p.frame }));
   if (p.scene === "joy") list[Math.floor(Math.random() * list.length)].frame = TWIG;
   const S = sprites();
-  return (run.mnBoots = spots(run, "boots", list, { h: S.boots.h, sink: 3, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.bootsSnow : S.boots) }));
+  return (run.mnBoots = cardSpots(run, "boots", list, { h: S.boots.h, sink: 3, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.bootsSnow : S.boots) }));
 }
 
 // The spot an actor's feet are at (on that card's top, within reach), or null.
@@ -288,7 +261,7 @@ async function mosNicolae(run, ctx) {
       tick: (pos) => {
         const s = spotAt(d, pos, 17);
         if (!s || s.frame >= FULL) return;
-        const g = setFrame(d, s, twig ? TWIG : FULL);
+        const g = spotFrame(d, s, twig ? TWIG : FULL);
         if (twig) run.mnTwig = true;
         twig = false;
         if (g) run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.3 }, { transform: "translateY(-4px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 480, easing: "ease-out" });
@@ -310,14 +283,14 @@ async function mosNicolae(run, ctx) {
       const c = cards[0];
       if (c) {
         const S = sprites();
-        run.mnSit = spots(run, "child-orange", [{ el: c.el, frac: 0.3, frame: 0 }], {
+        run.mnSit = cardSpots(run, "child-orange", [{ el: c.el, frac: 0.3, frame: 0 }], {
           h: S.sitting.h, sink: 8, sprite: () => S.sitting,
           drawn: (box) => {
             const img = box.el.querySelector("img"), w = S.sitting.w, k = (n) => ({ transform: `translateX(${-n * w}px)`, easing: "steps(1,end)" });
             run.fx(img, [0, 0, 1, 2, 2, 1, 2, 0, 0].map((n, i, a) => ({ ...k(n), offset: i / (a.length - 1) })), { duration: 6400, iterations: Infinity });
           },
         });
-        spots(run, "wrappers", [{ el: c.el, frac: 0.62, frame: 0 }], { h: S.litter.h, sink: 1, sprite: () => S.litter });
+        cardSpots(run, "wrappers", [{ el: c.el, frac: 0.62, frame: 0 }], { h: S.litter.h, sink: 1, sprite: () => S.litter });
       }
     }
     const sit = run.mnSit;

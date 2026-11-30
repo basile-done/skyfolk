@@ -554,6 +554,27 @@ What stays yours:
   under the strip, e.g. start from `clearPath()`'s lowered path or a `yv`
   below `KEEP.y`.
 
+### Drawing pictures: frames, pins, small effects
+
+One way to draw a sprite in a decoration box, on an actor or on the stage.
+All of them draw at whole pixels, pixelated.
+
+| Helper | Does |
+| --- | --- |
+| `frameHtml(sp, f, x, y, o)` | HTML of frame `f` of `sp`: a box at (x, y) (rounded) whose first child is a `sp.w × sp.h` window (clipped; transform origin at its bottom centre) holding the sprite's image. `o`: `cls`, `attrs` (more attributes, e.g. `` `data-k="${i}"` ``), `flip` (the window is mirrored, so the box itself can hop, sway or move and stays mirrored), `foot` (the box turns and scales about its bottom centre), `style` (more CSS on the box) |
+| `frameEl(sp, f, x, y, o)` | the same as an element (for something you animate and remove: a falling petal, a star) |
+| `setFrame(el, sp, f)` | show frame `f` in a box made by `frameHtml` (its first image) |
+| `imgHtml(sp, x, y, o)` | the whole image of `sp` at (x, y) (rounded), absolutely placed; `o`: `cls`, `attrs`, `style` (e.g. a rotation) |
+| `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
+| `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
+| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
+| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`) |
+| `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+
+Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
+`scaleX(-1)` in the keyframes when it is flipped), and the image only to step
+through frames (`run.loop(img, sp.w, ms, n)`).
+
 ### Weather looks: `LOOKS`
 
 `LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail }`: `acc` is `umbrella`

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "florii";
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, flyby, follow, fr, lazyArt, orthodoxEaster, rule, sharedArt, snowTop, stamp } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, flyby, follow, fr, frameEl, frameHtml, lazyArt, orthodoxEaster, rise, rule, setFrame, sharedArt, snowTop, stamp } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -259,25 +259,6 @@ function spread(cards, n) {
   return Array.from({ length: n }, (_, i) => cards[Math.floor(i * step)]);
 }
 const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent.
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 function dress(run, el, look, sp, umbrella, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
@@ -298,7 +279,7 @@ function twigsFor(run, p) {
     draw(box) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.stage, s.end < 0 ? 0 : box.w - sp.w, 0, "tw", s.end > 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.stage, s.end < 0 ? 0 : box.w - sp.w, 0, { cls: "tw", flip: s.end > 0 }));
         s.node = box.el.lastChild;
       }
     },
@@ -331,7 +312,7 @@ function bundlesFor(run, spots) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = s.end < 0 ? 0 : box.w - sp.w;
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, look, left, 0, "bu", s.end > 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, look, left, 0, { cls: "bu", flip: s.end > 0 }));
         s.node = box.el.lastChild;
         s.cx = box.x + left + sp.w / 2;
         s.top = box.y;
@@ -362,9 +343,9 @@ function bees(run, d, n = 2) {
   const sp = sprites().bee, spots = d.data.spots.filter((s) => s.node && s.node.isConnected).sort(() => Math.random() - 0.5).slice(0, n);
   spots.forEach((s, k) => {
     const box = s.node.parentNode, cx = parseFloat(s.node.style.left) + parseFloat(s.node.style.width) / 2, cy = 4;
-    const el = pix(sp, cx - sp.w / 2, cy - sp.h / 2);
+    const el = frameEl(sp, 0, cx - sp.w / 2, cy - sp.h / 2);
     box.appendChild(el);
-    const wings = run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 160, iterations: Infinity, easing: "steps(2)" });
+    const wings = run.fx(el.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 160, iterations: Infinity, easing: "steps(2)" });
     const r = 12 + k * 3, side = s.end < 0 ? 1 : -1;
     const kf = [{ transform: `translate(${side * 120}px,-70px)`, opacity: 0 }];
     for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; kf.push({ transform: `translate(${Math.round(Math.cos(a) * r)}px,${Math.round(Math.sin(a * 2) * 5 - 4)}px)`, opacity: 1 }); }
@@ -536,10 +517,10 @@ function drawGreeting(run, box) {
   const S = sprites(), D = box.data, P = greetSpots(box), ctx = box.ctx || {}, wet = ctx.family === "rain" || ctx.family === "storm";
   if (D.stage === "gone") { box.el.innerHTML = ""; return; }
   const gf = D.stage === "give" ? 1 : D.stage === "thanks" ? 2 : 0;
-  let html = frameHtml(S.gran, gf, P.gx, 0, "gran", true);
+  let html = frameHtml(S.gran, gf, P.gx, 0, { cls: "gran", flip: true });
   const t = Math.min(1, (performance.now() - D.t0) / D.ms);
   const kx = D.stage === "walk" ? P.start + (P.meet - P.start) * t : P.meet;
-  if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, "kid");
+  if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, { cls: "kid" });
   box.el.innerHTML = html;
   const umb = sharedArt().umbrella, k = box.el.querySelector(".kid");
   if (wet && k) k.insertAdjacentHTML("beforeend", `<img alt="" data-look="umbrella" src="${umb.url}" width="${umb.w}" height="${umb.h}" style="position:absolute;left:${KID_UMBRELLA[0]}px;top:${KID_UMBRELLA[1]}px">`);

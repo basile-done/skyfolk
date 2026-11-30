@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "unu-iunie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, defineSeason, dots, fr, hopOut, lazyArt, padTo, puff, rule, stamp } = K;
+const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, defineSeason, dots, fr, frameHtml, hopOut, lazyArt, padTo, puff, rise, rule, setFrame, stamp } = K;
 { // the show's own code
 // unu-iunie: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //
@@ -378,9 +378,6 @@ function cast(cards) {
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;
 
 // ---- decorations
-// One frame of a strip in a clip window (for decorations).
-const frameHtml = (sp, f, cls = "", extra = "") => `<div class="${cls}" style="position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden;${extra}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;left:0;top:0;transform:translateX(${-f * sp.w}px)"></div>`;
-const showFrame = (box, sel, sp, f) => { const img = box.el.querySelector(`${sel} img`); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
 
 // The chalk drawings: flat on the card tops, in the top band of the card
 // (inside its padding). data.spots = [{ el, kind, frac }]; data.fade = how
@@ -491,7 +488,7 @@ function boyFor(run, el, w, mode) {
       const dd = box.data, lit = dd.mode === "sparkler";
       box.el.innerHTML = (lit ? `<div class="glow" style="width:70px;height:70px;left:${sp.w - 44}px;top:-24px"></div>` : "")
         + (dd.melt ? `<img class="sp" alt="" src="${S.splat.url}" width="${S.splat.w}" height="${S.splat.h}" style="left:${sp.w - 20}px;top:${sp.h - 5}px;transform:scaleX(${Math.min(1.6, 0.6 + dd.melt * 0.15).toFixed(2)})">` : "")
-        + frameHtml(sp, dd.frame, "kid");
+        + frameHtml(sp, dd.frame, 0, 0, { cls: "kid" });
       if (lit) run.fx(box.el.querySelector(".kid img"), [{ transform: `translateX(${-POSE.SPARK * sp.w}px)` }, { transform: `translateX(${-(POSE.SPARK + 2) * sp.w}px)` }], { duration: 260, easing: "steps(2)", iterations: Infinity });
     },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-26px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "cubic-bezier(.4,1.6,.6,1)" }),
@@ -501,7 +498,7 @@ const boyBox = (d) => (d && !d.dead && DECOR.state === "shown" ? d.boxes.values(
 function boyPose(d, f) {
   const box = boyBox(d);
   d.data.frame = f;
-  if (box) showFrame(box, ".kid", sprites()[`poser-${box.ctx ? weatherOf(box.ctx).outfit : "summer"}`], f);
+  if (box) setFrame(box.el.querySelector(".kid"), sprites()[`poser-${box.ctx ? weatherOf(box.ctx).outfit : "summer"}`], f);
 }
 // Cards whose bottom edge a bubble rising from (x, y) to height y1 would
 // touch first: it pops there.
@@ -611,7 +608,7 @@ function puddlesFor(run, spots) {
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const left = Math.round(Math.max(14, Math.min(box.w - sp.w - 14, s.frac * box.w - sp.w / 2)));
         s.x = box.x + left + sp.w / 2;
-        return frameHtml(sp, 0, "pd", `left:${left}px`);
+        return frameHtml(sp, 0, left, 0, { cls: "pd" });
       }).join("");
       box.el.querySelectorAll(".pd img").forEach((img, k) => run.fx(img, [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 900 + k * 130, easing: "steps(2)", iterations: Infinity }));
     },

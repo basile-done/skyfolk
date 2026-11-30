@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "anul-nou";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, defineSeason, dots, flyby, follow, fr, lazyArt, puff } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, fr, lazyArt, puff, spotFrame } = K;
 { // the show's own code
 // anul-nou: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full with wheat tossed for luck, from dusk rockets stand ready in bottles and a clock nears twelve, at night a child with a sparkler lights them and they burst as slow fireworks; 1 Jan: the sorcova taps every card into flower among confetti, a late rocket or two at night; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a spent rocket stick, a child sweeps)
 //
@@ -412,31 +412,6 @@ async function troupe(run, ctx, names, o = {}) {
 }
 
 // ---- things on the cards (decorations)
-// One thing per chosen card: spots = [{ el (the card), frac (along its top),
-// frame }]. Remembers where each one is drawn (cx, top; x0, y0: the picture's
-// top-left), so the story can find it after every redraw.
-function spots(run, id, list, o) {
-  return run.decorate({
-    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
-    data: { spots: list },
-    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
-    draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = `<div style="position:absolute;left:${left}px;top:${box.h - sp.h}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-(s.frame || 0) * sp.w}px)"></div>`;
-      Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
-    },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 520, delay: box.i * 140, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
-  });
-}
-// Change one spot's frame in place (remembered for redraws); → its picture, or null.
-function setFrame(d, s, frame) {
-  s.frame = frame;
-  const box = d && !d.dead && d.boxes.get(s.el), img = box && box.el.querySelector("img");
-  if (!img) return null;
-  img.style.transform = `translateX(${-frame * parseFloat(img.parentNode.style.width)}px)`;
-  return box.el.firstChild;
-}
 const pop = (run, g) => g && run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.2,.8)", offset: 0.3 }, { transform: "translateY(-4px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 460, easing: "ease-out" });
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
 const colourPuff = (run, d, x, y, n = 2) => CONFETTI.forEach((colour) => puff(run, x, y, { parent: d.g, n, spread: 30, colour, ms: 560 }));
@@ -447,12 +422,12 @@ function making(run, p) {
   const d = run.anMake;
   if (!d || d.dead) {
     const c = upperCards(DECOR.forPass(run.owner), 120)[1];
-    if (c) run.anMake = spots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
+    if (c) run.anMake = cardSpots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
     return;
   }
   const s = d.data.spots[0];
   if (s.frame >= hi) return;
-  const g = setFrame(d, s, s.frame + 1);
+  const g = spotFrame(d, s, s.frame + 1);
   pop(run, g);
   const [x, y] = MAKE_FLOWERS[s.frame];
   if (g) colourPuff(run, d, s.x0 + (x + 1) * 2, s.y0 + (y + 1) * 2, 1);
@@ -486,7 +461,7 @@ function padsFor(run, n) {
   const cards = all.length >= 2 ? padCards(all, n, avoid) : [];
   if (!cards.length) return null;
   const list = cards.map((c, i) => ({ el: c.el, frac: 0.15 + Math.random() * 0.6, colour: i % 3, frame: i % 3 }));
-  return (run.anPads = spots(run, "rockets", list, { h: S.pad.h, sink: 2, sprite: () => S.pad }));
+  return (run.anPads = cardSpots(run, "rockets", list, { h: S.pad.h, sink: 2, sprite: () => S.pad }));
 }
 // Fountains on the first row (made once a window; at dusk not set yet).
 function conesFor(run, n, frame) {
@@ -494,11 +469,11 @@ function conesFor(run, n, frame) {
   const S = sprites(), all = DECOR.forPass(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
   if (!cards.length) return null;
   const list = cards.map((c) => ({ el: c.el, frac: 0.25 + Math.random() * 0.5, frame }));
-  return (run.anCones = spots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
+  return (run.anCones = cardSpots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
 }
 // A lit fountain sprays golden sparks for ms, then it is spent.
 async function spray(run, ctx, d, s, ms) {
-  setFrame(d, s, SPENT);
+  spotFrame(d, s, SPENT);
   const wind = windDir(run, ctx) * 22, end = performance.now() + ms, wet = ctx.family === "rain" || ctx.family === "storm";
   const colours = ["#ffb000", "#ffd76a", "#ff8a00", "#ffffff"];
   while (performance.now() < end && !run.dead && !d.dead) {
@@ -521,7 +496,7 @@ async function reload(run, d, full = (s) => s.colour, used = (s) => s.frame === 
   if (!d || d.dead) return;
   for (const s of d.data.spots) {
     if (!used(s)) continue;
-    pop(run, setFrame(d, s, full(s)));
+    pop(run, spotFrame(d, s, full(s)));
     if (!(await run.sleep(260))) return;
   }
 }
@@ -690,7 +665,7 @@ async function rocket(run, ctx, x, y, colour) {
 function light(run, ctx, d, s) {
   if (s.frame === EMPTY || DECOR.state !== "shown") return null;
   const colour = s.frame, x = s.x0 + 4, y = s.y0;
-  setFrame(d, s, EMPTY);
+  spotFrame(d, s, EMPTY);
   puff(run, s.cx, s.y0 + 17, { parent: d.g, n: 4, spread: 10, colour: "#ffd76a", ms: 360 });
   return rocket(run, ctx, x, y, colour);
 }
@@ -724,7 +699,7 @@ async function setup(run, ctx, p) {
     at: (pos) => {
       const s = spotAt(cones, pos, 16);
       if (!s || s.frame !== UNSET) return;
-      pop(run, setFrame(cones, s, READY));
+      pop(run, spotFrame(cones, s, READY));
       puff(run, s.cx, s.y0 + 6, { parent: cones.g, n: 3, spread: 12, colour: "#fff3b0", ms: 400 });
     },
   });
@@ -767,7 +742,7 @@ async function fireworks(run, ctx, p) {
 // the tapped card gets a paper flower, a popper of confetti and a sparkle.
 async function sorcova(run, ctx) {
   const S = sprites(), fl = run.anFlowers && !run.anFlowers.dead ? run.anFlowers
-    : (run.anFlowers = spots(run, "flowers", [], { h: S.flower.h, sink: 1, sprite: () => S.flower }));
+    : (run.anFlowers = cardSpots(run, "flowers", [], { h: S.flower.h, sink: 1, sprite: () => S.flower }));
   let cur = null, since = 0, busy = false;
   const tapped = new Set();
   const lead = kidPass(run, ctx, "sorcova", {
@@ -804,7 +779,7 @@ async function tap(run, lead, c, fl) {
 async function sweep(run, ctx, conf) {
   if (!run.anLeft || run.anLeft.dead) {
     const S = sprites(), c = upperCards(DECOR.forPass(run.owner), 140)[0];
-    if (c) run.anLeft = spots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
+    if (c) run.anLeft = cardSpots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
   }
   let swish = 0;
   const lead = kidPass(run, ctx, "sweeper", {

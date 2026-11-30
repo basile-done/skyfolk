@@ -223,7 +223,6 @@ function keepChoice(cards, chosen, max, auto, ok = () => true) {
 
 // ---- decorations
 const BUNT_H = 20, POST = 14; // the string's ends sit POST px above the card top
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
 
 function drawBunting(box, S) {
   const D = box.data, W = box.w, ctx = box.ctx || {}, snow = ctx.family === "snow", top = BUNT_H - 2 - POST;
@@ -245,7 +244,7 @@ function drawBunting(box, S) {
     const sp = S[`pen${p.c}${snow ? "s" : ""}`], left = Math.round(p.x - sp.w / 2), t = Math.round(y(p.x)) - 2;
     const wrap = document.createElement("div");
     wrap.style.cssText = `position:absolute;left:${left}px;top:${t}px;width:${sp.w}px;height:${sp.h}px`;
-    wrap.innerHTML = pxImg(sp, `left:0;top:0;transform-origin:50% 0;transform:rotate(${p.askew}deg)`);
+    wrap.innerHTML = imgHtml(sp, 0, 0, { style: `transform-origin:50% 0;transform:rotate(${p.askew}deg)` });
     box.el.appendChild(wrap);
     D.spots.push({ x: box.x + left, y: box.y + t, c: p.c, i: p.i });
     const img = wrap.firstChild, a = flap.deg;
@@ -283,7 +282,7 @@ function flagKidDecor(run, S, avoid) {
   return standOn(run, "flag-kid", sp, "top-right", null, avoid, (box) => {
     const ctx = box.ctx || {}, wind = windOf(ctx);
     box.el.style.overflow = "hidden";
-    box.el.innerHTML = pxImg(sp, "left:0;top:0") + (ctx.family === "snow" ? pxImg(S.flagKidSnow, "left:0;top:0") : "");
+    box.el.innerHTML = imgHtml(sp) + (ctx.family === "snow" ? imgHtml(S.flagKidSnow) : "");
     for (const img of box.el.querySelectorAll("img")) img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }],
       { duration: [900, 760, 420, 300][wind], easing: "steps(2)", iterations: Infinity });
   });
@@ -291,7 +290,7 @@ function flagKidDecor(run, S, avoid) {
 
 function potDecor(run, S, avoid) {
   const sp = S.pot;
-  return standOn(run, "pot", sp, "centre-top", 0.32, avoid, (box) => { box.el.innerHTML = pxImg(sp, "left:0;top:0"); });
+  return standOn(run, "pot", sp, "centre-top", 0.32, avoid, (box) => { box.el.innerHTML = imgHtml(sp); });
 }
 
 // The pot steams in the cold: a wisp every 650 ms while it is shown.

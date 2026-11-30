@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, breath, cardPass, cast, castPass, defineSeason, dots, fr, lazyArt, puff, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, lazyArt, puff, route, sharedArt, snowTop } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -342,12 +342,6 @@ function steam(run, parent, x, y, n = 3) {
       .finished.then(() => p.remove(), () => p.remove());
   }
 }
-// A sprite frame as HTML at x, y in a decoration box; cls names it; flip mirrors it.
-function pix(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px${flip ? ";transform:scaleX(-1)" : ""}">`
-    + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;left:0;top:0;max-width:none;image-rendering:pixelated;transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const glowHtml = (size, x, y) => `<div class="glow" style="width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px"></div>`;
 const lampOn = (ctx) => ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog";
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 // The look of a walking villager: umbrella in rain, snow on the hat, a lantern after dark.
@@ -422,11 +416,11 @@ function groomSpot(run, c, at, ribbons) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data, snow = ctx.family === "snow";
       let h = "";
-      if (lampOn(ctx)) h += glowHtml(90, -10, H - 18) + pix(S.lantern, 0, -18, H - S.lantern.h);
-      h += pix(S.groomHorse, dt.ribbons * 2 + dt.swish, 0, H - S.groomHorse.h, "bb-horse");
-      if (snow) h += pix(S.groomSnow, 0, -2, H - S.groomHorse.h - 2);
-      h += pix(S.villager, dt.vf, hw - 6, H - S.villager.h, "bb-groom", true);
-      if (snow) h += pix(S.villagerSnow, dt.vf, hw - 8, H - S.villager.h - 2, "", true);
+      if (lampOn(ctx)) h += glowHtml(90, -10, H - 18) + frameHtml(S.lantern, 0, -18, H - S.lantern.h);
+      h += frameHtml(S.groomHorse, dt.ribbons * 2 + dt.swish, 0, H - S.groomHorse.h, { cls: "bb-horse" });
+      if (snow) h += frameHtml(S.groomSnow, 0, -2, H - S.groomHorse.h - 2);
+      h += frameHtml(S.villager, dt.vf, hw - 6, H - S.villager.h, { cls: "bb-groom", flip: true });
+      if (snow) h += frameHtml(S.villagerSnow, dt.vf, hw - 8, H - S.villager.h - 2, { flip: true });
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
@@ -440,7 +434,7 @@ function basilOn(run, n) {
   return run.decorate({
     id: "basil", zone: "top-left", w: S.basil.w, h: S.basil.h, inset: 8, sink: 4, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
-    draw: (box) => { box.el.innerHTML = pix(S.basil, 0, 0, 0, "bb-basil"); },
+    draw: (box) => { box.el.innerHTML = frameHtml(S.basil, 0, 0, 0, { cls: "bb-basil" }); },
     grow: (box) => box.el.animate([{ transform: "translateY(-30px) rotate(-20deg)", opacity: 0 }, { transform: "translateY(0) rotate(4deg)", opacity: 1, offset: 0.7 }, { transform: "rotate(0)" }], { duration: 900, delay: box.i * 300, easing: "ease-in", fill: "backwards" }),
   });
 }
@@ -455,8 +449,8 @@ function teaSpot(run, c, at, sun) {
     draw(box) {
       const dt = box.data;
       let h = "";
-      if (dt.lamp) h += glowHtml(80, W - 8, H - 18) + pix(S.lantern, 0, W - 14, H - S.lantern.h - (dt.sun ? 3 : 8));
-      h += pix(sp, dt.f, 0, 0, "bb-sit");
+      if (dt.lamp) h += glowHtml(80, W - 8, H - 18) + frameHtml(S.lantern, 0, W - 14, H - S.lantern.h - (dt.sun ? 3 : 8));
+      h += frameHtml(sp, dt.f, 0, 0, { cls: "bb-sit" });
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }),

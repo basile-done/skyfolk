@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-maria";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, lazyArt, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, imgHtml, lazyArt, route, sharedArt, snowTop } = K;
 { // the show's own code
 // sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims set out over the cards with bundles and flowers, lanterns from dusk; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers go home)
 //
@@ -400,7 +400,6 @@ function dressSailor(run, S, look) {
 }
 
 // ---- decorations
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
 // Claims: one card per single-card decoration, so they do not pile up.
 function claimPick(st, id, max, fits) {
   return (cards, d) => {
@@ -425,7 +424,7 @@ function drawFlags(box, S) {
     const wrap = document.createElement("div");
     wrap.className = "sm-flag";
     wrap.style.cssText = `position:absolute;left:${left}px;top:${t}px;width:${sp.w}px;height:${sp.h}px`;
-    wrap.innerHTML = pxImg(sp, `left:0;top:0;transform-origin:50% 0;transform:rotate(${flap.base}deg)`);
+    wrap.innerHTML = imgHtml(sp, 0, 0, { style: `transform-origin:50% 0;transform:rotate(${flap.base}deg)` });
     box.el.appendChild(wrap);
     wrap.firstChild.animate([{ transform: `rotate(${flap.base - flap.deg}deg)` }, { transform: `rotate(${flap.base + flap.deg}deg)` }],
       { duration: flap.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * flap.ms });
@@ -474,7 +473,7 @@ function paperBoatDecor(run, S, st) {
   const sp = S.paperBoat;
   return standOn(run, st, "paper-boat", sp.w, sp.h, "centre-top", 0.3, () => true, (box) => {
     const w = windOf(box.ctx), deg = [7, 4, 9, 12][w];
-    box.el.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:50% 100%");
+    box.el.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:50% 100%" });
     box.el.firstChild.animate([{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }], { duration: [1500, 2400, 900, 600][w], iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
   });
 }
@@ -482,7 +481,7 @@ function paperBoatDecor(run, S, st) {
 function offeringDecor(run, S, st) {
   const b = S.basket, q = S.bouquet, z = S.basil, w = b.w + q.w + z.w - 4, h = Math.max(b.h, q.h, z.h);
   return standOn(run, st, "offering", w, h, "centre-top", 0.55, () => true, (box) => {
-    box.el.innerHTML = pxImg(z, `left:0;top:${h - z.h}px`) + pxImg(b, `left:${z.w - 2}px;top:${h - b.h}px`) + pxImg(q, `left:${z.w + b.w - 4}px;top:${h - q.h}px`);
+    box.el.innerHTML = imgHtml(z, 0, h - z.h) + imgHtml(b, z.w - 2, h - b.h) + imgHtml(q, z.w + b.w - 4, h - q.h);
   });
 }
 // Flowers laid on a card at night, where the walker stopped.
@@ -491,7 +490,7 @@ function laidFlowers(run, S, cardEl, at) {
   return run.decorate({
     id: "laid-flowers", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { card: cardEl },
     pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
-    draw: (box) => { box.el.innerHTML = pxImg(sp, "left:0;top:0"); },
+    draw: (box) => { box.el.innerHTML = imgHtml(sp); },
     grow: (box) => box.el.animate([{ transform: "translateY(-6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out" }),
   });
 }
@@ -503,7 +502,7 @@ function hatDecor(run, S, st) {
     pick: claimPick(st, "hat", 1, (c) => c.width >= 100 && c.left + c.width < innerWidth - 8),
     draw: (box) => {
       const deg = [1, 2, 6, 9][windOf(box.ctx)];
-      box.el.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:85% 40%;transform:rotate(16deg)");
+      box.el.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:85% 40%;transform:rotate(16deg)" });
       box.el.firstChild.animate([{ transform: `rotate(${16 - deg}deg)` }, { transform: `rotate(${16 + deg}deg)` }], { duration: 1700, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
     },
     grow: (box) => box.el.animate([{ transform: "translate(-30px,-40px) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "cubic-bezier(.3,.7,.4,1)" }),
@@ -514,7 +513,7 @@ function lighthouseDecor(run, S, st) {
   const sp = S.lighthouse;
   return standOn(run, st, "lighthouse", sp.w, sp.h, "top-left", null, () => true, (box) => {
     box.el.innerHTML = `<div class="sm-beam" style="position:absolute;left:${sp.w / 2}px;top:-4px;width:190px;height:26px;transform-origin:0 50%;pointer-events:none;`
-      + "background:linear-gradient(90deg,rgba(255,240,190,.55),rgba(255,240,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>" + pxImg(sp, "left:0;top:0");
+      + "background:linear-gradient(90deg,rgba(255,240,190,.55),rgba(255,240,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>" + imgHtml(sp);
     box.el.firstChild.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(-1)" }], { duration: 4800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
   }, { inset: 8, keep: () => run.ctx().family === "fog" });
 }
@@ -536,7 +535,7 @@ function swallowsDecor(run, S, st, plan) {
         const b = document.createElement("div");
         b.className = "sm-bird";
         b.style.cssText = `position:absolute;left:${x - sp.w / 2}px;top:${wy - sp.h + 3}px;width:${sp.w}px;height:${sp.h}px`;
-        b.innerHTML = pxImg(sp, `left:0;top:0${i % 3 === 1 ? ";transform:scaleX(-1)" : ""}`);
+        b.innerHTML = imgHtml(sp, 0, 0, { style: i % 3 === 1 ? "transform:scaleX(-1)" : "" });
         box.el.appendChild(b);
         if (i === D.fresh) b.animate([{ transform: "translate(60px,-70px)", opacity: 0 }, { transform: "translate(20px,-24px)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }], { duration: 1100, easing: "ease-out" });
       });

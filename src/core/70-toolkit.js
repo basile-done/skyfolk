@@ -55,6 +55,83 @@ const LOOKS = {
   },
 };
 
+// ---- pictures: sprite frames drawn in decorations and pinned on actors
+// Always whole pixels and pixelated, so pixel art never renders soft.
+const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
+// One frame f of a sprite as HTML: a box at (x, y) (rounded) holding a
+// sp.w × sp.h window (its first child; transform origin at its bottom
+// centre) that shows the frame. o: cls, attrs (more attributes), flip (the
+// window mirrored, so the box itself can move, hop or sway and stay
+// mirrored), foot (the box turns and scales about its bottom centre, not its
+// centre), style (more CSS on the box).
+function frameHtml(sp, f = 0, x = 0, y = 0, o = {}) {
+  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.style || ""}">`
+    + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%${o.flip ? ";transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div></div>`;
+}
+// The same as an element.
+function frameEl(sp, f, x, y, o) {
+  const t = document.createElement("template");
+  t.innerHTML = frameHtml(sp, f, x, y, o);
+  return t.content.firstChild;
+}
+// Show frame f in a box made by frameHtml (its first picture).
+function setFrame(el, sp, f) {
+  const img = el && el.querySelector("img");
+  if (img) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// A sprite's whole sheet as an <img> at (x, y) (rounded). o: cls, attrs, style.
+const imgHtml = (sp, x = 0, y = 0, o = {}) => `<img alt=""${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};left:${Math.round(x)}px;top:${Math.round(y)}px;${o.style || ""}">`;
+// A frame window pinned on an actor (it moves and mirrors with it), named
+// data-look=look. → the box (setFrame changes its frame).
+function wearFrame(el, sp, x, y, look = "", f = 0) {
+  el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, x, y, { attrs: `data-look="${look}"` }));
+  return el.fl.lastElementChild;
+}
+// A warm glow centred at (x, y) as HTML (bg: another radial gradient).
+const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
+// A small picture that floats up from (x, y) (its bottom centre) and fades
+// (a heart, a note). o: dx (drift; random), up (px, 30), ms (1800), delay, cls.
+function rise(run, parent, sp, x, y, o = {}) {
+  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  parent.appendChild(el);
+  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
+    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+}
+
+// One decoration of little pictures standing on chosen cards, one per card:
+// list = [{ el (the card), frac (0…1 along its top), frame }]. o: h (the
+// strip's height), sprite(box) (the picture, e.g. with snow), sink (2),
+// drawn(box, spot) (after each draw). They drop in, one card after another.
+// Each draw notes on its spot where the
+// picture is (cx, its centre; top, the card's top; x0, y0, its top-left), so
+// a story finds it after every redraw.
+function cardSpots(run, id, list, o) {
+  return run.decorate({
+    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
+    data: { spots: list },
+    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
+    draw(box) {
+      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
+      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
+      if (o.drawn) o.drawn(box, s);
+    },
+    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+      { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
+  });
+}
+// Show frame f of one spot of a cardSpots decoration d (remembered for
+// redraws). → the picture's box, or null when it is not drawn.
+function spotFrame(d, s, f) {
+  s.frame = f;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  if (!el) return null;
+  setFrame(el, { w: parseFloat(el.style.width) }, f);
+  return el;
+}
+
 // ---- following an actor
 // Where an actor is now, read from its running transform (no layout):
 // { x (its centre), y (its feet), left, top, w, h, d (1 facing right, -1
@@ -438,4 +515,4 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };

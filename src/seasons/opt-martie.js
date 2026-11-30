@@ -245,28 +245,6 @@ function lowCards(cards, minW) {
   return low.length ? low : U;
 }
 const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="display:block;transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-// A picture pinned inside a frameHtml element (an item in a hand, an umbrella).
-function pinHtml(sp, x, y, look) {
-  return `<img alt="" data-look="${look}" src="${sp.url}" width="${sp.w}" height="${sp.h}" style="position:absolute;left:${x}px;top:${y}px">`;
-}
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="display:block">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent (the heart).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  el.className = o.cls || "";
-  parent.appendChild(el);
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(0,-8px) scale(1)", opacity: 1, offset: 0.25 }, { transform: `translate(0,-${o.up || 34}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 2200, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 
 // ---- the flowers: one or two on every card (a decoration)
 function flowersFor(run, p) {
@@ -295,7 +273,7 @@ function drawFlowers(run, box) {
     const kind = kindOf(info.n, j), key = `${info.n}-${j}`, k = (snow ? S[`flowerSnow${kind}`] : S[`flower${kind}`]);
     const f = flowerFrame(D.level, lagOf(info.n, j), w, D.watered.has(key));
     const left = Math.round(frac * Math.max(0, box.w - sp0.w));
-    box.el.insertAdjacentHTML("beforeend", frameHtml(k, f, left, 0, "fl"));
+    box.el.insertAdjacentHTML("beforeend", frameHtml(k, f, left, 0, { cls: "fl" }));
     const node = box.el.lastChild;
     node.dataset.frame = f;
     node.dataset.kind = kind;
@@ -334,10 +312,10 @@ function drawingFor(run, p) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const D = box.data, ctx = box.ctx || run.ctx(), w = weatherOf(ctx);
-      let html = frameHtml(S.sheet, D.sheet, S.childSit.w + 2, box.h - S.sheet.h, "sheet");
-      if (D.child) html += frameHtml(S.childSit, D.arm, 0, 0, "sitter");
+      let html = frameHtml(S.sheet, D.sheet, S.childSit.w + 2, box.h - S.sheet.h, { cls: "sheet" });
+      if (D.child) html += frameHtml(S.childSit, D.arm, 0, 0, { cls: "sitter" });
       box.el.innerHTML = html;
-      if (D.child && w.wet) box.el.querySelector(".sitter").insertAdjacentHTML("beforeend", pinHtml(sharedArt().umbrella, 4, -24, "umbrella"));
+      if (D.child && w.wet) box.el.querySelector(".sitter").insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, 4, -24, { attrs: 'data-look="umbrella"' }));
       if (w.night || ctx.family === "fog") run.glow(box.el, 110, box.w / 2, box.h / 2);
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }),
@@ -403,22 +381,22 @@ function drawMeeting(run, box) {
   const t = Math.min(1, (performance.now() - D.t0) / D.ms);
   if (D.stage === "gone") { box.el.innerHTML = ""; return; }
   if (D.stage === "hug") {
-    box.el.innerHTML = frameHtml(S[HUG_SP[D.who]], 0, P.hug, 0, "hug");
-    if (w.wet) box.el.firstChild.insertAdjacentHTML("beforeend", pinHtml(umb, 2, -14, "umbrella"));
+    box.el.innerHTML = frameHtml(S[HUG_SP[D.who]], 0, P.hug, 0, { cls: "hug" });
+    if (w.wet) box.el.firstChild.insertAdjacentHTML("beforeend", imgHtml(umb, 2, -14, { attrs: 'data-look="umbrella"' }));
     return;
   }
-  let html = frameHtml(W, D.stage === "wait" || D.stage === "walk" || D.stage === "give" ? 0 : 1, P.gx, 0, "woman", true);
-  if (D.stage === "after" || D.stage === "leave") html += frameHtml(S.sheet, SHEET_STAGES, P.gx - S.sheet.w + 2, W.h - S.sheet.h + 2, "card");
+  let html = frameHtml(W, D.stage === "wait" || D.stage === "walk" || D.stage === "give" ? 0 : 1, P.gx, 0, { cls: "woman", flip: true });
+  if (D.stage === "after" || D.stage === "leave") html += frameHtml(S.sheet, SHEET_STAGES, P.gx - S.sheet.w + 2, W.h - S.sheet.h + 2, { cls: "card" });
   box.el.innerHTML = html;
   if (D.stage !== "walk" && D.stage !== "give" && D.stage !== "leave") return;
   // The child: walking in, offering, or walking back off the card.
   const back = D.stage === "leave", giving = D.stage === "give";
   const sp = giving ? S.childGive : S.child;
-  box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, P.meet, P.cy, "kid", back));
+  box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, P.meet, P.cy, { cls: "kid", flip: back }));
   const kid = box.el.lastChild, inner = kid.firstChild;
   const [hx, hy] = giving ? HOLD.give : HOLD.bouquet;
-  inner.insertAdjacentHTML("beforeend", pinHtml(carry, hx, hy, "bouquet"));
-  if (w.wet) inner.insertAdjacentHTML("beforeend", pinHtml(umb, UMB[0], UMB[1], "umbrella"));
+  inner.insertAdjacentHTML("beforeend", imgHtml(carry, hx, hy, { attrs: 'data-look="bouquet"' }));
+  if (w.wet) inner.insertAdjacentHTML("beforeend", imgHtml(umb, UMB[0], UMB[1], { attrs: 'data-look="umbrella"' }));
   if (D.stage === "walk" || back) {
     const img = inner.querySelector("img");
     run.fx(img, [{ transform: "translateX(0)" }, { transform: `translateX(${-4 * sp.w}px)` }], { duration: 520, iterations: Infinity, easing: "steps(4)" });
@@ -444,7 +422,7 @@ async function meeting(run, d) {
   // The hug, and the one heart.
   set("hug");
   box = firstBox(d);
-  if (box) rise(run, box.el, S.heart, meetSpots(box, d.data.who).hug + S[HUG_SP[d.data.who]].w / 2, 2, { cls: "heart" });
+  if (box) rise(run, box.el, S.heart, meetSpots(box, d.data.who).hug + S[HUG_SP[d.data.who]].w / 2, 2, { cls: "heart", dx: 0, up: 34, ms: 2200 });
   if (!(await run.sleep(2200))) return false;
   // She holds the tulip, the card at her feet; the child goes on.
   box = firstBox(d);
@@ -464,7 +442,7 @@ function waitingFor(run) {
     id: "waiting", zone: "centre-top", at: 0.5, w: S.jar.w + S.sheet.w + 6, h: S.jar.h, inset: 12, sink: 2, data: { el: c.el },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
-      box.el.innerHTML = frameHtml(S.jar, 0, 0, 0, "jar") + frameHtml(S.sheet, SHEET_STAGES, S.jar.w + 4, box.h - S.sheet.h, "card");
+      box.el.innerHTML = frameHtml(S.jar, 0, 0, 0, { cls: "jar" }) + frameHtml(S.sheet, SHEET_STAGES, S.jar.w + 4, box.h - S.sheet.h, { cls: "card" });
       run.glow(box.el, 120, box.w / 2, box.h / 2);
     },
   }));
@@ -482,11 +460,11 @@ function vaseFor(run, p) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const D = box.data, ctx = box.ctx || run.ctx();
-      let html = frameHtml(S.vase, D.frame, 0, box.h - S.vase.h, "vs") + frameHtml(S.sheet, SHEET_STAGES, S.vase.w + 2, box.h - S.sheet.h, "card");
-      if (D.woman) html += frameHtml(S[D.who], 0, S.vase.w + S.sheet.w + 10, 0, "woman", true);
+      let html = frameHtml(S.vase, D.frame, 0, box.h - S.vase.h, { cls: "vs" }) + frameHtml(S.sheet, SHEET_STAGES, S.vase.w + 2, box.h - S.sheet.h, { cls: "card" });
+      if (D.woman) html += frameHtml(S[D.who], 0, S.vase.w + S.sheet.w + 10, 0, { cls: "woman", flip: true });
       box.el.innerHTML = html;
       // Fallen petals lie on the card under the vase.
-      for (const [x, c] of D.petals) box.el.insertAdjacentHTML("beforeend", frameHtml(S[c], 0, x, box.h - S[c].h + 1, "lying"));
+      for (const [x, c] of D.petals) box.el.insertAdjacentHTML("beforeend", frameHtml(S[c], 0, x, box.h - S[c].h + 1, { cls: "lying" }));
       if (ctx.phase === "night" || ctx.family === "fog") run.glow(box.el, 130, S.vase.w, box.h / 2);
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out", fill: "backwards" }),
@@ -499,7 +477,7 @@ async function petalsFall(run, d, n) {
     const box = firstBox(d);
     if (!box) return run.sleep(800);
     const c = ["petalP", "petalR", "petalY"][i % 3], sp = S[c], x0 = 6 + Math.random() * 10, x1 = -10 - Math.random() * 18;
-    const el = pix(sp, x0, box.h - S.vase.h + 2);
+    const el = frameEl(sp, 0, x0, box.h - S.vase.h + 2);
     el.className = "falling";
     box.el.appendChild(el);
     const fall = S.vase.h - sp.h - 1; // down to the card top

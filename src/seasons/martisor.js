@@ -390,30 +390,11 @@ function stageCard(cards, minW, avoid = []) {
   return pool.slice().sort((a, b) => b.width - a.width)[0];
 }
 const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const imgHtml = (sp, x, y, cls = "") => `<img alt="" class="${cls}" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">`;
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent (a sparkle, a grumble).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
   const sp = sprites().drip;
   for (let i = 0; i < n; i++) {
-    const el = pix(sp, x0 + Math.random() * (x1 - x0), y);
+    const el = frameEl(sp, 0, x0 + Math.random() * (x1 - x0), y);
     parent.appendChild(el);
     run.fx(el, [{ transform: "translateY(0)", opacity: 0.9 }, { transform: "translateY(26px)", opacity: 0 }], { duration: 700, delay: i * 260 + Math.random() * 200, easing: "ease-in", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
   }
@@ -437,7 +418,7 @@ function flowersFor(run, frames, avoid = []) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, "fl"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, { cls: "fl" }));
         s.node = box.el.lastChild;
         s.k = k;
       }
@@ -477,7 +458,7 @@ function charmsFor(run, n, avoid = []) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const k = S[`charm${s.kind}`], left = Math.round(s.frac * Math.max(0, box.w - k.w));
-        box.el.insertAdjacentHTML("beforeend", imgHtml(k, left, 0, "charm"));
+        box.el.insertAdjacentHTML("beforeend", imgHtml(k, left, 0, { cls: "charm" }));
         s.node = box.el.lastChild;
         s.x = box.x + left;
       }
@@ -526,7 +507,7 @@ function coatsFor(run, p, sceneEl) {
       for (const s of list) {
         if (s.el !== box.card.el) continue;
         const k = S[`coat${s.kind}`], x = s.side > 0 ? box.w - k.w : 0;
-        box.el.insertAdjacentHTML("beforeend", imgHtml(k, x, 0, s.today ? "coat today" : "coat"));
+        box.el.insertAdjacentHTML("beforeend", imgHtml(k, x, 0, { cls: s.today ? "coat today" : "coat" }));
         const img = box.el.lastChild;
         img.style.transformOrigin = "50% 2px";
         run.fx(img, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: 2200 + Math.random() * 600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
@@ -567,7 +548,7 @@ function sceneSpots(box) {
 // A sheep (frame f) with its snow strip on the same frame grid in snow.
 function sheepHtml(f, x, y, snow, cls = "sheep") {
   const S = sprites(), k = S.sheep;
-  let h = frameHtml(k, f, x, y, cls);
+  let h = frameHtml(k, f, x, y, { cls });
   if (snow) h = h.replace("</div></div>", `<img alt="" src="${S.sheepSnow.url}" width="${k.w * k.n}" height="${k.h}" style="position:absolute;left:0;top:0;transform:translateX(${-f * k.w}px)"></div></div>`);
   return h;
 }
@@ -581,15 +562,15 @@ function drawScene(run, box) {
   if (D.gone) { box.el.innerHTML = ""; return; }
   const b = S[`baba${D.coats}`], sh = S.sheep;
   let html = sheepHtml(D.sheep, P.s2[0], P.s2[1], snow, "sheep s2") + sheepHtml(D.sheep === SH.lie ? SH.lie : SH.graze2, P.s1[0], P.s1[1], snow, "sheep s1");
-  html += frameHtml(b, D.frame, P.bx + D.x, 0, "baba", D.flip);
-  if (D.plate) html += imgHtml(S.mucenici, P.bx + D.x + b.w - 4, b.h - S.mucenici.h, "plate");
+  html += frameHtml(b, D.frame, P.bx + D.x, 0, { cls: "baba", flip: D.flip });
+  if (D.plate) html += imgHtml(S.mucenici, P.bx + D.x + b.w - 4, b.h - S.mucenici.h, { cls: "plate" });
   box.el.innerHTML = html;
   const bel = box.el.querySelector(".baba"), inner = bel.firstChild;
-  if (snow && !D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`babaSnow${D.coats}`], 0, 0, "snow"));
-  if (D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`roof${D.coats}`], 0, 0, "roof"));
+  if (snow && !D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`babaSnow${D.coats}`], 0, 0, { cls: "snow" }));
+  if (D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`roof${D.coats}`], 0, 0, { cls: "roof" }));
   if (D.lantern && D.frame !== F.sit) {
     const [lx, ly] = lanternAt(D.coats);
-    inner.insertAdjacentHTML("beforeend", imgHtml(S.lantern, lx, ly, "lantern"));
+    inner.insertAdjacentHTML("beforeend", imgHtml(S.lantern, lx, ly, { cls: "lantern" }));
     run.glow(bel, 96, b.w / 2 + (D.flip ? -1 : 1) * (lx + S.lantern.w / 2 - b.w / 2), ly + 8);
   }
   for (const img of box.el.querySelectorAll("img")) img.style.position = "absolute";
@@ -623,7 +604,7 @@ async function shed(run, d, coats, windy, already = false) {
   }
   const to = todaySlotAt(coats), k = S.coatFly;
   if (!to) return run.sleep(900);
-  const fly = pix(k, cx - k.w / 2, cy - k.h / 2);
+  const fly = frameEl(k, 0, cx - k.w / 2, cy - k.h / 2);
   d.g.appendChild(fly);
   const dx = to.x - (cx - k.w / 2), dy = to.y + 4 - (cy - k.h / 2), lift = windy ? 90 : 46, spin = windy ? 540 : 20;
   const kf = Array.from({ length: 11 }, (_, i) => {
@@ -851,11 +832,11 @@ function drawCord(run, box) {
   const L = Math.min(cs.w - 4, Math.max(0, D.len * 2)), cx = x + k.w - 6, cy = top + k.h - 8;
   let html = "";
   // in rain an umbrella in her hand, its shaft behind her (column 8 at her hands)
-  if (wet) { const u = sharedArt().umbrella; html += imgHtml(u, x + 2 * 10 + 1 - 17, top - u.h + 20, "umbrella"); }
-  html += frameHtml(k, D.done ? 2 : D.frame, x, top, "kid");
+  if (wet) { const u = sharedArt().umbrella; html += imgHtml(u, x + 2 * 10 + 1 - 17, top - u.h + 20, { cls: "umbrella" }); }
+  html += frameHtml(k, D.done ? 2 : D.frame, x, top, { cls: "kid" });
   html += `<div class="cord" style="position:absolute;left:${cx}px;top:${cy}px;width:${L + 2}px;height:${cs.h}px;overflow:hidden"><img alt="" src="${cs.url}" width="${cs.w}" height="${cs.h}" style="position:absolute;left:0;top:0"></div>`;
-  if (D.done) html += imgHtml(S.charm0, x + k.w - 10, top - 4, "made");
-  if (D.lantern) html += imgHtml(S.lantern, x - S.lantern.w + 2, top + k.h - S.lantern.h, "lantern");
+  if (D.done) html += imgHtml(S.charm0, x + k.w - 10, top - 4, { cls: "made" });
+  if (D.lantern) html += imgHtml(S.lantern, x - S.lantern.w + 2, top + k.h - S.lantern.h, { cls: "lantern" });
   box.el.innerHTML = html;
   for (const img of box.el.querySelectorAll(":scope > img")) img.style.position = "absolute";
   if (D.lantern) run.glow(box.el, 110, x + 6, top + k.h - 10);
@@ -892,8 +873,8 @@ function nestFor(run, p) {
     draw(box) {
       const D = box.data, k = S.stork, n = S.nest, sy = box.h - n.h;
       let html = "";
-      if (D.stork) html += frameHtml(k, D.frame, Math.round((box.w - k.w) / 2) + 2, 0, "stork");
-      html += frameHtml(n, D.stage, 2, sy, "nst");
+      if (D.stork) html += frameHtml(k, D.frame, Math.round((box.w - k.w) / 2) + 2, 0, { cls: "stork" });
+      html += frameHtml(n, D.stage, 2, sy, { cls: "nst" });
       box.el.innerHTML = html;
     },
     grow: (box) => run.fx(box.el, [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),

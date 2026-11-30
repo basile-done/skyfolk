@@ -448,7 +448,7 @@ function treeFor(run, stage) {
     draw(box) {
       const s = sp(box), st = box.data.stage, glow = st >= 1 && lightsOn(box.ctx);
       box.el.innerHTML = `${glow ? `<div class="glow" style="width:${s.w + 30}px;height:${s.w + 30}px;left:-15px;top:${s.h - s.w - 30}px"></div>` : ""}`
-        + `<div style="position:absolute;left:0;top:0;width:${s.w}px;height:${s.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${s.url}" width="${s.w * s.n}" height="${s.h}" style="transform:translateX(${-2 * st * s.w}px)"></div>`;
+        + frameHtml(s, 2 * st, 0, 0, { foot: true });
       if (st >= 1) {
         const img = box.el.querySelector("img"), at = (k) => ({ transform: `translateX(${-(2 * st + k) * s.w}px)`, easing: "steps(1,end)" });
         run.fx(img, [at(0), at(1), at(0)], { duration: lightsOn(box.ctx) ? 900 : 1400, iterations: Infinity });
@@ -481,7 +481,7 @@ function rewardsFor(run) {
       const sp = S.rewards;
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const left = Math.round(Math.max(0, Math.min(box.w - sp.w, s.frac * box.card.width - 6 - sp.w / 2)));
-        return `<div data-reward="${REWARD_KINDS[s.kind]}" style="position:absolute;left:${left}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-s.kind * sp.w}px)"></div>`;
+        return frameHtml(sp, s.kind, left, 0, { attrs: `data-reward="${REWARD_KINDS[s.kind]}"`, foot: true });
       }).join("");
     },
   }));
