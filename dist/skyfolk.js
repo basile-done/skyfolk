@@ -1675,11 +1675,22 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: decorations leave; those already leaving
-  // finish their leave (DECOR.retire waits for it) before kill().
+  // Something to do when the window ends normally, before kill(): fn()
+  // may return a Promise, which finish() waits for (a figure fixed to the
+  // screen climbing down).
+  atEnd(fn) {
+    (this._end || (this._end = [])).push(fn);
+  }
+  // The window ends normally: decorations leave (those already leaving
+  // finish their leave: DECOR.retire waits for it), a firefly swarm fades out
+  // (never removed lit, those already fading too) and the atEnd() steps run,
+  // all at once, before kill().
   async finish() {
-    const list = DECOR.ofRun(this);
-    if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));
+    const wait = DECOR.ofRun(this).map((d) => DECOR.retire(d));
+    if (fireflyLit(this)) wait.push(fireflySwarmOut(this));
+    for (const fn of this._end || []) wait.push(Promise.resolve(safely(fn)));
+    this._end = [];
+    if (wait.length) await Promise.all(wait.map((p) => Promise.resolve(p).catch(() => {})));
   }
   kill() {
     if (this.dead) return;
@@ -2338,11 +2349,13 @@ function dropOnCards(run, o) {
 }
 
 // ---- fireflies: one picture for every show's fireflies (FIREFLY,
-// core/20-art.js): a small bug with a dark outline, a lamp of a few pixels and
-// a soft halo with a faint darker shade, so it reads on a white card and on
-// the night sky alike. Its lamp comes up and dies away over FIREFLY_RAMP ms or
-// more each way, never quite out; it never blinks.
-const FIREFLY_RAMP = 2000, FIREFLY_LOW = 0.1, FIREFLY_HALO = 26;
+// core/20-art.js): a small bug with a quiet outline, a lamp of a few pixels
+// and a soft halo with a faint darker shade, so it reads on a white card and
+// on the night sky alike. Its lamp comes up and dies away over FIREFLY_RAMP
+// ms or more each way, never quite out; it never blinks. While the lamp is
+// down the bug itself is dimmer (FIREFLY_DIM), so it does not sit on a
+// card's text as a dark speck.
+const FIREFLY_RAMP = 2000, FIREFLY_LOW = 0.1, FIREFLY_DIM = 0.5, FIREFLY_HALO = 26, FIREFLY_MAX = 10, FIREFLY_MAX_PHONE = 6;
 const FIREFLY_GLOW = "radial-gradient(circle,rgba(226,255,110,.85) 0%,rgba(200,240,80,.38) 30%,rgba(70,90,20,.22) 55%,rgba(70,90,20,0) 72%)";
 const FIREFLY_AT = [4, 5]; // the abdomen's centre in the 14 × 8 px picture (facing right): the halo's
 // The slow cycle of one lamp: up over 2.0–2.8 s, held 0.6–1.4 s, down over
@@ -2356,12 +2369,15 @@ function lampCycle(rnd = Math.random) {
     { opacity: FIREFLY_LOW, offset: (up + hold + down) / all }, { opacity: FIREFLY_LOW, offset: 1 },
   ] };
 }
+// The bug's own opacity for a lamp's keyframes: FIREFLY_DIM while it is dark, 1 while it is lit.
+const bodyOf = (kf) => kf.map((k) => ({ ...k, opacity: +(FIREFLY_DIM + ((1 - FIREFLY_DIM) * (k.opacity - FIREFLY_LOW)) / (1 - FIREFLY_LOW)).toFixed(4) }));
 // Start (or start again) a firefly's lamp cycle at `at` (0…1 of it; random).
 function lampStart(run, el, at = Math.random()) {
-  const c = lampCycle();
-  el.cycle = el.lamp.map((l) => run.fx(l, c.keyframes, { duration: c.duration, iterations: Infinity, delay: -at * c.duration }));
+  const c = lampCycle(), o = { duration: c.duration, iterations: Infinity, delay: -at * c.duration };
+  el.cycle = [...el.lamp.map((l) => run.fx(l, c.keyframes, o)), run.fx(el.body, bodyOf(c.keyframes), o)];
 }
-// Hold the lamp where it is now (no jump) and stop its cycle.
+// Hold the lamp where it is now (no jump) and stop its cycle (for a firefly
+// that is gone too: its animations end).
 function lampHold(el) {
   for (const a of el.cycle || []) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   el.cycle = [];
@@ -2370,9 +2386,13 @@ function lampHold(el) {
 // (the stage), name ("firefly": data-sf-actor; null: none, data-firefly
 // instead, for one inside a decoration), fixed (data-sf-fixed), flip (faces
 // left), cycle: false (the caller drives the lamp: lampGlow). → the element;
-// el.lamp: its two lamp layers (halo, lamp), el.cycle: their animations.
+// el.lamp: its two lamp layers (halo, lamp), el.body: the bug, el.cycle:
+// their animations. The run's fireflies no longer on the page (a decoration
+// redrawn) have their lamps stopped here, so their animations end.
 function firefly(run, o = {}) {
   const S = sharedArt(), sp = S.firefly, parent = o.parent || run.stage, name = o.name === undefined ? "firefly" : o.name;
+  const all = run.flies || (run.flies = new Set());
+  for (const f of all) if (!f.isConnected) { lampHold(f); all.delete(f); }
   const el = document.createElement("div"), hx = FIREFLY_AT[0] - FIREFLY_HALO / 2, hy = FIREFLY_AT[1] - FIREFLY_HALO / 2;
   if (parent === run.stage) el.className = "a";
   if (name) el.dataset.sfActor = name;
@@ -2381,11 +2401,13 @@ function firefly(run, o = {}) {
   el.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px`;
   el.innerHTML = `<div style="position:absolute;inset:0${o.flip ? ";transform:scaleX(-1)" : ""}">`
     + `<div style="position:absolute;left:${hx}px;top:${hy}px;width:${FIREFLY_HALO}px;height:${FIREFLY_HALO}px;border-radius:50%;opacity:${FIREFLY_LOW};background:${FIREFLY_GLOW}"></div>`
-    + `${imgHtml(sp)}${imgHtml(S.fireflyLamp, 0, 0, { style: `opacity:${FIREFLY_LOW}` })}</div>`;
+    + `${imgHtml(sp, 0, 0, { style: `opacity:${FIREFLY_DIM}` })}${imgHtml(S.fireflyLamp, 0, 0, { style: `opacity:${FIREFLY_LOW}` })}</div>`;
   const w = el.firstChild;
   el.lamp = [w.children[0], w.children[2]];
+  el.body = w.children[1];
   el.cycle = [];
   parent.appendChild(el);
+  all.add(el);
   if (o.cycle !== false) lampStart(run, el);
   return el;
 }
@@ -2398,10 +2420,11 @@ function lampGlow(run, el, o = {}) {
   const all = up + hold + down, cycled = el.cycle && el.cycle.length > 0, e = "ease-in-out";
   lampHold(el);
   const from = Math.max(FIREFLY_LOW, Math.min(1, +el.lamp[0].style.opacity || FIREFLY_LOW));
-  const kf = [{ opacity: from, easing: e }, { opacity: 1, offset: up / all }, { opacity: 1, offset: (up + hold) / all, easing: e }, { opacity: FIREFLY_LOW }];
-  const an = el.lamp.map((l) => run.fx(l, kf, { duration: all, fill: "forwards" }));
+  const kf = [{ opacity: from, offset: 0, easing: e }, { opacity: 1, offset: up / all }, { opacity: 1, offset: (up + hold) / all, easing: e }, { opacity: FIREFLY_LOW, offset: 1 }];
+  const an = [...el.lamp.map((l) => run.fx(l, kf, { duration: all, fill: "forwards" })), run.fx(el.body, bodyOf(kf), { duration: all, fill: "forwards" })];
   return an[0].finished.then(() => {
     el.lamp.forEach((l) => { l.style.opacity = String(FIREFLY_LOW); });
+    el.body.style.opacity = String(FIREFLY_DIM);
     an.forEach((a) => a.cancel());
     if (cycled && el.isConnected && !run.dead) lampStart(run, el, 0);
     return !run.dead;
@@ -2417,52 +2440,80 @@ function swarmBand(z, vh, band = [26, 94]) {
   const lo = low ? px(z.bottom + 20) : Math.max(band[0], px(z.bottom + 20)), hi = low ? Math.min(band[1], px(z.under - 24)) : band[1];
   return hi - lo >= 8 ? [lo, hi] : null;
 }
-// A closed wandering path of 6 points around a home (±9 vw, ±7 vh), inside
-// the band and 4–96 vw, no two points in a row the same. → [[u, v], …]
+// A closed wandering loop of 12 points around a home (at most ±9 vw, ±7 vh),
+// inside the band and 4–96 vw, flown at an even pace (linear timing): an
+// ellipse or a figure of eight, no two points in a row the same. → [[u, v], …]
 function swarmPath(band, rnd = Math.random) {
-  const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), home = [4 + rnd() * 92, band[0] + rnd() * (band[1] - band[0])];
-  const pts = [], far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5;
-  for (let i = 0; pts.length < 6 && i < 200; i++) {
-    const q = [clamp(home[0] + (rnd() - 0.5) * 18, 4, 96), clamp(home[1] + (rnd() - 0.5) * 14, band[0], band[1])];
-    if (!pts.length || (far(q, pts[pts.length - 1]) && (pts.length < 5 || far(q, pts[0])))) pts.push(q);
-  }
-  while (pts.length < 6) pts.push([4 + ((pts.length * 17) % 92), band[0] + ((pts.length % 2) * (band[1] - band[0]))]); // never needed in practice
-  return pts;
+  const ax = 5 + rnd() * 4, ay = Math.min(4 + rnd() * 3, ((band[1] - band[0]) / 2) * 0.9), k = rnd() < 0.5 ? 1 : 2, ph = rnd() * 2 * Math.PI, dir = rnd() < 0.5 ? 1 : -1;
+  const home = [4 + ax + rnd() * (92 - 2 * ax), band[0] + ay + rnd() * (band[1] - band[0] - 2 * ay)];
+  return Array.from({ length: 12 }, (_, i) => {
+    const t = (dir * 2 * Math.PI * i) / 12;
+    return [home[0] + ax * Math.cos(t + ph), home[1] + ay * Math.sin(k * t + ph)];
+  });
 }
-// The window's swarm, fixed to the screen, brought to n fireflies: new ones
-// fade in one after another (700 ms apart, 2 s each), surplus ones fade out
-// (2 s) and are removed. o: band (vh, see swarmBand), name ("firefly").
-// Kept on the run (run.swarm), so every sequence can call it. → the elements.
+// Is a swarm of the run on screen, or still fading out?
+const fireflyLit = (run) => (run.swarm || []).some((el) => el.isConnected) || !!(run.swarmOut && run.swarmOut.size);
+// The window's swarm, fixed to the screen, brought to n fireflies (at most
+// FIREFLY_MAX, FIREFLY_MAX_PHONE on a screen narrower than 600 px): new ones
+// fade in one after another (700 ms apart, 2 s each); surplus ones, and those
+// whose band no longer fits the strip where it is now, fade out (2 s) and are
+// removed. While the swarm is up it looks again every 1.5 s when nothing
+// scrolls (a resize, a strip that moved) and refills it. o: band (vh, see
+// swarmBand), name ("firefly"). Kept on the run (run.swarm), so every
+// sequence can call it; the window's end fades it out (ShowRun.finish).
+// → the elements.
 function fireflySwarm(run, n, o = {}) {
-  const live = (run.swarm || []).filter((el) => el.isConnected && !el.leaving);
-  const band = swarmBand(keepClear(run.owner), innerHeight, o.band);
-  if (!band || run.dead) n = 0;
-  for (const el of live.splice(Math.max(0, n))) fireflyOut(run, el, 2000);
+  const band = swarmBand(keepClear(run.owner), innerHeight, o.band), moved = (b) => !band || Math.abs(b[0] - band[0]) > 3 || Math.abs(b[1] - band[1]) > 3;
+  n = run.dead || !band ? 0 : Math.max(0, Math.min(n, innerWidth < 600 ? FIREFLY_MAX_PHONE : FIREFLY_MAX));
+  run.swarmN = n;
+  run.swarmO = o;
+  const live = [];
+  for (const el of run.swarm || []) {
+    if (!el.isConnected || el.leaving) continue;
+    if (moved(el.band) || live.length >= n) fireflyOut(run, el, 2000);
+    else live.push(el);
+  }
   for (let k = 0; live.length < n; k++) {
     const el = firefly(run, { name: o.name === undefined ? "firefly" : o.name, fixed: true, flip: Math.random() < 0.5 }), pts = swarmPath(band);
+    el.band = band;
     el.style.opacity = "0";
-    run.fx(el, [...pts, pts[0]].map(([u, v]) => ({ transform: `translate(${u.toFixed(2)}vw,${v.toFixed(2)}vh)` })), { duration: 20000 + Math.random() * 12000, iterations: Infinity, easing: "ease-in-out", delay: -Math.random() * 20000 });
+    run.fx(el, [...pts, pts[0]].map(([u, v]) => ({ transform: `translate(${u.toFixed(2)}vw,${v.toFixed(2)}vh)` })), { duration: 20000 + Math.random() * 12000, iterations: Infinity, delay: -Math.random() * 20000 });
     run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 2000, delay: k * 700, easing: "ease-in-out", fill: "both" });
     live.push(el);
   }
-  return (run.swarm = live);
+  run.swarm = live;
+  if (n && !run.swarmKeep) {
+    run.swarmKeep = true;
+    (async () => {
+      while (await run.sleep(1500)) {
+        if (!run.swarmN) break;
+        if (run.calm()) fireflySwarm(run, run.swarmN, run.swarmO);
+      }
+      run.swarmKeep = false;
+    })();
+  }
+  return live;
 }
 // Fade one firefly out over ms (from where it is now) and remove it.
 function fireflyOut(run, el, ms = 2000) {
   if (el.leaving) return el.leaving;
-  const from = +getComputedStyle(el).opacity;
+  const from = +getComputedStyle(el).opacity, out = run.swarmOut || (run.swarmOut = new Set());
   for (const a of el.getAnimations()) if (a.effect && a.effect.target === el && a.effect.getKeyframes().every((k) => k.transform == null)) a.cancel();
   el.style.opacity = String(from);
-  return (el.leaving = run.fx(el, [{ opacity: from }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished
-    .then(() => true, () => false).then((ok) => { lampHold(el); el.remove(); return ok; }));
+  const p = (el.leaving = run.fx(el, [{ opacity: from }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished
+    .then(() => true, () => false).then((ok) => { lampHold(el); el.remove(); out.delete(p); return ok; }));
+  out.add(p);
+  return p;
 }
-// Fade the whole swarm out (ms) and remove it. → Promise (at once when there is none).
+// Fade the whole swarm out (ms) and remove it; waits for fireflies already
+// fading too. → Promise (at once when there is none).
 function fireflySwarmOut(run, ms = 2000) {
   const all = (run.swarm || []).filter((el) => el.isConnected);
   run.swarm = [];
-  return Promise.all(all.map((el) => fireflyOut(run, el, ms))).then(() => !run.dead);
+  run.swarmN = 0;
+  return Promise.all([...all.map((el) => fireflyOut(run, el, ms)), ...(run.swarmOut || [])]).then(() => !run.dead);
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, lampCycle, firefly, lampGlow, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2473,7 +2524,9 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //   date        a DATE rule for the day(s) of a dated season, or
 //   weather     the condition of a weather moment (no date; plays only when
 //               no dated season is active on the date), as data:
-//               { family, condition, band, phase }, each a value or a list,
+//               { family, condition, band, phase, phaseBy }, each a value or
+//               a list (phaseBy: "sun" when the phase comes from the sun
+//               entity or is forced, "weather" when there is no sun entity),
 //               all given must hold (the snowman: { family: "snow" }); the
 //               core knows it without the show file. (A function of ctx
 //               works for tests, not in a show file.)
@@ -2495,7 +2548,9 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
-const WHEN_KEYS = ["family", "condition", "band", "phase"];
+const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
+// A key a context may leave out, and what that means (a test's context).
+const WHEN_DEFAULT = { phaseBy: "sun" };
 // The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
 const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The season object with its defaults filled in (not registered).
@@ -2512,7 +2567,7 @@ function makeSeason(spec) {
       when[k] = [].concat(v).map(String);
     }
     Object.defineProperty(s, "when", { value: when, configurable: true }); // the condition as data (factsOf)
-    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k]));
+    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k] == null && k in WHEN_DEFAULT ? WHEN_DEFAULT[k] : ctx[k]));
   }
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
@@ -2569,7 +2624,7 @@ const SHOW_FACTS = [
   {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true},
   {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
+  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
   {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
@@ -2628,7 +2683,7 @@ function beatNow(o, id) {
 function seasonCtx(o) {
   const sc = o._sc || {};
   return {
-    date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase,
+    date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
     rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
 }
@@ -2680,7 +2735,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firefly, fireflySwarm, fireflySwarmOut, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lampGlow, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, PAL, SF, SHOW, ShowRun, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firefly, fireflySwarm, fireflySwarmOut, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lampGlow, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -2889,7 +2944,7 @@ const SHOW = {
     } catch (e) {
       // a show must never break the dashboard
     }
-    if (!run.dead && DECOR.ofRun(run).length) await run.finish();
+    if (!run.dead) await run.finish();
     run.kill();
     if (this.run !== run) return true; // stopped, or replaced by another window
     this.run = null;
@@ -3145,10 +3200,12 @@ class SkyfolkCard extends HTMLElement {
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
+    // Where the phase came from: the sun (its entity, or a forced phase), or a guess from the weather.
+    const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, phaseBy, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

@@ -153,6 +153,35 @@ describe("toolkit: the shared firefly", () => {
     assert.deepEqual(art.firefly.frames, [FIREFLY]);
     assert.deepEqual([art.fireflyLamp.frames, art.fireflyLamp.ring], [[FIREFLY_LAMP], false]);
   });
+  test("lampGlow: from where the lamp is, up, held, down to dark; ramps raised to 2 s; halo and lamp alike, the bug with them; a running cycle held and started again from dark", async () => {
+    const fx = [], el = { isConnected: true, lamp: [{ style: { opacity: "0.4" } }, { style: { opacity: "0.4" } }], body: { style: { opacity: "0.7" } }, cycle: [] };
+    const anim = () => ({ commitStyles() {}, cancel() { this.cancelled = true; } });
+    const old = [anim(), anim(), anim()];
+    el.cycle = old;
+    const run = { dead: false, fx(t, kf, o) { const a = { t, kf, o, finished: Promise.resolve(), cancel() {} }; fx.push(a); return a; } };
+    assert.equal(await K.lampGlow(run, el, { up: 500, hold: 300, down: 900 }), true);
+    assert.ok(old.every((a) => a.cancelled), "the cycle held");
+    const [h, l, b] = fx;
+    assert.deepEqual([h.t, l.t, b.t], [el.lamp[0], el.lamp[1], el.body]);
+    assert.deepEqual(h.kf, l.kf, "halo and lamp alike");
+    assert.equal(h.o.duration, 2000 + 300 + 2000, "short ramps raised to FIREFLY_RAMP");
+    assert.deepEqual(h.kf.map((k) => k.opacity), [0.4, 1, 1, 0.1], "from where it was, never out");
+    const ramps = h.kf.slice(1).map((k, i) => [h.kf[i].opacity, k.opacity, (k.offset - h.kf[i].offset) * h.o.duration]).filter(([x, y]) => x !== y);
+    for (const [x, y, ms] of ramps) assert.ok(ms >= K.FIREFLY_RAMP - 1e-6, `${x} → ${y} in ${ms}`);
+    assert.deepEqual(b.kf.map((k) => k.opacity), [K.bodyOf([{ opacity: 0.4 }])[0].opacity, 1, 1, K.FIREFLY_DIM], "the bug brightens with its lamp");
+    assert.equal(fx.length, 3 + 3, "its cycle starts again after the glow (halo, lamp, bug)");
+    assert.deepEqual(fx.slice(3).map((a) => a.o.delay), [-0, -0, -0], "from dark");
+    assert.deepEqual(el.lamp.map((x) => x.style.opacity), ["0.1", "0.1"]);
+    fx.length = 0;
+    el.cycle = [];
+    await K.lampGlow(run, el);
+    assert.equal(fx.length, 3, "a lamp the caller drives is not cycled after it");
+    assert.equal(fx[0].o.duration, 2000 + 1000 + 2400);
+  });
+  test("bodyOf: the bug at FIREFLY_DIM while the lamp is dark, whole while it is lit", () => {
+    assert.deepEqual(K.bodyOf([{ opacity: 0.1, offset: 0 }, { opacity: 1, offset: 1 }]), [{ opacity: K.FIREFLY_DIM, offset: 0 }, { opacity: 1, offset: 1 }]);
+    assert.ok(K.FIREFLY_DIM >= 0.4 && K.FIREFLY_DIM <= 0.6);
+  });
   test("swarmBand: under the strip by its halo's reach, 26–94 vh; above a lower strip; none when less than 8 vh is left", () => {
     const top = { bottom: 120, under: Infinity }, vh = 800;
     assert.deepEqual(K.swarmBand(top, vh), [26, 94], "the strip high up: 26 vh");
@@ -162,13 +191,13 @@ describe("toolkit: the shared firefly", () => {
     assert.equal(K.swarmBand({ bottom: 56, under: 120 }, vh), null, "no room");
     assert.equal(K.swarmBand({ bottom: 740, under: Infinity }, vh), null);
   });
-  test("swarmPath: 6 points inside the band and 4–96 vw, no two in a row the same, closed without a rest", () => {
+  test("swarmPath: a loop of 12 points inside the band and 4–96 vw, no two in a row the same, closed without a rest, even steps", () => {
     const rnd = seeded(5);
     for (let i = 0; i < 200; i++) {
-      const band = [26 + rnd() * 30, 60 + rnd() * 34], pts = K.swarmPath(band, rnd);
-      assert.equal(pts.length, 6);
-      for (const [u, v] of pts) assert.ok(u >= 4 && u <= 96 && v >= band[0] && v <= band[1], `${u}, ${v}`);
-      for (let j = 0; j < 6; j++) { const a = pts[j], b = pts[(j + 1) % 6]; assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5, `point ${j}`); }
+      const lo = 9 + rnd() * 47, band = [lo, lo + 8 + rnd() * (94 - lo - 8)], pts = K.swarmPath(band, rnd);
+      assert.equal(pts.length, 12);
+      for (const [u, v] of pts) assert.ok(u >= 4 && u <= 96 && v >= band[0] && v <= band[1], `${u}, ${v} in ${band}`);
+      for (let j = 0; j < 12; j++) { const a = pts[j], b = pts[(j + 1) % 12]; assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5, `point ${j}`); }
       const span = (k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
       assert.ok(span(0) <= 18 && span(1) <= 14, "around one home");
     }

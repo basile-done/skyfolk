@@ -3,7 +3,7 @@
 // fireflies, the story of a window, and the cat's frames.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "../env.mjs";
+import { T, card, only, hass } from "../env.mjs";
 
 const S = T.season("fireflies");
 const { WHEN, fits, count, plan, SCENES, CAT, F, ZED, FF_PAL } = S.internals;
@@ -25,11 +25,11 @@ describe("fireflies: when", () => {
     assert.equal(at({ phase: undefined }), null, "no phase");
   });
   test("its facts are data, the same test as fits()", () => {
-    assert.deepEqual(T.factsOf(S).weather, { condition: SKIES, band: WARM, phase: ["night"] });
-    assert.deepEqual(WHEN, { condition: SKIES, band: WARM, phase: "night" });
-    for (const condition of Object.keys(T.SF.FAMILY)) for (const band of T.SF.ORDER) for (const phase of T.SF.PHASES) {
-      const ctx = { condition, family: T.SF.FAMILY[condition], band, phase };
-      assert.equal(fits(ctx), S.weather(ctx), `${condition} ${band} ${phase}`);
+    assert.deepEqual(T.factsOf(S).weather, { condition: SKIES, band: WARM, phase: ["night"], phaseBy: ["sun"] });
+    assert.deepEqual(WHEN, { condition: SKIES, band: WARM, phase: "night", phaseBy: "sun" });
+    for (const condition of Object.keys(T.SF.FAMILY)) for (const band of T.SF.ORDER) for (const phase of T.SF.PHASES) for (const phaseBy of ["sun", "weather", undefined]) {
+      const ctx = { condition, family: T.SF.FAMILY[condition], band, phase, phaseBy };
+      assert.equal(fits(ctx), S.weather(ctx), `${condition} ${band} ${phase} ${phaseBy}`);
     }
     assert.equal(Object.keys(T.SF.FAMILY).length, 15);
   });
@@ -54,6 +54,16 @@ describe("fireflies: when", () => {
     assert.equal(T.seasonOn(S, {}), true);
     assert.equal(S.snowCaps, true);
     assert.equal(due({ seasons: { ...only("fireflies").seasons, fireflies: false } }, "2026-07-10", NIGHT), null);
+  });
+  test("no sun entity, no fireflies: the card only guesses the phase from the weather state then", () => {
+    const night = { state: "below_horizon", attributes: { elevation: -20, rising: false } };
+    const at = (state, sun, preview = {}) => { const el = card({ ...only("fireflies"), preview: { date: "2026-07-10", ...preview } }, hass(state, { temperature: 20, humidity: 60, wind_speed: 3 }, sun)); const b = T.seasonFor(el); return [el._sc.phase, el._sc.phaseBy, b && b.id]; };
+    assert.deepEqual(at("clear-night", night), ["night", "sun", "fireflies"], "with a sun entity");
+    assert.deepEqual(at("partlycloudy", night), ["night", "sun", "fireflies"]);
+    assert.deepEqual(at("clear-night"), ["night", "weather", null], "no sun entity: clear-night is taken as night, but no fireflies");
+    assert.deepEqual(at("partlycloudy"), ["afternoon", "weather", null]);
+    assert.deepEqual(at("clear-night", undefined, { phase: "night" }), ["night", "sun", "fireflies"], "a forced phase counts as known");
+    assert.equal(T.season("snowman").weather({ family: "snow", phaseBy: "weather" }), true, "other moments do not mind");
   });
   test("no night, no fireflies: never playable through a polar day; playable all through a polar night; the due key changes when the night begins", () => {
     const el = card({ ...only("fireflies"), preview: { date: "2026-07-10" } });

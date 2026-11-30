@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "fireflies";
 export default function (K) {
 "use strict";
-const { DECOR, PAL, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, ownCard, pickCard, rise, setFrame } = K;
+const { DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, ownCard, pickCard, rise, setFrame } = K;
 { // the show's own code
 // fireflies: weather moment, on a clear or partly cloudy night that feels warmer than 16 °C and has no holiday: fireflies drift over the dashboard, their lamps coming up and dying away slowly, and a ginger cat on a card top watches them, swipes at one and misses, and gets it on its nose
 //
@@ -14,8 +14,11 @@ const { DECOR, PAL, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOu
 // decoration (DECOR via run.decorate) for the whole window, the firefly that
 // visits it inside the same box: both fade while the page scrolls and come
 // back on the same card, re-measured, as they were (the cat's frame, the
-// visitor at its hover spot). Without two cards the cat sits on the bottom
-// edge of the screen instead, as scenery fixed to it, with no visitor.
+// visitor at its hover spot). Without a card it can sit on (fewer than two
+// cards, or none wide enough high enough on the screen) the cat sits on the
+// bottom edge of the screen instead, as scenery fixed to it, with no visitor.
+// The window's end fades the swarm out (the core: ShowRun.finish), so no
+// firefly is removed lit.
 // Nothing blinks: every lamp comes up and dies away over at least 2 s.
 
 // ---- art: the cat, 16 × 14 (36 × 32 px with its outline). Head 11 wide (columns 1–11), eyes in row 4.
@@ -78,8 +81,10 @@ const ART = { cat: { frames: CAT, pal: FF_PAL }, zed: { frames: [ZED] } };
 const sprites = lazyArt(ART);
 
 // ---- when: the calendar facts (data), and the same test for a context
-const WHEN = { condition: ["clear-night", "sunny", "partlycloudy"], band: ["mild", "warm", "hot"], phase: "night" };
-const fits = (ctx) => !!ctx && Object.entries(WHEN).every(([k, v]) => [].concat(v).includes(ctx[k]));
+// (phaseBy "sun": night as the sun says; without a sun entity the card only
+// guesses the phase from the weather state, and there are no fireflies.)
+const WHEN = { condition: ["clear-night", "sunny", "partlycloudy"], band: ["mild", "warm", "hot"], phase: "night", phaseBy: "sun" };
+const fits = (ctx) => !!ctx && Object.entries(WHEN).every(([k, v]) => [].concat(v).includes(k === "phaseBy" && ctx[k] == null ? "sun" : ctx[k]));
 // How many fireflies (3…10, 0 outside the condition): more on a clear sky and
 // in the warm and hot bands, half as many in the small hours, 0.6 of that on
 // a screen narrower than 600 px.
@@ -103,7 +108,6 @@ function plan(ctx, step = 0) {
 // ---- the cat: one decoration, a box of 96 × 60 px on a card top; the cat at its bottom centre
 const BOX_W = 96, BOX_H = 60, CAT_X = 30, CAT_Y = 28;
 const MUZZLE = { sit: [40, 40], sprawl: [40, 54] }, BACK = [52, 42], ZED_AT = [38, 40], TOP = 4;
-const OUT_MS = 3500; // a sequence ending with less of the window left fades the swarm out
 const catHtml = (sp, f) => `<div data-cat style="position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden"><div data-climb style="position:absolute;inset:0">${frameHtml(sp, f)}</div></div>`;
 const at = (q) => `translate(${Math.round(q[0])}px,${Math.round(q[1])}px)`;
 // The visitor in one box, at its hover spot q (fading in over 2 s: fade).
@@ -135,15 +139,18 @@ function catOn(run, c) {
     keep: () => fits(run.ctx()) && run.due(),
   });
 }
-// Without two cards: on the bottom edge of the screen, fixed to it (scenery: no data-sf-actor).
+// Without a card to sit on: on the bottom edge of the screen (the stage's
+// own, no viewport units), fixed to it (scenery: no data-sf-actor); it climbs
+// down whenever the window ends normally (run.atEnd).
 function catFixed(run) {
   const sp = sprites().cat, el = document.createElement("div");
   el.dataset.sfFixed = "";
   el.dataset.ffCat = "";
-  el.style.cssText = `position:absolute;left:calc(50vw - ${sp.w / 2}px);top:calc(100vh - ${sp.h}px);width:${sp.w}px;height:${sp.h}px`;
+  el.style.cssText = `position:absolute;left:50%;bottom:0;margin-left:-${sp.w / 2}px;width:${sp.w}px;height:${sp.h}px`;
   el.innerHTML = catHtml(sp, F.SIT);
   run.stage.appendChild(el);
   run.fx(el.querySelector("[data-climb]"), [{ transform: `translateY(${sp.h}px)` }, { transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" });
+  run.atEnd(() => climbDown(run, el));
   return el;
 }
 // The cat comes (on first use): on a card top, else on the bottom edge.
@@ -155,14 +162,18 @@ function catUp(run) {
   setPose(run, F.SIT);
   return true;
 }
-const catHere = (cat) => !!cat && (cat.fixed ? cat.el.isConnected : !cat.d.dead && !cat.d.leaving);
+const catHere = (cat) => !!cat && (cat.fixed ? cat.el.isConnected && !cat.el.leaving : !cat.d.dead && !cat.d.leaving);
 // The cat goes: the decoration leaves; the one on the bottom edge climbs down.
 function catDown(run) {
   const cat = run.ff.cat;
   if (!catHere(cat)) return Promise.resolve();
-  if (!cat.fixed) return DECOR.retire(cat.d);
-  const el = cat.el;
-  return run.fx(el.querySelector("[data-climb]"), [{ transform: "translateY(0)" }, { transform: `translateY(${sprites().cat.h}px)` }], { duration: 600, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  return cat.fixed ? climbDown(run, cat.el) : DECOR.retire(cat.d);
+}
+// The cat on the bottom edge climbs down out of sight (once) and is removed.
+function climbDown(run, el) {
+  if (el.leaving) return el.leaving;
+  if (!el.isConnected) return Promise.resolve();
+  return (el.leaving = run.fx(el.querySelector("[data-climb]"), [{ transform: "translateY(0)" }, { transform: `translateY(${sprites().cat.h}px)` }], { duration: 600, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove()));
 }
 function setPose(run, f) {
   const cat = run.ff.cat, sp = sprites().cat;
@@ -300,12 +311,11 @@ async function tend(run) {
 }
 
 // One sequence: the swarm brought to this beat's count, the cat on first
-// use, the beat; near the end of the window the lights fade out first.
+// use, the beat. The end of the window fades the lights out (ShowRun.finish).
 async function fireflies(run, ctx) {
   const ff = run.ff || (run.ff = { step: 0, beat: null, frame: null, cat: null, gone: false, tending: false });
   if (!fits(ctx)) return;
   if (ff.gone) Object.assign(ff, { gone: false, cat: null }); // a forced window, its weather back
-  if (ff.step > 0 && run.left() < OUT_MS) { await fireflySwarmOut(run); return; } // the lights went at the end of the last sequence: only waits
   if (!(await run.settle(1500))) return;
   const p = plan(ctx, ff.step);
   ff.beat = p.beat;
@@ -313,9 +323,8 @@ async function fireflies(run, ctx) {
   if (!ff.tending) { ff.tending = true; tend(run); }
   if (p.beat !== "arrive" && !catHere(ff.cat)) catUp(run);
   await (ff.cat && ff.cat.fixed ? fixedLoop(run, p) : SCENES[p.beat](run, ff.cat && ff.cat.d, p));
-  if (run.dead || ff.gone) return;
-  ff.step++;
-  if (run.left() < OUT_MS) await Promise.all([fireflySwarmOut(run), ff.cat && ff.cat.fixed ? catDown(run) : null]);
+  if (ff.gone) await fireflySwarmOut(run); // the weather went (tend): the lights are out before the window may end
+  else if (!run.dead) ff.step++;
 }
 
 defineSeason({

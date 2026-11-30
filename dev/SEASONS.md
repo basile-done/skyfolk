@@ -245,7 +245,7 @@ condition holds; nothing is remembered.
 | `id` | yes | the file name |
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
-| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
+| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
@@ -405,6 +405,7 @@ of a season file, where the build reads its art):
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
+| `run.atEnd(fn)` | something to do when the window ends normally (`fn()` may return a Promise, which the end waits for, with the decorations' leave and a firefly swarm's fade): a figure fixed to the screen climbing down. A hidden tab or the card leaving the page ends at once |
 | `run.due()` | is this window's show still due on the effective date (always, when forced)? Only a move of the date can make it false, not the weather or the `seasons:` switches |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
@@ -728,7 +729,7 @@ nothing may assume the weather from the calendar.
 
 Every show's fireflies are one shared picture (`FIREFLY`, `FIREFLY_LAMP` and
 `FIREFLY_PAL` in `core/20-art.js`, painted as `sharedArt().firefly` and
-`.fireflyLamp`): a 14 × 8 px bug with a dark outline, a lamp of a few pixels
+`.fireflyLamp`): a 14 × 8 px bug with an outline (dimmer while its lamp is down, so it is no dark speck on a card's text), a lamp of a few pixels
 and a soft 26 px halo with a faint darker shade, so it reads on a white card
 and on the night sky alike; nothing measures what is behind it. Its lamp and
 halo share one slow opacity cycle: never a blink (docs/DECISIONS.md, "Rules
@@ -738,10 +739,10 @@ for every show"). Never draw a firefly of your own.
 | --- | --- |
 | `FIREFLY_RAMP = 2000` | the shortest time a lamp takes from dark to full or back |
 | `lampCycle(rnd = Math.random)` | pure → `{ keyframes, duration }`: opacity 0.1 → 1 (2.0–2.8 s) → held (0.6–1.4 s) → 0.1 (2.4–3.4 s) → dark (1.5–4 s), 6.5–11.6 s in all; `ease-in-out` ramps of at least `FIREFLY_RAMP`, never 0, first and last keyframe equal |
-| `firefly(run, o)` | one firefly element (14 × 8 px; `.a` on the stage): halo, body, lamp; its lamp cycle running from a random point. `el.lamp` = its two lamp layers (halo, lamp), `el.cycle` = their animations. `o`: `parent` (the stage; a decoration's box for one inside it), `name` (`"firefly"` → `data-sf-actor`; `null`: none, and `data-firefly` instead, for one inside a decoration), `fixed` (`data-sf-fixed`), `flip` (faces left), `cycle: false` (the caller drives the lamp). Place and move it with `transform`; the halo is centred on the abdomen, (4, 5) px |
+| `firefly(run, o)` | one firefly element (14 × 8 px; `.a` on the stage): halo, body, lamp; its lamp cycle running from a random point (the body follows it between 0.5 and 1). `el.lamp` = its two lamp layers (halo, lamp), `el.body`, `el.cycle` = their animations; fireflies of the run that left the page (a decoration redrawn) have their animations ended at the next call. `o`: `parent` (the stage; a decoration's box for one inside it), `name` (`"firefly"` → `data-sf-actor`; `null`: none, and `data-firefly` instead, for one inside a decoration), `fixed` (`data-sf-fixed`), `flip` (faces left), `cycle: false` (the caller drives the lamp). Place and move it with `transform`; the halo is centred on the abdomen, (4, 5) px |
 | `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
-| `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies fixed to the screen, each wandering (20–32 s a round, 6 points, `ease-in-out`, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count |
-| `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it → Promise (resolved at once when there is none). Call it before your window ends, so no firefly is removed lit |
+| `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
+| `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 

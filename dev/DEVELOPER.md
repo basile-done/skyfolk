@@ -213,7 +213,7 @@ preview:                      # force any subset of the inputs
     lead-up, day and afterglow are one file), so a dashboard left open gets
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
-  - everyday shows (weather moments such as the snowman), if switched on:
+  - everyday shows (weather moments: the snowman, the fireflies), if switched on:
     at the first look after the card appears (`LOADER.everyday`), not waited
     for; their weather condition is in the calendar facts, so the core knows
     when one is due (and puts the snow caps up) before its file is here;

@@ -18,19 +18,48 @@ const FLIES = '#skyfolk-show [data-sf-actor="firefly"]';
 const flies = (p) => p.evaluate((s) => document.querySelectorAll(s).length, FLIES);
 const catUp = (p, timeout = 20000) => until(p, () => T.decor("fireflies-cat").length === 1, null, timeout);
 // Poll the story in the page (every 50 ms) until stop(state) or ms: the beats
-// in order, the cat's frames by beat, whether a visitor was in the cat's box
-// during each beat, and the fireflies counted.
+// in order, the cat's frames by beat as drawn (the [data-cat] picture's
+// window, in its decoration box or on the bottom edge), whether a visitor
+// was in the cat's box during each beat, the fireflies counted, and the
+// visitor's lamp: every animation of its two lamp layers (both alike, no
+// ramp under 2 s, never under 0.1) and the largest step of its halo's
+// opacity between two samples.
 const story = (p, stop, ms) => p.evaluate(async ({ stop, ms }) => {
-  const done = new Function("s", `return (${stop})(s);`), s = { beats: [], frames: {}, visitor: {}, flies: 0 };
+  const done = new Function("s", `return (${stop})(s);`), s = { beats: [], frames: {}, visitor: {}, flies: 0, lampBad: [], lampAnims: 0, haloStep: 0, haloSamples: 0 };
+  const seen = new WeakSet();
+  let halo = null, last = null;
   const t0 = performance.now();
+  const frameNow = () => {
+    const cat = T.decor("fireflies-cat")[0] || document.querySelector("#skyfolk-show [data-ff-cat]"), img = cat && cat.querySelector("[data-cat] img");
+    const m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform);
+    return m ? Math.round(-parseFloat(m[1]) / 36) : null;
+  };
+  const opacityAnims = (e) => e.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.opacity != null));
   while (performance.now() - t0 < ms) {
     const r = sfTest.SHOW.run, ff = r && r.ff;
     if (ff && ff.beat) {
       if (s.beats[s.beats.length - 1] !== ff.beat) s.beats.push(ff.beat);
       (s.frames[ff.beat] = s.frames[ff.beat] || []);
-      if (ff.frame != null && !s.frames[ff.beat].includes(ff.frame)) s.frames[ff.beat].push(ff.frame);
-      const box = T.decor("fireflies-cat")[0];
-      if (box && box.querySelector("[data-firefly]")) s.visitor[ff.beat] = true;
+      const f = frameNow();
+      if (f != null && !s.frames[ff.beat].includes(f)) s.frames[ff.beat].push(f);
+      const box = T.decor("fireflies-cat")[0], v = box && box.querySelector("[data-firefly]");
+      if (v) {
+        s.visitor[ff.beat] = true;
+        const layers = [v.firstChild.children[0], v.firstChild.children[2]], an = layers.map(opacityAnims);
+        if (an[0].length && !seen.has(an[0][0])) {
+          seen.add(an[0][0]);
+          s.lampAnims++;
+          const [a, b] = [an[0][0], an[1][0]];
+          if (!b || JSON.stringify(a.effect.getKeyframes()) !== JSON.stringify(b.effect.getKeyframes()) || a.effect.getComputedTiming().duration !== b.effect.getComputedTiming().duration) s.lampBad.push("halo and lamp differ");
+          const kf = a.effect.getKeyframes(), d = a.effect.getComputedTiming().duration;
+          for (const k of kf) if (!(+k.opacity >= 0.1)) s.lampBad.push(`opacity ${k.opacity}`);
+          for (let i = 1; i < kf.length; i++) if (kf[i].opacity !== kf[i - 1].opacity && (kf[i].computedOffset - kf[i - 1].computedOffset) * d < 1999) s.lampBad.push(`${kf[i - 1].opacity} → ${kf[i].opacity} in ${Math.round((kf[i].computedOffset - kf[i - 1].computedOffset) * d)} ms`);
+        }
+        const o = +getComputedStyle(layers[0]).opacity;
+        if (halo === layers[0] && last != null) { s.haloStep = Math.max(s.haloStep, Math.abs(o - last)); s.haloSamples++; }
+        halo = layers[0];
+        last = o;
+      } else halo = null;
       s.zed = s.zed || !!(box && box.querySelector(".zed"));
       s.flies = Math.max(s.flies, document.querySelectorAll('#skyfolk-show [data-sf-actor="firefly"]').length);
     }
@@ -103,6 +132,9 @@ describe("fireflies", () => {
     assert.ok(s.frames.nose.includes(2), `cross-eyed in the nose: ${s.frames.nose}`);
     assert.deepEqual([s.visitor.watch, s.visitor.swipe, s.visitor.nose], [true, true, true], "the visitor in the cat's box");
     assert.ok(!s.visitor.arrive, "not before the watch");
+    assert.ok(s.lampAnims >= 3, `the visitor's lamp seen: its cycle, the glow on the nose and the cycle again (${s.lampAnims})`);
+    assert.deepEqual(s.lampBad, [], "the visitor's lamp is slow, never out, halo and lamp alike");
+    assert.ok(s.haloSamples > 100 && s.haloStep <= 0.1, `no jump in the visitor's halo (largest step ${s.haloStep.toFixed(3)} in ${s.haloSamples} samples)`);
   }, { mode: "window", cfg: night({}, { seasonal_run: 3 }), timeout: 150000 });
 
   h.test("a hot night: 10 fireflies; the cat sprawls after it arrives and never swipes", async (p) => {
@@ -195,4 +227,37 @@ describe("fireflies", () => {
     });
     assert.deepEqual(r, { fixed: true, actor: false, b0: r.vh, vh: r.vh, same: true, decor: 0 });
   }, { mode: "window", cfg: NIGHT, query: { tiles: "0" } });
+
+  h.test("no cards, the window ends: the cat on the bottom edge climbs down before the stage goes, and the fireflies fade", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show [data-ff-cat]"), null, 15000);
+    const r = await p.evaluate(async () => {
+      let climbed = false, gone = false, flies = 0;
+      while (T.stage()) {
+        const cat = document.querySelector("#skyfolk-show [data-ff-cat]");
+        if (cat) climbed = climbed || cat.querySelector("[data-climb]").getAnimations().some((a) => /translateY\(32px\)/.test(a.effect.getKeyframes().pop().transform || ""));
+        else gone = true;
+        flies = Math.max(flies, [...document.querySelectorAll('#skyfolk-show [data-sf-actor="firefly"]')].filter((e) => +getComputedStyle(e).opacity > 0.1).length);
+        if (!document.querySelector('#skyfolk-show [data-sf-actor="firefly"]') && gone) break;
+        await T.sleep(50);
+      }
+      await T.until(() => !T.stage(), 8000);
+      return { climbed, gone, stage: !!T.stage(), flies };
+    });
+    assert.deepEqual(r, { climbed: true, gone: true, stage: false, flies: r.flies });
+    assert.ok(r.flies > 0);
+  }, { mode: "window", cfg: night({}, { seasonal_run: 0.25 }), query: { tiles: "0" }, timeout: 60000 });
+
+  h.test("the screen changes size: the fireflies keep clear of the strip where it is now (the band is measured again)", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 8, FLIES, 15000);
+    await p.waitForTimeout(2500);
+    await p.setViewportSize({ width: 1280, height: 420 });
+    const r = await p.evaluate(async (s) => {
+      const under = () => __rect(wb.shadowRoot.querySelector("ha-card")).bottom;
+      const over = () => [...document.querySelectorAll(s)].filter((e) => +getComputedStyle(e).opacity > 0.02 && __rect(e).top < under() + 6).length;
+      const before = over();
+      const ok = await T.until(() => over() === 0 && document.querySelectorAll(s).length > 0, 12000, 100);
+      return { before, ok: !!ok, n: document.querySelectorAll(s).length };
+    }, FLIES);
+    assert.equal(r.ok, true, "none over the strip after the swarm looks again");
+  }, { mode: "window", cfg: night({}, { seasonal_run: 3 }), timeout: 60000 });
 });

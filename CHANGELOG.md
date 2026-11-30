@@ -8,7 +8,8 @@
   Their lamps come up and die away slowly; nothing blinks. Switch it off
   with `seasons: { fireflies: false }`.
 - Fireflies in Sânziene now read on white cards too (the same shared
-  firefly), and their light is slow.
+  firefly), their light is slow, at most ten fly at once (six on a phone)
+  and they fade out before a window ends.
 
 ## 0.1.2
 
