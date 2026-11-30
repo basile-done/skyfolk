@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-maria";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, imgHtml, keepChoice, lazyArt, route, sharedArt, snowTop, sweat } = K;
+const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, imgHtml, keepChoice, lazyArt, route, sharedArt, snowTop, sweat, windOf } = K;
 { // the show's own code
 // sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims set out over the cards with bundles and flowers, lanterns from dusk; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers go home)
 //
@@ -267,14 +267,8 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// Wind for the sails and the flags: 0 still (rain), 1 a breeze, 2 windy, 3 a storm.
-function windOf(ctx) {
-  if (!ctx) return 1;
-  if (ctx.family === "storm") return 3;
-  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
-  if (ctx.family === "rain") return 0;
-  return 1;
-}
+// Wind for the sails and the flags: the toolkit's windOf (0 still in rain,
+// 1 a breeze, 2 windy, 3 a storm).
 // The ship's sails: reefed in a storm, full in the wind, slack in calm heat
 // (then a rowing boat tows it), else normal.
 function sailsOf(ctx) {
@@ -855,7 +849,7 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
-    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
+    sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });
 } // end of the show's own code

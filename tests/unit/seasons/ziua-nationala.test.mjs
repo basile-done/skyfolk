@@ -71,11 +71,11 @@ describe("the story", () => {
     assert.equal(I.skyShow({ phase: "dusk", family: "rain" }), "flypast");
   });
   test("wind: still in rain, a breeze, windy, storm; the flapping grows with it", () => {
-    assert.equal(I.windOf({ family: "rain", condition: "rainy" }), 0);
-    assert.equal(I.windOf({ family: "clear", condition: "sunny" }), 1);
-    assert.equal(I.windOf({ family: "partly", condition: "windy" }), 2);
-    assert.equal(I.windOf({ family: "partly", condition: "windy-variant" }), 2);
-    assert.equal(I.windOf({ family: "storm", condition: "lightning-rainy" }), 3);
+    assert.equal(T.TOOLKIT.windOf({ family: "rain", condition: "rainy" }), 0);
+    assert.equal(T.TOOLKIT.windOf({ family: "clear", condition: "sunny" }), 1);
+    assert.equal(T.TOOLKIT.windOf({ family: "partly", condition: "windy" }), 2);
+    assert.equal(T.TOOLKIT.windOf({ family: "partly", condition: "windy-variant" }), 2);
+    assert.equal(T.TOOLKIT.windOf({ family: "storm", condition: "lightning-rainy" }), 3);
     for (let i = 1; i < I.FLAP.length; i++) assert.ok(I.FLAP[i].deg > I.FLAP[i - 1].deg && I.FLAP[i].ms < I.FLAP[i - 1].ms);
   });
   test("cold: the pot steams when it is cool or colder; breath only when freezing", () => {

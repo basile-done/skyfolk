@@ -114,7 +114,8 @@ describe("the story", () => {
     assert.equal(I.ribbons({ family: "clear", condition: "sunny" }), "hang");
     assert.equal(I.ribbons({ family: "partly", condition: "windy" }), "stream");
     assert.equal(I.ribbons({ family: "storm", condition: "lightning-rainy" }), "stream");
-    for (let i = 1; i < I.SWAY.length; i++) assert.ok(I.SWAY[i].deg > I.SWAY[i - 1].deg && I.SWAY[i].ms < I.SWAY[i - 1].ms);
+    const { WIND_SWAY } = T.TOOLKIT; // the branches sway with the toolkit's wind (sway, windOf)
+    for (let i = 1; i < WIND_SWAY.length; i++) assert.ok(WIND_SWAY[i].deg > WIND_SWAY[i - 1].deg && WIND_SWAY[i].ms < WIND_SWAY[i - 1].ms);
     assert.deepEqual(["morning", "afternoon", "dusk", "night"].map((phase) => I.lanterns({ phase })), [false, false, true, true]);
   });
 });

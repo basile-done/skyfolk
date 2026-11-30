@@ -679,6 +679,10 @@ All of them draw at whole pixels, pixelated.
 | `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
 | `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`) |
 | `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+| `tilesHtml(sp, f, w, x, y, o)` | HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
+| `setTiles(el, sp, f)` | show frame `f` on every tile of a `tilesHtml` strip |
+| `cycleTiles(el, sp, from, n, ms)` | step every tile of a strip through frames `from` … `from + n - 1` together (in step), `ms` a round, for as long as it is on the page; → the Animations (none for `n` < 2) |
+| `edgeStrip(run, id, o)` | one decoration: a `tilesHtml` strip along the top edge of chosen cards (water along a card, a furrow), as wide as the card less `o.inset` (0) on each side, sunk `o.sink` (3) px into it. `o`: `h` (the strip's height: the tallest look's; a lower look sits on the box's floor), `sprite(box)` (the sprite for this box: a look per weather from `box.ctx`), `frames(box)` (a frame, or `[from, n]` stepped through every `o.ms` (900) ms a round), `edge: "bottom"` (along the bottom edge instead), `pick` (as `run.decorate`'s; default the first `o.max` (1) cards by top at least `o.minW` (0) px wide, kept across redraws), `data`, `grow` (default a fade), `keep`, `leave`, `drawn(box, strip)` (after each draw: things on the water as the strip's siblings in `box.el`). → the decoration |
 
 Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
 `scaleX(-1)` in the keyframes when it is flipped), and the image only to step
@@ -727,10 +731,33 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
-### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
+### Wind: `windOf(ctx)`, `sway(el, wind, o)`
+
+The wind is a shared look too, for whatever cloth, ribbons, leaves, banners
+or poles a show has. `windOf(ctx)` → `0` wet and limp (the rain family), `1`
+a breeze (any other weather), `2` windy (`windy`, `windy-variant`, whatever
+their family), `3` a storm (the storm family); `1` without a context. Use it
+for frames (a flag hangs, flutters, streams or clings) and for sway.
+
+`WIND_SWAY[wind]` is `{ deg, ms }`: how far (± degrees) and how fast (ms
+each way) a thing sways at that level (1° and 2.6 s wet, 3° and 2 s, 8° and
+0.8 s windy, 12° and 0.52 s in a storm). `sway(el, wind, o)` turns `el` to
+and fro about its transform origin at that level for as long as it is on the
+page, each thing out of step with the others; `o`: `k` (the angle times
+`k`: a stiff pole sways less), `origin` (sets the transform origin, e.g.
+`"50% 100%"` for a pole standing on the card), `base` (a transform kept
+before the turn, `"scaleX(-1)"` for a mirrored one). → the Animation.
+Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read their cloth from `windOf`. A decoration has no declared reach: keep
+what sways inside its box, or small enough that its tip stays under the
+keep-clear line at the widest angle.
+
+### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group; `fixed`: from something fixed to the screen.
+decoration's group; `fixed`: from something fixed to the screen; `dx`, `dy`:
+a drift every particle adds to its own (px), for a splash thrown to one
+side or drops flung up (the start is held further from the strip by a drift
+up, and from a lower strip's floor by a drift down).
 `sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).

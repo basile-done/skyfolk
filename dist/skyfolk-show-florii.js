@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "florii";
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, orthodoxEaster, rise, rule, setFrame, sharedArt, snowTop, stamp, sweat, upperCards } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, orthodoxEaster, rise, rule, setFrame, sharedArt, snowTop, stamp, sway, sweat, upperCards } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //

@@ -1,6 +1,6 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js):
-// building frames, snow on a sprite, card picking. dev/SEASONS.md ("The
-// toolkit") documents each contract.
+// building frames, snow on a sprite, card picking, wind, tiled strips, a
+// directed puff. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "./env.mjs";
@@ -104,5 +104,110 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.firstBox(d), "x");
     assert.deepEqual(K.boxesOf({ ...d, dead: true }), []);
     assert.equal(K.firstBox(null), null);
+  });
+});
+
+describe("toolkit: wind, a shared look", () => {
+  test("windOf: 0 wet in the rain family, 1 a breeze, 2 windy (in any family), 3 a storm; 1 without a context", () => {
+    assert.equal(K.windOf({ family: "rain", condition: "rainy" }), 0);
+    assert.equal(K.windOf({ family: "rain", condition: "pouring" }), 0);
+    assert.equal(K.windOf({ family: "clear", condition: "sunny" }), 1);
+    assert.equal(K.windOf({ family: "snow", condition: "snowy" }), 1);
+    assert.equal(K.windOf({ family: "fog", condition: "fog" }), 1);
+    assert.equal(K.windOf({ family: "partly", condition: "windy" }), 2);
+    assert.equal(K.windOf({ family: "cloudy", condition: "windy-variant" }), 2);
+    assert.equal(K.windOf({ family: "storm", condition: "lightning-rainy" }), 3);
+    assert.equal(K.windOf({ family: "storm", condition: "windy" }), 3, "a storm stays a storm");
+    assert.equal(K.windOf(undefined), 1);
+    for (const c of Object.keys(T.SF.FAMILY)) assert.ok([0, 1, 2, 3].includes(K.windOf({ family: T.SF.FAMILY[c], condition: c })), c);
+  });
+  test("WIND_SWAY: wider and faster with each level", () => {
+    assert.equal(K.WIND_SWAY.length, 4);
+    for (let i = 1; i < 4; i++) assert.ok(K.WIND_SWAY[i].deg > K.WIND_SWAY[i - 1].deg && K.WIND_SWAY[i].ms < K.WIND_SWAY[i - 1].ms, `${i}`);
+  });
+  test("sway: an endless alternating turn at the level's angle and pace, out of step; k, origin and base", () => {
+    const calls = [], el = { style: {}, animate: (kf, o) => { calls.push({ kf, o }); return "anim"; } };
+    assert.equal(K.sway(el, 2), "anim");
+    const { kf, o } = calls[0], { deg, ms } = K.WIND_SWAY[2];
+    assert.deepEqual(kf, [{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }]);
+    assert.equal(o.iterations, Infinity);
+    assert.equal(o.direction, "alternate");
+    assert.ok(o.duration >= ms * 0.85 && o.duration <= ms * 1.15 && o.delay <= 0 && o.delay >= -ms);
+    assert.equal(el.style.transformOrigin, undefined, "the origin is left alone");
+    K.sway(el, 9, { k: 0.5, origin: "50% 100%", base: "scaleX(-1)" });
+    assert.deepEqual(calls[1].kf, [{ transform: `scaleX(-1) rotate(${-K.WIND_SWAY[3].deg / 2}deg)` }, { transform: `scaleX(-1) rotate(${K.WIND_SWAY[3].deg / 2}deg)` }], "clamped to a storm, half the angle, after the base");
+    assert.equal(el.style.transformOrigin, "50% 100%");
+    K.sway(el, -1);
+    assert.match(calls[2].kf[1].transform, new RegExp(`rotate\\(${K.WIND_SWAY[0].deg}deg\\)`), "below 0: wet");
+  });
+});
+
+describe("toolkit: a strip of tiles along a card edge", () => {
+  const sp = { url: "data:t", w: 16, h: 5, n: 2 };
+  test("tilesHtml: whole tiles of one frame from the left, the last cut by the strip, pixelated", () => {
+    const h = K.tilesHtml(sp, 1, 40, 2.4, 3.6, { cls: "water", attrs: 'data-k="2"' });
+    assert.match(h, /^<div class="water" data-k="2" style="position:absolute;left:2px;top:4px;width:40px;height:5px;overflow:hidden;">/);
+    assert.equal((h.match(/<img /g) || []).length, 3, "40 px: 3 tiles of 16, the last cut");
+    assert.deepEqual([...h.matchAll(/left:(\d+)px;top:0;width:16px/g)].map((m) => +m[1]), [0, 16, 32]);
+    assert.equal((h.match(/width="32" height="5"/g) || []).length, 3, "each tile a window on the whole sheet");
+    assert.equal((h.match(/image-rendering:pixelated;transform:translateX\(-16px\)/g) || []).length, 3, "frame 1 on every tile");
+    assert.equal((K.tilesHtml(sp, 0, 4).match(/<img /g) || []).length, 1, "narrower than a tile: one, cut");
+  });
+  const fakeStrip = (n) => {
+    const imgs = Array.from({ length: n }, () => ({ style: {}, anims: [], animate(kf, o) { this.anims.push({ kf, o }); return this.anims.length; } }));
+    return { imgs, querySelectorAll: (q) => (q === "img" ? imgs : []) };
+  };
+  test("setTiles and cycleTiles: every tile shows the frame, or steps through the frames together", () => {
+    const el = fakeStrip(3);
+    K.setTiles(el, sp, 1);
+    assert.deepEqual(el.imgs.map((i) => i.style.transform), ["translateX(-16px)", "translateX(-16px)", "translateX(-16px)"]);
+    assert.deepEqual(K.cycleTiles(el, sp, 0, 1, 900), [], "one frame: nothing to step");
+    assert.equal(K.cycleTiles(el, sp, 2, 2, 800).length, 3);
+    for (const img of el.imgs) {
+      assert.deepEqual(img.anims[0].kf, [{ transform: "translateX(-32px)" }, { transform: "translateX(-64px)" }]);
+      assert.deepEqual(img.anims[0].o, { duration: 800, easing: "steps(2)", iterations: Infinity }, "the same timing on every tile: in step");
+    }
+    K.setTiles(null, sp, 0); // nothing there: no error
+  });
+  test("edgeStrip: one decoration along the top (or bottom) edge, the card's width less the inset; a look and frames per box", () => {
+    let spec = null;
+    const run = { decorate: (s) => { spec = s; return "d"; } };
+    const looks = { calm: sp, full: { ...sp, h: 7 } };
+    assert.equal(K.edgeStrip(run, "stream", { h: 7, sprite: (box) => (box.ctx.family === "rain" ? looks.full : looks.calm), frames: () => [0, 2], ms: 700 }), "d");
+    assert.deepEqual([spec.id, spec.zone, spec.h, spec.inset, spec.sink], ["stream", "top", 7, 0, 3]);
+    const card = (el, top, width) => ({ el, top, left: 0, width, l: 0, r: width });
+    assert.deepEqual(spec.pick([card("b", 300, 200), card("a", 100, 300)]).map((c) => c.el), ["a"], "default: the top card");
+    assert.deepEqual(spec.pick([card("c", 50, 300), card("a", 100, 300)]).map((c) => c.el), ["a"], "kept across redraws");
+    const strip = fakeStrip(0), box = { w: 40, h: 7, i: 0, ctx: { family: "rain" }, el: { set innerHTML(v) { this.html = v; }, get firstChild() { return strip; } } };
+    spec.draw(box);
+    assert.match(box.el.html, /^<div style="position:absolute;left:0px;top:0px;width:40px;height:7px;/, "the full look fills the box");
+    box.ctx = { family: "clear" };
+    spec.draw(box);
+    assert.match(box.el.html, /top:2px;width:40px;height:5px;/, "a lower look sits on the box's floor");
+    K.edgeStrip(run, "furrow", { h: 5, edge: "bottom", inset: 6, sink: 1, max: 2, minW: 250, sprite: () => sp });
+    assert.deepEqual([spec.zone, spec.inset, spec.sink], ["bottom", 6, 1]);
+    assert.deepEqual(spec.pick([card("a", 100, 200), card("b", 200, 300), card("c", 300, 260)]).map((c) => c.el), ["b", "c"], "max 2, at least minW wide");
+  });
+});
+
+describe("toolkit: puff", () => {
+  const fakeRun = () => {
+    const made = [], stage = { appendChild: (p) => made.push(p) };
+    return { made, stage, fx: (el, kf) => { el.kf = kf; return { finished: new Promise(() => {}) }; } };
+  };
+  const ends = (p) => /translate\(([-\d.]+)px,([-\d.]+)px\) scale\(\.5\)/.exec(p.kf[1].transform).slice(1).map(Number);
+  test("a directed puff: dx, dy drift every particle; the start is held away from the zone by the drift up", () => {
+    const run = fakeRun(), y0 = T.KEEP.y + 200;
+    K.puff(run, 300, y0, { n: 20, spread: 4, dx: 30, dy: -12 });
+    assert.equal(run.made.length, 20);
+    for (const p of run.made) {
+      const [dx, dy] = ends(p);
+      assert.ok(dx >= 28 && dx <= 32, `dx ${dx}`);
+      assert.ok(dy >= -25 && dy <= -15, `dy ${dy}`);
+    }
+    const high = fakeRun();
+    K.puff(high, 300, T.KEEP.y, { n: 1, dy: -12 });
+    const base = /translate\(([-\d.]+)px,([-\d.]+)px\)/.exec(high.made[0].kf[0].transform).slice(1).map(Number);
+    assert.ok(base[1] >= T.KEEP.y + 16 + 12 - 2, `held ${base[1] - T.KEEP.y} px under the line`);
   });
 });

@@ -1698,7 +1698,9 @@ class ShowRun {
 // A burst of particles at x, y (viewport px), held where its rise (up to
 // PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
 // fixed to the screen (the bottom-edge stroll): the particles are too
-// (data-sf-fixed), not held above a lower strip's floor.
+// (data-sf-fixed), not held above a lower strip's floor. o.dx, o.dy: a
+// drift every particle adds to its own (px; a splash thrown to one side,
+// drops flung up), the start held further from the zone and the floor by it.
 const PUFF_RISE = 16;
 // A particle on the stage: data-sf-fixed when its source is fixed to the screen.
 function particle(fixed) {
@@ -1708,14 +1710,14 @@ function particle(fixed) {
   return p;
 }
 function puff(run, x, y, o = {}) {
-  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
-  y = Math.max(y, KEEP.y + PUFF_RISE);
-  if (!o.fixed) y = Math.min(y, KEEP.floor);
+  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420, ox = o.dx || 0, oy = o.dy || 0;
+  y = Math.max(y, KEEP.y + PUFF_RISE + Math.max(0, -oy));
+  if (!o.fixed) y = Math.min(y, KEEP.floor - Math.max(0, oy));
   for (let i = 0; i < n; i++) {
     const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
-    const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
+    const dx = (Math.random() - 0.5) * spread + ox, dy = -3 - Math.random() * 10 + oy, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
     run.fx(p, [{ transform: `${base} translate(0,0) scale(1)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 }],
       { duration: ms + Math.random() * 220, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
   }
@@ -1795,6 +1797,31 @@ const LOOKS = {
   },
 };
 
+// ---- wind, a shared look: how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+// How far (± deg) and how fast (ms each way) a thing sways at each wind
+// level: a slow nod when wet, a gentle sway, a hard one, a storm's.
+const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800 }, { deg: 12, ms: 520 }];
+// el sways about its transform origin at wind level `wind` (windOf), for as
+// long as it is on the page, each thing out of step with the others. o: k
+// (the angle times k), origin (a CSS transform-origin to set), base (a
+// transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
+function sway(el, wind, o = {}) {
+  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
+  if (o.origin) el.style.transformOrigin = o.origin;
+  return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
+    { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
+}
+
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
@@ -1861,6 +1888,53 @@ function rise(run, parent, sp, x, y, o = {}) {
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
   run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+}
+
+// ---- a strip of tiles along a card edge (water, a furrow, a hedge)
+// HTML of a strip w px wide and sp.h tall at (x, y): frame f of sp side by
+// side from the left, the last tile cut at the strip's end. o: cls, attrs, style.
+function tilesHtml(sp, f = 0, w = sp.w, x = 0, y = 0, o = {}) {
+  const n = Math.max(1, Math.ceil(w / sp.w));
+  let h = `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${sp.h}px;overflow:hidden;${o.style || ""}">`;
+  for (let i = 0; i < n; i++) h += `<div style="position:absolute;left:${i * sp.w}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div>`;
+  return `${h}</div>`;
+}
+// Show frame f on every tile of a tilesHtml strip.
+function setTiles(el, sp, f) {
+  if (el) for (const img of el.querySelectorAll("img")) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// Step every tile of a strip through frames [from, from + n) together, ms
+// a round, for as long as it is on the page. → the Animations.
+function cycleTiles(el, sp, from, n, ms) {
+  if (!el || n < 2) return [];
+  const kf = [{ transform: `translateX(${-from * sp.w}px)` }, { transform: `translateX(${-(from + n) * sp.w}px)` }], opts = { duration: ms, easing: `steps(${n})`, iterations: Infinity };
+  return [...el.querySelectorAll("img")].map((img) => img.animate(kf, opts));
+}
+// One decoration: a strip of tiles along the top (or bottom) edge of chosen
+// cards, as wide as each card less o.inset (0) on both sides, sunk o.sink
+// (3) px into it. o: h (the strip's height: the tallest look's), sprite(box)
+// → the sprite (a look per weather: box.ctx), frames(box) → a frame, or
+// [from, n] to step through n frames every o.ms (900) ms a round; edge
+// "top" | "bottom"; pick (run.decorate's; default the first o.max (1) cards
+// by top at least o.minW (0) px wide, kept across redraws); data; grow
+// (default: a fade); keep, leave (run.decorate's); drawn(box, strip) after
+// each draw. → the decoration.
+function edgeStrip(run, id, o) {
+  const chosen = new Set();
+  return run.decorate({
+    id, zone: o.edge === "bottom" ? "bottom" : "top", h: o.h, inset: o.inset != null ? o.inset : 0, sink: o.sink != null ? o.sink : 3, data: o.data,
+    pick: o.pick || ((cards) => keepChoice(cards, chosen, o.max || 1, (c) => c.width >= (o.minW || 0))),
+    draw(box) {
+      const sp = o.sprite(box), fr = o.frames ? o.frames(box) : 0, [from, n] = Array.isArray(fr) ? fr : [fr, 1];
+      box.el.innerHTML = tilesHtml(sp, from, box.w, 0, box.h - sp.h);
+      const strip = box.el.firstChild;
+      cycleTiles(strip, sp, from, n, o.ms || 900);
+      if (o.drawn) o.drawn(box, strip);
+    },
+    grow: o.grow || ((box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: box.i * 160, easing: "ease-out", fill: "backwards" })),
+    ...(o.keep ? { keep: o.keep } : {}),
+    ...(o.leave ? { leave: o.leave } : {}),
+  });
 }
 
 // Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
@@ -2335,7 +2409,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2609,7 +2683,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sway, sweat, upperCards, wearFrame, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
