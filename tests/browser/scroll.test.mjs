@@ -38,11 +38,16 @@ describe("scrolling rule", () => {
       assert.ok(room >= 520, `the mock must scroll at least 520 px from here (${room})`);
       const f = await p.evaluate(async () => {
         const r0 = __R, sc = scroller(), target = sc === document.scrollingElement ? window : sc;
-        let maxOp = 0, first = 0, last = 0, gap = 0;
-        const on = () => { const t = performance.now(); if (last) gap = Math.max(gap, t - last); else first = t; last = t; };
+        let maxOp = 0, first = 0, last = 0, gap = 0, seen = null;
+        const on = () => { const t = performance.now(); if (last) gap = Math.max(gap, t - last); else first = t; last = t; if (seen) { seen(); seen = null; } };
         target.addEventListener("scroll", on);
         for (let i = 0; i < 40; i++) {
+          // Each step waits for its scroll event to be delivered (a busy
+          // machine delivers it late), then 16 ms, so "last" is always the
+          // latest event when the opacity is sampled.
+          const delivered = new Promise((res) => { seen = res; });
           sc.scrollTop += 12;
+          await Promise.race([delivered, T.sleep(1000)]);
           await T.sleep(16);
           // the rule: hidden from ~150 ms after the first scroll event until 280 ms after the last
           const t = performance.now();
