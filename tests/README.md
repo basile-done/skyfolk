@@ -41,7 +41,10 @@ going), on every pull request to `main`, or when started by hand (Actions
 tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
 "Skyfolk tests", passes only when the unit tests and every shard passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
-unless a successful run tested its files. A failing shard uploads its screenshots
+unless a successful run tested its files. When nothing outside the docs
+(any `.md` file, `docs/`, `LICENSE`, the issue templates) differs from
+`main`, the unit and browser jobs are skipped and "Skyfolk tests" passes
+within a minute; a run started by hand always tests everything. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
 **Locally** run the unit tests and the browser suites your change touches
