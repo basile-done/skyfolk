@@ -699,6 +699,24 @@ also still matched after the move to `src/` and the season refactor.
   ancestors and `window`. It stops any window already playing before it
   counts.
 
+### The demo dashboard
+
+`tests/browser/mock/index.html?demo=home|outside|gallery` builds a realistic
+dashboard for screenshots and review (see "The demo look" in
+`tests/README.md`). It lives in `tests/browser/mock/demo/`: `views.mjs` (the
+rooms and cards as data), `cards.mjs` (one renderer per card type, strings
+only), `icons.mjs`, `scenes.mjs` (the drawn camera pictures), `theme.mjs`
+(Home Assistant's metrics and colours) and `index.mjs` (builds the DOM; the
+gallery). To add a card type: write a renderer in `cards.mjs` that returns
+`{ tag, html }` with exactly one `ha-card`, give it a default row count there,
+and use it in `views.mjs`; the gallery picks it up by itself. The rules:
+
+- each card is one `ha-card` in the open shadow root of its element inside a `hui-card`; no `ha-card` inside another except the vertical stack;
+- `ha-card` clips its content (`overflow: hidden`), has no shadow, and nothing sits outside it: card tops are the stage;
+- cards are 6 or 12 grid columns wide (a 3-column card is under the card's 80 px minimum); a heading stays under 28 px so it is never a card;
+- read the card's night variables (`--ha-heading-card-title-color`, `--app-header-*`) with fallbacks and never set them;
+- invented names only, no brands, places or clock times; no network, no binary files, no animation.
+
 ## Releasing
 
 A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`

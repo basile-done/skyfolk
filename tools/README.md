@@ -21,12 +21,56 @@ node tools/shoot.mjs "unu-iunie:day,windy,afternoon" /tmp/shots/kite 390 3,7,12 
 ```
 
 Arguments: the tokens, an output folder, then optionally the width (default
-1280; the height is 800), the seconds after load at which to shoot (default
-`3,7,12,18,26`) and the number of tile columns per section of the mock. Each
-run writes one PNG per time and `info.json` (strip text, actors, things fixed
-to the screen and decorations seen at each time, and any page errors). Compare
-each picture with the link's label. A beat shorter than a few seconds can fall
-between two shots: check the code before calling it missing.
+1280), the seconds after load at which to shoot (default `3,7,12,18,26`) and
+the number of tile columns per section of the plain look. Flags, accepted
+anywhere:
+
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--look=demo\|plain` | `demo` (`plain` when `cols` is given) | `demo`: the realistic demo dashboard; `plain`: the empty tiles of the test suites |
+| `--demo=home\|outside\|gallery` | `home` | which demo view |
+| `--amb=auto\|day\|night\|snow\|night-snow` | `auto` | the camera pictures' ambience (auto follows the tokens) |
+| `--height=<px>` | `800` | viewport height |
+| `--scale=<n>` | `1` | device pixel ratio |
+
+An unknown flag or value stops the helper with a message.
+
+```sh
+node tools/shoot.mjs "unu-iunie:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
+node tools/shoot.mjs "christmas:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
+```
+
+Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
+the font the demo was set in, and the strip text, actors, things fixed to the
+screen and decorations seen at each time, and any page errors). Compare each
+picture with the link's label. A beat shorter than a few seconds can fall
+between two shots: check the code before calling it missing. On the demo,
+characters on a card top overlap the bottom of the card above (as on a real
+dashboard); use `--look=plain` for a clean view of a sprite.
+
+## README screenshots
+
+`tools/readme-shots.mjs` takes the candidates for the README images on the
+demo dashboard:
+
+```sh
+node tools/readme-shots.mjs /tmp/readme            # all of them
+node tools/readme-shots.mjs /tmp/readme storm-sky   # one
+```
+
+The list inside the script gives, per image, the demo view, the viewport, the
+device scale, the `sf_preview` tokens and what the chosen frame must show; it
+also has alternatives (Christmas at 1440 × 900 and at scale 2, Easter at scale 2) and full-page
+overviews without a show. Each image gets a frame every 2 s from 4 s to 40 s
+in `<outDir>/<name>/tNN.png` and an `info.json` with what each frame shows.
+Choosing a frame: read `info.json` for the frames that have the right actors
+and decorations, then look at those and take the one where the moment reads
+best (a character standing on a card top rather than mid-jump, nothing over
+the strip, no name, state or heading hidden behind a character). Timing varies
+a little from run to run, so when the 2 s grid misses the moment, run the image
+again or take frames closer together around it. The script never writes into `docs/images/`: an approved frame is
+copied there by hand, then `bash tools/privacy-check.sh` must print nothing
+under "MUST BE EMPTY".
 
 The same tokens work on a real dashboard: open it with
 `#sf_preview=<tokens>` at the end of the address.

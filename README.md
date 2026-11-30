@@ -12,14 +12,14 @@ cultures are planned.
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
 
-![Christmas night in the snow: the sleigh over the cards, snow caps and a gift on a card](docs/images/christmas-snow-night.png)
+![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
 
 | | |
 | --- | --- |
-| ![Easter Monday: the egg hunt on the cards](docs/images/easter-egg-hunt.png) | ![Children's Day: a kite over the cards](docs/images/childrens-day-kite.png) |
-| ![A thunderstorm at dusk, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
+| ![Easter Monday: the hare hides eggs along the card tops](docs/images/easter-egg-hunt.png) | ![Children's Day on the Outside view: a girl with a kite, a boy blowing bubbles and balloons on the cards](docs/images/childrens-day-kite.png) |
+| ![A thunderstorm at dusk over the dashboard, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
 
-The screenshots come from the test dashboard, whose cards are empty white tiles.
+The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
 
 ## What makes it different
 
