@@ -769,7 +769,9 @@ They run against every season of the fixtures build (shipped seasons plus
   imports, URLs).
 - **browser** (`conformance-parts` / `conformance-rules`): each part plays a
   full sequence to completion in every weather (once in each condition
-  family and at least once in each temperature band, by day and by night;
+  family, at least once in each temperature band and each phase it may play
+  in, and in every look-defining weather it can meet: hot and dry, freezing
+  and dry, snow at night, a dry night, fog by day, rain and storm;
   `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
   decoration) with no page or console errors, no request except show files
   from the card's own folder (none at all while a show plays), no storage

@@ -2,9 +2,12 @@
 // fixtures build with no per-season code. For each season:
 //   - every part (lead, day, after; a weather moment: its one beat) plays one
 //     full sequence to completion in every weather: once in each condition
-//     family and at least once in each temperature band, by day and by night
-//     (a deterministic covering design, lib/matrix.mjs weatherRuns; a test
-//     per part), through seasonal_preview syntax, with no
+//     family, at least once in each temperature band and each phase it may
+//     play in, and in every look-defining weather it can meet (hot and dry,
+//     freezing and dry, snow at night, a dry night, fog by day, rain and
+//     storm; a deterministic covering design, lib/matrix.mjs weatherRuns,
+//     checked in tests/unit/conformance.test.mjs; a test per part), through
+//     seasonal_preview syntax, with no
 //     page or console errors, no storage access, no request except the
 //     page, the card and show files from the card's own folder (the mock
 //     preloads them) and none at all while a show plays, taps
@@ -34,7 +37,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
     for (const part of partsOf(FACTS[id])) {
       const runs = weatherRuns(FACTS[id], part);
       const label = (w) => `${w.condition}, ${w.band}, ${w.phase}`;
-      h.test(`${id}:${part}: plays to completion in every family and band, day and night (${runs.length} runs); no request but show files from the card's folder, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
+      h.test(`${id}:${part}: plays to completion in every family, band and phase and every look-defining weather (${runs.length} runs); no request but show files from the card's folder, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
         const requests = p.requests; // from before the page loaded (onPage below)
         const info = await setup(p, id);
         assert.ok(info.parts.includes(part), `${part} is one of ${id}'s parts in the page too`);
