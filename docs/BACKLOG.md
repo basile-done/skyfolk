@@ -4,6 +4,18 @@ Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.m
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
+## Next release (0.1.2)
+
+- **Show files:** load each show from its own file when it is due
+  (`DECISIONS.md`, "Show files"). In order: calendar facts separated from
+  show code; the loader and the scheduler's wait and preload; the build
+  writes `skyfolk.js` and `skyfolk-show-<id>.js`; tests (loader, open
+  dashboard across a date and a weather change, failure, version check,
+  size budget); release workflow, README and guides; the move from 0.1.0
+  (release notes for manual installs, a missing-file message); a beta that
+  updates a Marketplace install from 0.1.0 to confirm the files, the
+  version tag and compression. (#14)
+
 ## GitHub setup
 
 - **Gate `main`:** a repository ruleset on `main` so changes arrive only through a pull request and the "Skyfolk tests" check (unit tests and every browser shard) must be green before merging; `tests.yml` then also runs on pull requests to `main`.
@@ -14,10 +26,9 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 - **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
-- **Check a real Marketplace install:** add the repository by link, install, and run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install); confirm the validation workflow passes on GitHub.
+- **Live self-test on the Marketplace install:** 0.1.0 installs from the Marketplace by link; run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install) and confirm the validation workflow passes on GitHub.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
 - **Visual editor** for the card (today YAML only). (#9) Show selection as decided in `DECISIONS.md`, "Choosing shows": a searchable checkbox list of all holidays with "check all", a second list of everyday shows, and a culture field that preselects its holidays. The stored shape (`shows:` with `cultures`, `holidays`, `everyday`) is decided too.
-- **Size:** the built file is about 920 KB (about 290 KB gzipped). Reduce it: minify, pack the pixel art tighter, or load a season's art only when it is due.
 ## Technical debt
 
 - **Every holiday in every weather.** Remove the calendar bias from snow caps (the registry turns them on by default only in December to February; two summer seasons leave them off). Give every season a deliberate look in the full weather matrix (all condition families, all temperature bands, day and night). Make the conformance suite run every part of every season under each family and band. (#1)
@@ -48,6 +59,11 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 - **Lying snow should count.** Weather integrations can expose a snow accumulation value while snow lies on the ground; use it so snow caps (and the snowman) hold when nothing is falling. Open: where the value lives across integrations, an optional setting, what each show does with "snow on the ground, nothing falling". (#11)
 - **Calendars for other cultures and regions,** and community packs. (#12)
+- **Calendar files per culture,** once the calendar facts in the core
+  pass 30 KB; a holiday picked outside the chosen cultures (with #9).
+- **Install size at scale:** every install downloads every show file;
+  revisit before about 300 shows (packs as separate repositories).
+- **Optional:** minify the shipped files.
 - **Optional, undecided:** moon phase in the sky; zodiac sign of the date.
 - **Birthdays and family occasions:** other projects have them; not decided here.
 

@@ -4,7 +4,7 @@
 
 The decision log of the card: what was decided, and why. It is the source of truth for design rules and product rules. Open work is in `BACKLOG.md`; how to build, test and add a holiday is in `dev/DEVELOPER.md`, `dev/SEASONS.md` and `tests/README.md`.
 
-The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/skyfolk.js`, card type `custom:skyfolk-card`.
+The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfolk.js` with one file per show next to it, card type `custom:skyfolk-card`.
 
 ## What the card is
 
@@ -27,9 +27,40 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 "Light" means light on the Home Assistant host, not on the client. Everything runs in the browser, so client-side richness is acceptable: more elements, more frames, a bigger file. A show must never add load on Home Assistant:
 
 - no new entities, helpers or automations;
-- no extra requests (no forecast, history or polling);
+- no extra requests to Home Assistant's API (no forecast, history or
+  polling). The only thing the card ever fetches is its own files: a show's
+  file when that show is due, at most once per page load, as a static file
+  from the card's own folder;
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
-- one self-contained shipped file, no external assets.
+- everything ships in one release and one folder: a core file
+  (`skyfolk.js`) and one file per show (`skyfolk-show-<id>.js`). No
+  external assets, no other hosts, no CDN. All pixel art is embedded in
+  the show's file.
+
+## Show files
+
+- **Split by show, not by culture.** Each show is its own file, loaded
+  only when the show is due. A culture is a list of show ids; a holiday
+  shared by several cultures exists once.
+- **The core knows every show's calendar facts** (id, name, date rule,
+  lead and afterglow days, phases, default, snow caps) without loading the
+  show. The build takes them from the show's own source file. When they
+  outgrow 30 KB they move to one calendar file per culture.
+- **Found next to the card:** same folder and same query string as
+  `skyfolk.js`, from `import.meta.url`, like the self-test. YAML-mode
+  dashboards need no extra resource entries.
+- **A dashboard left open** gets a newly due show without a reload: the
+  scheduler loads the file before the window starts, and preloads the
+  show due at the next look and after the next midnight. Everyday shows
+  are loaded once after start.
+- **Failure is silent:** a show whose file cannot be loaded is skipped,
+  the sky is untouched, and the core retries later with growing gaps.
+- **Core and show must be the same version.** A show file states the
+  version it was built with; the core refuses any other and waits for a
+  reload.
+- **Nothing is requested** with reduced motion or `seasonal: false`.
+- **Size budget:** core at most 150 KB raw and 50 KB gzipped (a unit
+  test); a warning for a show file above 70 KB.
 
 ## Rules for every show
 
@@ -45,7 +76,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, shipped file `dist/sky
 ## Content rules
 
 - **Always a character,** unless showing it would be offensive. Then a stand-in from the tradition (pilgrims, swimmers, the chariot without its rider), never one that could be mistaken for the figure left out.
-- **No clergy, no sacred figures, no copyrighted characters, no real people.** All art is original pixel art embedded in the file.
+- **No clergy, no sacred figures, no copyrighted characters, no real people.** All art is original pixel art embedded in the show's file.
 - **A holiday is a small story over several days,** not a one-day doodle: a lead-up (two days by default), the day, an afterglow (two days by default).
 - **Shows react to the real weather, daylight and temperature** (umbrellas in rain, snow on hats and snow caps on cards, lanterns at night and in fog, sunglasses in heat, a slip on ice).
 - **Every holiday must work in every weather, anywhere.** Someone can switch a holiday on in the other hemisphere, in the far north or in the mountains; snow on a "summer" holiday and heat on a "winter" one are normal inputs. Nothing may assume the weather from the calendar.
@@ -82,8 +113,8 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (built) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
-- **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the single shipped file. Never edit the built file by hand; a unit test fails when it is not what the build produces.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
 - **Decorations** (snow caps, bunting, gifts, flowers) share one overlay layer; snow caps are one client of it.
 
@@ -95,7 +126,7 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 
 ## Tests
 
-- **Unit tests** (node's test runner) and **browser tests** (headless Chromium on a mock dashboard): shared suites plus, for every season, generic conformance (parts, cleanup, scrolling rule, dialogs, reduced motion, no requests, no storage, keep-clear zone) and its own story test.
+- **Unit tests** (node's test runner) and **browser tests** (headless Chromium on a mock dashboard): shared suites plus, for every season, generic conformance (parts, cleanup, scrolling rule, dialogs, reduced motion, no requests except show files from the card's own folder, no storage, keep-clear zone) and its own story test.
 - **Live self-test** for a deployed card on a real dashboard: a separate file loaded on demand (see `tests/README.md`).
 - **The full browser suite runs on GitHub Actions** (`.github/workflows/tests.yml`, sharded over parallel runners) from a pushed `test/**` branch or by hand, never on `main`; **that run is the gate** before a release or a merge to `main`. Locally: the unit tests and the browser suites a change touches.
 - Tests use condition-based waits, never exact timings.
@@ -116,9 +147,9 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 - **Page and console names:** element ids `skyfolk-layer`, `skyfolk-decor`, `skyfolk-show`; attributes `data-sf-*` (`data-sf-perch`, `data-sf-reach`, …); `window.skyfolkSelfTest`; the console helper `skyfolkFind`. Internal prefixes follow: CSS classes, keyframes and variables `sf-…` (one legacy exception, the keyframe `wbs-glow`), the sky object `SF`, environment variables `SF_…`.
 - **Version** `0.1.0`, written once (`src/core/00-version.js`), printed in one console line ("Skyfolk 0.1.0"), exposed as `SkyfolkCard.version`; `package.json` carries the same number (a unit test checks it).
 - **Self-test location:** the card derives the self-test's URL from its own module URL (`import.meta.url`): same folder, same query string, hash dropped. So it works from `/local/…`, from a Marketplace install (`/local/community/skyfolk/skyfolk.js?v=…`, or an older `/hacsfiles/…?hacstag=…`) and in the test server, with the install's cache tag carried over.
-- **Cache tag:** the Marketplace adds its own; for a manual install the resource is `/local/skyfolk.js?v=N`, bumped after every update.
+- **Cache tag:** the Marketplace adds its own; a manual install is a folder (every `.js` file of the release in `config/www/skyfolk/`) and the resource is `/local/skyfolk/skyfolk.js?v=N`, bumped after every update.
 - **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release verified; see "The sky"). No `filename`: the Marketplace uses the repository name as the install folder, and `dist/skyfolk.js` carries it.
-- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries both `dist/skyfolk.js` and `dist/skyfolk-selftest.js`: the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
+- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
 - **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`.
 
 ## Release and test channels
