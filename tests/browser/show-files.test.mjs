@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { harness } from "./lib/browser.mjs";
-import { until, only } from "./lib/helpers.mjs";
+import { SOON, until, only } from "./lib/helpers.mjs";
 import { TEST_BUILD } from "../../dev/build.mjs";
 
 // Two more install folders on the test server: one where no show file
@@ -241,7 +241,7 @@ describe("show files: snow caps and released art", () => {
     assert.equal(await p.evaluate(() => !!T.capsEl()), false, "cloudy: no caps");
     assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false);
     await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
-    await until(p, () => !!T.capsEl(), null, 3000);
+    await until(p, () => !!T.capsEl(), null, SOON);
     assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false, "the caps did not wait for the file");
   }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas", "snowman") }));
 

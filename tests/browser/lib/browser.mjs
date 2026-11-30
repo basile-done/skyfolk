@@ -37,6 +37,15 @@ export async function launch(o = {}) {
   }
 }
 
+// SF_CPU_THROTTLE=<n>: every page runs n times slower (Chrome's CPU
+// throttling through the DevTools protocol), to check that a suite holds up
+// on a loaded machine. Unset or 1: full speed.
+export const CPU_THROTTLE = Math.max(1, +(process.env.SF_CPU_THROTTLE || 1) || 1);
+export async function throttle(p, rate) {
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+}
+
 export const DESKTOP = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 800 };
 
@@ -49,6 +58,7 @@ export const PHONE = { width: 390, height: 800 };
 export async function openMock(env, o = {}) {
   const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
+  if (CPU_THROTTLE > 1) await throttle(p, CPU_THROTTLE);
   if (o.onPage) o.onPage(p);
   p.errs = [];
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));

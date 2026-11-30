@@ -4,21 +4,21 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
+import { XMAS, LATER, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
 
 const h = harness();
 
 describe("teardown", () => {
   h.test("hidden tab: show and caps gone at once with all their listeners; visible again: caps back", async (p) => {
     await capsSettled(p);
-    await until(p, () => T.stage(), null, 6000);
+    await until(p, () => T.stage(), null, LATER);
     const r = await p.evaluate(async () => {
       const runL = __count_by("run");
       T.hide(true);
       await T.sleep(50);
       const gone = { caps: !!T.capsEl(), stage: !!T.stage(), capsL: __count_by("caps"), runL: __count_by("run") };
       T.hide(false);
-      await T.until(() => T.capsEl() && T.capOpacity() > 0.99, 2000);
+      await T.until(() => T.capsEl() && T.capOpacity() > 0.99 && T.match().ok, 10000);
       return { runL, gone, m: T.match() };
     });
     assert.ok(r.runL > 5, `a window listens on the card's ancestors + window (${r.runL})`);
@@ -36,20 +36,23 @@ describe("teardown", () => {
   }, { mode: "window", cfg: XMAS, reduced: true });
 
   h.test("the card leaves the page: caps, show, layer, CSS variables and all their listeners gone", async (p) => {
-    await until(p, () => T.santa(), null, 8000);
+    await until(p, () => T.santa(), null, LATER);
     const r = await p.evaluate(async () => {
       const during = __count_by("run");
       document.querySelector("home-assistant").remove();
-      await T.sleep(800);
-      return { during, caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), style: !!document.getElementById("skyfolk-layer-style"),
-        vars: document.documentElement.getAttribute("style") || "", capsL: __count_by("caps"), runL: __count_by("run"), live: sfTest.SkyfolkCard._live.size, timer: sfTest.SHOW.timer };
+      // after the 300 ms re-attach grace and the leave() animations, which
+      // end frames later: wait for the teardown (a generous deadline; a leak stays)
+      const left = () => ({ caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), style: !!document.getElementById("skyfolk-layer-style"),
+        vars: document.documentElement.getAttribute("style") || "", capsL: __count_by("caps"), runL: __count_by("run"), live: sfTest.SkyfolkCard._live.size, timer: sfTest.SHOW.timer });
+      await T.until(() => !Object.values(left()).some(Boolean), 10000, 50);
+      return { during, ...left() };
     });
     assert.ok(r.during > 0);
     assert.deepEqual({ ...r, during: 0 }, { during: 0, caps: false, stage: false, layer: false, style: false, vars: "", capsL: 0, runL: 0, live: 0, timer: 0 });
   }, { mode: "inner", cfg: XMAS });
 
   h.test("re-attached within 300 ms (HA re-rendering the view): the sky stays, the show carries on", async (p) => {
-    await until(p, () => T.stage(), null, 6000);
+    await until(p, () => T.stage(), null, LATER);
     const r = await p.evaluate(async () => {
       const ha = document.querySelector("home-assistant"), layer = T.layer();
       ha.remove();
@@ -63,9 +66,13 @@ describe("teardown", () => {
 
   h.test("after a window: element and listener counts back to the baseline", async (p) => {
     const base = await p.evaluate(() => ({ nodes: T.nodes(), run: __count_by("run") }));
-    await until(p, () => T.stage(), null, 6000);
+    await until(p, () => T.stage(), null, LATER);
     await until(p, () => !T.stage(), null, 60000);
-    const after = await p.evaluate(() => ({ nodes: T.nodes(), run: __count_by("run"), anims: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show")).length }));
+    const after = await p.evaluate(async (base) => {
+      const now = () => ({ nodes: T.nodes(), run: __count_by("run"), anims: document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show")).length });
+      await T.until(() => JSON.stringify(now()) === JSON.stringify({ ...base, anims: 0 }), 10000, 50); // a generous deadline; a leak stays
+      return now();
+    }, base);
     assert.deepEqual(after, { ...base, anims: 0 });
   }, { mode: "window", cfg: { ...XMAS, seasonal_run: 0.25 }, timeout: 90000 });
 

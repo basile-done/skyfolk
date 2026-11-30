@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, DESKTOP, PHONE } from "./lib/browser.mjs";
-import { XMAS, until } from "./lib/helpers.mjs";
+import { XMAS, LATER, until } from "./lib/helpers.mjs";
 
 const h = harness();
 // Record one full Santa pass (every frame): feet position and whether the step cycle runs.
@@ -46,7 +46,7 @@ describe("Santa on the cards", () => {
 
   h.test("in snow: footprint dents under where he walked, one per step, and puffs where he lands", async (p) => {
     await p.evaluate(() => T.rec(() => { const s = T.santa(), st = T.stage(); return { s: s ? T.rect(s) : null, pt: st ? st.querySelectorAll(".pt").length : 0 }; }));
-    await until(p, () => T.santa(), null, 10000);
+    await until(p, () => T.santa(), null, LATER);
     await until(p, () => !T.santa(), null, 30000);
     const r = await p.evaluate(() => {
       T.stopRec();
@@ -87,7 +87,7 @@ describe("Santa on the cards", () => {
   }, { mode: "window", cfg: XMAS, timeout: 60000 });
 
   h.test("the stage is fixed, above the caps, below dialogs' top layer, and lets taps through", async (p) => {
-    await until(p, () => T.santa(), null, 10000);
+    await until(p, () => T.santa(), null, LATER);
     const r = await p.evaluate(() => {
       const st = T.stage(), cs = getComputedStyle(st), s = T.rect(T.santa()), hit = document.elementFromPoint(s.x, s.b - 10);
       return { pos: cs.position, z: cs.zIndex, pe: cs.pointerEvents, through: !(hit && hit.closest && hit.closest("#skyfolk-show")) };

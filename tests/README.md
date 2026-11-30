@@ -94,6 +94,7 @@ Options (environment variables):
 | `SF_SEASON=<id>` | the conformance suites check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error) |
 | `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
 | `SF_BROWSER` | which browser, below |
+| `SF_CPU_THROTTLE=<n>` | browser tests: every page runs n times slower (Chrome's CPU throttling), to check a suite on a loaded machine (see "Waits on a loaded machine") |
 | `SF_MODULE=<file>` | the unit tests load that build instead of `tests/.build/skyfolk.js` (its show files next to it) |
 | `SF_LAZY=1` | the unit tests' `env.mjs` loads no show file (by default it loads every show file of the build before the suites start, so each season's code is there) |
 
@@ -122,6 +123,47 @@ builds `tests/.build/` itself),
 The browser files run two at a time (`--test-concurrency=2`); every test opens a
 fresh page. A failing browser test leaves a screenshot in `tests/artifacts/`
 (git-ignored).
+
+### Waits on a loaded machine
+
+A browser suite shares the machine with other browsers (two files at a time
+locally, two per CI runner), so the page, the compositor and the test runner
+can each be late by seconds. The suites hold up because they wait for
+conditions, never for times:
+
+- **Wait for the state, then check it.** `until(p, fn, arg, timeout)` (in
+  the page: `T.until(fn, ms)`) polls a condition. Its deadline only ends a
+  wait that will never succeed, so it is generous: `SOON` (10 s, from
+  `lib/helpers.mjs`) for what follows at once or after a short fade on an
+  idle machine (a fade, a dialog's effect, a re-measure, a teardown), `LATER`
+  (30 s) for what comes at the show's own pace (the next pass, a periodic
+  check). `capsSettled(p)` and `santaOnCard(p)` default to `LATER`. A
+  cleanup check waits for the clean state with a deadline and then asserts
+  it: a leak never clears, so it still fails.
+- **Read and act in one step** when the state can change in between: a
+  change and the check of its effect go in one `p.evaluate`; something that
+  is true only for a moment (the caps' build-up) is recorded as it happens
+  (an init script with a `MutationObserver`), not polled for later.
+- **Before a screenshot**, wait for frames (`frames(p, n)`, in the page
+  `T.frames(n)`), and check that what the picture needs (Santa, the caps)
+  was there before and after it; take it again if not.
+- **Settle after a weather change** with `T.decorSettled()` (caps there and
+  still when the season wants them, the overlay gone when not), not a
+  fixed sleep.
+- **A test that needs several passes** gives its window room: a longer
+  `seasonal_run`, or `sfTest.SHOW.runMs = () => 600000` in the page, so the
+  window cannot end in the middle on a slow machine.
+- **A grace period of the card** (the 300 ms teardown grace) is waited out
+  with a timer in the page (`T.sleep`), which fires after the card's own,
+  not with a wait in the test runner.
+- **Timing assertions stay only where the rule is about time** (things
+  hide at once on scroll: under 600 ms; gifts fade in under 400 ms), with
+  room of several times the nominal duration.
+
+To try a suite under load: `SF_CPU_THROTTLE=4 node --test
+tests/browser/<file>.test.mjs`, or run it while a few CPU burners run
+(`node -e "for(;;){}"` in two or three background processes; stop them
+afterwards).
 
 ## The regression baseline
 
@@ -183,7 +225,8 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, source rules (no network, storage, HA calls, own timers or listeners) |
 | `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; the shared looks table; Santa / sleigh / gift sprites |
 | `toolkit.test.mjs` | the toolkit's pure helpers: building frames (`blank`, `stamp`, `dots`, `mirror`, `padTo`), `snowTop`, drawing pictures (`frameHtml`, `imgHtml`), picking cards (`byTop`, `upperCards`, `keepChoice`, `pickCard`, `boxesOf`, `firstBox`) |
-| `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps |
+| `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
+| `clock.test.mjs` | the time of day comes from the sun, never the clock: a scan of `src/` (core, card and every show) fails on code that reads the hour (`getHours`, `getUTCHours`, `getMinutes`, `toLocaleTimeString`, an Intl `hour` option, a timestamp modulo a day, …) outside its allow-list, where each entry names the file, the pattern, the count and a reason (a stale entry fails too); under a fake clock at nine hours of the day, the phase, `rising` and, for every show on its lead-up, day and afterglow, the beat, whether it may play and its context follow the sun alone. The clock may decide the calendar day and animation timing |
 | `selftest.test.mjs` | the live self-test's season choice and the date it previews |
 | `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |

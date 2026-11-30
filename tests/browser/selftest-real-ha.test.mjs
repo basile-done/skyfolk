@@ -59,7 +59,7 @@ describe("self-test on real-HA conditions", () => {
       const seen = [];
       for (const t of ["popstate", "wa-after-hide", "closed", "dialog-closed"]) window.addEventListener(t, () => seen.push(t));
       history.back();
-      await T.until(() => !mock.dialog(), 3000);
+      await T.until(() => !mock.dialog(), 10000);
       return { url, stillOpen, closed: !mock.dialog(), seen, urlAfter: new URLSearchParams(location.search).has("more-info-entity-id") };
     });
     assert.deepEqual(r, { url: "weather.home", stillOpen: true, closed: true, seen: ["popstate", "wa-after-hide", "closed", "dialog-closed"], urlAfter: false });

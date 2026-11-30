@@ -10,7 +10,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, until } from "./lib/helpers.mjs";
+import { XMAS, SOON, LATER, until } from "./lib/helpers.mjs";
 
 const h = harness();
 const REL = { layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor" };
@@ -46,7 +46,7 @@ const watchDev = (dev) => {
 describe("dev build next to the release build", () => {
   h.test("two views: the release card on one, the dev card on the other, each with its own sky and show; switching leaks nothing", async (p) => {
     // view 1: the release card draws, the dev build has nothing on the page
-    await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, 10000);
+    await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, LATER);
     let s = await state(p);
     assert.ok(s.rel.layer && s.rel.show && s.rel.actors > 0, JSON.stringify(s.rel));
     assert.equal(s.rel.anim, "sf-snow");
@@ -70,11 +70,11 @@ describe("dev build next to the release build", () => {
     // back to view 1: the release sky and a show again; nothing of the dev build
     // is left, and its teardown leaves the view background to the release sky
     await p.evaluate(() => mock.showView(0));
-    await until(p, ({ dev, rel }) => document.getElementById(rel.layer) && !document.getElementById(dev.layer) && !document.getElementById(`${dev.layer}-style`), { dev: DEV, rel: REL }, 5000);
-    await p.waitForTimeout(500); // past the 300 ms teardown grace of the dev card
+    await until(p, ({ dev, rel }) => document.getElementById(rel.layer) && !document.getElementById(dev.layer) && !document.getElementById(`${dev.layer}-style`), { dev: DEV, rel: REL }, SOON);
+    await p.evaluate(() => T.sleep(500)); // past the 300 ms teardown grace of the dev card (a page timer: it fires after the grace's, however slow the page)
     // A window of the release card starts at once (playSeasonal sets SHOW.run before it resolves).
     assert.deepEqual(await p.evaluate(() => { wb.playSeasonal("christmas:day"); const r = sfTest.SHOW.run; return r && [r.owner === wb, r.pick.season.id]; }), [true, "christmas"]);
-    await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, 10000);
+    await until(p, ({ id }) => { const s = document.getElementById(id); return s && s.querySelector(":scope > .a"); }, { id: REL.show }, LATER);
     s = await state(p);
     assert.ok(s.rel.layer && s.rel.show, JSON.stringify(s.rel));
     assert.deepEqual(s.dev, gone);
@@ -103,7 +103,7 @@ describe("dev build next to the release build", () => {
 
     // The release card leaves the view (edit mode): the dev card starts drawing.
     await p.evaluate(() => wb.closest("hui-card").remove());
-    await until(p, ({ dev, rel }) => { const L = document.getElementById(dev.layer); return L && L.dataset.key && !document.getElementById(rel.layer) && !document.getElementById(rel.show); }, { dev: DEV, rel: REL }, 5000);
+    await until(p, ({ dev, rel }) => { const L = document.getElementById(dev.layer); return L && L.dataset.key && !document.getElementById(rel.layer) && !document.getElementById(rel.show); }, { dev: DEV, rel: REL }, SOON);
     assert.equal(await strip(p, "wb2"), "Snowy");
     s = await state(p);
     assert.equal(s.bg, "transparent");
@@ -112,9 +112,9 @@ describe("dev build next to the release build", () => {
     // A release card is added to the view again: the dev card stops and leaves
     // the page to it; the release card draws as usual.
     await p.evaluate(() => mock.addCard());
-    await until(p, ({ dev, rel }) => document.getElementById(rel.layer) && !document.getElementById(dev.layer) && !document.getElementById(dev.show) && !document.getElementById(dev.decor), { dev: DEV, rel: REL }, 5000);
+    await until(p, ({ dev, rel }) => document.getElementById(rel.layer) && !document.getElementById(dev.layer) && !document.getElementById(dev.show) && !document.getElementById(dev.decor), { dev: DEV, rel: REL }, SOON);
     assert.equal(await strip(p, "wb2"), NOTICE);
-    await p.waitForTimeout(500);
+    await p.evaluate(() => T.sleep(500)); // past the dev card's teardown grace, on the page's own timers
     s = await state(p);
     assert.ok(s.rel.layer, JSON.stringify(s.rel));
     assert.deepEqual(s.dev, gone);
