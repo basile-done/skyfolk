@@ -32,7 +32,14 @@ const pos = args.filter((a) => { const m = /^--([a-z]+)=(.*)$/.exec(a); if (m) f
 const [spec, out, width = "1280", times = "3,7,12,18,26", cols] = pos;
 if (!spec || !out) { console.error("usage: node tools/shoot.mjs <tokens> <outDir> [width] [times] [cols] [--look=demo|plain] [--demo=home|outside|gallery] [--amb=…] [--height=800] [--scale=1]"); process.exit(2); }
 const look = flags.look || (cols ? "plain" : "demo"), demo = flags.demo || "home", height = +(flags.height || 800), scale = +(flags.scale || 1);
-if (!["demo", "plain"].includes(look)) { console.error(`unknown --look=${look}`); process.exit(2); }
+const FLAGS = ["look", "demo", "amb", "height", "scale"];
+const bad = (msg) => { console.error(msg); process.exit(2); };
+for (const a of args) if (a.startsWith("--") && !/^--([a-z]+)=/.test(a)) bad(`unknown flag ${a} (flags take a value: --name=value)`);
+for (const k of Object.keys(flags)) if (!FLAGS.includes(k)) bad(`unknown flag --${k} (known: ${FLAGS.map((f) => `--${f}`).join(", ")})`);
+if (!["demo", "plain"].includes(look)) bad(`unknown --look=${look} (demo or plain)`);
+if (!["home", "outside", "gallery"].includes(demo)) bad(`unknown --demo=${demo} (home, outside or gallery)`);
+if (flags.amb && !["auto", "day", "night", "snow", "night-snow"].includes(flags.amb)) bad(`unknown --amb=${flags.amb} (auto, day, night, snow or night-snow)`);
+if (!(height > 0) || !(scale > 0)) bad("--height and --scale take a positive number");
 fs.mkdirSync(out, { recursive: true });
 writeTestBuilds(); // the mock loads tests/.build/skyfolk.js
 const server = await serve(), browser = await launch();

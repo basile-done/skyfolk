@@ -33,6 +33,8 @@ anywhere:
 | `--height=<px>` | `800` | viewport height |
 | `--scale=<n>` | `1` | device pixel ratio |
 
+An unknown flag or value stops the helper with a message.
+
 ```sh
 node tools/shoot.mjs "unu-iunie:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
 node tools/shoot.mjs "christmas:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
@@ -58,13 +60,15 @@ node tools/readme-shots.mjs /tmp/readme storm-sky   # one
 
 The list inside the script gives, per image, the demo view, the viewport, the
 device scale, the `sf_preview` tokens and what the chosen frame must show; it
-also has alternatives (Christmas at 1440 × 900 and at scale 2) and full-page
+also has alternatives (Christmas at 1440 × 900 and at scale 2, Easter at scale 2) and full-page
 overviews without a show. Each image gets a frame every 2 s from 4 s to 40 s
 in `<outDir>/<name>/tNN.png` and an `info.json` with what each frame shows.
 Choosing a frame: read `info.json` for the frames that have the right actors
 and decorations, then look at those and take the one where the moment reads
 best (a character standing on a card top rather than mid-jump, nothing over
-the strip). The script never writes into `docs/images/`: an approved frame is
+the strip, no name, state or heading hidden behind a character). Timing varies
+a little from run to run, so when the 2 s grid misses the moment, run the image
+again or take frames closer together around it. The script never writes into `docs/images/`: an approved frame is
 copied there by hand, then `bash tools/privacy-check.sh` must print nothing
 under "MUST BE EMPTY".
 

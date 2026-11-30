@@ -33,6 +33,7 @@ export const IMAGES = [
   // alternatives for the maintainer's choice
   { name: "christmas-snow-night-1440", demo: "home", viewport: WIDE, tokens: XMAS, show: "as christmas-snow-night, four columns" },
   { name: "christmas-snow-night-2x", demo: "home", viewport: DESK, scale: 2, tokens: XMAS, show: "as christmas-snow-night, device scale 2" },
+  { name: "easter-egg-hunt-2x", demo: "home", viewport: DESK, scale: 2, tokens: "paste:day:1,sunny,morning,mild,12", show: "as easter-egg-hunt, device scale 2" },
   // overviews without a show (full page)
   { name: "overview-home-1280", demo: "home", viewport: DESK, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Home view" },
   { name: "overview-home-390", demo: "home", viewport: PHONE, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Home view on a phone" },
@@ -44,7 +45,7 @@ const TIMES = Array.from({ length: 19 }, (_, i) => 4 + i * 2);
 
 const [out, ...names] = process.argv.slice(2);
 if (!out) { console.error(`usage: node tools/readme-shots.mjs <outDir> [name …]\nnames: ${IMAGES.map((i) => i.name).join(", ")}`); process.exit(2); }
-if (path.resolve(out).startsWith(path.join(ROOT, "docs"))) { console.error("refusing to write under docs/: candidates go to a folder outside the repository"); process.exit(2); }
+if ((path.resolve(out) + path.sep).startsWith(path.join(ROOT, "docs") + path.sep)) { console.error("refusing to write under docs/: candidates go to a folder outside the repository"); process.exit(2); }
 const list = names.length ? IMAGES.filter((i) => names.includes(i.name)) : IMAGES;
 for (const n of names) if (!IMAGES.some((i) => i.name === n)) { console.error(`unknown image ${n}`); process.exit(2); }
 
