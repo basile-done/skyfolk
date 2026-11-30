@@ -1,0 +1,12 @@
+Wednesday: cutting leaves, filling buckets | paparuda:lead,sunny,morning,mild,18
+Wednesday night: the child with a lantern | paparuda:lead,clear-night,night
+Thursday dawn: dressed in leaves | paparuda:day,sunny,dawn,mild,14
+Thursday, sunny: the whole village throws water | paparuda:day,sunny,afternoon,warm,26
+Thursday, rain: it worked, buckets as hats | paparuda:day,rainy,afternoon
+Thursday, storm: everyone runs, no stops | paparuda:day,lightning-rainy,afternoon
+Thursday, snow: a white puff instead of water | paparuda:day,snowy,afternoon,freezing,-3
+Thursday, frost: a block of ice | paparuda:day,sunny,morning,freezing,-6
+Thursday, heat: a second bucket | paparuda:day,sunny,afternoon,hot,33
+Thursday dusk: the leaves float away | paparuda:day,sunny,dusk,mild,16
+Thursday night: the lantern dance | paparuda:day,clear-night,night
+Friday: buckets drying, gifts shared | paparuda:after,sunny,dawn,mild,14
