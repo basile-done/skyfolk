@@ -43,8 +43,7 @@ export const HEADER_CSS = `.header{position:fixed;top:0;left:0;right:0;height:56
 
 // One stylesheet shared by every demo card (adopted by each card's shadow root).
 export const CSS = `:host{display:block;height:100%;font-family:${FONT};-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
-  --d-text:#141414;--d-text2:#5e5e5e;--d-divider:rgba(0,0,0,.12);--d-card:#fff;--d-fill:#f3f3f3;--d-disabled:#bdbdbd;--d-primary:#009ac7;
-  --d-inactive:#9e9e9e;--d-default:#44739e;${VARS}}
+  --d-text:#141414;--d-text2:#5e5e5e;--d-divider:rgba(0,0,0,.12);--d-card:#fff;--d-fill:#f3f3f3;--d-primary:#009ac7;${VARS}}
 *{box-sizing:border-box}
 svg{display:block;flex:none}
 ha-card{display:block;box-sizing:border-box;height:100%;background:var(--d-card);border:1px solid var(--d-divider);border-radius:12px;
@@ -93,7 +92,7 @@ ha-card.tile{display:flex;flex-direction:column}
 /* thermostat */
 .thh{height:40px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0 16px;color:var(--d-text2)}
 .thh .nm{font-size:16px;font-weight:400;color:var(--d-text)}
-.dial{position:absolute;left:50%;top:48px;width:220px;height:240px;margin-left:-110px}
+.dial{position:absolute;left:50%;top:66px;width:220px;height:240px;margin-left:-110px}
 .dial .mid{position:absolute;left:0;right:0;top:52px;text-align:center}
 .dial .mo{font-size:12px;font-weight:500;line-height:16px}
 .dial .tt{font-size:40px;font-weight:400;line-height:48px;color:var(--d-text)}
@@ -119,7 +118,7 @@ ha-card.media{background:linear-gradient(120deg,#2b3a55,#51416b);border-color:tr
 .media .info{position:absolute;left:124px;right:14px;top:14px;display:flex;flex-direction:column}
 .media .sm{font-size:12px;opacity:.8;line-height:16px;${ELLIPSIS}}
 .media .tl{font-size:16px;font-weight:500;line-height:22px;${ELLIPSIS}}
-.media .ctl{position:absolute;left:124px;top:66px;display:flex;align-items:center;gap:18px}
+.media .ctl{position:absolute;left:124px;top:80px;display:flex;align-items:center;gap:18px}
 .media .pp{width:48px;height:48px;border-radius:50%;background:#fff;color:#2b3a55;display:grid;place-items:center}
 .media .vol{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:0 16px 14px}
 .media .tr{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.3);position:relative}

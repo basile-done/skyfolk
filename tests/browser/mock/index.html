@@ -182,7 +182,7 @@ const buildView = (tag) => {
   const wb = makeCard(CFG, tag);
   first.appendChild(hcard(wb, true));
   const tiles = [];
-  if (demo) demo.build({ name: DEMO, section, hcard, tiles, SECTION_CSS: demo.SECTION_CSS, amb: demo.ambience(location.search, location.hash, hass) });
+  if (demo) demo.build({ name: DEMO, section, hcard, tiles, amb: demo.ambience(location.search, location.hash, hass) });
   else for (let s = 0; s < SECTIONS && TILES > 0; s++) {
     const g = section(false);
     for (let i = 0; i < TILES; i++) {

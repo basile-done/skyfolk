@@ -8,7 +8,7 @@ import { ICONS } from "../browser/mock/demo/icons.mjs";
 import { SCENES } from "../browser/mock/demo/scenes.mjs";
 import { CARDS, series, resolve, rowsOf } from "../browser/mock/demo/cards.mjs";
 import { COLORS, CSS, VIEW_CSS, SECTION_CSS, HEADER_CSS } from "../browser/mock/demo/theme.mjs";
-import { ambience, gallery, headerHtml } from "../browser/mock/demo/index.mjs";
+import { ambience, gallery, headerHtml, viewName } from "../browser/mock/demo/index.mjs";
 
 const AMBS = { day: { night: false, snow: false, temp: 12 }, night: { night: true, snow: false, temp: 3 }, snow: { night: false, snow: true, temp: -8 } };
 const views = { ...VIEWS, gallery: gallery() };
@@ -101,9 +101,19 @@ test("ambience() from the preview tokens, the hash, the amb override and the wea
 });
 
 test("the outdoor temperature follows the ambience, with a real minus sign", () => {
-  const t = VIEWS.outside.sections[0].cards[0];
+  const t = VIEWS.outside.sections.flatMap((s) => s.cards).find((c) => c.name === "Outside air");
   assert.equal(resolve(t, { temp: -8 }).state, "−8.0 °C");
   assert.equal(resolve(t, { temp: 12 }).state, "12.0 °C");
+  assert.equal(resolve(t, { temp: null }).state, "Unavailable"); // weather=none: no weather entity
+});
+
+test("an unknown demo value shows home, in the view and in the top bar", () => {
+  for (const v of ["home", "outside", "gallery"]) assert.equal(viewName(v), v);
+  for (const v of ["", null, undefined, "kitchen", "toString", "__proto__"]) assert.equal(viewName(v), "home");
+  const active = (html) => /<span class="tab on">([^<]*)</.exec(html)?.[1];
+  assert.equal(active(headerHtml("outside")), "Outside");
+  assert.equal(active(headerHtml("kitchen")), "Home");
+  assert.equal(active(headerHtml("toString")), "Home");
 });
 
 test("the gallery shows every card type, every icon and every scene by day, night and in snow", () => {

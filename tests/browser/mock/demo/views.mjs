@@ -60,7 +60,7 @@ const home = { tab: "Home", sections: [
     T(12, "sun", "Wake-up brightness", "40 %", "amber", { features: [slider(0.4)] }),
     T(12, "fan", "Air purifier", "On · 33 %", "cyan", { features: [slider(0.33)] }),
     { type: "tv", cols: 6, name: "Loft TV", state: "Off", icon: "tv", color: "inactive", buttons: ["power", "vol-down", "vol-up"] },
-    { type: "ring", cols: 6, name: "Sleep timer", done: 3, color: "indigo", value: "45", line: "min left" },
+    { type: "gauge", cols: 6, name: "CO₂ level", value: 620, max: 2000, text: "620 ppm", color: "green" },
   ] },
   { title: "Bathroom and laundry", icon: "droplet", badges: [{ icon: "humidity", text: "61 %" }], cards: [
     T(6, "bulb", "Mirror light", "Off", "inactive"),
@@ -83,34 +83,35 @@ const home = { tab: "Home", sections: [
   ] },
 ] };
 
+// Each section opens with a card whose lower edge is a picture-free strip
+// (buttons, a slider, lines), not text: the show's characters stand on the
+// second row and reach up over the bottom of the card above.
 const outside = { tab: "Outside", sections: [
   { title: "Garden", icon: "tree", cards: [
-    T(6, "thermometer", "Outdoor temperature", (amb) => `${minus(amb.temp ?? 0)} °C`, "default"),
-    T(6, "bulb", "Terrace lights", (amb) => (amb.night ? "On · 40 %" : "Off"), (amb) => (amb.night ? "amber" : "inactive")),
-    { type: "picture", cols: 12, scene: "garden", name: "Garden camera", state: "Idle" },
     T(12, "mower", "Robot mower", "Docked", "teal", { features: [buttons("play", "pause", "dock")] }),
+    { type: "picture", cols: 12, scene: "garden", name: "Garden camera", state: "Idle" },
+    T(6, "thermometer", "Outside air", (amb) => (amb.temp == null ? "Unavailable" : `${minus(amb.temp)} °C`), "default"),
     T(6, "sprinkler", "Lawn sprinkler", "Closed", "inactive"),
-    T(6, "droplet", "Soil moisture", "38 %", "default"),
     { type: "graph", cols: 12, rows: 3, name: "Soil moisture", icon: "droplet", series: [{ seed: 51, base: 40, amp: 6, color: "teal", value: "38", unit: "%" }] },
   ] },
   { title: "Driveway and garage", icon: "garage", cards: [
-    T(6, "garage", "Garage door", "Closed", "inactive"),
-    T(6, "lock", "Side gate", "Locked", "green"),
-    { type: "picture", cols: 12, scene: "driveway", name: "Driveway camera", state: "Idle" },
     T(12, "charger", "Car charger", "Charging · 7.2 kW · limit 80 %", "green", { features: [slider(0.8)] }),
+    { type: "picture", cols: 12, scene: "driveway", name: "Driveway camera", state: "Idle" },
+    T(6, "plug", "Outdoor socket", "Off", "inactive"),
+    T(6, "lock", "Side gate", "Locked", "green"),
     T(6, "bulb", "Driveway lights", "Off", "inactive"),
     T(6, "motion", "Driveway motion", "Detected", "amber"),
     T(12, "garage", "Garage door", "Closed", "inactive", { features: [buttons("arrow-up", "stop", "arrow-down")] }),
   ] },
   { title: "Energy", icon: "bolt", cards: [
-    T(6, "sun", "Solar today", "11.2 kWh", "orange"),
-    T(6, "meter", "Used today", "8.6 kWh", "default"),
-    { type: "gauge", cols: 6, name: "Solar now", value: 2.1, max: 5, text: "2.1 kW", color: "orange" },
-    { type: "gauge", cols: 6, name: "Home battery", value: 76, max: 100, text: "76 %", color: "green" },
-    { type: "bars", cols: 12, name: "Energy today", icon: "chart", value: "8.6", unit: "kWh", seed: 61, base: 0.36, amp: 0.3, highlight: [10, 15] },
     { type: "graph", cols: 12, rows: 3, name: "Solar and use", icon: "sun", series: [
       { seed: 62, base: 2, amp: 1.4, color: "orange", value: "2.1", unit: "kW" },
       { seed: 63, base: 1.1, amp: 0.6, color: "primary", value: "1.2", unit: "kW" }] },
+    { type: "gauge", cols: 6, name: "Solar now", value: 2.1, max: 5, text: "2.1 kW", color: "orange" },
+    { type: "gauge", cols: 6, name: "Home battery", value: 76, max: 100, text: "76 %", color: "green" },
+    T(6, "sun", "Solar today", "11.2 kWh", "orange"),
+    T(6, "meter", "Used today", "8.6 kWh", "default"),
+    { type: "bars", cols: 12, name: "Energy today", icon: "chart", value: "8.6", unit: "kWh", seed: 61, base: 0.36, amp: 0.3, highlight: [10, 15] },
     T(6, "bolt", "Grid", "Exporting 0.9 kW", "purple"),
     T(6, "water", "Water today", "124 L", "cyan"),
   ] },
@@ -122,9 +123,19 @@ const outside = { tab: "Outside", sections: [
       T(12, "door-closed", "Front door", "Closed", "inactive"),
       T(12, "door-open", "Patio door", "Open", "amber"),
       T(12, "window", "Dining window", "Closed", "inactive")] },
+    T(12, "home", "Hub software", "Up to date", "inactive"),
+  ] },
+  { title: "Terrace", icon: "sun", cards: [
+    T(6, "bulb", "Terrace lights", (amb) => (amb.night ? "On · 40 %" : "Off"), (amb) => (amb.night ? "amber" : "inactive")),
+    T(6, "flame", "Patio heater", "Off", "inactive"),
+    T(12, "blinds", "Awning", "Open · 60 %", "blue", { features: [slider(0.6)] }),
+    { type: "media", cols: 12, name: "Terrace speaker", title: "Summer Evening", subtitle: "Album · 2 of 11", playing: false, volume: 0.5 },
+  ] },
+  { title: "Family", icon: "person", cards: [
     T(6, "phone", "Robin's phone", "Home", "green"),
     T(6, "phone", "Juno's phone", "Away", "inactive"),
-    T(12, "home", "Hub software", "Up to date", "inactive"),
+    { type: "ring", cols: 6, name: "Car battery", done: 6, color: "green", value: "78 %", line: "Range 310 km" },
+    { type: "ring", cols: 6, name: "E-bike battery", done: 4, color: "teal", value: "52 %", line: "Charging" },
   ] },
 ] };
 

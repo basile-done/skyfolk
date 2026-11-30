@@ -6,7 +6,7 @@ import { CARDS, resolve, rowsOf, heightOf } from "./cards.mjs";
 import { ICONS, icon } from "./icons.mjs";
 import { SCENES } from "./scenes.mjs";
 import { VIEWS } from "./views.mjs";
-import { CSS } from "./theme.mjs";
+import { CSS, SECTION_CSS } from "./theme.mjs";
 
 export { FONT, VIEW_CSS, SECTION_CSS, HEADER_CSS } from "./theme.mjs";
 export { VIEWS };
@@ -35,8 +35,13 @@ export function ambience(search = "", hash = "", hass = null) {
   return { night, snow, temp };
 }
 
+// The view to show for a `demo` value: home, outside or gallery; anything
+// else falls back to home. build() and headerHtml() both go through it.
+export const viewName = (name) => (name === "gallery" || Object.hasOwn(VIEWS, name) ? name : "home");
+
 // The top bar: menu, the two tabs, search, chat and edit.
-export function headerHtml(view) {
+export function headerHtml(name) {
+  const view = viewName(name);
   const tabs = [["home", "Home"], ["outside", "Outside"], ...(view === "gallery" ? [["gallery", "Gallery"]] : [])];
   return `${icon("menu", 24)}<div class="tabs">${tabs.map(([k, t]) => `<span class="tab${k === view ? " on" : ""}">${t}</span>`).join("")}</div>`
     + `<div class="tools"><span class="hx">${icon("search", 24)}</span><span class="hx">${icon("chat", 24)}</span>${icon("pencil", 24)}</div>`;
@@ -71,10 +76,10 @@ export function gallery() {
   return { tab: "Gallery", sections };
 }
 
-// Build the view into the mock. api: { name, section(span, css), hcard(el), tiles, amb, SECTION_CSS }.
+// Build the view into the mock. api: { name, section(span, css), hcard(el), tiles, amb }.
 export function build(api) {
-  let name = api.name;
-  if (name !== "gallery" && !VIEWS[name]) { console.warn(`demo: unknown view "${name}", showing "home"`); name = "home"; }
+  const name = viewName(api.name);
+  if (name !== api.name) console.warn(`demo: unknown view "${api.name}", showing "home"`);
   const view = name === "gallery" ? gallery() : VIEWS[name];
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(CSS);
@@ -89,7 +94,7 @@ export function build(api) {
   };
   const wrap = (el, css) => { const h = api.hcard(el); h.style.cssText = css; return h; };
   for (const s of view.sections) {
-    const g = api.section(false, api.SECTION_CSS);
+    const g = api.section(false, SECTION_CSS);
     g.appendChild(wrap(element({ type: "heading", title: s.title, icon: s.icon, badges: s.badges }), "display:block;grid-column:1/-1;height:26px"));
     for (const raw of s.cards) {
       const card = resolve(raw, api.amb), rows = rowsOf(card);

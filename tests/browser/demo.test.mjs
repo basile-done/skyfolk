@@ -117,7 +117,9 @@ describe("demo dashboards", () => {
     assert.notEqual(c.header, "rgb(255, 255, 255)");
   }, { mode: "window", cfg: QUIET, query: { demo: "home" }, hash: "sf_preview=clear-night,night" });
   h.test("by day the headings stay dark and the top bar white", async (p) => {
-    await p.waitForTimeout(500);
+    // settled: the card has painted the day sky (and cleared the night colours)
+    await until(p, () => /^day\b/.test((document.getElementById("skyfolk-layer") || {}).className || "")
+      && getComputedStyle(document.documentElement).getPropertyValue("--lovelace-background").trim() === "transparent");
     const c = await p.evaluate(colours);
     assert.equal(c.title, "rgb(20, 20, 20)");
     assert.equal(c.header, "rgb(255, 255, 255)");
@@ -126,7 +128,7 @@ describe("demo dashboards", () => {
   h.test("the pictures and the outdoor temperature follow the preview's ambience", async (p) => {
     const r = await p.evaluate(() => {
       const pic = T.deepAll((n) => n.localName === "hui-picture-entity-card").map((e) => e.shadowRoot.querySelector("svg.scene")).find((s) => s.classList.contains("garden"));
-      const tile = mock.tile(0);
+      const tile = mock.tiles.map((_, i) => mock.tile(i)).find((c) => c.querySelector(".nm")?.textContent === "Outside air");
       return { cls: [...pic.classList], temp: tile.querySelector(".st").textContent };
     });
     assert.ok(r.cls.includes("garden") && r.cls.includes("night") && r.cls.includes("snow"), r.cls.join(" "));

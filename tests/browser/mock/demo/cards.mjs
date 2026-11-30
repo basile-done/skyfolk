@@ -91,7 +91,7 @@ export const CARDS = {
 <path d="M${t0x} ${t0y} L${t1x} ${t1y}" stroke="var(--d-text)" stroke-opacity=".55" stroke-width="2"/>
 <circle cx="${dx}" cy="${dy}" r="7" fill="#fff" stroke="${col}" stroke-width="2"/></svg>
 <div class="mid"><div class="mo" style="color:${col}">${esc(c.mode)}</div><div class="tt">${whole}<sup>.${dec} °C</sup></div>
-<div class="cu">${icon("thermometer", 16)}<span>${esc(c.currentText || `${c.current.toFixed(1)} °C`)}</span></div></div>
+<div class="cu">${icon("thermometer", 16)}<span>${c.current.toFixed(1)} °C</span></div></div>
 <span class="bn" style="left:64px">${icon("minus", 20)}</span><span class="bn" style="left:120px">${icon("plus", 20)}</span></div></ha-card>`,
     };
   },
