@@ -173,7 +173,7 @@ describe("sf-andrei", () => {
       let breath = false, dents = 0;
       const t0 = performance.now();
       while (performance.now() - t0 < 30000 && !(breath && dents > 0)) {
-        breath = breath || [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => e.style.background && /238, 244, 255|eef4ff/i.test(e.style.background));
+        breath = breath || [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => e.style.background && /238, 243, 251|eef3fb/i.test(e.style.background));
         dents = T.caps().reduce((n, c) => n + c.dents.length, 0);
         await T.sleep(50);
       }
