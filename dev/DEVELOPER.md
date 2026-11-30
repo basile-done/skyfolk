@@ -486,8 +486,10 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches; the full browser suite
 runs on GitHub Actions (`.github/workflows/tests.yml`, 8 parallel shards,
-~10 min) when a branch `test/<name>` is pushed or by hand, and that run is
-the gate before a release or a merge to `main`.
+~10 min) when a branch `test/<name>` is pushed, on a pull request to `main`
+or by hand, and that run is the gate before a release or a merge to `main`:
+`main` changes only through a pull request whose "Skyfolk tests" check
+passed, and a release tag is refused unless a successful run tested its files.
 
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
@@ -635,9 +637,12 @@ A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
 checks it and publishes the release with every `.js` file of `dist/` (the
 core, every show file and the self-test). Its header
 lists the steps (version in two places, `CHANGELOG.md`, build, commit, a
-green "Skyfolk tests" run, tag). The release workflow runs only the unit
-tests, so the gate is the full test workflow on the commit to be tagged:
-push it to a branch `test/<name>` and wait for every shard to pass. A tag whose release already exists fails; a
+pull request to `main` with a green "Skyfolk tests" check, merge, tag the
+merge on `main`). The release workflow runs only the unit tests itself and
+refuses the tag unless a successful "Skyfolk tests" run tested its files
+(that commit, or one with the same tree, such as the merge of an up-to-date
+pull request). A beta may be tagged on a `test/<name>` commit whose push
+run passed. A tag whose release already exists fails; a
 published release is never replaced or deleted (`DECISIONS.md`, "Release
 cadence"): fix it with the next version. A tag `vX.Y.Z-beta.N` publishes a
 pre-release.
