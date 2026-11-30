@@ -412,40 +412,78 @@ scrolling.
 ## The keep-clear zone
 
 The shows keep the weather strip readable. The zone is the strip's
-rectangle, measured from the card's own `ha-card` (so it follows its real
-height on desktop and phone), plus everything above it (Home Assistant's top
-bar), across the whole width; its line `KEEP.y` is the strip's bottom
-(at least the 56 px top bar) + 2 px. One source of truth in
-core/40-cards.js (`keepClear`, `KEEP`), measured with every card
-measurement and at the start of each window and flyby; moves read `KEEP`
-without layout reads.
+rectangle, measured from the card's own `ha-card` where it is on screen now
+(so it follows its real height on desktop and phone, and a strip that
+scrolls or is sticky), plus everything above it (Home Assistant's top bar),
+across the whole width; its line `KEEP.y` is the strip's bottom (at least
+the 56 px top bar) + 2 px. One source of truth in core/40-cards.js
+(`keepClear`, `KEEP`), measured with every card measurement and at the
+start of each window and flyby; moves read `KEEP` without layout reads.
 
+- **A strip lower on the screen** (more screen between the top bar and the
+  strip than under it, `stripLow()`): the shows play above it. The zone is
+  then the top bar plus the strip and everything below it: `KEEP.y` is the
+  top bar's line (58), `KEEP.under` the strip's top and `KEEP.floor`
+  (`under` − 2) the line nothing card-tied reaches below (both `Infinity`
+  when the strip is at the top). Platforms are the cards above the floor
+  with room under the top bar; actors' keyframes are held above the floor
+  too (`keepAbove()`), decorations reaching under the strip's top are not
+  drawn, flybys keep above the strip with room for a trail (`FLY_TRAIL`)
+  and gifts land on cards above it. A strip under the bottom of the
+  screen is not on screen: only the top bar. See docs/DECISIONS.md.
 - The strip is never a card (`perches()` skips the card's own subtree), so
   nothing stands or walks on it, wherever the dashboard puts it.
 - Platforms (`platforms()`): characters and a season's decorations use only
   cards with `PLATFORM_ROOM` (64) px between their top and the line
   (`card.room`). The first row, ~16 px under the strip, is not one: the
   shows play on the second row and below. Fewer than two platforms (a
-  layout with one row of cards in view): none, so a card pass strolls along
-  the bottom edge (fixed to the screen) and decorations are drawn only where
-  their box fits under the line. `cardPass` also skips cards without room
-  for the character plus what is pinned above it (`headroom()`, or a
-  declared `data-sf-reach`).
+  layout with one row of cards in view): the cards wholly under the line
+  stand in if there are two (`.standIn`): a season's decorations go on
+  them, a box reaching above the line lowered to it (onto the card), while
+  `cardPass` strolls along the bottom edge (fixed to the screen),
+  `route()` leaves out cards with less than `PLATFORM_ROOM` (so a season's
+  own pass falls back too) and `dropOnCards` lets gifts fall off the
+  screen. Else none. `cardPass` also skips cards without room for the
+  character plus what is pinned above it (`headroom()`: pinned pictures,
+  the visible part of its glows, a turning rig's reach and a declared
+  `data-sf-reach`).
+- Turning rigs: when a show turns something under an actor through the run
+  (`run.fx` / `run.move` with `rotate()` keyframes), `ShowRun` records the
+  angles (`el.sfTurn`) and raises the actor's `data-sf-reach` to what the
+  rig can reach over that sweep (`rigReach()`: every picture under the
+  actor, turned about its `transform-origin`, nested turns composed, from
+  inline styles). The check reports an actor with a turning rig and no
+  `data-sf-reach` (one animated with `el.animate` directly, say).
 - Decorations: a box reaching above the line is not drawn (`zoneBox(spec,
-  card, line)`); the snow caps (weather, on every card) are exempt.
-- The safety net (`ShowRun.move` / `fx` → `keepBelow()`): an actor's
-  `translate(px, px)` keyframes stay under the line; a jump's rise is
-  flattened, a drop-in from the top of the screen starts under the strip and
-  fades in, anything else is held at the line. Fixed actors and keyframes in
-  `vw`/`vh` are left alone.
+  card, line, under, lower)`), or lowered to it on stand-ins; the snow caps
+  (weather, on every card) are exempt.
+- The safety net (`ShowRun.move` / `fx` → `keepBelow()`, `keepAbove()`): an
+  actor's `translate(px, px)` keyframes stay under the line; a jump's rise
+  is flattened, a drop-in from the top of the screen starts under the strip
+  and fades in, anything else is held at the line. Fixed actors and
+  keyframes in `vw`/`vh` are left alone. The show's own things on its
+  overlay moved by `translate(px, px)` keyframes (particles, notes,
+  bubbles) are held the same way, their top at the line at most; `puff()`
+  holds its burst where its rise stays under the line.
 - Flybys: `flyby()` lowers its path as a whole to pass under the strip
-  (`clearPath()`), unless the season passes `high: true`.
+  (`clearPath()`), its glow's visible part included, unless the season
+  passes `high: true`.
 - The check (`zoneHits()` on `showRects()`): nothing overlaps the strip by
-  more than `KEEP_TOL` (3) px, nothing card-tied reaches above the strip's
-  bottom, nothing is above the top of the screen. The browser conformance
-  suite samples it for every part of every season; the live self-test
-  samples it for 12 s ("clear"). The sky's own layers (rain, the storm
-  flash) are weather, not part of the show, and do not count.
+  more than `KEEP_TOL` (3) px, nothing card-tied reaches into the zone off
+  the strip (above the strip's bottom, or below its top when the shows play
+  above it), nothing is above the top of the screen, and no actor with a
+  turning rig lacks a reach. `showRects()` counts actors with their pinned
+  pictures and the visible part of their glows (a glow's gradient ends at
+  `GLOW_R`, 35 %, of its size from the centre), everything else on the show
+  overlay that paints (particles, a season's own elements: pictures,
+  glows, anything with a background), decoration boxes and the particles
+  and glows in decorations. An element with `data-sf-fixed` (or one
+  `ShowRun` animated in `vw`/`vh`, which it marks so) is fixed to the
+  screen: only the strip and the top of the screen apply to it. The
+  browser conformance suite samples it for every part of every season;
+  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs`
+  covers the cases above. The sky's own layers (rain, the storm flash) are
+  weather, not part of the show, and do not count.
 
 ## Design principle: the host stays idle
 

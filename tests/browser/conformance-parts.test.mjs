@@ -7,12 +7,13 @@
 //     preloads them) and none at all while a show plays, taps
 //     passing through whatever it shows, and everything it added (elements,
 //     listeners, decorations, animations) gone afterwards;
-//   - while it plays, nothing of it (actors, flybys, decorations; sampled
-//     every 100 ms) covers the weather strip, nothing card-tied reaches above
-//     the strip's bottom, nothing is above the top of the screen (the
-//     keep-clear zone, core/40-cards.js; KEEP_TOL px tolerance); every
-//     picture it shows, nested ones in decoration boxes too, is drawn
-//     pixelated (never smoothed);
+//   - while it plays, nothing of it (actors with their glows, flybys,
+//     particles, decorations with their glows and particles; sampled every
+//     100 ms) covers the weather strip, nothing card-tied reaches above the
+//     strip's bottom, nothing is above the top of the screen, and no actor
+//     with a turning rig lacks a declared reach (the keep-clear zone,
+//     core/40-cards.js; KEEP_TOL px tolerance); every picture it shows,
+//     nested ones in decoration boxes too, is drawn pixelated (never smoothed);
 //   - reduced motion: nothing at all;
 //   - no cards on the page: it still plays without an error.
 // The scrolling, dialog and teardown rules: conformance-rules.test.mjs.
@@ -39,7 +40,8 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
           const base = { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length };
           const seen = { actors: new Set(), decor: 0, hits: 0, through: 0, clear: new Map(), samples: 0, soft: new Set() };
           // the keep-clear zone, measured independently of the card's own KEEP
-          const zone = () => { const s = __rect(wb.shadowRoot.querySelector("ha-card")); return { bottom: Math.max(56, s.bottom), strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } }; };
+          // (the strip at the top here: the strip and everything above it)
+          const zone = () => { const s = __rect(wb.shadowRoot.querySelector("ha-card")); return { bottom: Math.max(56, s.bottom), under: Infinity, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } }; };
           let done = false;
           const pr = wb.playSeasonal(`${id}:${part}`).then((v) => { done = true; return v; });
           const t0 = performance.now();

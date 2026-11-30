@@ -549,7 +549,7 @@ async function chariotPass(run, ctx, st) {
   const dir = (st.dir = st.dir > 0 ? -1 : 1);
   const path = clearPath(run, P.big // under the weather strip; the sparks follow the same path
     ? (t) => ({ u: dir > 0 ? t : 1 - t, yv: 14 + 14 * Math.sin(t * Math.PI) * (0.75 + 0.25 * t) })
-    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w });
+    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w, glow: { size: P.glow } });
   beesHome(run, st.apiary);
   const rear = { x: (CHARIOT_REAR.x + 1) * k, y: (CHARIOT_REAR.y + 1) * k };
   const ok = await glide(run, {

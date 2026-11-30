@@ -167,7 +167,7 @@ midnight), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
 switches, weather moments and early exits, the season context and the beat,
 card measurement (`perches()`: shadow roots, header rule, innermost cards,
 clamps, the strip never a card), the keep-clear zone (`keepClear`,
-`platforms`, `zoneHits`, `keepBelow`, `headroom`, `clearPath`), decoration zones, route planning with a seeded random source, the
+`platforms` and their stand-ins on one row, a strip lower on the screen, `zoneHits`, `keepBelow`, `keepAbove`, `headroom` with glows, `rigReach` and `turnsOf` for turning rigs, `clearPath`), decoration zones, route planning with a seeded random source, the
 snow-cap outline, the calendar facts and the show file loader (with a
 stand-in importer: nothing is fetched), the built files and their size
 budget. `env.mjs` loads every show file of the build before the suites start
@@ -194,7 +194,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 
 | File | Covers |
 | --- | --- |
-| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing; no cards: no error |
+| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, particles and glows included, no turning rig without a declared reach, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing; no cards: no error |
 | `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep flying; a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
 | `seasons/martisor.test.mjs`, `seasons/anul-nou.test.mjs` | among their stories: followers on a leader's trail (Baba Dochia's sheep, the whip boy) are never more opaque near the weather strip than the leader was there, at 1280 and 390 px (`followerFade` in `lib/helpers.mjs`) |
@@ -209,6 +209,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `dialogs.test.mjs` | `show-dialog`, more-info from the strip (closed through history like HA 2026.11), `dialog-closed`, entity-less more-info and `popstate`; Santa during a dialog; a window stopped with the dialog open leaves no show listener; a top-layer `<dialog>` paints above everything (pixel check) |
 | `sleigh-gifts.test.mjs` | the sleigh ignores scroll and resize; gifts land on card tops and fade for good on scroll |
 | `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
+| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top; one row of cards under the strip: the snowman still shows, lowered under the line, and Santa strolls along the bottom edge |
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
@@ -309,8 +310,9 @@ snow caps on every card top; caps hide on scroll and come back aligned, it
 scrolls the real scroller by 120 px and back; Santa on a card top; Santa hops
 off on scroll; sleigh seen; Santa returns. The snowman: the caps, and the
 snowman decoration on a card, hidden on scroll and back). For every season:
-nothing of the show covers the weather strip or reaches above it (12 s
-sampled). Last: the weather
+nothing of the show (characters with their glows, particles, decorations)
+covers the weather strip or reaches into the zone, and no turning rig lacks
+a declared reach (12 s sampled). Last: the weather
 more-info dialog hides what is on the cards and closing brings it back; the
 card's listeners and elements are cleaned up after the show is stopped; no
 errors from the card. Each check has its own time limit; a check whose

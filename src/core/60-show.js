@@ -62,10 +62,34 @@ class ShowRun {
     parent.insertBefore(g, parent.firstChild);
     return g;
   }
-  // A non-fixed actor's keyframes stay under the keep-clear line (keepBelow).
+  // A non-fixed actor's keyframes stay out of the keep-clear zone (keepBelow,
+  // and keepAbove when the shows play above a lower strip); so do the show's
+  // own things on its overlay (particles, notes, bubbles) moved by
+  // translate(px, px). Something under an actor that turns (rotate()
+  // keyframes): its angles are recorded and the actor's reach
+  // (data-sf-reach) raised to what the rig can reach (rigReach), so routes
+  // and the safety net allow for it. Another element animated in vw/vh is
+  // fixed to the screen (data-sf-fixed) for the checks.
   clear(el, kf) {
-    if (!el || !el.classList || !el.classList.contains("a") || "sfFixed" in el.dataset) return kf;
-    return keepBelow(kf, KEEP.y + headroom(el), parseFloat(el.style.height) || 0);
+    if (!el || !el.classList || !Array.isArray(kf)) return kf;
+    if (!el.classList.contains("a")) {
+      const a = el.closest && el.closest(".a");
+      if (a) {
+        if (a.parentNode === this.stage && kf.some((k) => k && /rotate\(/.test(k.transform || ""))) {
+          el.sfTurn = turnsOf(kf);
+          a.dataset.sfReach = String(Math.max(+a.dataset.sfReach || 0, rigReach(a)));
+        }
+        return kf;
+      }
+      if ("sfFixed" in el.dataset) return kf;
+      if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
+      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
+      const h = parseFloat(el.style.height) || +el.height || 0;
+      return keepAbove(keepBelow(kf, KEEP.y, h), KEEP.floor - h);
+    }
+    if ("sfFixed" in el.dataset) return kf;
+    const h = parseFloat(el.style.height) || 0;
+    return keepAbove(keepBelow(kf, KEEP.y + headroom(el), h), KEEP.floor - h + 2); // feet sink 2 px into a card top
   }
   // Animate transform/opacity; resolves true when finished, false if cancelled.
   move(el, kf, ms, easing = "linear") {
@@ -79,8 +103,11 @@ class ShowRun {
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
   }
-  // A one-off effect nobody waits for.
+  // A one-off effect nobody waits for. A thing not placed by itself (no
+  // inline transform: a particle) holds its first keyframe while it waits
+  // for a delay, instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
+    if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
     a.onfinish = () => this._a.delete(a);
