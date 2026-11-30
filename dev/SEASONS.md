@@ -251,8 +251,10 @@ stateless: they play while the condition holds; nothing is remembered.
 
 ### Date rules (`DATE`)
 
-All dates are local calendar dates (day numbers; DST and midnight are
-handled, never add milliseconds to dates yourself). The date a show plays
+All dates are local calendar dates in the browser's time zone (day
+numbers; DST and midnight are handled, never add milliseconds to dates
+yourself). A viewer far from the home's time zone may see the neighbouring
+date for a few hours around the rollover (docs/DECISIONS.md, "Calendar"). The date a show plays
 on is the **effective date**: a preview date, else the date of the solar
 day running now. A day starts at solar midnight (the sun's lowest point,
 from the sun entity's `next_midnight`), not at the clock's midnight, so a

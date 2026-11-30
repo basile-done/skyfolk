@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- calendar
-// Dates are LOCAL calendar dates, handled as day numbers (days since
+// Dates are LOCAL calendar dates (the browser's time zone, not the home's:
+// docs/DECISIONS.md, "Calendar"), handled as day numbers (days since
 // 1970-01-01 of the proleptic Gregorian calendar, computed from the local
 // year/month/day with Date.UTC). No milliseconds are ever added to a local
 // Date, so DST changes and midnight cannot shift a day.
