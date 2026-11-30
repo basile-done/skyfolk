@@ -56,23 +56,6 @@ const SEA_FOG = { ...SM_PAL, q: "#8fa6b8", z: "#c3d0da", Q: "#7b93a6", n: "#e4ea
 const BLK = (w) => ".".repeat(w);
 const B12 = BLK(12), B10 = BLK(10);
 
-// Snow on what sticks up (hats, caps): drawn on the outlined grid (ring:
-// false), on the outline above the top pixel of each column whose top pixel
-// is within the first maxRow rows, and on that pixel. (The same as in
-// seasons/ziua-nationala.js: PROMOTE.)
-function autoSnow(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y > maxRow || y >= f.length) continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 // A walker's six frames for cardPass / the cast: four steps (the body bobs a
 // pixel on the passing step), a jump (feet tucked) and a slip (feet wide).
 const walker = (body, L, blank) => [
@@ -258,12 +241,12 @@ const SIGNALS = {
 const SIGNAL_KEYS = Object.keys(SIGNALS);
 
 const ART = {
-  woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: autoSnow(WOMAN, 3), ring: false, pal: SM_PAL },
-  man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: autoSnow(MAN, 3), ring: false, pal: SM_PAL }, man0Snow: { frames: autoSnow(MAN0, 4), ring: false, pal: SM_PAL },
-  kid: { frames: KID, pal: SM_PAL }, kidSnow: { frames: autoSnow(KID, 3), ring: false, pal: SM_PAL },
+  woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: snowTop(WOMAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
+  man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: snowTop(MAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL }, man0Snow: { frames: snowTop(MAN0, { maxRow: 4, thick: 2 }), ring: false, pal: SM_PAL },
+  kid: { frames: KID, pal: SM_PAL }, kidSnow: { frames: snowTop(KID, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   lantern: { frames: [LANTERN], pal: SM_PAL },
   sailor: { frames: SAILOR, pal: SM_PAL }, sailorRain: { frames: SAILOR, pal: OILSKIN }, sailorCold: { frames: SAILOR, pal: PEACOAT },
-  sailorSnow: { frames: autoSnow(SAILOR, 5), ring: false, pal: SM_PAL },
+  sailorSnow: { frames: snowTop(SAILOR, { maxRow: 5, thick: 2 }), ring: false, pal: SM_PAL },
   shipFull: { frames: SHIP.full, pal: SM_PAL }, shipNormal: { frames: SHIP.normal, pal: SM_PAL }, shipSlack: { frames: SHIP.slack, pal: SM_PAL }, shipReef: { frames: SHIP.reef, pal: SM_PAL },
   shipFar: { frames: SHIP.normal, pal: NIGHT, scale: 1 },
   rowboat: { frames: ROWBOAT, pal: SM_PAL },
@@ -995,7 +978,7 @@ defineSeason({
   },
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
-    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, autoSnow, sprites,
+    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
     windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, keepChoice, play,
   },
 });

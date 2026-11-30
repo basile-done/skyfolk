@@ -249,4 +249,4 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };

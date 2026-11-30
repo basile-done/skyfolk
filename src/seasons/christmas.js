@@ -94,23 +94,6 @@ const XM_PAL = {
   q: "#b98b5e", // bear snout and paws
   t: "#d8eefc", // a clear plastic cover (the star in the rain)
 };
-const blankRows = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
 // Template letters → colours: { H: "k", … }.
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
@@ -240,7 +223,7 @@ const GL = {
   slip: ["...bb.......bb......", "..bb.........bb.....", ".kk...........kk...."],
 };
 function goat(legs, open) {
-  let g = stamp(blankRows(20, 13), GOAT_CLOTH, 0, 4);
+  let g = stamp(blank(20, 13), GOAT_CLOTH, 0, 4);
   g = stamp(g, open ? GOAT_OPEN : GOAT_HEAD, 11, 0);
   g = dots(g, [[12, 9, "y"], [13, 10, "y"]]); // bells
   return [...g, ...legs];

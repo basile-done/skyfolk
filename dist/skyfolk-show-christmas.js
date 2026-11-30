@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "christmas";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, dropOnCards, flyby, fr, hopOut, lazyArt, puff, route, seasonFor } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, dots, dropOnCards, flyby, fr, hopOut, lazyArt, puff, route, seasonFor, stamp } = K;
 { // the show's own code
 // christmas: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //
@@ -102,23 +102,6 @@ const XM_PAL = {
   q: "#b98b5e", // bear snout and paws
   t: "#d8eefc", // a clear plastic cover (the star in the rain)
 };
-const blankRows = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
 // Template letters → colours: { H: "k", … }.
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
@@ -248,7 +231,7 @@ const GL = {
   slip: ["...bb.......bb......", "..bb.........bb.....", ".kk...........kk...."],
 };
 function goat(legs, open) {
-  let g = stamp(blankRows(20, 13), GOAT_CLOTH, 0, 4);
+  let g = stamp(blank(20, 13), GOAT_CLOTH, 0, 4);
   g = stamp(g, open ? GOAT_OPEN : GOAT_HEAD, 11, 0);
   g = dots(g, [[12, 9, "y"], [13, 10, "y"]]); // bells
   return [...g, ...legs];

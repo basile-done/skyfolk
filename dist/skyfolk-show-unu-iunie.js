@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "unu-iunie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, cardPass, defineSeason, fr, hopOut, lazyArt, puff, rule } = K;
+const { DATE, DECOR, KEEP, LOOKS, PAL, blank, cardPass, defineSeason, dots, fr, hopOut, lazyArt, padTo, puff, rule, stamp } = K;
 { // the show's own code
 // unu-iunie: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //
@@ -47,31 +47,13 @@ const { DATE, DECOR, KEEP, LOOKS, PAL, cardPass, defineSeason, fr, hopOut, lazyA
 // hop-out, no cards → a cardPass stroll along the bottom edge). Everything
 // that stays on the cards is a decoration (run.decorate).
 
-// ---- small pixel helpers (local; PROMOTE candidates, christmas has the same)
-const blankRows = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
-const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// ---- small pixel helpers (stamp, dots, blank, padTo: the core's)
 // Template letters → colours: { H: "k", … } (unknown capitals: clear).
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 // A straight 1-px line from (x0, y0) to (x1, y1) on a w × h grid, sagging by
 // `sag` px in the middle (a string).
 function line(w, h, x0, y0, x1, y1, ch, sag = 0) {
-  const g = blankRows(w, h).map((r) => [...r]), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
+  const g = blank(w, h).map((r) => [...r]), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t));
     if (g[y] && x >= 0 && x < w) g[y][x] = ch;
@@ -181,7 +163,7 @@ function scooter(outfit) {
     [[6, 12, K], [6, 13, B], [7, 13, B], [5, 12, K], [4, 13, K], [3, 14, B], [4, 14, B]],
   ];
   const frame = (l, dy = 0) => {
-    let g = stamp(blankRows(17, 16), body.map((r) => r), 1, 1 + dy);
+    let g = stamp(blank(17, 16), body.map((r) => r), 1, 1 + dy);
     g = dots(g, post.map(([x, y]) => [x, y, "k"]).concat([[13, 3, "k"], [15, 3, "k"], [12, 9 + dy, "s"], [13, 9 + dy, "s"]]));
     g = dots(g, l);
     g[14] = deck.split("").map((ch, x) => (ch !== "." ? ch : g[14][x])).join("");
@@ -215,7 +197,7 @@ function huddle(outfit) {
     const m = KIDS[who][outfit];
     return [...up.slice(0, 9), up[9].replace(/s(?=[^s]*$)/, m.A === "s" ? "s" : m.A), `..${m.K}${m.K}${m.K}..${m.K}${m.K}${m.K}..`.replace(/\./g, "."), `.${m.B}${m.B}${m.B}....${m.B}${m.B}${m.B}.`];
   };
-  let g = blankRows(32, 12);
+  let g = blank(32, 12);
   g = stamp(g, crouch("hop"), 20, 1);
   g = stamp(g, crouch("bubble"), 10, 1);
   g = stamp(g, crouch("kite"), 0, 1);

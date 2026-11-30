@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, clearPath, defineSeason, flyby, fr, keepClear, lazyArt, puff, sharedArt } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, cardPass, clearPath, defineSeason, flyby, fr, keepClear, lazyArt, puff, sharedArt, snowTop } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -99,22 +99,6 @@ const chain = (kinds, steps = HORA_STEPS) => steps.map(([a, l, hop]) => {
 const HORA3 = chain("wmw"), HORA4 = chain("mwmw");
 const WALK_M = chain("m", WALK_STEPS), WALK_W = chain("w", WALK_STEPS);
 
-// Snow on what sticks up (hats, scarves, a pompom): drawn on the outlined grid
-// (ring: false), on the outline above the top pixel of each column whose top
-// pixel is within the first maxRow rows, and on that pixel.
-function autoSnow(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y > maxRow || y >= f.length) continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // The child of the lead-up, in profile facing right: red knit hat with a
 // yellow pompom, blue coat; the back hand holds the end of the bunting string.
@@ -183,11 +167,11 @@ const ROCKET = [".y.", "yry", "yry", ".r.", ".k.", ".k.", ".k.", ".k."];
 
 const ART = {
   hora3: { frames: HORA3, pal: ZN_PAL }, hora4: { frames: HORA4, pal: ZN_PAL },
-  hora3Snow: { frames: autoSnow(HORA3, 3), ring: false, pal: ZN_PAL }, hora4Snow: { frames: autoSnow(HORA4, 3), ring: false, pal: ZN_PAL },
+  hora3Snow: { frames: snowTop(HORA3, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL }, hora4Snow: { frames: snowTop(HORA4, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
   walkM: { frames: WALK_M, pal: ZN_PAL }, walkW: { frames: WALK_W, pal: ZN_PAL },
-  walkMSnow: { frames: autoSnow(WALK_M, 3), ring: false, pal: ZN_PAL }, walkWSnow: { frames: autoSnow(WALK_W, 3), ring: false, pal: ZN_PAL },
-  kid: { frames: KID, pal: ZN_PAL }, kidSnow: { frames: autoSnow(KID, 3), ring: false, pal: ZN_PAL },
-  flagKid: { frames: FLAG_KID, pal: ZN_PAL }, flagKidSnow: { frames: autoSnow(FLAG_KID.map((f) => f.map((r) => r.slice(0, 8).padEnd(16, "."))), 6), ring: false, pal: ZN_PAL }, // on the child, not the flag
+  walkMSnow: { frames: snowTop(WALK_M, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL }, walkWSnow: { frames: snowTop(WALK_W, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
+  kid: { frames: KID, pal: ZN_PAL }, kidSnow: { frames: snowTop(KID, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
+  flagKid: { frames: FLAG_KID, pal: ZN_PAL }, flagKidSnow: { frames: snowTop(FLAG_KID.map((f) => f.map((r) => r.slice(0, 8).padEnd(16, "."))), { maxRow: 6, thick: 2 }), ring: false, pal: ZN_PAL }, // on the child, not the flag
   penB: { frames: pennant("B"), pal: ZN_PAL }, penY: { frames: pennant("Y"), pal: ZN_PAL }, penR: { frames: pennant("R"), pal: ZN_PAL },
   penBs: { frames: pennant("B", true), pal: ZN_PAL }, penYs: { frames: pennant("Y", true), pal: ZN_PAL }, penRs: { frames: pennant("R", true), pal: ZN_PAL },
   pot: { frames: [POT], pal: ZN_PAL },
@@ -562,7 +546,7 @@ defineSeason({
     decor: { name: "the tricolour bunting", id: "bunting", min: 1 },
   },
   internals: {
-    ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, autoSnow, KID, FLAG, FLAG_KID, flagKid,
+    ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
     PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, breath, pennants, keepChoice,
   },
 });

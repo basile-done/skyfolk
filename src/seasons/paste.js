@@ -44,32 +44,6 @@ const KID_COLOURS = {
 };
 const kidPal = (k) => ({ ...PE_PAL, ...KID_COLOURS[k] });
 
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = blank(W, f.length + 2).map((r) => [...r]);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // Eggs, 6 × 7: white (just out of the pot), blushing, red, three painted
 // ones (white zigzag band, yellow with red and green, blue with white dots),
@@ -221,7 +195,7 @@ const FRIENDS = LAMB.map((lamb, f) => stamp(stamp(blank(33, 16), lamb, 0, 3), HA
 
 const ART = {
   egg: { frames: EGG, pal: PE_PAL }, handEgg: { frames: HAND_EGG, pal: PE_PAL },
-  hare: { frames: HARE, pal: PE_PAL }, hareWind: { frames: HARE_WIND, pal: PE_PAL }, hareSnow: { frames: snowTop(HARE, 10), ring: false },
+  hare: { frames: HARE, pal: PE_PAL }, hareWind: { frames: HARE_WIND, pal: PE_PAL }, hareSnow: { frames: snowTop(HARE, { maxRow: 10 }), ring: false },
   basket: { frames: BASKET, pal: PE_PAL }, basketWind: { frames: BASKET_WIND, pal: PE_PAL }, leaf: { frames: [LEAF], pal: PE_PAL },
   lamb: { frames: LAMB, pal: PE_PAL }, lambSleep: { frames: [LAMB_SLEEP], pal: PE_PAL }, hen: { frames: HEN, pal: PE_PAL },
   ...Object.fromEntries(Object.keys(KID_COLOURS).flatMap((k) => [[`boy-${k}`, { frames: BOY, pal: kidPal(k) }], [`girl-${k}`, { frames: GIRL, pal: kidPal(k) }]])),
@@ -1007,6 +981,6 @@ defineSeason({
   internals: {
     ART, PE_PAL, KID_COLOURS, EGG, HAND_EGG, HARE, HARE_WIND, BASKET, BASKET_WIND, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS,
     WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOP, JUMP, SLIP, SNIFF, REST, ASLEEP, HOLD, CHEER, SAD, FULL, BAKED, DYE_EGGS, KID_HAND,
-    weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, upperCards, snowTop, stamp, sprites,
+    weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, upperCards, sprites,
   },
 });

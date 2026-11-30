@@ -335,6 +335,17 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
 - `UMBRELLA` (17 × 17, shaft in column 8) is shared: `LOOKS.dress` puts it in
   any character's hand.
 
+Building frames (pure, rows in and rows out; they also run at the top level
+of a season file, where the build reads its art):
+
+| Helper | Does |
+| --- | --- |
+| `blank(w, h)` | `h` rows of `w` clear pixels |
+| `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
+| `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
+| `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
+
 ### The run (`ShowRun`)
 
 | Call | Does |

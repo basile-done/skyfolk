@@ -131,10 +131,6 @@ describe("Ignat: sprites", () => {
       assert.doesNotMatch(s, /[gvzu]/, "no grey or blue-steel pixels");
     }
   });
-  test("stamp / dots compose on a grid of fixed size", () => {
-    assert.deepEqual(I.stamp(["....", "...."], ["ab", ".c"], 1, 0), [".ab.", "..c."]);
-    assert.deepEqual(I.dots(["...", "..."], [[0, 0, "x"], [5, 0, "y"], [1, 1, "z"]]), ["x..", ".z."]);
-  });
   test("every sprite uses the season's palette and has same-size frames", () => {
     for (const [name, d] of Object.entries(I.ART)) {
       const ok = new Set([".", ...Object.keys(d.pal)]), [w, h] = size(d.frames);

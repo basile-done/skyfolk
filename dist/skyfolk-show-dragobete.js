@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "dragobete";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, lazyArt, perches, platforms, puff, sharedArt, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, flyby, fr, lazyArt, mirror, padTo, perches, platforms, puff, sharedArt, snowTop, stamp, zoneBox } = K;
 { // the show's own code
 // dragobete: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -42,30 +42,8 @@ const DR_PAL = {
   t: "#9a6c3c", // twig
   x: "#5f4126", // twig, dark
 };
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 // Replace characters in the given rows (all rows when rows is omitted).
 const recolour = (rows, map, only) => rows.map((r, i) => (only && !only.includes(i) ? r : [...r].map((ch) => map[ch] || ch).join("")));
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = blank(W, f.length + 2).map((r) => [...r]);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // The lad (Dragobete), 13 × 18, facing right: căciulă, white shirt with red
 // embroidery, sheepskin vest, red sash, white trousers, opinci.
@@ -808,7 +786,7 @@ defineSeason({
   },
   internals: {
     ART, DR_PAL, LAD, GIRL_UP, SUITOR, MAIDEN, COUPLE, TIT, HEN, NEST, NEST_SNOW, FLOWERS, FLOWERS_SNOW, POSY, HEART, FLOCK, BUTTERFLY,
-    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, upperCards, snowTop, stamp, sprites,
+    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, upperCards, sprites,
   },
 });
 } // end of the show's own code

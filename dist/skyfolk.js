@@ -430,6 +430,56 @@ const PAL = {
 };
 // fr(base, { row: "replacement", … }): a frame made from another one.
 const fr = (base, rows) => base.map((row, i) => rows[i] || row);
+// Building frames (dev/SEASONS.md, "Pixel art"): all pure, rows in, rows out.
+// w × h of clear pixels.
+const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
+// src on top of dst at (dx, dy); "." in src is clear.
+function stamp(dst, src, dx = 0, dy = 0) {
+  return dst.map((row, y) => {
+    const s = src[y - dy];
+    if (!s) return row;
+    let out = "";
+    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
+    return out;
+  });
+}
+// Single pixels [[x, y, ch], …] (at ox, oy) on top of rows; outside the grid ignored.
+function dots(rows, list, ox = 0, oy = 0) {
+  const g = rows.map((r) => [...r]);
+  for (const [x, y, ch] of list) if (g[y + oy] && x + ox >= 0 && x + ox < g[y + oy].length) g[y + oy][x + ox] = ch;
+  return g.map((r) => r.join(""));
+}
+const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
+const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// Snow resting on a character: per frame an overlay on its outlined grid (one
+// more pixel each side; paint it with ring: false), "n" on the top pixel of
+// every column whose top pixel is in rows 0…maxRow. o: maxRow (3); thick: 2
+// also whitens the outline pixel above it; rel: maxRow counts from the
+// figure's own top row; skip: colours whose columns stay bare (a stick);
+// on: colours instead: snow on the top two rows drawn in them (a hat).
+function snowTop(frames, o = {}) {
+  const maxRow = o.maxRow != null ? o.maxRow : 3, skip = o.skip || "", on = o.on;
+  return frames.map((f) => {
+    const H = f.length, W = f[0].length, g = Array.from({ length: H + 2 }, () => Array(W + 2).fill("."));
+    if (on) {
+      const top = f.findIndex((r) => [...r].some((c) => on.includes(c)));
+      for (const y of top < 0 ? [] : [top, top + 1]) for (let x = 0; y < H && x < W; x++) {
+        if (on.includes(f[y][x]) && (y === top || f[y - 1][x] === "." || x === 0)) g[y + 1][x + 1] = "n";
+      }
+    } else {
+      let top = 0;
+      if (o.rel) while (top < H && !/[^.]/.test(f[top])) top++;
+      for (let x = 0; x < W; x++) {
+        let y = 0;
+        while (y < H && f[y][x] === ".") y++;
+        if (y >= H || y - top > maxRow || skip.includes(f[y][x])) continue;
+        g[y + 1][x + 1] = "n";
+        if (o.thick > 1) g[y][x + 1] = "n";
+      }
+    }
+    return g.map((r) => r.join(""));
+  });
+}
 // Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
 // character can carry it (LOOKS.dress).
 const UMBRELLA = [
@@ -1579,7 +1629,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -1772,7 +1822,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, cardPass, clearPath, defineSeason, dropOnCards, flyby, fr, headroom, hopOut, keepClear, lazyArt, orthodoxEaster, paint, perches, platforms, puff, route, rule, seasonFor, sharedArt, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, blank, cardPass, clearPath, defineSeason, dots, dropOnCards, flyby, fr, headroom, hopOut, keepClear, lazyArt, mirror, orthodoxEaster, padTo, paint, perches, platforms, puff, route, rule, seasonFor, sharedArt, snowTop, stamp, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

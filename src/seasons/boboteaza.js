@@ -37,15 +37,6 @@ function dots(rows, list) {
 // Replace characters (all rows, or only some): pairs [from, to].
 const recolour = (rows, pairs, only) => rows.map((r, i) => (only && !only.includes(i) ? r : pairs.reduce((s, [a, b]) => s.split(a).join(b), r)));
 const padR = (rows, n) => rows.map((r) => r + BLK(n));
-// An overlay on the outlined grid (1 px border): keep only the pixels of
-// `ch` in the topmost row that has one, as snow `n` (snow on a hat).
-function snowOn(frames, chars) {
-  return frames.map((f) => {
-    const w = f[0].length, top = f.findIndex((r) => [...r].some((c) => chars.includes(c)));
-    const rows = f.map((r, y) => (y === top || y === top + 1 ? [...r].map((c, x) => (chars.includes(c) && (y === top || (f[y - 1][x] === "." || x === 0)) ? "n" : ".")).join("") : BLK(w)));
-    return [BLK(w + 2), ...rows.map((r) => "." + r + "."), BLK(w + 2)];
-  });
-}
 
 // The villager, 16 × 18: tall black căciulă, big moustache, sheepskin
 // cojoc over a white shirt, red sash, white wool trousers, opinci. Facing
@@ -222,9 +213,9 @@ const SUNBATHE = [[
 ]];
 
 const ART = {
-  villager: { frames: VILLAGER, pal: BB_PAL }, villagerSnow: { frames: snowOn(VILLAGER, "f"), ring: false, pal: BB_PAL },
-  ion: { frames: ION, pal: BB_PAL }, ionSnow: { frames: snowOn(ION, "f"), ring: false, pal: BB_PAL },
-  neighbour: { frames: NEIGHBOUR, pal: BB_PAL }, neighbourSnow: { frames: snowOn(NEIGHBOUR, "r"), ring: false, pal: BB_PAL },
+  villager: { frames: VILLAGER, pal: BB_PAL }, villagerSnow: { frames: snowTop(VILLAGER, { on: "f" }), ring: false, pal: BB_PAL },
+  ion: { frames: ION, pal: BB_PAL }, ionSnow: { frames: snowTop(ION, { on: "f" }), ring: false, pal: BB_PAL },
+  neighbour: { frames: NEIGHBOUR, pal: BB_PAL }, neighbourSnow: { frames: snowTop(NEIGHBOUR, { on: "r" }), ring: false, pal: BB_PAL },
   bucket: { frames: [BUCKET], pal: BB_PAL }, bucketTip: { frames: [BUCKET_TIP], pal: BB_PAL }, lantern: { frames: [LANTERN], pal: BB_PAL },
   ...Object.fromEntries(SUITS.flatMap((k, i) => [
     [`swimHat${i}`, { frames: suit(SWIMMER_HAT, k), pal: BB_PAL }], [`swimBare${i}`, { frames: suit(SWIMMER, k), pal: BB_PAL }],
@@ -232,7 +223,7 @@ const ART = {
   ])),
   blanket: { frames: BLANKET, pal: BB_PAL }, float: { frames: [FLOAT], pal: BB_PAL },
   horse: { frames: ribbons(HORSE, true), pal: BB_PAL }, horseGrey: { frames: greyHorse(ribbons(HORSE, true)), pal: BB_PAL },
-  horseFog: { frames: silhouette(HORSE), pal: BB_PAL }, horseSnow: { frames: snowOn(HORSE, "f"), ring: false, pal: BB_PAL },
+  horseFog: { frames: silhouette(HORSE), pal: BB_PAL }, horseSnow: { frames: snowTop(HORSE, { on: "f" }), ring: false, pal: BB_PAL },
   groomHorse: { frames: GROOM_HORSE, pal: BB_PAL }, groomSnow: { frames: SNOW_BACK, ring: false, pal: BB_PAL },
   icicle0: { frames: [ICICLES[0]], ring: false, pal: BB_PAL }, icicle1: { frames: [ICICLES[1]], ring: false, pal: BB_PAL }, icicle2: { frames: [ICICLES[2]], ring: false, pal: BB_PAL },
   ...Object.fromEntries([40, 28, 20, 14].map((w, i) => [`frost${i}`, { frames: [frostTile(w)], ring: false, scale: 1, pal: BB_PAL }])),
@@ -982,6 +973,6 @@ defineSeason({
   },
   internals: {
     ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
-    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, pickCard, dots, recolour, snowOn, sprites,
+    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, pickCard, recolour, sprites,
   },
 });

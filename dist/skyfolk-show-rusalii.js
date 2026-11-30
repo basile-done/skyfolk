@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, cardPass, defineSeason, fr, hopOut, lazyArt, orthodoxEaster, puff, route, rule } = K;
+const { DATE, DECOR, PAL, cardPass, defineSeason, fr, hopOut, lazyArt, orthodoxEaster, puff, route, rule, snowTop } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -207,33 +207,15 @@ const NOTE = [".xx.", ".x.x", ".x..", ".x..", "xx..", "xx.."];
 const STAR = ["..y..", ".yny.", "ynnny", ".yny.", "..y.."];
 const LANTERN = [".k.", "kkk", "yLy", "yLy", "kkk"];
 
-// Snow on what sticks up (hats, caps): on the outlined grid (ring: false),
-// above the top pixel of each column whose top is within maxRow rows of the
-// figure's own top.
-function snowOn(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    let top = 0;
-    while (top < f.length && !/[^.]/.test(f[top])) top++;
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y >= f.length || y - top > maxRow || f[y][x] === "b") continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 
 const CAL = { hang: calusar("hang"), stream: calusar("stream"), wet: calusar("wet") };
 const BEAR = { hang: bearer("hang"), stream: bearer("stream"), wet: bearer("wet") };
 const MUT = mut();
 const ART = {
   calusar: { frames: CAL.hang, pal: RU_PAL }, calusarWind: { frames: CAL.stream, pal: RU_PAL }, calusarWet: { frames: CAL.wet, pal: RU_PAL },
-  calusarSnow: { frames: snowOn(CAL.hang, 2), ring: false, pal: RU_PAL },
+  calusarSnow: { frames: snowTop(CAL.hang, { maxRow: 2, thick: 2, rel: true, skip: "b" }), ring: false, pal: RU_PAL },
   bearer: { frames: BEAR.hang, pal: RU_PAL }, bearerWind: { frames: BEAR.stream, pal: RU_PAL }, bearerWet: { frames: BEAR.wet, pal: RU_PAL },
-  mut: { frames: MUT, pal: RU_PAL }, mutSnow: { frames: snowOn(MUT, 4), ring: false, pal: RU_PAL },
+  mut: { frames: MUT, pal: RU_PAL }, mutSnow: { frames: snowTop(MUT, { maxRow: 4, thick: 2, rel: true, skip: "b" }), ring: false, pal: RU_PAL },
   flag: { frames: PLANTED, pal: RU_PAL },
   fiddler: { frames: FIDDLER, pal: RU_PAL },
   rester: { frames: RESTER, pal: RU_PAL },
@@ -672,7 +654,7 @@ defineSeason({
     decor: { name: "the green branches", id: "leaves", min: 1 },
   },
   internals: {
-    RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites, snowOn,
+    RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
     windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, keepCards, FLAG_TOP_H,
   },
 });

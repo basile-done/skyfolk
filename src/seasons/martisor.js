@@ -35,18 +35,6 @@ const MA_PAL = {
   p: "#8a5fd0", // crocus, violet
   z: "#c8acf2", // crocus, light
 };
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 // A mutable pixel grid: g.set(x, y, ch), g.row(x0, x1, y, ch), g.line(...), g.rows().
 function grid(w, h) {
   const g = Array.from({ length: h }, () => Array(w).fill("."));
@@ -67,12 +55,6 @@ function grid(w, h) {
 function outlined(rows) {
   const H = rows.length, W = rows[0].length, at = (x, y) => (rows[y] && rows[y][x]) || ".";
   return rows.map((r, y) => [...r].map((ch, x) => (ch !== "." ? ch : at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) !== "...." ? "o" : ".")).join(""));
-}
-// Snow on the top pixel of every column (rows ≤ maxRow), on the outlined grid.
-function snowTop(rows, maxRow) {
-  const W = rows[0].length + 2, g = grid(W, rows.length + 2);
-  for (let x = 0; x < rows[0].length; x++) for (let y = 0; y <= maxRow; y++) if (rows[y][x] !== ".") { g.set(x + 1, y, "n"); g.set(x + 1, y + 1, "n"); break; }
-  return g.rows();
 }
 
 // Baba Dochia, 26 × 24 (4 rows of headroom for the coat held overhead and
@@ -187,7 +169,7 @@ function roofFrame(coats) {
   return outlined(g.rows());
 }
 const ROOF = Array.from({ length: 10 }, (_, n) => [roofFrame(n)]);
-const SNOW_ON = Array.from({ length: 10 }, (_, n) => [snowTop(BABA[n][F.stand], TOP + 7)]);
+const SNOW_ON = Array.from({ length: 10 }, (_, n) => snowTop([BABA[n][F.stand]], { maxRow: TOP + 7, thick: 2 }));
 const LANTERN = ["..a..", ".kkk.", "kyyyk", "kynyk", "kyyyk", ".kkk."];
 // Where the lantern hangs (px, on her outlined grid): from the staff's crook.
 const lanternAt = (coats) => [(staffX(coats) - 4) * 2, (TOP + 2) * 2];
@@ -209,7 +191,7 @@ const SHEEP = [
   ["............", "............", "..nnn.nn....", ".nnnnnnnn...", "nnnnnnnnnnqq", "nnnnnnnnnqqq", "innnnnnnnnq.", ".iiiiiiiiii.", "............"],
 ];
 const SH = { stand: 0, graze: 1, graze2: 2, walk: 3, jump: 7, lie: 8 };
-const SHEEP_SNOW = SHEEP.map((f) => snowTop(f, 4));
+const SHEEP_SNOW = snowTop(SHEEP, { maxRow: 4, thick: 2 });
 
 // The child, 11 × 16, facing right: a red-and-white striped knitted cap with
 // a pom-pom, a green coat with a mărțișor on the chest. Walk 0–3, jump, slip.
@@ -324,7 +306,7 @@ const ART = {
   ...Object.fromEntries(SNOW_ON.map((frames, n) => [`babaSnow${n}`, { frames, ring: false, pal: MA_PAL }])),
   lantern: { frames: [LANTERN], pal: MA_PAL },
   sheep: { frames: SHEEP, pal: MA_PAL }, sheepSnow: { frames: SHEEP_SNOW, ring: false, pal: MA_PAL },
-  child: { frames: CHILD, pal: MA_PAL }, childSnow: { frames: CHILD.map((f) => snowTop(f, 4)), ring: false, pal: MA_PAL },
+  child: { frames: CHILD, pal: MA_PAL }, childSnow: { frames: snowTop(CHILD, { maxRow: 4, thick: 2 }), ring: false, pal: MA_PAL },
   childSit: { frames: CHILD_SIT, pal: MA_PAL }, cord: { frames: CORD, pal: MA_PAL },
   ...Object.fromEntries(CHARMS.map((frames, n) => [`charm${n}`, { frames, pal: MA_PAL }])),
   flowers: { frames: FLOWERS, pal: MA_PAL }, flowersSnow: { frames: FLOWERS_SNOW, pal: MA_PAL },

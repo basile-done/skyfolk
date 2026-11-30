@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "florii";
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, lazyArt, orthodoxEaster, puff, rule, sharedArt } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, flyby, fr, lazyArt, orthodoxEaster, puff, rule, sharedArt, snowTop, stamp } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -45,32 +45,12 @@ const FL_PAL = {
 };
 const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const rowsOf = (g) => g.map((r) => r.join(""));
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
 function put(g, x, y, ch) { if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = ch; }
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) put(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
 }
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = grid(W, f.length + 2);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return rowsOf(g);
-  });
-}
 
 // The grandmother, 13 × 18, facing right: a dark kerchief tied under the
 // chin, a white blouse with red embroidery, a knitted cardigan, a long dark
@@ -703,7 +683,7 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, upperCards, snowTop, stamp, sprites,
+    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, upperCards, sprites,
   },
 });
 } // end of the show's own code

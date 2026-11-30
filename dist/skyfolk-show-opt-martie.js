@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "opt-martie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, lazyArt, puff, rule, sharedArt } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, flyby, fr, lazyArt, mirror, puff, rule, sharedArt, snowTop, stamp } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -46,29 +46,7 @@ const WM_PAL = {
   t: "#a55a8a", // plum shawl
   z: "#cbe8f0", // vase glass
 };
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 const recolour = (rows, map) => rows.map((r) => [...r].map((ch) => map[ch] || ch).join(""));
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = blank(W, f.length + 2).map((r) => [...r]);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // The child, 11 × 16, facing right: dark hair, red jumper, blue trousers.
 // The front hand (art 9, 10) holds what the child carries.

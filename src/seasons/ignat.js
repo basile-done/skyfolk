@@ -15,23 +15,6 @@ const IG_PAL = {
   i: "#79c25c", j: "#8a6440", z: "#bcd2e6", // leaf highlight, mud, skate blade
 };
 const W18 = ".".repeat(18);
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] (relative to ox, oy) on top of rows.
-function dots(rows, list, ox = 0, oy = 0) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y + oy] && x + ox >= 0 && x + ox < g[y + oy].length) g[y + oy][x + ox] = ch;
-  return g.map((r) => r.join(""));
-}
 // One row of width w with ch at the given columns.
 const at = (w, cols, ch) => [...".".repeat(w)].map((c, i) => (cols.includes(i) ? ch : c)).join("");
 
@@ -914,7 +897,7 @@ defineSeason({
     flyby: { name: "the pig's victory lap", select: '[data-sf-actor="pig-lap"]' },
   },
   internals: {
-    ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL, stamp, dots,
+    ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL,
     eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, pickCard, wrongCard, sprites,
   },
 });
