@@ -75,11 +75,22 @@
     // caps there (fully shown) when the season wants them and the overlay
     // gone when it does not, nothing in it fading or growing. Use it, not a
     // fixed sleep, after changing the weather.
+    // (Snow caps or puddles; the puddles' ripples run for as long as it
+    // rains and are left out.)
     decorSettled: () => {
-      const o = sfTest.DECOR.wantedOwner(), want = !!o && sfTest.CAPS.wanted(o), el = T.capsEl();
+      const o = sfTest.DECOR.wantedOwner(), want = !!o && (sfTest.CAPS.wanted(o) || sfTest.PUDDLES.wanted(o)), el = T.capsEl();
       if (!el) return !want;
-      return want && T.capOpacity() > 0.99 && el.getAnimations({ subtree: true }).every((a) => a.playState === "finished" || a.playState === "idle");
+      return want && T.capOpacity() > 0.99 && el.getAnimations({ subtree: true }).every((a) => a.playState === "finished" || a.playState === "idle" || (a.effect && a.effect.target && a.effect.target.closest(".rp")));
     },
+    // The puddles drawn now: { l, r, t, b, stage, ice, card (index in T.cards()) }.
+    puddles: () => {
+      const c = T.capsEl(), cs = T.cards();
+      return c ? [...c.querySelectorAll('[data-sf-decor="rain-puddles"] img.pd')].map((i) => {
+        const r = __rect(i), x = (r.left + r.right) / 2;
+        return { l: r.left, r: r.right, t: r.top, b: r.bottom, stage: +i.dataset.stage, ice: i.hasAttribute("data-ice"), card: cs.findIndex((k) => x >= k.l && x <= k.r && Math.abs(r.bottom - (k.t + 2)) < 1.5) };
+      }) : [];
+    },
+    ripples: () => { const c = T.capsEl(); return c ? [...c.querySelectorAll('[data-sf-decor="rain-puddles"] .rp')] : []; },
     caps: () => { const c = T.capsEl(); return c ? [...c.querySelectorAll('[data-sf-decor="snow-caps"] svg')].map((s) => { const r = __rect(s); return { l: r.left, b: r.bottom, w: r.width, d: s.querySelector("path").getAttribute("d"), dents: [...s.querySelectorAll("ellipse")].map((e) => r.left + +e.getAttribute("cx")) }; }) : []; },
     // Independent oracle: the ha-cards that should be capped (size, header
     // rule, in view, innermost only), measured now.

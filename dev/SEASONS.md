@@ -736,6 +736,17 @@ for a show whose own scene covers the card tops; never because of the
 calendar. Characters walking on caps
 stand in the snow and leave footprints automatically.
 
+### Puddles
+
+After rain the core puts small puddles on the card tops (weather decor like
+the snow caps, `data-sf-decor="rain-puddles"`, the lowest group of the
+decoration overlay). You do nothing for them: where your decoration's box
+covers a card top, the puddle under it is not drawn, and it returns when
+your decoration goes. Characters walking with `cardPass` or `castPass`
+splash through them by themselves (a few mid-tone particles, none on ice).
+`puddles: 0…4` in a preview forces them; a forced rain condition gives full
+puddles.
+
 ## Testing
 
 ### seasonal_preview and the preview date

@@ -12,6 +12,13 @@ cultures are planned.
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
 
+After rain, small puddles stand on the card tops for up to four hours and
+dry as the rain gets older: they fill while it rains (with tiny ripples),
+freeze in the cold, and shrink one size an hour once it stops. To know about
+rain from before the page was opened, the card asks Home Assistant once per
+page load for the weather entity's last 4 hours of history; nothing else is
+ever asked.
+
 ![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
 
 | | |
@@ -128,8 +135,9 @@ All options (YAML only; there is no visual editor yet):
 | `seasons` | every show on | Turn single shows on or off by id, e.g. `seasons: { snowman: false, christmas: true }`. |
 | `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
 | `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
+| `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
-| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`. |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
 
 While a preview is active the strip shows a small PREVIEW tag. The developer
 options and the card's methods are described in
@@ -167,9 +175,12 @@ id goes under `seasons:`.
 
 Everything runs in the browser. Skyfolk adds no entities, helpers or
 automations, makes no extra requests to Home Assistant's API (no forecast,
-no history, no polling) and stores nothing (no browser storage, no memory of
-earlier days). It reads only what the dashboard already receives for the
-weather and sun entities.
+no polling) and stores nothing (no browser storage, no memory of earlier
+days). It reads what the dashboard already receives for the weather and sun
+entities, plus one history request per page load for the weather entity's
+last 4 hours (state changes only, no attributes), for the puddles. It is
+never repeated or retried, nothing waits for it, and it is not made with
+reduced motion, `seasonal: false` or `puddles: false`.
 
 The only thing the card fetches is its own show files, as static files from
 its own folder: a show's file when that show is due, once per page load (a
@@ -181,8 +192,8 @@ show's file.
 
 ## Accessibility and behaviour
 
-- **Reduced motion:** when the device asks for reduced motion, no show plays
-  and no show file is fetched.
+- **Reduced motion:** when the device asks for reduced motion, no show plays,
+  no snow caps or puddles are drawn, and no show file or history is fetched.
 - **Taps pass through:** the sky and the shows never take pointer events.
 - **Hidden tab:** a hidden tab or leaving the view stops everything and
   removes the overlays; the normal theme comes back on other pages.

@@ -106,4 +106,27 @@ function lazyArt(defs) {
 }
 const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
 const sharedArt = lazyArt(SHARED_ART);
+// Puddles after rain (core/55-puddles.js): water and ice by stage (0 a damp
+// or frost mark, 1 small, 2 medium, 3 large), seen from the side: a body (p),
+// a highlight (h) and a rim (q) that lies on the card's border; ice: a pale
+// body (i), a rim (j), glints (n). The ripple: 8 frames, the last 4 clear.
+// Three palettes by the time of day; painted flat (no outline).
+const PUD_PAL = {
+  day: { p: "#5d86b3", h: "#d6ebfa", q: "#3c5f8c", i: "#cfe4f2", j: "#86a3c2", n: "#ffffff" },
+  low: { p: "#6a7fa8", h: "#f7cfae", q: "#40547e", i: "#dcdcea", j: "#8d9cbc", n: "#ffe9d6" },
+  night: { p: "#3f6190", h: "#a9bedd", q: "#27416b", i: "#8fa9c8", j: "#4f6b93", n: "#dfe9f7" },
+};
+const PUD_FRAMES = {
+  water: [["q.qqq.q"], [".pphhhpp.", "qqqqqqqqq"], ["....phhhhpp....", ".ppppppphhpppp.", "qqqqqqqqqqqqqqq"],
+    ["...pphhhhhhhhpppppp....", ".pppppppppphhhpppppppp.", "qqqqqqqqqqqqqqqqqqqqqqq"]],
+  ice: [["j.jjj.j"], [".iinniii.", "jjjjjjjjj"], ["....iinniii....", ".iiinniiiiiiii.", "jjjjjjjjjjjjjjj"],
+    ["...iinniiiiiiinniii....", ".iiinniiiiiinniiiiiiii.", "jjjjjjjjjjjjjjjjjjjjjjj"]],
+  ripple: [["...h...", ".......", "......."], ["..h.h..", "...h...", "......."], [".......", ".hh.hh.", "......."], [".......", "h.....h", "......."], ...Array(4).fill(blank(7, 3))],
+};
+const pudDefs = (pal) => ({
+  ...Object.fromEntries(PUD_FRAMES.water.map((f, s) => [`w${s}`, { frames: [f], ring: false, pal }])),
+  ...Object.fromEntries(PUD_FRAMES.ice.map((f, s) => [`i${s}`, { frames: [f], ring: false, pal }])),
+  ripple: { frames: PUD_FRAMES.ripple, ring: false, pal },
+});
+const pudArt = { day: lazyArt(pudDefs(PUD_PAL.day)), low: lazyArt(pudDefs(PUD_PAL.low)), night: lazyArt(pudDefs(PUD_PAL.night)) };
 ART_MADE.length = 0; // the core's own art is kept

@@ -56,7 +56,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview, c.puddles]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();
@@ -112,16 +112,15 @@ class SkyfolkCard extends HTMLElement {
     const temp = Number(a.temperature);
     const unitF = (a.temperature_unit || "°C").indexOf("F") >= 0;
     const tempC = Number.isFinite(temp) ? (unitF ? ((temp - 32) * 5) / 9 : temp) : NaN;
-    const feelsC = this._config.feels_like !== false
-      ? SF.feelsLike(tempC, Number(a.humidity), SF.windMs(a.wind_speed, a.wind_speed_unit))
-      : tempC;
+    const windMs = SF.windMs(a.wind_speed, a.wind_speed_unit);
+    const feelsC = this._config.feels_like !== false ? SF.feelsLike(tempC, Number(a.humidity), windMs) : tempC;
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -157,7 +156,8 @@ class SkyfolkCard extends HTMLElement {
     const tagText = URLP ? `PREVIEW ${URLP.label}` : "preview";
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
-    DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
+    DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
@@ -202,6 +202,7 @@ class SkyfolkCard extends HTMLElement {
     SkyfolkCard._live.add(this);
     if (this._key) this._paint(this._key);
     SHOW.arm();
+    PUDDLES.note(this);
     DECOR.sync();
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }

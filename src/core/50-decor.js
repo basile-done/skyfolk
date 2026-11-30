@@ -7,6 +7,11 @@
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
 // the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
+// The weather has two clients of it, drawn by the core with no show due:
+// the snow caps (below) and the puddles after rain (core/55-puddles.js;
+// spec.under: the lowest group, drawn after the others so it can leave out
+// the spots their boxes cover). spec.weather marks a group as the
+// weather's (data-sf-weather: exempt from the keep-clear zone, not a show's).
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -70,6 +75,14 @@ const DECOR = {
     const caps = CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
+    PUDDLES.ask(o);
+    const pud = PUDDLES.wanted(o), P = PUDDLES.deco;
+    if (pud && !P) PUDDLES.deco = this.add(PUDDLES.spec(), grow, o);
+    else if (!pud && P) this.remove(P, true);
+    else if (pud && P.key !== PUDDLES.state(o).key && this.on && this.state === "shown") {
+      this.redraw(P); // a step down, ice, another palette, rain starting or stopping: a soft dip
+      P.g.animate([{ opacity: 0.4, offset: 0 }], { duration: 600, easing: "ease-out" });
+    }
   },
   // Register (and draw if shown) → spec + { boxes: Map(card el → box), dead }.
   add(spec, grow = true, owner = this.wantedOwner()) {
@@ -78,9 +91,15 @@ const DECOR = {
     d.g = document.createElement("div");
     d.g.className = "dg";
     d.g.dataset.sfDecor = spec.id || "";
-    this.list.push(d);
+    if (spec.weather) d.g.dataset.sfWeather = "";
+    if (spec.under) this.list.unshift(d);
+    else this.list.push(d);
     if (!this.on) this.start(owner, grow);
-    else { this.el.appendChild(d.g); if (this.state === "shown") this.draw(d, grow); }
+    else {
+      this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
+      if (this.state === "shown") this.draw(d, grow);
+      if (!spec.under && PUDDLES.deco) this.redraw(PUDDLES.deco); // the spots under it are taken
+    }
     return d;
   },
   // Take a decoration away now (fade: a 400 ms fade of its group).
@@ -90,10 +109,12 @@ const DECOR = {
     this.list.splice(i, 1);
     d.dead = true;
     if (CAPS.deco === d) CAPS.deco = null;
+    if (PUDDLES.deco === d) PUDDLES.deco = null;
     if (d.gone) safely(() => d.gone(d));
     if (!this.list.length) return this.stop(fade);
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
+    if (PUDDLES.deco) this.redraw(PUDDLES.deco); // the spots it covered are free
   },
   // Play its leave() (default: a fade), then remove it. Resolves when done;
   // a decoration already leaving: when that leave is done (d.leaving).
@@ -144,6 +165,7 @@ const DECOR = {
     const el = this.el, list = this.list;
     Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [] });
     CAPS.deco = null;
+    PUDDLES.deco = null;
     for (const d of list) { d.dead = true; if (d.gone) safely(() => d.gone(d)); }
     if (fade) el.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
     else el.remove();
@@ -204,7 +226,9 @@ const DECOR = {
     this._ro.disconnect();
     if (cards.root) this._ro.observe(cards.root);
     cards.forEach((c) => this._ro.observe(c.el));
-    for (const d of this.list) this.draw(d, grow);
+    // the lowest (spec.under) last: it needs the other boxes of this measurement
+    for (const d of this.list) if (!d.under) this.draw(d, grow);
+    for (const d of this.list) if (d.under) this.draw(d, grow);
   },
   // Draw one decoration on the current measurement (its old boxes go).
   draw(d, grow) {
@@ -269,7 +293,7 @@ const CAPS = {
   },
   spec() {
     return {
-      id: "snow-caps", zone: "top", inset: 3, sink: 3, h: CAP_H, all: true,
+      id: "snow-caps", zone: "top", inset: 3, sink: 3, h: CAP_H, all: true, weather: true,
       draw(box) {
         const c = box.card, W = box.w;
         const shape = capShape(W, Math.round(c.left) * 7919 + Math.round(c.width) * 104729);
