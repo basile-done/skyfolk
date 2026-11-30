@@ -17,12 +17,13 @@ src/
   header.js                 the header comment of the core ({{SEASONS}} = the list of show ids)
   core/00-version.js        VERSION (the only place the version is written)
   core/10-sky.js            sky colours and layers (SF, layersFor)
-  core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA
+  core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA, frame building
   core/30-calendar.js       DAY, DATE rules, Easter, the resolver
   core/40-cards.js          card measurement (perches), ancestors, route planning
   core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
-  core/70-toolkit.js        cardPass, hopOut, flyby, dropOnCards, puff, LOOKS
+  core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following
+                            and followTrail, picking cards, drawing pictures, puff, LOOKS
   core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS
   core/85-loader.js         LOADER: loads show files when they are due
   core/90-schedule.js       SHOW: the run / pause rhythm
