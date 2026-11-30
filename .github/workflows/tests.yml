@@ -2,14 +2,22 @@
 #
 # WHAT RUNS WHERE: this workflow runs the whole browser suite (~370 tests),
 # and that run is the gate before a release or a merge to main. Locally you
-# run the unit tests and the browser suites your change touches. It never
-# runs automatically on main or on pull requests (by hand it can run on any
-# branch, main included).
+# run the unit tests and the browser suites your change touches. It runs on
+# test/** branches, on pull requests to main and by hand; never on a push to
+# main (main changes only through a pull request that passed this run).
 #
 # HOW TO START A RUN:
 #   - push a branch named test/<name> (git push origin HEAD:test/<name>);
 #     every later push to it runs again and cancels the run still going;
+#   - open a pull request to main (every push to it runs again); its branch
+#     need not be named test/<name>, which would start a second, identical
+#     run on every push;
 #   - or Actions tab -> Skyfolk tests -> Run workflow (any branch).
+#
+# THE GATE: the last job, named "Skyfolk tests", passes only when "unit" and
+# every browser shard passed. It is the one check the ruleset on main
+# requires (a ruleset names checks by job name, not by workflow), and the
+# release workflow refuses a tag whose files no successful run has tested.
 #
 # JOBS: "unit" runs once (npm ci, dist/skyfolk.js is what src/ builds, unit
 # tests). "browser" then runs 8 shards in parallel, each with two browsers
@@ -29,6 +37,9 @@ on:
   push:
     branches:
       - "test/**"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
@@ -84,3 +95,21 @@ jobs:
           path: tests/artifacts/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The one check the ruleset on main requires. It always runs, even when a
+  # job it needs failed, was skipped or was cancelled, and passes only when
+  # both passed: a skipped required check would count as passing.
+  gate:
+    needs: [unit, browser]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    name: Skyfolk tests
+    env:
+      UNIT: ${{ needs.unit.result }}
+      BROWSER: ${{ needs.browser.result }}
+    steps:
+      - name: Unit tests and every browser shard passed
+        run: |
+          echo "unit: $UNIT, browser shards: $BROWSER"
+          test "$UNIT" = success && test "$BROWSER" = success
