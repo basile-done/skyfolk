@@ -1,6 +1,6 @@
 {
   "name": "skyfolk",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "Skyfolk, a Home Assistant dashboard card: a living weather sky behind the dashboard and small pixel-art holiday shows on the cards. This package is only the build and the tests (npm run build writes dist/skyfolk.js); nothing from it is installed in Home Assistant.",
   "license": "MIT",

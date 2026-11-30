@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.2
+
+**Manual installs: copy every `.js` file of this release.** The card is now
+a folder of files: `skyfolk.js`, one `skyfolk-show-<id>.js` per show and
+`skyfolk-selftest.js`. Put all of them in `config/www/skyfolk/` and point
+the resource at `/local/skyfolk/skyfolk.js?v=N`; if you keep your 0.1.0
+install at `/local/skyfolk.js`, copy every file of the release next to it
+instead. Either way, bump `?v=` so browsers fetch the new files. Without
+the show files the sky still works, but no show plays (the browser console
+names the missing file). Marketplace installs need nothing: the update
+brings every file.
+
+- Each show now ships as its own file, and the card loads a show only when
+  it is due: a dashboard downloads the core (about 145 KB, 50 KB
+  compressed) and the one show it plays, instead of the whole 930 KB. No
+  visible change.
+- A dashboard left open picks up a newly due show without a reload: the
+  card loads it before the show starts and fetches the next one ahead of
+  time. Everyday shows (the snowman) are loaded once after the card
+  appears, if switched on.
+- The card fetches nothing but its own files, from its own folder, with the
+  same cache tag. Nothing is fetched with reduced motion or
+  `seasonal: false`.
+- A show file that cannot be loaded is skipped, the sky stays, and the card
+  tries again later. A show file from another release is refused until the
+  page is reloaded with matching files.
+- The live self-test loads the show it checks, and reports whether its file
+  loaded.
+
 ## 0.1.0
 
 First public release.

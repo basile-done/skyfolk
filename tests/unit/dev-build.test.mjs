@@ -141,7 +141,8 @@ describe("dev build", () => {
     assert.match(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"), /^dist-dev\/$/m);
     const wf = fs.readFileSync(path.join(ROOT, ".github/workflows/release.yml"), "utf8");
     assert.doesNotMatch(wf, /dist-dev/);
-    assert.match(wf, /dist\/skyfolk\.js dist\/skyfolk-selftest\.js\n/, "the release attaches exactly the two shipped files");
+    assert.match(wf, / dist\/\*\.js\n/, "the release attaches every shipped file of dist/");
+    assert.match(wf, /dist\/\*\.js is exactly the build's files and the self-test/, "after checking that list against the build");
     const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
     assert.ok(!("filename" in hacs) && !hacs.content_in_root, "the Marketplace looks only in releases and dist/");
     assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", ...seasonFiles().map((s) => `skyfolk-show-${s.id}.js`), "skyfolk.js"].sort());

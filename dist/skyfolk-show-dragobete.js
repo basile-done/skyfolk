@@ -1,6 +1,6 @@
-// Skyfolk 0.1.0, show file "dragobete": built from src/seasons/dragobete.js by dev/build.mjs; do not edit.
+// Skyfolk 0.1.2, show file "dragobete": built from src/seasons/dragobete.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.0";
+export const version = "0.1.2";
 export const id = "dragobete";
 export default function (K) {
 "use strict";
