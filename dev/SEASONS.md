@@ -173,8 +173,13 @@ has the whole sequence from 28 Nov to 9 Jan).
 
 **Weather moments** are a second kind of season: no date, active while a
 weather condition holds and only on dates where no dated season is on. The
-snowman (`seasons/snowman.js`) is one: whenever it snows. They are
-stateless: they play while the condition holds; nothing is remembered.
+snowman (`seasons/snowman.js`) is one: whenever it snows. The fireflies
+(`seasons/fireflies.js`) are another: on a clear or partly cloudy night in
+the mild, warm or hot band. A condition may name weather states
+(`condition`) where a family is too wide: the fireflies name `clear-night`,
+`sunny` and `partlycloudy`, because the partly cloudy family also holds
+`windy` and `windy-variant`. They are stateless: they play while the
+condition holds; nothing is remembered.
 
 ## Product rules (the tests enforce most)
 
@@ -240,7 +245,7 @@ stateless: they play while the condition holds; nothing is remembered.
 | `id` | yes | the file name |
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
-| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
+| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |

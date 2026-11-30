@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A new everyday show, **fireflies** (#16): on a clear or partly cloudy
+  night that feels warmer than 16 °C, on a date without a holiday,
+  fireflies drift over the dashboard and a cat on a card top watches them.
+  Their lamps come up and die away slowly; nothing blinks. Switch it off
+  with `seasons: { fireflies: false }`.
+
 ## 0.1.2
 
 **Manual installs: copy every `.js` file of this release.** The card is now
