@@ -108,14 +108,16 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 }
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene need px wide; o: avoid, own, room, tall, rnd.
+// A card for a scene need px wide; o: avoid, own, room (px free above it,
+// under the keep-clear line: card.room as measured), tall, rnd.
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
   if (own && o.tall && !ob && own.getBoundingClientRect) { const b = own.getBoundingClientRect(); ob = { top: b.top, height: b.height, l: b.left, r: b.right }; }
   const under = (c) => ob && c.top >= ob.top && c.top - (ob.top + (ob.height || 0)) < o.tall && c.l < ob.r && c.r > ob.l;
   const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
-  const best = fit.filter((c) => !under(c) && (!o.room || c.top >= 56 + o.room));
+  const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
+  const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
   const list = best.length ? best : fit;
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
 }
@@ -201,11 +203,12 @@ function actorNamed(run, name) {
   return all[all.length - 1] || null;
 }
 // tick(actorAt(el), el) every `every` ms while el is on the stage and the
-// window lives; skipped while a pass is halted (hopping out). Resolves when
-// el is gone.
+// window lives; it stops when el's pass is halted (hopping out; an actor
+// fixed to the screen goes on). Resolves when it stops.
 async function follow(run, el, tick, every = 100) {
   while (el && el.isConnected && !run.dead) {
-    const pos = run.halted ? null : actorAt(el);
+    if (run.halted && !("sfFixed" in el.dataset)) return;
+    const pos = actorAt(el);
     if (pos) tick(pos, el);
     if (!(await run.sleep(every))) return;
   }
@@ -215,7 +218,9 @@ async function follow(run, el, tick, every = 100) {
 // facing and opacity (never more opaque than the leader was there). Card-tied
 // like it, until the last is done. o: pose(f, m), tick(f, pos). → true if
 // they walked it all.
+const TRAIL_TICK = 60; // ms between a follower's points (each move lasts no longer)
 async function followTrail(run, lead, list, o = {}) {
+  if (!lead) { list.forEach((f) => f.el.remove()); return false; }
   const tied = "sfTied" in lead.dataset, t0 = performance.now(), trail = [];
   for (const f of list) {
     for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) f.el.dataset[k] = "";
@@ -224,16 +229,17 @@ async function followTrail(run, lead, list, o = {}) {
   const place = (f, p) => {
     const to = `translate(${Math.round(p.x - f.w / 2)}px,${Math.round(p.y - f.h + 2)}px)`;
     if (f.a) f.a.cancel();
-    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? 100 : 1, fill: "forwards" });
+    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? TRAIL_TICK : 1, fill: "forwards" });
     f.at = to;
     f.op = p.op;
   };
-  let held = false, ok = false;
+  // card-tied until the last one is done (the leader's pass lets go when it leaves)
+  if (tied) run.holds = (run.holds || 0) + 1;
+  let ok = false;
   try {
     while (!run.dead && !run.halted) {
       const now = performance.now() - t0, on = lead.isConnected, q = on && actorAt(lead);
       if (q && q.x > -500) trail.push({ t: now, x: q.x, y: q.y, d: q.d, op: +getComputedStyle(lead).opacity });
-      if (!on && tied && !held) { held = true; run.tied = true; } // until the last one is done
       const end = trail.length ? trail[trail.length - 1].t + 150 : 0;
       let walking = false;
       for (const f of list) {
@@ -251,11 +257,11 @@ async function followTrail(run, lead, list, o = {}) {
         if (o.tick && now - f.last > 95) { f.last = now; o.tick(f, { x: p.x, y: p.y, left: p.x - f.w / 2, top: p.y - f.h + 2, w: f.w, h: f.h, d: p.d }); }
       }
       if (!walking) { ok = true; break; }
-      if (!(await run.sleep(60))) break;
+      if (!(await run.sleep(TRAIL_TICK))) break;
     }
     return ok;
   } finally {
-    if (held) run.tied = false;
+    if (tied) run.holds--;
     for (const f of list) {
       if (f.a) f.a.cancel();
       if (run.dead || !f.op) { f.el.remove(); continue; }
@@ -280,6 +286,7 @@ async function cardPass(run, o) {
   const k = look.hurry ? LOOKS.HURRY : 1, F = { walk: 4, jump: 4, slip: 5, ...o.frames };
   const SPEED = (o.speed || 70) * k, CYCLE = (o.cycle || 480) / k; // px/s; ms per step cycle
   const side = o.side || 1;
+  run.halted = false; // before dress: a follow() it starts sees this pass
   const el = run.actor(sp, o.name);
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
@@ -337,7 +344,6 @@ async function cardPass(run, o) {
   // tall rig needs more) under the line.
   const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
-  run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
   const long = legs ? legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 ? i : -1)).filter((i) => i >= 0) : [];
@@ -464,6 +470,7 @@ function cast(run, tied, o = {}) {
   };
   // Drop in at x on leg g (from under the weather strip, fading in).
   C.drop = async (a, g, x, d) => {
+    if (C.halted || run.dead) return false;
     C.place(a, x, g.y, d);
     C.pose(a, JUMP, d);
     const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");

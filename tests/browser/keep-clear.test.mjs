@@ -5,6 +5,8 @@
 //     fixed to the screen;
 //   - a turning rig: the core declares its reach when the rig turns through
 //     the run, and the check reports a turning rig without one;
+//   - a body that only wobbles (a slip) is no turning rig: its reach is not
+//     raised;
 //   - a weather card lower on the dashboard: the shows play above the strip,
 //     clear of it;
 //   - one row of cards right under the strip: decorations still show, on
@@ -104,6 +106,26 @@ describe("the keep-clear zone", () => {
     assert.ok(-r.top <= r.computed + 1, `measured ${-r.top} px above the frame, declared ${r.computed}`);
     assert.deepEqual(r.before, ["rig-own:reach"], "turned behind the run's back, without a reach: reported");
     assert.deepEqual(r.after, [], "with a declared reach: fine");
+  }, { mode: "window", cfg: XMAS });
+
+  h.test("a wobble of the body (a slip) is no turning rig: the reach is not raised, nothing is reported", async (p) => {
+    await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
+    const r = await p.evaluate(async () => {
+      const run = sfTest.SHOW.run, a = run.actor(sfTest.TOOLKIT.sharedArt().umbrella, "rig-slip");
+      a.style.transform = "translate(500px,400px)";
+      const before = sfTest.headroom(a);
+      run.fx(a.sq, [0, -8, 7, -5, 3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 3000 });
+      await T.sleep(50);
+      const out = { before, after: sfTest.headroom(a), turn: !!a.sq.sfTurn, hits: sfTest.zoneHits(sfTest.showRects(), sfTest.keepClear(wb), innerWidth).filter((x) => x.name === "rig-slip").map((x) => x.why) };
+      const sp = sfTest.TOOLKIT.sharedArt().umbrella;
+      run.wear(a, sp, 40, 0, "side"); // something held out to the side: a real turn lifts it high
+      run.fx(a.sq, [{ transform: "rotate(0deg)" }, { transform: "rotate(150deg)" }], { duration: 3000 });
+      out.dive = sfTest.headroom(a);
+      a.remove();
+      return out;
+    });
+    assert.deepEqual([r.after, r.turn, r.hits], [r.before, false, []], "a slip: the same reach, no record, no report");
+    assert.ok(r.dive > r.before, `a real turn of the body still counts (${r.dive} > ${r.before})`);
   }, { mode: "window", cfg: XMAS });
 
   h.test("a weather card lower on the dashboard: the shows play on the cards above it, clear of the strip", async (p) => {

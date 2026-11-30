@@ -76,8 +76,13 @@ class ShowRun {
       const a = el.closest && el.closest(".a");
       if (a) {
         if (a.parentNode === this.stage && kf.some((k) => k && /rotate\(/.test(k.transform || ""))) {
+          // a wobble (a slip, a shiver) that reaches no more than KEEP_TOL px
+          // higher is no rig: its reach is not raised, so jumps keep their shape
+          const before = headroom(a), old = el.sfTurn;
           el.sfTurn = turnsOf(kf);
-          a.dataset.sfReach = String(Math.max(+a.dataset.sfReach || 0, rigReach(a)));
+          let reach = rigReach(a);
+          if (reach <= before + KEEP_TOL) { if (old) el.sfTurn = old; else delete el.sfTurn; reach = before; }
+          a.dataset.sfReach = String(Math.max(+a.dataset.sfReach || 0, reach));
         }
         return kf;
       }
@@ -110,12 +115,13 @@ class ShowRun {
     if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
-    a.onfinish = () => this._a.delete(a);
+    a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
   }
   loop(img, w, ms, n = 2) {
     const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
+    a.oncancel = () => this._a.delete(a);
     return a;
   }
   sleep(ms) {
@@ -140,7 +146,7 @@ class ShowRun {
     this.giftGen = 0;
     const moved = () => {
       this.quietAt = performance.now() + 280;
-      if (this.tied) this.halt();
+      this.halt();
       this.dropGifts();
     };
     const add = (t, type, fn) => {
@@ -173,9 +179,10 @@ class ShowRun {
     if (!this.gifts.delete(g)) return;
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
-  // End the card pass now (only while one is running: never a flyby).
+  // End the card pass now (only while one is running, or followers hold the
+  // run card-tied (.holds, followTrail): never a flyby).
   halt() {
-    if (!this.tied || this.halted || this.dead) return;
+    if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
