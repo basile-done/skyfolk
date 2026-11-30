@@ -66,7 +66,8 @@ class ShowRun {
   // A non-fixed actor's keyframes stay out of the keep-clear zone (keepBelow,
   // and keepAbove when the shows play above a lower strip); so do the show's
   // own things on its overlay (particles, notes, bubbles) moved by
-  // translate(px, px). Something under an actor that turns (rotate()
+  // translate(px, px), a scale() over 1 included (scaleGrow: a flash that
+  // grows about its centre stays clear as a whole). Something under an actor that turns (rotate()
   // keyframes): its angles are recorded and the actor's reach
   // (data-sf-reach) raised to what the rig can reach (rigReach), so routes
   // and the safety net allow for it. Another element animated in vw/vh is
@@ -90,8 +91,8 @@ class ShowRun {
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
       if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
-      const h = parseFloat(el.style.height) || +el.height || 0;
-      return keepAbove(keepBelow(kf, KEEP.y, h), KEEP.floor - h);
+      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
+      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
     }
     if ("sfFixed" in el.dataset) return kf;
     const h = parseFloat(el.style.height) || 0;

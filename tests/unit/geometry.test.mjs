@@ -405,6 +405,16 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.ok(!("opacity" in out[0]), "no fade for a jump");
   });
 
+  test("scaleGrow(): how far scale() keyframes grow a box past its translate", () => {
+    const flash = [{ transform: "translate(100px,80px) scale(.5)" }, { transform: "translate(100px,80px) scale(1.3)" }];
+    assert.ok(Math.abs(T.scaleGrow(flash, 56) - 8.4) < 1e-9, "about its centre: half of what it grows");
+    assert.ok(Math.abs(T.scaleGrow(flash, 56, "50% 100%") - 16.8) < 1e-9, "another origin: all of it");
+    assert.ok(Math.abs(T.scaleGrow([{ transform: "translate(0px,0px) scale(1,2)" }], 10) - 5) < 1e-9, "the vertical scale counts");
+    assert.ok(Math.abs(T.scaleGrow([{ transform: "translate(0px,0px) scaleY(1.5)" }], 20) - 5) < 1e-9, "scaleY too");
+    assert.equal(T.scaleGrow([{ transform: "translate(0px,0px) scale(2,1)" }], 10), 0, "only wider: no growth up or down");
+    assert.equal(T.scaleGrow([{ transform: "translate(0px,0px) scale(.4)" }, { opacity: 0 }], 10), 0, "shrinking: none");
+  });
+
   test("keepAbove(): held at or above the line when the shows play above a lower strip", () => {
     const kf = [{ transform: "translate(10px,300px)" }, { transform: "translate(60px,560px) scale(1)", opacity: 0.5 }, { transform: "translate(90px,700px)" }];
     assert.deepEqual(keepAbove(kf, 460).map((k) => k.transform), ["translate(10px,300px)", "translate(60px,460px) scale(1)", "translate(90px,460px)"]);

@@ -628,7 +628,10 @@ does with it, for every season:
   something fixed to the screen, its particles are fixed too; `breather`
   sets it for an actor fixed to the screen). Anything else you put on `run.stage` and move with
   `run.fx` / `run.move` in `translate(Xpx, Ypx)` keyframes (notes, bubbles,
-  sparks) is held under the line the same way, its top at the line at most.
+  sparks) is held under the line the same way, its top at the line at most;
+  a `scale()` over 1 in its keyframes (a flash that grows) is allowed for,
+  so it stays clear at its largest (about its centre, or its far edge when
+  you set another `transform-origin`).
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
   enough that the sprite, and the visible part of its glow, passes under
   the strip; the default arc and your

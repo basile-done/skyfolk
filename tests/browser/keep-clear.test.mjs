@@ -2,7 +2,8 @@
 // show"), the cases the per-season conformance suites do not reach:
 //   - the check counts particles and the visible part of glows (on actors,
 //     on the show overlay, in decorations), and things animated in vw/vh as
-//     fixed to the screen;
+//     fixed to the screen; a particle that grows (scale() over 1) is held
+//     clear as a whole;
 //   - a turning rig: the core declares its reach when the rig turns through
 //     the run, and the check reports a turning rig without one;
 //   - a body that only wobbles (a slip) is no turning rig: its reach is not
@@ -82,6 +83,38 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.smallGlow, [], "only the visible part of a glow counts");
     assert.deepEqual(r.bigGlow, ["probe glow:actor:strip"], "a bigger glow reaching into the strip");
     assert.deepEqual(r.decorGlow, ["probe-decor glow:decor:zone"], "a glow in a decoration, up in the top bar");
+  }, { mode: "window", cfg: XMAS });
+
+  h.test("a particle that grows about its centre (a firework's flash) is held clear as a whole, not only its corner", async (p) => {
+    await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
+    const r = await p.evaluate(async () => {
+      const run = sfTest.SHOW.run, zone = sfTest.keepClear(wb), out = {};
+      const flash = (kf) => {
+        const pt = document.createElement("div");
+        pt.className = "pt";
+        pt.style.cssText = "width:56px;height:56px;border-radius:50%;background:#ff5a4a";
+        run.stage.appendChild(pt);
+        run.fx(pt, kf, { duration: 60000, fill: "forwards" });
+        return pt;
+      };
+      const hits = (pt) => sfTest.zoneHits(sfTest.showRects(), zone, innerWidth).filter((x) => x.name === "pt").map((x) => `${x.kind}:${x.why}`);
+      const rect = (pt) => pt.getBoundingClientRect();
+      // asked to open high up, in the strip: held under the line at its largest
+      const up = flash([{ transform: "translate(300px,20px) scale(1.3)" }, { transform: "translate(300px,20px) scale(1.3)" }]);
+      await T.sleep(80);
+      out.up = hits(up);
+      out.upTop = rect(up).top - zone.y;
+      up.remove();
+      // already under the line: left as it is
+      const low = flash([{ transform: "translate(300px,400px) scale(.5)" }, { transform: "translate(300px,400px) scale(1.3)" }]);
+      await T.sleep(80);
+      out.low = Math.round(rect(low).top + rect(low).height / 2);
+      low.remove();
+      return out;
+    });
+    assert.deepEqual(r.up, [], "the grown flash stays out of the strip and the zone");
+    assert.ok(r.upTop >= -0.5, `its top at or under the line (${r.upTop} px)`);
+    assert.equal(r.low, 428, "a flash well under the line keeps its place");
   }, { mode: "window", cfg: XMAS });
 
   h.test("a turning rig: the core declares its reach when it turns through the run; one turned otherwise is reported", async (p) => {

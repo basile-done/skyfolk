@@ -194,6 +194,19 @@ function keepAbove(kf, lim) {
   if (P.some((p) => !p) || P.every((p) => p.y <= lim + 0.5)) return kf;
   return kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(Math.min(lim, P[i].y))}px)${P[i].rest}` }));
 }
+// How far scale() keyframes grow a thing's box past where its translate puts
+// it, px, above and below (a particle scales about its centre, the default
+// transform origin; another origin counts as its far edge): for the largest
+// vertical scale over 1. The safety net holds the box that far further in.
+function scaleGrow(kf, h, origin) {
+  let s = 1;
+  for (const k of Array.isArray(kf) ? kf : []) {
+    let f = 1;
+    for (const m of String((k && k.transform) || "").matchAll(/scale(Y?)\(\s*(-?[\d.]+)\s*(?:,\s*(-?[\d.]+)\s*)?\)/g)) f *= Math.abs(+(m[1] ? m[2] : m[3] != null ? m[3] : m[2]));
+    if (Number.isFinite(f)) s = Math.max(s, f);
+  }
+  return ((s - 1) * h) / (origin ? 1 : 2);
+}
 // How far an actor's pinned things stick out above its frame, px: inline tops
 // of its .fl layer and the visible part of its glows (no layout read), the
 // reach of a turning rig (rigReach) or dataset.sfReach, whichever is more.
