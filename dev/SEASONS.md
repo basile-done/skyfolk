@@ -396,6 +396,25 @@ up while fading out, from the opacity the actor has now), so nothing
 flashes under the strip: one not shown yet stays hidden, and one still
 fading in on its drop-in fades out from where it is.
 
+### Following an actor
+
+For things that happen where a character is while it walks (breath, a
+flower pinned where it stops, a prop that sparkles):
+
+| Helper | Does |
+| --- | --- |
+| `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
+| `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; skipped while a pass is halted (hopping out); resolves when `el` is gone |
+| `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
+| `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns |
+
+```js
+const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
+if (ctx.band === "freezing") follow(run, actorNamed(run, "kid"), breather(run, [8, 12]));
+await p;
+```
+
 ### Fixed to the screen: `flyby(run, o)`
 
 ```js

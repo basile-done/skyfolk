@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, dots, fr, hopOut, lazyArt, puff, route, sharedArt, snowTop } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, breath, cardPass, defineSeason, dots, fr, hopOut, lazyArt, puff, route, sharedArt, snowTop } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -453,8 +453,6 @@ function steam(run, parent, x, y, n = 3) {
       .finished.then(() => p.remove(), () => p.remove());
   }
 }
-// A puff of breath in front of a face (freezing air).
-const breath = (run, x, y, d, parent) => puff(run, x + d * 4, y, { n: 3, spread: 8, colour: "#ffffff", ms: 700, parent });
 // A sprite frame as HTML at x, y in a decoration box; cls names it; flip mirrors it.
 function pix(sp, f, x, y, cls = "", flip = false) {
   return `<div class="${cls}" style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px${flip ? ";transform:scaleX(-1)" : ""}">`
@@ -625,13 +623,13 @@ async function checkIce(run, ctx, S, look, side, st) {
     for (let i = 0; i < 3; i++) {
       run.fx(v.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.04,.95)" }, { transform: "scale(1,1)" }], { duration: 180 });
       puff(run, v.x + d * 12, v.y - 1, { n: 4, spread: 12, colour: c >= 1 ? "#eef9ff" : "#5d9fd0", ms: 380 });
-      if (c === 2 && i === 1) breath(run, v.x + d * 10, v.y - 22, d);
+      if (c === 2 && i === 1) breath(run, v.x + d * 14, v.y - 22);
       if (!(await C.wait(420))) return;
     }
     C.pose(v, VF.stand);
     if (c >= 1) {
       if (st.ice && st.ice.ice && !st.ice.ice.dead && st.ice.ice.data.level < 4) setIce(run, st.ice, st.ice.ice.data.level + 1, 1); // the frost tightens
-      if (c === 2) breath(run, v.x + d * 10, v.y - 26, d);
+      if (c === 2) breath(run, v.x + d * 14, v.y - 26);
       if (!(await C.jump(v, v.x, v.y, 10, VF.jump, 300))) return; // a satisfied little hop: it holds
     } else {
       for (const dir of [-d, d]) { C.pose(v, VF.stand, dir); if (!(await C.wait(500))) return; }
@@ -650,7 +648,7 @@ async function checkIce(run, ctx, S, look, side, st) {
     for (let i = 1; i < Math.min(3, legs.length); i++) {
       if (!(await C.jump(v, legs[i].x0, legs[i].y, 30 + Math.abs(legs[i].x0 - v.x) * 0.15))) return;
       C.land(v, legs[i]);
-      if (c === 2) breath(run, v.x + v.d * 10, v.y - 26, v.d);
+      if (c === 2) breath(run, v.x + v.d * 14, v.y - 26);
       if (!(await C.walk(v, legs[i], legs[i].x1))) return;
     }
     await C.exit(v);
@@ -679,7 +677,7 @@ async function groomBeat(run, ctx, S, st) {
   const swish = async () => { setData(d, { swish: 1 }); if (!(await run.sleep(300))) return false; return setData(d, { swish: 0 }); };
   const puffs = () => {
     for (const b of boxesOf(d)) {
-      if (c === 2) { breath(run, b.x + S.groomHorse.w - 2, b.y + 18, 1, d.g); breath(run, b.x + S.groomHorse.w - 2, b.y + 22, -1, d.g); }
+      if (c === 2) { breath(run, b.x + S.groomHorse.w + 2, b.y + 18, { parent: d.g }); breath(run, b.x + S.groomHorse.w - 6, b.y + 22, { parent: d.g }); }
       else puff(run, b.x + S.groomHorse.w * 0.5, b.y + b.h - 18, { n: 4, spread: 26, colour: "#c99a63", ms: 500, parent: d.g }); // dust from the coat
     }
     return true;
@@ -743,7 +741,7 @@ async function dive(run, ctx, S, look, side) {
         C.place(hat, a.x, a.y - a.h + 14);
         C.swap(a, S[`swimBare${a.id}`]);
         C.move(hat.el, [C.at(hat, a.x, a.y - a.h + 14), { ...C.at(hat, a.x - a.d * 30, a.y - a.h - 30), opacity: 1 }, { ...C.at(hat, a.x - a.d * 50, a.y - a.h + 10), opacity: 0 }], 900, "ease-out");
-        if (c === 2) breath(run, a.x + a.d * 8, a.y - 26, a.d);
+        if (c === 2) breath(run, a.x + a.d * 12, a.y - 26);
         if (!(await C.wait(250))) return false;
         // the dive: a leap off the card, head first, into the river
         const xw = Math.min(vw - 20, Math.max(20, xDive + (i - 1) * 26));
@@ -805,7 +803,7 @@ async function dive(run, ctx, S, look, side) {
       for (let t = 0; t < 6; t++) {
         for (const o of outers) {
           if (blanket) steam(run, run.stage, o.x - 2, o.y - o.h + 10, 2);
-          if (c === 2 && t % 2 === 0) breath(run, o.x + o.d * 6, o.y - o.h + 22, o.d);
+          if (c === 2 && t % 2 === 0) breath(run, o.x + o.d * 10, o.y - o.h + 22);
           if (!blanket && t % 2 === 0) run.fx(o.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(-7px)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
         }
         if (!(await C.wait(450))) return;
@@ -879,7 +877,7 @@ async function splash(run, ctx, S, look, side) {
     C.pose(ion, VF.jump, d);
     if (!(await C.jump(ion, ion.x - d * 6, ion.y, 14, VF.jump, 360))) return;
     spray(run, run.stage, ion.x, ion.y - 30, ion.x, ion.y, { n: 6, spread: 18, lift: 0, frozen: c === 2, every: 60 }); // drips
-    if (c === 2) breath(run, ion.x + d * 10, ion.y - 26, d);
+    if (c === 2) breath(run, ion.x + d * 14, ion.y - 26);
     bucket.src = S.bucket.url;
     Object.assign(bucket.style, { left: "21px", top: "22px" });
     // both laugh

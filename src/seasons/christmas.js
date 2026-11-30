@@ -743,7 +743,7 @@ function note(run, C, x, y, i) {
   C.move(el, Array.from({ length: 7 }, (_, k) => at(k / 6)), 1500 + Math.random() * 400, "ease-out").then(() => el.remove());
 }
 // Breath in the cold: a small white cloud at the mouth.
-const breath = (run, a, mouth) => { const p = spot(a, mouth[0] + 1, mouth[1]); puff(run, p.x, p.y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650 }); };
+const breathOf = (run, a, mouth) => { const p = spot(a, mouth[0] + 1, mouth[1]); breath(run, p.x, p.y); };
 
 // ---- the carollers (lead)
 const MOUTH = [8, 5]; // a child's mouth (art px of a still frame)
@@ -775,7 +775,7 @@ async function sing(run, C, team, look, ctx, ms) {
   for (let t = 0, i = 0; t < ms; t += 420, i++) {
     const a = team[i % team.length], m = spot(a, MOUTH[0] + 1, MOUTH[1] - 2);
     if (i % 2 === 0) note(run, C, m.x + a.d * 4, m.y, i);
-    if (cold && i % 3 === 1) breath(run, a, MOUTH);
+    if (cold && i % 3 === 1) breathOf(run, a, MOUTH);
     if (star && i % 2 === 1) { const p = at(star, STAR_AT[0] + 15 + (Math.random() - 0.5) * 16, STAR_AT[1] + 15 + (Math.random() - 0.5) * 16); puff(run, p.x, p.y, { n: 3, spread: 14, colour: "#fff3a8", ms: 500 }); }
     if (!(await C.wait(420))) return false;
   }
@@ -843,7 +843,7 @@ async function dance(run, C, team, look, ctx, ms) {
         if (i === 3) hop(a, 12, 520 * k);
         if (i === 6) spin(a, 900 * k);
         if (wet && i === 1) { run.fx(a.el.sq, [0, -9, 9, -7, 7, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 600 }); const p = spot(a, 8, 8); puff(run, p.x, p.y, { n: 9, spread: 44, colour: "#9ad0ff", ms: 520 }); }
-        if (cold && i % 4 === 2) breath(run, a, [9, 7]);
+        if (cold && i % 4 === 2) breathOf(run, a, [9, 7]);
       }
     }
     if (!(await C.wait(360 * k))) return false;

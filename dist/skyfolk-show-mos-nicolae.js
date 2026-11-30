@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "mos-nicolae";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, lazyArt, puff } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, defineSeason, flyby, follow, fr, lazyArt, puff } = K;
 { // the show's own code
 // mos-nicolae: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -211,30 +211,8 @@ function bootsFor(run, p) {
   return (run.mnBoots = spots(run, "boots", list, { h: S.boots.h, sink: 3, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.bootsSnow : S.boots) }));
 }
 
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
 // The spot an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
-// Breath in the cold: a small white puff from the mouth every ~1.5 s.
-function breath(run, look, mouth) {
-  let next = 0;
-  return (pos) => {
-    if (!look.cold || performance.now() < next) return;
-    next = performance.now() + 1300 + Math.random() * 600;
-    puff(run, pos.x + pos.d * mouth[0], pos.top + mouth[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a"];
 const sweetsPuff = (run, d, x, y) => SWEETS.forEach((colour) => puff(run, x, y, { parent: d.g, n: 2, spread: 26, colour, ms: 520 }));
 
@@ -257,8 +235,8 @@ function pass(run, ctx, who, o = {}) {
   }
   const id = who === "nicolae" ? { name: "nicolae" } : { name: "child" };
   const p = cardPass(run, { sprite: sp, ...id, side: run.mnSide, look, dress, ...o.pass });
-  const el = [...run.stage.querySelectorAll(`[data-sf-actor="${id.name}"]`)].pop();
-  const puffs = breath(run, look, who === "nicolae" ? MN_MOUTH : CH_MOUTH);
+  const el = actorNamed(run, id.name);
+  const puffs = look.cold ? breather(run, who === "nicolae" ? MN_MOUTH : CH_MOUTH, { every: 1300 }) : () => {};
   if (el) follow(run, el, (pos, e) => { puffs(pos); if (o.tick) o.tick(pos, e); });
   return p;
 }

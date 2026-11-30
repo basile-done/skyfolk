@@ -299,22 +299,6 @@ function pin(el, sp, x, y, f = 0, name = "") {
   const img = el.fl.lastElementChild.firstChild;
   return (k) => { img.style.transform = `translateX(${-k * sp.w}px)`; };
 }
-// Where an actor is now (its running animation included): top-left, size and facing.
-function posOf(el) {
-  const t = el.isConnected ? getComputedStyle(el).transform : "none";
-  if (!t || t === "none") return null;
-  const m = new DOMMatrixReadOnly(t);
-  return { l: m.m41, t: m.m42, w: parseFloat(el.style.width), h: parseFloat(el.style.height), dir: /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
-}
-// Call fn(pos) every `every` ms while the actor is on the stage and its pass runs.
-async function follow(run, el, every, fn) {
-  while (el.isConnected && !run.dead) {
-    const p = posOf(el);
-    if (p && !run.halted) fn(p);
-    if (!(await run.sleep(every))) return;
-  }
-}
-const newest = (run, name) => { const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`); return all[all.length - 1] || null; };
 // A particle on the show stage (a .pt square), animated once and removed.
 function spark(run, base, kf, opts, colour, size, glow) {
   const p = document.createElement("div");
@@ -483,11 +467,11 @@ async function keeperPass(run, ctx, look, side, o = {}) {
       else if (o.smoker) pin(el, S.smoker, 24, 24, 0, "smoker");
     },
   });
-  const el = newest(run, "keeper");
+  const el = actorNamed(run, "keeper");
   let n = 0;
-  if (el && o.smoker && !o.hive) follow(run, el, 150, (p) => {
-    if ((n = (n + 1) % 3) === 0) puff(run, p.l + (p.dir > 0 ? 27 : p.w - 27), p.t + 25, { n: 2, spread: 8, colour: "#e6e6e6", ms: 900 });
-  });
+  if (el && o.smoker && !o.hive) follow(run, el, (p) => {
+    if ((n = (n + 1) % 3) === 0) puff(run, p.left + (p.d > 0 ? 27 : p.w - 27), p.top + 25, { n: 2, spread: 8, colour: "#e6e6e6", ms: 900 });
+  }, 150);
   return pass;
 }
 // The child: umbrella in rain, parasol in the heat; carrying a jar, or eating an apple (three bites).
@@ -503,13 +487,13 @@ async function childPass(run, ctx, look, side, o = {}) {
       if (o.apple) bite = pin(el, S.apple, 17, 8, 0, "apple");
     },
   });
-  const el = newest(run, "child");
+  const el = actorNamed(run, "child");
   if (el && bite) {
     for (const [ms, f] of [[2600, 1], [6200, 2]]) run.later(ms, () => {
-      const p = el.isConnected && !run.halted && posOf(el);
+      const p = !run.halted && actorAt(el);
       if (!p) return;
       bite(f);
-      puff(run, p.l + (p.dir > 0 ? 26 : p.w - 26), p.t + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
+      puff(run, p.left + (p.d > 0 ? 26 : p.w - 26), p.top + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
     });
   }
   return pass;

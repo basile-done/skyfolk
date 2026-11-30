@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "opt-martie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, flyby, fr, lazyArt, mirror, puff, rule, sharedArt, snowTop, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, flyby, follow, fr, lazyArt, mirror, puff, rule, sharedArt, snowTop, stamp } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -275,26 +275,6 @@ function rise(run, parent, sp, x, y, o = {}) {
   run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(0,-8px) scale(1)", opacity: 1, offset: 0.25 }, { transform: `translate(0,-${o.up || 34}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 2200, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
-function breath(run, cold, mouths) {
-  let next = 0, i = 0;
-  return (pos) => {
-    if (!cold || performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    const m = mouths[i++ % mouths.length];
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 
 // ---- the flowers: one or two on every card (a decoration)
 function flowersFor(run, p) {
@@ -557,8 +537,8 @@ function childPass(run, ctx, side, carry, o = {}) {
       if (carry) { const [x, y] = HOLD[carry === "can" ? "can" : "bouquet"]; run.wear(el, S[carry], x, y, carry === "can" ? "can" : "bouquet"); }
     },
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="child"]')].pop();
-  const puffs = breath(run, ctx.band === "freezing", CHILD_MOUTH);
+  const el = actorNamed(run, "child");
+  const puffs = ctx.band === "freezing" ? breather(run, CHILD_MOUTH) : () => {};
   if (el && (ctx.band === "freezing" || o.tick)) follow(run, el, (pos, e) => { puffs(pos); if (o.tick) o.tick(pos, e); });
   return p;
 }

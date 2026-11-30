@@ -418,15 +418,6 @@ function drips(run, parent, x0, x1, y, n = 4) {
     run.fx(el, [{ transform: "translateY(0)", opacity: 0.9 }, { transform: "translateY(26px)", opacity: 0 }], { duration: 700, delay: i * 260 + Math.random() * 200, easing: "ease-in", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
   }
 }
-// Where an actor stands now (feet), read from its running transform.
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, mx = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: mx.m41 + w / 2, y: mx.m42 + h - 2, top: mx.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Breath clouds in the frost.
-function breath(run, x, y) { puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650 }); }
-const actorOf = (run, name) => [...run.stage.querySelectorAll(`[data-sf-actor="${name}"]`)].pop();
 
 // ---- the snowdrops: one cluster per chosen card (a decoration)
 const FRACS = [0.62, 0.38, 0.7, 0.3, 0.55, 0.45];
@@ -748,7 +739,7 @@ async function dochiaPass(run, ctx, p, side) {
       if (p.lantern) { const [lx, ly] = lanternAt(n); run.wear(el, S.lantern, lx, ly, "lantern"); run.glow(el, 100, lx + S.lantern.w / 2, ly + 8); }
     },
   });
-  const el = actorOf(run, "dochia");
+  const el = actorNamed(run, "dochia");
   if (el) herd(run, el, ctx);
   return pass;
 }
@@ -800,7 +791,7 @@ async function herd(run, lead, ctx) {
         if (Math.abs(dx) > 0.5) s.el.fl.style.transform = dx < 0 ? "scaleX(-1)" : "";
         pose(s, Math.abs(dy) > 1.5 ? SH.jump : Math.abs(dx) > 0.3 ? -1 : SH.stand);
         place(s, q);
-        if (cold && performance.now() - lastBreath > 1400 && Math.abs(dy) < 1) { lastBreath = performance.now(); puff(run, q.x + (dx < 0 ? -12 : 12), q.y - 14, { n: 2, spread: 6, colour: "#eef3fb", ms: 600 }); }
+        if (cold && performance.now() - lastBreath > 1400 && Math.abs(dy) < 1) { lastBreath = performance.now(); breath(run, q.x + (dx < 0 ? -12 : 12), q.y - 14, { n: 2, spread: 6, ms: 600 }); }
       }
       // done: she has left and the last sheep has reached the end of her trail
       if (!alive && (!trail.length || now - sheep[1].delay > trail[trail.length - 1].t + 150)) break;
@@ -824,22 +815,18 @@ function childPass(run, ctx, side) {
     sprite: S.child, name: "child", side, look,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [2, -14], strips: { snow: S.childSnow }, glow: 90 }),
   });
-  const el = actorOf(run, "child");
+  const el = actorNamed(run, "child");
   let pinned = 0, lastX = null, wait = 0, lastBreath = 0;
-  (async () => {
-    while (el && el.isConnected && !run.dead && !run.halted) {
-      const q = actorAt(el);
-      if (ctx.band === "freezing" && performance.now() - lastBreath > 1300) { lastBreath = performance.now(); breath(run, q.x + q.d * 8, q.top + 14); }
-      const c = DECOR.cards.find((k) => Math.abs(q.y - (k.top - (k.cap ? 2 : 0))) < 3 && q.x > k.l + 20 && q.x < k.r - 20);
-      if (c && pinned < 3 && (lastX === null || Math.abs(q.x - lastX) > 60) && --wait <= 0 && pinCharm(run, d, c, q.x)) {
-        pinned++;
-        lastX = q.x;
-        wait = 6;
-        run.fx(el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(4px) scale(1,.9)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
-      }
-      if (!(await run.sleep(100))) return;
+  follow(run, el, (q) => {
+    if (ctx.band === "freezing" && performance.now() - lastBreath > 1300) { lastBreath = performance.now(); breath(run, q.x + q.d * 8, q.top + 14); }
+    const c = DECOR.cards.find((k) => Math.abs(q.y - (k.top - (k.cap ? 2 : 0))) < 3 && q.x > k.l + 20 && q.x < k.r - 20);
+    if (c && pinned < 3 && (lastX === null || Math.abs(q.x - lastX) > 60) && --wait <= 0 && pinCharm(run, d, c, q.x)) {
+      pinned++;
+      lastX = q.x;
+      wait = 6;
+      run.fx(el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(4px) scale(1,.9)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
     }
-  })();
+  });
   return p;
 }
 

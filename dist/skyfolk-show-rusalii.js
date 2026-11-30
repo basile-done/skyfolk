@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, cardPass, defineSeason, fr, hopOut, lazyArt, orthodoxEaster, puff, route, rule, snowTop } = K;
+const { DATE, DECOR, PAL, cardPass, defineSeason, follow, fr, hopOut, lazyArt, orthodoxEaster, puff, route, rule, snowTop } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //

@@ -81,8 +81,8 @@ describe("the story", () => {
   test("cold: the pot steams when it is cool or colder; breath only when freezing", () => {
     for (const band of ["freezing", "cold", "cool"]) assert.equal(I.steams({ band }), true, band);
     for (const band of ["mild", "warm", "hot"]) assert.equal(I.steams({ band }), false, band);
-    assert.equal(I.breath({ band: "freezing" }), true);
-    assert.equal(I.breath({ band: "cold" }), false);
+    assert.equal(I.frosty({ band: "freezing" }), true);
+    assert.equal(I.frosty({ band: "cold" }), false);
   });
   test("keepChoice: the chosen cards stay, topped up with the top-most ones", () => {
     const c = (top, left, el = {}) => ({ top, left, el });

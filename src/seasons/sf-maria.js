@@ -901,14 +901,10 @@ async function sailorTakeDown(run, S, ctx, side, flags) {
   const look = LOOKS.of(ctx);
   const hung = (c) => !!flags && !flags.dead && !!flags.boxes && flags.boxes.has(c.el) && !flags.data.taking.has(c.el) && !flags.data.down.has(c.el);
   const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look), start: hung });
-  const el = run.stage.querySelector('[data-sf-actor="sailor"]');
-  while (flags && !flags.dead && el && el.isConnected && !run.dead) {
-    if (!run.halted && DECOR.state === "shown") {
-      const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
-      for (const [cel, box] of flags.boxes) if (Math.abs(r.bottom - box.card.top) < 6 && x >= box.card.l && x <= box.card.r) takeDown(run, flags, cel);
-    }
-    if (!(await run.sleep(120))) break;
-  }
+  if (flags) await follow(run, actorNamed(run, "sailor"), (pos) => {
+    if (flags.dead || DECOR.state !== "shown") return;
+    for (const [cel, box] of flags.boxes) if (Math.abs(pos.y + 2 - box.card.top) < 6 && pos.x >= box.card.l && pos.x <= box.card.r) takeDown(run, flags, cel);
+  }, 120);
   return p;
 }
 

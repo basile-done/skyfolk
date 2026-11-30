@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sanziene";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SHOW, cardPass, defineSeason, flyby, fr, hopOut, lazyArt, puff, route, rule, sharedArt } = K;
+const { DATE, DECOR, LOOKS, PAL, SHOW, actorNamed, cardPass, defineSeason, flyby, follow, fr, hopOut, lazyArt, puff, route, rule, sharedArt } = K;
 { // the show's own code
 // sanziene: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -213,18 +213,6 @@ function roofs(run, minW = 90, tall = 56) {
 }
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const side = (run) => (run.szSide = -(run.szSide || -1));
-// Where an actor stands now (feet), from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42 };
-}
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
 const sparkle = (run, x, y, parent) => { for (const colour of ["#ffe680", "#f5c833", "#ffffff"]) puff(run, x, y, { parent, n: 3, spread: 22, colour, ms: 560 }); };
 const hop = (run, el, px = 12) => run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(-${px}px)`, offset: 0.45 }, { transform: "translateY(0)" }], { duration: 440, easing: "ease-out" });
 // Nested images in decoration boxes get none of DECOR's ".db>img" rule: crisp pixels and no max-width here.
@@ -382,7 +370,7 @@ function girlPass(run, ctx, o = {}) {
     }
   };
   const p = cardPass(run, { sprite: S[gl.key], name: "girl", side: side(run), look, dress, ...o.pass });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="girl"]')].pop();
+  const el = actorNamed(run, "girl");
   if (el && o.tick) follow(run, el, (pos) => o.tick(pos, el));
   return p;
 }

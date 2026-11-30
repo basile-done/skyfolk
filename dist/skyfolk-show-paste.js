@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "paste";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, blank, cardPass, defineSeason, dots, fr, hopOut, lazyArt, orthodoxEaster, paint, puff, rule, sharedArt, snowTop, stamp, zoneBox } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, dots, follow, fr, hopOut, lazyArt, orthodoxEaster, paint, puff, rule, sharedArt, snowTop, stamp, zoneBox } = K;
 { // the show's own code
 // paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
@@ -328,28 +328,6 @@ function rise(run, parent, sp, x, y, o = {}) {
   run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
-// Where an actor stands now (feet), read from its running transform.
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
-// Breath puffs in the frost from a mouth at m = [dx, dy] (from the centre, the top).
-function breath(run, m) {
-  let next = 0;
-  return (pos) => {
-    if (performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 // A pause in a card pass that ends at once when the pass is halted (scroll, dialog).
 async function hold(run, ms) {
   const end = performance.now() + ms;
@@ -545,7 +523,7 @@ async function knock(run, d, ctx) {
     const x = box.w / 2, y = box.h - S["boy-blue"].h + KID_HAND[HOLD][1];
     rise(run, box.el, S.toc, x, y - 4, { dx: 0, up: 14, ms: 600, delay: 220 });
     rise(run, box.el, S.toc, x, y - 4, { dx: 0, up: 14, ms: 600, delay: 650 });
-    if (ctx.band === "freezing") for (let i = 0; i < 2; i++) puff(run, box.x + x + (i ? 14 : -14), box.y + box.h - S["boy-blue"].h + 8, { parent: d.g, n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
+    if (ctx.band === "freezing") for (let i = 0; i < 2; i++) breath(run, box.x + x + (i ? 14 : -14), box.y + box.h - S["boy-blue"].h + 8, { parent: d.g });
   }
   if (!(await run.sleep(1000))) return false;
   d.data.stage = "done";
@@ -706,7 +684,7 @@ async function huntPass(run, ctx, d, side, mode) {
   };
   run.halted = false;
   run.tied = true;
-  if (w.freezing) follow(run, el, breath(run, HARE_MOUTH));
+  if (w.freezing) follow(run, el, breather(run, HARE_MOUTH));
   try {
     const t0 = targets[0], c0 = t0.c;
     x = Math.min(c0.r - W / 2, Math.max(c0.l + W / 2, t0.cx - side * 70));
@@ -775,9 +753,9 @@ async function huntPass(run, ctx, d, side, mode) {
 async function henPass(run, ctx, side, hunt) {
   const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
   const p = cardPass(run, { sprite: S.hen, name: "hen", side, look, speed: 45, cycle: 420 });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="hen"]')].pop();
+  const el = actorNamed(run, "hen");
   if (el) {
-    const t0 = performance.now(), cold = ctx.band === "freezing" ? breath(run, [10, 8]) : null;
+    const t0 = performance.now(), cold = ctx.band === "freezing" ? breather(run, [10, 8]) : null;
     let laid = !hunt;
     follow(run, el, (pos) => {
       if (cold) cold(pos);
@@ -802,8 +780,8 @@ function lambPass(run, ctx, side, slow) {
   const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
   if (ctx.family === "rain" || ctx.family === "storm") look.hurry = true; // it hurries through the rain
   const p = cardPass(run, { sprite: S.lamb, name: "lamb", side, look, speed: slow ? 50 : 80, cycle: slow ? 520 : 380 });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="lamb"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, [14, 8]));
+  const el = actorNamed(run, "lamb");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, [14, 8]));
   return p;
 }
 // The lamb and the hare walking off together (the last day).
@@ -813,8 +791,8 @@ function friendsPass(run, ctx, side) {
     sprite: S.friends, name: "friends", side, look, speed: 45, cycle: 560,
     dress: (el) => { if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 24, -12, "umbrella"); },
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="friends"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, [16, 18]));
+  const el = actorNamed(run, "friends");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, [16, 18]));
   return p;
 }
 

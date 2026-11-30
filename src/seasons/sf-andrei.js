@@ -179,26 +179,7 @@ const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
-const BREATH = "#eef4ff";
 
-// Where an actor is now (its running animation included): the feet (x, y in
-// viewport px) and the way it faces. Reads only the computed transform.
-function posOf(el) {
-  const t = el.isConnected ? getComputedStyle(el).transform : "none";
-  if (!t || t === "none") return null;
-  const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { l: m.m41, t: m.m42, x: m.m41 + w / 2, y: m.m42 + h - 2, w, h, dir: /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
-}
-// Call fn(pos) every `every` ms while the actor is on the stage.
-async function follow(run, el, every, fn) {
-  while (el.isConnected && !run.dead) {
-    const p = posOf(el);
-    if (p && !run.halted) fn(p);
-    if (!(await run.sleep(every))) return;
-  }
-}
-// The newest actor of that name (cardPass makes its actor synchronously).
-const newest = (run, name) => { const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`); return all[all.length - 1] || null; };
 // Cards, top rows first; ok(c) filters.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 
@@ -250,14 +231,14 @@ async function girlPass(run, ctx, look, side, garlic) {
     sprite: S.girl, name: "girl", side, look, speed: 62,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [6, -12], strips: { snow: S.girlSnow }, glow: 96 }),
   });
-  const el = newest(run, "girl");
-  let breath = 0;
-  if (el) follow(run, el, 160, (p) => {
-    if (ctx.band === "freezing" && (breath = (breath + 1) % 6) === 0) puff(run, p.l + p.w / 2 + p.dir * 7, p.t + 14, { n: 3, spread: 8, colour: BREATH, ms: 650 });
+  const el = actorNamed(run, "girl");
+  let puffs = 0;
+  if (el) follow(run, el, (p) => {
+    if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) breath(run, p.x + p.d * 7, p.top + 14, { spread: 8 });
     if (!garlic || garlic.dead) return;
     const c = DECOR.cards.find((k) => Math.abs(p.y - (k.top - (k.cap ? 2 : 0))) <= 3 && p.x >= k.l + 10 && p.x <= k.r - 10 && k.width >= 90);
     if (c) hang(garlic, c);
-  });
+  }, 160);
   return pass;
 }
 
@@ -266,12 +247,12 @@ async function girlPass(run, ctx, look, side, garlic) {
 async function wolfPass(run, ctx, look, side, pale) {
   const S = sprites();
   const pass = cardPass(run, { sprite: pale ? S.wolfPale : S.wolf, name: "wolf", side, look, speed: 92, cycle: 380 });
-  const el = newest(run, "wolf");
+  const el = actorNamed(run, "wolf");
   if (el) el.dataset.coat = pale ? "pale" : "grey";
   let n = 0;
-  if (el && ctx.band === "freezing") follow(run, el, 150, (p) => {
-    if ((n = (n + 1) % 5) === 0) puff(run, p.dir > 0 ? p.l + p.w - 2 : p.l + 2, p.t + 12, { n: 3, spread: 9, colour: BREATH, ms: 600 });
-  });
+  if (el && ctx.band === "freezing") follow(run, el, (p) => {
+    if ((n = (n + 1) % 5) === 0) breath(run, p.d > 0 ? p.left + p.w - 2 : p.left + 2, p.top + 12, { spread: 9, ms: 600 });
+  }, 150);
   return pass;
 }
 

@@ -259,12 +259,6 @@ function dressKid(run, el, K, look) {
   LOOKS.dress(run, el, look, { umbrella: K.umbrella, glow: K.glow });
   return K.prop ? holdProp(el, sprites(), K.prop) : null;
 }
-// Where an actor stands now (its feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, left: m.m41, w, h, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
 // A point on the child (px on its unmirrored frame) in viewport px.
 const ptOn = (pos, px, py) => ({ x: pos.left + (pos.d < 0 ? pos.w - px : px), y: pos.top + py });
 // The card whose top the feet are on (the shared measurement, snow caps included), or null.
@@ -272,27 +266,18 @@ function cardAt(pos) {
   if (DECOR.state !== "shown") return null;
   return DECOR.cards.find((c) => Math.abs(pos.y - (c.top - (c.cap ? 2 : 0))) <= 3 && pos.x >= c.l - 2 && pos.x <= c.r + 2) || null;
 }
-// Follow an actor while it is on the stage: tick(pos) every ~100 ms.
-async function track(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el));
-    if (!(await run.sleep(100))) return;
-  }
-}
 
 // What a child does while walking (leader or follower): breath in the cold,
 // the bell rings, the whip cracks, wheat is tossed, the sparkler sparkles.
 // o.at(pos) for the scene's own business. → tick(pos)
 function habits(run, ctx, K, prop, o = {}) {
   const S = sprites(), cold = ctx.band === "freezing";
-  let breath = 0, act = performance.now() + 500 + Math.random() * 900, grain = performance.now() + 900, furrow = null;
+  const breathe = cold ? breather(run, K.mouth, { every: 1300 }) : null;
+  let act = performance.now() + 500 + Math.random() * 900, grain = performance.now() + 900, furrow = null;
   return (pos) => {
     const now = performance.now();
     if (pos.x < -200) return;
-    if (cold && now > breath) {
-      breath = now + 1300 + Math.random() * 600;
-      puff(run, pos.x + pos.d * K.mouth[0], pos.top + K.mouth[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-    }
+    if (breathe) breathe(pos);
     if (prop && K.prop === "bell" && now > act) {
       act = now + 1500 + Math.random() * 900;
       run.fx(prop.el, [0, -28, 22, -16, 10, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 640, easing: "ease-out" });
@@ -343,8 +328,8 @@ function kidPass(run, ctx, who, o = {}) {
   run.anSide = -(run.anSide || -1);
   let prop = null;
   const done = cardPass(run, { sprite: kidSprite(S, K, look), name: K.name, side: run.anSide, look, dress: (el) => { prop = dressKid(run, el, K, look); }, ...o.pass });
-  const el = [...run.stage.querySelectorAll(`[data-sf-actor="${K.name}"]`)].pop();
-  if (el) track(run, el, habits(run, ctx, K, prop, o));
+  const el = actorNamed(run, K.name);
+  if (el) follow(run, el, habits(run, ctx, K, prop, o));
   return { el, done, prop };
 }
 
@@ -676,7 +661,7 @@ async function rocket(run, ctx, x, y, colour) {
   const flight = run.fx(el, kf, { duration: ms, easing: fizzle ? "linear" : "cubic-bezier(.3,.6,.45,1)", fill: "forwards" }).finished.then(() => !run.dead, () => false).then((ok) => { flying = false; return ok; });
   while (flying) {
     const q = actorAt(el);
-    if (q.x > -400) particle(run, `width:3px;height:3px;background:${Math.random() < 0.5 ? "#ffd76a" : "#ffb347"}`,
+    if (q && q.x > -400) particle(run, `width:3px;height:3px;background:${Math.random() < 0.5 ? "#ffd76a" : "#ffb347"}`,
       [{ transform: `translate(${Math.round(q.x - 1)}px,${Math.round(q.top + sp.h - 4)}px)`, opacity: fizzle ? 0.6 : 1 }, { transform: `translate(${Math.round(q.x - 1 + (Math.random() - 0.5) * 6)}px,${Math.round(q.top + sp.h + 8)}px) scale(.4)`, opacity: 0 }],
       { duration: 420 }, "trail");
     if (!(await run.sleep(fizzle ? 140 : 70))) break;

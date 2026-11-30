@@ -16,6 +16,24 @@ function puff(run, x, y, o = {}) {
   }
 }
 
+// One breath in the cold: a small white puff at x, y (viewport px). o: the
+// puff's options (n, spread, ms, parent: a decoration's group).
+const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650, ...o });
+// A follow() tick that breathes now and then (every o.every ms, 1100, plus
+// up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
+// the way it faces) and from its top; several mouths take turns.
+function breather(run, mouths, o = {}) {
+  const list = typeof mouths[0] === "number" ? [mouths] : mouths;
+  let next = 0, i = 0;
+  return (pos) => {
+    const now = performance.now();
+    if (now < next) return;
+    next = now + (o.every || 1100) + Math.random() * 600;
+    const m = list[i++ % list.length];
+    breath(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
+  };
+}
+
 // Weather looks, the same for every character.
 const LOOKS = {
   of(ctx) {
@@ -36,6 +54,34 @@ const LOOKS = {
     if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
   },
 };
+
+// ---- following an actor
+// Where an actor is now, read from its running transform (no layout):
+// { x (its centre), y (its feet), left, top, w, h, d (1 facing right, -1
+// mirrored) }; null when it is not on the stage. (An actor not placed yet
+// reads about -999, -999.)
+function actorAt(el) {
+  const t = el && el.isConnected ? getComputedStyle(el).transform : "none";
+  if (!t || t === "none") return null;
+  const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+  return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
+}
+// The newest actor of that name on the run's stage (the one a cardPass just
+// made: call it right after starting the pass), or null.
+function actorNamed(run, name) {
+  const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`);
+  return all[all.length - 1] || null;
+}
+// tick(actorAt(el), el) every `every` ms while el is on the stage and the
+// window lives; skipped while a pass is halted (hopping out). Resolves when
+// el is gone.
+async function follow(run, el, tick, every = 100) {
+  while (el && el.isConnected && !run.dead) {
+    const pos = run.halted ? null : actorAt(el);
+    if (pos) tick(pos, el);
+    if (!(await run.sleep(every))) return;
+  }
+}
 
 // The hop-out keyframes ending a card-tied pass: a hop up while fading out
 // from the opacity it has now (call after committing and cancelling the
@@ -249,4 +295,4 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };

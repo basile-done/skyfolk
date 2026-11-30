@@ -255,19 +255,6 @@ function stars(run, box, n = 3) {
     run.fx(el, [{ opacity: 0.25 }, { opacity: 1 }, { opacity: 0.25 }], { duration: 1800 + i * 500, iterations: Infinity, easing: "ease-in-out", delay: -i * 600 });
   }
 }
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
 
 // ---- the flowers: one cluster per chosen card (a decoration)
 const FRACS = [0.5, 0.42, 0.58, 0.46, 0.54, 0.5]; // mid-card: the birds keep to the ends
@@ -639,15 +626,6 @@ function dressUp(run, el, look, sp, umbrella, snowSp, glow) {
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
   if (look.glow) run.glow(el, glow, sp.w / 2, sp.h / 2);
 }
-function breath(run, cold, mouths) {
-  let next = 0, i = 0;
-  return (pos) => {
-    if (!cold || performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    const m = mouths[i++ % mouths.length];
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 // The lad's pass in the lead-up: he picks every open snowdrop he walks over.
 function ladPass(run, ctx, side) {
   const S = sprites(), look = LOOKS.of(ctx), fl = run.dg.flowers, posies = [];
@@ -658,11 +636,11 @@ function ladPass(run, ctx, side) {
       for (const k of [S.posy1, S.posy2, S.posy3]) { const img = run.wear(el, k, LAD_POSY[0], LAD_POSY[1], "posy"); img.style.opacity = "0"; posies.push(img); }
     },
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="lad"]')].pop();
+  const el = actorNamed(run, "lad");
   let picked = Math.min(2, run.dg.posy || 0);
   const show = () => posies.forEach((img, i) => { img.style.opacity = i === Math.min(2, picked - 1) ? "1" : "0"; });
   show();
-  const puffs = breath(run, ctx.band === "freezing", LAD_MOUTH);
+  const puffs = ctx.band === "freezing" ? breather(run, LAD_MOUTH) : () => {};
   if (el) follow(run, el, (pos, e) => {
     puffs(pos);
     const s = spotAt(fl, pos);
@@ -683,8 +661,8 @@ function couplePass(run, ctx, side, slow) {
     sprite: S.couple, name: "couple", side, look, speed: slow ? 42 : 60, cycle: slow ? 640 : 520,
     dress: (el) => dressUp(run, el, look, S.couple, COUPLE_UMBRELLA, S.coupleSnow, 130),
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="couple"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, true, COUPLE_MOUTHS));
+  const el = actorNamed(run, "couple");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, COUPLE_MOUTHS));
   return p;
 }
 

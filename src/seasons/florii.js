@@ -270,29 +270,6 @@ function rise(run, parent, sp, x, y, o = {}) {
   run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
-// Breath puffs in the frost, from each mouth in turn.
-function breath(run, mouths) {
-  let next = 0, i = 0;
-  return (pos) => {
-    if (performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    const m = mouths[i++ % mouths.length];
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 function dress(run, el, look, sp, umbrella, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
@@ -448,7 +425,7 @@ async function gather(run, ctx, side, carried) {
   const at = (x, lift = 0) => ({ transform: `translate(calc(${fromEdge(side, x, sp.w)}),calc(100vh - ${sp.h + lift}px))` });
   const loop = () => [...strips].map((s) => run.loop(s, sp.w, 520, 4));
   const still = (f) => strips.forEach((s) => { s.style.transform = `translateX(${-f * sp.w}px)`; });
-  const puffs = w.breath ? breath(run, PAIR_MOUTHS) : null;
+  const puffs = w.breath ? breather(run, PAIR_MOUTHS) : null;
   try {
     facing(1);
     let walking = loop();
@@ -497,7 +474,7 @@ function pairPass(run, ctx, side, o = {}) {
       if (o.violet) run.wear(e, S.violet, PAIR_VIOLET[0], PAIR_VIOLET[1], "violet");
     },
   });
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, PAIR_MOUTHS));
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, PAIR_MOUTHS));
   return p;
 }
 // The child alone with a bundle, tucking one at the end of each card it
@@ -513,7 +490,7 @@ function kidPass(run, ctx, side, d) {
       run.wear(e, S.carry3, KID_CARRY[0], KID_CARRY[1], "carry");
     },
   });
-  const puffs = ctx.band === "freezing" ? breath(run, KID_MOUTH) : null;
+  const puffs = ctx.band === "freezing" ? breather(run, KID_MOUTH) : null;
   if (el) follow(run, el, (pos, e) => {
     if (puffs) puffs(pos);
     if (tucked >= TUCKS_PER_PASS || !d || d.dead || DECOR.state !== "shown") return;

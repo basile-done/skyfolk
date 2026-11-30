@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, cardPass, clearPath, defineSeason, flyby, fr, keepClear, lazyArt, puff, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff, sharedArt, snowTop } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -206,7 +206,7 @@ function buntingPlan(ctx) {
 const skyShow = (ctx) => (ctx.phase === "night" ? "fireworks" : ctx.family === "fog" ? "smoke" : "flypast");
 // Steam from the pot / breath in the air.
 const steams = (ctx) => ["freezing", "cold", "cool"].includes(ctx.band);
-const breath = (ctx) => ctx.band === "freezing";
+const frosty = (ctx) => ctx.band === "freezing";
 // Pennants along a string of width W: centres, colours in flag order from the left.
 function pennants(W, plan) {
   const n = Math.max(2, Math.floor((W - 12) / 16)), out = [];
@@ -313,39 +313,30 @@ function steam(run, d) {
 }
 
 // ---- things that follow an actor while it is on the cards
-// Every ms, while the named actor is on the stage and its pass not halted,
-// call fn(rect, actor).
-async function follow(run, name, ms, fn) {
-  const el = run.stage.querySelector(`[data-sf-actor="${name}"]`);
-  while (el && el.isConnected && !run.dead) {
-    if (!run.halted) fn(el.getBoundingClientRect(), el);
-    if (!(await run.sleep(ms))) return;
-  }
-}
 // Breath in freezing air: a small puff at each dancer's mouth.
-const breathe = (run, name, n) => follow(run, name, 1300, (r) => {
-  for (let i = 0; i < n; i++) puff(run, r.left + (1 + i * CELL + 5) * 2, r.top + 12, { n: 2, spread: 10, colour: "#eef3f8", ms: 700 });
-});
+const breathe = (run, name, n) => follow(run, actorNamed(run, name), (p) => {
+  for (let i = 0; i < n; i++) breath(run, p.left + (1 + i * CELL + 5) * 2, p.top + 12, { n: 2, spread: 10, ms: 700 });
+}, 1300);
 // Humming on the way home: notes in the three colours rising from the head.
 function hum(run, S) {
   let k = 0;
-  return follow(run, "walker", 850, (r) => {
+  return follow(run, actorNamed(run, "walker"), (p) => {
     const sp = S[`note${COLOURS[k++ % 3]}`], n = document.createElement("img");
     n.alt = "";
     n.src = sp.url;
     n.width = sp.w;
     n.height = sp.h;
     run.stage.appendChild(n);
-    const x = r.left + r.width / 2 + 6, y = r.top - 6, dx = (Math.random() - 0.3) * 24;
+    const x = p.x + 6, y = p.top - 6, dx = (Math.random() - 0.3) * 24;
     run.fx(n, [{ transform: `translate(${x}px,${y}px)`, opacity: 0 }, { transform: `translate(${x + dx * 0.4}px,${y - 12}px)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + dx}px,${y - 38}px) rotate(12deg)`, opacity: 0 }],
       { duration: 1700, easing: "ease-out", fill: "forwards" }).finished.then(() => n.remove(), () => n.remove());
-  });
+  }, 850);
 }
 // The lead-up: string the bunting on each card the child lands on.
 function stringAlong(run, d, side) {
   let px = null;
-  return follow(run, "child", 110, (r) => {
-    const x = r.left + r.width / 2, foot = r.bottom, D = d.data, dir = px == null || Math.abs(x - px) < 0.5 ? side : Math.sign(x - px);
+  return follow(run, actorNamed(run, "child"), (p) => {
+    const x = p.x, foot = p.y + 2, D = d.data, dir = px == null || Math.abs(x - px) < 0.5 ? side : Math.sign(x - px);
     px = x;
     if (d.dead || DECOR.state !== "shown" || D.cards.size >= D.plan.max) return;
     const c = DECOR.cards.find((k) => k.width >= 100 && foot >= k.top - 5 && foot <= k.top + 5 && x >= k.l && x <= k.r && !D.cards.has(k.el));
@@ -354,7 +345,7 @@ function stringAlong(run, d, side) {
     D.fresh = { el: c.el, x, dir, speed: 70 };
     DECOR.redraw(d);
     D.fresh = null;
-  });
+  }, 110);
 }
 
 // ---- the sky
@@ -460,7 +451,7 @@ function horaPass(run, S, ctx, side) {
       if (look.glow) run.glow(el, 140, sp.w / 2, sp.h / 2);
     },
   });
-  if (breath(ctx)) breathe(run, "hora", n);
+  if (frosty(ctx)) breathe(run, "hora", n);
   return p;
 }
 function walkerPass(run, S, ctx, side) {
@@ -470,7 +461,7 @@ function walkerPass(run, S, ctx, side) {
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [sp.w / 2 - 19, -22], strips: { snow: S[`walk${k}Snow`] }, glow: 90 }),
   });
   hum(run, S);
-  if (breath(ctx)) breathe(run, "walker", 1);
+  if (frosty(ctx)) breathe(run, "walker", 1);
   return p;
 }
 function childPass(run, S, ctx, side, d) {
@@ -480,7 +471,7 @@ function childPass(run, S, ctx, side, d) {
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [2, -20], strips: { snow: S.kidSnow }, glow: 90 }),
   });
   if (d && !d.dead) stringAlong(run, d, side);
-  if (breath(ctx)) follow(run, "child", 1300, (r) => puff(run, r.left + r.width / 2 + 8, r.top + 12, { n: 2, spread: 8, colour: "#eef3f8", ms: 700 }));
+  if (frosty(ctx)) follow(run, actorNamed(run, "child"), (p) => breath(run, p.x + 8, p.top + 12, { n: 2, spread: 8, ms: 700 }), 1300);
   return p;
 }
 
@@ -547,7 +538,7 @@ defineSeason({
   },
   internals: {
     ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
-    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, breath, pennants, keepChoice,
+    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, frosty, pennants, keepChoice,
   },
 });
 } // end of the show's own code
