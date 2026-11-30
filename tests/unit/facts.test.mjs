@@ -34,6 +34,21 @@ describe("calendar facts", () => {
     assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), defaultOn: () => true, play })), /defaultOn must be true or false/);
     assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), snowCaps: () => true, play })), /snowCaps must be true or false/);
   });
+  test("a region for every holiday, as a list of names; the 17 Romanian holidays are nationwide, the snowman has none", () => {
+    for (const f of FACTS) {
+      if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
+      else assert.deepEqual(f.region, ["nationwide"], f.id);
+    }
+    const play = async () => {}, mk = (region, extra) => T.makeSeason({ id: "r", date: DATE.fixed(1, 1), region, play, ...extra });
+    assert.deepEqual(mk("Muntenia").region, ["Muntenia"], "one name becomes a list");
+    assert.deepEqual(T.factsOf(mk(["Muntenia", "Dobrogea"])).region, ["Muntenia", "Dobrogea"], "kept in the facts, in order");
+    assert.equal("region" in T.factsOf(mk(undefined)), false, "none given: none in the facts");
+    assert.deepEqual(T.fromFacts(T.factsOf(mk(["Maramureș", "Țara Oașului"]))).region, ["Maramureș", "Țara Oașului"], "the core makes it again from its facts");
+    for (const bad of [[], "", " Muntenia", 7, [null], ["Banat", "Banat"], ["nationwide", "Banat"], "x".repeat(41), ["a", "b", "c", "d", "e", "f", "g"]]) {
+      assert.throws(() => mk(bad), /region:/, JSON.stringify(bad));
+    }
+    assert.throws(() => T.makeSeason({ id: "w", weather: { family: "snow" }, region: "nationwide", play }), /an everyday show has none/);
+  });
   test("snow caps follow the weather for every show: none sets them from its date", () => {
     // docs/DECISIONS.md, "Snow caps follow the weather": the default is on for
     // every show; a show may switch them off only for its own scene on the card

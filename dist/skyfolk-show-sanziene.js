@@ -703,6 +703,7 @@ defineSeason({
   id: "sanziene",
   name: "Sânziene",
   date: DATE.fixed(6, 24),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: sanziene,
   art: ART,

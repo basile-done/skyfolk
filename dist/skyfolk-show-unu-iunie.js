@@ -900,6 +900,7 @@ defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
   date: DATE.fixed(6, 1),
+  region: "nationwide",
   // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in
   // 2026, or Pentecost Sunday (2031): by the overlap rule the two take turns
   // on that day.

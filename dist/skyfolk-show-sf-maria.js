@@ -837,6 +837,7 @@ defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
   date: DATE.fixed(8, 15),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // snow in August: the southern hemisphere's winter
   play,

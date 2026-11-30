@@ -975,6 +975,7 @@ defineSeason({
   id: "martisor",
   name: "Mărțișor",
   date: DATE.fixed(3, 1, 3, 9),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: martisor,

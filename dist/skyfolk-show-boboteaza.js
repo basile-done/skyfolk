@@ -842,6 +842,7 @@ defineSeason({
   id: "boboteaza",
   name: "Boboteaza",
   date: DATE.fixed(1, 6, 1, 7),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,

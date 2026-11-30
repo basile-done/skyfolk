@@ -514,6 +514,7 @@ defineSeason({
   id: "ziua-nationala",
   name: "1 Decembrie",
   date: DATE.fixed(12, 1),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,

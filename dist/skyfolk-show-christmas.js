@@ -777,6 +777,7 @@ defineSeason({
   id: "christmas",
   name: "Christmas",
   date: DATE.fixed(12, 25),
+  region: "nationwide",
   parts: { lead: { days: 4 }, after: { days: 3 } },
   snowCaps: true,
   play: christmas,

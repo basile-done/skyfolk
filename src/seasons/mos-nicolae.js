@@ -325,6 +325,7 @@ defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
   date: DATE.fixed(12, 6),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: mosNicolae,

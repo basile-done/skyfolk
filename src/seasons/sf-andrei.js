@@ -573,6 +573,7 @@ defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
   date: DATE.fixed(11, 30),
+  region: "nationwide",
   snowCaps: true, // wolf tracks in the snow
   play,
   art: ART,

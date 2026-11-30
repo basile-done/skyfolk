@@ -16,6 +16,10 @@
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   defaultOn   true or false
+//   region      where a holiday is kept, for people (the editor's tags; it
+//               plays no part in the overlap rule): "nationwide", or the
+//               regions by name, broadest first ("Muntenia" or ["Muntenia",
+//               "Dobrogea"]); kept as a list. An everyday show has none.
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -56,12 +60,25 @@ function makeSeason(spec) {
       throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
     }
   }
+  if (s.region !== undefined) s.region = regionOf(s);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
+// A season's region as a list of names (see the fields above), checked.
+const REGION_MAX = 6;
+function regionOf(s) {
+  const list = [].concat(s.region), bad = (why) => new Error(`${NAMES.log}: season ${s.id}: region: ${why}`);
+  if (s.weather) throw bad("an everyday show has none (it plays wherever the weather holds)");
+  if (!list.length || list.length > REGION_MAX) throw bad(`"nationwide", or 1 to ${REGION_MAX} region names`);
+  for (const r of list) if (typeof r !== "string" || r !== r.trim() || !r || r.length > 40) throw bad(`a name of 1 to 40 characters without spaces around it, not ${JSON.stringify(r)}`);
+  if (new Set(list).size !== list.length) throw bad("a name given twice");
+  if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
+  return list;
+}
 // The calendar facts of a season: what the core knows of a show without its
-// code (id, name, date rule as data, parts, default, snow caps). Plain JSON.
+// code (id, name, date rule as data, parts, default, snow caps, region).
+// Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
@@ -71,7 +88,7 @@ function factsOf(s) {
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -157,7 +174,7 @@ function whatsOn(o) {
   const list = dueBeats(o), now = takeTurn(list, o);
   return {
     date: DAY.iso(DAY.of(o._date())),
-    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region || null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
+    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region ? [...b.season.region] : null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
     takingTurns: list.length > 1,
     now: now ? now.id : null,
   };

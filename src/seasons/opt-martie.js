@@ -604,6 +604,7 @@ defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
   date: DATE.fixed(3, 8),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   // Inside Mărțișor's days (1–9 March): its one main day wins the 8th.
   snowCaps: true,

@@ -42,6 +42,7 @@ defineSeason({
   id: "test-hello",
   name: "Test hello",
   date: DATE.fixed(6, 15),
+  region: "nationwide",
   parts: { lead: 1, after: 1 },
   play: hello,
   art: ART,

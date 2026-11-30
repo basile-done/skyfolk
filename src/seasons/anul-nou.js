@@ -779,6 +779,7 @@ defineSeason({
   id: "anul-nou",
   name: "Anul Nou",
   date: DATE.fixed(12, 31, 1, 1),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: anulNou,

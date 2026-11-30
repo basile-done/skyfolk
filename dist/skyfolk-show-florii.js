@@ -624,6 +624,7 @@ defineSeason({
   id: "florii",
   name: "Florii",
   date: DATE.orthodoxEaster(-7),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // late snow happens in April: caps while it snows
   play: florii,
