@@ -5,14 +5,16 @@ many contributors can each add one holiday in their own branch or git
 worktree, and the branches merge without conflicts. Read it all once; then
 follow **Step by step**.
 
-The card is `dist/skyfolk.js`, a single ES module that Home
-Assistant serves as a dashboard resource. It is **built**: `npm run build`
-assembles it from `src/` (`dev/build.mjs`, no
-dependencies, plain concatenation). Never edit the built file by hand.
+The card is a core, `dist/skyfolk.js`, an ES module that Home Assistant
+serves as a dashboard resource, and one **show file** per holiday,
+`dist/skyfolk-show-<id>.js`, next to it; the core loads a show's file from
+its own folder only when that show is due. Both are **built**: `npm run
+build` assembles them from `src/` (`dev/build.mjs`, no dependencies, plain
+concatenation and wrapping). Never edit a built file by hand.
 
 ```
 src/
-  header.js                 the header comment of the built file ({{SEASONS}} = the season list)
+  header.js                 the header comment of the core ({{SEASONS}} = the list of show ids)
   core/00-version.js        VERSION (the only place the version is written)
   core/10-sky.js            sky colours and layers (SF, layersFor)
   core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA
@@ -21,9 +23,11 @@ src/
   core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
   core/70-toolkit.js        cardPass, hopOut, flyby, dropOnCards, puff, LOOKS
-  core/80-seasons.js        defineSeason, seasonFor, the season context
+  core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS
+  core/85-loader.js         LOADER: loads show files when they are due
   core/90-schedule.js       SHOW: the run / pause rhythm
-  seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted)
+  seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted),
+                            built into dist/skyfolk-show-<id>.js
   seasons/_template.js      the commented template (not shipped)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
@@ -41,15 +45,17 @@ tests/fixtures/seasons/     test-only seasons (built only into the test build)
 
 Nothing else. In particular:
 
-- **Do not commit `dist/skyfolk.js`** (the built file). Every
-  holiday changes it, so committing it would conflict on every merge. The
-  tests never use it: they build `src/` into `tests/.build/` (git-ignored)
-  themselves. The reviewer runs `npm run build` after each merge and commits
-  the result. In your branch, run the tests with
-  `SF_SKIP_BUILT_CHECK=1 npm run test:unit` plus your own suites, not the
-  full `npm test` (that variable skips only the one test that checks the
-  built file is current; the full browser suite runs on CI). If you ran `npm run build` by
-  habit, `git checkout -- dist/skyfolk.js` before committing.
+- **Do not commit anything in `dist/`** (the built files). Every holiday
+  changes the core too (its list of show ids and its calendar facts), so
+  committing it would conflict on every merge. The tests never use `dist/`:
+  they build `src/` into `tests/.build/` (git-ignored) themselves. The
+  reviewer runs `npm run build` after each merge and commits the result. In
+  your branch, run the tests with `SF_SKIP_BUILT_CHECK=1 npm run test:unit`
+  plus your own suites, not the full `npm test` (that variable skips only
+  the one test that checks the built files are current; the full browser
+  suite runs on CI). If you ran `npm run build` by habit,
+  `git checkout -- dist/` and delete your new `dist/skyfolk-show-<id>.js`
+  before committing.
 - **Do not touch `tests/fixtures/*`** (the render baseline and the test-only
   season) or any shared file (`core/`, `card/`, `header.js`, the self-test,
   the mock, `tests/browser/lib/`, docs). The render baseline does not depend
@@ -60,13 +66,47 @@ Nothing else. In particular:
   The reviewer moves it to `core/70-toolkit.js` later.
 - The id is the file name: lowercase letters, digits and hyphens
   (`st-andrew`, `martisor`, `orthodox-easter`). The **first line** of the file
-  must be `// <id>: <one-line summary>` (the build copies the summary into
-  the header comment of the shipped file).
+  must be `// <id>: <one-line summary>` (the build checks it). The core's
+  header lists the show ids only; the summary line stays at the top of your
+  show's code in its show file.
 
 Nothing needs registering: the build discovers `seasons/*.js` (sorted, files
 starting with `_` skipped), the test runners discover
 `tests/unit/**/*.test.mjs` and `tests/browser/**/*.test.mjs`, and the
 **conformance suites** run against every season automatically (below).
+
+### From your file to a show file
+
+The build turns `src/seasons/<id>.js` into `dist/skyfolk-show-<id>.js`, a
+module of its own:
+
+```js
+// Skyfolk 0.1.2, show file "<id>": built from src/seasons/<id>.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+export const version = "0.1.2";
+export const id = "<id>";
+export default function (K) {
+"use strict";
+const { DATE, LOOKS, cardPass, defineSeason, flyby, fr, lazyArt, … } = K;
+{ // the show's own code
+// <id>: <one-line summary>
+… your file, as it is …
+} // end of the show's own code
+}
+```
+
+- `K` is the core's toolkit. The build unpacks from it the core names your
+  source uses, so you write your file as if the core's names were in scope
+  (they are). Only the core's top-level `const`, `function` and `class`
+  names are there; a core `let` is not.
+- Your code is still a block: your top-level names stay local to your show
+  and may reuse a name another show (or the core) uses.
+- It runs in strict mode, once, when the core loads the file; its
+  `defineSeason({...})` fills in the season the core already knows from its
+  calendar facts (below, "Date rules").
+- The file states the version it was built with; the core refuses a show
+  file of another version. The core's loader is described in
+  `dev/DEVELOPER.md`, "Show files".
 
 ## The idea: a small story over several days
 
@@ -140,8 +180,10 @@ stateless: they play while the condition holds; nothing is remembered.
 - **The host stays idle.** The card reads only `hass.states` of its weather
   and sun entities (through `ctx`) and the date. No Home Assistant calls, no
   `fetch`, no storage (localStorage, cookies, IndexedDB…), no external files:
-  all art is original pixel art embedded as data in your file. Client-side
-  richness is fine (more frames, more elements).
+  all art is original pixel art embedded as data in your file. The only
+  request is the core fetching your show file from its own folder when your
+  show is due; your code never fetches anything. Client-side richness is
+  fine (more frames, more elements).
 - **Cards and the screen.** Things tied to the cards (a character walking on
   them, decorations on them, things that landed on them) fade when scrolling
   starts and come back re-measured after it stops; a character on the cards
@@ -174,12 +216,16 @@ stateless: they play while the condition holds; nothing is remembered.
    and replace `my-holiday` with your id everywhere; rewrite the first line.
 3. Set the date rule and the parts (`date`, `parts`), the art (`ART`) and the
    story (`play`). Fill in `selftest` (what the live self-test looks for).
-4. Try it: `node dev/build.mjs --test` then
+4. Try it: `node dev/build.mjs --test` (it writes the core and every show
+   file, yours included, into `tests/.build/`), then
    `python3 -m http.server` at the repo root and open
-   `tests/browser/mock/index.html?src=/tests/.build/skyfolk.js&cfg={"seasonal_preview":"<id>:lead"}`
-   (or the preview page: `python3 dev/build-preview.py tests/.build/skyfolk.js`
-   and open `dev/preview.build.html`; in its console:
-   `const card = document.getElementById("card"); card.setPreview({ condition: "snowy" }); card.playSeasonal("<id>:day")`).
+   `tests/browser/mock/index.html?src=/tests/.build/skyfolk.js&cfg={"seasonal_preview":"<id>:lead"}`.
+   The mock loads every show file before the card starts; add `&lazy=1` to
+   let the card load yours itself, as on a real dashboard (the network tab
+   then shows `skyfolk-show-<id>.js` once). Or the preview page:
+   `python3 dev/build-preview.py` (one file built from `src/` with every
+   show inside) and open `dev/preview.build.html`; in its console:
+   `const card = document.getElementById("card"); card.setPreview({ condition: "snowy" }); card.playSeasonal("<id>:day")`.
 5. Write `tests/unit/seasons/<id>.test.mjs` and
    `tests/browser/seasons/<id>.test.mjs` (skeletons below).
 6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
@@ -222,8 +268,10 @@ DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 **Calendar facts.** The core knows every show's `id`, `name`, date rule,
 `parts`, `defaultOn` and `snowCaps` without loading the show: the build runs
 each season file's `defineSeason` in Node and writes those fields into the
-core as data (`SHOW_FACTS` in `core/80-seasons.js`). So they must be plain
-values: a date rule from `DATE.fixed`, `orthodoxEaster`, `westernEaster` or
+core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
+knows when your show is due, and loads your show file only then; when the
+file runs, its facts must equal the core's (both come from the same build).
+So they must be plain values: a date rule from `DATE.fixed`, `orthodoxEaster`, `westernEaster` or
 `nthWeekday` (it records how it was made; `DATE.custom` is code and fails
 the build), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
@@ -486,8 +534,9 @@ They run against every season of the fixtures build (shipped seasons plus
   imports, URLs).
 - **browser** (`conformance-parts` / `conformance-rules`): each part plays a
   full sequence to completion and shows something (an actor or a
-  decoration) with no page or console errors, no network
-  request, no storage access, taps passing through, and everything removed
+  decoration) with no page or console errors, no request except show files
+  from the card's own folder (none at all while a show plays), no storage
+  access, taps passing through, and everything removed
   after the window; card-tied things hide on scroll and come back,
   viewport-fixed ones do not; a dialog hides card-tied things; a hidden tab
   and the card leaving the page remove everything (listeners too); reduced
@@ -566,7 +615,8 @@ at one spot as dancers on the cards.
 On the real dashboard: `…/<dashboard>/<view>?sf_selftest=1&sf_season=<id>`
 (`?sf_selftest=force` overrides reduced motion; `&sf_season=<id>:lead` tests
 the lead-up). It checks the basics, then what your `selftest` descriptor
-lists:
+lists. It loads your show file first, even when your show is not due; its
+first check fails if that file is missing or of another version.
 
 ```js
 selftest: {
@@ -601,10 +651,11 @@ seasons; you can run it for yours in the console of the mock:
 ## Merging (the reviewer)
 
 After merging a holiday branch: `npm run build` (the build is deterministic,
-so the result does not depend on the merge order), `npm run test:unit` (now including
-the "built file is current" check) and the merged holiday's own suites, and
-commit `dist/skyfolk.js` (the full browser suite runs on CI, see
-`tests/README.md`). The
-Marketplace adds its own cache tag; for a manual install bump the
-resource's `?v=`. If two holidays fight for a day,
+so the result does not depend on the merge order; it writes the core and
+every show file, and deletes show files of shows that no longer exist),
+`npm run test:unit` (now including the "built files are current" check) and
+the merged holiday's own suites, and commit `dist/` (the core and the new
+show file; the full browser suite runs on CI, see `tests/README.md`). The
+Marketplace adds its own cache tag; a manual install copies every file of
+the release and bumps the resource's `?v=`. If two holidays fight for a day,
 the unit conformance test names them.

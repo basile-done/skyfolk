@@ -1,15 +1,79 @@
 # Skyfolk: developer and testing notes
 
-`dist/skyfolk.js` is a single self-contained ES module (no imports,
-no network, no external assets). It is **built** from `src/`
-by `npm run build` (`dev/build.mjs`): never edit it by hand. **Adding a
-holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout, the season
-contract, the toolkit, the parallel-development rules). This page covers the
-developer/testing options, the methods on the card element, the preview page,
-the shared machinery (scheduler, decorations, scrolling rule, dialogs) and
-the test hook. User-facing options are documented in the header comment of
-the JS file (`src/header.js`; the build adds the list of
-seasons).
+The card ships as a set of ES modules in one folder: the core
+`dist/skyfolk.js` (no imports, no external assets) and one show file per
+show, `dist/skyfolk-show-<id>.js`, which the core loads from its own folder
+when the show is due (see "Show files" below), plus the hand-written
+`dist/skyfolk-selftest.js`. The core and the show files are **built** from
+`src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
+hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
+the season contract, the toolkit, the parallel-development rules). This page
+covers the build, the developer/testing options, the methods on the card
+element, the preview page, the shared machinery (scheduler, show files,
+decorations, scrolling rule, dialogs) and the test hook. User-facing options
+are documented in the header comment of the core (`src/header.js`; the build
+adds the list of show ids).
+
+## Build
+
+`npm run build` (`dev/build.mjs`: no dependencies, no transpiling,
+deterministic) writes the shipped files into `dist/`:
+
+- `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
+  `src/card/*.js`, concatenated in file-name order. The header lists the
+  show ids. Two lines are written by the build: `SHOW_FACTS`
+  (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
+  "Date rules"), and `kit()` (`core/85-loader.js`), the core names the show
+  files use.
+- `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
+  starting with `_` are skipped). Show files of an earlier build that this
+  one no longer has (a show removed or renamed) are deleted from `dist/`.
+- `dist/skyfolk-selftest.js` is hand-written and not touched by the build.
+
+The calendar facts come from each season file itself: the build runs it in a
+Node sandbox (`node:vm`) that has the pure parts of the core (names, pixel
+art, calendar, registry), where every other core name is a stand-in that does
+nothing and `defineSeason` records the spec instead of registering it. A
+season file whose top level needs the page fails the build.
+
+A show file is a module of its own: `export const version` (the version it
+was built with), `export const id` and a default function of one argument,
+the core's toolkit `K`. The function unpacks the core names the show's source
+uses from `K` and runs the show's own code as a block, so its top-level names
+stay local (and may shadow a core name):
+
+```js
+// Skyfolk 0.1.2, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+export const version = "0.1.2";
+export const id = "snowman";
+export default function (K) {
+"use strict";
+const { CAPS, DATE, DECOR, LOOKS, … } = K;
+{ // the show's own code
+// snowman: … (src/seasons/snowman.js as it is)
+} // end of the show's own code
+}
+```
+
+Only top-level `const`, `function` and `class` names of the core are handed
+over (a `let` can change after a show file has read it).
+
+```sh
+npm run build                 # dist/skyfolk.js + dist/skyfolk-show-<id>.js; prints every size
+npm run build:check           # node dev/build.mjs --check: exit 1 when any file of dist/ is stale,
+                              #   missing or left over from a show that no longer exists
+npm run build:dev             # the dev build into dist-dev/ (see "Dev build")
+npm run build:test            # the test builds into tests/.build/ (see "Tests")
+node dev/build.mjs --single --out x.js   # ONE file with every show inside (each a block), for
+                              #   dev/build-preview.py only; never shipped (without --out: to stdout)
+node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build with extra season
+                              #   folders, its show files next to x/skyfolk.js
+```
+
+Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
+at most 150 KB raw and 50 KB gzipped, a failing test; a show file above
+70 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
 
@@ -73,6 +137,9 @@ preview:                      # force any subset of the inputs
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
   window starts, and so on while the card stays on screen.
+- Before a window the show's file must be here: the scheduler loads it and
+  waits (see "Show files"). A show whose file cannot be loaded is skipped
+  like a date without a show, and the next look comes after the pause.
 - A hidden tab stops everything at once. When the tab comes back, a fresh
   window starts about 1.8 s later, but at most once a minute after the last
   window ended (so quick tab flicks don't replay it). The same rule applies
@@ -81,6 +148,67 @@ preview:                      # force any subset of the inputs
   the three top platforms on that side (see "The keep-clear zone"), so the
   loop does not look like a replay.
 
+## Show files
+
+`src/core/85-loader.js` (`LOADER`) loads the show files; the rules are in
+`docs/DECISIONS.md`, "Show files".
+
+- **Where:** `showUrl(import.meta.url, id)` (pure, unit-tested): the file
+  `skyfolk-show-<id>.js` (`NAMES.showFile`; the dev build's
+  `skyfolk-dev-show-<id>.js`) in the core module's own folder, with the same
+  query string (the Marketplace's cache tag or a manual `?v=`), the hash
+  dropped: the same rule as the self-test (`selfTestUrl`). So it works from
+  `/local/skyfolk/`, from a Marketplace install and in the test server, and
+  YAML-mode dashboards need no extra resource entries.
+- **Which calendar:** the core knows every show from `SHOW_FACTS` without its
+  file (`fromFacts`: a season with `loaded: false`); the resolver, the
+  switches and `seasonal_preview` work on those. A show file's
+  `defineSeason` fills in the season the core already knows (its facts must
+  be the same; both come from one build) and sets `loaded`.
+- **When:**
+  - before a window: `SHOW.play()` loads the due show's file and waits; a
+    newer `play()` or `stop()` meanwhile wins;
+  - at the end of a window (`LOADER.ahead`): the show due at the next look
+    and the one due after the next midnight are preloaded (a holiday's
+    lead-up, day and afterglow are one file), so a dashboard left open gets
+    a newly due show without a reload; then the painted sprites of every
+    other show are released (painted again on their next use);
+  - everyday shows (weather moments such as the snowman), if switched on:
+    once, at the first look after the card appears (`LOADER.everyday`);
+  - `sf_preview`, `seasonal_preview`, `playSeasonal(id)` and the self-test:
+    the show they name, first;
+  - never with reduced motion or `seasonal: false` (`LOADER.wanted`), nor
+    for a hidden tab.
+- **Once:** one `import()` per show and page; calls while it loads share it.
+- **Retries:** a file that cannot be fetched is skipped, the sky is
+  untouched, and it is tried again at a later look, no sooner than 1, 5 and
+  15 minutes after the first, second and third failure; after the fourth,
+  not again until the next day or a reload. Each retry adds
+  `sf_retry=<n>` to the address (a browser keeps a failed module import),
+  keeping the cache tag.
+- **Version check:** a show file's `version` must equal the core's
+  (`VERSION` plus the dev build's stamp, so a dev show file of another
+  commit is refused too). Another version is refused: none of its code
+  runs, shows of that version stay off until the page is reloaded with
+  matching files, and the sky is kept.
+- **Broken files:** a file that throws while it runs, defines another show
+  or none is off for the page's life, silently, like any show error.
+- **The toolkit:** the default function gets `kit()` (the core names the
+  shows of this build use, written by the build) plus a `defineSeason` that
+  accepts only that file's show.
+
+Console lines (`console.warn`, once each per page; the dev build's prefix is
+`Skyfolk dev:`):
+
+```
+skyfolk: could not load skyfolk-show-christmas.js (next to the card); that show is skipped and tried again later
+skyfolk: skyfolk-show-christmas.js is from version 0.1.0, this card is 0.1.2: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)
+```
+
+Test hook: `__test.LOADER`, `__test.showUrl`, `__test.loadShow(id)`
+(a Promise of `true` once the show's code is here), `__test.kit`,
+`__test.SHOW_FACTS`, `__test.factsOf`, `__test.fromFacts`.
+
 ## Methods on the card element
 
 | Method | What it does |
@@ -88,7 +216,7 @@ preview:                      # force any subset of the inputs
 | `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
 | `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
 | `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. After the window, the normal pause follows. |
-| `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
+| `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
 
 A `setPreview()` override lives on that element only. Home Assistant
 re-creates card elements when you edit the dashboard or reload, and the
@@ -186,15 +314,22 @@ season context follows the mock weather, so every look below can be tried
 there: pick a condition, time of day and temperature, tick Christmas preview.
 
 ```sh
-python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), from dist/skyfolk.js
-node dev/build.mjs --test && python3 dev/build-preview.py tests/.build/skyfolk.js   # from the sources
+python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), from src/
+python3 dev/build-preview.py some/skyfolk.js   # from a given single-file build
 ```
+
+An inlined module cannot load show files from next to itself, so the script
+builds the card as one file with every show inside
+(`node dev/build.mjs --single`, from `src/`; never shipped). A file given as
+the argument must be such a single-file build: `dist/skyfolk.js` and
+`tests/.build/skyfolk.js` are cores without their shows.
 
 Open the built file in a browser (no server needed), or publish it as an
 artifact. While working on the JS, you can also serve the repo root
 (`python3 -m http.server`) and open `dev/preview.html`, which loads
-`../dist/skyfolk.js` directly (run `npm run build` first), or the
-test mock `tests/browser/mock/index.html`, which loads the test build.
+`../dist/skyfolk.js` and its show files directly (run `npm run build`
+first), or the test mock `tests/browser/mock/index.html`, which loads the
+test build and its show files.
 
 ## Christmas looks by weather
 
@@ -307,20 +442,26 @@ without layout reads.
 
 The card may be served by a small, low-power Home Assistant host. Everything here
 runs in the browser, so client-side richness is fine: more elements, more
-frames, a bigger file. But a season must never add load on Home Assistant:
+frames, bigger files. But a season must never add load on Home Assistant:
 
 - no new entities, helpers or automations;
 - no extra websocket or REST calls, no polling, no forecast or history
   requests;
 - only what `hass.states` already delivers for the configured weather and sun
   entities (through the season context);
-- one self-contained JS file, no fetched assets.
+- the only thing the card fetches is its own show files, as static files
+  from its own folder: a show's file when it is due, at most once per page
+  load, none with reduced motion or `seasonal: false`, and none while a show
+  plays (the conformance suite checks this);
+- everything in one release and one folder: the core, one file per show
+  (all of a show's pixel art inside it) and the self-test; no external
+  assets, no other hosts.
 
 ## Adding a seasonal show
 
 See **[dev/SEASONS.md](SEASONS.md)**: one file per holiday under
-`src/seasons/`, auto-discovered by the build and by the
-tests; the season object, the date rules, the three-part story, the toolkit
+`src/seasons/`, auto-discovered by the build (which turns it into
+`dist/skyfolk-show-<id>.js`) and by the tests; the season object, the date rules, the three-part story, the toolkit
 (`cardPass`, `flyby`, `dropOnCards`, `run.decorate`, `LOOKS`, `puff`, pixel
 art), the content rules, testing and the live self-test descriptor.
 `SEASONS` is also exposed as `customElements.get("skyfolk-card").SEASONS`
@@ -361,32 +502,41 @@ in the shared files.
 
 ### Test hook
 
-The module ends with one export, `export const __test = Object.freeze({...})`
+The core module ends with one export, `export const __test = Object.freeze({...})`
 (`src/card/99-test-hook.js`): references to the internals
 (`SF`, `SEASONS`, `season(id)`, `CALENDAR`, `route`, `perches`, `zoneBox`,
 `capShape`, the keep-clear helpers `KEEP`, `keepClear`, `zoneHits`,
 `showRects`, `keepBelow`, `platforms`, `LOOKS`, `TOOLKIT`, `SHOW`, `DECOR`,
-`CAPS`, `DIALOG`, the class, ...), nothing new computed. A season's own internals (Christmas's sprites,
-the snowman's frames) are `__test.season(id).internals`: seasons are
-block-scoped in the built file. Why one frozen object rather than many named exports: a single,
-clearly marked name keeps the module's surface obvious ("not an API"), and the
+`CAPS`, `DIALOG`, `LOADER`, `loadShow`, the class, ...), nothing new
+computed. A season's own internals (Christmas's sprites, the snowman's
+frames) are `__test.season(id).internals`, once its show file is loaded: a
+show's code is a block in its own file. Show files export only `version`,
+`id` and their default function.
+
+Why one frozen object rather than many named exports: a single, clearly
+marked name keeps the module's surface obvious ("not an API"), and the
 self-test receives exactly the same object, so tests and self-test cannot drift
 apart. The object is frozen; the objects it points to (`SHOW`, `DECOR`) are the
 live ones (the self-test's `force` swaps `SHOW.reduced` for its run and puts it
 back). Home Assistant loads the file as a `type: module` resource and never
 imports it, so the export has no effect there. It does mean the file must be
 loaded as a module (it already must be; a classic `js` resource would now fail
-on `export` and `import.meta`).
+on `export` and `import.meta`, and could not load the show files).
 
-The tests never load `dist/skyfolk.js`: they build `src/` into
-`tests/.build/` (git-ignored) first (`writeTestBuilds()` in dev/build.mjs:
-the shipped set, and a fixtures build that adds `tests/fixtures/seasons/`).
-`tests/unit/build.test.mjs` checks that the committed file equals the build
+The tests never load `dist/`: they build `src/` into `tests/.build/`
+(git-ignored) first (`writeTestBuilds()` in dev/build.mjs, `npm run
+build:test`). Each test build is a folder like an install, the core with its
+show files and a copy of the self-test: `tests/.build/` (the shipped set),
+`tests/.build/fixtures/` (plus `tests/fixtures/seasons/`) and
+`tests/.build/dev/` (the dev build). `tests/unit/build.test.mjs` checks that
+the committed files of `dist/` equal the build, the core and every show file
 (`SF_SKIP_BUILT_CHECK=1` skips that one test in holiday branches).
 
 The unit tests import the module in plain Node: `tests/unit/env.mjs` installs a
 tiny stand-in for the globals it touches (`window`/`document` listeners,
-`HTMLElement`, `customElements`, the layer element, `<html>` style). The
+`HTMLElement`, `customElements`, the layer element, `<html>` style), then
+loads every show file of the build through the card's own loader, so the
+suites can reach each season's code (`SF_LAZY=1`: none). The
 production file has no Node guards. Two behaviour-neutral edits were made for
 testing: `route()` takes an optional random source as a sixth parameter
 (default `Math.random`, so callers are unchanged), and the self-test loader
@@ -402,14 +552,18 @@ also still matched after the move to `src/` and the season refactor.
   against its own `import.meta.url` (`selfTestUrl()`, a pure function with
   unit tests: same folder, same query string, so the Marketplace's cache tag
   or a manual `?v=` is carried over; the hash is dropped), and calls
-  `run(card, __test, options)`. Nothing is fetched otherwise. In
-  `dev/preview.build.html` (the card inlined into the page) the self-test URL
-  resolves next to the page and is not found; use the mock or the real
-  dashboard.
-- `SELFTEST_API` in the card must equal `API` in the self-test (now 4); bump
-  both when the hook changes in a way the self-test depends on. The first
-  check reports a mismatch (usually a cached old file: the Marketplace adds
-  its own cache tag; for a manual install bump `?v=`).
+  `run(card, __test, options)`. In `dev/preview.build.html` (the card
+  inlined into the page) the self-test URL resolves next to the page and is
+  not found; use the mock or the real dashboard.
+- The self-test loads the show file of the season it tests first
+  (`api.loadShow`), whether or not the show is due; its first check, "Module,
+  self-test and show file versions match", fails when that file did not
+  load (missing next to the card, or of another version).
+- `SELFTEST_API` in the card must equal `API` in the self-test (now 5: a show
+  may be listed but not loaded yet); bump both when the hook changes in a
+  way the self-test depends on. The first check reports a mismatch (usually
+  a cached old file: the Marketplace adds its own cache tag; for a manual
+  install bump `?v=`).
 - The basics are the same for every season; the season checks come from the
   season's `selftest` descriptor (dev/SEASONS.md), for the season given by
   `&sf_season=<id>` (default: the one active now, else christmas). Checks a
@@ -450,7 +604,8 @@ also still matched after the move to `src/` and the season refactor.
 ## Releasing
 
 A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
-checks it and publishes the release with both files in `dist/`. Its header
+checks it and publishes the release with every `.js` file of `dist/` (the
+core, every show file and the self-test). Its header
 lists the steps (version in two places, `CHANGELOG.md`, build, commit, a
 green "Skyfolk tests" run, tag). The release workflow runs only the unit
 tests, so the gate is the full test workflow on the commit to be tagged:
@@ -461,14 +616,15 @@ pre-release.
 
 ## Dev build
 
-`npm run build:dev` writes `dist-dev/skyfolk-dev.js` and
-`dist-dev/skyfolk-dev-selftest.js` for the test channel (`DECISIONS.md`,
-"Release and test channels"). `dist-dev/` is git-ignored: it is never
-committed and never part of a release (the release workflow attaches only
-the two files in `dist/`, and the Marketplace looks only at releases and
-`dist/`).
+`npm run build:dev` writes `dist-dev/skyfolk-dev.js`, its show files
+`dist-dev/skyfolk-dev-show-<id>.js` and `dist-dev/skyfolk-dev-selftest.js`
+for the test channel (`DECISIONS.md`, "Release and test channels"), and
+removes dev show files it no longer builds. `dist-dev/` is git-ignored: it
+is never committed and never part of a release (the release workflow
+attaches only the files in `dist/`, and the Marketplace looks only at
+releases and `dist/`).
 
-It is the same code as `dist/skyfolk.js`. Every name the card puts on the
+It is the same code as `dist/skyfolk.js` and its show files. Every name the card puts on the
 page comes from one table, `src/core/01-names.js`; the build rewrites two of
 its lines (`CHANNEL` picks the dev table, `BUILD_STAMP` gets the commit).
 What differs:
@@ -477,11 +633,12 @@ What differs:
 | --- | --- | --- |
 | card type | `custom:skyfolk-card` (+ alias `custom:weather-background`) | `custom:skyfolk-card-dev` (no alias) |
 | card picker | "Skyfolk" | "Skyfolk (dev)" |
-| console banner | `Skyfolk 0.1.0` | `Skyfolk dev 0.1.0+<short commit>` (`-dirty` with uncommitted changes, `+unknown` without git) |
+| console banner | `Skyfolk 0.1.2` | `Skyfolk dev 0.1.2+<short commit>` (`-dirty` with uncommitted changes, `+unknown` without git) |
 | warnings and errors | `skyfolk: …` | `Skyfolk dev: …` |
 | page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
 | CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
 | self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
+| show files | `skyfolk-show-<id>.js`, version `0.1.2` | `skyfolk-dev-show-<id>.js`, version `0.1.2+<short commit>`: the dev core accepts only show files of its own build |
 
 The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
 the self-test takes every page name from the card it tests (`__test.names`,
@@ -516,7 +673,8 @@ the dialog then counts. The search stops after 20000 nodes; a release card
 beyond that on a very large view is not seen. The release card never checks
 anything.
 
-The test builds (`tests/.build/dev/`) carry the fixed stamp `+test`, not the
+The test build of the dev build (the folder `tests/.build/dev/`: the core,
+its show files and its self-test) carries the fixed stamp `+test`, not the
 commit, so the tests do not depend on git.
 
 ## Deploying the dev build to a test channel
@@ -536,10 +694,12 @@ Each deployment:
    commit (`+<short commit>`, not `-dirty`).
 2. Open file access to the configuration folder (for example a file-sharing
    add-on), only for the deployment.
-3. In `www/skyfolk-dev/`, rename the two current files to
-   `skyfolk-dev.prev.js` and `skyfolk-dev-selftest.prev.js` (replacing the
-   older `.prev` pair), then copy the two new files from `dist-dev/`.
-4. Compare checksums of the copied files with `dist-dev/`
+3. Empty the folder `www/skyfolk-dev-prev/` (create it the first time) and
+   move every file of `www/skyfolk-dev/` into it, then copy every
+   `skyfolk-dev*.js` file of `dist-dev/` (the core, every show file and the
+   self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
+   core refuses show files of another commit.
+4. Compare checksums of every copied file with `dist-dev/`
    (`Get-FileHash` on Windows, `sha256sum` elsewhere); they must match.
 5. Bump the resource's number (`?v=2`, `?v=3`, …) under **Settings →
    Dashboards → ⋮ → Resources**.
@@ -548,8 +708,9 @@ Each deployment:
    self-test must pass.
 7. Close the file access again.
 
-**Rollback:** if the self-test fails or the card misbehaves, copy the two
-`.prev` files back over the current names, bump `?v=` again and reload.
+**Rollback:** if the self-test fails or the card misbehaves, empty
+`www/skyfolk-dev/`, copy every file of `www/skyfolk-dev-prev/` back into
+it, bump `?v=` again and reload.
 
 ## Known limitations
 
@@ -572,6 +733,9 @@ Each deployment:
 - Looks are fixed per sequence (from the context at its start); a weather
   change mid-sequence shows from the next sequence on. The caps follow the
   weather at once; a decoration with `keep()` (the snowman) leaves at once.
+- A show whose file cannot be loaded (missing, of another version, broken)
+  is skipped without a visible sign; only the console says so, and the
+  self-test's first check for the season it tests.
 - Caps follow the season resolved for the card (date, preview, switches), not
   a window started with `playSeasonal(id)` on another date.
 - A part limited to some phases of the day starts within one pause

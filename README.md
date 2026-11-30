@@ -37,9 +37,12 @@ The screenshots come from the test dashboard, whose cards are empty white tiles.
 
 ## Install
 
-Skyfolk is one JavaScript module, `skyfolk.js`, loaded as a dashboard
-resource. A second file, `skyfolk-selftest.js`, sits next to it and is loaded
-only when you run the live self-test.
+Skyfolk is a set of JavaScript files that live together in one folder: the
+card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
+`skyfolk-show-<id>.js`, which the card loads from its own folder when that
+show is due; and `skyfolk-selftest.js`, loaded only when you run the live
+self-test. Install every `.js` file of a release, always all of them
+together: the card plays no show from a file of another version.
 
 ### From the Marketplace (custom repository)
 
@@ -50,25 +53,38 @@ an administrator account.
    link** (upper-right corner), enter `https://github.com/basile-done/skyfolk`
    under **GitHub link** and select **Add**. The first time, the Marketplace
    asks you to connect GitHub; custom repositories need that connection.
-2. Open **Skyfolk** and select **Install**. The Marketplace downloads both
-   files into `www/community/skyfolk/` and adds the dashboard resource
-   `/local/community/skyfolk/skyfolk.js` for you, with a version tag that
-   changes on every update.
+2. Open **Skyfolk** and select **Install**. The Marketplace downloads every
+   file of the release into `www/community/skyfolk/` and adds the dashboard
+   resource `/local/community/skyfolk/skyfolk.js` for you, with a version
+   tag that changes on every update.
 3. Reload the browser, then add the card to a dashboard (below).
 
 If you manage dashboard resources in YAML, the Marketplace cannot add the
 resource itself: the install dialog shows the entry to add to your
 configuration (type `module`).
 
+Updates from the Marketplace need nothing more: it takes every file of the
+new release and changes the version tag itself.
+
 ### Manual
 
-1. Download `dist/skyfolk.js` and `dist/skyfolk-selftest.js` and copy both
-   into the same folder, for example the `www` folder in your Home Assistant
-   configuration folder (it is served as `/local/`).
-2. Add the resource: **Settings → Dashboards → ⋮ → Resources → Add
-   resource**, URL `/local/skyfolk.js?v=1`, type **JavaScript module**.
-3. After every update, bump the number (`?v=2`, `?v=3`, …): browsers cache
-   the file.
+1. Download every `.js` file of the release (from the release's assets, or
+   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js` and
+   `skyfolk-selftest.js`.
+2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
+   configuration folder (`config/www/skyfolk/`; `www` is served as
+   `/local/`, so the folder is `/local/skyfolk/`).
+3. Add the resource: **Settings → Dashboards → ⋮ → Resources → Add
+   resource**, URL `/local/skyfolk/skyfolk.js?v=1`, type **JavaScript
+   module**.
+4. After every update, copy every `.js` file of the new release over the old
+   ones and bump the number (`?v=2`, `?v=3`, …): browsers cache the files,
+   and the card finds its show files with the same `?v=` as itself.
+
+**Upgrading a single-file install** (0.1.0, resource `/local/skyfolk.js`):
+copy every `.js` file of the release next to your existing `skyfolk.js` (in
+`www/`) and bump `?v=`; or move to the folder above, change the resource to
+`/local/skyfolk/skyfolk.js?v=N` and delete the old files from `www/`.
 
 The Marketplace adds its own version tag; for a manual install bump `?v=`.
 
@@ -150,14 +166,22 @@ id goes under `seasons:`.
 ## The host stays idle
 
 Everything runs in the browser. Skyfolk adds no entities, helpers or
-automations, makes no extra requests to Home Assistant (no forecast, no
-history, no polling) and stores nothing (no browser storage, no memory of
+automations, makes no extra requests to Home Assistant's API (no forecast,
+no history, no polling) and stores nothing (no browser storage, no memory of
 earlier days). It reads only what the dashboard already receives for the
-weather and sun entities. The file has no external assets.
+weather and sun entities.
+
+The only thing the card fetches is its own show files, as static files from
+its own folder: a show's file when that show is due, at most once per page
+load (a dashboard left open fetches the next one shortly before it is due).
+Nothing is fetched with reduced motion or `seasonal: false`. The files have
+no external assets and use no other host: all pixel art is inside each
+show's file.
 
 ## Accessibility and behaviour
 
-- **Reduced motion:** when the device asks for reduced motion, no show plays.
+- **Reduced motion:** when the device asks for reduced motion, no show plays
+  and no show file is fetched.
 - **Taps pass through:** the sky and the shows never take pointer events.
 - **Hidden tab:** a hidden tab or leaving the view stops everything and
   removes the overlays; the normal theme comes back on other pages.
@@ -200,9 +224,11 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** `skyfolk.js` is about 900 KB (921,797 bytes; about 290 KB
-  gzipped). All pixel art is embedded. The live self-test is a separate
-  39 KB file, loaded only on demand.
+- **File size:** the card, `skyfolk.js`, stays under 150 KB (under 50 KB
+  gzipped). Each show file is 6–65 KB, all its pixel art inside, and is
+  fetched only when the show is due; all show files together are about
+  780 KB. The live self-test is a separate 40 KB file, loaded only on
+  demand.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
 - **Not every show has a look for every weather yet:** two summer shows get
@@ -231,7 +257,8 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 - [docs/BACKLOG.md](docs/BACKLOG.md): open work.
 - [tools/README.md](tools/README.md): screenshots of a show for review.
 
-`npm ci` once, `npm run build` to build `dist/skyfolk.js` from `src/`, and
+`npm ci` once, `npm run build` to build `dist/skyfolk.js` and the show files
+from `src/`, and
 `npm run test:unit` plus the browser suites you touched locally; the full
 browser suite runs on GitHub Actions when you push a `test/<name>` branch
 (see [tests/README.md](tests/README.md)).
