@@ -31,7 +31,8 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   polling). The only thing the card ever fetches is its own files: a show's
   file when that show is due, once per page load (a file that failed is
   tried again a few times a day), as a static file from the card's own
-  folder;
+  folder; the visual editor's file is fetched the same way, only when
+  somebody opens the card's editor (see "Visual editor");
   One exception, for puddles: once per page load the card asks Home Assistant for the weather entity's history of the last 4 hours. It is one request, never repeated or polled, and it is not made with reduced motion, `seasonal: false` or a hidden tab. It never blocks: everything else starts without waiting, and a slow, failed or missing answer only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
@@ -125,6 +126,19 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 - **Holidays:** one long checkbox list of every holiday, with a search field at the top and "check all".
 - **Everyday shows:** a second checkbox list for the shows without a date (the snowman).
 - **Culture:** picking a culture preselects its holidays in the holiday list. Changing that list afterwards turns the label into "<culture> (custom)"; more than one culture, or none, is "custom".
+
+## Visual editor
+
+Designed, not built (#9); the design, with what is still open, is `dev/EDITOR.md`. Decided:
+
+- **A separate file, never downloaded by viewers.** The editor is `skyfolk-editor.js`, next to the core like the show files and the self-test (same folder, same query string, from `import.meta.url`), fetched only when somebody opens the card's editor. The core carries only a small shell element, which `getConfigElement()` returns and which loads the file; the core's size budget does not move. The file states its version and the core refuses another, as for show files. If it cannot be loaded the shell says so and the card is unaffected; Home Assistant's code editor remains.
+- **The editor keeps the host idle and stores nothing.** It reads only the `hass` object it is handed: no request to Home Assistant, no browser storage. The only thing that persists is the card's configuration in the dashboard.
+- **It writes the smallest YAML.** A value equal to its default is left out; `shows.holidays` and `shows.everyday` hold only what differs from the preselection and the defaults; a card straight from the picker stays `type: custom:skyfolk-card`. The same choices always give the same text. Whatever the editor has no control for (`bands`, `preview`, unknown keys, unknown show ids, Home Assistant's own keys) is kept untouched.
+- **One function says which shows are on,** in the core, used by the card and the editor alike (`shows`, the old `seasons`, the cultures, each show's default).
+- **A custom element with forms inside.** The plain options use Home Assistant's form with selector schemas (a weather entity picker, switches, sliders); the holiday lists are the editor's own, built from native controls (search field, checkboxes), because Home Assistant's list components changed three times in 2026. Where Home Assistant's form is not available, the editor draws the same schema with a small form of its own.
+- **Each holiday's row shows** its next date, its lead-up and afterglow days, its culture and region, and whether it plays today; a region only filters the list and is never stored.
+- **Preview plays on the dashboard, after the dialog closes:** one window of the chosen show and part, through the developer path that already exists (as `playSeasonal`), kept in memory only. Not inside the dialog: card-tied things hide while a dialog is open. Never with reduced motion; the editor shows a note on such a device and offers no way to force motion.
+- **English only** for now, like the card; all text in one table. Dates follow the viewer's locale.
 
 ## Schedule
 

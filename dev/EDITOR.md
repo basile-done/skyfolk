@@ -1,0 +1,741 @@
+# Skyfolk: the visual editor (design)
+
+The design of the card's visual editor (#9): what Home Assistant shows when
+someone edits the Skyfolk card without touching YAML. **Nothing of this is
+built yet.** Rules that are already decided are in `docs/DECISIONS.md`
+("Choosing shows", "Visual editor", "Design principle: the host stays idle");
+this file is the plan for building them, and its last section lists what is
+still open. Parts marked **Proposal** are not decided.
+
+Contents: [Rules](#rules-the-editor-keeps) ·
+[Home Assistant's editor API](#home-assistants-editor-api-checked-1-december-2026) ·
+[What the user sees](#what-the-user-sees) ·
+[The stored YAML](#the-stored-yaml) ·
+[Controls and elements](#controls-and-elements) ·
+[Preview](#preview) ·
+[Loading the editor file](#loading-the-editor-file) ·
+[Build changes](#build-changes) ·
+[Core changes](#core-changes) ·
+[Tests](#tests) ·
+[Language](#language) ·
+[Build order](#build-order) ·
+[Open questions](#open-questions)
+
+## Rules the editor keeps
+
+- **The host stays idle.** The editor adds no entity, helper or automation
+  and makes no request to Home Assistant: no WebSocket call, no REST call,
+  no history, no forecast. It reads only the `hass` object it is handed
+  (the states, the locale, the country).
+- **The card stores nothing, and neither does the editor.** No browser
+  storage, no memory between two openings. The only thing that persists is
+  the card's configuration in the dashboard, which Home Assistant saves when
+  the user presses Save.
+- **The editor writes the smallest YAML that says what the user chose.** A
+  value equal to its default is left out; a holiday whose switch equals what
+  its culture preselects is left out. A card straight from the picker stays
+  `type: custom:skyfolk-card`.
+- **Viewers never download the editor.** It is a separate file,
+  `skyfolk-editor.js`, next to the core, fetched only when somebody opens
+  the card's editor. The core grows by a few lines only (see "Core
+  changes"; the core is at 179 KB of its 200 KB budget and at 59.8 KB of
+  65 KB gzipped).
+- **The editor never stores a schedule.** Which show plays on which day is
+  worked out by the card at runtime, every day. The editor may show the
+  coming weeks, computed with the card's own function, as information only.
+- **The rules for shows hold in the editor too:** nothing flashes, nothing
+  plays with reduced motion, a hidden tab stops everything.
+
+## Home Assistant's editor API (checked 1 December 2026)
+
+Sources, all read on 1 December 2026. The developer documentation is at
+`contributors.home-assistant.io`; the `developers.home-assistant.io`
+addresses redirect there.
+
+- Custom card: <https://contributors.home-assistant.io/frontend/custom-ui/card/>
+- Card editor and picker: <https://contributors.home-assistant.io/frontend/custom-ui/card-editor/>
+- Selectors (the list the editor page links to): <https://www.home-assistant.io/docs/blueprint/selectors/>
+- Blog, 27 May 2026, "Custom card suggestions in the card picker" (2026.6)
+- Blog, 31 July 2026, "Frontend component updates in 2026.8"
+- Blog, 21 October 2026, "Show form fields based on other fields" (2026.11)
+- Blog, 28 October 2026, "Frontend component updates in 2026.11"
+- Blog, 24 November 2026, "Dashboard cards can ship as a ZIP file" (2026.12)
+- Blog, 25 November 2026, "Frontend component updates in 2026.12"
+
+What they say that matters here:
+
+| Topic | What the documentation says |
+| --- | --- |
+| Custom editor element | A static `getConfigElement()` on the card class returns the editor element. Home Assistant calls `setConfig(config)` on it, sets `hass`, and sets `lovelace` when the element has that property. The documented example is synchronous and returns `document.createElement(...)`; the page does not say whether a Promise is allowed. |
+| Saving | The editor fires `config-changed` (`bubbles: true`, `composed: true`) with `detail: { config }`, the **whole** new configuration. Home Assistant saves it when the user presses Save. |
+| Form editor | A static `getConfigForm()` returns `{ schema, computeLabel(schema, localize), computeHelper(schema, localize), assertConfig(config) }`. Fields have `name`, `selector`, `required`, `default`, `context`, `visible` (`{ field, value }`); groups are `type: "grid"` (`column_min_width`) and `type: "expandable"` (`title`), both with `flatten`. The selectors are the ones blueprints use. If a card has both, **the element wins**. |
+| Starting config | Static `getStubConfig(hass, entities, entitiesFallback)` returns the config without `type`. Skyfolk returns `{}` today. |
+| Card picker | `window.customCards` entries take `type`, `name`, `description`, `preview` and `documentationURL` (a help link in the editor). Since 2026.6 an entry may add `getEntitySuggestion(hass, entityId)` → `null`, `{ config }` or a list with `label`s; the card is then offered in the picker's "Community" section when the user picks a matching entity. |
+| Sizes | `getCardSize()` and `getGridOptions()` are unchanged; the card has both. |
+| Components | Card authors may use the frontend's components, but they are internal and change: `ha-radio` went in 2026.6, `ha-md-list`, `ha-md-list-item` and `ha-formfield` in 2026.11, `ha-list`, `ha-list-item` and `ha-check-list-item` in 2026.12. None of the posts changes `ha-form` or the selectors. |
+| `visible` | Documented for card forms on the editor page; the blog dates it to 2026.11 for config flows and blueprints. |
+| ZIP releases | From 2026.12 the Marketplace can install a card from one ZIP. Loose `.js` files next to each other, as Skyfolk ships them, keep working. |
+
+Consequences for this design:
+
+1. **A custom element, not `getConfigForm()`.** A form cannot hold a
+   searchable list of 18 holidays (later hundreds) with dates, tags and
+   "check all". Because the element wins over the form, the card offers only
+   the element, and that element embeds forms for the plain options.
+2. **Plain options use `ha-form` with selector schemas,** the same schema
+   language as `getConfigForm()`: Home Assistant's own entity picker, sliders
+   and switches, translated labels for common names, and its look.
+3. **The holiday lists use native HTML controls** (`<input type="search">`,
+   `<input type="checkbox">`, `<button>`), styled with theme variables.
+   Home Assistant replaced its list and checkbox-row components three times
+   in 2026; a native checkbox with a real `<label>` does not break on an
+   update, and it is keyboard- and screen-reader-ready as it is.
+4. **`getConfigElement()` stays synchronous** and returns a small shell
+   element; the shell loads the editor file. That is the documented form,
+   and it leaves a place for a message when the file cannot be loaded.
+
+## What the user sees
+
+The editor is one column (the dialog is narrow; Home Assistant shows the
+card's own preview next to or under it). Top to bottom:
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Weather                                                      │
+│   Weather entity  [ weather.home                        ▾ ]  │
+│   Empty: follows the first weather entity (now weather.home) │
+│   [x] Colour the sky by the "feels like" temperature         │
+├──────────────────────────────────────────────────────────────┤
+│ Shows                                           [ on ●   ]   │
+│   Romania (custom) · 16 of 17 holidays · 1 everyday show     │
+│                                                              │
+│   Calendars     [x] Romania                                  │
+│                                                              │
+│   Holidays                                                   │
+│   [ Search holidays…                    ]  Sort: next date ▾ │
+│   Region: (All) (Nationwide) (Maramureș) (Dobrogea) …        │
+│   [ Check all 17 ]  [ Uncheck all ]     [ Back to Romania ]  │
+│   ┌────────────────────────────────────────────────────────┐ │
+│   │[x] Moș Nicolae            Romania            ON NOW  ▶ │ │
+│   │    Sun 6 Dec 2026 · 2 days before, 2 after             │ │
+│   │[x] Ignat                  Romania                    ▶ │ │
+│   │    Sun 20 Dec 2026 · 2 days before, 2 after            │ │
+│   │[ ] Rusalii                Romania      changed       ▶ │ │
+│   │    Sun 20 – Mon 21 Jun 2027 · 2 days before, 2 after   │ │
+│   │ …                                                      │ │
+│   └────────────────────────────────────────────────────────┘ │
+│                                                              │
+│   Everyday shows                                             │
+│   [x] Snowman       while it snows, on days without a holiday│
+│                                                              │
+│   ▸ Coming up (the next 30 days)                             │
+│   ▸ Rhythm                                                   │
+├──────────────────────────────────────────────────────────────┤
+│ ▸ Sky                                                        │
+│ ▸ Advanced                                                   │
+├──────────────────────────────────────────────────────────────┤
+│ ⓘ This device asks for reduced motion: shows do not play     │
+│   here, the sky stays. Other devices are not affected.       │
+└──────────────────────────────────────────────────────────────┘
+```
+
+### Weather
+
+- **Weather entity** (`entity`): an entity picker limited to the `weather`
+  domain. Empty is a valid choice and the default; the helper line names the
+  entity the card follows then ("the first weather entity, now
+  `weather.home`"), or says that there is none.
+- **Feels like** (`feels_like`): a switch, on by default.
+
+### Shows
+
+- **The master switch** (`seasonal`): off greys the whole section; the sky
+  stays. Off is written as `seasonal: false`; on is the default and is not
+  written.
+- **The label line** under the heading is derived, never stored: "Romania",
+  "Romania (custom)" or "custom", then the counts.
+- **Calendars** (`shows.cultures`): the cultures and regions that preselect
+  a set of holidays. A list with a checkbox each while there are few; a
+  multi-select dropdown from about seven. Ticking one ticks its holidays in
+  the list below; unticking it unticks those that no other ticked calendar
+  has. Changes the user made by hand stay (see "The stored YAML").
+  The user-facing word is "calendar" ("Skyfolk calendar" in
+  `docs/DECISIONS.md`); the YAML key is `cultures`.
+- **Holidays** (`shows.holidays`): one list of every holiday of every
+  calendar.
+  - **Search** filters by name, id, calendar and region as the user types,
+    ignoring case and accents ("sanziene" finds Sânziene).
+  - **Region chips** filter by the show's `region` fact. They only filter;
+    a region is never stored and plays no part in the overlap rule.
+  - **Check all / Uncheck all** act on the rows the search and the chips
+    leave visible, and say how many ("Check all 4").
+  - **Back to <calendar>** appears when the list differs from what the
+    ticked calendars preselect, and removes every change.
+  - **A row** has the checkbox, the show's name, its calendar and region as
+    tags, "changed" when it differs from the preselection, "ON NOW" when
+    today falls in its lead-up, day or afterglow, and a preview button.
+    The second line gives the next main day (the range when the day part is
+    longer than one day) and the lead-up and afterglow days from the show's
+    facts: "Sun 6 Dec 2026 · 2 days before, 2 after". A part limited to
+    some phases adds it in words ("the day: from dusk").
+  - **Sort:** by next date (default, the nearest first) or by name.
+  - **Taking turns:** a row whose next main day falls on another ticked
+    show's main day says so: "shares its day with 1 Decembrie: they take
+    turns".
+- **Everyday shows** (`shows.everyday`): a second, short list of the shows
+  without a date (the snowman; later rain and fireflies). No dates; the
+  second line says when the show plays, in words made from its weather
+  condition: "while it snows, on days without a holiday".
+- **Coming up** (collapsed): the next 30 days with the shows ticked now,
+  computed with the card's own resolver: "4–5 Dec Moș Nicolae, lead-up ·
+  6 Dec Moș Nicolae · 7–8 Dec Moș Nicolae, afterglow · 18–19 Dec Ignat,
+  lead-up …", with "takes turns with …" where two share a day and a note
+  where a ticked holiday is hidden behind another on some days. Read-only,
+  never stored, recomputed on every change. It uses the same function the
+  planned "what's on today" card (#29) needs, which belongs in the core once
+  (see "Core changes").
+- **Rhythm** (collapsed): **Proposal**, see "Show rhythm" below.
+
+### Sky (collapsed)
+
+Three sliders: `intensity` (0.3–1.5), `band_strength` (0.5–1.6),
+`phase_strength` (0.3–1.5), each with a one-line helper from the README.
+
+### Advanced (collapsed)
+
+- **Sun entity** (`sun`): an entity picker limited to the `sun` domain;
+  `sun.sun` is the default and is not written.
+- A line listing the options that are present in the YAML but have no
+  control ("Also set in YAML: `bands`, `preview`"), so nobody wonders where
+  they went. They are kept untouched.
+
+### Reduced motion and hidden tabs
+
+Not a setting. A note at the bottom, shown only when it applies to the
+device the editor is open on: this device asks for reduced motion, so shows
+and previews do not play here; the sky stays; other devices are not
+affected. The README's line about hidden tabs needs no note in the editor.
+
+## The stored YAML
+
+The shape is decided (`docs/DECISIONS.md`, "Choosing shows") and the editor
+follows it exactly:
+
+```yaml
+type: custom:skyfolk-card
+shows:
+  cultures: [romania]          # none, one or several; preselects their holidays
+  holidays: { rusalii: false }  # only the changes to that preselection
+  everyday: { snowman: false }  # only the changes to the defaults
+```
+
+### How the card reads it
+
+One function in the core, used by the scheduler, the loader and the editor
+alike, so they cannot drift apart:
+
+1. **A holiday** is on when `shows.holidays` names it → that value; else
+   when the old `seasons:` names it → that value; else when it belongs to
+   one of the cultures in force.
+2. **The cultures in force** are `shows.cultures` when the key is there (an
+   empty list means none), else the default calendars (see open question 2;
+   today that is the set every card already plays).
+3. **An everyday show** is on when `shows.everyday` names it → that value;
+   else when `seasons:` names it → that value; else its own default
+   (`defaultOn`).
+4. `seasonal: false` switches every show off, as today.
+
+An id the build does not know (a typo, a show from a newer release) is
+ignored by the card and kept by the editor.
+
+### How the editor writes it
+
+The editor keeps the configuration it was given and applies each change to
+it. On every change it fires `config-changed` with the whole configuration
+in its **canonical form**:
+
+- A key whose value equals its default is removed: `sun: sun.sun`,
+  `intensity: 1`, `feels_like: true`, `band_strength: 1`,
+  `phase_strength: 1`, `seasonal: true`. The defaults come from the one
+  table `setConfig` uses.
+- `entity` is removed when the picker is cleared.
+- `shows.holidays` holds only the holidays whose switch differs from what
+  the cultures in force preselect; `shows.everyday` only those that differ
+  from the show's default. An entry that no longer differs is removed (tick
+  off, tick on again: the YAML is as before).
+- `shows.cultures` is removed when it equals the default calendars; an
+  empty list is written as `cultures: []`.
+- An empty `holidays`, `everyday` or `shows` is removed.
+- **The old `seasons:` is moved** into `shows.holidays` and
+  `shows.everyday` the first time the editor writes, dropping entries that
+  change nothing; where both name a show, `shows` wins. Opening the editor
+  and closing it without a change writes nothing.
+- **Order is fixed:** keys the configuration already had keep their place;
+  new keys are added in the order of the README's table. Inside `holidays`
+  and `everyday` the ids are sorted. The same choices always give the same
+  text.
+- **Everything the editor has no control for is kept as it is:** `bands`,
+  `preview`, `seasonal_preview`, Home Assistant's own keys (`grid_options`,
+  `visibility`, `view_layout`), unknown keys, unknown show ids.
+- Slider values are rounded to the slider's step.
+
+**Changing calendars keeps hand-made changes.** Ticking or unticking a
+calendar changes the preselection; a hand-made change that still differs
+from the new preselection stays, one that no longer differs is dropped.
+"Back to <calendar>" is the way to drop them all.
+
+**"Check all" is a list of today's holidays.** It writes `true` for every
+visible holiday outside the preselection. A holiday that a later release
+adds to a calendar the user did not tick stays off (see open question 5).
+
+**A value the editor cannot read** (`shows` that is not a map, a culture
+that is not text, a switch that is neither `true` nor `false`) is left
+alone, and that part of the editor shows one line: "This part was written
+by hand in a form the editor does not know; edit it in YAML." The card's
+`setConfig` refuses such a value with a clear error, as it does for
+`entity`.
+
+### The label
+
+Derived by one pure function, shared with anything else that shows it:
+
+| Cultures in force | Changes | Label |
+| --- | --- | --- |
+| exactly one | none | "Romania" |
+| exactly one | some | "Romania (custom)" |
+| none, or more than one | any | "custom" |
+
+### Show rhythm (#10). Proposal
+
+Decided in `docs/DECISIONS.md`: the loop runs continuously by default; a
+toggle turns pauses on, and then two timers apply. Open there: the option's
+name, the timers' defaults, how the editor shows them. Proposed:
+
+```yaml
+breaks: true        # default false: shows play without a pause
+play_minutes: 1     # with breaks: minutes of show, 0.25–10 (default 1)
+break_minutes: 3    # with breaks: minutes of rest, 0.5–240 (default 3)
+```
+
+- **Names:** "breaks" is the plain word for what the user sees (the show
+  takes a break), and none of the three keys carries the code's word
+  `seasonal`. In the editor: a switch "Take breaks between runs" and, only
+  while it is on, two number fields "Play for (min)" and "Rest for (min)".
+- **Defaults:** today's 1 and 3 minutes, which the tests and the README
+  already describe. A calmer pair (2 and 10) is the alternative.
+- **Old keys:** `seasonal_run` and `seasonal_pause` keep working. A card
+  that sets either one keeps its breaks (it is read as `breaks: true` with
+  those minutes); the editor rewrites them to the new keys on its first
+  write. A card that sets neither becomes continuous when #10 ships; that
+  is the decided default and goes into the release notes.
+- **In the form:** the two number fields are added to the schema only while
+  the switch is on (the schema is built from the state), so the editor does
+  not depend on `visible`, which is new in 2026.11.
+
+Until #10 is built the editor shows today's two options under "Rhythm" as
+two number fields (`seasonal_run`, `seasonal_pause`) and no switch.
+
+## Controls and elements
+
+| Part | Element | Notes |
+| --- | --- | --- |
+| Shell | `skyfolk-card-editor` (in the core) | What `getConfigElement()` returns. Holds `hass`, `lovelace` and the configuration until the editor file is here, then hands them over. |
+| Editor | mounted into the shell's shadow root by the editor file | Sections, state, `config-changed`. |
+| Plain options | `ha-form`, one per section | `hass`, `data`, `schema`, `computeLabel`, `computeHelper`; listens for `value-changed` (`detail.value` is the form's data). |
+| Holidays, everyday shows | `sf-show-list` (in the editor file) | Native controls. One element, two uses (`dated` or not). |
+| Coming up | plain markup | A list. |
+| Collapsed parts | `<details>` / `<summary>` | Native; opens with the keyboard. |
+
+### The `ha-form` schemas
+
+```js
+// Weather
+[
+  { name: "entity", selector: { entity: { domain: "weather" } } },
+  { name: "feels_like", selector: { boolean: {} } },
+]
+// Shows: the master switch
+[{ name: "seasonal", selector: { boolean: {} } }]
+// Shows: calendars (options from the core's list of cultures)
+[{ name: "cultures", selector: { select: { multiple: true, mode: "list",   // "dropdown" from 7
+    options: [{ value: "romania", label: "Romania" }] } } }]
+// Rhythm (proposal; the last two only while breaks is on)
+[
+  { name: "breaks", selector: { boolean: {} } },
+  { type: "grid", name: "", column_min_width: "160px", schema: [
+    { name: "play_minutes", selector: { number: { min: 0.25, max: 10, step: 0.25, mode: "box", unit_of_measurement: "min" } } },
+    { name: "break_minutes", selector: { number: { min: 0.5, max: 240, step: 0.5, mode: "box", unit_of_measurement: "min" } } },
+  ] },
+]
+// Sky
+[
+  { name: "intensity", selector: { number: { min: 0.3, max: 1.5, step: 0.05, mode: "slider" } } },
+  { name: "band_strength", selector: { number: { min: 0.5, max: 1.6, step: 0.05, mode: "slider" } } },
+  { name: "phase_strength", selector: { number: { min: 0.3, max: 1.5, step: 0.05, mode: "slider" } } },
+]
+// Advanced
+[{ name: "sun", selector: { entity: { domain: "sun" } } }]
+```
+
+- The form's `data` is the **effective** value (defaults filled in), so a
+  slider shows 1 when the YAML says nothing; the canonical form removes the
+  default again on the way out.
+- `computeLabel` and `computeHelper` take the editor's own English text by
+  field name (see "Language").
+- `expandable` groups are not used: the collapsed parts hold a list next to
+  a form, so the editor draws them itself.
+
+### When `ha-form` is not there
+
+`ha-form` is an internal component that Home Assistant loads on demand, and
+a custom editor cannot count on it being defined. The editor:
+
+1. uses `ha-form` when it is defined;
+2. otherwise waits up to 2 seconds for it (`customElements.whenDefined`);
+3. otherwise draws the same schema with **its own small form** (`sf-form`,
+   in the editor file): a `<select>` of the matching entities from
+   `hass.states` for an entity field, a checkbox for a boolean, a range or
+   number input for a number, checkboxes for a multi-select. It takes the
+   same `data` and `schema` and fires the same `value-changed`.
+
+So the editor works on any Home Assistant, with or without `ha-form`, and
+the fallback is shipped code that the browser tests run, not a test-only
+stand-in. No undocumented trick is used to force Home Assistant to load its
+components.
+
+### The list element
+
+`sf-show-list` takes `rows` (id, name, tags, second line, `on`, `changed`,
+`now`), fires `sf-toggle` (`{ id, on }`), `sf-all` (`{ ids, on }`) and
+`sf-preview` (`{ id, part }`). Details that matter:
+
+- Every checkbox sits in a `<label>` with the show's name; the second line
+  is its description (`aria-describedby`). The list is a `<ul>`; the count
+  of matches is announced politely (`aria-live`) after a search.
+- The search is a filter over data already in memory, on `input`, with no
+  delay needed for hundreds of rows; with more than about 300 rows only the
+  visible ones are drawn.
+- Colours, fonts and radii come from theme variables
+  (`--primary-text-color`, `--secondary-text-color`, `--divider-color`,
+  `--primary-color`, `--ha-font-size-m` …) with plain fallbacks. No colour
+  is written as a number.
+- Nothing animates except the browser's own focus and hover; nothing is
+  affected by reduced motion.
+
+### Where the rows come from
+
+Everything is in the core already or becomes a calendar fact
+(`SHOW_FACTS`, written by the build from each show's own file):
+
+| Shown | Source |
+| --- | --- |
+| name, id | `name`, `id` |
+| next main day | the date rule (`date`) through the core's calendar; from the card's effective date when a Skyfolk card is on the page, else the clock's date |
+| days before, days after, phases | `parts` |
+| "while it snows …" | `weather`, turned into words by a small table in the editor (family, band, phase) |
+| region tag and chip | a new fact `region` (being added as a calendar fact; text, e.g. "Maramureș", or none for nationwide) |
+| calendar tag, preselection | the cultures (see "Core changes") |
+| "ON NOW", taking turns, Coming up | the core's resolver |
+
+Dates are written with `Intl.DateTimeFormat` in the language of
+`hass.locale`, so the weekday and month follow the viewer's language even
+though the editor's own text is English.
+
+## Preview
+
+**What happens:** every row has a preview button (▶). It opens a small
+menu: "Lead-up", "The day", "Afterglow" (only the parts the show has; an
+everyday show has no menu). Choosing one shows a line in the editor: "Moș
+Nicolae, the day, plays on the dashboard when you close this dialog", with
+"Cancel". When the dialog closes (saved or not), the show plays **one
+window** on the real dashboard, then the normal schedule carries on.
+
+**Why not inside the dialog:** a show plays on the dashboard's own cards,
+and card-tied things hide while a Home Assistant dialog is open
+(`docs/DECISIONS.md`, "Rules for every show"). A stage inside the editor
+would need a second, miniature dashboard and a show engine that can play
+on it; that is a large change to the core for a small gain. Home
+Assistant's own preview of the card (next to the editor) keeps showing the
+weather strip.
+
+**How:** the existing developer path, without touching the page address.
+The editor hands the core a pick in the grammar `seasonal_preview` and
+`sf_preview` already use (`mos-nicolae:day`); the core keeps it in memory
+only and, when the dialogs have closed, plays it exactly as
+`playSeasonal(id)` does: whatever the date and the switches, so a holiday
+can be previewed before it is ticked or saved. It is forgotten after it
+played, after two minutes, or on Cancel. Changing the page address from
+inside a dialog was rejected: Home Assistant closes dialogs on history
+changes.
+
+**Also offered:** "Copy preview link" in the same menu copies the
+dashboard's address with `#sf_preview=<id>:<part>` for trying a show on a
+tablet or phone. The link is the developer switch described in
+`dev/DEVELOPER.md`; it changes nothing and stores nothing.
+
+**Not played:**
+
+- with reduced motion on this device: the buttons are disabled and the note
+  at the bottom says why. The editor never forces motion (`force` stays a
+  developer switch of the address);
+- while "Shows" is off: disabled, with "Shows are switched off";
+- in a hidden tab: as always.
+
+The preview does not choose a weather: the show plays in the real weather,
+which is the point of the card. Forcing weather stays a developer option.
+
+## Loading the editor file
+
+The editor is found the way show files and the self-test are: **next to the
+card, same folder, same query string**, from the core's own module address
+(`import.meta.url`), hash dropped. The install's cache tag is carried over,
+so the core and the editor are always fetched fresh together, from
+`/local/…`, a Marketplace folder or the test server alike. YAML-mode
+dashboards need no extra resource entry.
+
+1. The core defines a small shell element (`NAMES.editorTag`:
+   `skyfolk-card-editor`; the dev build: `skyfolk-card-dev-editor`) and
+   `static getConfigElement() { return document.createElement(NAMES.editorTag); }`.
+   The alias `custom:weather-background` inherits it.
+2. The shell keeps what Home Assistant gives it (`setConfig(config)`,
+   `hass`, `lovelace`). When it is first connected it imports
+   `skyfolk-editor.js` (`NAMES.editorFile`; the dev build:
+   `skyfolk-dev-editor.js`) with `import()`, once per page.
+3. The editor file is a module with the show files' contract:
+   `export const version`, and a default function of one argument, the
+   core's toolkit (the calendar, the facts, the cultures, the function that
+   says which shows are on, the defaults table, the names, the preview
+   hook). It returns `{ mount(shell), pure }`; `pure` holds the functions
+   the unit tests call.
+4. **Same version or nothing:** the shell refuses an editor file whose
+   version is not the core's, as the loader does for show files, and says
+   "The editor is from another version: reload the page."
+5. **Failure is plain and harmless:** when the file cannot be fetched or
+   throws, the shell shows "The editor could not be loaded
+   (`skyfolk-editor.js` should sit next to the card). The card itself is
+   not affected; use the code editor." Home Assistant's "Show code editor"
+   button is always there. Opening the editor again tries again, with a
+   slightly different address (a browser keeps a failed import), as the
+   show loader does.
+6. While the file loads (a moment, once) the shell shows nothing but keeps
+   its height; no spinner.
+
+**Not a new kind of request.** It is a static file from the card's own
+folder, like a show's file, and it goes to the web server that serves the
+card, not to Home Assistant's API. It differs from a show file in when it
+is asked for: only when somebody opens the card's editor, never while a
+dashboard is merely shown, and whether or not the device asks for reduced
+motion (the editor is not a show). `docs/DECISIONS.md` names it next to the
+show files and the self-test.
+
+## Build changes
+
+- **Source:** `src/editor/*.js`, concatenated in sorted order like the core
+  (`10-text.js` the English text, `20-config.js` the pure functions,
+  `30-form.js` the fallback form, `40-list.js` the list element,
+  `50-editor.js` the editor and `mount`).
+- **Output:** `dist/skyfolk-editor.js`; the dev build
+  `dist-dev/skyfolk-dev-editor.js`; the test builds get theirs in
+  `tests/.build/…`. `buildFiles()` returns it after the core and before the
+  show files, so `--check`, the stale-file tests and the release workflow's
+  "dist/*.js is exactly the build's files" step cover it without a change
+  of their own. `--single` (the preview page) leaves it out.
+- **The wrapper** is the show files': a header line saying what built it,
+  `export const version`, and a default function whose first line unpacks
+  the core names the editor uses from the toolkit. The build writes that
+  list as a second generated line in the core (`editorKit`, next to `kit`).
+- **Names:** `NAMES.editorTag`, `NAMES.editorFile` for both channels, so
+  the release and the dev build never share an element or a file.
+- **Size:** the core's budget does not move (200 KB, 65 KB gzipped). A
+  warning for an editor file above 60 KB.
+- **Install:** nothing new. The Marketplace takes every `.js` file of
+  `dist/`; a manual install already copies every file of the release.
+- **README:** "All options (YAML only; there is no visual editor yet)"
+  changes when the editor ships, and the options table gains `shows`.
+
+## Core changes
+
+Small, and each with a reason to be in the core:
+
+| Change | Why in the core |
+| --- | --- |
+| `showsOn(config)`: which shows are on (`shows`, the old `seasons`, cultures, defaults); `seasonOn` uses it | The card needs it at runtime; the editor uses the same one. |
+| The cultures: id, name, member holidays | The card must know a culture's holidays to play them. **Proposal:** each show states its cultures in its own file (`cultures: ["romania"]`, a calendar fact like `region`), and the core keeps only the names (`{ romania: "Romania" }`). |
+| `region` in the calendar facts | Already planned (`docs/BACKLOG.md`). |
+| One defaults table (`CONFIG_DEFAULTS`) used by `setConfig` | The editor removes defaults from the same table. |
+| `setConfig` checks the shape of `shows`; the shows part of the config joins the key that re-arms the scheduler | A wrong type gets an error instead of silence; a change of shows takes effect at once. |
+| The shell element and `getConfigElement()` | Home Assistant asks the card class. |
+| A one-shot preview pick, played when the dialogs have closed | The scheduler and the dialog watcher are in the core. |
+| `agenda(fromDay, days, shows)`: what plays on each day, with turns | "Coming up" and the "what's on today" card (#29) both need it; it is the resolver in a loop. Waits for the taking-turns resolver. |
+| `documentationURL` in the card-picker entry | A help link in the editor, to the README. |
+
+## Tests
+
+### Unit (`tests/unit/editor.test.mjs`, plain Node)
+
+The editor file is loaded through the shell's own loader with the importer
+replaced, as the show files are; the tests call its `pure` functions with
+the real core.
+
+- **Round trip.** For a table of configurations (empty; every option at a
+  non-default value; `shows` in every combination of none, one and two
+  cultures with changes on and off; the old `seasons:`; both together;
+  unknown keys and ids; Home Assistant's own keys): reading it into the
+  editor's state and writing it out gives the canonical form, and
+  - the canonical form of a canonical form is itself;
+  - the card behaves the same with both: the same shows on (`showsOn`) and
+    the same effective options (`setConfig`);
+  - it is minimal: removing any key or entry of it changes what the card
+    does;
+  - it is stable: the same choices give the same text, key for key, in the
+    same order (compared as JSON text, not as objects).
+- **Changes.** Tick off and on again returns the starting text. Ticking a
+  holiday outside the calendars writes `true`; unticking one inside writes
+  `false`. "Check all" with and without a filter. Changing calendars keeps
+  and drops the right hand-made changes. Clearing the entity removes the
+  key. The old `seasons:` moves on the first change and is untouched
+  without one.
+- **The label,** for the table above.
+- **Rows.** The next main day of every show for several dates (before, on
+  and after the day; across New Year; both Easters); days before and after
+  from the facts; the words for an everyday show's condition.
+- **What the editor cannot read** is left byte for byte.
+- **The card.** `getConfigElement()` returns the shell without importing
+  anything; the shell imports once, from the right address (folder and
+  query string kept, hash dropped, the dev build's name); another version
+  is refused; a failed import shows the message and is tried again on the
+  next opening; `showsOn` for every case of "How the card reads it";
+  `setConfig` refuses a malformed `shows`.
+- **The build.** The editor file is what `src/editor/` builds; it states the
+  core's version; the core's text contains none of the editor's text and
+  stays within its budget; `--single` has no editor.
+- **Scans.** No storage, no `fetch`, no `callWS` / `callApi` / `callService`
+  and no hard-coded colour in `src/editor/`; no clock hour (the existing
+  scan covers `src/`).
+
+### Browser (`tests/browser/editor.test.mjs`)
+
+On a mock editor page (`tests/browser/mock/editor.html`): a `hass` object
+(states with two weather entities and `sun.sun`, a locale, a country) and
+the element made the way Home Assistant makes it: the card class's
+`getConfigElement()`, then `hass`, then `setConfig(config)`, then into the
+page. Two runs:
+
+- **with a stand-in `ha-form`** defined by the test page: it records
+  `schema` and `data` and lets the test fire `value-changed`. Checked: the
+  schemas above, the effective data, and that a change arrives as one
+  `config-changed` that bubbles, crosses shadow roots and carries the whole
+  canonical configuration;
+- **without `ha-form`:** the shipped fallback form draws and works.
+
+In both: the search (with accents), the region chips, check all, the
+calendars, the label and counts; every checkbox has a name and works from
+the keyboard; the editor file is requested exactly once, only after the
+shell was connected, and from the card's folder; no other request, no
+storage; with reduced motion emulated the note shows and the preview
+buttons are off; a preview pick plays one window on the mock dashboard
+after the mock's dialog-closed event and never while it is open; removing
+the editor leaves no element, style or listener on the page; the dev
+build's editor uses its own names. The conformance suites already assert
+that a dashboard requests nothing but show files, so they fail if a viewer
+ever fetches the editor.
+
+### On a real Home Assistant (by hand, on the test channel)
+
+The live self-test cannot open a dialog. A short checklist goes into
+`tests/README.md`: the card in the picker; the editor opens from the
+Marketplace install and from a manual one; the entity picker lists only
+weather entities; whether `ha-form` or the fallback drew (the editor writes
+one console line saying which); Save writes the YAML shown in the code
+editor; a preview plays after closing; the code editor and the visual one
+agree after switching back and forth.
+
+## Language
+
+The card has no translations (its condition labels are English), so the
+editor is **English only** for now. Prepared so that translating later is a
+table, not a rewrite:
+
+- every string of the editor is in one table (`src/editor/10-text.js`),
+  looked up by key with placeholders; no text in markup;
+- labels of the form fields go through `computeLabel`, which gets Home
+  Assistant's `localize` as its second argument, so common names can use
+  Home Assistant's own translations later;
+- dates follow `hass.locale` already;
+- show names come from each show's facts and stay in their own language
+  ("Moș Nicolae", "Sânziene"), as in the README.
+
+## Build order
+
+1. Core: `showsOn`, the cultures, `CONFIG_DEFAULTS`, the `shows` check in
+   `setConfig`; README and tests. Useful by itself: `shows:` works in YAML.
+2. Build: `src/editor/`, the editor file in all three builds, the shell and
+   `getConfigElement()`, the loader tests.
+3. The editor: the pure functions with their unit tests first, then the
+   forms, then the list.
+4. Preview from the editor.
+5. "Coming up", after the taking-turns resolver.
+6. Rhythm, with #10.
+
+## Open questions
+
+Each with a recommendation. Only 2 and 4 must be answered before step 1 of
+the build order.
+
+1. **Is `ha-form` defined when a custom editor opens, on 2026.11 and
+   2026.12?** The documentation does not say, and it could not be tried
+   here. *Recommendation:* ship the fallback form as designed, so the answer
+   only decides which of the two most users see; check on the test channel
+   during step 3.
+2. **What does a card without `shows.cultures` play once there is a second
+   calendar?** *Recommendation:* the first calendar, for good: "no
+   `cultures` key" means `[romania]`, so no existing dashboard changes, and
+   a unit test keeps the holidays that are on by default equal to that
+   calendar. New cards get their calendar from question 3.
+3. **Which calendar does a new card start with?** *Recommendation:* while
+   Romania is the only one, the stub stays `{}`. When a second ships,
+   `getStubConfig(hass)` picks the calendar that matches
+   `hass.config.country` and writes it (`shows: { cultures: [...] }`); with
+   no match it writes `cultures: []` (the everyday shows still play), and
+   the editor's label line invites the user to pick.
+4. **Where does a show's culture come from?** *Recommendation:* from the
+   show's own file (`cultures: [...]`), collected by the build like every
+   calendar fact, so a show stays exactly three files and a holiday shared
+   by several cultures exists once. The alternative is one hand-written
+   list per culture in the core.
+5. **Should "check all" mean "every holiday, also future ones"?** The
+   decided shape has no word for that; today it is a list of what exists.
+   *Recommendation:* keep it as a list, and say so under the button ("ticks
+   the holidays of this release").
+6. **Changing calendars: keep the hand-made changes or start clean?**
+   *Recommendation:* keep them, with "Back to <calendar>" one click away.
+   Starting clean is simpler to explain but throws work away silently.
+7. **The old `seasons:` key: move it into `shows` on the first write, or
+   leave it?** *Recommendation:* move it; two places that switch the same
+   show are harder to read than one. It keeps working for dashboards nobody
+   edits.
+8. **Rhythm (#10): the names `breaks`, `play_minutes`, `break_minutes` and
+   the defaults 1 and 3.** *Recommendation:* as proposed above.
+9. **Preview after closing the dialog, or a stage inside the editor?**
+   *Recommendation:* after closing, as designed; revisit a stage only if
+   the show engine ever learns to play in a box for another reason.
+10. **A one-line description per show in the list?** The season files'
+    first-line summaries are written for developers and are too long.
+    *Recommendation:* later, as a short `about` text in each show's file
+    that the build puts into the editor file only, never the core.
+11. **`bands` in the editor?** Five temperature limits are a rare need.
+    *Recommendation:* YAML only for now; the Advanced part lists it when
+    set.
+12. **Offer the card in the picker's suggestions for weather entities**
+    (`getEntitySuggestion`, 2026.6)? *Recommendation:* yes, one suggestion
+    for a `weather.*` entity (`{ type: "custom:skyfolk-card", entity }`); it
+    is a few lines in the core and reads nothing new. It changes the
+    decided card-picker entry (`docs/DECISIONS.md`, "Names, files and
+    release"), so it needs a yes.
+13. **The "what's on today" card (#29) in the editor?** *Recommendation:*
+    nothing now beyond sharing `agenda()`; that card gets its own design,
+    and "Coming up" shows whether the function is right.
+14. **The user-facing word: "Calendars" or "Cultures"?** *Recommendation:*
+    "Calendars" in the editor (a region is not a culture, and
+    `docs/DECISIONS.md` already says "Skyfolk calendar"); the YAML key
+    stays `cultures` as decided.
