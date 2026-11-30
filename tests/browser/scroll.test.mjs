@@ -38,8 +38,14 @@ describe("scrolling rule", () => {
       assert.ok(room >= 520, `the mock must scroll at least 520 px from here (${room})`);
       const f = await p.evaluate(async () => {
         const r0 = __R, sc = scroller(), target = sc === document.scrollingElement ? window : sc;
-        let maxOp = 0, first = 0, last = 0, gap = 0, seen = null;
-        const on = () => { const t = performance.now(); if (last) gap = Math.max(gap, t - last); else first = t; last = t; if (seen) { seen(); seen = null; } };
+        let maxOp = 0, first = 0, last = 0, gap = 0, seen = null, worst = null, events = 0, tlFirst = 0, hiddenAt = null;
+        // What the card did, for the failure message: its decoration calls
+        // (relative to the first scroll event) and the overlay element.
+        const D = sfTest.DECOR, log = [], el0 = T.capsEl(), at = () => Math.round(performance.now() - (first || performance.now()));
+        const spy = (k) => { const f = D[k]; D[k] = function (...a) { log.push(`${at()} ${k} ${D.state}`); return f.apply(this, a); }; return () => { D[k] = f; }; };
+        const unspy = ["moved", "settle", "build", "start", "stop", "fade"].map(spy);
+        const tl = () => document.timeline.currentTime;
+        const on = () => { const t = performance.now(); events++; if (last) gap = Math.max(gap, t - last); else { first = t; tlFirst = tl(); } last = t; if (seen) { seen(); seen = null; } };
         target.addEventListener("scroll", on);
         for (let i = 0; i < 40; i++) {
           // Each step waits for its scroll event to be delivered (a busy
@@ -49,18 +55,38 @@ describe("scrolling rule", () => {
           sc.scrollTop += 12;
           await Promise.race([delivered, T.sleep(1000)]);
           await T.sleep(16);
-          // the rule: hidden from ~150 ms after the first scroll event until 280 ms after the last
+          // The rule: hidden from ~150 ms after the first scroll event until
+          // 280 ms after the last. Two parts, each on its own clock:
+          // - it fades at once: hidden within 300 ms of the first event (wall
+          //   clock, as in the single-scroll test above). The fade is an
+          //   animation, which starts on a later frame and runs on the frame
+          //   clock (document.timeline); on a slow runner that clock trails
+          //   the wall clock, so a sample at a fixed wall-clock offset could
+          //   land in the last frames of the fade;
+          // - once hidden it stays hidden, every sample, until 250 ms after
+          //   the latest event (the card's quiet timer is 280 ms).
           const t = performance.now();
-          if (first && t - first > 200 && t - last < 250) maxOp = Math.max(maxOp, T.capOpacity());
+          if (first && hiddenAt === null && T.capOpacity() < 0.05) hiddenAt = Math.round(t - first);
+          if (hiddenAt !== null && t - last < 250) {
+            const op = T.capOpacity();
+            if (op > maxOp) {
+              maxOp = op;
+              const c = T.capsEl();
+              worst = { atMs: Math.round(t - first), frameClockMs: Math.round(tl() - tlFirst), sinceLast: Math.round(t - last), events, sameEl: c === el0, state: D.state,
+                anims: c ? c.getAnimations().map((a) => `${a.playState} ${Math.round(a.currentTime)}/${a.effect.getTiming().duration} → ${JSON.stringify(a.effect.getKeyframes().map((k) => k.opacity))}`) : [] };
+            }
+          }
         }
         const reads = __R - r0;
         await T.sleep(50); // let the last scroll event arrive
         target.removeEventListener("scroll", on);
+        unspy.forEach((f) => f());
         await T.until(() => T.capOpacity() > 0.99, 2000, 10);
-        return { reads, maxOp, gap, backMs: performance.now() - last, m: T.match() };
+        return { reads, maxOp, gap, hiddenAt, backMs: performance.now() - last, m: T.match(), worst, log: log.slice(0, 30) };
       });
       assert.equal(f.reads, 0);
-      assert.ok(f.maxOp < 0.05, `stays hidden during the fling (max opacity ${f.maxOp}, longest gap between scroll events ${Math.round(f.gap)} ms)`);
+      assert.ok(f.hiddenAt !== null && f.hiddenAt <= 300, `hidden within 300 ms of the first scroll event (${f.hiddenAt} ms; card calls: ${f.log.join(", ")})`);
+      assert.ok(f.maxOp < 0.05, `stays hidden during the fling (max opacity ${f.maxOp}, longest gap between scroll events ${Math.round(f.gap)} ms; worst sample ${JSON.stringify(f.worst)}; card calls, ms from the first scroll event: ${f.log.join(", ")})`);
       assert.ok(f.backMs <= 700, `back ${Math.round(f.backMs)} ms after the last scroll event (280 ms quiet + 200 ms fade)`);
       assert.ok(f.m.ok, JSON.stringify(f.m));
     }, { mode, viewport, cfg: XMAS });
