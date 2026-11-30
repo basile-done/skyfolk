@@ -561,8 +561,8 @@ const DAY = {
 // solar day running at time `at` (ms) ends at the first solar midnight after
 // it, and its noon is 12 hours before that. A next_midnight already past
 // (the entity updates it at the event) counts from a day later. → that date
-// at local noon, or null without a usable value (then the clock's date
-// applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+// at local noon, or null without a usable value (then the card keeps the
+// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
 function solarDate(next, at = Date.now()) {
   let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
   if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
@@ -2865,15 +2865,20 @@ class SkyfolkCard extends HTMLElement {
 
   // The effective local date for seasons: the preview `date`, else the date
   // of the solar day running now (or at time `at`, ms): it changes at solar
-  // midnight, from the sun entity's next_midnight (solarDate); without it,
-  // the clock's date.
+  // midnight, from the sun entity's next_midnight (solarDate). While the
+  // entity has no usable value (unavailable while Home Assistant restarts),
+  // the last usable one this card saw is used (in memory only; solarDate
+  // rolls it forward up to two days), so the date does not jump back to the
+  // clock's for a moment; the clock's date only when there never was one.
   _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
     if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
-    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, sun = states && this._config && states[this._config.sun];
-    return solarDate(sun && sun.attributes && sun.attributes.next_midnight, now) || new Date(now);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
+    if (d) { this._mid = { id, next }; return d; }
+    return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.

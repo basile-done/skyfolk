@@ -145,9 +145,13 @@ preview:                      # force any subset of the inputs
   minus 12 hours (`solarDate()` in core/30-calendar.js), so a night belongs
   to the day it began in, whether solar midnight comes before or after the
   clock's; a `next_midnight` already past (before the entity moves it on)
-  counts from a day later. Without a usable `next_midnight` (missing,
-  invalid, more than two days away) the clock's date applies. Nothing reads
-  the clock's hour.
+  counts from a day later. When the entity has no usable `next_midnight`
+  (missing, invalid, more than two days away; sun.sun unavailable while Home
+  Assistant restarts), the card keeps using the last usable one it saw (in
+  memory, never stored; rolled forward a day at a time for up to two days),
+  so the date does not jump back to the clock's for a moment; the clock's
+  date applies only when the card never had one. Nothing reads the clock's
+  hour.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
   window starts, and so on while the card stays on screen. When nothing is

@@ -74,15 +74,20 @@ class SkyfolkCard extends HTMLElement {
 
   // The effective local date for seasons: the preview `date`, else the date
   // of the solar day running now (or at time `at`, ms): it changes at solar
-  // midnight, from the sun entity's next_midnight (solarDate); without it,
-  // the clock's date.
+  // midnight, from the sun entity's next_midnight (solarDate). While the
+  // entity has no usable value (unavailable while Home Assistant restarts),
+  // the last usable one this card saw is used (in memory only; solarDate
+  // rolls it forward up to two days), so the date does not jump back to the
+  // clock's for a moment; the clock's date only when there never was one.
   _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
     if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
-    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, sun = states && this._config && states[this._config.sun];
-    return solarDate(sun && sun.attributes && sun.attributes.next_midnight, now) || new Date(now);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
+    if (d) { this._mid = { id, next }; return d; }
+    return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.

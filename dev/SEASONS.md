@@ -257,8 +257,9 @@ on is the **effective date**: a preview date, else the date of the solar
 day running now. A day starts at solar midnight (the sun's lowest point,
 from the sun entity's `next_midnight`), not at the clock's midnight, so a
 night belongs to the day whose evening it began in: at 1 am on 24 Dec the
-card still plays the 23rd until the sun passes its lowest point. Without
-`next_midnight` the clock's date applies.
+card still plays the 23rd until the sun passes its lowest point. While the
+entity has no usable `next_midnight` the card keeps the last one it saw;
+with none ever, the clock's date applies.
 
 ```js
 DATE.fixed(12, 25)               // 25 Dec

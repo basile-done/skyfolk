@@ -110,7 +110,7 @@ describe("the effective date (_date)", () => {
       process.env.TZ = TZ0 || "UTC";
     }
   });
-  test("the card: the date of the solar day from sun.sun, the clock's without it; a preview date wins", () => {
+  test("the card: the date of the solar day from sun.sun, the last usable one while it has none, the clock's if it never had one; a preview date wins", () => {
     const sun = (next) => ({ state: "below_horizon", attributes: { elevation: -20, rising: false, ...(next ? { next_midnight: next } : {}) } });
     const states = (next) => ({ states: { "weather.test": { state: "cloudy", attributes: { temperature: 3 } }, "sun.sun": sun(next) } });
     mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 21, 0, 20).getTime() }); // 00:20 on 21 Dec
@@ -127,13 +127,21 @@ describe("the effective date (_date)", () => {
       mock.timers.tick(23 * 3600000); // 23:50 on 21 Dec
       assert.deepEqual(ymd(el._date()), [2026, 12, 22], "23:50, past a solar midnight at 23:30: the 22nd");
       el.hass = states("not a time");
-      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "an invalid value: the clock's date");
+      assert.deepEqual(ymd(el._date()), [2026, 12, 22], "an invalid value (the entity restarting): the last usable one, not the clock's date");
       el.hass = states(null);
-      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "no value: the clock's date");
+      assert.deepEqual(ymd(el._date()), [2026, 12, 22], "no value: still the last usable one");
+      assert.deepEqual(ymd(card({}, states(null))._date()), [2026, 12, 21], "never a usable value: the clock's date");
+      assert.deepEqual(ymd(card({}, states("not a time"))._date()), [2026, 12, 21], "never a usable value (invalid): the clock's date");
       el.hass = states(new Date(2026, 11, 22, 0, 40).toISOString());
       el.setPreview({ date: "2026-12-24" });
       assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a preview date wins");
       assert.deepEqual(ymd(card({ sun: "sun.other" }, states(new Date(2026, 11, 22, 0, 40).toISOString()))._date()), [2026, 12, 21], "the configured sun entity");
+      el.clearPreview();
+      el.hass = states(null);
+      mock.timers.tick(3 * 24 * 3600000); // 23:50 on 24 Dec: the last usable value is days old
+      assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a last value too old to roll forward: the clock's date");
+      el.hass = states(new Date(2026, 11, 25, 0, 40).toISOString());
+      assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a usable value again");
     } finally {
       mock.timers.reset();
     }
