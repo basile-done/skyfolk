@@ -11,9 +11,8 @@ const SHOW_CSS = `
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
 `;
 
-// One active window of a season: its overlay, timers, animations, listeners
-// and decorations. kill() ends it at once; halt() only ends a character's
-// card pass (positions went stale). pick: the beat being played (calendar).
+// One active window of a season (dev/SEASONS.md, "The run"). kill() ends it
+// at once; halt() only ends a card pass.
 class ShowRun {
   constructor(owner, pick) {
     this.owner = owner;
@@ -27,11 +26,10 @@ class ShowRun {
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
     document.body.appendChild(this.stage);
-    keepClear(owner); // the keep-clear zone for this window's moves (core/40-cards.js)
+    keepClear(owner);
   }
-  // A sprite element: .a moves, .sq squashes/wobbles, .fl mirrors, .fr shows
-  // one frame of each strip (img.st) inside it.
-  // name: data-sf-actor (what the self-test and conformance tests look for).
+  // A sprite: .a moves, .sq squashes, .fl mirrors, .fr shows one frame.
+  // name: data-sf-actor (the self-test and conformance tests look for it).
   actor(sp, name) {
     const el = document.createElement("div");
     el.className = "a";
@@ -44,8 +42,7 @@ class ShowRun {
     this.stage.appendChild(el);
     return el;
   }
-  // Pin a sprite to an actor: a strip that steps with the body (same frame
-  // grid), or a fixed picture at x, y that only moves and flips with it.
+  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y.
   wear(el, sp, x, y, look) {
     const img = document.createElement("img");
     img.alt = "";
@@ -57,7 +54,7 @@ class ShowRun {
     else { img.style.cssText = `left:${x}px;top:${y}px`; el.fl.appendChild(img); }
     return img;
   }
-  // A warm, gently pulsing lantern glow centred at x, y in parent, behind the sprite.
+  // A lantern glow centred at x, y, behind the sprite.
   glow(parent, size, x, y) {
     const g = document.createElement("div");
     g.className = "glow";
@@ -65,9 +62,7 @@ class ShowRun {
     parent.insertBefore(g, parent.firstChild);
     return g;
   }
-  // The keep-clear rule for an actor that is not fixed to the screen: its
-  // keyframes stay under the zone's line (keepBelow, core/40-cards.js), with
-  // room for the pictures pinned above its frame. Other elements: as given.
+  // A non-fixed actor's keyframes stay under the keep-clear line (keepBelow).
   clear(el, kf) {
     if (!el || !el.classList || !el.classList.contains("a") || "sfFixed" in el.dataset) return kf;
     return keepBelow(kf, KEEP.y + headroom(el), parseFloat(el.style.height) || 0);
@@ -84,14 +79,13 @@ class ShowRun {
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
   }
-  // A one-off effect nobody waits for (squash, wobble, particles).
+  // A one-off effect nobody waits for.
   fx(el, kf, opts) {
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
     a.onfinish = () => this._a.delete(a);
     return a;
   }
-  // n-frame cycle: the strip moves by n frames in steps(n).
   loop(img, w, ms, n = 2) {
     const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
@@ -110,11 +104,8 @@ class ShowRun {
     const done = () => clearTimeout(t);
     this._w.add(done);
   }
-  // For the whole active window: scrolling of the card's ancestors or the
-  // window, a resize, or an HA dialog opening ends a character's card pass
-  // (while .tied) and fades things that landed on cards (run.gifts) for good.
-  // calm() = quiet for 280 ms and no dialog open: only then may a card pass
-  // start.
+  // A scroll, resize or dialog ends a card pass (.tied) and fades run.gifts;
+  // calm(): quiet for 280 ms and no dialog, needed to start a card pass.
   watch() {
     this.quietAt = performance.now() + 280; // scrolling may already be going on
 
@@ -146,7 +137,7 @@ class ShowRun {
     }
     return !this.dead;
   }
-  // Things on cards are tied to card positions: fade them all now; pending drops are cancelled.
+  // Fade things on cards now; cancel pending drops.
   dropGifts() {
     this.giftGen++;
     for (const g of this.gifts) this.vanish(g, 150);
@@ -162,24 +153,19 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // The season context now (weather and time of day as they are at this
-  // moment, plus the beat: part, dayIndex, …). play() gets one per sequence.
+  // The season context now (weather, time of day, the beat).
   ctx() {
     return beatCtx(this.owner, this.pick);
   }
-  // ms left in the window (never negative).
   left() {
     return Math.max(0, this.endsAt - Date.now());
   }
-  // A decoration on the cards for this window (DECOR spec, see there): it is
-  // redrawn after every scroll, hidden with dialogs, retired (leave()) when
-  // the window ends and removed at once by kill().
+  // A DECOR decoration for this window (retired when it ends).
   decorate(spec) {
     const o = DECOR.wantedOwner();
     return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner ? o : null);
   }
-  // Steps one after the other: a number sleeps that many ms, a function is
-  // awaited; stops (false) when a step returns false or the run ends.
+  // Steps in turn: a number sleeps, a function is awaited; false stops.
   async beats(...steps) {
     for (const s of steps) {
       if (this.dead) return false;
@@ -188,7 +174,7 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: let this run's decorations leave (melt, fade).
+  // The window ends normally: decorations leave.
   async finish() {
     const list = DECOR.ofRun(this);
     if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));

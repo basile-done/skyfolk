@@ -1,43 +1,12 @@
 // ---------------------------------------------------------------- decorations on cards
-// DECOR owns everything that sits ON the cards and stays put: one fixed
-// overlay (between the cards and the show), the card measurement shared with
-// the shows, and the scrolling rule for card-tied things:
-//   - the first scroll event of a card ancestor or the window fades the
-//     overlay out (150 ms, no layout reads while scrolling); 280 ms after the
-//     last one the cards are measured once and every decoration is redrawn at
-//     the new positions, fading back in;
-//   - the same on a resize, a card changing size (ResizeObserver), a card
-//     moving without resizing (a 4 s check), the tab coming back and a dialog
-//     closing; while an HA dialog is open the overlay stays hidden;
-//   - all listeners exist only while some decoration does.
-// Clients register decorations with DECOR.add(spec) (seasons do it through
-// run.decorate(spec), which ties them to the show window). The snow caps
-// (CAPS, below) are the first client. Several decorations can coexist; each
-// draws into its own boxes, one box per card it wants.
-//
-// spec: {
-//   id: "snow-caps",            // data-sf-decor on its group
-//   zone: "top",                // top | bottom (strips along that edge), or a
-//                               //   point on the top edge: top-left | centre-top | top-right
-//   w, h,                       // box size in px (strips: h only; width = card width − 2 × inset)
-//   inset: 3,                   // px in from the card's sides
-//   sink: 3,                    // px the box's bottom sits below the edge (into the card)
-//   at: 0.5,                    // centre-top only: where along the top (0 = left, 1 = right)
-//   pick(cards, spec) → cards   // optional: which measured cards get a box (default all);
-//                               //   called on every redraw, so keep it a choice by card.el
-//   draw(box)                   // fill box.el; box = { el, card, x, y, w, h, i, first, ctx, data }
-//   grow(box)                   // optional build-up animation, only on the first draw
-//   leave(group) → Promise      // optional exit (melt…) before it is removed; default a fade
-//   keep() → bool               // optional: removed (with leave) once this is false
-//   gone()                      // optional: called once when it is removed
-//   data: {}                    // free per-decoration state (e.g. build stage)
-//   all: false                  // true: every measured card, no keep-clear line
-//                               //   (weather decorations: the snow caps); default:
-//                               //   the platforms, else (one row) every card
-// }
-// The keep-clear zone (core/40-cards.js): a season's box that would reach
-// above its line is not drawn (zoneBox → null), and pick() is offered the
-// platforms (cards with room under the strip), not the first row.
+// DECOR: what sits ON the cards and stays put (one fixed overlay), the card
+// measurement shared with the shows, and the scrolling rule: fade out on the
+// first scroll (150 ms, no layout reads), re-measure and redraw 280 ms after
+// the last; same on resize, ResizeObserver, a 4 s move check, tab return and
+// dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
+// while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
+// fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
+// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -49,8 +18,7 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// Where a decoration's box goes on a card → { x, y, w, h } or null (no room;
-// or its top would be above the keep-clear line y, when given).
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
 function zoneBox(spec, c, y) {
   const z = zoneBox0(spec, c);
   return z && y != null && z.y < y ? null : z;
@@ -73,9 +41,9 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // the platforms of the shared measurement (see platforms(); at least two, else none)
-  all: [], // every card of the shared measurement (at least two, else none)
-  clear: null, // the keep-clear zone measured with them
+  cards: [], // platforms()
+  all: [], // every card (at least two, else none)
+  clear: null,
   key: "",
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
@@ -97,8 +65,7 @@ const DECOR = {
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
   },
-  // Register a decoration; draws it at once if the cards are shown. Returns
-  // the decoration (spec + { boxes: Map(card element → box), dead }).
+  // Register (and draw if shown) → spec + { boxes: Map(card el → box), dead }.
   add(spec, grow = true, owner = this.wantedOwner()) {
     const d = Object.assign(spec, { boxes: new Map(), drawn: false, dead: false, data: spec.data || {} });
     if (!owner || (this.on && owner !== this.owner)) { d.dead = true; return d; }
@@ -198,9 +165,8 @@ const DECOR = {
     if (open) { if (this.state === "shown") this.fade(0, 150); this.state = "faded"; }
     else this._q = setTimeout(() => this.settle(), 200);
   },
-  // A show pass shares the measurement: re-measure now, rebuild (fading back
-  // in) only if something moved, so decorations and routes agree. Returns
-  // the platforms (never the first row right under the strip).
+  // A show pass shares the measurement (rebuilt if something moved, so
+  // decorations and routes agree) → the platforms.
   forPass(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
@@ -210,8 +176,7 @@ const DECOR = {
     }
     return this.cards;
   },
-  // (Re)draw every decoration from a fresh measurement. grow plays the
-  // build-up of decorations drawn for the first time.
+  // Redraw all from a fresh measurement (grow: first-draw build-up).
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
@@ -230,14 +195,9 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // Weather decorations take every card; a season's take the platforms, or
-    // every card when there are none (one row of cards: only what fits under
-    // the strip is drawn).
+    // A season's: the platforms, else every card (only what fits under the line).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    // The keep-clear line (core/40-cards.js): no box reaches above it. The
-    // weather's own decorations (the snow caps) hug the card edge and are
-    // drawn on every card.
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
     cards.forEach((c, i) => {
       const z = zoneBox(d, c, y);
@@ -262,8 +222,7 @@ function safely(fn) {
 }
 
 // ---------------------------------------------------------------- snow caps
-// While it snows and the playing season wants them (season.snowCaps), every
-// card gets a strip of snow on its top edge. A DECOR client: same rules.
+// Snow on every card's top edge while it snows and the season wants it.
 const CAP_H = 13;
 let capSeq = 0;
 
@@ -285,7 +244,6 @@ function capShape(W, seed) {
 
 const CAPS = {
   deco: null,
-  // Caps on for this card instance? (the season resolved for it wants them and it snows)
   wanted(o) {
     const b = seasonFor(o);
     return !!(b && b.season.caps(seasonCtx(o)));
@@ -322,10 +280,9 @@ const CAPS = {
   },
 };
 
-// Home Assistant dialogs: hass-more-info (with an entity) and show-dialog open
-// one; dialog-closed, more-info without an entity, or going back close it.
-// (HA 2026.11 closes the more-info dialog through history.back() and fires
-// wa-hide, popstate, wa-after-hide, closed, dialog-closed on window.)
+// HA dialogs: hass-more-info (with an entity) and show-dialog open one;
+// dialog-closed, more-info without entity or popstate close it (HA 2026.11
+// closes more-info through history.back()).
 const DIALOG = { open: false };
 for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
   window.addEventListener(type, (e) => {
