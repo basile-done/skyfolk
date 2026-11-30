@@ -225,10 +225,10 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 130 KB (about 44 KB
-  gzipped; the budget is 150 KB and 50 KB). Each show file is 6–65 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 162 KB (about 54 KB
+  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–65 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  780 KB. The live self-test is a separate 40 KB file, loaded only on
+  710 KB. The live self-test is a separate 40 KB file, loaded only on
   demand.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
