@@ -241,7 +241,7 @@ stateless: they play while the condition holds; nothing is remembered.
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
-| `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
+| `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
@@ -252,7 +252,13 @@ stateless: they play while the condition holds; nothing is remembered.
 ### Date rules (`DATE`)
 
 All dates are local calendar dates (day numbers; DST and midnight are
-handled, never add milliseconds to dates yourself).
+handled, never add milliseconds to dates yourself). The date a show plays
+on is the **effective date**: a preview date, else the date of the solar
+day running now. A day starts at solar midnight (the sun's lowest point,
+from the sun entity's `next_midnight`), not at the clock's midnight, so a
+night belongs to the day whose evening it began in: at 1 am on 24 Dec the
+card still plays the 23rd until the sun passes its lowest point. Without
+`next_midnight` the clock's date applies.
 
 ```js
 DATE.fixed(12, 25)               // 25 Dec
@@ -298,7 +304,7 @@ any moment, e.g. between steps):
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
 | `temperature`, `feelsLike` | °C |
-| `dark`, `date` | dark theme; the effective local date (its calendar day only: never read the hour from it) |
+| `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
 
 **The time of day comes from the sun, never the clock.** Use `phase` and
 `rising` for anything that depends on the time of day ("from dusk", "the
@@ -311,6 +317,28 @@ character) and your own choices, e.g. lanterns from dusk, a scarf when
 `band` is `freezing`, people under umbrellas in `rain`. The values are fixed
 per sequence; a weather change shows from the next sequence (the caps
 follow at once).
+
+### Phases that may not come
+
+A show must work anywhere, also where the sun never sets or never rises
+for weeks, or where a day has a dusk but no dawn. The rule
+(docs/DECISIONS.md): **a part or beat tied to a phase that does not come
+does not play, and the rest of the show plays normally; nothing waits or
+stalls for a phase.** There are no stand-in phases and no solar
+calculation: the phase is what the sun entity says now.
+
+- Pick a scene from `ctx.phase` (and `ctx.rising`) at the start of a
+  sequence, with a scene for every phase: "the rockets at night, else the
+  plough". Never wait inside `play()` for a phase to begin or end, and never
+  make a sequence depend on a phase having come earlier that day.
+- A whole part that only makes sense in some phases takes `phases` in
+  `parts`; the core then does not start it in another phase, ends its window
+  when the phase ends, and starts it within seconds of the phase beginning
+  (see dev/DEVELOPER.md, "Schedule").
+- Tests: `tests/unit/phases.test.mjs` and `tests/browser/phases.test.mjs`
+  run every show through simulated days (all night; only morning and
+  afternoon; night, dawn, dusk, night; dawn, morning, afternoon, dusk) and
+  check that each date of every part plays something at every step.
 
 ## The toolkit
 
@@ -516,7 +544,7 @@ const d = run.decorate({
 (without `grow`) after every scroll or resize, so keep everything you need in
 `data`. Decorations end with the window (`leave`, then removed); they do not
 persist through the pause (only the weather's snow caps do). They also leave
-(`leave`) as soon as the date moves (midnight, a new preview date) to one
+(`leave`) as soon as the date moves (solar midnight, a new preview date) to one
 where the window's show is no longer due (`run.due()`); a forced window
 (`seasonal_preview`, `playSeasonal(id)`) keeps them. Every picture in the
 decoration layer is drawn pixelated, nested ones too (frame windows inside a

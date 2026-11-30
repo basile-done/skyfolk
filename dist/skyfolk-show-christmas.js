@@ -355,9 +355,10 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the plan: which show on which day (pure; the unit tests check it)
-// Santa's night: 24 Dec from dusk (an early-morning night is still the
-// carollers': the night before).
-const santaNight = (ctx) => ctx.part === "lead" && ctx.dayIndex >= 3 && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.date.getHours() >= 12));
+// Santa's night: 24 Dec from dusk, by the sun: dusk, or a night whose sun is
+// not on its way up (the evening; unknown counts as the evening). The small
+// hours (rising) are still the carollers': the night before.
+const santaNight = (ctx) => ctx.part === "lead" && ctx.dayIndex >= 3 && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
 const CAROLLERS = [["star"], ["star", "kid1"], ["star", "kid1", "kid2"], ["star", "kid1", "kid2"]];
 const DANCERS = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"]];
 function plan(ctx) {

@@ -16,7 +16,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Palette model.** Sky = base colour of the condition family, mixed with a temperature band, mixed with the time of day (RGB mixing). The same rain looks different at 1 °C, 10 °C and 30 °C.
 - **Condition families:** clear, partly cloudy, cloudy, rain, storm (lightning), snow, fog, exceptional. Sleet (`snowy-rainy`) and hail count as rain.
 - **Temperature bands** on the feels-like temperature (Steadman apparent temperature, the Australian Bureau of Meteorology form, from temperature, humidity and wind; falls back to the plain temperature): freezing ≤ 0, cold 0–8, cool 8–16, mild 16–24, warm 24–30, hot > 30 °C, with a small hysteresis.
-- **Time of day** comes from the sun entity (elevation and rising), not from the clock. This holds for the shows too: a show gets the phase and `rising` (evening or small hours of a night) from the sun; the clock decides only the calendar day and animation timing. A unit test scans `src/` for clock reads of the hour.
+- **Time of day** comes from the sun entity (elevation and rising), not from the clock. This holds for the shows too: a show gets the phase and `rising` (evening or small hours of a night) from the sun; the clock decides only the calendar day and animation timing. **No show or core code reads the clock's hour**: the time of day comes only from the sun's position, and the clock decides only the date. Christmas Eve's Santa ("24 Dec from dusk") is dusk or a night whose sun is not on its way up (`rising` false, or unknown, which counts as the evening). A unit test scans `src/` for clock reads of the hour; its allow-list is empty.
 - **Technique:** CSS only, transform and opacity animations, no images, no video. On dark skies the card switches headings and the top bar to light text through theme variables, and restores them when the view is left.
 - **Lightning is weather.** The storm sky's own flash stays. The rule "nothing flashes" (below) applies to what the shows add.
 - **"Snow" means "snowing now".** Only the weather entity's current state is read. Snow lying on the ground is not known to the card yet (see `BACKLOG.md`).
@@ -53,7 +53,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   dashboards need no extra resource entries.
 - **A dashboard left open** gets a newly due show without a reload: the
   scheduler loads the file before the window starts, and preloads the
-  show due at the next look and after the next midnight. Everyday shows
+  show due at the next look and after the next (solar) midnight. Everyday shows
   are loaded once after start.
 - **Failure is silent:** a show whose file cannot be loaded is skipped,
   the sky is untouched, and the core retries later with growing gaps.
@@ -89,12 +89,14 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **A holiday is a small story over several days,** not a one-day doodle: a lead-up (two days by default), the day, an afterglow (two days by default).
 - **Shows react to the real weather, daylight and temperature** (umbrellas in rain, snow on hats and snow caps on cards, lanterns at night and in fog, sunglasses in heat, a slip on ice).
 - **Every holiday must work in every weather, anywhere.** Someone can switch a holiday on in the other hemisphere, in the far north or in the mountains; snow on a "summer" holiday and heat on a "winter" one are normal inputs. Nothing may assume the weather from the calendar.
+- **A phase that may never come.** Near the poles a day can be all night, all daylight, or have a dusk without a dawn. A part or beat of a show tied to a phase (Santa from dusk on 24 Dec, Anul Nou's rockets at night, the wolves and ghosts of Sf. Andrei, …) **does not play when its phase does not come, and the rest of the show plays normally**: nothing waits or stalls for a phase. No new phases and no solar calculation: the phase is read from the sun as always. Fixed once in the core (a part's `phases`, `phaseOk`, the scheduler); every show picks a scene for every phase. Tests run every show through simulated days in the card's own phases. (#2)
 - **No hemisphere option.** The card depends on the sun's position, the current weather and the temperature, not on the season of the year.
 
 ## Calendar
 
 - **First set: a Romanian calendar with 18 shows:** 17 holidays and a snowman, which is built whenever it snows on a date without a holiday. Orthodox Easter. The holidays: Moș Nicolae, Ignat, Christmas (carollers before, Capra and Ursul after), Anul Nou, Boboteaza and Sf. Ion, Dragobete, Mărțișor and Babele, 8 Martie, Florii, Paște, 1 Iunie, Rusalii, Sânziene, Sf. Ilie, Sf. Maria, Sf. Andrei, 1 Decembrie.
 - **Overlap rule:** any holiday beats every everyday show. Between holidays, the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the show id, alphabetically. One exception: a holiday never loses its only main day. When two holidays' main days meet, the one with more main days yields that date (Rusalii, Sunday and Monday, gives Pentecost Monday to 1 Iunie when it falls on 1 June). There is no priority number. The card resolves overlaps at runtime, every day, from the shows switched on and each show's date rule (Easter is computed, nothing is fetched); the editor never stores a schedule, though it may preview the coming weeks with the same function.
+- **A day starts at solar midnight,** the sun's lowest point, not at the clock's midnight: a night belongs to the day whose evening it began in, so Christmas Eve's dusk-and-night Santa never turns up at 1 am on the 24th. The card reads it from the sun entity, never from the clock's hour: the effective date is the local date of `next_midnight` (the next solar midnight) minus 12 hours, which holds whether solar midnight falls before or after the clock's. Without a usable `next_midnight` the clock's date applies; a preview date is used as given. No hemisphere logic. **Known gap: the poles.** At the poles themselves the sun's lowest point is not a useful boundary and the date may misbehave there; nothing is written for that case.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 
@@ -118,6 +120,7 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 ## Schedule
 
 - The loop is to run continuously by default, with an option for pauses (#10); until that is built: about 1 min of show, then 3 min of pause. Timing details are in `dev/DEVELOPER.md`, "Schedule".
+- **An idle card reacts at once.** While nothing plays, a change of the effective date, the weather condition family, the temperature band or the phase of the day (seen on the card's state updates) brings the next look forward to the usual start delay, still respecting the minute's cool-down after a window: snow brings the snowman within seconds, not after the pause. No requests, nothing stored; a running window is left alone.
 
 ## Structure
 

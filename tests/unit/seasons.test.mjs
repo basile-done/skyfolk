@@ -4,7 +4,7 @@
 // tests/unit/seasons/christmas.test.mjs; the calendar: calendar.test.mjs.)
 import { test, describe, mock, after } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "./env.mjs";
+import { T, card, only, hass } from "./env.mjs";
 
 // Is Christmas the season resolved on this local date (any part)? Christmas
 // alone, so the test does not depend on other holidays.
@@ -57,6 +57,83 @@ describe("the effective date (_date)", () => {
       assert.equal(xmas(el._date()), false);
       mock.timers.tick(500);
       assert.equal(xmas(el._date()), true);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+  // The solar day: from sun.sun's next_midnight (an ISO time, as Home
+  // Assistant gives it). ymd of a Date; hm: local [h, min] on day d of Dec 2026.
+  const ymd = (v) => [v.getFullYear(), v.getMonth() + 1, v.getDate()];
+  const at = (d, h, min = 0) => new Date(2026, 11, d, h, min).getTime();
+  for (const tz of ["Europe/Bucharest", "America/Los_Angeles", "Pacific/Kiritimati", "Asia/Kolkata"]) {
+    test(`the day rolls over at solar midnight, before or after the clock's (TZ=${tz})`, () => {
+      process.env.TZ = tz;
+      try {
+        // solar midnights `off` minutes from the clock's: after it (+40) and before it (-40)
+        for (const off of [40, -40, 0, 95, -95]) {
+          const sm = (d) => at(d, 0) + off * 60000; // the solar midnight that starts day d
+          const day = (t, next) => ymd(T.solarDate(new Date(next).toISOString(), t))[2];
+          // every 10 minutes from the solar midnight starting 24 Dec to the one starting 25 Dec:
+          // the 24th, with next_midnight as Home Assistant has it then (the one starting the 25th)
+          for (let t = sm(24); t < sm(25); t += 600000) assert.equal(day(t, sm(25)), 24, `off ${off}: ${new Date(t)}`);
+          // just before and just after each solar midnight
+          assert.equal(day(sm(24) - 1000, sm(24)), 23, `off ${off}: a second before the solar midnight is still the 23rd`);
+          assert.equal(day(sm(24) + 1000, sm(25)), 24, `off ${off}: a second after it, the 24th`);
+          assert.equal(day(sm(24) + 1000, sm(24)), 24, `off ${off}: next_midnight not moved on yet (just past): the 24th`);
+          assert.equal(day(sm(25) - 1000, sm(25)), 24, `off ${off}: a second before the next one`);
+          // the clock's midnight between them does not move the day
+          if (off > 0) assert.equal(day(at(24, 0, 10), sm(24)), 23, `off ${off}: 00:10 on the 24th is the night of the 23rd`);
+          if (off < 0) assert.equal(day(at(23, 23, 59), sm(24)), 24, `off ${off}: 23:59 on the 23rd is already the 24th`);
+        }
+      } finally {
+        process.env.TZ = TZ0 || "UTC";
+      }
+    });
+  }
+  test("solarDate: across DST changes, local noon, and no usable value", () => {
+    process.env.TZ = "Europe/Bucharest";
+    try {
+      for (const [y, m, d] of [[2026, 3, 29], [2026, 10, 25]]) { // the EU switch days
+        const next = new Date(y, m - 1, d + 1, 0, 30).toISOString();
+        for (const h of [1, 2, 3, 4, 12, 23]) {
+          const v = T.solarDate(next, new Date(y, m - 1, d, h, 30).getTime());
+          assert.deepEqual([...ymd(v), v.getHours()], [y, m, d, 12], `${y}-${m}-${d} ${h}:30`);
+        }
+      }
+      const t = at(24, 12);
+      for (const bad of [undefined, null, "", "soon", 12, {}, new Date(NaN), new Date(t + 3 * 864e5).toISOString(), new Date(t - 3 * 864e5).toISOString()]) {
+        assert.equal(T.solarDate(bad, t), null, String(bad));
+      }
+      assert.deepEqual(ymd(T.solarDate(new Date(at(25, 0, 40)), t)), [2026, 12, 24], "a Date works too");
+      assert.deepEqual(ymd(T.solarDate(new Date(at(24, 0, 40)).toISOString(), at(25, 0, 50))), [2026, 12, 25], "a value a day old: a day later");
+    } finally {
+      process.env.TZ = TZ0 || "UTC";
+    }
+  });
+  test("the card: the date of the solar day from sun.sun, the clock's without it; a preview date wins", () => {
+    const sun = (next) => ({ state: "below_horizon", attributes: { elevation: -20, rising: false, ...(next ? { next_midnight: next } : {}) } });
+    const states = (next) => ({ states: { "weather.test": { state: "cloudy", attributes: { temperature: 3 } }, "sun.sun": sun(next) } });
+    mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 21, 0, 20).getTime() }); // 00:20 on 21 Dec
+    try {
+      const el = card({}, states(new Date(2026, 11, 21, 0, 40).toISOString())); // solar midnight at 00:40
+      assert.deepEqual(ymd(el._date()), [2026, 12, 20], "the night of the 20th");
+      assert.equal(xmas(el._date()), false, "Christmas's lead-up not yet");
+      assert.deepEqual(ymd(el._date(Date.now() + 30 * 60000)), [2026, 12, 21], "half an hour later (the next look): the 21st");
+      mock.timers.tick(30 * 60000);
+      assert.equal(xmas(el._date()), true, "past solar midnight, before the entity moves next_midnight on");
+      el.hass = states(new Date(2026, 11, 22, 0, 40).toISOString());
+      assert.deepEqual(ymd(el._date()), [2026, 12, 21]);
+      el.hass = states(new Date(2026, 11, 21, 23, 30).toISOString()); // solar midnight before the clock's
+      mock.timers.tick(23 * 3600000); // 23:50 on 21 Dec
+      assert.deepEqual(ymd(el._date()), [2026, 12, 22], "23:50, past a solar midnight at 23:30: the 22nd");
+      el.hass = states("not a time");
+      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "an invalid value: the clock's date");
+      el.hass = states(null);
+      assert.deepEqual(ymd(el._date()), [2026, 12, 21], "no value: the clock's date");
+      el.hass = states(new Date(2026, 11, 22, 0, 40).toISOString());
+      el.setPreview({ date: "2026-12-24" });
+      assert.deepEqual(ymd(el._date()), [2026, 12, 24], "a preview date wins");
+      assert.deepEqual(ymd(card({ sun: "sun.other" }, states(new Date(2026, 11, 22, 0, 40).toISOString()))._date()), [2026, 12, 21], "the configured sun entity");
     } finally {
       mock.timers.reset();
     }
@@ -174,5 +251,81 @@ describe("playSeasonal() exits early when nothing may play", () => {
       window.matchMedia = mm;
     }
     assert.equal(T.SHOW.reduced(), false);
+  });
+});
+
+describe("an idle card reacts at once (SHOW.nudge)", () => {
+  // A card that owns the schedule, with a look pending after the
+  // pause; the clock and the timers are fake (nothing fires here).
+  const sun = (elevation, rising) => ({ state: elevation < 0 ? "below_horizon" : "above_horizon", attributes: { elevation, rising } });
+  const states = (cond, temp, s, date) => hass(cond, { temperature: temp }, s);
+  function setup(t0 = new Date(2026, 10, 28, 12).getTime()) {
+    mock.timers.enable({ apis: ["Date", "setTimeout"], now: t0 });
+    const el = card({ ...only("snowman", "christmas"), seasonal_pause: 30 }, states("cloudy", 3, sun(30, false)));
+    el._connected = true;
+    T.SHOW.owner = () => el; // it owns the schedule (not in the live set; no snow: no decorations here)
+    el.hass = el._hass; // seen once
+    T.SHOW.stop();
+    T.SHOW.last = 0;
+    T.SHOW.arm(T.SHOW.pauseMs(el._config)); // idle: the next look after the pause
+    return el;
+  }
+  function done(el) {
+    T.SHOW.run = null;
+    T.SHOW.stop();
+    T.SHOW.owner = OWNER; // the scheduler's own again
+    mock.timers.reset();
+  }
+  const due = () => T.SHOW.at - Date.now(), OWNER = T.SHOW.owner;
+  test("rain starts, the band or the phase changes, the date moves: the look comes at the start delay", () => {
+    for (const change of [
+      (el) => { el.hass = states("rainy", 3, sun(30, false)); }, // the family
+      (el) => { el.hass = states("cloudy", 20, sun(30, false)); }, // the band
+      (el) => { el.hass = states("cloudy", 3, sun(2, false)); }, // the phase: dusk
+      (el) => { el.setPreview({ date: "2026-12-21" }); }, // the date
+    ]) {
+      const el = setup();
+      try {
+        assert.equal(due(), 30 * 60000, "the pause first");
+        change(el);
+        assert.equal(due(), T.SHOW.FIRST, String(change));
+      } finally {
+        done(el);
+      }
+    }
+  });
+  test("the same inputs, a window running, or within a minute of the last window: no earlier look than the rules allow", () => {
+    let el = setup();
+    try {
+      el.hass = states("cloudy", 3.4, sun(28, false)); // same family, band and phase
+      assert.equal(due(), 30 * 60000, "nothing that matters changed");
+      T.SHOW.last = Date.now() - 20000; // a window ended 20 s ago
+      el.hass = states("rainy", 3, sun(28, false));
+      assert.equal(due(), 40000, "the cool-down: a minute after the last window");
+    } finally {
+      done(el);
+    }
+    el = setup();
+    try {
+      T.SHOW.run = { owner: el, kill() {} }; // a window is running
+      el.hass = states("rainy", 3, sun(30, false));
+      assert.equal(due(), 30 * 60000, "no second window, no new look");
+    } finally {
+      done(el);
+    }
+  });
+  test("the effective date from sun.sun's next_midnight: a state update after solar midnight", () => {
+    const t0 = new Date(2026, 11, 20, 23, 50).getTime(), next = (d) => new Date(2026, 11, d, 0, 5).toISOString();
+    const el = setup(t0);
+    try {
+      el.hass = states("cloudy", 3, { ...sun(-30, false), attributes: { elevation: -30, rising: false, next_midnight: next(21) } });
+      T.SHOW.arm(T.SHOW.pauseMs(el._config));
+      mock.timers.tick(16 * 60000); // 00:06, past solar midnight
+      assert.ok(due() > 60000);
+      el.hass = states("cloudy", 3, { ...sun(-30, true), attributes: { elevation: -30, rising: true, next_midnight: next(22) } });
+      assert.equal(due(), T.SHOW.FIRST, "21 Dec now: Christmas's lead-up soon");
+    } finally {
+      done(el);
+    }
   });
 });

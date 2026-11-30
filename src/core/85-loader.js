@@ -4,7 +4,7 @@
 // (docs/DECISIONS.md, "Show files"):
 //   - before a window: the scheduler waits for the due show's file;
 //   - at the end of a window: the show due at the next look and the one due
-//     after the next midnight (a holiday's lead-up, day and afterglow are one
+//     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
 //     file), so a dashboard left open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
@@ -114,11 +114,12 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight. Then the painted art of every other show is let go.
+  // next midnight (the effective date's: solar midnight, card _date()).
+  // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
-    const on = SEASONS.filter((s) => seasonOn(s, o._config)), d = o._date();
-    const next = DAY.of(new Date(d.getTime() + SHOW.pauseMs(o._config))), midnight = DAY.of(d) + 1;
+    const on = SEASONS.filter((s) => seasonOn(s, o._config));
+    const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
     const cur = seasonFor(o);
     this.release(new Set([...due, ...(cur ? [cur.id] : [])]));

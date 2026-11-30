@@ -4,10 +4,16 @@
 // then a pause of seasonal_pause minutes, and again. When the card appears or
 // the tab comes back, a fresh window starts ~1.8 s later, but at most once a
 // minute after the last window ended (quick tab flicks do not replay it).
+// While idle (no window, a look pending), a change of the effective date,
+// the weather family, the temperature band or the phase of the day, seen on
+// the card's state updates, brings the next look forward the same way
+// (nudge), so a newly due show starts within seconds, not after the pause.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // no fresh window within a minute of the last one ending
   timer: 0,
+  at: 0, // when the pending look is due (Date.now() ms)
+  seen: "", // what a look depends on, as of the last look or state update (see nudge)
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
   ticket: 0, // the latest play() or stop(); see play()
@@ -29,7 +35,26 @@ const SHOW = {
       delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
     }
     clearTimeout(this.timer);
+    this.at = Date.now() + delay;
     this.timer = setTimeout(() => { this.timer = 0; this.play(); }, delay);
+  },
+  // What a look depends on that can change under an idle card: the effective
+  // date, the weather family, the temperature band and the phase of the day.
+  inputs(o) {
+    const sc = o._sc || {};
+    return [DAY.of(o._date()), SF.FAMILY[sc.condition] || "cloudy", sc.band, sc.phase].join("|");
+  },
+  // The card's state was updated (set hass). If one of those inputs changed
+  // while idle (no window running, a look pending), the next look comes at
+  // the usual start delay, still not within COOL of the last window. Nothing
+  // is fetched or stored; a window that is running is left alone.
+  nudge(o) {
+    if (o !== this.owner()) return;
+    const now = this.inputs(o), was = this.seen;
+    this.seen = now;
+    if (!was || was === now || this.run || !this.timer) return;
+    const delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
+    if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
     if (this.run) return;
@@ -61,6 +86,7 @@ const SHOW = {
       pick = seasonFor(owner, id);
     }
     const cfg = owner._config;
+    this.seen = this.inputs(owner);
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
@@ -85,11 +111,11 @@ const SHOW = {
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, midnight)?
+  // still the one for now (a weather moment whose weather went, solar midnight)?
   // Keeps the beat up to date (a new day of the story).
   still(run) {
-    const b = seasonFor(run.owner);
-    if (!b || b.id !== run.pick.id || !phaseOk(b, seasonCtx(run.owner))) return false;
+    const b = beatNow(run.owner);
+    if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
     return true;
   },

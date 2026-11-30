@@ -94,7 +94,8 @@ preview:                      # force any subset of the inputs
   humidity: 80                # %
   wind_speed: 20              # in the weather entity's units (km/h by default)
   # band: freezing            # or force the band: freezing | cold | cool | mild | warm | hot
-  date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local)
+  date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
+                              #   the date of the solar day, see "Schedule")
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -135,11 +136,34 @@ preview:                      # force any subset of the inputs
   season's decorations leave (the snowman melts).
 - Between sequences of a window that was not forced, the season is resolved
   again: if another one would play now (the snow stopped for the snowman, a
-  part limited to some phases of the day ended), the window ends; at midnight
-  the next sequence gets the new beat (`ctx.part`, `dayIndex`).
+  part limited to some phases of the day ended), the window ends; at solar
+  midnight the next sequence gets the new beat (`ctx.part`, `dayIndex`).
+- **The effective date** (`card._date()`) is the preview `date`, else the
+  date of the solar day running now: the day rolls over at solar midnight
+  (the sun's lowest point), not at the clock's midnight. It is the local
+  date of sun.sun's `next_midnight` (the next solar midnight, an ISO time)
+  minus 12 hours (`solarDate()` in core/30-calendar.js), so a night belongs
+  to the day it began in, whether solar midnight comes before or after the
+  clock's; a `next_midnight` already past (before the entity moves it on)
+  counts from a day later. Without a usable `next_midnight` (missing,
+  invalid, more than two days away) the clock's date applies. Nothing reads
+  the clock's hour.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
-  window starts, and so on while the card stays on screen.
+  window starts, and so on while the card stays on screen. When nothing is
+  due, the scheduler looks again after the pause too.
+- **An idle card reacts at once.** While no window runs and a look is
+  pending, the card's state updates (`set hass`, which also follows a
+  preview change) are compared with what the last look saw: the effective
+  date, the weather condition family, the temperature band and the phase of
+  the day (`SHOW.inputs()`). When one of them changed, the next look comes
+  forward to the usual start delay (about 1.8 s), still not within 60 s of
+  the last window's end (`SHOW.nudge()`). So snow brings the snowman within
+  seconds, a date that rolls into a holiday (sun.sun moving `next_midnight`
+  on at solar midnight) starts its show, and a part limited to some phases
+  starts soon after its phase begins. Nothing is requested and nothing is
+  stored; a change while a window runs never starts a second window (the
+  window's own checks between sequences handle it).
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.
@@ -172,7 +196,7 @@ preview:                      # force any subset of the inputs
   - before a window: `SHOW.play()` loads the due show's file and waits; a
     newer `play()` or `stop()` meanwhile wins;
   - at the end of a window (`LOADER.ahead`): the show due at the next look
-    and the one due after the next midnight are preloaded (a holiday's
+    and the one due after the next solar midnight are preloaded (a holiday's
     lead-up, day and afterglow are one file), so a dashboard left open gets
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
@@ -227,7 +251,7 @@ Test hook: `__test.LOADER`, `__test.showUrl`, `__test.loadShow(id)`
 | --- | --- |
 | `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
 | `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
-| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
+| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or the date of the solar day running now, see "Schedule"). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
 | `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
 
 A `setPreview()` override lives on that element only. Home Assistant
@@ -789,8 +813,6 @@ it, bump `?v=` again and reload.
   self-test's first check for the season it tests.
 - Caps follow the season resolved for the card (date, preview, switches), not
   a window started with `playSeasonal(id)` on another date.
-- A part limited to some phases of the day starts within one pause
-  (`seasonal_pause`) of its phase beginning.
 - In `dev/preview.html` the control sheet (z-index 6) covers the show; collapse
   it with **Hide** to watch.
 - The keep-clear zone is everything above the strip's bottom: a dashboard

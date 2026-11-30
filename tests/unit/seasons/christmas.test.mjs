@@ -167,10 +167,12 @@ describe("sprite data", () => {
 });
 
 // ---- the Romanian Christmas story
-// A context for plan(): part, dayIndex (and daysFromDay after), phase, hour.
-const at = (part, dayIndex, phase = "afternoon", hour = 12) => ({
+// A context for plan(): part, dayIndex (and daysFromDay after), phase and
+// rising (the sun on its way up; at night false is the evening, true the
+// small hours, null unknown). Dawn and morning rise, afternoon and dusk set.
+const at = (part, dayIndex, phase = "afternoon", rising = phase === "dawn" || phase === "morning") => ({
   part, dayIndex, daysToDay: part === "lead" ? 4 - dayIndex : 0, daysFromDay: part === "after" ? dayIndex + 1 : 0,
-  phase, family: "clear", band: "cold", date: new Date(2026, 11, 21 + (part === "lead" ? dayIndex : part === "day" ? 4 : 5 + dayIndex), hour),
+  phase, rising, family: "clear", band: "cold", date: new Date(2026, 11, 21 + (part === "lead" ? dayIndex : part === "day" ? 4 : 5 + dayIndex), 12),
 });
 
 describe("the story: which show on which day (plan)", () => {
@@ -186,17 +188,18 @@ describe("the story: which show on which day (plan)", () => {
       assert.equal(p.team[0], "star", "the star-bearer leads");
     });
   });
-  test("24 Dec from dusk is Santa's night (by the finished tree); the early-morning night is still the carollers'", () => {
-    for (const [phase, hour] of [["dusk", 17], ["night", 21], ["night", 23]]) {
-      const p = I.plan(at("lead", 3, phase, hour));
-      assert.deepEqual([p.show, p.tree, p.rewards], ["santa", 3, 3], `${phase} ${hour}h`);
+  test("24 Dec from dusk is Santa's night (by the finished tree); the small hours' night is still the carollers'", () => {
+    for (const [phase, rising] of [["dusk", false], ["night", false], ["night", null]]) {
+      const p = I.plan(at("lead", 3, phase, rising));
+      assert.deepEqual([p.show, p.tree, p.rewards], ["santa", 3, 3], `${phase}, rising ${rising}`);
     }
-    for (const [phase, hour] of [["night", 3], ["dawn", 7], ["morning", 10], ["afternoon", 15]]) assert.equal(I.plan(at("lead", 3, phase, hour)).show, "carols", `${phase} ${hour}h`);
-    for (let i = 0; i < 3; i++) assert.equal(I.plan(at("lead", i, "dusk", 17)).show, "carols", `lead ${i} at dusk: carollers`);
+    for (const [phase, rising] of [["night", true], ["dawn", true], ["morning", true], ["afternoon", false]]) assert.equal(I.plan(at("lead", 3, phase, rising)).show, "carols", `${phase}, rising ${rising}`);
+    for (let i = 0; i < 3; i++) assert.equal(I.plan(at("lead", i, "dusk")).show, "carols", `lead ${i} at dusk: carollers`);
+    for (const rising of [true, false, null]) assert.equal(I.santaNight({ ...at("lead", 3, "night", rising), date: new Date(2026, 11, 24, rising ? 22 : 3) }), rising !== true, "the clock's hour plays no part");
   });
   test("25 Dec: Santa and the sleigh at any time of day, no decorations of the story (the day as before)", () => {
     for (const phase of SF.PHASES) {
-      const p = I.plan(at("day", 0, phase, phase === "night" ? 22 : 12));
+      const p = I.plan(at("day", 0, phase));
       assert.deepEqual([p.show, p.tree, p.rewards, p.wraps, p.far], ["santa", null, 0, false, false], phase);
     }
   });

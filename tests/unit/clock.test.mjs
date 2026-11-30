@@ -26,13 +26,8 @@ const CLOCK = [
 
 // Known exceptions: file (relative to src/), the pattern's text as it appears
 // in the code, how many times, and why. A stale entry (the code no longer has
-// it) fails too, so the list shrinks with every fix.
-const ALLOWED = [
-  {
-    file: "seasons/christmas.js", text: ".getHours(", count: 1,
-    reason: "known violation, to be fixed in the show: Santa's night tells the evening from the small hours by the hour; use ctx.rising (false: the evening) instead",
-  },
-];
+// it) fails too, so the list shrinks with every fix. Empty: keep it so.
+const ALLOWED = [];
 
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith(".js") ? [path.join(dir, e.name)] : []);

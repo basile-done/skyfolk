@@ -72,12 +72,17 @@ class SkyfolkCard extends HTMLElement {
     return Object.keys(o).length ? o : null;
   }
 
-  // The effective local date (preview `date` or today), for seasons.
-  _date() {
+  // The effective local date for seasons: the preview `date`, else the date
+  // of the solar day running now (or at time `at`, ms): it changes at solar
+  // midnight, from the sun entity's next_midnight (solarDate); without it,
+  // the clock's date.
+  _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
-    return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, sun = states && this._config && states[this._config.sun];
+    return solarDate(sun && sun.attributes && sun.attributes.next_midnight, now) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.
@@ -148,6 +153,7 @@ class SkyfolkCard extends HTMLElement {
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.
