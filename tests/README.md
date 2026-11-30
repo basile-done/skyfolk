@@ -190,6 +190,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
 | `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all), the scene, the strip text, preview merging |
+| `demo-data.test.mjs` | the demo dashboards' data (`tests/browser/mock/demo/`): every card type, icon, scene and colour exists; 6- or 12-column cards, 1 to 5 rows, half-width cards in pairs; each renderer gives one `ha-card`; `series()` is deterministic; no address, host, mail, clock time, `url(`, `@import` or `@font-face`; `ambience()`; the gallery shows everything |
 | the others | weather, geometry, season selection |
 
 **Browser** (`tests/browser/`, mock page `tests/browser/mock/index.html`):
@@ -214,9 +215,19 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
 | `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over midnight and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
+| `demo.test.mjs` | the demo look (`demo=home\|outside\|gallery`): HA's grid at 1280, 390 and 1440 px (3, 1, 4 columns; rows on a 64 px pitch); headings are not cards; nothing outside a card's edges, no card in a card except the stack; enough cards and platforms for the shows; no request leaves the page; Christmas caps on every card and Santa on a card; the card's night colours reach the headings and the top bar; the pictures follow the preview's ambience; the `mock` API |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
 
 Every browser test also fails on any page error or console error.
+
+**The demo look.** With `demo=home|outside|gallery` the mock builds a
+realistic Home Assistant sections view from data (`tests/browser/mock/demo/`:
+an invented home with lights, climate, media, sensors, graphs and drawn camera
+pictures; `gallery` shows one of every card type, scene and icon for review).
+`amb=auto|day|night|snow|night-snow` sets the pictures' ambience (by default
+from the `sf_preview` tokens, else the sun and the weather entity). Only
+`demo.test.mjs`, `tools/shoot.mjs` and `tools/readme-shots.mjs` use it: the
+plain look of empty tiles stays the ground of every other suite, unchanged.
 
 **Not covered** (check by eye, see the checklist below): how the sky and the
 sprites look (no screenshot comparison); Safari/WebKit and Firefox (the suites
