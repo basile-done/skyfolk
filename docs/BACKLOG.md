@@ -58,6 +58,8 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 ## Features
 
 - **Lying snow should count.** Weather integrations can expose a snow accumulation value while snow lies on the ground; use it so snow caps (and the snowman) hold when nothing is falling. Open: where the value lives across integrations, an optional setting, what each show does with "snow on the ground, nothing falling". (#11)
+- **Rain show and puddles** (#15): an everyday show for rainy days without a holiday, like the snowman, and puddles on the card tops after rain that dry up over time, the way snow caps stay after snowing and snowmen melt.
+- **Fireflies** (#16): an everyday show for clear, warm nights, read from conditions rather than the calendar (clear sky, night by the sun's elevation, a warm temperature band); a soft, slow glow that never flashes.
 - **Calendars for other cultures and regions,** and community packs. (#12)
 - **Calendar files per culture,** once the calendar facts in the core
   pass 30 KB; a holiday picked outside the chosen cultures (with #9).
