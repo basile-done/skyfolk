@@ -1,32 +1,40 @@
 #!/usr/bin/env node
-// Assemble dist/skyfolk.js from src/ (no dependencies, no transpiling:
-// plain concatenation in a fixed order).
+// Assemble the shipped files from src/ (no dependencies, no transpiling:
+// plain concatenation in a fixed order): the core dist/skyfolk.js and one
+// dist/skyfolk-show-<id>.js per show (docs/DECISIONS.md, "Show files").
 //
-//   npm run build                         # -> dist/skyfolk.js (the shipped file)
-//   node dev/build.mjs --check            # exit 1 if dist/skyfolk.js is stale
-//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js + dist-dev/skyfolk-dev-selftest.js
+//   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-show-<id>.js (stale show files removed)
+//   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
+//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-show-<id>.js, skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
-//   node dev/build.mjs --out x.js --extra tests/fixtures/seasons   # a test build with extra seasons
+//   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
+//   node dev/build.mjs --single [--out f] # one file with every show inside (dev/build-preview.py only)
 //
-// Order (deterministic, by sorted file name in each folder):
-//   header.js                 the header comment ({{SEASONS}} becomes the list of seasons)
-//   core/*.js                 sky, art, calendar, cards, decorations, show, toolkit, registry, scheduler
-//   seasons/*.js              one block per season (files starting with "_" are skipped)
-//   [--extra dirs]/*.js       test-only seasons, same rules
+// The core, in this order (deterministic, by sorted file name in each folder):
+//   header.js                 the header comment ({{SEASONS}} becomes the list of show ids)
+//   core/*.js                 sky, art, calendar, cards, decorations, show, toolkit, registry, loader, scheduler
 //   card/*.js                 self-test loader, the card element, the __test export
-// Every season file is wrapped in a block ({ ... }), so its top-level names
-// stay local to it: two seasons may both declare `const SPRITE`. A season
-// registers itself with defineSeason({...}) (core/80-seasons.js).
+// Two lines of the core are generated: the calendar facts of every show
+// (SHOW_FACTS, core/80-seasons.js), taken by running each season file's
+// defineSeason in a Node sandbox (seasonFacts), and the toolkit handed to
+// show files (kit, core/85-loader.js). Season files: seasons/*.js (files
+// starting with "_" are skipped), then [--extra dirs]/*.js (test-only).
+// Each becomes a show file: a module stating its version and id, whose
+// default function unpacks the core names it uses from the toolkit and runs
+// the season's code as a block, so its top-level names stay local to it: two
+// seasons may both declare `const SPRITE`. A season registers itself with
+// defineSeason({...}) (core/80-seasons.js).
 //
 // The dev build is the same text with two lines of core/01-names.js
 // rewritten: CHANNEL picks the dev table of page names (card type
-// skyfolk-card-dev, its own ids, globals and self-test file) and BUILD_STAMP
-// carries the commit for the console banner ("Skyfolk dev 0.1.0+abc1234",
-// "-dirty" when the tree has changes, "+unknown" without git). Its self-test
-// is a copy of dist/skyfolk-selftest.js under the dev name: the self-test
-// takes every page name from the card (__test.names).
-// The first line of a season file must be "// <id>: <one-line summary>"; the
-// summary goes into the header comment.
+// skyfolk-card-dev, its own ids, globals, self-test and show file names) and
+// BUILD_STAMP carries the commit for the console banner ("Skyfolk dev
+// 0.1.2+abc1234", "-dirty" when the tree has changes, "+unknown" without
+// git); its show files state that version too. Its self-test is a copy of
+// dist/skyfolk-selftest.js under the dev name: the self-test takes every
+// page name from the card (__test.names).
+// The first line of a season file must be "// <id>: <one-line summary>"; it
+// stays the first line of the season's code in its show file.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

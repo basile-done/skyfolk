@@ -3,9 +3,9 @@
  * animated sky behind the whole dashboard, matching the current weather, the
  * temperature (how it feels) and the time of day, and plays small pixel-art
  * shows on the dashboard cards around holidays. No video, no images, no
- * backend work: the host only serves this file; the animation runs in the
- * browser (transform / opacity only, so it is GPU-composited and cheap on
- * phones). MIT licence.
+ * backend work: the host only serves this file and its show files; the
+ * animation runs in the browser (transform / opacity only, so it is
+ * GPU-composited and cheap on phones). MIT licence.
  *
  * BUILT FILE: assembled by `npm run build` from src/
  * (dev/SEASONS.md). Do not edit it by hand; edit the sources and rebuild.
@@ -13,9 +13,12 @@
  * The card itself is a one-line weather strip (condition · temperature ·
  * feels-like); tapping it opens the weather entity's more-info dialog.
  *
- * Resource: type JavaScript module. The Marketplace adds it with its own
- *           cache tag; for a manual install use /local/skyfolk.js?v=N and
- *           bump N after every update (browsers cache the file).
+ * Resource: type JavaScript module. Install every .js file of the release
+ *           in one folder (the show files and the self-test are loaded
+ *           from next to this file). The Marketplace does that and adds
+ *           its own cache tag; for a manual install use
+ *           /local/skyfolk/skyfolk.js?v=N and bump N after every update
+ *           (browsers cache the files).
  * Card:
  *   type: custom:skyfolk-card
  *   entity: weather.home              # optional; default: the first weather.* entity (alphabetical)

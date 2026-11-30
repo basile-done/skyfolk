@@ -365,9 +365,10 @@ export async function run(card, api, options = {}) {
     }]);
   checks.push(
     ["errors", "No errors thrown", 1000, [], async () => {
-      // Only this card's errors: thrown from its module or from this file
-      // (their address, not the other build's), or carrying its prefix.
+      // Only this card's errors: thrown from its module, its show files or
+      // this file (their address, not the other build's), or carrying its prefix.
       const files = [api.url, import.meta.url].map((u) => { const x = new URL(u); return x.origin + x.pathname; });
+      if (api.names && api.names.showFile) files.push(new URL(api.names.showFile, api.url).href.replace(/[?#].*$/, ""));
       const mine = errors.filter((e) => files.some((f) => e.src.includes(f)) || e.msg.startsWith(`${PAGE.log}:`));
       if (mine.length) throw fail(mine.map((e) => e.msg).join("; ").slice(0, 300));
       return errors.length ? `none from the card (${errors.length} from the page: ${errors[0].msg.slice(0, 80)})` : "none";
