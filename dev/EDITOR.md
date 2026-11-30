@@ -40,9 +40,10 @@ Contents: [Rules](#rules-the-editor-keeps) ·
   `type: custom:skyfolk-card`.
 - **Viewers never download the editor.** It is a separate file,
   `skyfolk-editor.js`, next to the core, fetched only when somebody opens
-  the card's editor. The core grows by a few lines only (see "Core
-  changes"; the core is at 179 KB of its 200 KB budget and at 59.8 KB of
-  65 KB gzipped).
+  the card's editor. As built, the core grew by about 9 KB (about 2.6 KB
+  gzipped) with `shows:`, the calendars, the shell and the preview hook:
+  from 174.7 to 183.7 KB of its 200 KB budget, and from 58.7 to 61.3 KB of
+  65 KB gzipped (the build's figures, 1 KB = 1024 bytes).
 - **The editor never stores a schedule.** Which show plays on which day is
   worked out by the card at runtime, every day. The editor may show the
   coming weeks, computed with the card's own function, as information only.
@@ -176,7 +177,8 @@ card's own preview next to or under it). Top to bottom:
     ticked calendars preselect, and removes every change.
   - **A row** has the checkbox, the show's name, its calendar and region as
     tags, "changed" when it differs from the preselection, "ON NOW" when
-    today falls in its lead-up, day or afterglow, and a preview button.
+    the core's resolver plays it today for this card (ticked, the overlap
+    rule; never with Shows off), and a preview button.
     The second line gives the next main day (the range when the day part is
     longer than one day) and the lead-up and afterglow days from the show's
     facts: "Sun 6 Dec 2026 · 2 days before, 2 after". A part limited to
@@ -438,7 +440,7 @@ Everything is in the core already or becomes a calendar fact
 | "while it snows …" | `weather`, turned into words by a small table in the editor (family, band, phase) |
 | region tag and chip | a new fact `region` (being added as a calendar fact; text, e.g. "Maramureș", or none for nationwide) |
 | calendar tag, preselection | the cultures (see "Core changes") |
-| "ON NOW", taking turns, Coming up | the core's resolver |
+| "ON NOW", taking turns, Coming up | the core's resolver (`resolveDate` today; its list of the shows that take turns once that is built) |
 
 Dates are written with `Intl.DateTimeFormat` in the language of
 `hass.locale`, so the weekday and month follow the viewer's language even
@@ -562,7 +564,7 @@ Small, and each with a reason to be in the core:
 
 | Change | Why in the core |
 | --- | --- |
-| `showsOn(config)`: which shows are on (`shows`, the old `seasons`, cultures, defaults); `seasonOn` uses it | The card needs it at runtime; the editor uses the same one. |
+| `seasonOn(show, config)`: is a show on (`shows`, the old `seasons`, cultures, defaults) | The card needs it at runtime; the editor uses the same one. (Built as `seasonOn`; there is no `showsOn` in the core.) |
 | The cultures: id, name, member holidays | The card must know a culture's holidays to play them. **Proposal:** each show states its cultures in its own file (`cultures: ["romania"]`, a calendar fact like `region`), and the core keeps only the names (`{ romania: "Romania" }`). |
 | `region` in the calendar facts | Already planned (`docs/BACKLOG.md`). |
 | One defaults table (`CONFIG_DEFAULTS`) used by `setConfig` | The editor removes defaults from the same table. |
@@ -661,9 +663,9 @@ table, not a rewrite:
 
 - every string of the editor is in one table (`src/editor/10-text.js`),
   looked up by key with placeholders; no text in markup;
-- labels of the form fields go through `computeLabel`, which gets Home
-  Assistant's `localize` as its second argument, so common names can use
-  Home Assistant's own translations later;
+- labels of the form fields go through `computeLabel(schema, data)` (that
+  is what `ha-form` passes; `localize` comes only with `getConfigForm()`),
+  so translating later reads `hass.localize` there;
 - dates follow `hass.locale` already;
 - show names come from each show's facts and stay in their own language
   ("Moș Nicolae", "Sânziene"), as in the README.

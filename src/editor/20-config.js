@@ -19,12 +19,11 @@
 // Which shows are on comes from the core (seasonOn, preselected), so the
 // card and the editor cannot disagree.
 
-// Home Assistant's own keys: kept, never listed as "also set in YAML".
-const HA_KEYS = ["type", "grid_options", "layout_options", "visibility", "view_layout"];
 // The README's order of the options.
 const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "seasonal_run", "seasonal_pause", "seasonal_preview", "preview"];
-// The options the editor has a control for.
-const CONTROLLED = ["entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "seasonal", "shows", "seasons", "seasonal_run", "seasonal_pause"];
+// Skyfolk's own options without a control ("Also set in YAML"); other keys
+// (Home Assistant's, other tools' such as card_mod) are kept silently.
+const UNCONTROLLED = ["bands", "preview", "seasonal_preview"];
 // The number fields: [lowest, highest, step], the card's own ranges.
 const NUMBERS = {
   intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05],
@@ -34,6 +33,8 @@ const NUMBERS = {
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
 const byId = (id) => SEASONS.find((s) => s.id === id) || null;
+// Is id a show this map switches (holidays: a known holiday; everyday: a known everyday show)?
+const inMap = (id, map) => { const s = byId(id); return !!s && isEveryday(s) === (map === "everyday"); };
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
@@ -55,8 +56,8 @@ function writeShows(cfg) {
     const on = seasonOn(s, cfg);
     if (on !== preselected(s, cultures)) (isEveryday(s) ? everyday : holidays)[s.id] = on;
   }
-  // ids the build does not know: kept where they were
-  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) if (!byId(id)) m[id] = sh[k][id];
+  // ids the build does not know, or a known id in the other map: kept where they were
+  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) if (!inMap(id, k)) m[id] = sh[k][id];
   const rest = {};
   for (const id of Object.keys(old)) if (!byId(id)) rest[id] = old[id];
   const shows = {};
@@ -99,13 +100,16 @@ function canonical(cfg, had) {
   return ordered(out, had || Object.keys(src));
 }
 
-// A number field's value, on its step and in its range (undefined: not a number).
+// A number field's value as typed, when it is a number in its range; else
+// null: the field is being typed into (empty, "0." on the way to "0.5", out
+// of range) and the configuration does not change. Nothing is clamped or
+// snapped (the card clamps what it reads), so a field is never rewritten
+// under the typist's fingers.
 function fit(key, v) {
   const r = NUMBERS[key];
   if (!r) return v;
-  const n = Number(v);
-  if (v === "" || v == null || !Number.isFinite(n)) return undefined;
-  return Number(Math.min(r[1], Math.max(r[0], Math.round(n / r[2]) * r[2])).toFixed(2));
+  const n = typeof v === "number" ? v : v === "" || v == null ? NaN : Number(v);
+  return Number.isFinite(n) && n >= r[0] && n <= r[1] ? n : null;
 }
 
 // The changes the editor makes: each takes the configuration and returns
@@ -114,7 +118,8 @@ const CHANGE = {
   // One option: a value, or empty (undefined, null, "") to remove it.
   option(cfg, key, value) {
     const c = { ...cfg }, v = fit(key, value);
-    if (v === undefined || v === null || v === "") delete c[key];
+    if (v === null) return cfg; // a number not (yet) usable: nothing changes
+    if (v === undefined || v === "") delete c[key];
     else c[key] = v;
     return canonical(c, Object.keys(cfg));
   },
@@ -140,7 +145,7 @@ const CHANGE = {
     const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}), cultures: sortCultures(list.map(String)) };
     const holidays = {};
     for (const s of holidaysOf()) if (before[s.id] !== pre[s.id]) holidays[s.id] = before[s.id];
-    for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) if (!byId(id)) holidays[id] = v;
+    for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) if (!inMap(id, "holidays")) holidays[id] = v;
     sh.holidays = holidays;
     const c = { ...cfg, shows: sh };
     if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(([id]) => !byId(id) || isEveryday(byId(id))));
@@ -149,7 +154,7 @@ const CHANGE = {
   // "Back to <calendar>": every holiday as the calendars preselect it.
   back(cfg) {
     if (!readable(cfg)) return cfg;
-    const keep = ([id]) => !byId(id) || isEveryday(byId(id));
+    const keep = ([id]) => !inMap(id, "holidays");
     const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) };
     if (isPlainMap(sh.holidays)) sh.holidays = Object.fromEntries(Object.entries(sh.holidays).filter(keep));
     const c = { ...cfg, shows: sh };
@@ -179,7 +184,7 @@ function summary(cfg) {
 }
 
 // The options present in the YAML that the editor has no control for.
-const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => !HA_KEYS.includes(k) && !CONTROLLED.includes(k));
+const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
@@ -207,9 +212,10 @@ function localeOf(hass) {
     return "en";
   }
 }
+// The date format of a language (made once per list).
+const dateFormat = (locale) => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 // "Sun 6 Dec 2026", or a range for a day part longer than one day.
-function dateText(o, locale) {
-  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+function dateText(o, locale, f = dateFormat(locale)) {
   const a = DAY.date(o.start), b = DAY.date(o.end);
   if (o.end === o.start) return f.format(a);
   return typeof f.formatRange === "function" ? f.formatRange(a, b) : `${f.format(a)} – ${f.format(b)}`;
@@ -225,20 +231,35 @@ function phasesText(part, phases) {
 }
 // The parts a show has (a part of no days has no preview).
 const partsOf = (s) => (isEveryday(s) ? ["day"] : ["lead", "day", "after"].filter((p) => p === "day" || s.parts[p].days > 0));
+// The holiday that plays on day n for this card: the core's resolver over
+// the holidays switched on (none with seasonal: false). When shows that share
+// a day take turns (BACKLOG.md), this becomes the core's list of them.
+function playingOn(cfg, n) {
+  if (cfg.seasonal === false) return [];
+  const b = resolveDate(n, holidaysOf().filter((s) => seasonOn(s, cfg)));
+  return b ? [b.id] : [];
+}
+// Why a part cannot play now (it is limited to phases of the day that are
+// not now), or null. phase: the card's phase now, if known.
+const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s.parts[p].phases.includes(phase) ? phasesText(p, s.parts[p].phases) : null);
 // What a holiday's row shows on day n.
-function holidayRow(s, cfg, n, locale, cultures) {
+function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null) {
   const on = seasonOn(s, cfg), o = nextOcc(s, n), region = regionOf(s.id);
   const bits = [];
-  if (o) bits.push(dateText(o, locale));
-  bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
+  if (o) bits.push(dateText(o, locale, fmt));
+  if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
   const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...(region ? [region] : [])];
   return {
-    id: s.id, name: s.name || s.id, tags, region, on, changed: on !== preselected(s, cultures), now: !!beatOn(s, n),
-    next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), hay: fold([s.name, s.id, ...tags].join(" ")),
+    id: s.id, name: s.name || s.id, tags, region, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
+    next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
+    hay: fold([s.name, s.id, ...tags].join(" ")),
   };
 }
-const holidayRows = (cfg, n, locale) => holidaysOf().map((s) => holidayRow(s, cfg, n, locale, culturesOf(cfg)));
+function holidayRows(cfg, n, locale, phase = null) {
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase));
+}
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
   const w = when || {}, out = [];
@@ -250,7 +271,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, cfg);
-  return { id: s.id, name: s.name || s.id, tags: [], region: null, on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, tags: [], region: null, on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // Today's day number: the effective date of a Skyfolk card on the page
@@ -262,6 +283,12 @@ function today() {
     } catch (e) { /* the next card */ }
   }
   return DAY.of(new Date());
+}
+
+// The phase of the day of a Skyfolk card on the page, or null.
+function phaseNow() {
+  for (const c of SkyfolkCard._live) if (c._sc && c._sc.phase) return c._sc.phase;
+  return null;
 }
 
 // The dashboard's address with #sf_preview=<pick> (the developer switch of

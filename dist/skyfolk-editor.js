@@ -3,7 +3,7 @@
 export const version = "0.1.2";
 export default function (K) {
 "use strict";
-const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, beatOn, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, seasonOn, showsProblem, weatherEntity } = K;
+const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -131,12 +131,11 @@ const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).repla
 // Which shows are on comes from the core (seasonOn, preselected), so the
 // card and the editor cannot disagree.
 
-// Home Assistant's own keys: kept, never listed as "also set in YAML".
-const HA_KEYS = ["type", "grid_options", "layout_options", "visibility", "view_layout"];
 // The README's order of the options.
 const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "seasonal_run", "seasonal_pause", "seasonal_preview", "preview"];
-// The options the editor has a control for.
-const CONTROLLED = ["entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "seasonal", "shows", "seasons", "seasonal_run", "seasonal_pause"];
+// Skyfolk's own options without a control ("Also set in YAML"); other keys
+// (Home Assistant's, other tools' such as card_mod) are kept silently.
+const UNCONTROLLED = ["bands", "preview", "seasonal_preview"];
 // The number fields: [lowest, highest, step], the card's own ranges.
 const NUMBERS = {
   intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05],
@@ -146,6 +145,8 @@ const NUMBERS = {
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
 const byId = (id) => SEASONS.find((s) => s.id === id) || null;
+// Is id a show this map switches (holidays: a known holiday; everyday: a known everyday show)?
+const inMap = (id, map) => { const s = byId(id); return !!s && isEveryday(s) === (map === "everyday"); };
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
@@ -167,8 +168,8 @@ function writeShows(cfg) {
     const on = seasonOn(s, cfg);
     if (on !== preselected(s, cultures)) (isEveryday(s) ? everyday : holidays)[s.id] = on;
   }
-  // ids the build does not know: kept where they were
-  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) if (!byId(id)) m[id] = sh[k][id];
+  // ids the build does not know, or a known id in the other map: kept where they were
+  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) if (!inMap(id, k)) m[id] = sh[k][id];
   const rest = {};
   for (const id of Object.keys(old)) if (!byId(id)) rest[id] = old[id];
   const shows = {};
@@ -211,13 +212,16 @@ function canonical(cfg, had) {
   return ordered(out, had || Object.keys(src));
 }
 
-// A number field's value, on its step and in its range (undefined: not a number).
+// A number field's value as typed, when it is a number in its range; else
+// null: the field is being typed into (empty, "0." on the way to "0.5", out
+// of range) and the configuration does not change. Nothing is clamped or
+// snapped (the card clamps what it reads), so a field is never rewritten
+// under the typist's fingers.
 function fit(key, v) {
   const r = NUMBERS[key];
   if (!r) return v;
-  const n = Number(v);
-  if (v === "" || v == null || !Number.isFinite(n)) return undefined;
-  return Number(Math.min(r[1], Math.max(r[0], Math.round(n / r[2]) * r[2])).toFixed(2));
+  const n = typeof v === "number" ? v : v === "" || v == null ? NaN : Number(v);
+  return Number.isFinite(n) && n >= r[0] && n <= r[1] ? n : null;
 }
 
 // The changes the editor makes: each takes the configuration and returns
@@ -226,7 +230,8 @@ const CHANGE = {
   // One option: a value, or empty (undefined, null, "") to remove it.
   option(cfg, key, value) {
     const c = { ...cfg }, v = fit(key, value);
-    if (v === undefined || v === null || v === "") delete c[key];
+    if (v === null) return cfg; // a number not (yet) usable: nothing changes
+    if (v === undefined || v === "") delete c[key];
     else c[key] = v;
     return canonical(c, Object.keys(cfg));
   },
@@ -252,7 +257,7 @@ const CHANGE = {
     const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}), cultures: sortCultures(list.map(String)) };
     const holidays = {};
     for (const s of holidaysOf()) if (before[s.id] !== pre[s.id]) holidays[s.id] = before[s.id];
-    for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) if (!byId(id)) holidays[id] = v;
+    for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) if (!inMap(id, "holidays")) holidays[id] = v;
     sh.holidays = holidays;
     const c = { ...cfg, shows: sh };
     if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(([id]) => !byId(id) || isEveryday(byId(id))));
@@ -261,7 +266,7 @@ const CHANGE = {
   // "Back to <calendar>": every holiday as the calendars preselect it.
   back(cfg) {
     if (!readable(cfg)) return cfg;
-    const keep = ([id]) => !byId(id) || isEveryday(byId(id));
+    const keep = ([id]) => !inMap(id, "holidays");
     const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) };
     if (isPlainMap(sh.holidays)) sh.holidays = Object.fromEntries(Object.entries(sh.holidays).filter(keep));
     const c = { ...cfg, shows: sh };
@@ -291,7 +296,7 @@ function summary(cfg) {
 }
 
 // The options present in the YAML that the editor has no control for.
-const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => !HA_KEYS.includes(k) && !CONTROLLED.includes(k));
+const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
@@ -319,9 +324,10 @@ function localeOf(hass) {
     return "en";
   }
 }
+// The date format of a language (made once per list).
+const dateFormat = (locale) => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 // "Sun 6 Dec 2026", or a range for a day part longer than one day.
-function dateText(o, locale) {
-  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+function dateText(o, locale, f = dateFormat(locale)) {
   const a = DAY.date(o.start), b = DAY.date(o.end);
   if (o.end === o.start) return f.format(a);
   return typeof f.formatRange === "function" ? f.formatRange(a, b) : `${f.format(a)} – ${f.format(b)}`;
@@ -337,20 +343,35 @@ function phasesText(part, phases) {
 }
 // The parts a show has (a part of no days has no preview).
 const partsOf = (s) => (isEveryday(s) ? ["day"] : ["lead", "day", "after"].filter((p) => p === "day" || s.parts[p].days > 0));
+// The holiday that plays on day n for this card: the core's resolver over
+// the holidays switched on (none with seasonal: false). When shows that share
+// a day take turns (BACKLOG.md), this becomes the core's list of them.
+function playingOn(cfg, n) {
+  if (cfg.seasonal === false) return [];
+  const b = resolveDate(n, holidaysOf().filter((s) => seasonOn(s, cfg)));
+  return b ? [b.id] : [];
+}
+// Why a part cannot play now (it is limited to phases of the day that are
+// not now), or null. phase: the card's phase now, if known.
+const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s.parts[p].phases.includes(phase) ? phasesText(p, s.parts[p].phases) : null);
 // What a holiday's row shows on day n.
-function holidayRow(s, cfg, n, locale, cultures) {
+function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null) {
   const on = seasonOn(s, cfg), o = nextOcc(s, n), region = regionOf(s.id);
   const bits = [];
-  if (o) bits.push(dateText(o, locale));
-  bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
+  if (o) bits.push(dateText(o, locale, fmt));
+  if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
   const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...(region ? [region] : [])];
   return {
-    id: s.id, name: s.name || s.id, tags, region, on, changed: on !== preselected(s, cultures), now: !!beatOn(s, n),
-    next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), hay: fold([s.name, s.id, ...tags].join(" ")),
+    id: s.id, name: s.name || s.id, tags, region, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
+    next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
+    hay: fold([s.name, s.id, ...tags].join(" ")),
   };
 }
-const holidayRows = (cfg, n, locale) => holidaysOf().map((s) => holidayRow(s, cfg, n, locale, culturesOf(cfg)));
+function holidayRows(cfg, n, locale, phase = null) {
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase));
+}
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
   const w = when || {}, out = [];
@@ -362,7 +383,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, cfg);
-  return { id: s.id, name: s.name || s.id, tags: [], region: null, on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, tags: [], region: null, on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // Today's day number: the effective date of a Skyfolk card on the page
@@ -374,6 +395,12 @@ function today() {
     } catch (e) { /* the next card */ }
   }
   return DAY.of(new Date());
+}
+
+// The phase of the day of a Skyfolk card on the page, or null.
+function phaseNow() {
+  for (const c of SkyfolkCard._live) if (c._sc && c._sc.phase) return c._sc.phase;
+  return null;
 }
 
 // The dashboard's address with #sf_preview=<pick> (the developer switch of
@@ -584,9 +611,10 @@ input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;he
 .tag{font-size:var(--ha-font-size-s,12px);color:var(--secondary-text-color,GrayText);border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-sm,6px);padding:0 6px}
 .chg{font-size:var(--ha-font-size-s,12px);font-style:italic;color:var(--secondary-text-color,GrayText)}
 .now{font-size:var(--ha-font-size-xs,10px);font-weight:700;letter-spacing:.05em;color:var(--primary-color,Highlight);border:1px solid currentColor;border-radius:var(--ha-border-radius-sm,6px);padding:0 4px}
-.pv{padding:0 8px;line-height:1.6}
+.pv{min-width:32px;min-height:28px;padding:0 8px}
 .line{color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px);margin:2px 0 0 26px}
 .menu{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 26px}
+.menu button{min-height:28px}
 [hidden]{display:none!important}
 :host([disabled]) ul{opacity:.6}
 `;
@@ -696,7 +724,7 @@ class SfShowList extends HTMLElement {
     if (!li) {
       li = document.createElement("li");
       li.dataset.id = row.id;
-      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-haspopup="true" aria-expanded="false">▶</button></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
+      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-expanded="false">▶</button></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
       const box = li.querySelector("input"), line = li.querySelector(".line"), pv = li.querySelector(".pv");
       line.id = `sf-d-${row.id}`;
       box.setAttribute("aria-describedby", line.id);
@@ -723,6 +751,7 @@ class SfShowList extends HTMLElement {
     pv.disabled = !!(this._pvOff || this._disabled);
     pv.title = this._pvOff || "";
     pv.setAttribute("aria-label", tr("preview", { name: row.name }));
+    li.querySelector(".menu").setAttribute("aria-label", tr("preview", { name: row.name }));
     li.querySelector(".line").textContent = row.line;
     this._menu(li, row);
     return li;
@@ -734,15 +763,17 @@ class SfShowList extends HTMLElement {
     pv.setAttribute("aria-expanded", String(open));
     if (!open) return m.replaceChildren();
     if (m.childElementCount) return;
-    const btn = (text, type, part) => {
+    const btn = (text, type, part, off) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = text;
+      b.textContent = off ? `${text} (${off})` : text;
+      b.disabled = !!off;
       b.dataset.part = part;
-      b.addEventListener("click", () => { this.open = null; this._menu(li, row); this._fire(type, { id: row.id, part }); });
+      b.addEventListener("click", () => { pv.focus(); this.open = null; this._menu(li, row); this._fire(type, { id: row.id, part }); });
       return b;
     };
-    m.replaceChildren(...row.parts.map((p) => btn(tr(`part.${p}`), "sf-preview", p)), btn(tr("copyLink"), "sf-copy", row.parts.includes("day") ? "day" : row.parts[0]));
+    const off = row.off || {};
+    m.replaceChildren(...row.parts.map((p) => btn(tr(`part.${p}`), "sf-preview", p, off[p])), btn(tr("copyLink"), "sf-copy", row.parts.includes("day") ? "day" : row.parts[0]));
   }
 }
 
@@ -805,13 +836,13 @@ function formTag() {
 const EDITOR_CSS = `
 .ed{display:flex;flex-direction:column;gap:12px;color:var(--primary-text-color,CanvasText);font-size:var(--ha-font-size-m,14px)}
 section{border-bottom:1px solid var(--divider-color,GrayText);padding-bottom:12px}
-h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
 .lbl,.also,.note,.bad,.pend{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
-.pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;cursor:pointer}
+.pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
 details>summary{cursor:pointer;font-weight:500;padding:6px 0}
-.off .lists{opacity:.6}
 [hidden]{display:none!important}
 `;
 
@@ -827,9 +858,9 @@ class Editor {
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
       <section class="weather"><h3></h3><div data-slot="weather"></div></section>
-      <section class="shows"><h3><span class="t"></span><span data-slot="seasonal"></span></h3>
+      <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
-        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" hidden><span></span><button type="button"></button></p></div>
+        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p></div>
         <details class="rh"><summary></summary><div data-slot="rhythm"></div></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
@@ -838,6 +869,7 @@ class Editor {
     const $ = (s) => r.querySelector(s);
     $(".weather h3").textContent = tr("weather");
     $(".shows .t").textContent = tr("shows");
+    this.editing = new Set(); // the forms being typed into: not handed their data back meanwhile
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
     $(".rh summary").textContent = tr("rhythm");
@@ -890,6 +922,8 @@ class Editor {
         e.stopPropagation();
         this.fromForm(slot, (e.detail && e.detail.value) || {});
       });
+      el.addEventListener("focusin", () => this.editing.add(slot));
+      el.addEventListener("focusout", () => { this.editing.delete(slot); this.render(); });
       this.forms[slot] = el;
       if (this.h) el.hass = this.h;
       this.root.querySelector(`[data-slot="${slot}"]`).append(el);
@@ -967,7 +1001,7 @@ class Editor {
         if (el.sfKey !== key) { el.sfKey = key; el.schema = SCHEMA.cultures(extra); }
         el.disabled = off;
       } else if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
-      el.data = this.data(slot);
+      if (!this.editing.has(slot)) el.data = this.data(slot);
     }
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
@@ -975,7 +1009,7 @@ class Editor {
     $(".lists").hidden = !sum;
     if (sum) {
       const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
-      this.hol.rows = holidayRows(cfg, n, localeOf(h));
+      this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
       this.hol.regions = regionsOf();
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
@@ -1000,9 +1034,9 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, HA_KEYS, CONTROLLED, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
-    readable, canonical, CHANGE, fit, effective, summary, alsoYaml,
-    fold, regionOf, regionsOf, nextOcc, localeOf, dateText, phasesText, partsOf, holidayRows, everydayRows, conditionWords, today, previewLink,
+    TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
+    readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
+    fold, regionOf, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

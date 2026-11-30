@@ -1,10 +1,6 @@
 // ---------------------------------------------------------------- visual editor: the shell
-// getConfigElement() returns this small element at once; it imports the
-// editor file (NAMES.editorFile) from this module's folder and query string
-// when first connected, once per page, so viewers never download it. The
-// file is a module like a show file ({ version, default(editorKit()) →
-// { mount, pure } }); another version is refused; a failure leaves a message
-// and the next opening tries again at another address (dev/EDITOR.md).
+// Imports the editor file next to the card when first shown, once per page
+// (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
@@ -15,21 +11,20 @@ const EDITOR = {
   p: null, // the pending or loaded editor ({ mount, pure })
   tries: 0,
   shells: new Set(), // the shells on the page now
-  // → Promise of { mount, pure }; rejects with { sfVersion: true } for a file of another version.
   load() {
     if (this.p) return this.p;
-    const p = (this.p = Promise.resolve()
-      .then(() => this.importer(editorUrl(this.base, this.tries++)))
+    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const p = (this.p = Promise.resolve().then(get)
+      .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        const want = VERSION + NAMES.stamp;
         if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
         return m.default({ ...editorKit() });
       }));
-    p.catch(() => { if (this.p === p) this.p = null; }); // the next opening tries again
+    p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
   failed: (e) => (e && e.sfVersion
-    ? "The editor is from another version: reload the page."
+    ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
 };
 
@@ -62,7 +57,7 @@ class SkyfolkEditorShell extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ed || this._loading) return;
     this._loading = true;
-    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>"; // nothing while the file loads, but a height
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>";
     EDITOR.load().then((api) => {
       this._loading = false;
       if (this._ed) return;
@@ -70,8 +65,9 @@ class SkyfolkEditorShell extends HTMLElement {
       if (this._hass) this._ed.hass = this._hass;
       if (this._lovelace) this._ed.lovelace = this._lovelace;
       if (this._config) this._ed.setConfig(this._config);
-    }, (e) => {
+    }).catch((e) => { // a failed load, or an editor that throws while it mounts
       this._loading = false;
+      this._ed = null;
       console.warn(`${NAMES.log}: ${e && e.message}`);
       this.shadowRoot.innerHTML = `<p style="margin:8px 0;color:var(--primary-text-color)">${EDITOR.failed(e)}</p>`;
     });
@@ -83,24 +79,23 @@ class SkyfolkEditorShell extends HTMLElement {
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
 
-// A preview picked in the editor ("mos-nicolae:day"), in memory only: played
-// as playSeasonal(pick) once no dialog and no editor is open (card-tied
-// things hide under a dialog); forgotten once played, after two minutes, or
-// on a cancel (null).
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, WAIT: 120000 };
+// A preview picked in the editor ("mos-nicolae:day"), in memory: played as
+// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// has played, for at most two minutes, or until a cancel (null).
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
-  const P = EDITOR_PICK;
+  const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
-  P.timer = 0;
-  P.pick = pick ? String(pick) : null;
-  if (!P.pick) return;
-  P.until = Date.now() + P.WAIT;
+  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
+  if (!id) return;
   P.timer = setInterval(() => {
     if (Date.now() > P.until) return editorPreview(null);
-    const o = SHOW.owner();
-    if (DIALOG.open || EDITOR.shells.size || document.hidden || !o) return;
-    const id = P.pick;
-    editorPreview(null);
-    SHOW.play(id, o);
+    if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
+    P.next = Infinity; // one try at a time
+    SHOW.play(id).then((ok) => {
+      if (P.pick !== id) return;
+      if (ok) editorPreview(null);
+      else P.next = Date.now() + P.AGAIN;
+    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
   }, 400);
 }

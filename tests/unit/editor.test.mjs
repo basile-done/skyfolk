@@ -27,7 +27,7 @@ function behaviour(cfg) {
   el.setConfig(cfg);
   const { shows, seasons, ...rest } = el._config;
   if (!rest.entity) delete rest.entity; // empty: the first weather entity, as when it is not there
-  return { on: T.showsOn(el._config).sort(), all: SEASONS.filter((s) => T.seasonOn(s, el._config)).map((s) => s.id).sort(), rest };
+  return { on: el._config.seasonal === false ? [] : SEASONS.filter((s) => T.seasonOn(s, el._config)).map((s) => s.id).sort(), all: SEASONS.filter((s) => T.seasonOn(s, el._config)).map((s) => s.id).sort(), rest };
 }
 
 describe("the card's editor and the picker", () => {
@@ -69,12 +69,20 @@ describe("the card's editor and the picker", () => {
     assert.notEqual(calls[0], calls[1], "a retry has another address");
     assert.match(calls[1], /skyfolk-editor\.js\?sf_retry=\d+$/);
   });
-  test("an editor file of another version is refused, with a plain message", async () => {
+  test("an editor file of another version is asked once more at another address (a stale cache), then refused with a plain message", async () => {
     EDITOR.p = null;
-    EDITOR.importer = async () => ({ version: "0.0.0", default: () => { throw new Error("must not run"); } });
+    EDITOR.importer = async (url) => { calls.push(url); return { version: "0.0.0", default: () => { throw new Error("must not run"); } }; };
     const e = await EDITOR.load().then(() => null, (x) => x);
     assert.ok(e && e.sfVersion);
-    assert.equal(EDITOR.failed(e), "The editor is from another version: reload the page.");
+    assert.equal(calls.length, 2);
+    assert.match(calls[1], /sf_retry=\d+$/);
+    assert.equal(EDITOR.failed(e), "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first).");
+    // the stale file once, the right one at the retry address: it loads
+    calls = [];
+    let first = true;
+    EDITOR.importer = (url) => { calls.push(url); if (first) { first = false; return Promise.resolve({ version: "0.0.0" }); } return real(url); };
+    assert.equal(typeof (await EDITOR.load()).mount, "function");
+    assert.equal(calls.length, 2);
     assert.match(EDITOR.failed(new TypeError("x")), /could not be loaded \(skyfolk-editor\.js should sit next to the card\)\. The card itself is not affected; use the code editor\./);
   });
   test("the shell hands config, hass and lovelace to the editor once it is here; a failure leaves the message", async () => {
@@ -106,21 +114,36 @@ describe("the card's editor and the picker", () => {
       console.warn = warn;
     }
   });
-  test("the picker entry links the README; the weather suggestion is built but not offered until decided", () => {
+  test("an editor that throws while it mounts leaves the message, not an empty box", async () => {
+    EDITOR.p = null;
+    EDITOR.importer = async () => ({ version: WANT, default: () => ({ mount: () => { throw new Error("broken editor"); } }) });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      const sh = new T.SkyfolkEditorShell();
+      sh.setConfig({ type: "x" });
+      sh.connectedCallback();
+      await EDITOR.load();
+      await new Promise((r) => setTimeout(r, 0));
+      assert.match(sh.shadowRoot.innerHTML, /could not be loaded/);
+      assert.equal(sh._ed, null);
+      sh.disconnectedCallback();
+    } finally {
+      console.warn = warn;
+    }
+  });
+  test("the picker entry links the README; no weather suggestion (not decided)", () => {
     const entry = window.customCards.find((c) => c.type === "skyfolk-card");
     assert.equal(entry.documentationURL, "https://github.com/basile-done/skyfolk#configuration");
-    assert.equal(T.SUGGEST_FOR_WEATHER, false);
     assert.equal("getEntitySuggestion" in entry, false);
-    assert.deepEqual(T.entitySuggestion({}, "weather.home"), { config: { type: "custom:skyfolk-card", entity: "weather.home" } });
-    assert.equal(T.entitySuggestion({}, "sensor.temp"), null);
-    assert.equal(T.entitySuggestion({}, undefined), null);
   });
 });
 
 describe("the editor preview (core)", () => {
-  test("a pick waits while a dialog or an editor is open, plays once on a card, and is forgotten after two minutes or a cancel", async () => {
+  test("a pick waits while a dialog or an editor is open, plays once, is kept while it cannot play, and is forgotten after two minutes or a cancel", async () => {
     const played = [], play = T.SHOW.play, owner = T.SHOW.owner;
-    T.SHOW.play = (id, o) => { played.push([id, o]); return Promise.resolve(true); };
+    let answer = true;
+    T.SHOW.play = (id, o) => { played.push([id, o]); return Promise.resolve(answer); };
     const card = {};
     T.SHOW.owner = () => card;
     const tick = () => new Promise((r) => setTimeout(r, 450));
@@ -136,10 +159,22 @@ describe("the editor preview (core)", () => {
       assert.equal(played.length, 0, "not while an editor is on the page");
       T.EDITOR.shells.delete(sh);
       await tick();
-      assert.deepEqual(played, [["mos-nicolae:day", card]]);
+      assert.deepEqual(played, [["mos-nicolae:day", undefined]], "the owner is looked up when it plays (cards are rebuilt after Save)");
       await tick();
       assert.equal(played.length, 1, "once");
       assert.equal(T.EDITOR_PICK.timer, 0, "nothing left running");
+      // a pick that cannot play now (a phase, a file not here) is kept and tried again later
+      answer = false;
+      T.EDITOR_PICK.AGAIN = 100;
+      T.editorPreview("ignat:day");
+      await tick();
+      assert.equal(played.length, 2);
+      assert.equal(T.EDITOR_PICK.pick, "ignat:day");
+      answer = true;
+      await tick();
+      assert.equal(played.length, 3);
+      assert.equal(T.EDITOR_PICK.pick, null);
+      T.EDITOR_PICK.AGAIN = 10000;
       T.DIALOG.open = true;
       T.editorPreview("ignat:lead");
       T.editorPreview(null);
@@ -148,7 +183,7 @@ describe("the editor preview (core)", () => {
       T.EDITOR_PICK.until = Date.now() - 1;
       T.DIALOG.open = false;
       await tick();
-      assert.equal(played.length, 1, "forgotten after its time");
+      assert.equal(played.length, 3, "forgotten after its time");
       assert.equal(T.EDITOR_PICK.pick, null);
     } finally {
       T.SHOW.play = play;
@@ -214,6 +249,13 @@ describe("the canonical form", () => {
         assert.notDeepEqual(behaviour(less), base, `${text(k)} without shows.cultures`);
       }
     }
+  });
+  test("a known id under the wrong map is kept as it is (the card ignores it there too)", () => {
+    const c = { shows: { holidays: { snowman: false }, everyday: { christmas: false } } };
+    assert.equal(text(canonical(c)), text(c));
+    assert.deepEqual(CHANGE.shows(c, { rusalii: false }).shows, { holidays: { rusalii: false, snowman: false }, everyday: { christmas: false } });
+    assert.deepEqual(CHANGE.back(c).shows, c.shows);
+    assert.deepEqual(CHANGE.cultures(c, []).shows, { cultures: [], holidays: { snowman: false }, everyday: { christmas: false } });
   });
   test("stable: the same choices give the same text, key for key", () => {
     assert.equal(text(canonical({ shows: { holidays: { rusalii: false, paste: false, christmas: false } } })), '{"shows":{"holidays":{"christmas":false,"paste":false,"rusalii":false}}}');
@@ -286,10 +328,9 @@ describe("the changes", () => {
     assert.equal(text(CHANGE.option(start, "entity", "")), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(CHANGE.option(start, "entity", undefined)), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(CHANGE.option(start, "intensity", 1)), text(start));
-    assert.equal(CHANGE.option(start, "intensity", 0.83).intensity, 0.85);
-    assert.equal(CHANGE.option(start, "intensity", 9).intensity, 1.5);
-    assert.equal(CHANGE.option(start, "seasonal_pause", 7.3).seasonal_pause, 7.5);
-    assert.equal(CHANGE.option(start, "seasonal_run", 0).seasonal_run, 0.25);
+    assert.equal(CHANGE.option(start, "intensity", 0.83).intensity, 0.83, "taken as typed: the card clamps what it reads");
+    assert.equal(CHANGE.option(start, "seasonal_pause", "7.3").seasonal_pause, 7.3);
+    for (const v of [11, 0, "0.", "", undefined, null, "abc", NaN]) assert.equal(CHANGE.option(start, "seasonal_run", v), start, `${v}: being typed, nothing changes`);
     assert.equal(text(CHANGE.option(start, "sun", "")), text(start), "the sun cleared: sun.sun, not written");
     assert.equal(text(CHANGE.option(start, "seasonal", false)), '{"type":"custom:skyfolk-card","entity":"weather.home","seasonal":false}');
     assert.equal(text(CHANGE.option({ type: "custom:skyfolk-card", seasonal_pause: 5 }, "intensity", 0.5)), '{"type":"custom:skyfolk-card","intensity":0.5,"seasonal_pause":5}', "a new key goes where the README puts it");
@@ -308,7 +349,8 @@ describe("the changes", () => {
     assert.equal(e.entity, "");
     assert.deepEqual(e.cultures, ["romania"]);
     assert.deepEqual(P.alsoYaml(CASES[15]), ["bands", "preview", "seasonal_preview"]);
-    assert.deepEqual(P.alsoYaml(CASES[14]), ["foo"]);
+    assert.deepEqual(P.alsoYaml(CASES[14]), [], "keys of other tools are kept silently");
+    assert.deepEqual(P.alsoYaml({ card_mod: { style: "" }, bands: {} }), ["bands"]);
   });
 });
 
@@ -358,13 +400,24 @@ describe("the rows", () => {
   test("tags, changed, ON NOW, parts", () => {
     const r = row("ziua-nationala", 2026, 12, 1);
     assert.deepEqual(r.tags, ["Romania"]);
-    assert.equal(r.now, true);
-    assert.equal(row("ziua-nationala", 2026, 11, 28).now, false);
-    assert.equal(row("ziua-nationala", 2026, 11, 29).now, true, "the lead-up counts");
+    assert.equal(r.now, true, "the day plays");
+    assert.equal(row("sf-andrei", 2026, 12, 1).now, false, "its afterglow is behind 1 Decembrie's day");
+    assert.equal(row("sf-andrei", 2026, 12, 1, { shows: { holidays: { "ziua-nationala": false } } }).now, true);
+    assert.equal(row("ziua-nationala", 2026, 12, 1, { shows: { holidays: { "ziua-nationala": false } } }).now, false, "unticked: not playing");
+    assert.equal(row("ziua-nationala", 2026, 12, 1, { seasonal: false }).now, false, "shows off: nothing plays");
+    assert.equal(row("christmas", 2026, 12, 21).now, true);
+    assert.equal(row("ignat", 2026, 12, 21).now, false, "Ignat's afterglow is behind Christmas's lead-up");
+    assert.equal(P.holidayRows({}, DAY.num(2026, 12, 21), "en").filter((x) => x.now).length, 1);
+    assert.deepEqual(P.playingOn({}, DAY.num(2026, 7, 1)), [], "nothing on a date without a holiday");
     assert.equal(row("rusalii", 2026, 12, 1, { shows: { holidays: { rusalii: false } } }).changed, true);
     assert.equal(row("rusalii", 2026, 12, 1, { shows: { holidays: { rusalii: false } } }).on, false);
     assert.equal(row("rusalii", 2026, 12, 1).changed, false);
     assert.deepEqual(row("christmas", 2026, 12, 1).parts, ["lead", "day", "after"]);
+    const dusk = T.makeSeason({ id: "zz-dusk", date: T.DATE.fixed(9, 9), parts: { day: { phases: ["dusk", "night"] } } });
+    assert.equal(P.partOff(dusk, "day", "morning"), "the day: from dusk", "a part that cannot play now says why");
+    assert.equal(P.partOff(dusk, "day", "night"), null);
+    assert.equal(P.partOff(dusk, "lead", "morning"), null);
+    assert.equal(P.partOff(dusk, "day", null), null, "no card on the page: not known, not off");
     assert.deepEqual(P.regionsOf(), [...new Set(T.SHOW_FACTS.map((f) => f.region).filter(Boolean))].sort(), "the chips read the region fact, none today");
   });
   test("everyday shows: when they play, in words from their weather facts", () => {
@@ -412,7 +465,7 @@ describe("the editor file", () => {
   });
   test("the toolkit handed to the editor has every core name it uses", () => {
     const kit = T.editorKit();
-    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "beatOn", "SkyfolkCard"]) assert.ok(n in kit, n);
+    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveDate", "SkyfolkCard"]) assert.ok(n in kit, n);
   });
 });
 

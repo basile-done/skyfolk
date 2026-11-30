@@ -29,9 +29,10 @@ input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;he
 .tag{font-size:var(--ha-font-size-s,12px);color:var(--secondary-text-color,GrayText);border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-sm,6px);padding:0 6px}
 .chg{font-size:var(--ha-font-size-s,12px);font-style:italic;color:var(--secondary-text-color,GrayText)}
 .now{font-size:var(--ha-font-size-xs,10px);font-weight:700;letter-spacing:.05em;color:var(--primary-color,Highlight);border:1px solid currentColor;border-radius:var(--ha-border-radius-sm,6px);padding:0 4px}
-.pv{padding:0 8px;line-height:1.6}
+.pv{min-width:32px;min-height:28px;padding:0 8px}
 .line{color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px);margin:2px 0 0 26px}
 .menu{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 26px}
+.menu button{min-height:28px}
 [hidden]{display:none!important}
 :host([disabled]) ul{opacity:.6}
 `;
@@ -141,7 +142,7 @@ class SfShowList extends HTMLElement {
     if (!li) {
       li = document.createElement("li");
       li.dataset.id = row.id;
-      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-haspopup="true" aria-expanded="false">▶</button></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
+      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-expanded="false">▶</button></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
       const box = li.querySelector("input"), line = li.querySelector(".line"), pv = li.querySelector(".pv");
       line.id = `sf-d-${row.id}`;
       box.setAttribute("aria-describedby", line.id);
@@ -168,6 +169,7 @@ class SfShowList extends HTMLElement {
     pv.disabled = !!(this._pvOff || this._disabled);
     pv.title = this._pvOff || "";
     pv.setAttribute("aria-label", tr("preview", { name: row.name }));
+    li.querySelector(".menu").setAttribute("aria-label", tr("preview", { name: row.name }));
     li.querySelector(".line").textContent = row.line;
     this._menu(li, row);
     return li;
@@ -179,14 +181,16 @@ class SfShowList extends HTMLElement {
     pv.setAttribute("aria-expanded", String(open));
     if (!open) return m.replaceChildren();
     if (m.childElementCount) return;
-    const btn = (text, type, part) => {
+    const btn = (text, type, part, off) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = text;
+      b.textContent = off ? `${text} (${off})` : text;
+      b.disabled = !!off;
       b.dataset.part = part;
-      b.addEventListener("click", () => { this.open = null; this._menu(li, row); this._fire(type, { id: row.id, part }); });
+      b.addEventListener("click", () => { pv.focus(); this.open = null; this._menu(li, row); this._fire(type, { id: row.id, part }); });
       return b;
     };
-    m.replaceChildren(...row.parts.map((p) => btn(tr(`part.${p}`), "sf-preview", p)), btn(tr("copyLink"), "sf-copy", row.parts.includes("day") ? "day" : row.parts[0]));
+    const off = row.off || {};
+    m.replaceChildren(...row.parts.map((p) => btn(tr(`part.${p}`), "sf-preview", p, off[p])), btn(tr("copyLink"), "sf-copy", row.parts.includes("day") ? "day" : row.parts[0]));
   }
 }

@@ -19,14 +19,17 @@ import { until, SOON, LATER, only } from "./lib/helpers.mjs";
 const h = harness();
 const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "lib", "instrument.js");
 
-// A page of the mock editor. o: { haform, cfg, query, reduced, src, tag }.
+// A page of the mock editor. o: { haform, cfg, query, reduced, src, tag,
+// route(context) (to answer the editor file's requests), missing (a 404 in
+// the console is expected) }.
 async function openEditor(o = {}) {
   const ctx = await h.env.browser.newContext({ viewport: { width: 700, height: 900 }, reducedMotion: o.reduced ? "reduce" : "no-preference" });
+  if (o.route) await o.route(ctx);
   const p = await ctx.newPage();
   p.errs = [];
   p.reqs = [];
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
-  p.on("console", (m) => { if (m.type() === "error") p.errs.push(`console: ${m.text()}`); });
+  p.on("console", (m) => { if (m.type() === "error" && !(o.missing && /Failed to load resource|Failed to fetch dynamically imported module/.test(m.text()))) p.errs.push(`console: ${m.text()}`); });
   p.on("request", (r) => p.reqs.push({ url: r.url(), at: Date.now() }));
   await p.addInitScript({ path: INSTRUMENT });
   const q = new URLSearchParams({ ...(o.haform ? { haform: "1" } : {}), ...(o.cfg ? { cfg: JSON.stringify(o.cfg) } : {}), ...(o.src ? { src: o.src, tag: o.tag } : {}), ...(o.query || {}) });
@@ -103,7 +106,7 @@ for (const haform of [true, false]) {
         assert.deepEqual(got.advanced.schema, [{ name: "sun", selector: { entity: { domain: "sun" } } }]);
         assert.deepEqual(got.advanced.data, { sun: "sun.sun" });
         // labels and helpers come from the editor's text
-        const words = await p.evaluate(() => [haForm("weather").computeLabel({ name: "entity" }), haForm("weather").computeHelper({ name: "entity" }), haForm("sky").computeHelper({ name: "intensity" })]);
+        const words = await p.evaluate(() => [haForm("weather").computeLabel({ name: "entity" }, {}), haForm("weather").computeHelper({ name: "entity" }), haForm("sky").computeHelper({ name: "intensity" })]);
         assert.deepEqual(words, ["Weather entity", "Empty: follows the first weather entity (now weather.backyard)", "Speed and strength of the sky's animation, 0.3 to 1.5"]);
         // one change
         await p.evaluate(() => haForm("sky").fire({ intensity: 0.5, band_strength: 1, phase_strength: 1 }));
@@ -248,6 +251,37 @@ for (const haform of [true, false]) {
       assert.deepEqual(after, base);
     }, { haform, query: { later: "1" } });
 
+    if (haform) edTest("number boxes take what is typed, key by key, and are not rewritten while typing (Home Assistant's field fires on every key)", async (p) => {
+      await ready(p);
+      await helpers(p);
+      await p.getByText("Rhythm", { exact: true }).click();
+      const run = p.locator('[data-slot="rhythm"] ha-form input[data-name="seasonal_run"]');
+      const pause = p.locator('[data-slot="rhythm"] ha-form input[data-name="seasonal_pause"]');
+      assert.equal(await run.inputValue(), "1");
+      await run.click();
+      await run.press("Control+a");
+      await run.pressSequentially("0.5");
+      assert.equal(await run.inputValue(), "0.5", "the field reads what was typed");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5 });
+      // emptied to type a new number: it stays empty while the user types
+      await pause.click();
+      await pause.press("End");
+      await pause.press("Backspace");
+      assert.equal(await pause.inputValue(), "", "not refilled with the default");
+      await pause.pressSequentially("10");
+      assert.equal(await pause.inputValue(), "10");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
+      // something out of range changes nothing; on leaving the field it shows the configuration again
+      await run.click();
+      await run.press("Control+a");
+      await run.pressSequentially("0");
+      assert.equal(await run.inputValue(), "0");
+      await p.keyboard.press("Tab");
+      await p.getByRole("searchbox", { name: "Search holidays" }).click();
+      await until(p, () => window.ed.shadowRoot.querySelector('[data-slot="rhythm"] ha-form').shadowRoot.querySelector('[data-name="seasonal_run"]').value === "0.5");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
+    }, { haform });
+
     edTest("reduced motion: the note shows and the preview buttons are off", async (p) => {
       await ready(p);
       await helpers(p);
@@ -272,8 +306,8 @@ describe("the editor, other cases", () => {
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);
-    const got = await p.evaluate(() => ({ off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: $list(0).querySelector(".pv").title }));
-    assert.deepEqual(got, { off: true, disabled: true, pv: "Shows are switched off." });
+    const got = await p.evaluate(() => ({ off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: $list(0).querySelector(".pv").title, cultures: haForm("cultures").disabled, box: haForm("cultures").shadowRoot.querySelector("input").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length }));
+    assert.deepEqual(got, { off: true, disabled: true, pv: "Shows are switched off.", cultures: true, box: true, now: 0 });
   }, { haform: true, cfg: { type: "custom:skyfolk-card", seasonal: false } });
 
   edTest("the dev build's editor uses its own names and file", async (p) => {
@@ -282,6 +316,31 @@ describe("the editor, other cases", () => {
     assert.deepEqual(got, { shell: "skyfolk-card-dev-editor", list: "sf-dev-show-list", form: "sf-dev-form" });
     assert.deepEqual(p.reqs.filter((r) => /editor\.js/.test(r.url)).map((r) => new URL(r.url).pathname), ["/tests/.build/dev/skyfolk-dev-editor.js"]);
   }, { src: "/tests/.build/dev/skyfolk-dev.js?v=test", tag: "skyfolk-card-dev" });
+});
+
+describe("the editor file missing or of another version (served by the test server)", () => {
+  const EDITOR_FILE = "**/tests/.build/skyfolk-editor.js*";
+  // a card on the editor page: it still draws
+  const addCard = (p) => p.evaluate(() => { const c = document.createElement("skyfolk-card"); c.setConfig({}); c.hass = window.hass; document.body.append(c); return !!c.shadowRoot.querySelector(".t").textContent && !!document.getElementById("skyfolk-layer"); });
+  const message = (p) => until(p, () => /could not be loaded|another version/.test((window.ed.shadowRoot && window.ed.shadowRoot.textContent) || ""), null, LATER).then(() => p.evaluate(() => window.ed.shadowRoot.textContent));
+  let n = 0;
+  edTest("missing: the message, the card unaffected; the next opening asks again at another address and works", async (p) => {
+    assert.match(await message(p), /The editor could not be loaded \(skyfolk-editor\.js should sit next to the card\)\. The card itself is not affected; use the code editor\./);
+    assert.equal(await addCard(p), true);
+    await p.evaluate(() => { window.ed.remove(); window.openEditor(); });
+    await ready(p);
+    const urls = p.reqs.filter((r) => /editor\.js/.test(r.url)).map((r) => new URL(r.url).search);
+    assert.deepEqual(urls, ["?v=test", "?v=test&sf_retry=1"]);
+  }, { haform: true, missing: true, route: (ctx) => { n = 0; return ctx.route(EDITOR_FILE, (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue())); } });
+  edTest("another version: asked once more at another address, then a plain message", async (p) => {
+    assert.match(await message(p), /The editor is from another version: reload the page \(a manual install: bump \?v= in the resource first\)\./);
+    assert.deepEqual(p.reqs.filter((r) => /editor\.js/.test(r.url)).map((r) => new URL(r.url).search), ["?v=test", "?v=test&sf_retry=1"]);
+    assert.equal(await addCard(p), true);
+  }, { haform: true, route: (ctx) => ctx.route(EDITOR_FILE, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: 'export const version = "0.0.0";\nexport default () => ({});\n' })) });
+  edTest("a stale file of another version once, the right one at the retry address: the editor opens", async (p) => {
+    await ready(p);
+    assert.deepEqual(p.reqs.filter((r) => /editor\.js/.test(r.url)).map((r) => new URL(r.url).search), ["?v=test", "?v=test&sf_retry=1"]);
+  }, { haform: true, route: (ctx) => { n = 0; return ctx.route(EDITOR_FILE, (r) => (n++ === 0 ? r.fulfill({ status: 200, contentType: "text/javascript", body: 'export const version = "0.0.0";\n' }) : r.continue())); } });
 });
 
 describe("a preview picked in the editor", () => {
@@ -309,7 +368,7 @@ describe("a preview picked in the editor", () => {
     // closed: the editor goes, then one window of the pick
     await p.evaluate(() => mock.closeDialog());
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
-    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.pick]), ["day", true, null]);
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
   }, { cfg: { ...only(), seasonal_run: 0.25 } });
 
   h.test("Cancel forgets the pick", async (p) => {

@@ -110,11 +110,7 @@ function defineSeason(spec) {
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
-// ---- which shows are on (docs/DECISIONS.md, "Choosing shows"): the YAML
-// `shows: { cultures: [..], holidays: { id: bool }, everyday: { id: bool } }`
-// holds the calendars in force and the changes to what they preselect; the
-// older `seasons: { id: bool }` counts as changes. One function for the
-// scheduler, the loader and the visual editor (seasonOn).
+// ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // The calendars a show can name, with their names for people.
 const CULTURES = Object.freeze({ romania: "Romania" });
 // In force without shows.cultures: the first calendar, for good, so no
@@ -129,23 +125,19 @@ function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : DEFAULT_CULTURES;
 }
-// What a show is when the card names it nowhere: a holiday that names
-// cultures is on when one of them is in force; an everyday show, or a
-// holiday that names none, follows its defaultOn.
+// A show the card names nowhere: a holiday with cultures follows them; any
+// other show its defaultOn.
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
 // Is a show switched on for this card? shows.holidays / shows.everyday
-// (true or false) first, then the old seasons: (anything but false is on),
-// then the preselection. seasonal: false is the scheduler's (showsOn).
+// first, then the old seasons: (anything but false is on), then the
+// preselection. (seasonal: false is the scheduler's.)
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
   if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
   if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
   return preselected(s, culturesOf(cfg));
 }
-// The ids of the shows on for a card config (none with seasonal: false).
-const showsOn = (cfg, list = SEASONS) => (cfg && cfg.seasonal === false ? [] : list.filter((s) => seasonOn(s, cfg)).map((s) => s.id));
-// What is wrong with a card's shows: (a message), or null. setConfig refuses
-// it; the editor leaves such a value alone.
+// What is wrong with a card's shows: (a message), or null.
 function showsProblem(cfg) {
   const sh = cfg && cfg.shows;
   if (sh == null) return null;

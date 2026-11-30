@@ -1,6 +1,6 @@
 // Which shows are on (docs/DECISIONS.md, "Choosing shows"): the card's
 // `shows:` (cultures, holidays, everyday) and the older `seasons:`, read by
-// one function (seasonOn, showsOn) that the scheduler, the loader and the
+// one function (seasonOn) that the scheduler, the loader and the
 // visual editor share; the calendars each holiday names (a calendar fact);
 // the shape check of `shows` in setConfig; the one table of defaults.
 import { test, describe } from "node:test";
@@ -10,14 +10,16 @@ import { T } from "./env.mjs";
 const { SEASONS, CULTURES } = T;
 const HOLIDAYS = SEASONS.filter((s) => !T.isEveryday(s)).map((s) => s.id);
 const EVERYDAY = SEASONS.filter((s) => T.isEveryday(s)).map((s) => s.id);
+// The ids of the shows on for a card config (as the scheduler sees them: none with seasonal: false).
+const showsOn = (cfg) => (cfg.seasonal === false ? [] : SEASONS.filter((s) => T.seasonOn(s, cfg)).map((s) => s.id));
 
-describe("which shows are on (showsOn, seasonOn)", () => {
+describe("which shows are on (seasonOn)", () => {
   test("nothing said: the holidays of the default calendar (Romania, for good) and the everyday shows by their default", () => {
     assert.deepEqual([...T.DEFAULT_CULTURES], ["romania"]);
     const romania = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id);
     assert.deepEqual(romania.sort(), HOLIDAYS.slice().sort(), "every holiday of this build belongs to Romania");
-    assert.deepEqual(T.showsOn({}).sort(), [...HOLIDAYS, ...EVERYDAY.filter((id) => T.season(id).defaultOn)].sort());
-    assert.deepEqual(T.showsOn({ seasonal: false }), [], "seasonal: false switches every show off");
+    assert.deepEqual(showsOn({}).sort(), [...HOLIDAYS, ...EVERYDAY.filter((id) => T.season(id).defaultOn)].sort());
+    assert.deepEqual(showsOn({ seasonal: false }), [], "seasonal: false switches every show off");
   });
   test("every holiday names its calendars, the everyday shows none", () => {
     for (const s of SEASONS) {
@@ -27,10 +29,10 @@ describe("which shows are on (showsOn, seasonOn)", () => {
     for (const f of T.SHOW_FACTS) assert.equal(!!f.cultures, !f.weather, `${f.id}: cultures is a calendar fact of each holiday`);
   });
   test("the cultures in force: shows.cultures when given (an empty list: none), else the default", () => {
-    assert.deepEqual(T.showsOn({ shows: { cultures: [] } }), EVERYDAY.filter((id) => T.season(id).defaultOn));
-    assert.deepEqual(T.showsOn({ shows: { cultures: ["elsewhere"] } }), EVERYDAY.filter((id) => T.season(id).defaultOn));
-    assert.deepEqual(T.showsOn({ shows: { cultures: ["romania"] } }).sort(), T.showsOn({}).sort());
-    assert.deepEqual(T.showsOn({ shows: { cultures: null } }).sort(), T.showsOn({}).sort(), "cultures: (empty in YAML) is the default");
+    assert.deepEqual(showsOn({ shows: { cultures: [] } }), EVERYDAY.filter((id) => T.season(id).defaultOn));
+    assert.deepEqual(showsOn({ shows: { cultures: ["elsewhere"] } }), EVERYDAY.filter((id) => T.season(id).defaultOn));
+    assert.deepEqual(showsOn({ shows: { cultures: ["romania"] } }).sort(), showsOn({}).sort());
+    assert.deepEqual(showsOn({ shows: { cultures: null } }).sort(), showsOn({}).sort(), "cultures: (empty in YAML) is the default");
   });
   test("shows.holidays and shows.everyday first, then the old seasons:, then the preselection", () => {
     const on = (id, cfg) => T.seasonOn(T.season(id), cfg);

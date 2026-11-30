@@ -20,8 +20,7 @@ function rivalOnView(card, names = NAMES.rivals) {
   return false;
 }
 
-// The options' defaults, in one table: setConfig fills them in, and the
-// visual editor leaves out a value equal to its default.
+// The options' defaults (setConfig; the editor leaves them out).
 const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
 
 class SkyfolkCard extends HTMLElement {
@@ -30,8 +29,7 @@ class SkyfolkCard extends HTMLElement {
     return {};
   }
 
-  // The visual editor: a small shell that loads skyfolk-editor.js when it
-  // is first shown (card/30-editor.js).
+  // The visual editor's shell (card/30-editor.js).
   static getConfigElement() {
     return document.createElement(NAMES.editorTag);
   }
@@ -382,13 +380,6 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
-// The card picker's suggestion for a weather entity (Home Assistant 2026.6,
-// getEntitySuggestion): the card with that entity. Built, but not offered
-// until the maintainer decides it (dev/EDITOR.md, open question 12; it
-// changes the decided picker entry).
-const SUGGEST_FOR_WEATHER = false;
-const entitySuggestion = (hass, entityId) => (typeof entityId === "string" && entityId.startsWith("weather.") ? { config: { type: `custom:${NAMES.tag}`, entity: entityId } } : null);
-
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
@@ -398,7 +389,6 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     description: NAMES.description,
     preview: false,
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
-    ...(SUGGEST_FOR_WEATHER ? { getEntitySuggestion: entitySuggestion } : {}),
   });
 }
 console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);

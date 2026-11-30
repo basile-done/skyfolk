@@ -2459,11 +2459,7 @@ const SHOW_FACTS = [
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
-// ---- which shows are on (docs/DECISIONS.md, "Choosing shows"): the YAML
-// `shows: { cultures: [..], holidays: { id: bool }, everyday: { id: bool } }`
-// holds the calendars in force and the changes to what they preselect; the
-// older `seasons: { id: bool }` counts as changes. One function for the
-// scheduler, the loader and the visual editor (seasonOn).
+// ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // The calendars a show can name, with their names for people.
 const CULTURES = Object.freeze({ romania: "Romania" });
 // In force without shows.cultures: the first calendar, for good, so no
@@ -2478,23 +2474,19 @@ function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : DEFAULT_CULTURES;
 }
-// What a show is when the card names it nowhere: a holiday that names
-// cultures is on when one of them is in force; an everyday show, or a
-// holiday that names none, follows its defaultOn.
+// A show the card names nowhere: a holiday with cultures follows them; any
+// other show its defaultOn.
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
 // Is a show switched on for this card? shows.holidays / shows.everyday
-// (true or false) first, then the old seasons: (anything but false is on),
-// then the preselection. seasonal: false is the scheduler's (showsOn).
+// first, then the old seasons: (anything but false is on), then the
+// preselection. (seasonal: false is the scheduler's.)
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
   if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
   if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
   return preselected(s, culturesOf(cfg));
 }
-// The ids of the shows on for a card config (none with seasonal: false).
-const showsOn = (cfg, list = SEASONS) => (cfg && cfg.seasonal === false ? [] : list.filter((s) => seasonOn(s, cfg)).map((s) => s.id));
-// What is wrong with a card's shows: (a message), or null. setConfig refuses
-// it; the editor leaves such a value alone.
+// What is wrong with a card's shows: (a message), or null.
 function showsProblem(cfg) {
   const sh = cfg && cfg.shows;
   if (sh == null) return null;
@@ -2962,8 +2954,7 @@ function rivalOnView(card, names = NAMES.rivals) {
   return false;
 }
 
-// The options' defaults, in one table: setConfig fills them in, and the
-// visual editor leaves out a value equal to its default.
+// The options' defaults (setConfig; the editor leaves them out).
 const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
 
 class SkyfolkCard extends HTMLElement {
@@ -2972,8 +2963,7 @@ class SkyfolkCard extends HTMLElement {
     return {};
   }
 
-  // The visual editor: a small shell that loads skyfolk-editor.js when it
-  // is first shown (card/30-editor.js).
+  // The visual editor's shell (card/30-editor.js).
   static getConfigElement() {
     return document.createElement(NAMES.editorTag);
   }
@@ -3324,13 +3314,6 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
-// The card picker's suggestion for a weather entity (Home Assistant 2026.6,
-// getEntitySuggestion): the card with that entity. Built, but not offered
-// until the maintainer decides it (dev/EDITOR.md, open question 12; it
-// changes the decided picker entry).
-const SUGGEST_FOR_WEATHER = false;
-const entitySuggestion = (hass, entityId) => (typeof entityId === "string" && entityId.startsWith("weather.") ? { config: { type: `custom:${NAMES.tag}`, entity: entityId } } : null);
-
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
@@ -3340,22 +3323,17 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     description: NAMES.description,
     preview: false,
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
-    ...(SUGGEST_FOR_WEATHER ? { getEntitySuggestion: entitySuggestion } : {}),
   });
 }
 console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 
 // ==== card/30-editor.js ====
 // ---------------------------------------------------------------- visual editor: the shell
-// getConfigElement() returns this small element at once; it imports the
-// editor file (NAMES.editorFile) from this module's folder and query string
-// when first connected, once per page, so viewers never download it. The
-// file is a module like a show file ({ version, default(editorKit()) →
-// { mount, pure } }); another version is refused; a failure leaves a message
-// and the next opening tries again at another address (dev/EDITOR.md).
+// Imports the editor file next to the card when first shown, once per page
+// (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, beatOn, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, seasonOn, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity });
 
 const EDITOR = {
   base: import.meta.url,
@@ -3363,21 +3341,20 @@ const EDITOR = {
   p: null, // the pending or loaded editor ({ mount, pure })
   tries: 0,
   shells: new Set(), // the shells on the page now
-  // → Promise of { mount, pure }; rejects with { sfVersion: true } for a file of another version.
   load() {
     if (this.p) return this.p;
-    const p = (this.p = Promise.resolve()
-      .then(() => this.importer(editorUrl(this.base, this.tries++)))
+    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const p = (this.p = Promise.resolve().then(get)
+      .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        const want = VERSION + NAMES.stamp;
         if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
         return m.default({ ...editorKit() });
       }));
-    p.catch(() => { if (this.p === p) this.p = null; }); // the next opening tries again
+    p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
   failed: (e) => (e && e.sfVersion
-    ? "The editor is from another version: reload the page."
+    ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
 };
 
@@ -3410,7 +3387,7 @@ class SkyfolkEditorShell extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ed || this._loading) return;
     this._loading = true;
-    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>"; // nothing while the file loads, but a height
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>";
     EDITOR.load().then((api) => {
       this._loading = false;
       if (this._ed) return;
@@ -3418,8 +3395,9 @@ class SkyfolkEditorShell extends HTMLElement {
       if (this._hass) this._ed.hass = this._hass;
       if (this._lovelace) this._ed.lovelace = this._lovelace;
       if (this._config) this._ed.setConfig(this._config);
-    }, (e) => {
+    }).catch((e) => { // a failed load, or an editor that throws while it mounts
       this._loading = false;
+      this._ed = null;
       console.warn(`${NAMES.log}: ${e && e.message}`);
       this.shadowRoot.innerHTML = `<p style="margin:8px 0;color:var(--primary-text-color)">${EDITOR.failed(e)}</p>`;
     });
@@ -3431,25 +3409,24 @@ class SkyfolkEditorShell extends HTMLElement {
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
 
-// A preview picked in the editor ("mos-nicolae:day"), in memory only: played
-// as playSeasonal(pick) once no dialog and no editor is open (card-tied
-// things hide under a dialog); forgotten once played, after two minutes, or
-// on a cancel (null).
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, WAIT: 120000 };
+// A preview picked in the editor ("mos-nicolae:day"), in memory: played as
+// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// has played, for at most two minutes, or until a cancel (null).
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
-  const P = EDITOR_PICK;
+  const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
-  P.timer = 0;
-  P.pick = pick ? String(pick) : null;
-  if (!P.pick) return;
-  P.until = Date.now() + P.WAIT;
+  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
+  if (!id) return;
   P.timer = setInterval(() => {
     if (Date.now() > P.until) return editorPreview(null);
-    const o = SHOW.owner();
-    if (DIALOG.open || EDITOR.shells.size || document.hidden || !o) return;
-    const id = P.pick;
-    editorPreview(null);
-    SHOW.play(id, o);
+    if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
+    P.next = Infinity; // one try at a time
+    SHOW.play(id).then((ok) => {
+      if (P.pick !== id) return;
+      if (ok) editorPreview(null);
+      else P.next = Date.now() + P.AGAIN;
+    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
   }, 400);
 }
 
@@ -3466,6 +3443,6 @@ export const __test = Object.freeze({
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsOn, showsProblem, isEveryday, entitySuggestion, SUGGEST_FOR_WEATHER,
+  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsProblem, isEveryday,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
 });

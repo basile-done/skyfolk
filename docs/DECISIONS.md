@@ -31,8 +31,9 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   polling). The only thing the card ever fetches is its own files: a show's
   file when that show is due, once per page load (a file that failed is
   tried again a few times a day), as a static file from the card's own
-  folder; the visual editor's file is fetched the same way, only when
-  somebody opens the card's editor (see "Visual editor");
+  folder; *proposed, awaiting confirmation:* the visual editor's file is
+  fetched the same way, only when somebody opens the card's editor (see
+  "Visual editor");
   One exception, for puddles: once per page load the card asks Home Assistant for the weather entity's history of the last 4 hours. It is one request, never repeated or polled, and it is not made with reduced motion, `seasonal: false` or a hidden tab. It never blocks: everything else starts without waiting, and a slow, failed or missing answer only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
@@ -130,11 +131,11 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 
 ## Visual editor
 
-**Proposed (awaiting the maintainer's confirmation).** Built (#9) as designed in `dev/EDITOR.md`, but none of this section is confirmed yet: every bullet below is a proposal, and so are the working answers the build took for the design's open questions (listed at the end). Decided before, and not part of the proposal: the stored shape `shows: { cultures, holidays, everyday }` ("Choosing shows") and that the editor's file is fetched only when somebody opens the card's editor ("Design principle: the host stays idle").
+**Proposed (awaiting the maintainer's confirmation).** Built (#9) as designed in `dev/EDITOR.md`, but none of this section is confirmed yet: every bullet below is a proposal, and so are the working answers the build took for the design's open questions (listed at the end). Decided before, and not part of the proposal: only the stored shape `shows: { cultures, holidays, everyday }` ("Choosing shows"). Fetching the editor's file when the editor opens ("Design principle: the host stays idle") is part of the proposal.
 
 Proposed:
 
-- **A separate file, never downloaded by viewers.** The editor is `skyfolk-editor.js`, next to the core like the show files and the self-test (same folder, same query string, from `import.meta.url`), fetched only when somebody opens the card's editor. The core carries only a small shell element, which `getConfigElement()` returns and which loads the file; the core's size budget does not move. The file states its version and the core refuses another, as for show files. If it cannot be loaded the shell says so and the card is unaffected; Home Assistant's code editor remains.
+- **A separate file, never downloaded by viewers.** The editor is `skyfolk-editor.js`, next to the core like the show files and the self-test (same folder, same query string, from `import.meta.url`), fetched only when somebody opens the card's editor. The core carries a small shell element, which `getConfigElement()` returns and which loads the file, and the preview hook; with `shows:` and the calendars this costs the core about 9 KB (about 2.6 KB gzipped); its size budget does not move. The file states its version and the core refuses another, as for show files. If it cannot be loaded the shell says so and the card is unaffected; Home Assistant's code editor remains.
 - **The editor keeps the host idle and stores nothing.** It reads only the `hass` object it is handed: no request to Home Assistant, no browser storage. The only thing that persists is the card's configuration in the dashboard.
 - **It writes the smallest YAML.** A value equal to its default is left out; `shows.holidays` and `shows.everyday` hold only what differs from the preselection and the defaults; a card straight from the picker stays `type: custom:skyfolk-card`. The same choices always give the same text. Whatever the editor has no control for (`bands`, `preview`, unknown keys, unknown show ids, Home Assistant's own keys) is kept untouched.
 - **One function says which shows are on,** in the core, used by the card and the editor alike (`shows`, the old `seasons`, the cultures, each show's default).
@@ -149,13 +150,15 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 - **Each holiday names its calendars in its own file** (question 4): `cultures: ["romania"]`, a calendar fact like the date, carried into the core's facts by the build; the core keeps only the names (`CULTURES`). Everyday shows name none and follow their `defaultOn`; a holiday that names no culture follows its `defaultOn` too. A culture the core does not know fails the build.
 - **Home Assistant's form when it is there, else the editor's own** (question 1): the editor waits up to 2 seconds for `ha-form` and otherwise draws the same schema with a small form of its own. Which one Home Assistant 2026.11 and 2026.12 give a custom editor is still to be seen on a real install.
 - **"Check all" ticks a list of today's holidays** (question 5), and says so under the button; a holiday a later release adds to a calendar the user did not tick stays off.
+- **"ON NOW"** marks the holiday the core's resolver plays today for this card (ticked, the overlap rule, none with Shows off).
+- **Number fields take what is typed:** a number in range is written as it is, anything else (an empty field, "0." on the way to "0.5") changes nothing until it is a number; nothing is clamped or snapped in the editor (the card clamps what it reads), so a field is never rewritten while the user types.
 - **Changing calendars keeps the hand-made changes** that still differ from the new preselection (question 6); "Back to <calendar>" drops them all.
 - **The old `seasons:` moves into `shows`** the first time the editor writes (question 7); opening and closing without a change writes nothing. Ids the build does not know stay where they are.
 - **Rhythm (#10) is not in this build** (question 8): the editor shows today's `seasonal_run` and `seasonal_pause` as two number fields until #10 is built.
 - **Preview after the dialog closes** (question 9), as above.
 - **No per-show description yet** (question 10).
 - **`bands` stays YAML only** (question 11); "Advanced" lists it when set.
-- **The weather-entity suggestion in the card picker** (`getEntitySuggestion`, question 12) is built but switched off (`SUGGEST_FOR_WEATHER` in the core) until it is decided: it changes the picker entry ("Names, files and release").
+- **The weather-entity suggestion in the card picker** (`getEntitySuggestion`, question 12) is not built: it is a few lines in the core once decided, and it changes the picker entry ("Names, files and release").
 - **The picker entry links the README** (`documentationURL`), a help link in Home Assistant's editor.
 - **The user-facing word is "Calendars"** (question 14); the YAML key stays `cultures`.
 - **Not built yet:** "Coming up" and the "they take turns" note on a row wait for the core to make shows that share a day take turns (`BACKLOG.md`); the hand checklist for a real Home Assistant is in `tests/README.md`.

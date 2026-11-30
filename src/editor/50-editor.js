@@ -56,13 +56,13 @@ function formTag() {
 const EDITOR_CSS = `
 .ed{display:flex;flex-direction:column;gap:12px;color:var(--primary-text-color,CanvasText);font-size:var(--ha-font-size-m,14px)}
 section{border-bottom:1px solid var(--divider-color,GrayText);padding-bottom:12px}
-h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
 .lbl,.also,.note,.bad,.pend{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
-.pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;cursor:pointer}
+.pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
 details>summary{cursor:pointer;font-weight:500;padding:6px 0}
-.off .lists{opacity:.6}
 [hidden]{display:none!important}
 `;
 
@@ -78,9 +78,9 @@ class Editor {
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
       <section class="weather"><h3></h3><div data-slot="weather"></div></section>
-      <section class="shows"><h3><span class="t"></span><span data-slot="seasonal"></span></h3>
+      <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
-        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" hidden><span></span><button type="button"></button></p></div>
+        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p></div>
         <details class="rh"><summary></summary><div data-slot="rhythm"></div></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
@@ -89,6 +89,7 @@ class Editor {
     const $ = (s) => r.querySelector(s);
     $(".weather h3").textContent = tr("weather");
     $(".shows .t").textContent = tr("shows");
+    this.editing = new Set(); // the forms being typed into: not handed their data back meanwhile
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
     $(".rh summary").textContent = tr("rhythm");
@@ -141,6 +142,8 @@ class Editor {
         e.stopPropagation();
         this.fromForm(slot, (e.detail && e.detail.value) || {});
       });
+      el.addEventListener("focusin", () => this.editing.add(slot));
+      el.addEventListener("focusout", () => { this.editing.delete(slot); this.render(); });
       this.forms[slot] = el;
       if (this.h) el.hass = this.h;
       this.root.querySelector(`[data-slot="${slot}"]`).append(el);
@@ -218,7 +221,7 @@ class Editor {
         if (el.sfKey !== key) { el.sfKey = key; el.schema = SCHEMA.cultures(extra); }
         el.disabled = off;
       } else if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
-      el.data = this.data(slot);
+      if (!this.editing.has(slot)) el.data = this.data(slot);
     }
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
@@ -226,7 +229,7 @@ class Editor {
     $(".lists").hidden = !sum;
     if (sum) {
       const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
-      this.hol.rows = holidayRows(cfg, n, localeOf(h));
+      this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
       this.hol.regions = regionsOf();
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
@@ -251,8 +254,8 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, HA_KEYS, CONTROLLED, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
-    readable, canonical, CHANGE, fit, effective, summary, alsoYaml,
-    fold, regionOf, regionsOf, nextOcc, localeOf, dateText, phasesText, partsOf, holidayRows, everydayRows, conditionWords, today, previewLink,
+    TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
+    readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
+    fold, regionOf, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
   },
 };

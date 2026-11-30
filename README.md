@@ -189,7 +189,7 @@ dashboard left open fetches the next one shortly before it is due; a file
 that failed to load is tried again a few times a day). The visual editor's
 file comes from the same folder, only when somebody opens the card's editor;
 the editor reads only what the dashboard already has and stores nothing.
-Nothing is fetched with reduced motion or `seasonal: false`. The files have
+No show file is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.
 
@@ -241,7 +241,7 @@ clicks nothing and calls no Home Assistant API. Details in
 - **The visual editor is in English** (dates follow your language). It
   previews a show on the dashboard after the dialog closes, not inside the
   dialog. `bands` has no control; set it in YAML.
-- **File size:** the card, `skyfolk.js`, is about 185 KB (about 62 KB
+- **File size:** the card, `skyfolk.js`, is about 184 KB (about 61 KB
   gzipped; the budget is 200 KB and 65 KB). Each show file is 6–58 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
   710 KB (about 235 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
