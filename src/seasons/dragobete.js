@@ -237,7 +237,7 @@ const FRACS = [0.5, 0.42, 0.58, 0.46, 0.54, 0.5]; // mid-card: the birds keep to
 function flowersFor(run, frames, avoid) {
   const st = run.dg;
   if (st.flowers && !st.flowers.dead) return st.flowers;
-  const cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const S = sprites(), sp = S.flowers;
   const list = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i] }));
@@ -291,7 +291,7 @@ function birdFrame(data) { return data.sleep ? SLEEP : data.fluff ? FLUFF : SIT;
 function birdsFor(run, p) {
   const st = run.dg, w = p.w, key = `${w.shelter}|${w.fluff}|${w.sleep}`;
   if (st.birds && !st.birds.dead && st.birds.data.key === key) return st.birds;
-  const old = st.birds && !st.birds.dead ? st.birds : null, all = birdRow(DECOR.forPass(run.owner));
+  const old = st.birds && !st.birds.dead ? st.birds : null, all = birdRow(DECOR.forDecor(run.owner));
   // In rain they shelter under cards that have room below; without two such cards they sit tight, fluffed up.
   const dry = all.filter((c) => roomBelow(c, DECOR.cards)), under = w.shelter && dry.length >= 2 && (!old || old.data.birds.every((b) => dry.some((c) => c.el === b.el)));
   const U = under ? dry : all;
@@ -365,7 +365,7 @@ function nestFor(run, p) {
   const old = st.nest && !st.nest.dead ? st.nest : null;
   const S = sprites(), sp = S.nest, bird = S.cock;
   let data;
-  const U = upperCards(DECOR.forPass(run.owner), 120);
+  const U = upperCards(DECOR.forDecor(run.owner), 120);
   if (old) { data = { ...old.data, key }; DECOR.retire(old); }
   else {
     // In rain it goes under a card with room below if there is one.
@@ -510,7 +510,7 @@ async function showEggs(run, d) {
 
 // ---- the meeting (the day): she waits on a card; he comes with the posy
 function meetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forPass(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
   const c = cards.sort((a, b) => b.width - a.width)[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
   if (!c) return null;
   const S = sprites();

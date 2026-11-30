@@ -468,7 +468,7 @@ async function play(run, ctx) {
     const D = st.bunting.data;
     if (D.plan.pre && !st.bunting.dead) {
       // the second lead-up day: some strings are already up
-      const cs = DECOR.forPass(run.owner).filter((c) => c.width >= 100).sort((a, b) => a.top - b.top || a.left - b.left);
+      const cs = DECOR.forDecor(run.owner).filter((c) => c.width >= 100).sort((a, b) => a.top - b.top || a.left - b.left);
       for (const c of cs.slice(0, D.plan.pre)) D.cards.add(c.el);
       D.fresh = { all: true };
       DECOR.redraw(st.bunting);

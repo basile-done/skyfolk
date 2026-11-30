@@ -345,7 +345,7 @@ function eggTo(run, d, s, frame, glint) {
 function oneOn(run, key, o) {
   const st = stateOf(run);
   if (st[key] && !st[key].dead) return st[key];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, o.spec.h)), cards = roomy.length ? roomy : up;
   const c = o.choose ? o.choose(cards) : cards[0];
   if (!c) return null;
@@ -445,7 +445,7 @@ function riseTo(run, d, stage) {
 // Sunday: two children meet on a card, each with a red egg; they knock.
 function knockFor(run, pair, loser, avoid) {
   const S = sprites(), st = stateOf(run), a = S[pair[0]];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, a.h)), cards = roomy.length ? roomy : up;
   if (!cards.length) return null;
   const c = cards[st.seq % cards.length];
@@ -509,7 +509,7 @@ function huntFor(run, ctx, mode) {
   let eggs;
   if (old) { eggs = old.data.eggs.filter((e) => !e.fresh); DECOR.retire(old); }
   else {
-    const cards = upperCards(DECOR.forPass(run.owner), 80);
+    const cards = upperCards(DECOR.forDecor(run.owner), 80);
     eggs = spotsOn(cards, 8, used(run, "nap")).map((s, i) => ({ ...s, frame: hiddenFrame(i, ctx.dayIndex || 0), found: false }));
   }
   const snow = ctx.family === "snow", show = snow ? 11 : 8;
@@ -817,7 +817,7 @@ async function paste(run, ctx) {
     // Good Friday: quiet. The pot of red dye; one by one the eggs come out
     // white, blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const base = dyedBase(ctx.phase);
     const eggs = eggsFor(run, spotsOn(cards, DYE_EGGS, used(run, "pot")).map((s, i) => ({ ...s, frame: i < base ? RED : -1 })));
     if (!w.night) steam(run, pot);
@@ -837,7 +837,7 @@ async function paste(run, ctx) {
   } else if (p.scene === "paint") {
     // Holy Saturday: the red eggs on the cards; the grandmother paints the
     // patterns and the child watches; the cozonac rises; the hen wanders.
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const painting = p.characters ? paintingFor(run) : null;
     const coz = tableFor(run, false, used(run, "painting"));
     riseTo(run, coz, cozonacStage(ctx.phase, st.seq));
@@ -894,7 +894,7 @@ async function paste(run, ctx) {
     // the hare asleep beside it; the lamb skips by. On the last day the hare
     // wakes and the two walk off together.
     const nap = napFor(run, FULL, !p.lamb);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     eggsFor(run, spotsOn(cards, 3, used(run, "nap")).map((s, i) => ({ ...s, frame: i % 2 ? SHELLS : CRACKED })));
     if (p.scene === "nap") {
       if (!(await snooze(run, nap, p.lamb ? 4000 : 10000))) return;

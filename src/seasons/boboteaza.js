@@ -409,7 +409,7 @@ const setData = (d, o) => { if (d && !d.dead) { Object.assign(d.data, o); DECOR.
 const hop = (run, d, sel, px = 6, ms = 380) => { for (const b of boxesOf(d)) { const el = b.el.querySelector(sel); if (el) run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(${-px}px)`, offset: 0.4 }, { transform: "translateY(0)" }], { duration: ms, easing: "ease-out" }); } return true; };
 // Basil sprigs tied with red thread, on the top-left corners of n cards.
 function basilOn(run, n) {
-  const S = sprites(), cards = DECOR.forPass(run.owner).filter((c) => c.width >= 120).slice(0, n).map((c) => c.el);
+  const S = sprites(), cards = DECOR.forDecor(run.owner).filter((c) => c.width >= 120).slice(0, n).map((c) => c.el);
   return run.decorate({
     id: "basil", zone: "top-left", w: S.basil.w, h: S.basil.h, inset: 8, sink: 4, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
@@ -520,7 +520,7 @@ async function checkIce(run, ctx, S, look, side, st) {
 async function groomBeat(run, ctx, S, st) {
   if (!st.groom || st.groom.dead) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), need = S.groomHorse.w + S.villager.w + 8;
+    const cards = DECOR.forDecor(run.owner), need = S.groomHorse.w + S.villager.w + 8;
     const c = cards.length >= 2 ? pickCard(cards, need, { own: ownCard(run), tall: 50 }) : null;
     if (!c) { await run.sleep(2000); return; }
     st.groom = groomSpot(run, c, 0.5, ribbonsAt(ctx));
@@ -807,7 +807,7 @@ async function play(run, ctx) {
     if (lvl > 0) st.ice = iceOn(run, lvl);
     if (ctx.part === "after") {
       st.basil = basilOn(run, basilCount(ctx));
-      const cards = DECOR.forPass(run.owner), sun = chill(ctx) < 0;
+      const cards = DECOR.forDecor(run.owner), sun = chill(ctx) < 0;
       const cc = cards.length >= 2 ? pickCard(cards, (sun ? S.sunbathe.w : S.sit.w) + 60, { own: ownCard(run), tall: 50 }) : null;
       if (cc) st.tea = teaSpot(run, cc, 0.6, sun);
       if (!(await run.sleep(1200))) return;

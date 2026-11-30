@@ -566,20 +566,24 @@ docs/DECISIONS.md. Everything a show draws counts: actors with what they
 carry, particles, the visible part of glows, decorations. What the core
 does with it, for every season:
 
-- **Platforms.** `DECOR.forPass()` (and `DECOR.cards`, and what a
-  decoration's `pick` is offered) holds only the cards with at least
-  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`)
-  (and above the floor): the first row of cards, right under the strip, is
-  not one, so characters and a season's decorations play on the second row
-  and below. With fewer than two platforms (one row of cards right under
-  the strip), the cards wholly under the line stand in, if there are two
-  (the list's `standIn` is true): your decorations go on them (a box that
-  would reach above the line is lowered to it, onto the card), but no
-  character: `cardPass` strolls along the bottom edge of the screen,
-  `route()` leaves those cards out (your own pass gets `null` legs, as with
-  no cards) and gifts fall off the screen. Else there are none. The strip
-  itself is never a card. `cardPass` also leaves out cards without room for
-  the character and what it carries.
+- **Platforms.** `DECOR.forPass()` (for characters) and
+  `DECOR.forDecor()` (for decorations; `DECOR.cards` and what a
+  decoration's `pick` is offered are the same) hold only the cards with at
+  least `PLATFORM_ROOM` (64) px between their top edge and the line
+  (`card.room`) (and above the floor): the first row of cards, right under
+  the strip, is not one, so characters and a season's decorations play on
+  the second row and below. With fewer than two platforms (one row of cards
+  right under the strip), the cards wholly under the line stand in, if
+  there are two, for decorations only: `forDecor()` has them (its
+  `standIn` is true), and your decorations go on them (a box that would
+  reach above the line is lowered to it, onto the card); `forPass()` has
+  none, so no character goes there: `cardPass` strolls along the bottom
+  edge of the screen, `castPass` gets `null` legs, your own placing finds
+  no cards, and gifts fall off the screen. Choose the cards for a
+  decoration with `forDecor()`, the cards a character walks or stands on
+  with `forPass()`. Else there are none. The strip itself is never a card.
+  `cardPass` also leaves out cards without room for the character and what
+  it carries.
 - **Decorations.** A box that would reach above the line is not drawn
   (the snow caps, weather that hugs every card edge, are exempt).
 - **Characters (the safety net).** `run.move` / `run.fx` on an actor that is
@@ -649,8 +653,9 @@ through frames (`run.loop(img, sp.w, ms, n)`).
 
 ### Picking cards
 
-Cards as `DECOR.forPass(run.owner)` gives them (`{ el, top, left, width,
-height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
+Cards as `DECOR.forPass(run.owner)` (for characters) or
+`DECOR.forDecor(run.owner)` (for decorations) give them (`{ el, top, left,
+width, height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
 is called on every redraw.
 
 | Helper | Does |

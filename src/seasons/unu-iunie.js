@@ -449,14 +449,16 @@ function caughtFor(run, el, stage, w) {
 // The kite after the day: stuck on a card top, tilted, its tail hanging over
 // the card's right edge (it flutters in the wind). data.taken once fetched.
 function stuckFor(run, el, w) {
-  const S = sprites(), k = S.kite, t = S.tail;
+  const S = sprites(), k = S.kite, t = S.tail, r = (58 * Math.PI) / 180;
+  // the turned kite's corner reaches above its picture: the box includes it
+  const over = Math.max(0, Math.ceil(2 - 0.6 * k.h + (k.w / 2) * Math.sin(r) + 0.6 * k.h * Math.cos(r)));
   return run.decorate({
-    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6, inset: 8, sink: 3,
+    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6 + over, inset: 8, sink: 3,
     data: { el, taken: false },
     pick: (cards, d) => (d.data.taken ? [] : cards.filter((c) => c.el === d.data.el)),
     draw(box) {
       box.el.innerHTML = `<div class="tl" style="position:absolute;left:${box.w - 2}px;top:${box.h - 8}px;width:${t.w}px;height:${t.h}px;overflow:hidden;transform-origin:50% 0"><img alt="" src="${t.url}" width="${t.w * t.n}" height="${t.h}" style="position:absolute;left:0;top:0"></div>`
-        + `<img class="kt" alt="" src="${k.url}" width="${k.w}" height="${k.h}" style="position:absolute;left:0;top:-2px;transform:rotate(-58deg);transform-origin:50% 60%">`;
+        + `<img class="kt" alt="" src="${k.url}" width="${k.w}" height="${k.h}" style="position:absolute;left:0;top:${over - 2}px;transform:rotate(-58deg);transform-origin:50% 60%">`;
       const tl = box.el.querySelector(".tl");
       run.loop(tl.firstChild, t.w, w.wind ? 400 : 1600, 2);
       if (w.wind) run.fx(tl, [{ transform: "rotate(-18deg)" }, { transform: "rotate(-34deg)" }, { transform: "rotate(-18deg)" }], { duration: 700, iterations: Infinity });
@@ -617,7 +619,7 @@ function shelterCard(cards) {
   return best;
 }
 function shelterFor(run, w) {
-  const all = DECOR.forPass(run.owner), c = all.length >= 2 ? shelterCard(all) : null;
+  const all = DECOR.forDecor(run.owner), c = all.length >= 2 ? shelterCard(all) : null;
   if (!c) return null;
   const sp = sprites()[`huddle-${w.outfit}`];
   return run.decorate({
@@ -885,7 +887,7 @@ async function rest(run) {
 function setScene(run, p) {
   if (run.ijScene) return;
   run.ijScene = true;
-  const all = DECOR.forPass(run.owner), K = all.length >= 2 ? cast(all) : null, w = p.w;
+  const all = DECOR.forDecor(run.owner), K = all.length >= 2 ? cast(all) : null, w = p.w;
   if (!K) return;
   const spots = K.chalk.filter((s) => p.chalk.includes(s.kind));
   if (spots.length) {

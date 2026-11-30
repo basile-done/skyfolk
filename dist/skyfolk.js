@@ -1003,9 +1003,9 @@ function turnsOf(kf) {
 // Fewer than two (one row of cards right under the strip): the cards wholly
 // under the line stand in, if there are two (.standIn): a season's
 // decorations go on them, lowered into the card where they would reach
-// above the line (DECOR), while characters keep off them (cardPass strolls
-// along the bottom edge, route() leaves them out, gifts fall off the
-// screen). Else none.
+// above the line (DECOR, DECOR.forDecor), while characters never get them
+// (DECOR.forPass has none: cardPass strolls along the bottom edge, route()
+// leaves them out too, gifts fall off the screen). Else none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
   const clear = cards.clear, floor = clear && clear.floor != null ? clear.floor : Infinity;
@@ -1271,8 +1271,16 @@ const DECOR = {
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
-  // decorations and routes agree) → the platforms.
+  // decorations and routes agree) → the platforms, for characters: never
+  // the stand-ins of one row right under the strip (none then).
   forPass(owner) {
+    const p = this.forDecor(owner);
+    return p.standIn ? Object.assign([], { clear: p.clear, root: p.root, standIn: false }) : p;
+  },
+  // The same for a show's decorations: the platforms, else their stand-ins
+  // (.standIn; DECOR lowers a box onto the card where it would reach above
+  // the line), as DECOR.cards and a decoration's pick have them.
+  forDecor(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
@@ -1975,9 +1983,9 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only platforms (not stand-ins, platforms()) with room for all of it (a
-  // tall rig needs more) under the line.
-  const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
+  // Only platforms (DECOR.forPass: never stand-ins) with room for all of it
+  // (a tall rig needs more) under the line.
+  const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
@@ -2233,7 +2241,7 @@ async function flyby(run, o) {
 // fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
-  const all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all, plan = [];
+  const cards = DECOR.forPass(run.owner), plan = [];
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
   const tAt = (X) => { const u = (X - w / 2 + w) / (vw + w); return d > 0 ? u : 1 - u; }; // flyer centre over X
   if (cards.length >= 2) {

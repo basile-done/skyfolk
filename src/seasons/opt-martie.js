@@ -300,7 +300,7 @@ const spotAt = (d, pos, reach = 14) => (d && !d.dead ? d.data.spots.find((s) => 
 function drawingFor(run, p) {
   const st = run.wm;
   if (st.drawing && !st.drawing.dead) return st.drawing;
-  const S = sprites(), c = lowCards(DECOR.forPass(run.owner), 120)[0];
+  const S = sprites(), c = lowCards(DECOR.forDecor(run.owner), 120)[0];
   if (!c) return null;
   return (st.drawing = run.decorate({
     id: "drawing", zone: "top-left", w: S.childSit.w + S.sheet.w + 10, h: S.childSit.h, inset: 24, sink: 2,
@@ -341,7 +341,7 @@ function hiddenFor(run, avoid) {
   const st = run.wm;
   if (st.hidden && !st.hidden.dead) return st.hidden;
   const S = sprites(), b = S.bouquet, show = 14;
-  const cards = upperCards(DECOR.forPass(run.owner), 120).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner), 120).filter((c) => !avoid.includes(c.el));
   const c = cards[cards.length > 1 ? 1 : 0] || cards[0];
   if (!c) return null;
   return (st.hidden = run.decorate({
@@ -356,7 +356,7 @@ function hiddenFor(run, avoid) {
 // ---- the day: one woman waits on a card; the child brings a flower and the card
 function meetingFor(run, who, avoid) {
   const S = sprites(), st = run.wm;
-  const cards = lowCards(DECOR.forPass(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  const cards = lowCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const c = cards[(st.meets || 0) % cards.length];
   st.meets = (st.meets || 0) + 1;
@@ -431,7 +431,7 @@ async function meeting(run, d) {
 function waitingFor(run) {
   const st = run.wm;
   if (st.waiting && !st.waiting.dead) return st.waiting;
-  const S = sprites(), cards = lowCards(DECOR.forPass(run.owner), 120);
+  const S = sprites(), cards = lowCards(DECOR.forDecor(run.owner), 120);
   if (!cards.length) return null;
   const c = cards[Math.min(1, cards.length - 1)];
   return (st.waiting = run.decorate({
@@ -448,7 +448,7 @@ function waitingFor(run) {
 function vaseFor(run, p) {
   const st = run.wm;
   if (st.vase && !st.vase.dead) return st.vase;
-  const S = sprites(), c = lowCards(DECOR.forPass(run.owner), 160)[0], W = S.gran;
+  const S = sprites(), c = lowCards(DECOR.forDecor(run.owner), 160)[0], W = S.gran;
   if (!c) return null;
   return (st.vase = run.decorate({
     id: "vase", zone: "centre-top", at: 0.62, w: S.vase.w + S.sheet.w + W.w + 14, h: W.h, inset: 12, sink: 2,

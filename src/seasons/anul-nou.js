@@ -373,7 +373,7 @@ function making(run, p) {
   const S = sprites(), [lo, hi] = p.making;
   const d = run.anMake;
   if (!d || d.dead) {
-    const c = upperCards(DECOR.forPass(run.owner), 120, 0.8)[1];
+    const c = upperCards(DECOR.forDecor(run.owner), 120, 0.8)[1];
     if (c) run.anMake = cardSpots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
     return;
   }
@@ -409,7 +409,7 @@ function padCards(cards, n, avoid = []) {
 // Rockets standing in bottles on cards (made once a window).
 function padsFor(run, n) {
   if (run.anPads && !run.anPads.dead) return run.anPads;
-  const S = sprites(), all = DECOR.forPass(run.owner), avoid = run.anCones && !run.anCones.dead ? run.anCones.data.spots.map((x) => x.el) : [];
+  const S = sprites(), all = DECOR.forDecor(run.owner), avoid = run.anCones && !run.anCones.dead ? run.anCones.data.spots.map((x) => x.el) : [];
   const cards = all.length >= 2 ? padCards(all, n, avoid) : [];
   if (!cards.length) return null;
   const list = cards.map((c, i) => ({ el: c.el, frac: 0.15 + Math.random() * 0.6, colour: i % 3, frame: i % 3 }));
@@ -418,7 +418,7 @@ function padsFor(run, n) {
 // Fountains on the first row (made once a window; at dusk not set yet).
 function conesFor(run, n, frame) {
   if (run.anCones && !run.anCones.dead) return run.anCones;
-  const S = sprites(), all = DECOR.forPass(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
+  const S = sprites(), all = DECOR.forDecor(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
   if (!cards.length) return null;
   const list = cards.map((c) => ({ el: c.el, frac: 0.25 + Math.random() * 0.5, frame }));
   return (run.anCones = cardSpots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
@@ -457,7 +457,7 @@ function clockFor(run, frame) {
   const S = sprites(), sp = S.clock;
   if (run.anClock && !run.anClock.dead) return run.anClock;
   const pads = [run.anPads, run.anCones].flatMap((d) => (d && !d.dead ? d.data.spots.map((s) => s.el) : []));
-  const ok = upperCards(DECOR.forPass(run.owner), 100, 0.8), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
+  const ok = upperCards(DECOR.forDecor(run.owner), 100, 0.8), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
   if (!c) return null;
   return (run.anClock = run.decorate({
     id: "clock", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, frame },
@@ -730,7 +730,7 @@ async function tap(run, lead, c, fl) {
 // the glass and the spent rocket stick are still lying on a card.
 async function sweep(run, ctx, conf) {
   if (!run.anLeft || run.anLeft.dead) {
-    const S = sprites(), c = upperCards(DECOR.forPass(run.owner), 140, 0.8)[0];
+    const S = sprites(), c = upperCards(DECOR.forDecor(run.owner), 140, 0.8)[0];
     if (c) run.anLeft = cardSpots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
   }
   let swish = 0;

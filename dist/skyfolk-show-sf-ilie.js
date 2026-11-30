@@ -501,7 +501,7 @@ async function childPass(run, ctx, look, side, o = {}) {
 async function share(run, st) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), K = S.keeperPose, Ch = S.childPose, gap = 4, W = K.w + gap + Ch.w, H = K.h;
-  const spot = shareSpot(DECOR.forPass(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
+  const spot = shareSpot(DECOR.forDecor(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
   if (!spot) return false;
   const cx = K.w + gap, cy = H - Ch.h;
   const d = run.decorate({
@@ -643,7 +643,7 @@ async function play(run, ctx) {
   let side = st.pass % 2 ? 1 : -1;
   if (!st.setup) {
     st.setup = true;
-    const { apiary, honey } = pickCards(DECOR.forPass(run.owner), P.hives, P.honey.length);
+    const { apiary, honey } = pickCards(DECOR.forDecor(run.owner), P.hives, P.honey.length);
     st.apiary = apiaryOn(run, ctx, apiary.map((c) => c.el));
     if (P.honey.length) st.honey = honeyOn(run, honey.map((c) => c.el), P.honey);
   }

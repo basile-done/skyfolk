@@ -469,8 +469,11 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   shows play on the second row and below. Fewer than two platforms (a
   layout with one row of cards in view): the cards wholly under the line
   stand in if there are two (`.standIn`): a season's decorations go on
-  them, a box reaching above the line lowered to it (onto the card), while
-  `cardPass` strolls along the bottom edge (fixed to the screen),
+  them (`DECOR.forDecor()`, `DECOR.cards` and a decoration's `pick` have
+  them), a box reaching above the line lowered to it (onto the card), while
+  characters never see them (`DECOR.forPass()` holds only platforms, so
+  `cardPass`, `castPass` and a season's own placing find none): `cardPass`
+  strolls along the bottom edge (fixed to the screen),
   `route()` leaves out cards with less than `PLATFORM_ROOM` (so a season's
   own pass falls back too) and `dropOnCards` lets gifts fall off the
   screen. Else none. `cardPass` also skips cards without room for the

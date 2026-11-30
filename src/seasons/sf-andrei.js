@@ -185,7 +185,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // edge, the braid hanging down the card's face. data.cards: the card elements
 // that carry one (kept by element, so they follow re-measuring).
 function garlicOn(run, ctx) {
-  const sp = sprites().garlic, cards = DECOR.forPass(run.owner);
+  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner);
   const long = ctx.part !== "lead" || ctx.dayIndex > 0;
   // Already up: yesterday's braids on the second lead-up day; on the day
   // every other card; in the afterglow the first two (the next day: taken down).
@@ -399,7 +399,7 @@ function ghosts(run, ctx) {
 // ---- a wolf sits on a card and howls at the moon (a decoration: it hops in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
-  const S = sprites(), sp = S.howl, cards = DECOR.forPass(run.owner);
+  const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.7)[Math.floor(rnd(0, 3))];
   if (!c) return run.sleep(2000);
   const d = run.decorate({
@@ -461,7 +461,7 @@ function dishCard(cards) {
 // seed falls into the soil, again; the soil shows the seeds; she hops off.
 async function sow(run) {
   if (!(await run.settle(1500))) return false;
-  const c = dishCard(DECOR.forPass(run.owner));
+  const c = dishCard(DECOR.forDecor(run.owner));
   if (!c) return false;
   const d = (run.sfa.dish = dishOn(run, c, 0, true)), S = sprites();
   if (d.dead) return false;
@@ -495,7 +495,7 @@ async function sow(run) {
 // box clips it), looks around, then floats up and away; on the last day it
 // waves goodbye. A decoration: it follows the card.
 async function peek(run, ctx) {
-  const sp = sprites().ghost, cards = DECOR.forPass(run.owner);
+  const sp = sprites().ghost, cards = DECOR.forDecor(run.owner);
   const dish = run.sfa.dish && run.sfa.dish.data.card;
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.75 && k.el !== dish)[Math.floor(rnd(0, 3))];
   if (!c) return false;
@@ -558,7 +558,7 @@ async function play(run, ctx) {
     // Afterglow: the wheat has sprouted (taller on the second day); a last
     // ghost peeks over a card and leaves; she comes to look at the wheat.
     if (!st.dish && (await run.settle(1500))) {
-      const c = dishCard(DECOR.forPass(run.owner));
+      const c = dishCard(DECOR.forDecor(run.owner));
       if (c) st.dish = dishOn(run, c, ctx.dayIndex > 0 ? 3 : 2, false);
     }
     if (run.dead) return;

@@ -340,9 +340,9 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only platforms (not stand-ins, platforms()) with room for all of it (a
-  // tall rig needs more) under the line.
-  const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
+  // Only platforms (DECOR.forPass: never stand-ins) with room for all of it
+  // (a tall rig needs more) under the line.
+  const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
@@ -598,7 +598,7 @@ async function flyby(run, o) {
 // fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
-  const all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all, plan = [];
+  const cards = DECOR.forPass(run.owner), plan = [];
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
   const tAt = (X) => { const u = (X - w / 2 + w) / (vw + w); return d > 0 ? u : 1 - u; }; // flyer centre over X
   if (cards.length >= 2) {

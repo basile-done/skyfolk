@@ -164,7 +164,7 @@ function plan(ctx) {
 // The boots of this window: made once (on the first sequence), on the upper cards.
 function bootsFor(run, p) {
   if (run.mnBoots && !run.mnBoots.dead) return run.mnBoots;
-  const cards = upperCards(DECOR.forPass(run.owner), 100, 0.8);
+  const cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (cards.length < 2 || !p.boots) return null;
   const list = cards.slice(0, p.boots).map((c) => ({ el: c.el, frac: 0.18 + Math.random() * 0.64, frame: p.frame }));
   if (p.scene === "joy") list[Math.floor(Math.random() * list.length)].frame = TWIG;
@@ -275,7 +275,7 @@ async function mosNicolae(run, ctx) {
   } else if (p.scene === "orange") {
     // The day after: plain boots, wrappers and peel; the child sits on a card eating an orange.
     if (!run.mnSit) {
-      const cards = upperCards(DECOR.forPass(run.owner), 120, 0.8).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
+      const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.8).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
       const c = cards[0];
       if (c) {
         const S = sprites();
@@ -298,7 +298,7 @@ async function mosNicolae(run, ctx) {
   } else {
     // The last day: only the twig is left on a card corner; the child strolls past, the twig sways.
     if (!run.mnTwigLeft) {
-      const c = upperCards(DECOR.forPass(run.owner), 90, 0.8)[1], S = sprites();
+      const c = upperCards(DECOR.forDecor(run.owner), 90, 0.8)[1], S = sprites();
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),

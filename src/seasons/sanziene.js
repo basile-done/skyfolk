@@ -197,7 +197,7 @@ function ringAt(i, n, cx, y, R, th) {
 // over a card). Falls back to every upper card but its own.
 function roofs(run, minW = 90, tall = 56) {
   const own = ownCard(run), o = own && own.getBoundingClientRect ? own.getBoundingClientRect() : null;
-  const all = upperCards(DECOR.forPass(run.owner), minW).filter((c) => c.el !== own);
+  const all = upperCards(DECOR.forDecor(run.owner), minW).filter((c) => c.el !== own);
   const ok = all.filter((c) => !(o && c.top >= o.top && c.top - o.bottom < tall && c.l < o.right && c.r > o.left));
   return ok.length >= 2 ? ok : all;
 }
@@ -310,7 +310,7 @@ function ensureFireflies(run, n) {
 // In the rain: fireflies tucked under the cards' bottom edges, glowing there (card-tied).
 function shelterFor(run) {
   if (run.szShelter && !run.szShelter.dead) return run.szShelter;
-  const cards = upperCards(DECOR.forPass(run.owner), 80).slice(0, 5).map((c) => c.el);
+  const cards = upperCards(DECOR.forDecor(run.owner), 80).slice(0, 5).map((c) => c.el);
   return (run.szShelter = run.decorate({
     id: "fireflies-shelter", zone: "bottom", h: 12, inset: 10, sink: 0, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),

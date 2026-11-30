@@ -10,13 +10,28 @@
 //   - a weather card lower on the dashboard: the shows play above the strip,
 //     clear of it;
 //   - one row of cards right under the strip: decorations still show, on
-//     the cards and lowered under the line; characters keep off them.
+//     the cards and lowered under the line; characters keep off them, also
+//     in the shows that place their characters themselves.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
 import { XMAS, until, santaOnCard } from "./lib/helpers.mjs";
+import { seasonFiles } from "../../dev/build.mjs";
 
 const h = harness();
+const SHOWS = seasonFiles().map((s) => s.id);
+// In the page: the show's self-test weather (a phase its part allows), the
+// automatic windows stopped, one sequence per window; the decorations (caps
+// of the weather before) settled.
+const prepare = (p, id, part) => p.evaluate(async ([id, part]) => {
+  const s = sfTest.season(id), w = { ...((s.selftest && s.selftest.weather) || {}) }, ph = s.parts[part] && s.parts[part].phases;
+  if (ph && !ph.includes(w.phase)) w.phase = ph[0];
+  sfTest.SHOW.stop();
+  sfTest.SHOW.FIRST = 1e9;
+  sfTest.SHOW.runMs = () => 1;
+  wb.setPreview(w);
+  await T.until(T.decorSettled, 30000, 50);
+}, [id, part]);
 
 describe("the keep-clear zone", () => {
   h.test("particles and the visible part of glows count; a particle animated in vw/vh is fixed to the screen", async (p) => {
@@ -186,6 +201,41 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.hits, [], "nothing in the strip or above the line");
     assert.equal(r.route, null, "no route for a character on those cards");
   }, { mode: "window", cfg: { seasonal_preview: "snowman" }, query: { sections: "4", tiles: "2", stack: "0" }, timeout: 60000 });
+
+  // Shows that place their characters on cards themselves (Paște's hare
+  // hunting eggs, 1 Iunie's visit to a card): the stand-ins carry their
+  // decorations, never a character.
+  for (const [id, beat] of [["paste", "day:2"], ["unu-iunie", "after:2"]]) h.test(`one row of cards under the strip: ${id} (${beat}) puts no character on those cards`, async (p) => {
+    await prepare(p, id, beat.split(":")[0]);
+    const r = await p.evaluate(async ([id, beat]) => {
+      wb.setPreview({ condition: "sunny", temperature: 18, phase: "afternoon" });
+      await T.until(T.decorSettled, 30000, 50);
+      const out = { tied: new Set(), actors: new Set(), hits: new Set(), decor: 0, standIn: false };
+      let done = false;
+      const pr = wb.playSeasonal(`${id}:${beat}`).then((v) => { done = true; return v; });
+      const t0 = performance.now();
+      while (!done && performance.now() - t0 < 100000) {
+        const zone = sfTest.keepClear(wb);
+        for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+          if (+getComputedStyle(a).opacity < 0.05) continue;
+          out.actors.add(a.dataset.sfActor);
+          if ("sfTied" in a.dataset) out.tied.add(a.dataset.sfActor);
+        }
+        for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name}`);
+        out.decor = Math.max(out.decor, document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db').length);
+        out.standIn = out.standIn || !!sfTest.DECOR.cards.standIn;
+        await T.sleep(100);
+      }
+      out.v = done ? await pr : "timeout";
+      return { ...out, tied: [...out.tied], actors: [...out.actors], hits: [...out.hits] };
+    }, [id, beat]);
+    assert.equal(r.v, true, "played to the end");
+    assert.equal(r.standIn, true, "the cards stand in");
+    assert.ok(r.decor > 0, "its decorations on the stand-ins");
+    assert.ok(r.actors.length > 0, `a character shown (${r.actors})`);
+    assert.deepEqual(r.tied, [], "no character on the cards (they stroll along the bottom edge)");
+    assert.deepEqual(r.hits, [], "nothing in the strip or above the line");
+  }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, timeout: 150000 });
 
   h.test("one row of cards under the strip: Santa strolls along the bottom edge", async (p) => {
     await until(p, () => T.santa() && +getComputedStyle(T.santa()).opacity > 0.5, null, 15000);

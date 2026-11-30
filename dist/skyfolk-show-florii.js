@@ -265,7 +265,7 @@ function dress(run, el, look, sp, umbrella, snowSp) {
 function twigsFor(run, p) {
   const st = run.fl;
   if (st.twigs && !st.twigs.dead) return st.twigs;
-  const cards = upperCards(DECOR.forPass(run.owner));
+  const cards = upperCards(DECOR.forDecor(run.owner));
   if (cards.length < 2) return null;
   const sp = sprites().twigs, start = p.twigs.start;
   const spots = spread(cards, start.length).map((c, i) => ({ el: c.el, end: i % 2 ? 1 : -1, stage: start[i] }));
@@ -494,7 +494,7 @@ function kidPass(run, ctx, side, d) {
 // ---- the name-day greeting (the day): she waits on a card, the child comes
 // with a violet; a few little flowers rise. A decoration scene (card-tied).
 function greetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forPass(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
   const c = cards.sort((a, b) => b.width - a.width)[0];
   if (!c) return null;
   const S = sprites();
@@ -595,7 +595,7 @@ async function florii(run, ctx) {
     if (!(await run.settle(1500))) return;
     let d = st.bundles && !st.bundles.dead ? st.bundles : null;
     if (!d) {
-      const first = upperCards(DECOR.forPass(run.owner))[0];
+      const first = upperCards(DECOR.forDecor(run.owner))[0];
       d = bundlesFor(run, first ? [{ el: first.el, end: -1 }] : []);
     }
     if (p.swallows && st.seq % 2 === 1) extras.push(run.sleep(st.seq === 1 ? 2500 : 5000).then((ok) => ok && swallows(run, side)));
@@ -613,7 +613,7 @@ async function florii(run, ctx) {
   } else {
     // Monday and Tuesday of Holy Week: the bundles stay where they were put.
     if (!(await run.settle(1500))) return;
-    if (!st.bundles || st.bundles.dead) bundlesFor(run, restingSpots(DECOR.forPass(run.owner)));
+    if (!st.bundles || st.bundles.dead) bundlesFor(run, restingSpots(DECOR.forDecor(run.owner)));
     if (!(await run.sleep(12000))) return;
   }
   await Promise.all(extras);

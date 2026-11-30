@@ -305,9 +305,9 @@ function turnsOf(kf) {
 // Fewer than two (one row of cards right under the strip): the cards wholly
 // under the line stand in, if there are two (.standIn): a season's
 // decorations go on them, lowered into the card where they would reach
-// above the line (DECOR), while characters keep off them (cardPass strolls
-// along the bottom edge, route() leaves them out, gifts fall off the
-// screen). Else none.
+// above the line (DECOR, DECOR.forDecor), while characters never get them
+// (DECOR.forPass has none: cardPass strolls along the bottom edge, route()
+// leaves them out too, gifts fall off the screen). Else none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
   const clear = cards.clear, floor = clear && clear.floor != null ? clear.floor : Infinity;
