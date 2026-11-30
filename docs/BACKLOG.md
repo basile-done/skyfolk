@@ -4,6 +4,10 @@ Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.m
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
+## GitHub setup
+
+- **When a collaborator is added:** change the "Gate main" ruleset to require 1 approval, and give the owner (repository admin) a bypass allowed only through pull requests. Collaborators then need the owner's review; the owner still merges their own work once "Skyfolk tests" passes. Today: 0 approvals and no bypass (`DECISIONS.md`, "Tests").
+
 ## Next
 
 - **README animations:** short animations of a few shows for the README.
