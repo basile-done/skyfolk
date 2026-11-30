@@ -234,6 +234,7 @@
     if (p.wind !== undefined) $("wind").value = p.wind;
   }
 
+  let pudShown = "live"; // the Puddles select: set only when it changes
   function apply() {
     const cond = $("condition").value, phase = $("phase").value;
     const temp = Number($("temp").value), hum = Number($("hum").value), wind = Number($("wind").value);
@@ -255,7 +256,7 @@
     };
     // Puddles: forced to a level, or live (only the rain this page has seen: it asks no history).
     const pud = $("puddles").value;
-    if (pud === "live") { if (card._preview) card.clearPreview(); } else card.setPreview({ puddles: Number(pud) });
+    if (pud !== pudShown) { pudShown = pud; if (pud === "live") card.clearPreview(); else card.setPreview({ puddles: Number(pud) }); }
     $("tempV").textContent = `${temp} °C`; $("humV").textContent = `${hum} %`; $("windV").textContent = `${wind} km/h`;
     $("intV").textContent = $("int").value; $("bsV").textContent = $("bs").value; $("psV").textContent = $("ps").value;
     const SF = customElements.get("skyfolk-card").SF;

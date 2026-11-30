@@ -79,7 +79,7 @@ describe("puddles: the history request", () => {
     await p.clock.fastForward(11000);
     await p.clock.fastForward(5000);
     await p.evaluate(() => new Promise((r) => setTimeout(r, 300)));
-    assert.deepEqual(await p.evaluate(() => [T.puddles().length, sfTest.PUDDLES.points.length, mock.ws.length]), [0, 1, 1]);
+    assert.deepEqual(await p.evaluate(() => [T.puddles().length, (sfTest.PUDDLES.logs.get("weather.home") || { points: [] }).points.length, mock.ws.length]), [0, 1, 1]);
   }, base({ clock: "2026-11-30T12:00:00", query: q("slow:15000:rain:10") }));
 
   h.test("asked once per page load: a view change, a second card, the tab hidden and shown, new states: still one call", async (p) => {
@@ -91,7 +91,7 @@ describe("puddles: the history request", () => {
       mock.setWeather("rainy"); mock.setWeather("cloudy"); mock.setSun({ elevation: 30 });
       await T.sleep(500);
     });
-    assert.equal(await p.evaluate(() => mock.ws.length), 1);
+    assert.deepEqual(await p.evaluate(() => [mock.ws.length, mock.api]), [1, []]);
   }, base({ query: q("rain:30", { view2: "skyfolk-card" }) }));
 });
 
@@ -135,10 +135,10 @@ describe("puddles: filling and drying", () => {
     await p.evaluate(() => mock.setWeather("rainy"));
     await feed(p, 20, "rainy");
     assert.equal(await level(p), 4);
-    await p.clock.fastForward(30 * MIN); // no state update in 30 minutes
+    await p.clock.fastForward(40 * MIN); // no state update in 40 minutes
     await p.evaluate(() => mock.setWeather("rainy"));
     assert.ok((await level(p)) <= 4);
-    assert.ok(await p.evaluate(() => sfTest.PUDDLES.points.some((x) => !x.r)), "a dry point for the gap");
+    assert.ok(await p.evaluate(() => sfTest.PUDDLES.logs.get("weather.home").points.some((x) => !x.r)), "a dry point for the gap");
   }, base({ clock: "2026-11-30T12:00:00", timeout: 90000 }));
 });
 
@@ -216,14 +216,14 @@ describe("puddles: where they lie", () => {
     assert.equal(r, 0);
   }, base({ query: q("rain:30") }));
 
-  h.test("the strip lower on the dashboard: nothing on the strip", async (p) => {
+  for (const gap of ["16", "0"]) h.test(`the strip lower on the dashboard, gap ${gap}: nothing on the strip, not even on its bottom edge`, async (p) => {
     await shown(p);
     const hits = await p.evaluate(() => {
       const s = __rect(wb.shadowRoot.querySelector("ha-card"));
-      return sfTest.zoneHits(sfTest.showRects(__rect), { bottom: 56, under: s.top, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } }, innerWidth).filter((h) => h.why === "strip");
+      return T.puddles().filter((x) => x.r > s.left && x.l < s.right && x.t < s.bottom + 2 && x.b > s.top).length;
     });
-    assert.deepEqual(hits, []);
-  }, base({ query: q("rain:30", { above: "8" }) }));
+    assert.equal(hits, 0);
+  }, base({ query: q("rain:30", { above: "8", gap }) }));
 
   h.test("fewer than two cards: none", async (p) => {
     await p.evaluate(() => new Promise((r) => setTimeout(r, 1500)));
@@ -280,36 +280,46 @@ describe("puddles: with snow caps, other decorations and characters", () => {
       const before = T.puddles(), card = before[0].card, n = before.filter((x) => x.card === card).length;
       const c0 = sfTest.DECOR.all.find((c) => Math.abs(c.left - T.cards()[card].l) < 1 && Math.abs(c.top - T.cards()[card].t) < 1);
       const d = sfTest.DECOR.add({ id: "probe", zone: "top", inset: 0, sink: 3, h: 12, all: true, pick: (cs) => cs.filter((c) => c === c0), draw() {} }, false, wb);
-      await T.sleep(100);
+      await T.sleep(1200); // the puddles fade out and back in
       const under = T.puddles().filter((x) => x.card === card).length, others = T.puddles().filter((x) => x.card !== card).length;
       sfTest.DECOR.remove(d, false);
-      await T.sleep(100);
+      await T.sleep(1200); // the puddles fade out and back in
       return { n, under, others, back: T.puddles().filter((x) => x.card === card).length, all: before.length };
     });
     assert.deepEqual(r, { n: r.n, under: 0, others: r.all - r.n, back: r.n, all: r.all });
     assert.ok(r.n > 0);
   }, base({ query: q("rain:30") }));
 
-  h.test("Santa walks through them: painted above them, tiny splashes that fade", async (p) => {
-    await p.evaluate(() => { sfTest.SHOW.FIRST = 1e9; sfTest.SHOW.stop(); wb.setPreview({ condition: "cloudy", temperature: 8, puddles: 4 }); });
-    await shown(p, LATER);
-    const col = await p.evaluate(() => sfTest.PUD_PAL[sfTest.PUDDLES.cur.pal].p);
-    const r = await p.evaluate(async (col) => {
-      const rgb = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
-      const splash = () => [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => e.style.background === rgb(col) || getComputedStyle(e).backgroundColor === rgb(col));
-      let seen = 0;
-      const z = { show: +getComputedStyle(document.getElementById("skyfolk-decor")).zIndex };
-      wb.playSeasonal("christmas:day");
-      const t0 = performance.now();
-      while (performance.now() - t0 < 60000 && !seen) { seen = splash().length; await T.sleep(30); }
-      z.stage = T.stage() ? +getComputedStyle(T.stage()).zIndex : null;
-      await T.sleep(1000);
-      const left = splash().filter((e) => +getComputedStyle(e).opacity > 0.05).length;
-      return { seen, z, left };
-    }, col);
-    assert.ok(r.seen > 0, "a splash while crossing");
-    assert.ok(r.z.stage > r.z.show, `characters above the puddles (${JSON.stringify(r.z)})`);
-    assert.ok(r.left <= r.seen, "particles fade");
+  // Santa's pass over full puddles (cloudy, forced level 4): the splash
+  // particles in the puddles' body colour.
+  const santaPass = (p, temperature, ms) => p.evaluate(async ([temperature, ms]) => {
+    sfTest.SHOW.FIRST = 1e9; sfTest.SHOW.stop();
+    wb.setPreview({ condition: "cloudy", temperature, puddles: 4 });
+    await T.until(() => T.puddles().length && T.decorSettled(), 30000);
+    const cols = Object.values(sfTest.PUD_PAL).map((x) => x.p).map((h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`);
+    const splash = () => [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => cols.includes(getComputedStyle(e).backgroundColor));
+    const z = { decor: +getComputedStyle(document.getElementById("skyfolk-decor")).zIndex };
+    wb.playSeasonal("christmas:day");
+    let first = [], santa = 0;
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms && !first.length) { first = splash(); if (T.santa()) santa++; await T.sleep(30); }
+    z.stage = T.stage() ? +getComputedStyle(T.stage()).zIndex : null;
+    await T.sleep(1000);
+    return { seen: first.length, santa, z, left: first.filter((e) => e.isConnected && +getComputedStyle(e).opacity > 0.05).length, ice: T.puddles().every((x) => x.ice) };
+  }, [temperature, ms]);
+
+  h.test("Santa walks through them: painted above them, tiny splashes gone a second later", async (p) => {
+    const r = await santaPass(p, 8, 60000);
+    assert.ok(r.seen > 0 && r.seen <= 6, `a few particles while crossing (${r.seen})`);
+    assert.ok(r.z.stage > r.z.decor, `characters above the puddles (${JSON.stringify(r.z)})`);
+    assert.equal(r.left, 0, "those particles are gone a second later");
+  }, base({ cfg: { ...XMAS, seasonal_run: 10 }, timeout: 120000 }));
+
+  h.test("on ice: no splash", async (p) => {
+    const r = await santaPass(p, -3, 25000);
+    assert.equal(r.ice, true);
+    assert.ok(r.santa > 20, "Santa walked the cards");
+    assert.equal(r.seen, 0);
   }, base({ cfg: { ...XMAS, seasonal_run: 10 }, timeout: 120000 }));
 });
 

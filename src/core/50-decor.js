@@ -7,11 +7,9 @@
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
 // the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
-// The weather has two clients of it, drawn by the core with no show due:
-// the snow caps (below) and the puddles after rain (core/55-puddles.js;
-// spec.under: the lowest group, drawn after the others so it can leave out
-// the spots their boxes cover). spec.weather marks a group as the
-// weather's (data-sf-weather: exempt from the keep-clear zone, not a show's).
+// The weather's two clients, no show needed: snow caps (below) and puddles
+// (core/55-puddles.js; spec.under: the lowest group, drawn last, leaving out
+// spots other boxes cover). spec.weather: data-sf-weather, the weather's.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -76,10 +74,10 @@ const DECOR = {
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
     PUDDLES.ask(o);
-    const pud = PUDDLES.wanted(o), P = PUDDLES.deco;
+    const st = PUDDLES.state(o), pud = PUDDLES.wanted(o, st), P = PUDDLES.deco;
     if (pud && !P) PUDDLES.deco = this.add(PUDDLES.spec(), grow, o);
     else if (!pud && P) this.remove(P, true);
-    else if (pud && P.key !== PUDDLES.state(o).key && this.on && this.state === "shown") {
+    else if (pud && P.key !== st.key && this.on && this.state === "shown") {
       this.redraw(P); // a step down, ice, another palette, rain starting or stopping: a soft dip
       P.g.animate([{ opacity: 0.4, offset: 0 }], { duration: 600, easing: "ease-out" });
     }
@@ -98,7 +96,7 @@ const DECOR = {
     else {
       this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
       if (this.state === "shown") this.draw(d, grow);
-      if (!spec.under && PUDDLES.deco) this.redraw(PUDDLES.deco); // the spots under it are taken
+      if (!spec.under) this.reflow(); // the spots under it are taken
     }
     return d;
   },
@@ -114,7 +112,7 @@ const DECOR = {
     if (!this.list.length) return this.stop(fade);
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
-    if (PUDDLES.deco) this.redraw(PUDDLES.deco); // the spots it covered are free
+    this.reflow(); // the spots it covered are free
   },
   // Play its leave() (default: a fade), then remove it. Resolves when done;
   // a decoration already leaving: when that leave is done (d.leaving).
@@ -153,7 +151,13 @@ const DECOR = {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
       else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
     });
-    const iv = setInterval(() => { this.sync(false); this.check(); }, 4000); // cards that move without resizing; a date that changes
+    // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
+    let tick = 0;
+    const iv = setInterval(() => {
+      this.sync(false);
+      const w = this.list.every((d) => d.weather);
+      if (!w || ++tick % (this.list.some((d) => d.boxes.size) ? 3 : 8) === 0) this.check();
+    }, 4000);
     this._off.push(() => { clearInterval(iv); this._ro.disconnect(); clearTimeout(this._q); clearTimeout(this._c); });
     if (this.dialog) { this.state = "faded"; el.style.opacity = "0"; }
     else this.build(grow);
@@ -172,6 +176,7 @@ const DECOR = {
   },
   fade(to, ms) {
     this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
+    if (!to) for (const i of this.el.querySelectorAll(".rp img")) i.getAnimations().forEach((a) => a.pause()); // the next build redraws them
   },
   // Scroll or resize: fade out at once, re-measure when quiet. No layout reads here.
   moved() {
@@ -257,7 +262,24 @@ const DECOR = {
   },
   // Redraw one decoration in place (e.g. after its data changed).
   redraw(d) {
-    if (!d.dead && this.on && this.state === "shown") this.draw(d, false);
+    if (d.dead || !this.on || this.state !== "shown") return;
+    const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
+    this.draw(d, false);
+    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+  },
+  // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
+  reflow() {
+    const P = PUDDLES.deco;
+    if (!P || P.dead || P.soft) return;
+    P.soft = true;
+    const done = () => {
+      P.soft = false;
+      if (P.dead) return;
+      this.redraw(P);
+      P.g.getAnimations().forEach((a) => a.cancel());
+      P.g.animate([{ opacity: 0, offset: 0 }], { duration: 500, easing: "ease-out" });
+    };
+    P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
 function safely(fn) {

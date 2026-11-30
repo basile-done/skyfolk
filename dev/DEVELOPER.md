@@ -126,7 +126,8 @@ preview:                      # force any subset of the inputs
   ripples; anything else: none); `puddles: n` forces the level in any
   weather (and over a forced condition). Without either they follow the
   card's own log of the real weather (docs/DECISIONS.md, "Puddles after
-  rain"). The option `puddles: false` switches them off.
+  rain"). The option `puddles: false` switches them off. A second Skyfolk card on
+  the view is never a card for puddles, caps or characters (its strip stays clear).
 - For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
   looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
 

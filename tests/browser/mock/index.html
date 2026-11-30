@@ -16,6 +16,8 @@
     tiles=24            tiles per section; tiles=0 is the no-cards variant
     cols=2              tile columns per section (1 = full-width tiles)
     stack=1             add a vertical stack (outer ha-card around two tiles); 0 = none
+    gap=<px>            the gap between sections and between tiles (default 16 and 8; gap=0:
+                        cards touch, the strip's bottom edge on the next card's top)
     above=0             tiles (90 px, four to a row) in a full-width section above the
                         weather card's, so the strip sits lower on the dashboard
                         (window.mock.above: those tiles)
@@ -89,8 +91,8 @@
                           nows            hass has no callWS
                         Every call the card makes to Home Assistant is recorded:
                         window.mock.ws (hass.callWS messages, in order) and window.mock.api
-                        (callApi, callService, fetchWithAuth, connection.subscribeMessage /
-                        sendMessagePromise); any other callWS type rejects { code: "unknown_command" }
+                        (callApi, callService, fetchWithAuth, sendWS, hassUrl, and any property read on
+                        hass.connection or hass.auth); any other callWS type rejects { code: "unknown_command" }
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -110,6 +112,7 @@ const TILES = Q.has("tiles") ? +Q.get("tiles") : 24;
 const STACK = Q.get("stack") !== "0";
 const COLS = +(Q.get("cols") || 2);
 const ABOVE = +(Q.get("above") || 0);
+const GAP = Q.get("gap");
 const SIDE = Q.get("side") === "1";
 const BACKDROP = Q.get("backdrop") || "ha";
 const CFG = JSON.parse(Q.get("cfg") || "{}");
@@ -177,8 +180,10 @@ if (HIST !== "nows") hass.callWS = (msg) => {
   return Promise.reject({ code: "unknown_command", message: "Unknown command." });
 };
 const rec = (name) => (...a) => { API.push({ name, args: JSON.parse(JSON.stringify(a)) }); return Promise.resolve(null); };
-Object.assign(hass, { callApi: rec("callApi"), callService: rec("callService"), fetchWithAuth: rec("fetchWithAuth"),
-  connection: { subscribeMessage: rec("connection.subscribeMessage"), sendMessagePromise: rec("connection.sendMessagePromise") } });
+// connection and auth: any property read is recorded (and is a recording function)
+const spy = (name) => new Proxy({}, { get: (t, k) => { if (typeof k === "symbol") return undefined; API.push({ name: `${name}.${k}` }); return rec(`${name}.${k}`); } });
+Object.assign(hass, { callApi: rec("callApi"), callService: rec("callService"), fetchWithAuth: rec("fetchWithAuth"), sendWS: rec("sendWS"), hassUrl: rec("hassUrl"),
+  connection: spy("connection"), auth: spy("auth") });
 
 const shadow = (tag, css = "", html = "") => {
   const e = document.createElement(tag);
@@ -235,11 +240,11 @@ const makeCard = (cfg, tag = TAG) => {
 // section holds the weather card of element `tag`, the others the tiles.
 const buildView = (tag) => {
   const view = shadow("hui-view", ":host{display:block}");
-  const sv = shadow("hui-sections-view", demo ? demo.VIEW_CSS : ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
+  const sv = shadow("hui-sections-view", demo ? demo.VIEW_CSS : `:host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:${GAP != null ? GAP : 16}px;padding:16px}`);
   view.shadowRoot.appendChild(sv);
   // section(span, cols) or section(span, css) (the demo look passes its CSS)
   const section = (span, c = COLS) => {
-    const css = typeof c === "string" ? c : `:host{display:grid;grid-template-columns:repeat(${c},1fr);gap:8px}`;
+    const css = typeof c === "string" ? c : `:host{display:grid;grid-template-columns:repeat(${c},1fr);gap:${GAP != null ? GAP : 8}px}`;
     const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
     const g = shadow("hui-grid-section", css);
     s.shadowRoot.appendChild(g);

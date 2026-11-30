@@ -8,9 +8,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { T, card, hass, fake } from "./env.mjs";
 
-const { PUD, PUD_RAIN, PUDDLES, pudRate, pudReplay, pudFromHistory, pudLayout, pudStage, pudForced, PUD_FRAMES, PUD_PAL, SF } = T;
+const { PUD, PUD_RAIN, PUDDLES, pudRate, pudSeen: seenOf, pudReplay, pudFromHistory, pudLayout, pudStage, pudForced, PUD_FRAMES, PUD_PAL, SF } = T;
 const H = 3600000, MIN = 60000, T0 = Date.UTC(2026, 11, 1, 12);
-const reset = () => Object.assign(PUDDLES, { asked: false, points: [], seen: null, entity: null, _st: null, deco: null, cur: null });
+const reset = () => Object.assign(PUDDLES, { asked: 0, logs: new Map(), deco: null, cur: null });
+// The log of the test entity.
+const log = (id = "weather.test") => PUDDLES.logs.get(id) || { points: [], seen: null };
+const pts = (id) => log(id).points;
 const live = T.SkyfolkCard._live;
 // The log tests: puddles: false keeps DECOR from drawing (no layout here); the log is kept all the same.
 const QUIET = { puddles: false };
@@ -102,48 +105,74 @@ describe("the history answer", () => {
   test("merged in front of the live log: history rain until 30 min before load + a dry live log", () => {
     const c = owner(QUIET);
     PUDDLES.note(c, T0);
-    PUDDLES.take({ "weather.test": [{ s: "rainy", lu: (S) / 1000 }, { s: "cloudy", lu: (T0 - 30 * MIN) / 1000 }] }, S, "weather.test", T0);
-    assert.equal(pudReplay(PUDDLES.points, T0).level, 4);
-    assert.equal(pudReplay(PUDDLES.points, T0 + 50 * MIN).level, 3);
+    PUDDLES.asked = T0;
+    PUDDLES.take({ "weather.test": [{ s: "rainy", lu: (S) / 1000 }, { s: "cloudy", lu: (T0 - 30 * MIN) / 1000 }] }, "weather.test");
+    assert.equal(pudReplay(pts(), T0).level, 4);
+    assert.equal(pudReplay(pts(), T0 + 50 * MIN).level, 3);
+  });
+  test("a tab hidden at load asks later: the answer is the truth up to then, nothing after the first update is thrown away", () => {
+    const c = owner(QUIET);
+    PUDDLES.note(c, T0); // dry at load, then nothing seen (the tab is hidden)
+    PUDDLES.asked = T0 + H; // asked when the tab is shown
+    PUDDLES.take({ "weather.test": [{ s: "cloudy", lu: (T0 - 3 * H) / 1000 }, { s: "rainy", lu: (T0 + 20 * MIN) / 1000 }, { s: "cloudy", lu: (T0 + 50 * MIN) / 1000 }] }, "weather.test");
+    assert.equal(log().seen, T0 + H);
+    PUDDLES.note(c, T0 + H + MIN);
+    assert.equal(pudReplay(pts(), T0 + H + MIN).level, 4, "the rain in between counts");
   });
   test("history says dry, the live log has rain since load: that rain counts", () => {
     const c = owner(QUIET, hass("rainy", { temperature: 12 }));
     PUDDLES.note(c, T0);
-    PUDDLES.take({ "weather.test": [{ s: "cloudy", lu: S / 1000 }] }, S, "weather.test", T0);
-    assert.equal(pudReplay(PUDDLES.points, T0 + 10 * MIN).level, 2);
+    PUDDLES.asked = T0;
+    PUDDLES.take({ "weather.test": [{ s: "cloudy", lu: S / 1000 }] }, "weather.test");
+    assert.equal(pudReplay(pts(), T0 + 10 * MIN).level, 2);
   });
 });
 
 describe("the live log", () => {
-  test("a point only when the rain or the drying rate changes; the gap rule; another entity starts again; only the owner writes", () => {
+  const rainy = (c) => { c._hass = hass("rainy", { temperature: 12 }); c._sc = c._scene(c._hass); };
+  test("a point only when the rain or the drying rate changes; the gap rule; only the owner writes", () => {
     const c = owner(QUIET);
     PUDDLES.note(c, T0);
     PUDDLES.note(c, T0 + MIN);
-    assert.equal(PUDDLES.points.length, 1);
-    c._hass = hass("rainy", { temperature: 12 });
-    c._sc = c._scene(c._hass);
+    assert.equal(pts().length, 1);
+    rainy(c);
     PUDDLES.note(c, T0 + 2 * MIN);
     PUDDLES.note(c, T0 + 10 * MIN);
-    assert.deepEqual(PUDDLES.points.map((p) => p.r), [0, 1]);
-    const before = pudReplay(PUDDLES.points, T0 + 40 * MIN).level;
-    PUDDLES.note(c, T0 + 40 * MIN); // 30 quiet minutes: unobserved, counted as dry
-    assert.deepEqual(PUDDLES.points.map((p) => [p.t, p.r]), [[T0, 0], [T0 + 2 * MIN, 1], [T0 + 10 * MIN, 0], [T0 + 40 * MIN, 1]]);
-    assert.ok(pudReplay(PUDDLES.points, T0 + 40 * MIN).level < before, "the gap only lowers the level");
-    const other = card({ entity: "weather.other" }, hass("rainy"));
-    PUDDLES.note(other, T0 + 41 * MIN);
-    assert.equal(PUDDLES.points.length, 4, "a card that is not the owner writes nothing");
-    c.setConfig({ entity: "weather.two" });
+    assert.deepEqual(pts().map((p) => p.r), [0, 1]);
+    const before = pudReplay(pts(), T0 + 50 * MIN).level;
+    PUDDLES.note(c, T0 + 50 * MIN); // 40 quiet minutes: unobserved, counted as dry
+    assert.deepEqual(pts().map((p) => [p.t, p.r]), [[T0, 0], [T0 + 2 * MIN, 1], [T0 + 10 * MIN, 0], [T0 + 50 * MIN, 1]]);
+    assert.ok(pudReplay(pts(), T0 + 50 * MIN).level < before, "the gap only lowers the level");
+    PUDDLES.note(card({ entity: "weather.other" }, hass("rainy")), T0 + 51 * MIN);
+    assert.equal(pts().length, 4, "a card that is not the owner writes nothing");
+  });
+  test("steady rain on a quiet install (an update every 20 minutes, as the sun at night): full after an hour", () => {
+    const c = owner(QUIET);
+    rainy(c);
+    for (let m = 0; m <= 60; m += 20) PUDDLES.note(c, T0 + m * MIN);
+    assert.equal(pudReplay(seenOf(log(), T0 + 60 * MIN), T0 + 60 * MIN).level, 4);
+  });
+  test("back on a page that was not fed: the time since the last update counts as dry at once", () => {
+    const c = owner(QUIET);
+    rainy(c);
+    PUDDLES.note(c, T0); // rain starts, then the phone sleeps for two hours
+    assert.equal(PUDDLES.state(c, T0 + 10 * MIN).level, 2, "within the gap: still raining");
+    assert.equal(PUDDLES.state(c, T0 + 2 * H).level, 0, "no full puddles that were never seen");
+  });
+  test("another entity has its own log; coming back finds its own again", () => {
+    const c = owner(QUIET);
+    rainy(c);
+    PUDDLES.note(c, Date.now()); // (the card's own updates below run at the real time)
+    c.setConfig({ entity: "weather.two", puddles: false });
     c.hass = { states: { "weather.two": { state: "cloudy", attributes: {} } } };
-    assert.equal(PUDDLES.entity, "weather.two");
-    assert.equal(PUDDLES.points.length, 1, "another entity: a new log");
+    assert.equal(pts("weather.two").length, 1);
+    assert.deepEqual(pts().map((p) => p.r), [1], "the first log is kept");
   });
   test("pruning keeps one point older than 4 hours", () => {
     const c = owner(QUIET);
-    PUDDLES.points = [{ t: T0 - 6 * H, r: 1, k: 1 }, { t: T0 - 5 * H, r: 0, k: 1 }, { t: T0 - 1 * H, r: 1, k: 1 }];
-    PUDDLES.entity = "weather.test";
-    PUDDLES.seen = T0 - MIN;
+    PUDDLES.logs.set("weather.test", { points: [{ t: T0 - 6 * H, r: 1, k: 1 }, { t: T0 - 5 * H, r: 0, k: 1 }, { t: T0 - 1 * H, r: 1, k: 1 }], seen: T0 - MIN });
     PUDDLES.note(c, T0);
-    assert.deepEqual(PUDDLES.points.map((p) => p.t), [T0 - 5 * H, T0 - H, T0]);
+    assert.deepEqual(pts().map((p) => p.t), [T0 - 5 * H, T0 - H, T0]);
   });
 });
 
@@ -177,7 +206,7 @@ describe("the one history request", () => {
     const bare = hass("cloudy");
     owner({}, bare); T.DECOR.sync(); live.clear();
     assert.equal(h.calls.length, 0);
-    assert.equal(PUDDLES.asked, false);
+    assert.equal(PUDDLES.asked, 0);
     fake.doc.hidden = true;
     owner({}, h); T.DECOR.sync();
     assert.equal(h.calls.length, 0);
@@ -194,7 +223,7 @@ describe("the one history request", () => {
       await new Promise((r) => setTimeout(r, 5));
       T.DECOR.sync();
       assert.equal(h.calls.length, 1);
-      assert.deepEqual(PUDDLES.points, []);
+      assert.deepEqual(pts(), []);
       live.clear();
     }
   });
@@ -207,7 +236,7 @@ describe("the one history request", () => {
     t.mock.timers.tick(PUD.TIMEOUT + 1);
     later[0]({ "weather.test": [{ s: "rainy", lu: (Date.now() - 4 * H) / 1000 }] });
     await new Promise((r) => setImmediate(r));
-    assert.deepEqual(PUDDLES.points, [], "late: ignored");
+    assert.deepEqual(pts(), [], "late: ignored");
     t.mock.timers.reset();
     reset(); live.clear();
     const h2 = spy(() => Promise.resolve({ "weather.test": [{ s: "rainy", lu: (Date.now() - 4 * H) / 1000 }, { s: "cloudy", lu: (Date.now() - 30 * MIN) / 1000 }] }));
@@ -215,7 +244,7 @@ describe("the one history request", () => {
     T.DECOR.sync();
     c._config.puddles = false; // asked; now keep DECOR from drawing when the answer comes (no layout here)
     await new Promise((r) => setImmediate(r));
-    assert.deepEqual(PUDDLES.points.map((p) => p.r), [1, 0]);
+    assert.deepEqual(pts().map((p) => p.r), [1, 0]);
     assert.equal(PUDDLES.state(c).level, 4);
   });
 });
@@ -264,15 +293,14 @@ describe("layout", () => {
       assert.ok(L.length >= 1 && L.length <= 3);
       let prev = -Infinity;
       for (const p of L) {
-        const half = (PUD_FRAMES.water[p.rank][0].length * 2) / 2, i = Math.floor((p.at) / S);
+        const half = (PUD_FRAMES.water[p.rank][0].length * 2) / 2;
         assert.ok(p.at - half >= -0.5 && p.at + half <= W + 0.5, `${w}: inside`);
-        assert.ok(p.at - half >= Math.floor(p.at / S) * S - 0.5 || p.at + half <= Math.ceil(p.at / S) * S + 0.5, `${w}: in its slot`);
+        assert.ok(p.at - half >= p.slot * S - 0.5 && p.at + half <= (p.slot + 1) * S + 0.5, `${w}: in its slot ${p.slot}`);
         assert.ok(p.at - half >= prev - 0.5, `${w}: no overlap`);
         prev = p.at + half;
         if (S < 50) assert.equal(p.rank, 1);
         else if (S < 70) assert.ok(p.rank <= 2);
         if (S >= 70) n[p.rank]++;
-        void i;
       }
     }
     const all = n[1] + n[2] + n[3];
@@ -298,13 +326,17 @@ describe("art", () => {
     PUD_FRAMES.water.forEach((f, s) => assert.deepEqual(PUD_FRAMES.ice[s].map((r) => r.replace(/[^.]/g, "x")), f.map((r) => r.replace(/[^.]/g, "x")), `stage ${s}`));
     assert.equal(PUD_FRAMES.ripple.length, 8);
     for (const f of PUD_FRAMES.ripple.slice(4)) assert.ok(f.every((r) => /^\.+$/.test(r)));
-    assert.equal(T.ART_MADE ? T.ART_MADE.length : 0, 0);
+  });
+  test("the puddle art stays the core's: no show holds it (it would be released with that show)", () => {
+    const mine = Object.values(T.pudArt);
+    assert.ok(T.SEASONS.some((s) => s.arts && s.arts.length), "shows do hold their own art");
+    assert.deepEqual(T.SEASONS.filter((s) => (s.arts || []).some((a) => mine.includes(a))).map((s) => s.id), []);
   });
 });
 
 describe("the host stays idle", () => {
   test("the core and the card call Home Assistant exactly once: callWS in core/55-puddles.js", () => {
-    const re = /callWS|callApi|callService|fetchWithAuth|subscribeMessage|sendMessagePromise|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/g;
+    const re = /callWS|callApi|callService|fetchWithAuth|subscribeMessage|sendMessage|subscribeEvents|sendWS|hassUrl|\.connection\b|\.auth\b|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/g;
     const hits = [];
     for (const dir of ["core", "card"]) {
       const d = path.join(import.meta.dirname, "..", "..", "src", dir);

@@ -334,6 +334,8 @@ function platforms(cards) {
 // room (px under the line), el}, .root (the view), .clear (the zone). Walks
 // the view's tree through shadow roots with a node cap; never the strip.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+// Every Skyfolk card of either build (a second weather strip is never a card).
+const SKY_TAGS = new Set(Object.values(CHANNELS).flatMap((c) => [c.tag, c.alias]).filter(Boolean));
 // The hui-view an element sits in, else the nearest *-view, else the body.
 function viewRoot(owner) {
   let root = null;
@@ -351,7 +353,7 @@ function perches(owner) {
     const found = [], stack = [root];
     for (let seen = 0; stack.length && seen < 6000; seen++) {
       const n = stack.pop();
-      if (n === owner) continue; // the strip: never a platform or a path
+      if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"))) found.push(n);
       if (n.shadowRoot) stack.push(n.shadowRoot);
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);

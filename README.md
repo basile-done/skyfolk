@@ -180,7 +180,8 @@ days). It reads what the dashboard already receives for the weather and sun
 entities, plus one history request per page load for the weather entity's
 last 4 hours (state changes only, no attributes), for the puddles. It is
 never repeated or retried, nothing waits for it, and it is not made with
-reduced motion, `seasonal: false` or `puddles: false`.
+reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab
+hidden at load asks when it is first shown).
 
 The only thing the card fetches is its own show files, as static files from
 its own folder: a show's file when that show is due, once per page load (a

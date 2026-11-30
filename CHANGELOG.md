@@ -11,8 +11,8 @@
   `puddles: false`. To know about rain from before the page was opened, the
   card asks Home Assistant once per page load for the weather entity's last
   4 hours of history (one request, state changes only, no attributes; never
-  repeated or waited for, not made with reduced motion, `seasonal: false` or
-  `puddles: false`). Previews: `preview: { puddles: 0…4 }`, the address
+  repeated or waited for, not made with reduced motion, `seasonal: false`,
+  `puddles: false` or a hidden tab). Previews: `preview: { puddles: 0…4 }`, the address
   token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
 
 ## 0.1.2
