@@ -2,7 +2,9 @@
 // fixtures build with no per-season code. For each season:
 //   - every part (lead, day, after; a weather moment: its one beat) plays one
 //     full sequence to completion through seasonal_preview syntax, with no
-//     page or console errors, no network request, no storage access, taps
+//     page or console errors, no storage access, no request except the
+//     page, the card and show files from the card's own folder (the mock
+//     preloads them) and none at all while a show plays, taps
 //     passing through whatever it shows, and everything it added (elements,
 //     listeners, decorations, animations) gone afterwards;
 //   - while it plays, nothing of it (actors, flybys, decorations; sampled
@@ -22,10 +24,10 @@ const base = { query: { src: SRC }, mode: "window" };
 
 describe("conformance: every part of every season", { concurrency: CONCURRENCY }, () => {
   for (const id of IDS) {
-    h.test(`${id}: each part plays to completion; no network, no storage; taps pass through; everything removed afterwards`, async (p) => {
-      const requests = [];
-      p.on("request", (r) => requests.push(r.url()));
+    h.test(`${id}: each part plays to completion; no request but show files from the card's folder, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
+      const requests = p.requests; // from before the page loaded (onPage below)
       const info = await setup(p, id);
+      const loaded = requests.length; // the page, the card and its show files (the mock preloads them before mockReady)
       const out = await p.evaluate(async (id) => {
         sfTest.SHOW.runMs = () => 1; // one sequence per window
         const res = [];
@@ -77,10 +79,13 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
       const origin = new URL(p.url()).origin;
       const extra = requests.filter((u) => !u.startsWith("data:") && new URL(u).origin !== origin);
       assert.deepEqual(extra, [], "no request to anywhere else");
-      const late = requests.filter((u) => !u.startsWith("data:") && !/\/tests\/browser\/mock\/index\.html|\/tests\/\.build\/fixtures\/skyfolk\.js/.test(u));
-      assert.deepEqual(late, [], "no request beyond the page and the card");
+      const own = (u) => { const x = new URL(u); return x.origin === origin && /^\/tests\/(browser\/mock\/index\.html|\.build\/fixtures\/(skyfolk|skyfolk-show-[a-z0-9-]+)\.js)$/.test(x.pathname); };
+      const other = requests.filter((u) => !u.startsWith("data:") && !own(u));
+      assert.deepEqual(other, [], "no request beyond the page, the card and show files from the card's folder (none to the API)");
+      assert.ok(requests.some((u) => !u.startsWith("data:") && new URL(u).pathname === `/tests/.build/fixtures/skyfolk-show-${id}.js`), `${id}'s show file came from the card's folder`);
+      assert.deepEqual(requests.slice(loaded).filter((u) => !u.startsWith("data:")), [], "no request while the shows played");
       assert.deepEqual(await p.evaluate(() => __S), [], "no storage access");
-    }, { ...base, timeout: 400000 });
+    }, { ...base, timeout: 400000, onPage: (p) => { p.requests = []; p.on("request", (r) => p.requests.push(r.url())); } });
 
     h.test(`${id}: reduced motion: nothing plays, nothing is added`, async (p) => {
       await setup(p, id);
