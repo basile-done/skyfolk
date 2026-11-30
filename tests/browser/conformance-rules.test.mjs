@@ -20,8 +20,11 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
     await setup(p, id);
     const r = await p.evaluate(async (id) => {
       const out = {};
+      // a window long enough for every step below on a slow machine (the
+      // character must still have passes to come back for)
+      sfTest.SHOW.runMs = () => 600000;
       wb.setPreview(T.weather(T.mainPart));
-      await T.sleep(700);
+      await T.until(T.decorSettled, 30000, 50);
       const base = { run: __count_by("run"), decorL: __count_by("caps") };
       wb.playSeasonal(`${id}:${T.mainPart}`);
       // 1. something on the cards (a tied actor or a decoration of the season), or only fixed things
@@ -51,17 +54,17 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
         out.fixedKept = fixed.filter((e) => e.isConnected).length === fixed.length && fixed.every((e, i) => !e.isConnected || __rect(e).left !== fx0[i]);
         out.fixedN = fixed.length;
         // back after the scroll: decorations re-measured, a character for a new pass
-        if (out.hadDecor) out.decorBack = !!(await T.until(() => T.capOpacity() > 0.99 && T.ownDecor().length > 0, 3000));
+        if (out.hadDecor) out.decorBack = !!(await T.until(() => T.capOpacity() > 0.99 && T.ownDecor().length > 0, 10000));
         if (out.hadActor) out.actorBack = !!(await T.until(() => T.tied().some((e) => e.dataset.sfActor), 45000));
       }
       // 2. a dialog hides card-tied things; no new pass while it is open
       wb.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: "weather.home" } }));
-      await T.until(() => !T.tied().length && (!T.capsEl() || T.capOpacity() < 0.05), 1500);
+      await T.until(() => !T.tied().length && (!T.capsEl() || T.capOpacity() < 0.05), 10000);
       let during = 0;
       for (let i = 0; i < 30; i++) { during = Math.max(during, T.tied().length); await T.sleep(100); }
       out.dialog = { tied: during, decor: T.capsEl() ? T.capOpacity() : 0, open: sfTest.DIALOG.open };
       mock.closeDialog();
-      if (out.hadDecor) out.dialogBack = !!(await T.until(() => T.capOpacity() > 0.99 && T.ownDecor().length > 0, 3000));
+      if (out.hadDecor) out.dialogBack = !!(await T.until(() => T.capOpacity() > 0.99 && T.ownDecor().length > 0, 10000));
       // 3. hidden tab: everything stops at once
       T.hide(true);
       await T.sleep(50);
@@ -69,10 +72,13 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
       T.hide(false);
       // 4. the card leaves the page while a window plays: everything goes
       wb.playSeasonal(`${id}:${T.mainPart}`);
-      await T.until(() => T.stage() && (T.actors().length || T.ownDecor().length), 20000);
+      out.playing = !!(await T.until(() => T.stage() && (T.actors().length || T.ownDecor().length), 30000));
       document.querySelector("home-assistant").remove();
-      await T.sleep(900);
-      out.removed = { stage: !!T.stage(), decor: !!T.capsEl(), layer: !!T.layer(), run: __count_by("run"), decorL: __count_by("caps"), live: sfTest.SkyfolkCard._live.size };
+      // teardown follows the 300 ms re-attach grace and the leave() animations,
+      // which end frames later: wait for it (a generous deadline; a leak stays)
+      const removed = () => ({ stage: !!T.stage(), decor: !!T.capsEl(), layer: !!T.layer(), run: __count_by("run"), decorL: __count_by("caps"), live: sfTest.SkyfolkCard._live.size });
+      await T.until(() => !Object.values(removed()).some(Boolean), 10000, 50);
+      out.removed = removed();
       out.base = base;
       return out;
     }, id);
@@ -89,6 +95,7 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
     assert.ok(r.dialog.decor < 0.05, "decorations hidden with the dialog");
     if (r.hadDecor) assert.equal(r.dialogBack, true, "decorations back after the dialog");
     assert.deepEqual(r.hiddenTab, { stage: false, decor: false, run: 0, decorL: 0 });
+    assert.equal(r.playing, true, "a second window plays before the card leaves");
     assert.deepEqual(r.removed, { stage: false, decor: false, layer: false, run: 0, decorL: 0, live: 0 });
   }, { query: { src: SRC }, mode: "inner", timeout: 180000 });
 });

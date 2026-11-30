@@ -33,7 +33,8 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         const res = [];
         for (const part of T.parts) {
           wb.setPreview(T.weather(part));
-          await T.sleep(700); // caps (if the weather changed) have settled
+          // caps (if the weather changed) built or gone, before the baseline is taken
+          if (!(await T.until(T.decorSettled, 30000, 50))) { res.push({ part, v: "decorations did not settle before the window" }); continue; }
           const base = { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length };
           const seen = { actors: new Set(), decor: 0, hits: 0, through: 0, clear: new Map(), samples: 0 };
           // the keep-clear zone, measured independently of the card's own KEEP
@@ -60,10 +61,14 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
             await T.sleep(100);
           }
           const v = done ? await pr : "timeout";
-          await T.until(() => !T.ownDecor().length, 3000);
-          const anims = document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show") && a.playState !== "finished").length;
+          // what the show leaves goes as its leave() animations end, frames
+          // later: wait for the clean state (a generous deadline; a leak stays)
+          const anims = () => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show") && a.playState !== "finished").length;
+          const after = () => ({ nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length, stage: !!T.stage(), own: T.ownDecor().length, anims: anims() });
+          const clean = { ...base, stage: false, own: 0, anims: 0 };
+          await T.until(() => JSON.stringify(after()) === JSON.stringify(clean), 30000, 50);
           res.push({ part, v, actors: [...seen.actors], decor: seen.decor, hits: seen.hits, through: seen.through, clear: [...seen.clear.values()], samples: seen.samples,
-            after: { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length, stage: !!T.stage(), own: T.ownDecor().length, anims }, base });
+            after: after(), base });
         }
         return res;
       }, id);
@@ -107,6 +112,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         for (const part of T.parts) {
           wb.setPreview(T.weather(part));
           const v = await Promise.race([wb.playSeasonal(`${id}:${part}`), T.sleep(90000).then(() => "timeout")]);
+          await T.until(() => !T.stage() && !T.ownDecor().length && !__count_by("run"), 30000, 50); // leave() animations end frames later
           out.push({ part, v, stage: !!T.stage(), own: T.ownDecor().length, run: __count_by("run") });
         }
         return out;
