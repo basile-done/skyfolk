@@ -602,9 +602,20 @@ does with it, for every season:
   positions and the angles of the sweep), so cards without room for it are
   skipped. A rig turned any other way (`el.animate`, CSS) has no reach, and
   the checks report it; declare it yourself then, `el.dataset.sfReach =
-  "<px above the frame>"` (a larger declared reach wins).
+  "<px above the frame>"` (a larger declared reach wins). A turn that lifts
+  the actor by no more than a few px (a slip, a shiver of the body) is no
+  rig: its reach is not raised.
+- **Scenery fixed to the screen** (a sea or a river along the bottom edge,
+  what floats on it): mark it `data-sf-fixed`. It is then held only to the
+  strip, also when the weather card sits lower on the dashboard and the
+  shows play above it. A scene that needs both the cards and such scenery
+  (swimmers diving from the cards into the river) cannot cross the strip:
+  when `KEEP.floor` is finite (`keepClear(run.owner).floor < Infinity`),
+  play it without the cards (Boboteaza's swimmers only swim across).
 - **Particles and your own things on the overlay.** `puff()` keeps its
-  burst under the line. Anything else you put on `run.stage` and move with
+  burst under the line (and above the floor, unless `o.fixed`: from
+  something fixed to the screen, its particles are fixed too; `breather`
+  sets it for an actor fixed to the screen). Anything else you put on `run.stage` and move with
   `run.fx` / `run.move` in `translate(Xpx, Ypx)` keyframes (notes, bubbles,
   sparks) is held under the line the same way, its top at the line at most.
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
@@ -694,10 +705,11 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
-### Particles: `puff(run, x, y, { n, spread, colour, parent })`
+### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group. `sweat(run, x, y, { n, parent })`: two small drops that
+decoration's group; `fixed`: from something fixed to the screen.
+`sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).
 

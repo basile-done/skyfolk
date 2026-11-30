@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sanziene";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SHOW, actorNamed, cardPass, castPass, defineSeason, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, ownCard, puff, rise, route, sharedArt, snowTop, sweat, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, SHOW, actorNamed, cardPass, castPass, defineSeason, flyby, follow, fr, frameHtml, glowHtml, imgHtml, keepClear, lazyArt, ownCard, puff, rise, route, sharedArt, snowTop, sweat, upperCards } = K;
 { // the show's own code
 // sanziene: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -306,7 +306,9 @@ function fireflyEl(run, i) {
   el.style.cssText = "width:5px;height:5px";
   el.innerHTML = '<div style="position:absolute;inset:0;border-radius:50%;background:#f1ff9a;box-shadow:0 0 6px 3px rgba(215,255,110,.65)"></div>';
   run.stage.appendChild(el);
-  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: 28 + Math.random() * 66 }));
+  // 28–94 vh, clear of the weather strip (above it when it sits lower down)
+  const z = keepClear(run.owner), vh = innerHeight || 1, lo = Math.max(28, ((z.y + 8) / vh) * 100), hi = z.under < Infinity ? Math.min(94, ((z.under - 12) / vh) * 100) : 94;
+  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: lo + Math.random() * Math.max(0, hi - lo) }));
   run.fx(el, pts.map((q) => ({ transform: `translate(${q.u.toFixed(1)}vw,${q.v.toFixed(1)}vh)` })), { duration: 11000 + Math.random() * 7000, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -i * 900 });
   run.fx(el.firstChild, [{ opacity: 0.1 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.55 }, { opacity: 0.95, offset: 0.75 }, { opacity: 0.1 }], { duration: 1800 + Math.random() * 1800, iterations: Infinity, delay: -Math.random() * 2000 });
   return el;

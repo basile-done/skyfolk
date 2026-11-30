@@ -8,7 +8,9 @@
 //   - a body that only wobbles (a slip) is no turning rig: its reach is not
 //     raised;
 //   - a weather card lower on the dashboard: the shows play above the strip,
-//     clear of it;
+//     clear of it; every show's main part plays there to the end with
+//     nothing in the zone (scenery fixed to the bottom of the screen
+//     included);
 //   - one row of cards right under the strip: decorations still show, on
 //     the cards and lowered under the line; characters keep off them, also
 //     in the shows that place their characters themselves.
@@ -179,6 +181,35 @@ describe("the keep-clear zone", () => {
     assert.equal(r.under, 0, "Santa never under the strip");
     assert.equal(r.scrolled, Infinity, "strip at the top after a scroll: the strip and everything above it");
   }, { mode: "window", cfg: XMAS, query: { above: "16" }, timeout: 90000 });
+
+  // Every show's main part with the strip lower down: it plays to the end,
+  // nothing card-tied below the strip or in the top bar, nothing over the
+  // strip (scenery fixed to the bottom of the screen is fixed: data-sf-fixed).
+  for (const id of SHOWS) h.test(`a weather card lower on the dashboard: ${id}'s main part plays to the end, nothing in the zone`, async (p) => {
+    await prepare(p, id, "day");
+    const r = await p.evaluate(async (id) => {
+      const out = { hits: new Map(), samples: 0, low: sfTest.keepClear(wb).floor < Infinity };
+      let done = false;
+      const pr = wb.playSeasonal(`${id}:day`).then((v) => { done = true; return v; });
+      const t0 = performance.now();
+      while (!done && performance.now() - t0 < 100000) {
+        const s = __rect(wb.shadowRoot.querySelector("ha-card")), zone = { bottom: 56, under: s.top, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } };
+        for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) {
+          const k = `${x.why}:${x.kind}:${x.name}`;
+          if (!out.hits.has(k)) out.hits.set(k, `${k} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)} (${Math.round(performance.now() - t0)} ms)`);
+        }
+        out.samples++;
+        await T.sleep(100);
+      }
+      out.v = done ? await pr : "timeout";
+      out.hits = [...out.hits.values()];
+      return out;
+    }, id);
+    assert.ok(r.low, "the shows play above the strip");
+    assert.equal(r.v, true, "played to the end");
+    assert.ok(r.samples >= 5, `${r.samples} samples`);
+    assert.deepEqual(r.hits, [], "nothing in the zone");
+  }, { mode: "window", query: { above: "16" }, timeout: 150000 });
 
   h.test("one row of cards under the strip: a decoration still shows, lowered under the line; no character on those cards", async (p) => {
     const r = await p.evaluate(async () => {

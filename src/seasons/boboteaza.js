@@ -436,9 +436,10 @@ function teaSpot(run, c, at, sun) {
   });
 }
 
-// ---- the river (the day): fixed to the bottom of the screen, scenery for
-// the dive (no data-sf-* tag), drawn over the swimmers' lower half so they
-// are in the water; lanterns on the banks after dark.
+// ---- the river (the day): fixed to the bottom of the screen
+// (data-sf-fixed, with its splashes and lanterns), scenery for the dive,
+// drawn over the swimmers' lower half so they are in the water; lanterns on
+// the banks after dark.
 function riverOn(run, ctx) {
   const S = sprites(), sp = chill(ctx) === 2 ? S.wavesIce : S.waves, H = sp.h;
   const el = document.createElement("div");
@@ -447,10 +448,12 @@ function riverOn(run, ctx) {
   el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
   const fxl = document.createElement("div"); // splashes and the float, over the water
   fxl.style.cssText = "position:absolute;inset:0;z-index:3";
+  el.dataset.sfFixed = fxl.dataset.sfFixed = "";
   run.stage.append(el, fxl);
   if (lampOn(ctx)) for (const u of [0.06, 0.94]) {
     const L = document.createElement("div");
     L.style.cssText = `position:absolute;left:calc(${u * 100}vw - ${S.lantern.w / 2}px);bottom:${H - 4}px;width:${S.lantern.w}px;height:${S.lantern.h}px`;
+    L.dataset.sfFixed = "";
     L.innerHTML = `<img alt="" src="${S.lantern.url}" width="${S.lantern.w}" height="${S.lantern.h}">`;
     run.glow(L, 110, S.lantern.w / 2, S.lantern.h / 2);
     el.after(L);
@@ -559,11 +562,13 @@ async function groomBeat(run, ctx, S, st) {
 // Three swimmers race over the card tops, throw their hats off and dive
 // from the last card into the river; they swim for the wooden float (who
 // gets there first?), then climb out onto a low card, wrapped in blankets,
-// shivering and steaming; in a mild winter they come out relieved.
+// shivering and steaming; in a mild winter they come out relieved. When the
+// weather card sits lower down (the shows play above it), the river at the
+// bottom of the screen is beyond the strip: they only swim across.
 async function dive(run, ctx, S, look, side) {
   const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx), first = run.pass % 3;
   try {
-    await castPass(run, { side }, async (C, legs, cards) => {
+    await castPass(run, { side, legs: keepClear(run.owner).floor < Infinity ? null : undefined }, async (C, legs, cards) => {
       const vh = C.vh, vw = C.vw, surf = R.surface(), ids = [0, 1, 2].map((i) => (first + i) % 3);
       const glow = (el) => { if (look.glow) run.glow(el, 70, 14, 20); };
       const runners = ids.map((id) => C.actor(S[`swimHat${id}`], ACT.swimmer.name, { speed: (105 + Math.random() * 35) * k, cycle: 300 / k, dress: glow }));

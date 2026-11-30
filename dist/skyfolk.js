@@ -1646,14 +1646,23 @@ class ShowRun {
 // contract and its options.
 
 // A burst of particles at x, y (viewport px), held where its rise (up to
-// PUFF_RISE px) stays out of the keep-clear zone.
+// PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
+// fixed to the screen (the bottom-edge stroll): the particles are too
+// (data-sf-fixed), not held above a lower strip's floor.
 const PUFF_RISE = 16;
+// A particle on the stage: data-sf-fixed when its source is fixed to the screen.
+function particle(fixed) {
+  const p = document.createElement("div");
+  p.className = "pt";
+  if (fixed) p.dataset.sfFixed = "";
+  return p;
+}
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
-  y = Math.min(Math.max(y, KEEP.y + PUFF_RISE), KEEP.floor);
+  y = Math.max(y, KEEP.y + PUFF_RISE);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "pt";
+    const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
     const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
@@ -1668,7 +1677,8 @@ const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#ee
 // A follow() tick that breathes now and then (every o.every ms, 1100, plus
 // up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
 // the way it faces) and from its top; several mouths take turns. o.fx: what
-// comes out instead of a breath (sweat). Only while the actor is shown.
+// comes out instead of a breath (sweat). Only while the actor is shown; an
+// actor fixed to the screen puts out fixed particles (o.fixed of puff).
 function breather(run, mouths, o = {}) {
   const list = typeof mouths[0] === "number" ? [mouths] : mouths, fx = o.fx || breath;
   let next = 0, i = 0;
@@ -1677,17 +1687,17 @@ function breather(run, mouths, o = {}) {
     if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
-    fx(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
+    fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
   };
 }
 // A drop of sweat in the heat: two small drops from the brow at x, y
-// (viewport px) that fall a little and fade. o: n, parent.
+// (viewport px) that fall a little and fade. o: n, parent, fixed (as puff's).
 function sweat(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 2;
-  y = Math.min(Math.max(y, KEEP.y + 2), KEEP.floor);
+  y = Math.max(y, KEEP.y + 2);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "pt";
+    const p = particle(o.fixed);
     p.style.background = "#9ad0ff";
     parent.appendChild(p);
     const dx = (Math.random() - 0.5) * 8, base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
@@ -2056,7 +2066,8 @@ function cast(run, tied, o = {}) {
     an.finished.then(() => {
       live.delete(an);
       if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
+      const end = an.effect.getKeyframes().pop(); // as the run kept them clear of the zone
+      for (const k of ["transform", "opacity"]) if (end[k] != null) el.style[k] = end[k];
       an.cancel();
       res(true);
     }, () => { live.delete(an); res(false); });
@@ -2485,7 +2496,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
