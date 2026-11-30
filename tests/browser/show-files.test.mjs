@@ -1,0 +1,219 @@
+// Show files (docs/DECISIONS.md, "Show files"; core/85-loader.js): the card
+// loads each show's file next to itself only when the show is due. The mock
+// runs with lazy=1 (it does not preload the show files), and every test
+// records the show files the page requests:
+//   - a holiday date requests that show's file only, once, and plays it;
+//   - a date without a show (snowman off) requests nothing;
+//   - an everyday show (the snowman) is loaded once after start and plays
+//     when its weather comes;
+//   - an open page over midnight: the newly due show is loaded and plays;
+//     at the end of a window the show due after the next midnight is
+//     preloaded;
+//   - a missing file: the sky stays, one console line, a retry later with
+//     sf_retry=1; a file of another version: refused, one console line,
+//     never requested again;
+//   - nothing with reduced motion or seasonal: false;
+//   - a forced show (sf_preview, playSeasonal(id)) and the live self-test
+//     load the show they name.
+// Playwright's fake clock runs through the looks and pauses.
+import { describe, before } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { harness } from "./lib/browser.mjs";
+import { until, only } from "./lib/helpers.mjs";
+import { TEST_BUILD } from "../../dev/build.mjs";
+
+// Two more install folders on the test server: one where no show file
+// exists (every show file is a 404), one whose Christmas file is from
+// another version.
+const OLD_SHOW = path.join(TEST_BUILD, "oldver", "skyfolk-show-christmas.js");
+const h = harness({
+  aliases: {
+    "/__missing/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
+    "/__oldver/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
+    "/__oldver/skyfolk-show-christmas.js": OLD_SHOW,
+  },
+});
+before(() => { // after the harness has built tests/.build/
+  const src = fs.readFileSync(path.join(TEST_BUILD, "skyfolk-show-christmas.js"), "utf8");
+  const old = src.replace(/export const version = "[^"]*"/, 'export const version = "0.0.0"');
+  assert.notEqual(old, src, "the show file states its version");
+  fs.mkdirSync(path.dirname(OLD_SHOW), { recursive: true });
+  fs.writeFileSync(OLD_SHOW, old);
+});
+
+const CLOUDY = { state: "cloudy", attributes: { temperature: 3 } };
+const SHOW_FILE = /skyfolk-show-([a-z0-9-]+)\.js/;
+const MIN = 60000;
+// Every request and console message of the page, from before it loads.
+const record = (p) => {
+  p.reqs = [];
+  p.cons = [];
+  p.on("request", (r) => p.reqs.push(r.url()));
+  p.on("console", (m) => p.cons.push({ type: m.type(), text: m.text() }));
+};
+const base = (o = {}) => ({ mode: "window", wx: CLOUDY, ...o, query: { lazy: "1", ...(o.query || {}) }, onPage: record });
+// The show files requested so far: [{ id, url }], in order.
+const shows = (p) => p.reqs.map((u) => ({ m: SHOW_FILE.exec(u), url: u })).filter((x) => x.m).map((x) => ({ id: x.m[1], url: x.url }));
+const ids = (p) => shows(p).map((x) => x.id);
+const run = (p) => p.evaluate(() => (sfTest.SHOW.run ? { id: sfTest.SHOW.run.pick.id, part: sfTest.SHOW.run.pick.part, stage: !!T.stage() } : null));
+const skyStays = (p) => p.evaluate(() => { const l = document.getElementById(sfTest.ids.LAYER_ID); return !!(l && l.isConnected && l.dataset.key); });
+// The browser's own console error for a 404 is expected, and the card's
+// banner ("Skyfolk <version>", info); anything else is the card speaking.
+const NOT_FOUND = /Failed to load resource: the server responded with a status of 404/;
+const BANNER = /^Skyfolk \d/;
+const cardLines = (p) => p.cons.filter((c) => !NOT_FOUND.test(c.text) && !(c.type === "info" && BANNER.test(c.text)));
+const otherErrors = (p) => p.errs.filter((e) => !NOT_FOUND.test(e));
+
+describe("show files: loaded when due", () => {
+  h.test("a holiday date (25 Dec): only Christmas's file, once; the show starts; nothing else at the end of the window", async (p) => {
+    assert.deepEqual(ids(p), [], "nothing before the first look");
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.deepEqual(await run(p), { id: "christmas", part: "day", stage: true });
+    assert.deepEqual(ids(p), ["christmas"]);
+    assert.match(shows(p)[0].url, /\/tests\/\.build\/skyfolk-show-christmas\.js\?v=test$/, "next to the card, with its query string");
+    // through the end of the window (LOADER.ahead: Christmas again, already here)
+    await p.clock.fastForward(65000);
+    await until(p, () => !sfTest.SHOW.run, null, 30000);
+    await p.clock.runFor(2000);
+    assert.deepEqual(ids(p), ["christmas"]);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: only("christmas") }));
+
+  h.test("a date without a show, snowman off (28 Nov): no show file over several looks", async (p) => {
+    await p.clock.runFor(2500);
+    for (let i = 0; i < 4; i++) await p.clock.runFor(3 * MIN);
+    assert.equal(await run(p), null);
+    assert.deepEqual(ids(p), []);
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas") }));
+
+  h.test("snowman on, cloudy: its file is loaded once after start; snow comes: it plays at a later look", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => sfTest.season("snowman").loaded);
+    assert.deepEqual(ids(p), ["snowman"]);
+    assert.equal(await run(p), null, "cloudy: no snowman");
+    await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
+    await p.clock.runFor(4 * MIN);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.deepEqual(await run(p), { id: "snowman", part: "day", stage: true });
+    assert.deepEqual(ids(p), ["snowman"], "not requested again");
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("snowman") }));
+});
+
+describe("show files: an open page", () => {
+  h.test("midnight into Christmas's lead-up (20 → 21 Dec): nothing before; the file after midnight; the lead-up plays", async (p) => {
+    await p.clock.runFor(3000);
+    assert.equal(await run(p), null, "20 Dec: nothing");
+    assert.deepEqual(ids(p), [], "nothing requested on 20 Dec");
+    await p.clock.runFor(4 * MIN); // past midnight and the next look
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.deepEqual(await run(p), { id: "christmas", part: "lead", stage: true });
+    assert.deepEqual(ids(p), ["christmas"]);
+  }, base({ clock: "2026-12-20T23:58:30", cfg: only("christmas") }));
+
+  h.test("Ignat's window ends on 20 Dec: Christmas's file (due after midnight) is preloaded before midnight", async (p) => {
+    const cal = await p.evaluate(() => {
+      const on = sfTest.SEASONS.filter((s) => sfTest.seasonOn(s, wb._config));
+      const at = (d) => { const b = sfTest.resolveDate(sfTest.DAY.of(new Date(2026, 11, d, 12)), on); return b ? `${b.id}:${b.part}` : null; };
+      return { 20: at(20), 21: at(21) };
+    });
+    assert.deepEqual(cal, { 20: "ignat:day", 21: "christmas:lead" }, "the calendar this test relies on");
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.equal((await run(p)).id, "ignat");
+    assert.deepEqual(ids(p), ["ignat"]);
+    await p.clock.fastForward(65000);
+    await until(p, () => !sfTest.SHOW.run, null, 30000);
+    await until(p, () => sfTest.season("christmas").loaded);
+    assert.deepEqual(ids(p), ["ignat", "christmas"]);
+    assert.equal(await p.evaluate(() => new Date().getDate()), 20, "still 20 Dec");
+    assert.equal(await run(p), null, "Christmas does not play before its date");
+  }, base({ clock: "2026-12-20T12:00:00", cfg: only("christmas", "ignat") }));
+});
+
+describe("show files: failures keep the sky", () => {
+  h.test("a missing file: skipped, the sky stays, one console line; tried again after the gap with sf_retry=1", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => { const s = sfTest.LOADER.state.get("christmas"); return !!(s && s.fails === 1 && !s.p); });
+    assert.deepEqual(ids(p), ["christmas"]);
+    assert.doesNotMatch(shows(p)[0].url, /sf_retry/);
+    assert.equal(await run(p), null, "no show");
+    assert.equal(await p.evaluate(() => !!T.stage()), false);
+    assert.equal(await skyStays(p), true, "the sky layer is there");
+    assert.deepEqual(otherErrors(p), [], "no page error");
+    const lines = cardLines(p);
+    assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
+    assert.equal(lines[0].type, "warning");
+    assert.match(lines[0].text, /could not load skyfolk-show-christmas\.js/);
+    // the next look (3 min later) is past the 1 min gap
+    await p.clock.runFor(3.5 * MIN);
+    await until(p, () => sfTest.LOADER.state.get("christmas").fails === 2);
+    assert.deepEqual(ids(p), ["christmas", "christmas"]);
+    assert.match(shows(p)[1].url, /\/__missing\/skyfolk-show-christmas\.js\?v=test&sf_retry=1$/);
+    assert.equal(cardLines(p).length, 1, "still one console line");
+    assert.equal(await skyStays(p), true);
+    assert.deepEqual(otherErrors(p), []);
+  }, { ...base({ clock: "2026-12-25T12:00:00", cfg: only("christmas"), query: { src: "/__missing/skyfolk.js?v=test" } }), allowErrors: true });
+
+  h.test("a file of another version: refused, the show does not play, one console line, not requested again", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => { const s = sfTest.LOADER.state.get("christmas"); return !!(s && s.off === "version"); });
+    assert.equal(await run(p), null, "no show");
+    assert.equal(await p.evaluate(() => !!T.stage()), false);
+    assert.equal(await skyStays(p), true);
+    const lines = cardLines(p);
+    assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
+    assert.equal(lines[0].type, "warning");
+    assert.match(lines[0].text, /skyfolk-show-christmas\.js is from version 0\.0\.0/);
+    for (let i = 0; i < 3; i++) await p.clock.runFor(3 * MIN);
+    assert.equal(await run(p), null);
+    assert.deepEqual(ids(p), ["christmas"], "requested once");
+    assert.equal(cardLines(p).length, 1);
+    assert.equal(await skyStays(p), true);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: only("christmas"), query: { src: "/__oldver/skyfolk.js?v=test" } }));
+});
+
+describe("show files: nothing requested", () => {
+  h.test("reduced motion on 25 Dec: no show file", async (p) => {
+    await p.clock.runFor(2500);
+    for (let i = 0; i < 3; i++) await p.clock.runFor(3 * MIN);
+    assert.equal(await run(p), null);
+    assert.deepEqual(ids(p), []);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: only("christmas", "snowman"), reduced: true }));
+
+  h.test("seasonal: false on 25 Dec: no show file", async (p) => {
+    await p.clock.runFor(2500);
+    for (let i = 0; i < 3; i++) await p.clock.runFor(3 * MIN);
+    assert.equal(await run(p), null);
+    assert.deepEqual(ids(p), []);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: { ...only("christmas", "snowman"), seasonal: false } }));
+});
+
+describe("show files: a forced show loads its file", () => {
+  h.test("#sf_preview=christmas:day on 28 Nov: Christmas's file is loaded and the show plays", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.deepEqual(await run(p), { id: "christmas", part: "day", stage: true });
+    assert.deepEqual(ids(p), ["christmas"]);
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas"), hash: "sf_preview=christmas:day" }));
+
+  h.test("playSeasonal(\"paste\") on 28 Nov: Paște's file is loaded and the show plays", async (p) => {
+    await p.clock.runFor(2500);
+    assert.deepEqual(ids(p), [], "nothing due");
+    await p.evaluate(() => { wb.playSeasonal("paste"); });
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()));
+    assert.equal((await run(p)).id, "paste");
+    assert.deepEqual(ids(p), ["paste"]);
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas") }));
+
+  h.test("live self-test of the snowman (snowman switched off): it loads the show file and says so", async (p) => {
+    await until(p, () => !!window.skyfolkSelfTest, null, 10000);
+    const rep = await p.evaluate(() => window.skyfolkSelfTest);
+    const mod = rep.checks.find((c) => c.id === "module");
+    assert.equal(mod.status, "PASS", mod.detail);
+    assert.match(mod.detail, /show file of snowman loaded now/);
+    assert.deepEqual(rep.checks.filter((c) => c.status === "FAIL").map((c) => `${c.id}: ${c.detail}`), [], "no check fails (caps and scroll SKIP: the snowman is off)");
+    assert.deepEqual(ids(p), ["snowman"]);
+  }, { ...base({ mode: "inner", wx: undefined, cfg: { ...only("christmas"), preview: { date: "2026-07-01" } }, query: { sf_selftest: "1", sf_season: "snowman" } }), timeout: 180000 });
+});

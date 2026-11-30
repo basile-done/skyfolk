@@ -37,7 +37,7 @@ export const FILE_SECONDS = {
   "caps.test.mjs": 10, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28,
   "looks.test.mjs": 62, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
   "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
-  "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
+  "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,
   "seasons/dragobete.test.mjs": 70, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
   "seasons/martisor.test.mjs": 103, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
