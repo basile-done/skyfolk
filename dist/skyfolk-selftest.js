@@ -20,7 +20,8 @@
  * view variables, reduced motion) are the same for every season; the season
  * checks come from the season's own `selftest` descriptor (in its file under
  * src/seasons/), so a new holiday brings its live checks
- * without an edit here:
+ * without an edit here (from API 5 a show may be listed but not loaded yet:
+ * the season under test is loaded from its show file first, api.loadShow):
  *   selftest: {
  *     weather: { condition: "snowy" },   // forced into the preview for the run
  *     part: "day",                       // the beat to play (lead | day | after)
@@ -44,8 +45,8 @@
  * the same query string (cache tag).
  */
 
-export const API = 4; // must equal SELFTEST_API in skyfolk.js
-export const VERSION = "4.1.1";
+export const API = 5; // must equal SELFTEST_API in skyfolk.js
+export const VERSION = "5.0.0";
 
 // The page names of the card under test, set by run() from __test (the
 // release names when a card passes none).
@@ -104,6 +105,8 @@ export async function run(card, api, options = {}) {
   // ---- the season under test and what it says to look for
   const requested = options.season || decodeURIComponent((/[?&#]sf_season=([\w:-]+)/.exec(where) || [])[1] || "");
   const pick = chooseSeason(api, card, requested);
+  // The card loads a show's file only when the show is due: load the one under test.
+  const shown = pick.season && !pick.season.loaded && api.loadShow ? await api.loadShow(pick.season.id) : null;
   const season = pick.season || null, desc = (season && season.selftest) || {};
   const part = String(requested || "").split(":")[1] || desc.part || "day";
   const playId = season ? `${season.id}:${season.kind === "weather" ? "day" : part}` : null;
@@ -176,11 +179,12 @@ export async function run(card, api, options = {}) {
   // ---- the checks: [id, name, timeout ms, needs, fn(w)]; fn returns a detail
   // string (PASS), or throws fail(...) / skip(...). w(fn, ms) waits for fn().
   const checks = [
-    ["module", "Module and self-test versions match", 3000, [], async () => {
+    ["module", "Module, self-test and show file versions match", 3000, [], async () => {
       const main = new URL(api.url), self = new URL(import.meta.url);
       if (api.SELFTEST_API !== API) throw fail(`API ${api.SELFTEST_API} in skyfolk.js, ${API} here: install both files of the same release (manual install: bump ?v=)`);
       if (main.search !== self.search) throw fail(`cache tags differ: card "${main.search}", self-test "${self.search}"`);
-      return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}`;
+      if (shown === false) throw fail(`the show file of ${season.id} did not load (missing next to the card, or of another version: install every file of the release; manual install: bump ?v=)`);
+      return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}${season ? `; show file of ${season.id} ${shown ? "loaded now" : "already loaded"}` : ""}`;
     }],
     ["card", "Card configured, entities exist", 12000, [], async (w) => {
       if (!card._config) throw fail("card has no config");

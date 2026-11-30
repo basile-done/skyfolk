@@ -13,8 +13,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { build, seasonFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
-import "./env.mjs";
+import { build, buildFiles, writeFiles, staleFiles, seasonFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { T } from "./env.mjs";
 
 const SKIP_BUILT = process.env.SF_SKIP_BUILT_CHECK === "1";
 // Load a built module in a fresh Node process (own globals) and list its seasons.
@@ -25,13 +25,12 @@ const seasonsOf = (file) => {
 };
 
 describe("build", () => {
-  test("dist/skyfolk.js is what `npm run build` produces (skip: SF_SKIP_BUILT_CHECK=1)", { skip: SKIP_BUILT && "SF_SKIP_BUILT_CHECK=1 (holiday branch: the reviewer rebuilds)" }, () => {
-    const want = build(), have = fs.readFileSync(OUT, "utf8");
-    assert.ok(have === want, "dist/skyfolk.js is stale or was edited by hand: edit src/ and run npm run build");
+  test("dist/ holds what `npm run build` produces: the core and every show file (skip: SF_SKIP_BUILT_CHECK=1)", { skip: SKIP_BUILT && "SF_SKIP_BUILT_CHECK=1 (holiday branch: the reviewer rebuilds)" }, () => {
+    assert.deepEqual(staleFiles(path.dirname(OUT), buildFiles()), [], "dist/ is stale or was edited by hand: edit src/ and run npm run build");
   });
   test("deterministic: the same sources give the same bytes", () => {
-    assert.equal(build(), build());
-    assert.equal(build({ extra: [FIXTURE_SEASONS] }), build({ extra: [FIXTURE_SEASONS] }));
+    assert.deepEqual(buildFiles(), buildFiles());
+    assert.deepEqual(buildFiles({ extra: [FIXTURE_SEASONS] }), buildFiles({ extra: [FIXTURE_SEASONS] }));
   });
   test("one ES module: header first, one export at the end, no imports", () => {
     const s = build();
@@ -49,27 +48,42 @@ describe("build", () => {
     assert.ok(fs.existsSync(path.join(ROOT, "src/seasons/_template.js")), "the template exists (not shipped)");
     assert.deepEqual(seasonFiles([FIXTURE_SEASONS]).map((s) => s.id), [...ids, "test-hello"], "extra folders come after seasons/");
   });
-  test("the header lists every season of the build with its summary, and documents seasons: and the preview syntax", () => {
+  test("the header lists every show of the build, and documents seasons: and the preview syntax", () => {
     const head = build({ extra: [FIXTURE_SEASONS] }).split("*/")[0];
-    for (const { id } of seasonFiles([FIXTURE_SEASONS])) assert.match(head, new RegExp(`\\n \\*   ${id} +\\S`), id);
+    const list = head.slice(head.indexOf("Shows of this release"), head.indexOf(" * Things placed on cards"));
+    assert.deepEqual(list.split("\n").slice(3).join(" ").replace(/[ *,]+/g, " ").trim().split(" "), seasonFiles([FIXTURE_SEASONS]).map((s) => s.id));
     assert.doesNotMatch(build().split("*/")[0], /test-hello/);
     assert.match(head, /seasons: +# optional; turn single seasons on or off by id/);
     assert.match(head, /christmas:lead:1/);
     assert.match(head, /sf_season=<id>/);
-    const list = head.slice(head.indexOf("Seasons in this file"), head.indexOf(" * Things placed on cards"));
-    for (const line of list.split("\n")) assert.ok(line.length <= 79, `season list line too long: ${line}`);
+    for (const line of list.split("\n")) assert.ok(line.length <= 79, `show list line too long: ${line}`);
   });
-  test("each season is a block: two seasons may use the same top-level names", () => {
-    const s = build();
-    assert.match(s, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ christmas:/);
-    assert.ok((s.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "christmas and snowman both declare ART and sprites");
+  test("each show file is a module of its own, its code a block: two shows may use the same top-level names", () => {
+    const [core, ...shows] = buildFiles();
+    assert.equal(core.name, "skyfolk.js");
+    assert.doesNotMatch(core.text, /^\{ \/\/ (the show's own code|a block)/m, "no show code in the core");
+    assert.deepEqual(shows.map((f) => f.name), seasonFiles().map((s) => `skyfolk-show-${s.id}.js`));
+    for (const f of shows) {
+      assert.doesNotMatch(f.text, /^\s*import\s/m, f.name);
+      assert.deepEqual(f.text.match(/^export /gm), ["export ", "export ", "export "], f.name);
+      assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}";\\nexport const id = "${f.id}";\\n`, "m"));
+      assert.match(f.text, /^export default function \(K\) \{\n"use strict";\nconst \{ [\w$, ]+ \} = K;\n\{ \/\/ the show's own code\n\/\/ [a-z0-9-]+: /m);
+      assert.ok(f.text.endsWith("} // end of the show's own code\n}\n"), f.name);
+    }
+    const sprites = shows.filter((f) => /^const sprites = lazyArt\(ART\);$/m.test(f.text)).map((f) => f.id);
+    assert.ok(sprites.includes("christmas") && sprites.includes("snowman"), "christmas and snowman both declare ART and sprites");
+  });
+  test("--single (for dev/preview.html only): one file with every season inside, each a block", () => {
+    const [one, ...more] = buildFiles({ single: true });
+    assert.equal(more.length, 0);
+    assert.match(one.text, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ christmas:/);
+    assert.ok((one.text.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "christmas and snowman both declare ART and sprites");
   });
   test("adding a season = adding one file: a new folder of seasons is built and registered with no other edit", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
     try {
       fs.writeFileSync(path.join(dir, "zz-extra.js"), '// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n');
-      const file = path.join(dir, "skyfolk.js");
-      fs.writeFileSync(file, build({ extra: [dir] }));
+      const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
       assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "zz-extra"]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -79,8 +93,7 @@ describe("build", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
     try {
       fs.copyFileSync(path.join(ROOT, "src/seasons/_template.js"), path.join(dir, "my-holiday.js"));
-      const file = path.join(dir, "skyfolk.js");
-      fs.writeFileSync(file, build({ extra: [dir] }));
+      const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
       assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "my-holiday"], "extra folders come after seasons/");
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

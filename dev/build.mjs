@@ -139,29 +139,33 @@ export function devText(text, stamp = gitStamp()) {
   return `// Skyfolk dev build${stamp}: card type custom:skyfolk-card-dev, for a test dashboard only.\n// Not a release: never committed, never published (dev/DEVELOPER.md, "Dev build").\n${s}`;
 }
 
-// The assembled module as a string. extra: more season folders (tests);
-// dev: the dev build (stamp: its "+commit", default from git).
-export function build({ extra = [], dev = false, stamp } = {}) {
-  if (dev) return devText(build({ extra }), stamp);
+// The core's version (core/00-version.js): every show file states it.
+export const version = () => /^const VERSION = "([^"]+)";$/m.exec(read(path.join(SRC, "core", "00-version.js")))[1];
+// The show files' name prefix of each build (NAMES.showFile in core/01-names.js).
+export const SHOW_PREFIX = { release: "skyfolk-show-", dev: "skyfolk-dev-show-" };
+// A show file of the release, or of the dev build: are these names one?
+export const isShowFile = (name) => /^skyfolk(-dev)?-show-[a-z][a-z0-9-]*\.js$/.test(name);
+
+// The files of a build, as text: [{ name, text, id? }], the core first, then
+// one show file per season (sorted). extra: more season folders (tests); dev:
+// the dev build (stamp: its "+commit", default from git); single: one file
+// with every season inside (no show files; for dev/preview.html only).
+export function buildFiles({ extra = [], dev = false, stamp, single = false } = {}) {
+  if (dev && stamp == null) stamp = gitStamp();
   const seasons = seasonFiles(extra);
   const ids = new Set();
   for (const s of seasons) {
     if (ids.has(s.id)) throw new Error(`two season files named ${s.id}`);
     ids.add(s.id);
   }
-  const w = Math.max(...seasons.map((s) => s.id.length), 8);
-  // the summaries, wrapped at 79 columns under their id
-  const wrap = (id, text) => {
-    const lead = ` *   ${id.padEnd(w)}  `, pad = " *" + " ".repeat(lead.length - 2), out = [];
-    let line = lead;
-    for (const word of text.split(/\s+/)) {
-      if (line.length + word.length > 79 && line.trim() !== "*") { out.push(line.trimEnd()); line = pad; }
-      line += word + " ";
-    }
-    out.push(line.trimEnd());
-    return out.join("\n") + "\n";
-  };
-  const header = read(path.join(SRC, "header.js")).replace(" * {{SEASONS}}\n", seasons.map((s) => wrap(s.id, s.summary)).join(""));
+  // the ids, wrapped at 79 columns (a show file starts with its summary)
+  const lines = [];
+  seasons.forEach((s, i) => {
+    const word = `${s.id}${i < seasons.length - 1 ? "," : ""}`;
+    if (lines.length && lines[lines.length - 1].length + word.length + 1 <= 79) lines[lines.length - 1] += ` ${word}`;
+    else lines.push(` *   ${word}`);
+  });
+  const header = read(path.join(SRC, "header.js")).replace(" * {{SEASONS}}\n", lines.map((l) => `${l}\n`).join(""));
   if (header.includes("{{SEASONS}}")) throw new Error("header.js: the {{SEASONS}} line must be ' * {{SEASONS}}' on its own");
   // Two generated lines of the core: the calendar facts of every show
   // (core/80-seasons.js) and the toolkit handed to show files, the core
@@ -181,18 +185,30 @@ export function build({ extra = [], dev = false, stamp } = {}) {
     }
     return `// ==== ${rel(f)} ====\n${text}`;
   };
-  const block = (s) => {
-    const src = path.relative(ROOT, s.file).split(path.sep).join("/");
-    return `// ==== season ${s.id} (${src}) ====\n{ // a block: names declared in this season stay local to it\n${read(s.file)}} // end of season ${s.id}\n`;
-  };
-  return [
+  const src = (s) => path.relative(ROOT, s.file).split(path.sep).join("/");
+  const block = (s) => `// ==== season ${s.id} (${src(s)}) ====\n{ // a block: names declared in this season stay local to it\n${read(s.file)}} // end of season ${s.id}\n`;
+  let text = [
     header,
     ...list(path.join(SRC, "core")).map(part),
-    "// ---------------------------------------------------------------- seasons (one block per file)\n",
-    ...seasons.map(block),
+    ...(single ? ["// ---------------------------------------------------------------- seasons (one block per file)\n", ...seasons.map(block)] : []),
     ...list(path.join(SRC, "card")).map(part),
   ].join("\n");
+  if (dev) text = devText(text, stamp);
+  const main = { name: dev ? path.basename(DEV_OUT) : path.basename(OUT), text };
+  if (single) return [main];
+  // A show file: a module of its own (core/85-loader.js has the contract).
+  const v = version() + (dev ? stamp : ""), prefix = SHOW_PREFIX[dev ? "dev" : "release"];
+  const show = (s) => ({
+    id: s.id, name: `${prefix}${s.id}.js`,
+    text: `// Skyfolk ${dev ? "dev " : ""}${v}, show file "${s.id}": built from ${src(s)} by dev/build.mjs; do not edit.\n`
+      + `// ${main.name} loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").\n`
+      + `export const version = ${JSON.stringify(v)};\nexport const id = ${JSON.stringify(s.id)};\nexport default function (K) {\n${showBody(read(s.file), namesUsed(read(s.file), core))}}\n`,
+  });
+  return [main, ...seasons.map(show)];
 }
+
+// The core of a build as a string (the options of buildFiles).
+export const build = (o) => buildFiles(o)[0].text;
 
 // Write atomically (tests build in parallel processes).
 export function write(file, text) {
@@ -205,17 +221,35 @@ export function write(file, text) {
 // Write unless the file already holds exactly this text.
 const keep = (file, text) => { if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) write(file, text); };
 
+// Write a build's files into dir, and remove the show files of an earlier
+// build that this one no longer has. → the paths written.
+export function writeFiles(dir, files) {
+  for (const f of files) keep(path.join(dir, f.name), f.text);
+  const want = new Set(files.map((f) => f.name));
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (isShowFile(n) && !want.has(n)) fs.rmSync(path.join(dir, n), { force: true });
+  return files.map((f) => path.join(dir, f.name));
+}
+// What differs between dir and a build's files: [] when dir holds exactly them
+// (plus files that are not built, such as the self-test).
+export function staleFiles(dir, files) {
+  const bad = files.filter((f) => !fs.existsSync(path.join(dir, f.name)) || fs.readFileSync(path.join(dir, f.name), "utf8") !== f.text).map((f) => f.name);
+  const want = new Set(files.map((f) => f.name));
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (isShowFile(n) && !want.has(n)) bad.push(`${n} (not built any more)`);
+  return bad;
+}
+
 // The dev build and its self-test into dir (default dist-dev/), stamped
-// with stamp (default: from git) → { main, selftest, stamp }.
+// with stamp (default: from git) → { main, selftest, shows, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
-  const out = { main: path.join(dir, path.basename(DEV_OUT)), selftest: path.join(dir, path.basename(DEV_SELFTEST)), stamp };
-  keep(out.main, build({ dev: true, stamp }));
+  const [main, ...shows] = writeFiles(dir, buildFiles({ dev: true, stamp }));
+  const out = { main, selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows, stamp };
   keep(out.selftest, read(SELFTEST));
   return out;
 }
 
-// The builds the tests use (git-ignored, under tests/.build/), each with a
-// copy of the self-test next to it (the card loads it from its own folder):
+// The builds the tests use (git-ignored, under tests/.build/), each a folder
+// like an install: the core, its show files and a copy of the self-test (the
+// card loads both from its own folder):
 //   tests/.build/skyfolk.js            the shipped set of seasons
 //   tests/.build/fixtures/skyfolk.js   + tests/fixtures/seasons/*
 //   tests/.build/dev/skyfolk-dev.js    the dev build (+ skyfolk-dev-selftest.js),
@@ -224,35 +258,41 @@ export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
 export const TEST_BUILD = path.join(ROOT, "tests", ".build");
 export const TEST_STAMP = "+test";
 export function writeTestBuilds() {
-  const out = { main: path.join(TEST_BUILD, "skyfolk.js"), fixtures: path.join(TEST_BUILD, "fixtures", "skyfolk.js") };
   const self = read(SELFTEST);
-  const put = (file, text) => {
-    keep(file, text);
-    keep(path.join(path.dirname(file), "skyfolk-selftest.js"), self);
+  const put = (dir, opts) => {
+    const [main] = writeFiles(dir, buildFiles(opts));
+    keep(path.join(dir, "skyfolk-selftest.js"), self);
+    return main;
   };
-  put(out.main, build());
-  put(out.fixtures, build({ extra: [FIXTURE_SEASONS] }));
-  out.dev = writeDev(path.join(TEST_BUILD, "dev"), TEST_STAMP).main;
-  return out;
+  return {
+    main: put(TEST_BUILD, {}),
+    fixtures: put(path.join(TEST_BUILD, "fixtures"), { extra: [FIXTURE_SEASONS] }),
+    dev: writeDev(path.join(TEST_BUILD, "dev"), TEST_STAMP).main,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const extra = args.flatMap((a, i) => (args[i - 1] === "--extra" ? [path.resolve(a)] : []));
-  const text = build({ extra });
+  const kb = (t) => `${(Buffer.byteLength(t) / 1024).toFixed(1)} KB`;
   if (args.includes("--check")) {
-    const ok = fs.existsSync(OUT) && fs.readFileSync(OUT, "utf8") === text;
-    console.log(ok ? "dist/skyfolk.js is current" : "dist/skyfolk.js is stale: run npm run build");
-    process.exit(ok ? 0 : 1);
+    const bad = staleFiles(path.dirname(OUT), buildFiles({ extra }));
+    console.log(bad.length ? `dist/ is stale (${bad.join(", ")}): run npm run build` : "dist/ is current");
+    process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)}, ${o.shows.length} show files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
-    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}`);
+    console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show files`);
+  } else if (args.includes("--single")) {
+    const [f] = buildFiles({ extra, single: true }), out = opt("--out");
+    if (!out) process.stdout.write(f.text);
+    else { write(path.resolve(out), f.text); console.log(`wrote ${out} (${kb(f.text)}, every season inside; not a release file)`); }
   } else {
-    const out = path.resolve(opt("--out") || OUT);
-    write(out, text);
-    console.log(`wrote ${path.relative(process.cwd(), out)} (${Buffer.byteLength(text)} bytes, ${seasonFiles(extra).map((s) => s.id).join(", ")})`);
+    const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra });
+    files[0].name = path.basename(out);
+    writeFiles(path.dirname(out), files);
+    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}) and ${files.length - 1} show files next to it: ${files.slice(1).map((f) => `${f.id} ${kb(f.text)}`).join(", ")}`);
   }
 }

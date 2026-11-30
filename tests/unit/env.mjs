@@ -81,6 +81,11 @@ export const FILE = process.env.SF_MODULE ? path.resolve(process.env.SF_MODULE) 
 export const BUILDS = builds;
 const mod = await import(pathToFileURL(FILE).href);
 export const T = mod.__test;
+// Every show file of the build, loaded from next to the module (as the card
+// does when a show is due), so the suites can reach each season's code.
+// SF_LAZY=1: none (the loader's own tests).
+export const LOADED = process.env.SF_LAZY === "1" ? [] : await Promise.all(T.SEASONS.map((s) => T.loadShow(s.id)));
+if (LOADED.some((ok) => !ok)) throw new Error(`env.mjs: show files not loaded: ${T.SEASONS.filter((s, i) => !LOADED[i]).map((s) => s.id).join(", ")}`);
 export const fake = { doc, win, layer: () => byId.get(T.ids.LAYER_ID) || null, registry };
 
 // Card config that switches every season of the module off except these, so

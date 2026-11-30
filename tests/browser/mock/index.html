@@ -32,6 +32,10 @@
     sun={...}           sun.sun attributes overrides (JSON)
     src=/tests/.build/skyfolk.js?v=test   module URL to load (default: the
                         test build of src/, written by dev/build.mjs --test)
+    lazy=1              leave the show files to the card: it loads each one when the
+                        show is due (default: every show file of src and devsrc is
+                        loaded before the page is ready, so the suites start as on a
+                        page that has every show; the show-file suite uses lazy=1)
     dev=1               also load the dev build (like a second resource), after src:
                         devsrc=/tests/.build/dev/skyfolk-dev.js?v=test by default;
                         its test hook is window.sfDevTest
@@ -122,6 +126,10 @@ const tile = (h) => hcard(shadow("hui-tile-card", `:host{display:block}${TILE_CS
 // (the same module instance) is kept for the suites.
 window.sfTest = (await import(SRC)).__test;
 if (DEV) window.sfDevTest = (await import(DEVSRC)).__test;
+if (Q.get("lazy") !== "1") for (const t of [window.sfTest, window.sfDevTest].filter(Boolean)) {
+  const ok = await Promise.all(t.SEASONS.map((s) => t.loadShow(s.id)));
+  if (ok.includes(false)) throw new Error(`mock: show files not loaded: ${t.SEASONS.filter((s, i) => !ok[i]).map((s) => s.id)}`);
+}
 
 const ha = shadow("home-assistant", ":host{display:block}");
 const main = shadow("home-assistant-main", `:host{display:block}

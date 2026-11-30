@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { build, devText, gitStamp, ROOT, SELFTEST, DEV_OUT, DEV_SELFTEST, TEST_STAMP } from "../../dev/build.mjs";
+import { build, devText, gitStamp, seasonFiles, ROOT, SELFTEST, DEV_OUT, DEV_SELFTEST, TEST_STAMP } from "../../dev/build.mjs";
 import { T, fake, BUILDS } from "./env.mjs";
 
 // The release module is loaded by env.mjs; now the dev build, on the same page.
@@ -144,7 +144,7 @@ describe("dev build", () => {
     assert.match(wf, /dist\/skyfolk\.js dist\/skyfolk-selftest\.js\n/, "the release attaches exactly the two shipped files");
     const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
     assert.ok(!("filename" in hacs) && !hacs.content_in_root, "the Marketplace looks only in releases and dist/");
-    assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", "skyfolk.js"]);
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", ...seasonFiles().map((s) => `skyfolk-show-${s.id}.js`), "skyfolk.js"].sort());
   });
 
   test("rivalOnView(): a release card in the same view, through shadow roots; not one in another view", () => {

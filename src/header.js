@@ -55,7 +55,9 @@
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
  * minutes, and so on while the card stays on screen. One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
- * Seasons in this file (id, then what plays):
+ * Shows of this release, each in its own file next to this one
+ * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
+ * on its first line):
  * {{SEASONS}}
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
