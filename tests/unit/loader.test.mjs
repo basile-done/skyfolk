@@ -169,7 +169,7 @@ describe("when show files are asked for", () => {
     }
   });
   test("everyday shows: the weather moments switched on and not here yet", async () => {
-    SEASONS.push(T.fromFacts({ ...FACTS, id: "zz-moment", date: undefined, weather: true, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
+    SEASONS.push(T.fromFacts({ ...FACTS, id: "zz-moment", date: undefined, weather: { family: ["snow"] }, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
     try {
       fakeImport(async () => { throw new Error("404"); });
       const on = { seasons: { "zz-moment": true } };

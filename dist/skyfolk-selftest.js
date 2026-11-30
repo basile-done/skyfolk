@@ -105,8 +105,9 @@ export async function run(card, api, options = {}) {
   // ---- the season under test and what it says to look for
   const requested = options.season || decodeURIComponent((/[?&#]sf_season=([\w:-]+)/.exec(where) || [])[1] || "");
   const pick = chooseSeason(api, card, requested);
-  // The card loads a show's file only when the show is due: load the one under test.
-  const shown = pick.season && !pick.season.loaded && api.loadShow ? await api.loadShow(pick.season.id) : null;
+  // The card loads a show's file only when the show is due: load the one under
+  // test, unless shows may not play here (reduced motion without force).
+  const shown = pick.season && !pick.season.loaded && api.loadShow && (force || !SHOW.reduced()) ? await api.loadShow(pick.season.id) : null;
   const season = pick.season || null, desc = (season && season.selftest) || {};
   const part = String(requested || "").split(":")[1] || desc.part || "day";
   const playId = season ? `${season.id}:${season.kind === "weather" ? "day" : part}` : null;

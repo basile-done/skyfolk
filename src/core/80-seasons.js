@@ -4,12 +4,16 @@
 //   id          "christmas" (= the file name; lowercase, digits, hyphens)
 //   name        "Christmas" (for people: self-test, docs)
 //   date        a DATE rule for the day(s) of a dated season, or
-//   weather     (ctx) → bool for a weather moment (no date; plays only when
-//               no dated season is active on the date)
+//   weather     the condition of a weather moment (no date; plays only when
+//               no dated season is active on the date), as data:
+//               { family, condition, band, phase }, each a value or a list,
+//               all given must hold (the snowman: { family: "snow" }); the
+//               core knows it without the show file. (A function of ctx
+//               works for tests, not in a show file.)
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
 //               these phases of the day (e.g. ["dusk", "night"])
-//   defaultOn   true (or a function of nothing, later of the locale)
+//   defaultOn   true or false
 //   snowCaps    caps on every card while it snows; default true for seasons
 //               whose day is in Dec–Feb, false otherwise
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
@@ -20,6 +24,7 @@
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
+const WHEN_KEYS = ["family", "condition", "band", "phase"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -27,6 +32,15 @@ function makeSeason(spec) {
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
+  if (s.weather && typeof s.weather === "object") {
+    const when = {};
+    for (const [k, v] of Object.entries(s.weather)) {
+      if (!WHEN_KEYS.includes(k)) throw new Error(`${NAMES.log}: season ${s.id}: weather.${k}: use ${WHEN_KEYS.join(", ")}`);
+      when[k] = [].concat(v).map(String);
+    }
+    Object.defineProperty(s, "when", { value: when, configurable: true }); // the condition as data (factsOf)
+    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k]));
+  }
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
@@ -39,18 +53,19 @@ function makeSeason(spec) {
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
+  if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   return {
-    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: true }),
+    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
   };
 }
-// A season known only from its facts: dated or a weather moment, with no
-// code yet (loaded: false). Its show file's defineSeason fills it in.
+// A season known only from its facts: dated or a weather moment (its
+// condition is data, so it resolves as the show would), with no code yet
+// (loaded: false). Its show file's defineSeason fills it in.
 function fromFacts(f) {
-  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined, weather: f.weather ? () => false : undefined });
-  s.weather = f.weather ? null : undefined;
+  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined });
   s.loaded = false;
   return s;
 }
@@ -75,7 +90,7 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 function seasonOn(s, cfg) {
   const m = cfg && cfg.seasons;
   if (m && typeof m === "object" && Object.prototype.hasOwnProperty.call(m, s.id)) return m[s.id] !== false;
-  return typeof s.defaultOn === "function" ? !!s.defaultOn() : s.defaultOn !== false;
+  return s.defaultOn !== false;
 }
 
 // The beat to play for a card: the given id (playSeasonal), else the season
@@ -91,7 +106,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather" && s.loaded).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;

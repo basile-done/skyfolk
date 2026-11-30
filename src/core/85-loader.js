@@ -14,8 +14,8 @@
 // cannot be fetched is skipped silently (one console line names it) and
 // tried again at later looks, with growing gaps and a slightly different
 // address each time (a browser keeps a failed import); after a few failures,
-// not again until the next day or a reload. A file that throws while it
-// loads is caught like any show error: that show stays off for the page's
+// not again until the next day or a reload. A file that is not valid code
+// or throws while it loads is caught like any show error: that show stays off for the page's
 // life. Every show file states the exact version it was built with; the core
 // refuses another version (one console line), plays no show from it and
 // keeps the sky. A show's painted sprites are released when it stops being
@@ -50,8 +50,9 @@ const LOADER = {
     if (!this.state.has(id)) this.state.set(id, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0 });
     return this.state.get(id);
   },
-  // May shows be requested for this card? (reduced motion, seasonal: false)
-  wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced()),
+  // May show files be requested for this card? Not with seasonal: false,
+  // reduced motion (unless forced) or a hidden tab.
+  wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced() && !document.hidden),
   // Is this season's code here and usable?
   ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
   once(key, text) {
@@ -76,7 +77,8 @@ const LOADER = {
     const file = `${NAMES.showFile}${id}.js`;
     st.p = Promise.resolve()
       .then(() => this.importer(showUrl(this.base, id, st.tries++)))
-      .then((m) => this.take(s, st, m, file), () => {
+      .then((m) => this.take(s, st, m, file), (e) => {
+        if (e instanceof SyntaxError) { st.off = "broken"; return false; } // fetched but not valid code: like a show that throws
         st.fails++;
         st.day = DAY.of(new Date(now));
         st.next = now + (this.RETRY[st.fails - 1] || 0);
@@ -98,6 +100,7 @@ const LOADER = {
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
       st.off = "broken"; // like any show error: silent, and off for this page
+      ART_MADE.length = 0; // art its file made before it threw is no other show's
       return false;
     }
     return true;

@@ -152,7 +152,11 @@ export const version = () => /^const VERSION = "([^"]+)";$/m.exec(read(path.join
 // The show files' name prefix of each build (NAMES.showFile in core/01-names.js).
 export const SHOW_PREFIX = { release: "skyfolk-show-", dev: "skyfolk-dev-show-" };
 // A show file of the release, or of the dev build: are these names one?
-export const isShowFile = (name) => /^skyfolk(-dev)?-show-[a-z][a-z0-9-]*\.js$/.test(name);
+// (prefix: only show files of that build)
+export const isShowFile = (name, prefix = "") => /^skyfolk(-dev)?-show-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
+// The show files of the same build as these files (a release build leaves a
+// dev build's show files alone, and the reverse).
+const mine = (files) => { const pre = (files.find((f) => f.prefix) || {}).prefix; return (n) => !!pre && isShowFile(n, pre); };
 
 // The files of a build, as text: [{ name, text, id? }], the core first, then
 // one show file per season (sorted). extra: more season folders (tests); dev:
@@ -207,7 +211,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
   // A show file: a module of its own (core/85-loader.js has the contract).
   const v = version() + (dev ? stamp : ""), prefix = SHOW_PREFIX[dev ? "dev" : "release"];
   const show = (s) => ({
-    id: s.id, name: `${prefix}${s.id}.js`,
+    id: s.id, prefix, name: `${prefix}${s.id}.js`,
     text: `// Skyfolk ${dev ? "dev " : ""}${v}, show file "${s.id}": built from ${src(s)} by dev/build.mjs; do not edit.\n`
       + `// ${main.name} loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").\n`
       + `export const version = ${JSON.stringify(v)};\nexport const id = ${JSON.stringify(s.id)};\nexport default function (K) {\n${showBody(read(s.file), namesUsed(read(s.file), core))}}\n`,
@@ -233,16 +237,16 @@ const keep = (file, text) => { if (!fs.existsSync(file) || fs.readFileSync(file,
 // build that this one no longer has. → the paths written.
 export function writeFiles(dir, files) {
   for (const f of files) keep(path.join(dir, f.name), f.text);
-  const want = new Set(files.map((f) => f.name));
-  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (isShowFile(n) && !want.has(n)) fs.rmSync(path.join(dir, n), { force: true });
+  const want = new Set(files.map((f) => f.name)), own = mine(files);
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (own(n) && !want.has(n)) fs.rmSync(path.join(dir, n), { force: true });
   return files.map((f) => path.join(dir, f.name));
 }
 // What differs between dir and a build's files: [] when dir holds exactly them
 // (plus files that are not built, such as the self-test).
 export function staleFiles(dir, files) {
   const bad = files.filter((f) => !fs.existsSync(path.join(dir, f.name)) || fs.readFileSync(path.join(dir, f.name), "utf8") !== f.text).map((f) => f.name);
-  const want = new Set(files.map((f) => f.name));
-  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (isShowFile(n) && !want.has(n)) bad.push(`${n} (not built any more)`);
+  const want = new Set(files.map((f) => f.name)), own = mine(files);
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (own(n) && !want.has(n)) bad.push(`${n} (not built any more)`);
   return bad;
 }
 

@@ -39,8 +39,8 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     assert.ok(["date", "weather"].includes(s.kind));
     assert.equal(typeof s.play, "function");
     assert.ok(!("priority" in s), "no priority field: overlaps follow the overlap rule");
-    assert.ok(typeof s.defaultOn === "boolean" || typeof s.defaultOn === "function");
-    assert.equal(typeof (typeof s.defaultOn === "function" ? s.defaultOn() : s.defaultOn), "boolean");
+    assert.equal(typeof s.defaultOn, "boolean");
+    if (s.kind === "weather") assert.ok(s.when && Object.keys(s.when).length, "a weather moment's condition is data (the core knows it without the show file)");
     assert.equal(typeof s.snowCaps, "boolean");
     for (const p of PARTS) {
       const part = s.parts[p];

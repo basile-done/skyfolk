@@ -1773,12 +1773,16 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 //   id          "christmas" (= the file name; lowercase, digits, hyphens)
 //   name        "Christmas" (for people: self-test, docs)
 //   date        a DATE rule for the day(s) of a dated season, or
-//   weather     (ctx) → bool for a weather moment (no date; plays only when
-//               no dated season is active on the date)
+//   weather     the condition of a weather moment (no date; plays only when
+//               no dated season is active on the date), as data:
+//               { family, condition, band, phase }, each a value or a list,
+//               all given must hold (the snowman: { family: "snow" }); the
+//               core knows it without the show file. (A function of ctx
+//               works for tests, not in a show file.)
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
 //               these phases of the day (e.g. ["dusk", "night"])
-//   defaultOn   true (or a function of nothing, later of the locale)
+//   defaultOn   true or false
 //   snowCaps    caps on every card while it snows; default true for seasons
 //               whose day is in Dec–Feb, false otherwise
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
@@ -1789,6 +1793,7 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
+const WHEN_KEYS = ["family", "condition", "band", "phase"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -1796,6 +1801,15 @@ function makeSeason(spec) {
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
+  if (s.weather && typeof s.weather === "object") {
+    const when = {};
+    for (const [k, v] of Object.entries(s.weather)) {
+      if (!WHEN_KEYS.includes(k)) throw new Error(`${NAMES.log}: season ${s.id}: weather.${k}: use ${WHEN_KEYS.join(", ")}`);
+      when[k] = [].concat(v).map(String);
+    }
+    Object.defineProperty(s, "when", { value: when, configurable: true }); // the condition as data (factsOf)
+    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k]));
+  }
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
@@ -1808,18 +1822,19 @@ function makeSeason(spec) {
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
+  if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   return {
-    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: true }),
+    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
   };
 }
-// A season known only from its facts: dated or a weather moment, with no
-// code yet (loaded: false). Its show file's defineSeason fills it in.
+// A season known only from its facts: dated or a weather moment (its
+// condition is data, so it resolves as the show would), with no code yet
+// (loaded: false). Its show file's defineSeason fills it in.
 function fromFacts(f) {
-  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined, weather: f.weather ? () => false : undefined });
-  s.weather = f.weather ? null : undefined;
+  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined });
   s.loaded = false;
   return s;
 }
@@ -1854,7 +1869,7 @@ const SHOW_FACTS = [
   {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"snowman","name":"Snowman","weather":true,"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
+  {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
   {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
 ];
@@ -1863,7 +1878,7 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 function seasonOn(s, cfg) {
   const m = cfg && cfg.seasons;
   if (m && typeof m === "object" && Object.prototype.hasOwnProperty.call(m, s.id)) return m[s.id] !== false;
-  return typeof s.defaultOn === "function" ? !!s.defaultOn() : s.defaultOn !== false;
+  return s.defaultOn !== false;
 }
 
 // The beat to play for a card: the given id (playSeasonal), else the season
@@ -1879,7 +1894,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather" && s.loaded).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
@@ -1918,8 +1933,8 @@ function beatCtx(o, b) {
 // cannot be fetched is skipped silently (one console line names it) and
 // tried again at later looks, with growing gaps and a slightly different
 // address each time (a browser keeps a failed import); after a few failures,
-// not again until the next day or a reload. A file that throws while it
-// loads is caught like any show error: that show stays off for the page's
+// not again until the next day or a reload. A file that is not valid code
+// or throws while it loads is caught like any show error: that show stays off for the page's
 // life. Every show file states the exact version it was built with; the core
 // refuses another version (one console line), plays no show from it and
 // keeps the sky. A show's painted sprites are released when it stops being
@@ -1954,8 +1969,9 @@ const LOADER = {
     if (!this.state.has(id)) this.state.set(id, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0 });
     return this.state.get(id);
   },
-  // May shows be requested for this card? (reduced motion, seasonal: false)
-  wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced()),
+  // May show files be requested for this card? Not with seasonal: false,
+  // reduced motion (unless forced) or a hidden tab.
+  wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced() && !document.hidden),
   // Is this season's code here and usable?
   ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
   once(key, text) {
@@ -1980,7 +1996,8 @@ const LOADER = {
     const file = `${NAMES.showFile}${id}.js`;
     st.p = Promise.resolve()
       .then(() => this.importer(showUrl(this.base, id, st.tries++)))
-      .then((m) => this.take(s, st, m, file), () => {
+      .then((m) => this.take(s, st, m, file), (e) => {
+        if (e instanceof SyntaxError) { st.off = "broken"; return false; } // fetched but not valid code: like a show that throws
         st.fails++;
         st.day = DAY.of(new Date(now));
         st.next = now + (this.RETRY[st.fails - 1] || 0);
@@ -2002,6 +2019,7 @@ const LOADER = {
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
       st.off = "broken"; // like any show error: silent, and off for this page
+      ART_MADE.length = 0; // art its file made before it threw is no other show's
       return false;
     }
     return true;
@@ -2072,20 +2090,29 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
-  // The show's file is loaded first (core/85-loader.js); a newer play() or
-  // stop() while it loads wins (ticket), and a show whose file is not here
-  // is skipped like a date without a show.
-  async play(id, owner) {
-    owner = owner || this.owner();
+  // The show's file is loaded first (core/85-loader.js). A newer play() or
+  // stop() while it loads wins (ticket); after a load everything is looked
+  // at again (the card, its config, the date, the weather may have changed).
+  // A show whose file is not here is skipped like a date without a show.
+  async play(id, given) {
+    const ticket = ++this.ticket, fresh = () => ticket === this.ticket;
+    let owner = given || this.owner();
     if (!owner || !owner._config) return false;
-    const cfg = owner._config, ticket = ++this.ticket;
-    const later = () => { if (!id && ticket === this.ticket) this.arm(this.pauseMs(cfg)); return false; }; // look again later (the date, the weather or the time of day may change)
-    // (no await when nothing is to be loaded: then a window starts at once)
-    const first = id ? null : LOADER.everyday(owner);
-    if (first) await first;
-    let pick = ticket === this.ticket ? seasonFor(owner, id) : null;
-    if (pick && !LOADER.ready(pick.season) && LOADER.wanted(owner) && !document.hidden) await LOADER.load(pick.id);
-    if (ticket !== this.ticket) return false; // stopped, or a newer play() meanwhile
+    // Not started: an automatic look comes back after a pause (the date, the
+    // weather or the time of day may change); after a playSeasonal(id) the
+    // schedule goes on (arm() keeps a look that is already pending).
+    const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
+    if (!id) LOADER.everyday(owner); // preloaded, not waited for
+    // (no await when the show is here: then a window starts at once)
+    let pick = seasonFor(owner, id);
+    for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
+      await LOADER.load(pick.id);
+      if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
+      owner = given || this.owner();
+      if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+      pick = seasonFor(owner, id);
+    }
+    const cfg = owner._config;
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();

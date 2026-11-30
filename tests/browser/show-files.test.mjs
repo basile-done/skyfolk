@@ -217,3 +217,43 @@ describe("show files: a forced show loads its file", () => {
     assert.deepEqual(ids(p), ["snowman"]);
   }, { ...base({ mode: "inner", wx: undefined, cfg: { ...only("christmas"), preview: { date: "2026-07-01" } }, query: { sf_selftest: "1", sf_season: "snowman" } }), timeout: 180000 });
 });
+
+describe("show files: reduced motion, explicit requests", () => {
+  h.test("reduced motion: playSeasonal(\"christmas\") plays nothing and requests nothing", async (p) => {
+    await p.clock.runFor(2500);
+    assert.equal(await p.evaluate(() => wb.playSeasonal("christmas")), false);
+    await p.clock.runFor(MIN);
+    assert.equal(await run(p), null);
+    assert.deepEqual(ids(p), []);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: only("christmas"), reduced: true }));
+
+  h.test("reduced motion: the live self-test (no force) requests no show file", async (p) => {
+    await until(p, () => !!window.skyfolkSelfTest, null, 10000);
+    const rep = await p.evaluate(() => window.skyfolkSelfTest);
+    assert.equal(rep.checks.find((c) => c.id === "module").status, "PASS");
+    assert.deepEqual(ids(p), []);
+  }, { ...base({ mode: "inner", wx: undefined, reduced: true, cfg: only("christmas"), query: { sf_selftest: "1", sf_season: "christmas" } }), timeout: 180000 });
+});
+
+describe("show files: snow caps and released art", () => {
+  h.test("snow starts with the snowman's file not loaded: the caps come with the state update", async (p) => {
+    await p.clock.runFor(500);
+    assert.equal(await p.evaluate(() => !!T.capsEl()), false, "cloudy: no caps");
+    assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false);
+    await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
+    await until(p, () => !!T.capsEl(), null, 3000);
+    assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false, "the caps did not wait for the file");
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas", "snowman") }));
+
+  h.test("a show whose painted art was released plays again, painted afresh", async (p) => {
+    await p.evaluate(() => { wb.playSeasonal("christmas:day"); });
+    await until(p, () => !!(sfTest.SHOW.run && T.acts().length));
+    await p.evaluate(() => sfTest.SHOW.stop());
+    const painted = await p.evaluate(() => { sfTest.LOADER.release(new Set()); return sfTest.season("christmas").arts.some((a) => a.painted()); });
+    assert.equal(painted, false, "released");
+    await p.evaluate(() => { wb.playSeasonal("christmas:day"); });
+    await until(p, () => !!(sfTest.SHOW.run && T.acts().length && T.acts()[0].querySelector("img").src.startsWith("data:image/png")));
+    assert.ok(await p.evaluate(() => sfTest.season("christmas").arts.some((a) => a.painted())));
+    assert.deepEqual(otherErrors(p), []);
+  }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas") }));
+});

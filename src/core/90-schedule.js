@@ -38,20 +38,29 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
-  // The show's file is loaded first (core/85-loader.js); a newer play() or
-  // stop() while it loads wins (ticket), and a show whose file is not here
-  // is skipped like a date without a show.
-  async play(id, owner) {
-    owner = owner || this.owner();
+  // The show's file is loaded first (core/85-loader.js). A newer play() or
+  // stop() while it loads wins (ticket); after a load everything is looked
+  // at again (the card, its config, the date, the weather may have changed).
+  // A show whose file is not here is skipped like a date without a show.
+  async play(id, given) {
+    const ticket = ++this.ticket, fresh = () => ticket === this.ticket;
+    let owner = given || this.owner();
     if (!owner || !owner._config) return false;
-    const cfg = owner._config, ticket = ++this.ticket;
-    const later = () => { if (!id && ticket === this.ticket) this.arm(this.pauseMs(cfg)); return false; }; // look again later (the date, the weather or the time of day may change)
-    // (no await when nothing is to be loaded: then a window starts at once)
-    const first = id ? null : LOADER.everyday(owner);
-    if (first) await first;
-    let pick = ticket === this.ticket ? seasonFor(owner, id) : null;
-    if (pick && !LOADER.ready(pick.season) && LOADER.wanted(owner) && !document.hidden) await LOADER.load(pick.id);
-    if (ticket !== this.ticket) return false; // stopped, or a newer play() meanwhile
+    // Not started: an automatic look comes back after a pause (the date, the
+    // weather or the time of day may change); after a playSeasonal(id) the
+    // schedule goes on (arm() keeps a look that is already pending).
+    const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
+    if (!id) LOADER.everyday(owner); // preloaded, not waited for
+    // (no await when the show is here: then a window starts at once)
+    let pick = seasonFor(owner, id);
+    for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
+      await LOADER.load(pick.id);
+      if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
+      owner = given || this.owner();
+      if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+      pick = seasonFor(owner, id);
+    }
+    const cfg = owner._config;
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
