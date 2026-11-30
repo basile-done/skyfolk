@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------- cards
-// Every ancestor of the card, through shadow hosts, up to the document: the
-// nodes a `scroll` event can be fired on (it does not bubble or cross shadow
-// roots). A scroller elsewhere (a side panel) is not on this chain.
+// The card's ancestors through shadow hosts: where `scroll` can fire (it
+// neither bubbles nor crosses shadow roots).
 function ancestors(owner) {
   const out = [];
   for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) if (n.nodeType === 1 || n.nodeType === 9) out.push(n);
@@ -9,26 +8,11 @@ function ancestors(owner) {
 }
 
 // ---------------------------------------------------------------- the keep-clear zone
-// The weather strip (the card's own ha-card: condition, PREVIEW tag,
-// temperature) and everything above it (Home Assistant's top bar) stay clear
-// of the shows. One source of truth, measured from the real strip, so it
-// follows its height on desktop and phone: keepClear(owner) →
-//   { y, bottom, strip: { left, top, right, bottom } | null }
-// bottom: the zone's lower edge (the strip's bottom, at least the top bar's
-// height); y = bottom + KEEP_GAP, the line nothing card-tied may reach above.
-// The zone is the full width of the screen above it. KEEP holds the last
-// measurement (taken with every card measurement, at the start of a window
-// and of every flyby), so moves can respect it without layout reads.
-// The rules built on it (dev/SEASONS.md, "The keep-clear zone"):
-//   - platforms(): only cards with PLATFORM_ROOM px under the line carry
-//     characters and a season's decorations (the first row, right under the
-//     strip, does not);
-//   - DECOR: a decoration box that would reach above the line is not drawn;
-//   - ShowRun.move / fx: a character's jump is flattened to stay under the
-//     line, a drop-in from the top of the screen starts under it (fading
-//     in), and anything else is held at the line (the safety net: keepBelow);
-//   - flyby(): the path is lowered to pass under the strip (clearPath),
-//     unless the season asks for a high pass.
+// The weather strip and the top bar above it stay clear of the shows
+// (dev/SEASONS.md, "The keep-clear zone"). keepClear(owner) measures the real
+// strip → { y, bottom, strip | null }; y = bottom + KEEP_GAP is the line
+// nothing card-tied may reach above. KEEP holds the last measurement, so
+// moves can respect it without layout reads.
 const HEADER_H = 56; // Home Assistant's top bar
 const KEEP_GAP = 2; // px between the zone and anything card-tied
 const KEEP_TOL = 3; // px the checks forgive (anti-aliasing, a squash, rounding)
@@ -45,14 +29,9 @@ function keepClear(owner) {
   KEEP.y = Math.ceil(KEEP.bottom) + KEEP_GAP;
   return { y: KEEP.y, bottom: KEEP.bottom, strip };
 }
-// Pure geometry, the one check (unit tests, conformance, live self-test):
-// items { l, t, r, b, kind, name } (kind: tied | actor | decor | fixed) →
-// the offenders, each with why:
-//   "strip": overlaps the strip's rectangle by more than tol px both ways;
-//   "zone":  card-tied (not fixed) and reaching above the zone's bottom by
-//            more than tol, while on screen horizontally;
-//   "top":   on screen horizontally but above the top of the viewport.
-// zone: keepClear()'s result (or { bottom, strip }).
+// The one geometry check (unit tests, conformance, self-test): items
+// { l, t, r, b, kind, name } → the offenders, why: "strip" (overlaps it),
+// "zone" (card-tied, above the zone's bottom) or "top" (above the viewport).
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H;
   for (const q of items) {
@@ -64,10 +43,8 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   }
   return out;
 }
-// What a show has on screen now, for that check: every visible actor of the
-// show overlay (its frame plus the pictures pinned to it; glows and
-// particles do not count) and every visible decoration box (its pictures).
-// rect: the measuring function (the tests pass one that is not counted).
+// What a show has on screen now, for that check: visible actors (frame plus
+// pinned pictures; not glows or particles) and decoration boxes.
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
@@ -94,13 +71,9 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   }
   return out;
 }
-// The safety net for a card-tied actor's animation: keyframes that place it
-// with translate(xpx, ypx) (y = the top of its frame) stay at or under lim.
-// A jump (both ends under lim) keeps its shape, its rise flattened just
-// enough; whatever is still above (an end above lim: a drop-in from the top
-// of the screen) is held at lim, and a drop-in that started more than half
-// the actor's height h above it fades in on the way down. Keyframes it cannot
-// read (calc(), vw/vh, no transform) are left alone → the keyframes to use.
+// Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
+// is flattened, anything else held at lim; a drop-in from above fades in.
+// Unreadable keyframes (calc(), vw/vh) are left alone.
 function keepBelow(kf, lim, h = 0) {
   if (!Array.isArray(kf) || !kf.length) return kf;
   const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
@@ -114,8 +87,7 @@ function keepBelow(kf, lim, h = 0) {
   if (lim - y0 > h / 2 && !kf.some((f) => "opacity" in f)) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
-// translate(Xpx, Ypx) or a pure translation matrix, then any translateY(Npx)
-// → { x, y, rest } (rest: the other functions, kept); null if not that.
+// translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
   let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
@@ -138,11 +110,8 @@ function offsetsOf(kf) {
   }
   return n === 1 ? [0] : o;
 }
-// How far what is pinned to an actor (an umbrella, a flag, a kite on its
-// string) sticks out above its frame, px: from the inline tops of the
-// elements in its .fl layer, nested ones added up (no layout read; the
-// frame and glows do not count), or what the season declares for a rig that
-// swings or turns (el.dataset.sfReach, px above the frame), whichever is more.
+// How far an actor's pinned things stick out above its frame, px: inline tops
+// of its .fl layer (no layout read) or dataset.sfReach, whichever is more.
 function headroom(el) {
   let top = 0;
   const walk = (n, y) => {
@@ -156,30 +125,20 @@ function headroom(el) {
   if (el.fl) walk(el.fl, 0);
   return Math.max(-top, +(el.dataset && el.dataset.sfReach) || 0);
 }
-// A card is a platform (characters stand, walk and jump on it; a season's
-// decorations go on it) only with PLATFORM_ROOM px between its top edge and
-// the line: a character is ~32–40 px tall, plus a hat, an umbrella, a flag
-// or a hop. The first row of cards, ~16 px under the strip, is not one, so
-// the shows play on the second row and below. Fewer than two platforms:
-// none (a card pass then strolls along the bottom edge of the screen; a
-// decoration goes only where it fits under the line).
+// A platform (characters, decorations) needs PLATFORM_ROOM px under the line:
+// a ~32–40 px character plus a hat or a hop, so the first row is not one.
+// Fewer than two: none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
   const p = cards.filter((c) => c.room >= PLATFORM_ROOM);
   return Object.assign(p.length >= 2 ? p : [], { clear: cards.clear, root: cards.root });
 }
 
-// Card rectangles to stand on or decorate, measured once: {l, r (clamped to
-// the screen), top, left, width, height (raw), room, el}; .root is the view,
-// .clear the keep-clear zone measured with them (room = px between the card's
-// top and the zone's line; negative for a card beside or above it). Climbs
-// from the card to its dashboard view, then walks the view's tree through
-// shadow roots (hui-view → … → hui-card → card → ha-card), with a node cap.
-// The weather strip itself (the owner's own ha-card) is never a card here,
-// wherever the dashboard puts it.
+// Card rectangles, measured once: {l, r (clamped), top, left, width, height,
+// room (px under the line), el}, .root (the view), .clear (the zone). Walks
+// the view's tree through shadow roots with a node cap; never the strip.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
-// The dashboard view an element sits in: its hui-view, else the nearest
-// *-view ancestor (through shadow roots), else the document body.
+// The hui-view an element sits in, else the nearest *-view, else the body.
 function viewRoot(owner) {
   let root = null;
   for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
@@ -220,12 +179,8 @@ function perches(owner) {
 }
 const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.round).join()).join(";");
 
-// 3–4 legs {x0 → x1 along the top at y}: start on a top card, then
-// always the nearest card that still has room ahead in the walking direction;
-// turning round costs extra, so the route mostly keeps one direction. On a
-// snow cap Santa stands 2 px higher, in the snow. rnd: the random source
-// (tests pass a seeded one). start(card): optional, the cards to start on
-// when any of them is there (e.g. the cards with something to do on them).
+// 3–4 legs {x0 → x1 at y}: a top card, then the nearest card with room ahead;
+// turning round costs extra. start(card): optional preferred first cards.
 function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s

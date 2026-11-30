@@ -1,20 +1,13 @@
 // ---------------------------------------------------------------- preview from the page address
-// For reviewing on a tablet or phone (no console, no YAML at hand):
-//   ?sf_preview=paste:day:1,snowy,night,-5     (or #sf_preview=…, HA may rewrite the query)
-// Comma-separated tokens in any order: one season spec (seasonal_preview
-// syntax), a weather condition, a phase, a band, a number (temperature in the
-// entity's unit), a date YYYY-MM-DD, "force" (play under reduced motion, this
-// page only); "off" alone clears. Also as separate parameters: sf_season,
-// sf_weather, sf_phase, sf_band, sf_temp, sf_date, sf_motion=force. Ignored
-// while sf_selftest is in the address (the self-test owns the page).
-// Remembered in URLP for the page's lifetime (HA drops the query on view
-// changes); never stored anywhere. It wins over setPreview() and the YAML.
+// ?sf_preview=… or #sf_preview=… (dev/DEVELOPER.md, "Preview from the page
+// address"). Remembered in URLP for the page's lifetime (HA drops the query
+// on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
 const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force" };
 
-// Pure: the address parts → null (no parameter), or
-// { selftest, off, season, overrides, force, unknown, label }. Never throws.
+// Pure: the address parts → null or { selftest, off, season, overrides,
+// force, unknown, label }. Never throws.
 function parseUrlPreview(search, hash, seasonIds) {
   try {
     const ids = seasonIds || SEASONS.map((s) => s.id);
@@ -58,8 +51,7 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the current address into URLP; true when the remembered preview changed.
-// No parameter in the address: keep what is remembered.
+// Read the address into URLP (none: keep it); true when it changed.
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
   if (!r) return false;

@@ -1,16 +1,8 @@
 // ---------------------------------------------------------------- season toolkit
-// Reusable pieces for seasons (dev/SEASONS.md documents each contract):
-//   LOOKS.of(ctx) / LOOKS.dress(...)  weather looks for any character
-//   cardPass(run, o)                  walk/jump/land along card tops, hop off on scroll, bottom-edge fallback
-//   hopOut(el)                        the keyframes of that hop-out, from the actor's opacity now
-//   flyby(run, o)                     a viewport-fixed pass along a path in vw/vh
-//   dropOnCards(run, o)               things falling from a flyby onto card tops
-//   puff(run, x, y, o)                a little burst of particles
-// plus run.actor / wear / glow / move / fx / loop / sleep / later / beats /
-// settle / calm / decorate (ShowRun) and paint / lazyArt / fr (pixel art).
+// Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
+// contract and its options.
 
-// A little burst of particles at x, y (viewport px). o: { n = 7, spread = 32,
-// colour (default white), parent (default the show stage), ms = 420 }.
+// A burst of particles at x, y (viewport px).
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
   for (let i = 0; i < n; i++) {
@@ -24,11 +16,7 @@ function puff(run, x, y, o = {}) {
   }
 }
 
-// Weather looks, the same for every character:
-//   acc: "umbrella" (rain, storm) > "snow" (snow on the head) > "shades" (hot) > null
-//   hurry (storm: 1.5× speed, quicker steps), glow (night or fog: a lantern
-//   glow), slip (freezing without snow: one slip per pass), trail (snow or
-//   night: a flyby leaves sparkles / snow dust).
+// Weather looks, the same for every character.
 const LOOKS = {
   of(ctx) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
@@ -41,11 +29,7 @@ const LOOKS = {
     };
   },
   HURRY: 1.5,
-  // Put the look on an actor: o.umbrella = [x, y] where the shared umbrella's
-  // top-left goes (its shaft, column 8, should end in a hand); o.strips =
-  // { snow, shades } sprites drawn on the actor's frame grid (they step with
-  // it); o.glow = lantern glow size in px (centred on the actor). Only what
-  // the character has is used; at most one accessory.
+  // Put the look on an actor (at most one accessory, only what it has).
   dress(run, el, look, o = {}) {
     if (look.acc === "umbrella") { if (o.umbrella) run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); }
     else if (look.acc && o.strips && o.strips[look.acc]) run.wear(el, o.strips[look.acc], null, null, look.acc);
@@ -53,37 +37,17 @@ const LOOKS = {
   },
 };
 
-// The hop-out that ends a card-tied pass on a scroll, resize or dialog: a
-// short hop up while the actor fades out, from the opacity it has now (call
-// it after the running animation is committed and cancelled), so nothing
-// flashes: an actor not shown yet (a group member still to come, waiting
-// faded out under the weather strip) stays hidden, and one still fading in
-// on its drop-in fades out from where it is. op: the opacity to start from
-// (default: the computed one now; NaN counts as 0, above 1 as 1) → the
-// keyframes, for run.move or run.fx.
+// The hop-out keyframes ending a card-tied pass: a hop up while fading out
+// from the opacity it has now (call after committing and cancelling the
+// running animation), so an actor not yet shown never flashes.
 function hopOut(el, op = +getComputedStyle(el).opacity) {
   const tr = el.style.transform;
   return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
 }
 
-// A character's pass along the card tops: drop onto a top card from above,
-// walk 3–4 legs (route()), jumping between cards, then jump off the screen.
-// Card-tied: a scroll, resize or dialog ends it at once with a hop-out
-// (run.halt via run.watch), and the next pass waits for run.settle(). With
-// fewer than two usable cards it strolls along the bottom edge instead (fixed
-// to the screen, ignores scrolling). Resolves to the direction it left in.
-// o: {
-//   sprite, name,            // painted sprite (frames: walk cycle, jump, slip), data-sf-actor
-//   side: 1 | -1,            // enter from the left (1) or right
-//   look,                    // LOOKS.of(ctx): hurry speeds up, slip makes one slip on a long leg
-//   dress(el),               // optional: add accessories (LOOKS.dress) before it starts
-//   frames: { walk: 4, jump: 4, slip: 5 },   // walk-cycle length (frames 0…n-1), jump and slip frame
-//   speed: 70, cycle: 480,   // px/s and ms per walk cycle (÷ 1.5 when hurrying)
-//   footprints: true,        // dents in snow caps, one per step
-//   puffs: true,             // snow puff when landing on a cap
-//   pickUp: false,           // pick up things on cards (run.gifts) it walks over
-//   start(card),             // optional: start on one of these cards when any is there (route())
-// }
+// A character's pass along the card tops (drop in, 3–4 legs, jump off); a
+// scroll, resize or dialog ends it with a hop-out. Without two usable cards:
+// a stroll along the bottom edge. → the direction it left in.
 async function cardPass(run, o) {
   const vw = innerWidth, vh = innerHeight, sp = o.sprite, { w, h } = sp, look = o.look || {};
   const k = look.hurry ? LOOKS.HURRY : 1, F = { walk: 4, jump: 4, slip: 5, ...o.frames };
@@ -117,8 +81,7 @@ async function cardPass(run, o) {
     x = x1; y = y1;
     return p;
   };
-  // Walk to x1 on leg g, leaving a dent in its snow cap at every step and
-  // picking up anything on that card as it reaches it.
+  // Walk to x1 on leg g: footprints in its cap, pick-ups on the way.
   const walkTo = (g, x1) => {
     pose(-1, d);
     const ms = (Math.abs(x1 - x) / SPEED) * 1000, x0 = x, step = CYCLE / 2;
@@ -143,8 +106,7 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only cards with room for all of it under the keep-clear line (the
-  // platforms have room for an ordinary character; a tall rig needs more).
+  // Only cards with room for all of it (a tall rig needs more) under the line.
   const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
@@ -173,8 +135,7 @@ async function cardPass(run, o) {
       }
       if (ok && !run.halted) ok = await jump(d > 0 ? vw + w : -w, y + 100, 90);
     } else {
-      // Fallback: stroll along the bottom edge of the screen. Fixed to the
-      // viewport (vw/vh units), so scrolling or resizing changes nothing.
+      // Fallback: the bottom edge, in vw/vh (scrolling changes nothing).
       d = side;
       pose(-1, d);
       const bottom = (t) => { const u = d > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * w}px),calc(100vh - ${h}px))` }; };
@@ -192,14 +153,8 @@ async function cardPass(run, o) {
   return d;
 }
 
-// The keep-clear rule for a pass fixed to the screen (core/40-cards.js): the
-// path, lowered as a whole (its shape kept) just enough that a sprite h px
-// tall passes under the weather strip with FLY_GAP px to spare, measured now.
-// With o.w (the sprite's width) the tilt along the path counts too (from
-// o.slope(t) → dy/dx in px, else from the path itself). high: the season
-// asks for a high pass: the path as given (it must then go clear of the
-// strip on its own, e.g. above it). Use the result for anything else drawn
-// along the same path (a smoke trail) → path(t) → { u, yv }.
+// The path lowered as a whole just enough that a sprite h px tall (tilted,
+// with o.w) passes FLY_GAP px under the strip; high: the path as given.
 const FLY_GAP = 4;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
@@ -219,26 +174,12 @@ function clearPath(run, path, h, high = false, o = {}) {
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
 
-// The default flyby path: a gentle arc across the upper screen. t 0…1 →
-// { u: 0 = just off the left edge … 1 = just off the right, yv: height in vh }.
+// The default flyby path, a gentle arc: t → { u (0 off left … 1 off right), yv }.
 const ARC = (d) => (t) => ({ u: d > 0 ? t : 1 - t, yv: 16 + 5 * (1 - t) - 4 * Math.sin(t * Math.PI) });
 const ARC_SLOPE = (aspect) => (t) => ((-5 - 4 * Math.PI * Math.cos(t * Math.PI)) * aspect) / 100;
 
-// A pass fixed to the screen: the sprite crosses once along path (viewport
-// units, so scrolling or resizing mid-flight changes nothing), tilted with
-// the path. o: {
-//   sprite, name, dir: 1 | -1,      // flies right (1) or left; the sprite faces right
-//   ms,                             // flight time (default 2.5–3.5 s)
-//   path(t) → { u, yv },            // default ARC(dir)
-//   slope(t) → dy/dx in px,         // default: ARC's for ARC, else numeric
-//   frames: 1, frameMs: 300,        // an n-frame cycle while flying (gallop, flap)
-//   glow: { size, x, y },           // lantern glow in the sprite's (unmirrored) coordinates
-//   trail: { colour, rear },        // particles from the rear (px from the back edge, default 6)
-//   drop: { sprites, n },           // things to drop onto cards (dropOnCards), only when calm
-//   high: false,                    // true: fly the path as given (a high pass that keeps
-//                                   //   clear of the strip by itself); default: clearPath()
-// }
-// Resolves true if it flew the whole way.
+// A pass fixed to the screen along path (vw/vh, so scrolling changes
+// nothing), tilted with it. → true if it flew the whole way.
 async function flyby(run, o) {
   const sp = o.sprite, { w, h } = sp, d = o.dir || 1, el = run.actor(sp, o.name);
   el.dataset.sfFixed = "";
@@ -277,11 +218,8 @@ async function flyby(run, o) {
   return ok;
 }
 
-// 1–3 things (o.n, else random) fall from a flyby onto card tops below its
-// path (measured now, shared with the decorations), bounce, sit 8 s and fade.
-// Without usable cards they fall out of the bottom of the screen. Card-tied:
-// run.watch fades them on scroll for good and cancels drops still to come.
-// o: { sprites: [sprite…], n, name = "drop", d, w, h, path, ms } (flyby fills d…ms)
+// 1–3 things fall from a flyby onto card tops below its path, sit 8 s and
+// fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
   const cards = DECOR.forPass(run.owner), plan = [];

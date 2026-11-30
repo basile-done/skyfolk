@@ -72,46 +72,16 @@
  * element with a `data-sf-perch` attribute counts as a card too. Without two
  * usable cards characters walk along the bottom of the screen.
  *
- * ---- Developer / testing options (see dev/DEVELOPER.md, dev/SEASONS.md) ----
+ * ---- Developer / testing options (dev/DEVELOPER.md, dev/SEASONS.md) ----
  *   seasonal_preview: christmas       # play this season whatever the date; also
- *                                     #   christmas:lead / :day / :after and a day
- *                                     #   index, e.g. christmas:lead:1
- *   preview:                          # force inputs; unset keys follow the entities
- *     condition: snowy                # any weather state (sunny, clear-night, rainy, …)
- *     phase: dusk                     # night | dawn | morning | afternoon | dusk
- *     elevation: 3                    # or raw sun elevation (°) + rising: true/false
- *     temperature: -4                 # in the weather entity's units, like humidity
- *     humidity: 80                    #   and wind_speed (they drive feels-like)
- *     wind_speed: 20
- *     band: freezing                  # or force the temperature band directly
- *     date: 2026-12-24                # date used for seasons (YYYY-MM-DD)
- * While a preview is active the strip shows a small "preview" tag.
- * Preview from the page address (tablets, phones: no console needed):
- *   ?sf_preview=paste:day:1,snowy,night,-5   (or #sf_preview=…; HA may rewrite
- *   the query) comma-separated, any order: one season spec (as
- *   seasonal_preview), a condition, a phase, a band, a number (temperature in
- *   the entity's unit), a date YYYY-MM-DD, `force` (play even with reduced
- *   motion, this page only); `sf_preview=off` alone clears. Also as separate
- *   parameters: sf_season, sf_weather, sf_phase, sf_band, sf_temp, sf_date,
- *   sf_motion=force. Wins over setPreview() and the YAML, key by key, on every
- *   card of the page; remembered for the page's lifetime (view changes drop
- *   the query), never stored: a reload without it is back to normal. The tag
- *   then shows the spec ("PREVIEW paste:day:1 · snowy · night · -5°").
- *   Ignored while sf_selftest is in the address. Unknown tokens: console.warn.
- * Methods on the card element:
- *   setPreview({...}) / clearPreview()  same keys as `preview:`, wins over the YAML
- *                                       while set; null or {} clears
- *   playSeasonal(id?)                   start a show's active window now (ends a
- *                                       pause): that season (same syntax as
- *                                       seasonal_preview), else the
- *                                       seasonal_preview one, else the one active
- *                                       on the effective date; Promise → true once
- *                                       the window has played, false if none
- *   runSelfTest()                       live check of this dashboard (also with
- *                                       ?sf_selftest=1 in the URL, &sf_season=<id>
- *                                       for one season); needs
- *                                       skyfolk-selftest.js next to
- *                                       this file (see tests/README.md)
+ *                                     #   :lead / :day / :after and a day index,
+ *                                     #   e.g. christmas:lead:1
+ *   preview: { condition, phase, temperature, band, date, … }   # force inputs
+ * From the page address: ?sf_preview=paste:day:1,snowy,night,-5 or sf_season,
+ *   sf_weather, sf_phase, sf_band, sf_temp, sf_date (sf_preview=off clears).
+ * Card methods: setPreview({...}) / clearPreview(), playSeasonal(id?),
+ *   runSelfTest() (also ?sf_selftest=1, &sf_season=<id> for one season;
+ *   needs skyfolk-selftest.js next to this file).
  */
 
 // ==== core/00-version.js ====
@@ -647,9 +617,8 @@ const CALENDAR = { DAY, DATE, orthodoxEaster, westernEaster, resolveDate, beatOn
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
-// Every ancestor of the card, through shadow hosts, up to the document: the
-// nodes a `scroll` event can be fired on (it does not bubble or cross shadow
-// roots). A scroller elsewhere (a side panel) is not on this chain.
+// The card's ancestors through shadow hosts: where `scroll` can fire (it
+// neither bubbles nor crosses shadow roots).
 function ancestors(owner) {
   const out = [];
   for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) if (n.nodeType === 1 || n.nodeType === 9) out.push(n);
@@ -657,26 +626,11 @@ function ancestors(owner) {
 }
 
 // ---------------------------------------------------------------- the keep-clear zone
-// The weather strip (the card's own ha-card: condition, PREVIEW tag,
-// temperature) and everything above it (Home Assistant's top bar) stay clear
-// of the shows. One source of truth, measured from the real strip, so it
-// follows its height on desktop and phone: keepClear(owner) →
-//   { y, bottom, strip: { left, top, right, bottom } | null }
-// bottom: the zone's lower edge (the strip's bottom, at least the top bar's
-// height); y = bottom + KEEP_GAP, the line nothing card-tied may reach above.
-// The zone is the full width of the screen above it. KEEP holds the last
-// measurement (taken with every card measurement, at the start of a window
-// and of every flyby), so moves can respect it without layout reads.
-// The rules built on it (dev/SEASONS.md, "The keep-clear zone"):
-//   - platforms(): only cards with PLATFORM_ROOM px under the line carry
-//     characters and a season's decorations (the first row, right under the
-//     strip, does not);
-//   - DECOR: a decoration box that would reach above the line is not drawn;
-//   - ShowRun.move / fx: a character's jump is flattened to stay under the
-//     line, a drop-in from the top of the screen starts under it (fading
-//     in), and anything else is held at the line (the safety net: keepBelow);
-//   - flyby(): the path is lowered to pass under the strip (clearPath),
-//     unless the season asks for a high pass.
+// The weather strip and the top bar above it stay clear of the shows
+// (dev/SEASONS.md, "The keep-clear zone"). keepClear(owner) measures the real
+// strip → { y, bottom, strip | null }; y = bottom + KEEP_GAP is the line
+// nothing card-tied may reach above. KEEP holds the last measurement, so
+// moves can respect it without layout reads.
 const HEADER_H = 56; // Home Assistant's top bar
 const KEEP_GAP = 2; // px between the zone and anything card-tied
 const KEEP_TOL = 3; // px the checks forgive (anti-aliasing, a squash, rounding)
@@ -693,14 +647,9 @@ function keepClear(owner) {
   KEEP.y = Math.ceil(KEEP.bottom) + KEEP_GAP;
   return { y: KEEP.y, bottom: KEEP.bottom, strip };
 }
-// Pure geometry, the one check (unit tests, conformance, live self-test):
-// items { l, t, r, b, kind, name } (kind: tied | actor | decor | fixed) →
-// the offenders, each with why:
-//   "strip": overlaps the strip's rectangle by more than tol px both ways;
-//   "zone":  card-tied (not fixed) and reaching above the zone's bottom by
-//            more than tol, while on screen horizontally;
-//   "top":   on screen horizontally but above the top of the viewport.
-// zone: keepClear()'s result (or { bottom, strip }).
+// The one geometry check (unit tests, conformance, self-test): items
+// { l, t, r, b, kind, name } → the offenders, why: "strip" (overlaps it),
+// "zone" (card-tied, above the zone's bottom) or "top" (above the viewport).
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H;
   for (const q of items) {
@@ -712,10 +661,8 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   }
   return out;
 }
-// What a show has on screen now, for that check: every visible actor of the
-// show overlay (its frame plus the pictures pinned to it; glows and
-// particles do not count) and every visible decoration box (its pictures).
-// rect: the measuring function (the tests pass one that is not counted).
+// What a show has on screen now, for that check: visible actors (frame plus
+// pinned pictures; not glows or particles) and decoration boxes.
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
@@ -742,13 +689,9 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   }
   return out;
 }
-// The safety net for a card-tied actor's animation: keyframes that place it
-// with translate(xpx, ypx) (y = the top of its frame) stay at or under lim.
-// A jump (both ends under lim) keeps its shape, its rise flattened just
-// enough; whatever is still above (an end above lim: a drop-in from the top
-// of the screen) is held at lim, and a drop-in that started more than half
-// the actor's height h above it fades in on the way down. Keyframes it cannot
-// read (calc(), vw/vh, no transform) are left alone → the keyframes to use.
+// Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
+// is flattened, anything else held at lim; a drop-in from above fades in.
+// Unreadable keyframes (calc(), vw/vh) are left alone.
 function keepBelow(kf, lim, h = 0) {
   if (!Array.isArray(kf) || !kf.length) return kf;
   const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
@@ -762,8 +705,7 @@ function keepBelow(kf, lim, h = 0) {
   if (lim - y0 > h / 2 && !kf.some((f) => "opacity" in f)) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
-// translate(Xpx, Ypx) or a pure translation matrix, then any translateY(Npx)
-// → { x, y, rest } (rest: the other functions, kept); null if not that.
+// translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
   let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
@@ -786,11 +728,8 @@ function offsetsOf(kf) {
   }
   return n === 1 ? [0] : o;
 }
-// How far what is pinned to an actor (an umbrella, a flag, a kite on its
-// string) sticks out above its frame, px: from the inline tops of the
-// elements in its .fl layer, nested ones added up (no layout read; the
-// frame and glows do not count), or what the season declares for a rig that
-// swings or turns (el.dataset.sfReach, px above the frame), whichever is more.
+// How far an actor's pinned things stick out above its frame, px: inline tops
+// of its .fl layer (no layout read) or dataset.sfReach, whichever is more.
 function headroom(el) {
   let top = 0;
   const walk = (n, y) => {
@@ -804,30 +743,20 @@ function headroom(el) {
   if (el.fl) walk(el.fl, 0);
   return Math.max(-top, +(el.dataset && el.dataset.sfReach) || 0);
 }
-// A card is a platform (characters stand, walk and jump on it; a season's
-// decorations go on it) only with PLATFORM_ROOM px between its top edge and
-// the line: a character is ~32–40 px tall, plus a hat, an umbrella, a flag
-// or a hop. The first row of cards, ~16 px under the strip, is not one, so
-// the shows play on the second row and below. Fewer than two platforms:
-// none (a card pass then strolls along the bottom edge of the screen; a
-// decoration goes only where it fits under the line).
+// A platform (characters, decorations) needs PLATFORM_ROOM px under the line:
+// a ~32–40 px character plus a hat or a hop, so the first row is not one.
+// Fewer than two: none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
   const p = cards.filter((c) => c.room >= PLATFORM_ROOM);
   return Object.assign(p.length >= 2 ? p : [], { clear: cards.clear, root: cards.root });
 }
 
-// Card rectangles to stand on or decorate, measured once: {l, r (clamped to
-// the screen), top, left, width, height (raw), room, el}; .root is the view,
-// .clear the keep-clear zone measured with them (room = px between the card's
-// top and the zone's line; negative for a card beside or above it). Climbs
-// from the card to its dashboard view, then walks the view's tree through
-// shadow roots (hui-view → … → hui-card → card → ha-card), with a node cap.
-// The weather strip itself (the owner's own ha-card) is never a card here,
-// wherever the dashboard puts it.
+// Card rectangles, measured once: {l, r (clamped), top, left, width, height,
+// room (px under the line), el}, .root (the view), .clear (the zone). Walks
+// the view's tree through shadow roots with a node cap; never the strip.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
-// The dashboard view an element sits in: its hui-view, else the nearest
-// *-view ancestor (through shadow roots), else the document body.
+// The hui-view an element sits in, else the nearest *-view, else the body.
 function viewRoot(owner) {
   let root = null;
   for (let n = owner, i = 0; n && i < 400; i++, n = n.parentNode || n.host) {
@@ -868,12 +797,8 @@ function perches(owner) {
 }
 const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.round).join()).join(";");
 
-// 3–4 legs {x0 → x1 along the top at y}: start on a top card, then
-// always the nearest card that still has room ahead in the walking direction;
-// turning round costs extra, so the route mostly keeps one direction. On a
-// snow cap Santa stands 2 px higher, in the snow. rnd: the random source
-// (tests pass a seeded one). start(card): optional, the cards to start on
-// when any of them is there (e.g. the cards with something to do on them).
+// 3–4 legs {x0 → x1 at y}: a top card, then the nearest card with room ahead;
+// turning round costs extra. start(card): optional preferred first cards.
 function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s
@@ -909,45 +834,14 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
 
 // ==== core/50-decor.js ====
 // ---------------------------------------------------------------- decorations on cards
-// DECOR owns everything that sits ON the cards and stays put: one fixed
-// overlay (between the cards and the show), the card measurement shared with
-// the shows, and the scrolling rule for card-tied things:
-//   - the first scroll event of a card ancestor or the window fades the
-//     overlay out (150 ms, no layout reads while scrolling); 280 ms after the
-//     last one the cards are measured once and every decoration is redrawn at
-//     the new positions, fading back in;
-//   - the same on a resize, a card changing size (ResizeObserver), a card
-//     moving without resizing (a 4 s check), the tab coming back and a dialog
-//     closing; while an HA dialog is open the overlay stays hidden;
-//   - all listeners exist only while some decoration does.
-// Clients register decorations with DECOR.add(spec) (seasons do it through
-// run.decorate(spec), which ties them to the show window). The snow caps
-// (CAPS, below) are the first client. Several decorations can coexist; each
-// draws into its own boxes, one box per card it wants.
-//
-// spec: {
-//   id: "snow-caps",            // data-sf-decor on its group
-//   zone: "top",                // top | bottom (strips along that edge), or a
-//                               //   point on the top edge: top-left | centre-top | top-right
-//   w, h,                       // box size in px (strips: h only; width = card width − 2 × inset)
-//   inset: 3,                   // px in from the card's sides
-//   sink: 3,                    // px the box's bottom sits below the edge (into the card)
-//   at: 0.5,                    // centre-top only: where along the top (0 = left, 1 = right)
-//   pick(cards, spec) → cards   // optional: which measured cards get a box (default all);
-//                               //   called on every redraw, so keep it a choice by card.el
-//   draw(box)                   // fill box.el; box = { el, card, x, y, w, h, i, first, ctx, data }
-//   grow(box)                   // optional build-up animation, only on the first draw
-//   leave(group) → Promise      // optional exit (melt…) before it is removed; default a fade
-//   keep() → bool               // optional: removed (with leave) once this is false
-//   gone()                      // optional: called once when it is removed
-//   data: {}                    // free per-decoration state (e.g. build stage)
-//   all: false                  // true: every measured card, no keep-clear line
-//                               //   (weather decorations: the snow caps); default:
-//                               //   the platforms, else (one row) every card
-// }
-// The keep-clear zone (core/40-cards.js): a season's box that would reach
-// above its line is not drawn (zoneBox → null), and pick() is offered the
-// platforms (cards with room under the strip), not the first row.
+// DECOR: what sits ON the cards and stays put (one fixed overlay), the card
+// measurement shared with the shows, and the scrolling rule: fade out on the
+// first scroll (150 ms, no layout reads), re-measure and redraw 280 ms after
+// the last; same on resize, ResizeObserver, a 4 s move check, tab return and
+// dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
+// while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
+// fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
+// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -959,8 +853,7 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// Where a decoration's box goes on a card → { x, y, w, h } or null (no room;
-// or its top would be above the keep-clear line y, when given).
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
 function zoneBox(spec, c, y) {
   const z = zoneBox0(spec, c);
   return z && y != null && z.y < y ? null : z;
@@ -983,9 +876,9 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // the platforms of the shared measurement (see platforms(); at least two, else none)
-  all: [], // every card of the shared measurement (at least two, else none)
-  clear: null, // the keep-clear zone measured with them
+  cards: [], // platforms()
+  all: [], // every card (at least two, else none)
+  clear: null,
   key: "",
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
@@ -1007,8 +900,7 @@ const DECOR = {
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
   },
-  // Register a decoration; draws it at once if the cards are shown. Returns
-  // the decoration (spec + { boxes: Map(card element → box), dead }).
+  // Register (and draw if shown) → spec + { boxes: Map(card el → box), dead }.
   add(spec, grow = true, owner = this.wantedOwner()) {
     const d = Object.assign(spec, { boxes: new Map(), drawn: false, dead: false, data: spec.data || {} });
     if (!owner || (this.on && owner !== this.owner)) { d.dead = true; return d; }
@@ -1108,9 +1000,8 @@ const DECOR = {
     if (open) { if (this.state === "shown") this.fade(0, 150); this.state = "faded"; }
     else this._q = setTimeout(() => this.settle(), 200);
   },
-  // A show pass shares the measurement: re-measure now, rebuild (fading back
-  // in) only if something moved, so decorations and routes agree. Returns
-  // the platforms (never the first row right under the strip).
+  // A show pass shares the measurement (rebuilt if something moved, so
+  // decorations and routes agree) → the platforms.
   forPass(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
@@ -1120,8 +1011,7 @@ const DECOR = {
     }
     return this.cards;
   },
-  // (Re)draw every decoration from a fresh measurement. grow plays the
-  // build-up of decorations drawn for the first time.
+  // Redraw all from a fresh measurement (grow: first-draw build-up).
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
@@ -1140,14 +1030,9 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // Weather decorations take every card; a season's take the platforms, or
-    // every card when there are none (one row of cards: only what fits under
-    // the strip is drawn).
+    // A season's: the platforms, else every card (only what fits under the line).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    // The keep-clear line (core/40-cards.js): no box reaches above it. The
-    // weather's own decorations (the snow caps) hug the card edge and are
-    // drawn on every card.
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
     cards.forEach((c, i) => {
       const z = zoneBox(d, c, y);
@@ -1172,8 +1057,7 @@ function safely(fn) {
 }
 
 // ---------------------------------------------------------------- snow caps
-// While it snows and the playing season wants them (season.snowCaps), every
-// card gets a strip of snow on its top edge. A DECOR client: same rules.
+// Snow on every card's top edge while it snows and the season wants it.
 const CAP_H = 13;
 let capSeq = 0;
 
@@ -1195,7 +1079,6 @@ function capShape(W, seed) {
 
 const CAPS = {
   deco: null,
-  // Caps on for this card instance? (the season resolved for it wants them and it snows)
   wanted(o) {
     const b = seasonFor(o);
     return !!(b && b.season.caps(seasonCtx(o)));
@@ -1232,10 +1115,9 @@ const CAPS = {
   },
 };
 
-// Home Assistant dialogs: hass-more-info (with an entity) and show-dialog open
-// one; dialog-closed, more-info without an entity, or going back close it.
-// (HA 2026.11 closes the more-info dialog through history.back() and fires
-// wa-hide, popstate, wa-after-hide, closed, dialog-closed on window.)
+// HA dialogs: hass-more-info (with an entity) and show-dialog open one;
+// dialog-closed, more-info without entity or popstate close it (HA 2026.11
+// closes more-info through history.back()).
 const DIALOG = { open: false };
 for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
   window.addEventListener(type, (e) => {
@@ -1258,9 +1140,8 @@ const SHOW_CSS = `
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
 `;
 
-// One active window of a season: its overlay, timers, animations, listeners
-// and decorations. kill() ends it at once; halt() only ends a character's
-// card pass (positions went stale). pick: the beat being played (calendar).
+// One active window of a season (dev/SEASONS.md, "The run"). kill() ends it
+// at once; halt() only ends a card pass.
 class ShowRun {
   constructor(owner, pick) {
     this.owner = owner;
@@ -1274,11 +1155,10 @@ class ShowRun {
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
     document.body.appendChild(this.stage);
-    keepClear(owner); // the keep-clear zone for this window's moves (core/40-cards.js)
+    keepClear(owner);
   }
-  // A sprite element: .a moves, .sq squashes/wobbles, .fl mirrors, .fr shows
-  // one frame of each strip (img.st) inside it.
-  // name: data-sf-actor (what the self-test and conformance tests look for).
+  // A sprite: .a moves, .sq squashes, .fl mirrors, .fr shows one frame.
+  // name: data-sf-actor (the self-test and conformance tests look for it).
   actor(sp, name) {
     const el = document.createElement("div");
     el.className = "a";
@@ -1291,8 +1171,7 @@ class ShowRun {
     this.stage.appendChild(el);
     return el;
   }
-  // Pin a sprite to an actor: a strip that steps with the body (same frame
-  // grid), or a fixed picture at x, y that only moves and flips with it.
+  // Pin a sprite: a strip on the body's frame grid, or a picture at x, y.
   wear(el, sp, x, y, look) {
     const img = document.createElement("img");
     img.alt = "";
@@ -1304,7 +1183,7 @@ class ShowRun {
     else { img.style.cssText = `left:${x}px;top:${y}px`; el.fl.appendChild(img); }
     return img;
   }
-  // A warm, gently pulsing lantern glow centred at x, y in parent, behind the sprite.
+  // A lantern glow centred at x, y, behind the sprite.
   glow(parent, size, x, y) {
     const g = document.createElement("div");
     g.className = "glow";
@@ -1312,9 +1191,7 @@ class ShowRun {
     parent.insertBefore(g, parent.firstChild);
     return g;
   }
-  // The keep-clear rule for an actor that is not fixed to the screen: its
-  // keyframes stay under the zone's line (keepBelow, core/40-cards.js), with
-  // room for the pictures pinned above its frame. Other elements: as given.
+  // A non-fixed actor's keyframes stay under the keep-clear line (keepBelow).
   clear(el, kf) {
     if (!el || !el.classList || !el.classList.contains("a") || "sfFixed" in el.dataset) return kf;
     return keepBelow(kf, KEEP.y + headroom(el), parseFloat(el.style.height) || 0);
@@ -1331,14 +1208,13 @@ class ShowRun {
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
   }
-  // A one-off effect nobody waits for (squash, wobble, particles).
+  // A one-off effect nobody waits for.
   fx(el, kf, opts) {
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
     a.onfinish = () => this._a.delete(a);
     return a;
   }
-  // n-frame cycle: the strip moves by n frames in steps(n).
   loop(img, w, ms, n = 2) {
     const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
@@ -1357,11 +1233,8 @@ class ShowRun {
     const done = () => clearTimeout(t);
     this._w.add(done);
   }
-  // For the whole active window: scrolling of the card's ancestors or the
-  // window, a resize, or an HA dialog opening ends a character's card pass
-  // (while .tied) and fades things that landed on cards (run.gifts) for good.
-  // calm() = quiet for 280 ms and no dialog open: only then may a card pass
-  // start.
+  // A scroll, resize or dialog ends a card pass (.tied) and fades run.gifts;
+  // calm(): quiet for 280 ms and no dialog, needed to start a card pass.
   watch() {
     this.quietAt = performance.now() + 280; // scrolling may already be going on
 
@@ -1393,7 +1266,7 @@ class ShowRun {
     }
     return !this.dead;
   }
-  // Things on cards are tied to card positions: fade them all now; pending drops are cancelled.
+  // Fade things on cards now; cancel pending drops.
   dropGifts() {
     this.giftGen++;
     for (const g of this.gifts) this.vanish(g, 150);
@@ -1409,24 +1282,19 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // The season context now (weather and time of day as they are at this
-  // moment, plus the beat: part, dayIndex, …). play() gets one per sequence.
+  // The season context now (weather, time of day, the beat).
   ctx() {
     return beatCtx(this.owner, this.pick);
   }
-  // ms left in the window (never negative).
   left() {
     return Math.max(0, this.endsAt - Date.now());
   }
-  // A decoration on the cards for this window (DECOR spec, see there): it is
-  // redrawn after every scroll, hidden with dialogs, retired (leave()) when
-  // the window ends and removed at once by kill().
+  // A DECOR decoration for this window (retired when it ends).
   decorate(spec) {
     const o = DECOR.wantedOwner();
     return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner ? o : null);
   }
-  // Steps one after the other: a number sleeps that many ms, a function is
-  // awaited; stops (false) when a step returns false or the run ends.
+  // Steps in turn: a number sleeps, a function is awaited; false stops.
   async beats(...steps) {
     for (const s of steps) {
       if (this.dead) return false;
@@ -1435,7 +1303,7 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: let this run's decorations leave (melt, fade).
+  // The window ends normally: decorations leave.
   async finish() {
     const list = DECOR.ofRun(this);
     if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));
@@ -1452,18 +1320,10 @@ class ShowRun {
 
 // ==== core/70-toolkit.js ====
 // ---------------------------------------------------------------- season toolkit
-// Reusable pieces for seasons (dev/SEASONS.md documents each contract):
-//   LOOKS.of(ctx) / LOOKS.dress(...)  weather looks for any character
-//   cardPass(run, o)                  walk/jump/land along card tops, hop off on scroll, bottom-edge fallback
-//   hopOut(el)                        the keyframes of that hop-out, from the actor's opacity now
-//   flyby(run, o)                     a viewport-fixed pass along a path in vw/vh
-//   dropOnCards(run, o)               things falling from a flyby onto card tops
-//   puff(run, x, y, o)                a little burst of particles
-// plus run.actor / wear / glow / move / fx / loop / sleep / later / beats /
-// settle / calm / decorate (ShowRun) and paint / lazyArt / fr (pixel art).
+// Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
+// contract and its options.
 
-// A little burst of particles at x, y (viewport px). o: { n = 7, spread = 32,
-// colour (default white), parent (default the show stage), ms = 420 }.
+// A burst of particles at x, y (viewport px).
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
   for (let i = 0; i < n; i++) {
@@ -1477,11 +1337,7 @@ function puff(run, x, y, o = {}) {
   }
 }
 
-// Weather looks, the same for every character:
-//   acc: "umbrella" (rain, storm) > "snow" (snow on the head) > "shades" (hot) > null
-//   hurry (storm: 1.5× speed, quicker steps), glow (night or fog: a lantern
-//   glow), slip (freezing without snow: one slip per pass), trail (snow or
-//   night: a flyby leaves sparkles / snow dust).
+// Weather looks, the same for every character.
 const LOOKS = {
   of(ctx) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
@@ -1494,11 +1350,7 @@ const LOOKS = {
     };
   },
   HURRY: 1.5,
-  // Put the look on an actor: o.umbrella = [x, y] where the shared umbrella's
-  // top-left goes (its shaft, column 8, should end in a hand); o.strips =
-  // { snow, shades } sprites drawn on the actor's frame grid (they step with
-  // it); o.glow = lantern glow size in px (centred on the actor). Only what
-  // the character has is used; at most one accessory.
+  // Put the look on an actor (at most one accessory, only what it has).
   dress(run, el, look, o = {}) {
     if (look.acc === "umbrella") { if (o.umbrella) run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); }
     else if (look.acc && o.strips && o.strips[look.acc]) run.wear(el, o.strips[look.acc], null, null, look.acc);
@@ -1506,37 +1358,17 @@ const LOOKS = {
   },
 };
 
-// The hop-out that ends a card-tied pass on a scroll, resize or dialog: a
-// short hop up while the actor fades out, from the opacity it has now (call
-// it after the running animation is committed and cancelled), so nothing
-// flashes: an actor not shown yet (a group member still to come, waiting
-// faded out under the weather strip) stays hidden, and one still fading in
-// on its drop-in fades out from where it is. op: the opacity to start from
-// (default: the computed one now; NaN counts as 0, above 1 as 1) → the
-// keyframes, for run.move or run.fx.
+// The hop-out keyframes ending a card-tied pass: a hop up while fading out
+// from the opacity it has now (call after committing and cancelling the
+// running animation), so an actor not yet shown never flashes.
 function hopOut(el, op = +getComputedStyle(el).opacity) {
   const tr = el.style.transform;
   return [{ transform: tr, opacity: Math.min(1, op > 0 ? op : 0) }, { transform: `${tr} translateY(-24px)`, opacity: 0 }];
 }
 
-// A character's pass along the card tops: drop onto a top card from above,
-// walk 3–4 legs (route()), jumping between cards, then jump off the screen.
-// Card-tied: a scroll, resize or dialog ends it at once with a hop-out
-// (run.halt via run.watch), and the next pass waits for run.settle(). With
-// fewer than two usable cards it strolls along the bottom edge instead (fixed
-// to the screen, ignores scrolling). Resolves to the direction it left in.
-// o: {
-//   sprite, name,            // painted sprite (frames: walk cycle, jump, slip), data-sf-actor
-//   side: 1 | -1,            // enter from the left (1) or right
-//   look,                    // LOOKS.of(ctx): hurry speeds up, slip makes one slip on a long leg
-//   dress(el),               // optional: add accessories (LOOKS.dress) before it starts
-//   frames: { walk: 4, jump: 4, slip: 5 },   // walk-cycle length (frames 0…n-1), jump and slip frame
-//   speed: 70, cycle: 480,   // px/s and ms per walk cycle (÷ 1.5 when hurrying)
-//   footprints: true,        // dents in snow caps, one per step
-//   puffs: true,             // snow puff when landing on a cap
-//   pickUp: false,           // pick up things on cards (run.gifts) it walks over
-//   start(card),             // optional: start on one of these cards when any is there (route())
-// }
+// A character's pass along the card tops (drop in, 3–4 legs, jump off); a
+// scroll, resize or dialog ends it with a hop-out. Without two usable cards:
+// a stroll along the bottom edge. → the direction it left in.
 async function cardPass(run, o) {
   const vw = innerWidth, vh = innerHeight, sp = o.sprite, { w, h } = sp, look = o.look || {};
   const k = look.hurry ? LOOKS.HURRY : 1, F = { walk: 4, jump: 4, slip: 5, ...o.frames };
@@ -1570,8 +1402,7 @@ async function cardPass(run, o) {
     x = x1; y = y1;
     return p;
   };
-  // Walk to x1 on leg g, leaving a dent in its snow cap at every step and
-  // picking up anything on that card as it reaches it.
+  // Walk to x1 on leg g: footprints in its cap, pick-ups on the way.
   const walkTo = (g, x1) => {
     pose(-1, d);
     const ms = (Math.abs(x1 - x) / SPEED) * 1000, x0 = x, step = CYCLE / 2;
@@ -1596,8 +1427,7 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only cards with room for all of it under the keep-clear line (the
-  // platforms have room for an ordinary character; a tall rig needs more).
+  // Only cards with room for all of it (a tall rig needs more) under the line.
   const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
@@ -1626,8 +1456,7 @@ async function cardPass(run, o) {
       }
       if (ok && !run.halted) ok = await jump(d > 0 ? vw + w : -w, y + 100, 90);
     } else {
-      // Fallback: stroll along the bottom edge of the screen. Fixed to the
-      // viewport (vw/vh units), so scrolling or resizing changes nothing.
+      // Fallback: the bottom edge, in vw/vh (scrolling changes nothing).
       d = side;
       pose(-1, d);
       const bottom = (t) => { const u = d > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * w}px),calc(100vh - ${h}px))` }; };
@@ -1645,14 +1474,8 @@ async function cardPass(run, o) {
   return d;
 }
 
-// The keep-clear rule for a pass fixed to the screen (core/40-cards.js): the
-// path, lowered as a whole (its shape kept) just enough that a sprite h px
-// tall passes under the weather strip with FLY_GAP px to spare, measured now.
-// With o.w (the sprite's width) the tilt along the path counts too (from
-// o.slope(t) → dy/dx in px, else from the path itself). high: the season
-// asks for a high pass: the path as given (it must then go clear of the
-// strip on its own, e.g. above it). Use the result for anything else drawn
-// along the same path (a smoke trail) → path(t) → { u, yv }.
+// The path lowered as a whole just enough that a sprite h px tall (tilted,
+// with o.w) passes FLY_GAP px under the strip; high: the path as given.
 const FLY_GAP = 4;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
@@ -1672,26 +1495,12 @@ function clearPath(run, path, h, high = false, o = {}) {
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
 
-// The default flyby path: a gentle arc across the upper screen. t 0…1 →
-// { u: 0 = just off the left edge … 1 = just off the right, yv: height in vh }.
+// The default flyby path, a gentle arc: t → { u (0 off left … 1 off right), yv }.
 const ARC = (d) => (t) => ({ u: d > 0 ? t : 1 - t, yv: 16 + 5 * (1 - t) - 4 * Math.sin(t * Math.PI) });
 const ARC_SLOPE = (aspect) => (t) => ((-5 - 4 * Math.PI * Math.cos(t * Math.PI)) * aspect) / 100;
 
-// A pass fixed to the screen: the sprite crosses once along path (viewport
-// units, so scrolling or resizing mid-flight changes nothing), tilted with
-// the path. o: {
-//   sprite, name, dir: 1 | -1,      // flies right (1) or left; the sprite faces right
-//   ms,                             // flight time (default 2.5–3.5 s)
-//   path(t) → { u, yv },            // default ARC(dir)
-//   slope(t) → dy/dx in px,         // default: ARC's for ARC, else numeric
-//   frames: 1, frameMs: 300,        // an n-frame cycle while flying (gallop, flap)
-//   glow: { size, x, y },           // lantern glow in the sprite's (unmirrored) coordinates
-//   trail: { colour, rear },        // particles from the rear (px from the back edge, default 6)
-//   drop: { sprites, n },           // things to drop onto cards (dropOnCards), only when calm
-//   high: false,                    // true: fly the path as given (a high pass that keeps
-//                                   //   clear of the strip by itself); default: clearPath()
-// }
-// Resolves true if it flew the whole way.
+// A pass fixed to the screen along path (vw/vh, so scrolling changes
+// nothing), tilted with it. → true if it flew the whole way.
 async function flyby(run, o) {
   const sp = o.sprite, { w, h } = sp, d = o.dir || 1, el = run.actor(sp, o.name);
   el.dataset.sfFixed = "";
@@ -1730,11 +1539,8 @@ async function flyby(run, o) {
   return ok;
 }
 
-// 1–3 things (o.n, else random) fall from a flyby onto card tops below its
-// path (measured now, shared with the decorations), bounce, sit 8 s and fade.
-// Without usable cards they fall out of the bottom of the screen. Card-tied:
-// run.watch fades them on scroll for good and cancels drops still to come.
-// o: { sprites: [sprite…], n, name = "drop", d, w, h, path, ms } (flyby fills d…ms)
+// 1–3 things fall from a flyby onto card tops below its path, sit 8 s and
+// fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
   const cards = DECOR.forPass(run.owner), plan = [];
@@ -2160,22 +1966,15 @@ function selfTest(card, options) {
 
 // ==== card/15-url-preview.js ====
 // ---------------------------------------------------------------- preview from the page address
-// For reviewing on a tablet or phone (no console, no YAML at hand):
-//   ?sf_preview=paste:day:1,snowy,night,-5     (or #sf_preview=…, HA may rewrite the query)
-// Comma-separated tokens in any order: one season spec (seasonal_preview
-// syntax), a weather condition, a phase, a band, a number (temperature in the
-// entity's unit), a date YYYY-MM-DD, "force" (play under reduced motion, this
-// page only); "off" alone clears. Also as separate parameters: sf_season,
-// sf_weather, sf_phase, sf_band, sf_temp, sf_date, sf_motion=force. Ignored
-// while sf_selftest is in the address (the self-test owns the page).
-// Remembered in URLP for the page's lifetime (HA drops the query on view
-// changes); never stored anywhere. It wins over setPreview() and the YAML.
+// ?sf_preview=… or #sf_preview=… (dev/DEVELOPER.md, "Preview from the page
+// address"). Remembered in URLP for the page's lifetime (HA drops the query
+// on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
 const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force" };
 
-// Pure: the address parts → null (no parameter), or
-// { selftest, off, season, overrides, force, unknown, label }. Never throws.
+// Pure: the address parts → null or { selftest, off, season, overrides,
+// force, unknown, label }. Never throws.
 function parseUrlPreview(search, hash, seasonIds) {
   try {
     const ids = seasonIds || SEASONS.map((s) => s.id);
@@ -2219,8 +2018,7 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the current address into URLP; true when the remembered preview changed.
-// No parameter in the address: keep what is remembered.
+// Read the address into URLP (none: keep it); true when it changed.
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
   if (!r) return false;
@@ -2237,10 +2035,7 @@ urlPreviewRead();
 
 // ==== card/20-card.js ====
 // ---------------------------------------------------------------- card
-// Pure: the weather entity the card follows. The configured id if there is
-// one (even when it is missing from the states: the strip then says
-// "Weather unavailable"); else the first weather.* entity in alphabetical
-// order; null when there is none.
+// The configured entity (even if missing), else the first weather.* by id.
 function weatherEntity(configured, states) {
   if (configured) return configured;
   let first = null;
@@ -2248,11 +2043,7 @@ function weatherEntity(configured, states) {
   return first;
 }
 
-// Whether an element named in `names` sits in the same dashboard view as
-// `card` (its hui-view, walked through shadow roots like perches(); the
-// document body when the card is in no view). The dev build passes the
-// release card's names: a dev card stays off such a view. The release build
-// has no rivals.
+// Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
   const want = new Set(names), stack = [viewRoot(card)];
@@ -2310,8 +2101,7 @@ class SkyfolkCard extends HTMLElement {
     }
   }
 
-  // Developer override: setPreview() wins over the YAML `preview:` block, and
-  // a preview from the page address (URLP, key by key) over both; null if none.
+  // Preview overrides: URLP > setPreview() > YAML `preview:`; null if none.
   _overrides() {
     const b = this._preview || (this._config && this._config.preview);
     const o = { ...(b && typeof b === "object" ? b : {}), ...(URLP ? URLP.overrides : {}) };
@@ -2326,8 +2116,7 @@ class SkyfolkCard extends HTMLElement {
     return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
   }
 
-  // Everything the sky depends on, from the current states. Overrides are
-  // merged into the states first, so forced values take the live-data path.
+  // Everything the sky depends on; overrides go into the states first.
   _scene(hass) {
     const o = this._overrides() || {};
     const entity = (this._entity = weatherEntity(this._config.entity, hass.states));
@@ -2366,8 +2155,7 @@ class SkyfolkCard extends HTMLElement {
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
     const existing = document.getElementById(LAYER_ID);
-    // Repaint when the sky changed OR when the layer is missing / painted for
-    // another sky (self-heal: e.g. a previous instance tore it down).
+    // Repaint also when the layer is missing or stale (self-heal).
     if (this._key !== key || !existing || existing.dataset.key !== key) {
       this._key = key;
       this._paint(key);
@@ -2390,16 +2178,13 @@ class SkyfolkCard extends HTMLElement {
     this.shadowRoot.querySelector("ha-card").classList.toggle("dark", sc.dark);
     const tag = this.shadowRoot.querySelector(".p");
     tag.hidden = !sc.preview;
-    // A preview from the address names what it forces (full text on hover).
     const tagText = URLP ? `PREVIEW ${URLP.label}` : "preview";
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
   }
 
-  // Developer / testing: force any of condition, temperature, humidity,
-  // wind_speed, band, phase, elevation, rising, date (see the header). Unset
-  // keys follow the live entities; null or {} clears. Re-renders at once.
+  // Developer: force inputs (the header's `preview:` keys); null or {} clears.
   setPreview(overrides) {
     this._preview = overrides && typeof overrides === "object" && Object.keys(overrides).length ? { ...overrides } : null;
     this._rerender();
@@ -2419,13 +2204,10 @@ class SkyfolkCard extends HTMLElement {
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
     if (NAMES.rivals.length) {
-      // The dev build draws nothing on a view that also has the release card.
-      // Checked now, again once the view has settled (HA attaches the cards
-      // one by one), then every second while connected (the view may change).
-      // A card that was drawing and is attached again (a view re-render, edit
-      // mode, a card moved) carries on at once, as the release card does:
-      // waiting would leave it out of the live set for 300 ms, and the old
-      // attachment's teardown timer would take the sky down and rebuild it.
+      // Dev build: nothing on a view with the release card. Checked now, after
+      // 300 ms (HA attaches cards one by one), then every second. A re-attached
+      // drawing card carries on at once, or the old teardown timer would
+      // take the sky down.
       this._off = rivalOnView(this) ? true : this._off === false ? false : "wait";
       clearTimeout(this._checkT);
       clearInterval(this._watch);
@@ -2447,10 +2229,8 @@ class SkyfolkCard extends HTMLElement {
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
-  // Dev build: look for the release card in this view; stop drawing when one
-  // is there (the notice replaces the strip), start again when it has gone.
-  // Not while the tab is hidden (nothing is drawn then); the tab coming back
-  // checks at once (the listener after the class).
+  // Dev build: stop drawing while a release card is in the view, start again
+  // when it has gone (not while the tab is hidden).
   _check() {
     if (!this._connected || document.hidden) return;
     if (rivalOnView(this)) {
@@ -2490,14 +2270,11 @@ class SkyfolkCard extends HTMLElement {
     SkyfolkCard._live.delete(this);
     // A card pass was measured in this card's view: end it.
     if (SHOW.run && SHOW.run.owner === this) SHOW.run.halt();
-    // Give a re-attach (e.g. view re-render) a moment before tearing down, and
-    // only tear down when no other instance is on screen: HA re-creates card
-    // elements on load, and the old instance's timer used to delete the layer
-    // the new instance had just painted (background shown on ~50 % of loads).
+    // Tear down only after 300 ms and when no other instance is live: HA
+    // re-creates cards on load, and the old timer deleted the new layer.
     setTimeout(() => {
       if (SkyfolkCard._live.size === 0) return SkyfolkCard._remove();
-      // Another instance (e.g. on the next view) carries on: the show and the
-      // decorations move to it, with a fresh window.
+      // Another instance carries on with a fresh window.
       if (SHOW.run && !SHOW.run.owner.isConnected) { SHOW.stop(); SHOW.arm(); }
       DECOR.sync();
     }, 300);
@@ -2521,8 +2298,7 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies are dark: lift the section headings and the top bar to light text.
-    // (Card contents keep their own colours; cards are opaque.)
+    // Night skies: light headings and top bar text.
     SkyfolkCard._textVars(sky.night);
   }
 
@@ -2549,30 +2325,21 @@ class SkyfolkCard extends HTMLElement {
       el.id = LAYER_ID;
       document.body.appendChild(el);
     }
-    // HA paints its own opaque view background (hui-view-background, z-index -1,
-    // `var(--lovelace-background, var(--primary-background-color))`). Whether our
-    // body-level layer ends up above or below it depends on stacking order, so
-    // make the view background transparent while the card is live. Custom
-    // properties inherit through shadow roots, so setting it on <html> is enough.
+    // HA's opaque view background (hui-view-background) would hide the layer
+    // depending on stacking order: make it transparent (inherits from <html>).
     document.documentElement.style.setProperty("--lovelace-background", "transparent");
-    // HA 2026.11 added a second opaque backdrop behind every panel
-    // (partial-panel-resolver::before, `var(--ha-panel-background, …)`).
+    // HA 2026.11: a second backdrop (partial-panel-resolver::before).
     document.documentElement.style.setProperty("--ha-panel-background", "transparent");
     return el;
   }
 
-  // Start a seasonal show's active window now (id from SEASONS, optionally
-  // with a part and day index: "christmas:lead:1"; default: the
-  // seasonal_preview one or the one active on the effective date). Resolves
-  // true once the window has played (or was stopped), false if none played.
+  // Play a show's window now (see the header) → true once played, false if none.
   playSeasonal(id) {
     if (this._off) return Promise.resolve(false);
     return SHOW.play(id, this);
   }
 
-  // Run the live self-test on this page (see tests/README.md). Resolves with
-  // the JSON report; options: { force: true } also plays the show with reduced
-  // motion, { panel: false } shows no results panel.
+  // The live self-test (tests/README.md) → the JSON report.
   runSelfTest(options) {
     return selfTest(this, options);
   }
@@ -2584,8 +2351,7 @@ class SkyfolkCard extends HTMLElement {
     if (el) el.remove();
     const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
-    // The other build's sky is on the page (a dev card and a release card on
-    // two views of one dashboard): the variables on <html> are its own now.
+    // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     document.documentElement.style.removeProperty("--lovelace-background");
     document.documentElement.style.removeProperty("--ha-panel-background");
@@ -2603,8 +2369,7 @@ class SkyfolkCard extends HTMLElement {
 
 // Connected instances; the shared layer is removed only when this is empty.
 SkyfolkCard._live = new Set();
-// Dev build: the attached cards that look for a release card on their view
-// (_check), drawing or not. The tab coming back checks them at once.
+// Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) for (const c of SkyfolkCard._watched) c._check();
@@ -2614,8 +2379,7 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
-// The address changed (SPA navigation, edited hash): apply a new or cleared
-// URL preview to every card; an address without the parameter changes nothing.
+// The address changed: apply a new or cleared URL preview to every card.
 function urlPreviewChanged() {
   if (!urlPreviewRead()) return;
   SHOW.stop();
@@ -2624,9 +2388,7 @@ function urlPreviewChanged() {
 }
 for (const ev of ["popstate", "hashchange", "location-changed"]) window.addEventListener(ev, urlPreviewChanged);
 
-// The card's name, and the old name as an alias (a subclass, because a
-// class can be registered only once), so dashboards written for the old
-// name keep working. The dev build has no alias (NAMES).
+// The old name as an alias (a subclass: a class registers only once).
 class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
@@ -2645,11 +2407,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
-// For the unit tests (tests/unit, plain Node), the browser tests and the live
-// self-test only: references to the internals, nothing new is computed.
-// Home Assistant loads this file as a module resource and never imports it,
-// so the export changes nothing there. Not an API: names may change.
-// A season's own internals: __test.season(id).internals.
+// For the tests and the self-test only (HA never imports it). Not an API.
 export const __test = Object.freeze({
   VERSION, SELFTEST_API, selfTestUrl, showUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
   SF, ICONS, LABELS, layersFor,

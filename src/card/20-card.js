@@ -1,8 +1,5 @@
 // ---------------------------------------------------------------- card
-// Pure: the weather entity the card follows. The configured id if there is
-// one (even when it is missing from the states: the strip then says
-// "Weather unavailable"); else the first weather.* entity in alphabetical
-// order; null when there is none.
+// The configured entity (even if missing), else the first weather.* by id.
 function weatherEntity(configured, states) {
   if (configured) return configured;
   let first = null;
@@ -10,11 +7,7 @@ function weatherEntity(configured, states) {
   return first;
 }
 
-// Whether an element named in `names` sits in the same dashboard view as
-// `card` (its hui-view, walked through shadow roots like perches(); the
-// document body when the card is in no view). The dev build passes the
-// release card's names: a dev card stays off such a view. The release build
-// has no rivals.
+// Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
   const want = new Set(names), stack = [viewRoot(card)];
@@ -72,8 +65,7 @@ class SkyfolkCard extends HTMLElement {
     }
   }
 
-  // Developer override: setPreview() wins over the YAML `preview:` block, and
-  // a preview from the page address (URLP, key by key) over both; null if none.
+  // Preview overrides: URLP > setPreview() > YAML `preview:`; null if none.
   _overrides() {
     const b = this._preview || (this._config && this._config.preview);
     const o = { ...(b && typeof b === "object" ? b : {}), ...(URLP ? URLP.overrides : {}) };
@@ -88,8 +80,7 @@ class SkyfolkCard extends HTMLElement {
     return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
   }
 
-  // Everything the sky depends on, from the current states. Overrides are
-  // merged into the states first, so forced values take the live-data path.
+  // Everything the sky depends on; overrides go into the states first.
   _scene(hass) {
     const o = this._overrides() || {};
     const entity = (this._entity = weatherEntity(this._config.entity, hass.states));
@@ -128,8 +119,7 @@ class SkyfolkCard extends HTMLElement {
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
     const existing = document.getElementById(LAYER_ID);
-    // Repaint when the sky changed OR when the layer is missing / painted for
-    // another sky (self-heal: e.g. a previous instance tore it down).
+    // Repaint also when the layer is missing or stale (self-heal).
     if (this._key !== key || !existing || existing.dataset.key !== key) {
       this._key = key;
       this._paint(key);
@@ -152,16 +142,13 @@ class SkyfolkCard extends HTMLElement {
     this.shadowRoot.querySelector("ha-card").classList.toggle("dark", sc.dark);
     const tag = this.shadowRoot.querySelector(".p");
     tag.hidden = !sc.preview;
-    // A preview from the address names what it forces (full text on hover).
     const tagText = URLP ? `PREVIEW ${URLP.label}` : "preview";
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
   }
 
-  // Developer / testing: force any of condition, temperature, humidity,
-  // wind_speed, band, phase, elevation, rising, date (see the header). Unset
-  // keys follow the live entities; null or {} clears. Re-renders at once.
+  // Developer: force inputs (the header's `preview:` keys); null or {} clears.
   setPreview(overrides) {
     this._preview = overrides && typeof overrides === "object" && Object.keys(overrides).length ? { ...overrides } : null;
     this._rerender();
@@ -181,13 +168,10 @@ class SkyfolkCard extends HTMLElement {
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
     if (NAMES.rivals.length) {
-      // The dev build draws nothing on a view that also has the release card.
-      // Checked now, again once the view has settled (HA attaches the cards
-      // one by one), then every second while connected (the view may change).
-      // A card that was drawing and is attached again (a view re-render, edit
-      // mode, a card moved) carries on at once, as the release card does:
-      // waiting would leave it out of the live set for 300 ms, and the old
-      // attachment's teardown timer would take the sky down and rebuild it.
+      // Dev build: nothing on a view with the release card. Checked now, after
+      // 300 ms (HA attaches cards one by one), then every second. A re-attached
+      // drawing card carries on at once, or the old teardown timer would
+      // take the sky down.
       this._off = rivalOnView(this) ? true : this._off === false ? false : "wait";
       clearTimeout(this._checkT);
       clearInterval(this._watch);
@@ -209,10 +193,8 @@ class SkyfolkCard extends HTMLElement {
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
-  // Dev build: look for the release card in this view; stop drawing when one
-  // is there (the notice replaces the strip), start again when it has gone.
-  // Not while the tab is hidden (nothing is drawn then); the tab coming back
-  // checks at once (the listener after the class).
+  // Dev build: stop drawing while a release card is in the view, start again
+  // when it has gone (not while the tab is hidden).
   _check() {
     if (!this._connected || document.hidden) return;
     if (rivalOnView(this)) {
@@ -252,14 +234,11 @@ class SkyfolkCard extends HTMLElement {
     SkyfolkCard._live.delete(this);
     // A card pass was measured in this card's view: end it.
     if (SHOW.run && SHOW.run.owner === this) SHOW.run.halt();
-    // Give a re-attach (e.g. view re-render) a moment before tearing down, and
-    // only tear down when no other instance is on screen: HA re-creates card
-    // elements on load, and the old instance's timer used to delete the layer
-    // the new instance had just painted (background shown on ~50 % of loads).
+    // Tear down only after 300 ms and when no other instance is live: HA
+    // re-creates cards on load, and the old timer deleted the new layer.
     setTimeout(() => {
       if (SkyfolkCard._live.size === 0) return SkyfolkCard._remove();
-      // Another instance (e.g. on the next view) carries on: the show and the
-      // decorations move to it, with a fresh window.
+      // Another instance carries on with a fresh window.
       if (SHOW.run && !SHOW.run.owner.isConnected) { SHOW.stop(); SHOW.arm(); }
       DECOR.sync();
     }, 300);
@@ -283,8 +262,7 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies are dark: lift the section headings and the top bar to light text.
-    // (Card contents keep their own colours; cards are opaque.)
+    // Night skies: light headings and top bar text.
     SkyfolkCard._textVars(sky.night);
   }
 
@@ -311,30 +289,21 @@ class SkyfolkCard extends HTMLElement {
       el.id = LAYER_ID;
       document.body.appendChild(el);
     }
-    // HA paints its own opaque view background (hui-view-background, z-index -1,
-    // `var(--lovelace-background, var(--primary-background-color))`). Whether our
-    // body-level layer ends up above or below it depends on stacking order, so
-    // make the view background transparent while the card is live. Custom
-    // properties inherit through shadow roots, so setting it on <html> is enough.
+    // HA's opaque view background (hui-view-background) would hide the layer
+    // depending on stacking order: make it transparent (inherits from <html>).
     document.documentElement.style.setProperty("--lovelace-background", "transparent");
-    // HA 2026.11 added a second opaque backdrop behind every panel
-    // (partial-panel-resolver::before, `var(--ha-panel-background, …)`).
+    // HA 2026.11: a second backdrop (partial-panel-resolver::before).
     document.documentElement.style.setProperty("--ha-panel-background", "transparent");
     return el;
   }
 
-  // Start a seasonal show's active window now (id from SEASONS, optionally
-  // with a part and day index: "christmas:lead:1"; default: the
-  // seasonal_preview one or the one active on the effective date). Resolves
-  // true once the window has played (or was stopped), false if none played.
+  // Play a show's window now (see the header) → true once played, false if none.
   playSeasonal(id) {
     if (this._off) return Promise.resolve(false);
     return SHOW.play(id, this);
   }
 
-  // Run the live self-test on this page (see tests/README.md). Resolves with
-  // the JSON report; options: { force: true } also plays the show with reduced
-  // motion, { panel: false } shows no results panel.
+  // The live self-test (tests/README.md) → the JSON report.
   runSelfTest(options) {
     return selfTest(this, options);
   }
@@ -346,8 +315,7 @@ class SkyfolkCard extends HTMLElement {
     if (el) el.remove();
     const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
-    // The other build's sky is on the page (a dev card and a release card on
-    // two views of one dashboard): the variables on <html> are its own now.
+    // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     document.documentElement.style.removeProperty("--lovelace-background");
     document.documentElement.style.removeProperty("--ha-panel-background");
@@ -365,8 +333,7 @@ class SkyfolkCard extends HTMLElement {
 
 // Connected instances; the shared layer is removed only when this is empty.
 SkyfolkCard._live = new Set();
-// Dev build: the attached cards that look for a release card on their view
-// (_check), drawing or not. The tab coming back checks them at once.
+// Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) for (const c of SkyfolkCard._watched) c._check();
@@ -376,8 +343,7 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
-// The address changed (SPA navigation, edited hash): apply a new or cleared
-// URL preview to every card; an address without the parameter changes nothing.
+// The address changed: apply a new or cleared URL preview to every card.
 function urlPreviewChanged() {
   if (!urlPreviewRead()) return;
   SHOW.stop();
@@ -386,9 +352,7 @@ function urlPreviewChanged() {
 }
 for (const ev of ["popstate", "hashchange", "location-changed"]) window.addEventListener(ev, urlPreviewChanged);
 
-// The card's name, and the old name as an alias (a subclass, because a
-// class can be registered only once), so dashboards written for the old
-// name keep working. The dev build has no alias (NAMES).
+// The old name as an alias (a subclass: a class registers only once).
 class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
