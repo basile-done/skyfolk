@@ -9,11 +9,15 @@
 # builds, when the .js files of dist/ are not exactly the build's files and
 # the self-test, when the tag (without "v") differs from the version in
 # package.json or src/core/00-version.js, when CHANGELOG.md has no section
-# for that version, or when the unit tests fail. Browser tests are not run
-# here: the gate is a green run of tests.yml (the full browser suite on
-# GitHub Actions) on the commit being tagged. The job "publish" creates the
-# release with that CHANGELOG section as its notes, and fails if a release
-# for the tag already exists (it never overwrites one). A tag with a beta
+# for that version, when the unit tests fail, or when no successful run of
+# tests.yml ("Skyfolk tests", the full browser suite on GitHub Actions) has
+# tested the tagged files. Browser tests are not run here. A run counts when
+# it ran on the tagged commit itself or on a commit with the same tree (the
+# same files): merging an up-to-date pull request into main makes a new
+# commit with the files that the pull request's run tested. The job
+# "publish" creates the release with that CHANGELOG section as its notes,
+# and fails if a release for the tag already exists (it never overwrites
+# one). A tag with a beta
 # suffix (vX.Y.Z-beta.N, version X.Y.Z-beta.N) is published as a GitHub
 # pre-release: the Marketplace offers it only to users who switch on
 # pre-releases for Skyfolk.
@@ -23,10 +27,15 @@
 #      (npm version X.Y.Z --no-git-tag-version also updates package-lock.json)
 #   2. add a "## X.Y.Z" section to CHANGELOG.md
 #   3. npm run build
-#   4. commit, npm run test:unit, then push that commit to a test/<name>
-#      branch (git push origin HEAD:test/<name>) and wait for the
-#      "Skyfolk tests" run on it to pass (unit and all browser shards)
-#   5. git tag vX.Y.Z && git push origin vX.Y.Z (the same commit)
+#   4. commit, npm run test:unit, push the branch (git push origin HEAD:<name>)
+#      and open a pull request to main; wait for "Skyfolk tests" to pass
+#      (unit and all browser shards)
+#   5. merge the pull request, then tag the merge on main:
+#      git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z
+#   A beta can be tagged on a commit of a test/<name> branch instead, once the
+#   run of that push has passed (a pull request's run tests the branch merged
+#   with main, not the branch's own commit). A tag pushed before its run
+#   passed fails here without a release: re-run this workflow once it passes.
 name: Release
 
 on:
@@ -42,10 +51,30 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read     # to read the runs of tests.yml
     env:
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: A successful "Skyfolk tests" run tested these files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tagged commit $sha, tree $tree"
+          runs=$(gh api "repos/$REPO/actions/workflows/tests.yml/runs?status=success&head_sha=$sha" \
+            --jq '.workflow_runs[] | "\(.html_url) (\(.event), \(.head_branch))"')
+          [ -n "$runs" ] || runs=$(gh api "repos/$REPO/actions/workflows/tests.yml/runs?status=success&per_page=100" \
+            --jq ".workflow_runs[] | select(.head_sha == \"$sha\" or .head_commit.tree_id == \"$tree\") | \"\(.html_url) (\(.event), \(.head_branch), \(.head_sha))\"")
+          if [ -z "$runs" ]; then
+            echo "No successful \"Skyfolk tests\" run among the latest 100 has tested these files."
+            echo "Push the commit to a test/<name> branch or open a pull request, and tag once the run passes."
+            exit 1
+          fi
+          echo "Tested by:"
+          echo "$runs"
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: lts/*

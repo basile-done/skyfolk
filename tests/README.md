@@ -37,8 +37,11 @@ to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
 whole browser suite in 10 parallel shards (Playwright's Chromium, two browsers
 per runner), in about 15 minutes. It runs when you push a branch named
 `test/<name>` (every later push to it runs again and cancels the run still
-going) or when started by hand (Actions tab → Skyfolk tests → Run workflow);
-never on `main` or on pull requests. A failing shard uploads its screenshots
+going), on every pull request to `main`, or when started by hand (Actions
+tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
+"Skyfolk tests", passes only when the unit tests and every shard passed: it is
+the check a pull request to `main` must pass, and a release tag is refused
+unless a successful run tested its files. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
 **Locally** run the unit tests and the browser suites your change touches
