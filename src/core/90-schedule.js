@@ -67,6 +67,7 @@ const SHOW = {
     const run = (this.run = new ShowRun(owner, pick)), end = Date.now() + this.runMs(cfg);
     const forced = !!(id || (URLP && URLP.season) || cfg.seasonal_preview);
     run.endsAt = end;
+    run.forced = forced;
     run.watch();
     try {
       do await pick.season.play(run, run.ctx());

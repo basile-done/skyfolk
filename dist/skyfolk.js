@@ -847,7 +847,8 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
 #${DECOR_ID} .dg{inset:0}
 #${DECOR_ID} svg{position:absolute;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(90,110,140,.35))}
-#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;transform-origin:50% 100%}
+#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;transform-origin:50% 100%}
+#${DECOR_ID} img{max-width:none;image-rendering:crisp-edges;image-rendering:pixelated}
 #${DECOR_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
 #${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
@@ -895,7 +896,7 @@ const DECOR = {
     if (this.on && o !== this.owner) this.stop(!o);
     if (!o) return;
     for (const d of this.list.slice()) if (d.run && (d.run.dead || d.run.owner !== o)) this.remove(d, false);
-    else if (d.keep && !d.leaving && !safely(d.keep)) this.retire(d);
+    else if (!d.leaving && ((d.run && !d.run.due()) || (d.keep && !safely(d.keep)))) this.retire(d);
     const caps = CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
@@ -958,7 +959,7 @@ const DECOR = {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
       else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
     });
-    const iv = setInterval(() => this.check(), 4000); // catches cards that move without resizing
+    const iv = setInterval(() => { this.sync(false); this.check(); }, 4000); // cards that move without resizing; a date that changes
     this._off.push(() => { clearInterval(iv); this._ro.disconnect(); clearTimeout(this._q); clearTimeout(this._c); });
     if (this.dialog) { this.state = "faded"; el.style.opacity = "0"; }
     else this.build(grow);
@@ -1281,6 +1282,14 @@ class ShowRun {
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+  }
+  // Is this window's show still the one due (not after midnight or a new
+  // preview date moved past it)? A forced window always is. Its decorations
+  // leave as soon as it is not (DECOR.sync).
+  due() {
+    if (this.forced || !this.pick) return true;
+    const b = seasonFor(this.owner);
+    return !!b && b.id === this.pick.id;
   }
   // The season context now (weather, time of day, the beat).
   ctx() {
@@ -1925,6 +1934,7 @@ const SHOW = {
     const run = (this.run = new ShowRun(owner, pick)), end = Date.now() + this.runMs(cfg);
     const forced = !!(id || (URLP && URLP.season) || cfg.seasonal_preview);
     run.endsAt = end;
+    run.forced = forced;
     run.watch();
     try {
       do await pick.season.play(run, run.ctx());

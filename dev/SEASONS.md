@@ -350,6 +350,7 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
+| `run.due()` | is this window's show still the one due on the date (always, when forced)? |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
 
@@ -432,7 +433,12 @@ const d = run.decorate({
 `box` = `{ el, card, x, y, w, h, i, first, ctx, data }`. Boxes are redrawn
 (without `grow`) after every scroll or resize, so keep everything you need in
 `data`. Decorations end with the window (`leave`, then removed); they do not
-persist through the pause (only the weather's snow caps do).
+persist through the pause (only the weather's snow caps do). They also leave
+(`leave`) as soon as the date moves (midnight, a new preview date) to one
+where the window's show is no longer due (`run.due()`); a forced window
+(`seasonal_preview`, `playSeasonal(id)`) keeps them. Every picture in the
+decoration layer is drawn pixelated, nested ones too (frame windows inside a
+box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 
 ### The keep-clear zone
 

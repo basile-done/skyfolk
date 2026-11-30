@@ -153,6 +153,14 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
+  // Is this window's show still the one due (not after midnight or a new
+  // preview date moved past it)? A forced window always is. Its decorations
+  // leave as soon as it is not (DECOR.sync).
+  due() {
+    if (this.forced || !this.pick) return true;
+    const b = seasonFor(this.owner);
+    return !!b && b.id === this.pick.id;
+  }
   // The season context now (weather, time of day, the beat).
   ctx() {
     return beatCtx(this.owner, this.pick);

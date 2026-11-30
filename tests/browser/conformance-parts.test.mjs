@@ -10,7 +10,9 @@
 //   - while it plays, nothing of it (actors, flybys, decorations; sampled
 //     every 100 ms) covers the weather strip, nothing card-tied reaches above
 //     the strip's bottom, nothing is above the top of the screen (the
-//     keep-clear zone, core/40-cards.js; KEEP_TOL px tolerance);
+//     keep-clear zone, core/40-cards.js; KEEP_TOL px tolerance); every
+//     picture it shows, nested ones in decoration boxes too, is drawn
+//     pixelated (never smoothed);
 //   - reduced motion: nothing at all;
 //   - no cards on the page: it still plays without an error.
 // The scrolling, dialog and teardown rules: conformance-rules.test.mjs.
@@ -35,7 +37,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
           wb.setPreview(T.weather(part));
           await T.sleep(700); // caps (if the weather changed) have settled
           const base = { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length };
-          const seen = { actors: new Set(), decor: 0, hits: 0, through: 0, clear: new Map(), samples: 0 };
+          const seen = { actors: new Set(), decor: 0, hits: 0, through: 0, clear: new Map(), samples: 0, soft: new Set() };
           // the keep-clear zone, measured independently of the card's own KEEP
           const zone = () => { const s = __rect(wb.shadowRoot.querySelector("ha-card")); return { bottom: Math.max(56, s.bottom), strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } }; };
           let done = false;
@@ -52,6 +54,11 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
               }
             }
             seen.decor = Math.max(seen.decor, T.ownDecor().length);
+            // pixel art stays crisp, nested pictures in decoration boxes included
+            for (const img of document.querySelectorAll("#skyfolk-decor img, #skyfolk-show img")) {
+              const v = getComputedStyle(img).imageRendering;
+              if (v !== "pixelated" && v !== "crisp-edges") { const o = img.closest("[data-sf-decor],[data-sf-actor]"); seen.soft.add(o ? o.dataset.sfDecor || o.dataset.sfActor : "?"); }
+            }
             seen.samples++;
             for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone(), innerWidth)) {
               const k = `${x.why}:${x.kind}:${x.name}`;
@@ -62,7 +69,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
           const v = done ? await pr : "timeout";
           await T.until(() => !T.ownDecor().length, 3000);
           const anims = document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#skyfolk-show") && a.playState !== "finished").length;
-          res.push({ part, v, actors: [...seen.actors], decor: seen.decor, hits: seen.hits, through: seen.through, clear: [...seen.clear.values()], samples: seen.samples,
+          res.push({ part, v, actors: [...seen.actors], decor: seen.decor, hits: seen.hits, through: seen.through, clear: [...seen.clear.values()], samples: seen.samples, soft: [...seen.soft],
             after: { nodes: T.nodes(), run: __count_by("run"), ids: document.querySelectorAll('[id^="skyfolk"]').length, stage: !!T.stage(), own: T.ownDecor().length, anims }, base });
         }
         return res;
@@ -74,6 +81,7 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         assert.equal(r.through, r.hits, `${r.part}: taps pass through (${r.through} of ${r.hits} points)`);
         assert.ok(r.samples >= 5, `${r.part}: sampled the keep-clear zone (${r.samples} samples)`);
         assert.deepEqual(r.clear, [], `${r.part}: nothing covers the weather strip or reaches above it`);
+        assert.deepEqual(r.soft, [], `${r.part}: every picture is drawn pixelated (crisp), nested ones too`);
         assert.deepEqual(r.after, { ...r.base, stage: false, own: 0, anims: 0 }, `${r.part}: everything removed after the window`);
       }
       const origin = new URL(p.url()).origin;

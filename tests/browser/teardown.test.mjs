@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled, santaOnCard } from "./lib/helpers.mjs";
+import { XMAS, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
 
 const h = harness();
 
@@ -85,4 +85,15 @@ describe("teardown", () => {
     assert.ok(clicks.every((c) => !c.overlay), "no click lands on an overlay");
     assert.equal(clicks[1].tag, "ha-card", "a tap on a cap reaches the card under it");
   }, { mode: "window", cfg: XMAS });
+
+  // A window that follows the calendar: its decorations leave as soon as the
+  // date (midnight, a new preview date) moves to one where its show is not
+  // due, not only when the window ends.
+  h.test("the date moves to one without the show: its decorations leave at once, mid-window", async (p) => {
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await until(p, () => T.ownDecor().length, null, 30000);
+    await p.evaluate(() => wb.setPreview({ date: "2027-10-10", condition: "cloudy", phase: "afternoon" }));
+    await until(p, () => !T.ownDecor().length, null, 5000);
+    assert.ok(await p.evaluate(() => !!sfTest.SHOW.run), "the window was still playing");
+  }, { mode: "window", cfg: { ...only("martisor"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
 });
