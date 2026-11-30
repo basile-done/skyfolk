@@ -4,18 +4,6 @@ Open work for the card and its 18 shows. Decisions and rules are in `DECISIONS.m
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
-## Next release (0.1.2)
-
-- **Show files:** load each show from its own file when it is due
-  (`DECISIONS.md`, "Show files"). In order: calendar facts separated from
-  show code; the loader and the scheduler's wait and preload; the build
-  writes `skyfolk.js` and `skyfolk-show-<id>.js`; tests (loader, open
-  dashboard across a date and a weather change, failure, version check,
-  size budget); release workflow, README and guides; the move from 0.1.0
-  (release notes for manual installs, a missing-file message); a beta that
-  updates a Marketplace install from 0.1.0 to confirm the files, the
-  version tag and compression. (#14)
-
 ## GitHub setup
 
 - **Gate `main`:** a repository ruleset on `main` so changes arrive only through a pull request and the "Skyfolk tests" check (unit tests and every browser shard) must be green before merging; `tests.yml` then also runs on pull requests to `main`.
