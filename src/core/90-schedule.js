@@ -88,8 +88,8 @@ const SHOW = {
   // still the one for now (a weather moment whose weather went, solar midnight)?
   // Keeps the beat up to date (a new day of the story).
   still(run) {
-    const b = seasonFor(run.owner);
-    if (!b || b.id !== run.pick.id || !phaseOk(b, seasonCtx(run.owner))) return false;
+    const b = beatNow(run.owner);
+    if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
     return true;
   },

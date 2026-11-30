@@ -89,6 +89,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **A holiday is a small story over several days,** not a one-day doodle: a lead-up (two days by default), the day, an afterglow (two days by default).
 - **Shows react to the real weather, daylight and temperature** (umbrellas in rain, snow on hats and snow caps on cards, lanterns at night and in fog, sunglasses in heat, a slip on ice).
 - **Every holiday must work in every weather, anywhere.** Someone can switch a holiday on in the other hemisphere, in the far north or in the mountains; snow on a "summer" holiday and heat on a "winter" one are normal inputs. Nothing may assume the weather from the calendar.
+- **A phase that may never come.** Near the poles a day can be all night, all daylight, or have a dusk without a dawn. A part or beat of a show tied to a phase (Santa from dusk on 24 Dec, Anul Nou's rockets at night, the wolves and ghosts of Sf. Andrei, …) **does not play when its phase does not come, and the rest of the show plays normally**: nothing waits or stalls for a phase. No new phases and no solar calculation: the phase is read from the sun as always. Fixed once in the core (a part's `phases`, `phaseOk`, the scheduler); every show picks a scene for every phase. Tests run every show through simulated days in the card's own phases. (#2)
 - **No hemisphere option.** The card depends on the sun's position, the current weather and the temperature, not on the season of the year.
 
 ## Calendar

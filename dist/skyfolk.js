@@ -2227,7 +2227,9 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //               works for tests, not in a show file.)
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
-//               these phases of the day (e.g. ["dusk", "night"])
+//               these phases of the day (e.g. ["dusk", "night"]); a phase
+//               that does not come that day (polar day or night) means the
+//               part does not play: nothing waits for it (phaseOk)
 //   defaultOn   true or false
 //   snowCaps    caps on every card while it snows; default true for seasons
 //               whose day is in Dec–Feb, false otherwise
@@ -2240,6 +2242,8 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase"];
+// The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
+const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -2259,6 +2263,12 @@ function makeSeason(spec) {
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
+  for (const k of PARTS) {
+    const ph = s.parts[k].phases;
+    if (ph !== undefined && !(Array.isArray(ph) && ph.length && ph.every((x) => DAY_PHASES.includes(x)))) {
+      throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
+    }
+  }
   if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
@@ -2345,8 +2355,19 @@ function seasonFor(o, id) {
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
 }
-// May this beat play now? (its part's phases, if any)
+// May this beat play now? A part limited to some phases of the day
+// (parts.<part>.phases) plays only while the sun is in one of them. The rule
+// for a phase that may never come (polar day, polar night, a day without a
+// dawn or a dusk): that part does not play, and nothing waits or stalls for
+// it; the show's other parts, and anything not tied to that phase, play as
+// usual. The phase is read from the sun as always; there is no solar
+// calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The beat that may play now for a card (id: as for seasonFor), or null.
+function beatNow(o, id) {
+  const b = seasonFor(o, id);
+  return b && phaseOk(b, seasonCtx(o)) ? b : null;
+}
 // The weather side of the context: the effective inputs, overrides applied.
 function seasonCtx(o) {
   const sc = o._sc || {};
@@ -2587,8 +2608,8 @@ const SHOW = {
   // still the one for now (a weather moment whose weather went, solar midnight)?
   // Keeps the beat up to date (a new day of the story).
   still(run) {
-    const b = seasonFor(run.owner);
-    if (!b || b.id !== run.pick.id || !phaseOk(b, seasonCtx(run.owner))) return false;
+    const b = beatNow(run.owner);
+    if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
     return true;
   },
@@ -3091,7 +3112,7 @@ export const __test = Object.freeze({
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });
