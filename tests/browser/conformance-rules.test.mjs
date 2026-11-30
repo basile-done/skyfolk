@@ -51,7 +51,8 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
         out.left = shown().map((e) => `${e.dataset.sfActor} ${getComputedStyle(e).opacity}`);
         await T.sleep(400);
         await T.scrollBy(-120); // back to where it was: the decorations' cards are in view again
-        out.fixedKept = fixed.filter((e) => e.isConnected).length === fixed.length && fixed.every((e, i) => !e.isConnected || __rect(e).left !== fx0[i]);
+        // actors fixed to the screen keep moving; scenery fixed to it (a sea, a river, lanterns) stays there, visible
+        out.fixedKept = fixed.every((e, i) => e.isConnected && (e.dataset.sfActor ? __rect(e).left !== fx0[i] : +getComputedStyle(e).opacity > 0.05));
         out.fixedN = fixed.length;
         // back after the scroll: decorations re-measured, a character for a new pass
         if (out.hadDecor) out.decorBack = !!(await T.until(() => T.capOpacity() > 0.99 && T.ownDecor().length > 0, 10000));
@@ -86,7 +87,7 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
       assert.ok(r.hideMs < 600, `card-tied things hidden ${Math.round(r.hideMs)} ms after the scroll event (${JSON.stringify(r.hidden)} ${r.left})`);
       assert.equal(r.hidden.tied, 0, "every card-tied thing gone or transparent");
       assert.ok(r.hidden.decor < 0.05, `decorations faded (lowest opacity ${r.hidden.decor})`);
-      assert.ok(r.fixedKept, `fixed things (${r.fixedN}) keep flying through the scroll`);
+      assert.ok(r.fixedKept, `fixed things (${r.fixedN}) keep going through the scroll`);
       if (r.hadDecor) assert.equal(r.decorBack, true, "decorations back, re-measured");
       if (r.hadActor) assert.equal(r.actorBack, true, "the character comes back for a new pass");
     }
