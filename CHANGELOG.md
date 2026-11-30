@@ -7,6 +7,8 @@
   fireflies drift over the dashboard and a cat on a card top watches them.
   Their lamps come up and die away slowly; nothing blinks. Switch it off
   with `seasons: { fireflies: false }`.
+- Fireflies in Sânziene now read on white cards too (the same shared
+  firefly), and their light is slow.
 
 ## 0.1.2
 
