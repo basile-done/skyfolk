@@ -426,12 +426,12 @@ caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
 walks over. Start it after `await run.settle(1500)`. Resolves to the
 direction it left in (alternate `side` per pass).
 
-Your own card-tied pass ends the same way: commit and cancel each running
-animation, then animate `hopOut(el)` (a hop up while fading out, from the
-opacity the actor has now), so nothing flashes under the strip: one not
-shown yet stays hidden, and one still fading in on its drop-in fades out
-from where it is. For several characters at once, use `castPass` (below),
-which does all of this.
+A card-tied pass of your own goes on `castPass` (below), with `o.legs` for a
+route of your own (one leg on one card, a leg per stop): it owns
+`run.halted` / `run.tied`, stops every move where it is on a halt and hops
+every actor out (`hopOut(el)`: a hop up while fading out, from the opacity
+the actor has now, so one not shown yet stays hidden and one still fading
+in on its drop-in fades out from where it is), and removes them.
 
 ### Several characters at once: `castPass(run, o, script)`
 
@@ -455,7 +455,10 @@ actor hops out (`hopOut`); the actors are removed when it ends. Resolves
 `speed` (px/s, 70), `cycle` (ms per walk cycle, 480), `jump` (the jump
 frame, 4), `stand` (a frame to stand in after a walk or landing), `jumpMax`
 (ms, 1400). Every call of `C` resolves `false` once the scene is halted or
-the window has ended: then return.
+the window has ended: then return. On a halt every animation of an
+actor's own element stops where it is (also a path you gave it with
+`run.fx`), `o.halt(C)` runs (pose them for the hop-out, remove what is in
+the air), then each one hops out.
 
 | Call | Does |
 | --- | --- |

@@ -2043,7 +2043,7 @@ async function cardPass(run, o) {
 // ---- several characters on the cards at once
 // cast(run, tied, o) → C, the stage manager of a scene with several actors,
 // on cardPass's rules (a halt hops them all out at once); its calls resolve
-// false once halted. o: speed, cycle, jump, stand, jumpMax. See castPass.
+// false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
@@ -2138,11 +2138,17 @@ function cast(run, tied, o = {}) {
     C.pose(a, -1, d);
     return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0)], ms);
   };
+  // A halt: every move stops where it is (the scene's own, and whatever
+  // else animates an actor itself: a path of the show's own), o.halt(C) (a
+  // pose for the hop-out, things in the air removed), then every actor hops out.
   C.halt = () => {
     if (C.halted) return;
     C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
+    const stop = (an) => { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); };
+    for (const an of live) stop(an);
     live.clear();
+    for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
   // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
@@ -2496,7 +2502,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

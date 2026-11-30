@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "unu-iunie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, defineSeason, dots, fr, frameHtml, hopOut, lazyArt, padTo, puff, rise, rule, setFrame, stamp, upperCards } = K;
+const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, lazyArt, padTo, puff, rise, rule, setFrame, stamp, upperCards } = K;
 { // the show's own code
 // unu-iunie: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //
@@ -704,75 +704,35 @@ function liftKite(run, wrap) {
 
 // ---- a visit to one card (the hopscotch, the puddles, fetching the kite):
 // drop onto card c from above at the side the child enters from, run the
-// script, then jump off the screen. Same rules as cardPass: card-tied, a
-// scroll / resize / dialog ends it with a hop-out (run.halt cancels the
-// running move; we look at run.halted after every step). PROMOTE candidate.
+// script, then jump off the screen. A card pass on castPass (one leg, on c):
+// a scroll / resize / dialog ends it with a hop-out; every step of V
+// resolves false once it is halted. → true if it played to the end.
 async function visit(run, o) {
-  const c = o.card, sp = o.sprite, w = sp.w, h = sp.h, el = run.actor(sp, o.name);
-  el.dataset.sfTied = "";
-  if (o.dress) o.dress(el);
-  const strips = el.querySelectorAll("img.st");
-  const y = c.top - (c.cap ? 2 : 0);
-  let x = o.side > 0 ? c.l + 16 : c.r - 16, d = o.side, walk = [];
-  const at = (X, Y) => ({ transform: `translate(${Math.round(X - w / 2)}px,${Math.round(Y - h + 2)}px)` });
-  const pose = (frame, dir = d) => {
-    walk.forEach((a) => a.cancel());
-    walk = [];
-    d = dir;
-    el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    strips.forEach((img) => { if (frame < 0) walk.push(run.loop(img, w, o.cycle || 480, 4)); else img.style.transform = `translateX(${-frame * w}px)`; });
-  };
-  const live = () => !run.halted && !run.dead;
-  const squash = () => run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-  const V = {
-    el, card: c, y,
-    get x() { return x; },
-    get d() { return d; },
-    pose,
-    squash,
-    walkTo: async (x1, speed = o.speed || 70) => {
-      const dir = Math.sign(x1 - x) || d, ms = (Math.abs(x1 - x) / speed) * 1000;
-      if (ms < 30) return live();
-      pose(-1, dir);
-      const ok = await run.move(el, [at(x, y), at(x1, y)], ms);
-      x = x1;
-      pose(STAND, dir);
-      return ok && live();
-    },
-    hop: async (x1, lift = 14, ms = 420) => {
-      pose(JUMP, Math.sign(x1 - x) || d);
-      const x0 = x, kf = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return at(x0 + (x1 - x0) * t, y - lift * 4 * t * (1 - t)); });
-      const ok = await run.move(el, kf, ms, "linear");
-      x = x1;
-      if (ok) { squash(); pose(STAND); }
-      return ok && live();
-    },
-    wait: async (ms) => {
-      for (let t = 0; t < ms; t += 80) if (!(await run.sleep(Math.min(80, ms - t))) || !live()) return false;
-      return true;
-    },
-  };
-  run.halted = false;
-  run.tied = true;
-  try {
-    pose(JUMP, d);
-    let ok = await run.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok && live()) { squash(); pose(STAND); ok = await o.script(V); }
-    if (ok && live()) {
-      const vw = innerWidth, kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8, X = x + ((d > 0 ? vw + w : -w) - x) * t; return at(X, y + 100 * t - 90 * 4 * t * (1 - t)); });
-      pose(JUMP, d);
-      ok = await run.move(el, kf, Math.min(1400, 420 + Math.abs(kf.length) * 90));
-    }
-    if (run.halted && !run.dead) {
-      pose(JUMP, d);
-      await run.move(el, hopOut(el), 350, "ease-out");
-    }
-    return ok;
-  } finally {
-    walk.forEach((a) => a.cancel());
-    run.tied = false;
-    el.remove();
-  }
+  const c = o.card, sp = o.sprite, w = sp.w, y = c.top - (c.cap ? 2 : 0), x0 = o.side > 0 ? c.l + 16 : c.r - 16;
+  let ok = false;
+  const done = await castPass(run, { side: o.side, legs: [{ c, x0, x1: x0, y }], speed: o.speed || 70, cycle: o.cycle || 480, jump: JUMP, stand: STAND,
+    halt: (C) => C.actors.forEach((a) => C.pose(a, JUMP)) }, async (C, legs) => {
+    const a = C.actor(sp, o.name, { dress: o.dress && ((el) => o.dress(el)) }), g = legs[0];
+    const live = () => !C.halted && !run.halted && !run.dead;
+    const squash = () => run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+    const V = {
+      el: a.el, card: c, y,
+      get x() { return a.x; },
+      get d() { return a.d; },
+      pose: (frame, dir = a.d) => C.pose(a, frame, dir),
+      squash,
+      walkTo: async (x1, speed = o.speed || 70) => (await C.walk(a, g, x1, speed)) && live(),
+      hop: async (x1, lift = 14, ms = 420) => {
+        const hopped = await C.jump(a, x1, y, lift, JUMP, ms);
+        if (hopped) C.land(a);
+        return hopped && live();
+      },
+      wait: (ms) => C.wait(ms),
+    };
+    if (!(await C.drop(a, g, x0, o.side)) || !live() || !(await o.script(V)) || !live()) return;
+    ok = await C.jump(a, a.d > 0 ? innerWidth + w : -w, y + 100, 90, JUMP, 1230);
+  });
+  return done && ok;
 }
 
 // ---- the beats
