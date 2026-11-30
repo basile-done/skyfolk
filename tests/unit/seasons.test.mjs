@@ -123,7 +123,7 @@ describe("season context", () => {
   test("from the card's scene", () => {
     const d = new Date(2026, 11, 24);
     const ctx = T.seasonCtx({ _sc: { condition: "pouring", band: "cold", phase: "dusk", tempC: 4, feelsC: 1, dark: 1 }, _date: () => d });
-    assert.deepEqual(ctx, { date: d, condition: "pouring", family: "rain", band: "cold", phase: "dusk", temperature: 4, feelsLike: 1, dark: true });
+    assert.deepEqual(ctx, { date: d, condition: "pouring", family: "rain", band: "cold", phase: "dusk", rising: null, temperature: 4, feelsLike: 1, dark: true });
   });
   test("play() gets the weather context plus the beat", () => {
     const d = new Date(2026, 11, 23, 12), o = { _config: { seasons: X }, _sc: { condition: "snowy", band: "cold", phase: "night" }, _date: () => d };

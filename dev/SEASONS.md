@@ -295,8 +295,15 @@ any moment, e.g. between steps):
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
+| `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
 | `temperature`, `feelsLike` | °C |
-| `dark`, `date` | dark theme; the effective local date |
+| `dark`, `date` | dark theme; the effective local date (its calendar day only: never read the hour from it) |
+
+**The time of day comes from the sun, never the clock.** Use `phase` and
+`rising` for anything that depends on the time of day ("from dusk", "the
+evening, not the small hours"); `date` is for the calendar day. A unit test
+(`tests/unit/clock.test.mjs`) fails on `getHours()` and the like anywhere in
+`src/`.
 
 React to the weather through `LOOKS.of(ctx)` (the same looks for every
 character) and your own choices, e.g. lanterns from dusk, a scarf when

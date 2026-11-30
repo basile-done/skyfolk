@@ -104,6 +104,9 @@ preview:                      # force any subset of the inputs
   `temperature` alone forces the temperature but keeps the real humidity, wind,
   condition and time of day.
 - `phase` and `band` win over `elevation`/`rising` and over the temperature.
+  A forced `phase: night` with `rising` tells the shows which night it is
+  (`rising: false` the evening, `true` the small hours); without it a forced
+  night leaves the shows' `ctx.rising` unknown (`null`).
   Without `band`, the band comes from the (forced) temperature, humidity and
   wind through the normal feels-like calculation, so that path can be tested.
 - Forced values are merged into the entity states and then go through the

@@ -112,6 +112,16 @@ const SF = {
     if (el < 8) return a.rising ? "dawn" : "dusk";
     return a.rising ? "morning" : "afternoon";
   },
+  // Is the sun on its way up (solar midnight to solar noon)? From the phase
+  // when it says so, else from sun.sun's `rising`; null when unknown. A night
+  // with rising false is the evening's, with rising true the small hours'.
+  // Never from the clock (see docs/DECISIONS.md, "Time of day").
+  rising(phase, sun) {
+    if (phase === "dawn" || phase === "morning") return true;
+    if (phase === "dusk" || phase === "afternoon") return false;
+    const r = sun && sun.attributes ? sun.attributes.rising : undefined;
+    return typeof r === "boolean" ? r : null;
+  },
   // Steadman apparent temperature (Australian BOM form). T °C, rh %, wind m/s.
   feelsLike(T, rh, windMs) {
     if (!Number.isFinite(T)) return T;
