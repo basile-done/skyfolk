@@ -46,8 +46,9 @@ export const PHONE = { width: 390, height: 800 };
 //   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting;
 //   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript);
 //   onPage(page): called with the new page before it loads (to attach listeners, e.g. page.on("request")).
+//   scale: device pixel ratio (default 1).
 export async function openMock(env, o = {}) {
-  const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, reducedMotion: o.reduced ? "reduce" : "no-preference" });
+  const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, deviceScaleFactor: o.scale || 1, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
   if (o.onPage) o.onPage(p);
   p.errs = [];
