@@ -1,0 +1,15 @@
+Saturday: the mask is made, flower by flower | cucii:lead:0,sunny,morning,cool,10
+Saturday night: made by lamp glow | cucii:lead:0,clear-night,night
+Sunday: the rehearsal at the mask | cucii:lead:1,sunny,afternoon,cool,10
+Sunday at dusk: the fire on the eve | cucii:lead:1,clear-night,dusk,cold,4
+Sunday, storm: the fire is not lit | cucii:lead:1,lightning,dusk
+The day, morning: the run and the wish | cucii:day,partlycloudy,morning,cool,10
+The day, dawn: the mask goes on | cucii:day,sunny,dawn,cold,4
+The day, afternoon: a dance to the drum | cucii:day,sunny,afternoon,mild,18
+The day, dusk: a visit | cucii:day,cloudy,dusk
+The day, night: the mask put away | cucii:day,clear-night,night
+The day, snow: drifts burst into snow | cucii:day,snowy,morning,freezing,-5
+The day, rain: the paper flowers droop | cucii:day,rainy,morning
+The day, wind: streamers stream back | cucii:day,windy,morning
+The day, fog: more wisps, glowing runners | cucii:day,fog,morning
+The day, heat: shades and a walk | cucii:day,sunny,afternoon,hot,33
