@@ -91,7 +91,7 @@ describe("dev build", () => {
   test("the console banner: Skyfolk dev <version><stamp>; the test build's stamp is fixed", () => {
     assert.equal(banners.length, 1);
     assert.equal(banners[0], `Skyfolk dev ${D.VERSION}${D.names.stamp}`);
-    assert.match(banners[0], /^Skyfolk dev \d+\.\d+\.\d+\+test$/);
+    assert.match(banners[0], /^Skyfolk dev \d+\.\d+\.\d+(-beta\.\d+)?\+test$/);
     assert.equal(D.names.stamp, TEST_STAMP, "the test builds do not depend on git");
     assert.match(devText(build(), "+unknown"), /const BUILD_STAMP = "\+unknown";\n/);
   });

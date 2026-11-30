@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.2-beta.1
+
+**Manual installs: copy every `.js` file of this release.** The card is now
+a folder of files: `skyfolk.js`, one `skyfolk-show-<id>.js` per show and
+`skyfolk-selftest.js`. Put all of them in `config/www/skyfolk/` and point
+the resource at `/local/skyfolk/skyfolk.js?v=N`; if you keep your 0.1.0
+install at `/local/skyfolk.js`, copy every file of the release next to it
+instead. Either way, bump `?v=` so browsers fetch the new files. Without
+the show files the sky still works, but no show plays (the browser console
+names the missing file). Marketplace installs need nothing: the update
+brings every file.
+
+A beta of 0.1.2, for trying the split of the card into a core file and one
+file per show before the stable release. The Marketplace offers it only to
+those who switch on pre-releases for Skyfolk. The changes are the ones
+listed under 0.1.2 below.
+
 ## 0.1.2
 
 **Manual installs: copy every `.js` file of this release.** The card is now

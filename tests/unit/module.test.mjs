@@ -25,7 +25,7 @@ test("registers skyfolk-card, the old name as an alias, and one card picker entr
 
 test("one version: in the source, on the class, in package.json", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  assert.match(T.VERSION, /^\d+\.\d+\.\d+$/);
+  assert.match(T.VERSION, /^\d+\.\d+\.\d+(-beta\.\d+)?$/); // a pre-release is X.Y.Z-beta.N
   assert.equal(T.SkyfolkCard.version, T.VERSION);
   assert.equal(T.SkyfolkLegacyAlias.version, T.VERSION);
   assert.equal(pkg.version, T.VERSION);
