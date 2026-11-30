@@ -20,6 +20,7 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 - **Keep-clear zone, remaining gaps:** particles and glows are not counted by the check; a rotating rig must declare its reach and only the kite does; if the weather card sits lower on a dashboard, cards above it get no shows; on a one-row layout decorations do not show. (#3)
 - **Followers that copy a leader's trail pop in under the strip.** Mărțișor's sheep (and Anul Nou's kids, built the same way) follow the points the leader passed, at full opacity from the first one. Under the keep-clear zone the leader's first points are its drop-in, which starts faded out right under the weather strip, so each follower appears there at once instead of fading in (measured: the sheep show at opacity 1 at y 140, just under the strip, at 1280×800). Fade each follower in with the leader's opacity at that point, or start its trail where the leader has landed. (#13)
 - **Browser tests sensitive to machine load** (a dialog test, one conformance cleanup and the snow-caps suite have each failed once in a group run); they pass alone. The Sf. Maria afterglow test was not load: the sailor's route began on the top-most cards, which on the mock carried no bunting, so the first takedown came only in a later pass (about 18 s, or 40 s and more, past the test's 30 s wait). The sailor now starts on a card with bunting, and the first pass takes it down.
+- **Sf. Andrei's header comment is wrong:** it says 2 Dec usually plays the afterglow. With 1 Decembrie switched on, neither 1 nor 2 Dec plays Sf. Andrei (see `DECISIONS.md`, "Calendar").
 
 ## Review backlog, in fix order
 
@@ -29,13 +30,8 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 4. **Characters on second-row cards overlap the bottom of the first-row cards** (a consequence of the keep-clear zone). Judge on a real dashboard. (#7)
 5. **Taste, small.** Ignat's dream bubble: the dark silhouette reads slightly ominous; soften.
 6. **Moș Nicolae, 4 Dec:** after the polishing action the boots should look shiny and stay shiny. (#8)
-
-## Open product questions
-
-- The Christmas tree on 25 Dec (not shown today).
-- Sf. Andrei's garlic braids over tile text; its afterglow is never seen on real dates.
-- Paște's night egg hunt: sleeping hare or a lantern hunt.
-- Busy days: confetti, ice, flowers.
+7. **Christmas tree on 25 Dec.** The finished tree stays on Christmas Day, with unopened gifts beside it; the wrappings of 26–28 Dec lie where the gifts stood. Today `plan()` gives the day no decorations and `keeper()` removes the lead-up's when the day starts. The shared Santa and snow-caps suites and the self-test must accept decorations on the day. The tree's lights keep their rule: a soft glow at dusk, at night and in fog.
+8. **Paște's night hunt by lantern.** At night on Easter Monday and Tuesday the hare hunts by lantern: slowly, one or two eggs a window, led by the eggs' glow; then he puts the lantern down and sleeps by his basket, as today, until the window ends. The hen and the lamb stay asleep. The lantern is the shared soft glow and never flickers. No lantern on Saturday or Sunday night (nothing that could be read as the night service's light). This also settles Paște's line in "A fallback for a time of day that never comes" (#2): a day of only night still has a hunt.
 
 ## Features
 

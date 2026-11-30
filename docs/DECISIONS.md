@@ -85,11 +85,16 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Shows react to the real weather, daylight and temperature** (umbrellas in rain, snow on hats and snow caps on cards, lanterns at night and in fog, sunglasses in heat, a slip on ice).
 - **Every holiday must work in every weather, anywhere.** Someone can switch a holiday on in the other hemisphere, in the far north or in the mountains; snow on a "summer" holiday and heat on a "winter" one are normal inputs. Nothing may assume the weather from the calendar.
 - **No hemisphere option.** The card depends on the sun's position, the current weather and the temperature, not on the season of the year.
+- **Sf. Andrei's garlic hangs on the card.** The braids hang from the top-right corner down the card's face, as garlic hangs at a door. Accepted: they cover that corner on up to six cards for the five days of the show.
+- **A few main days dress every card,** the way snow caps do: confetti on 1 January, frost and icicles at Boboteaza, a flower on every card on 8 Martie. This is deliberate and stays; there is no limit on the number of cards and no density option.
+- **Easter nights:** on Monday and Tuesday night the hare hunts by lantern and then sleeps; nothing carries a light on Saturday or Sunday night.
+- **Christmas Day has the tree:** the finished tree and unopened gifts on 25 Dec, the wrappings from 26 Dec.
 
 ## Calendar
 
 - **First set: a Romanian calendar with 18 shows:** 17 holidays and a snowman, which is built whenever it snows on a date without a holiday. Orthodox Easter. The holidays: Moș Nicolae, Ignat, Christmas (carollers before, Capra and Ursul after), Anul Nou, Boboteaza and Sf. Ion, Dragobete, Mărțișor and Babele, 8 Martie, Florii, Paște, 1 Iunie, Rusalii, Sânziene, Sf. Ilie, Sf. Maria, Sf. Andrei, 1 Decembrie.
 - **Overlap rule:** any holiday beats every everyday show. Between holidays, the day itself beats a lead-up, which beats an afterglow; then the nearer day; then the show id, alphabetically. One exception: a holiday never loses its only main day. When two holidays' main days meet, the one with more main days yields that date (Rusalii, Sunday and Monday, gives Pentecost Monday to 1 Iunie when it falls on 1 June). There is no priority number. The card resolves overlaps at runtime, every day, from the shows switched on and each show's date rule (Easter is computed, nothing is fetched); the editor never stores a schedule, though it may preview the coming weeks with the same function.
+- **A part hidden by the overlap rule stays.** When a culture's own set hides a part of a show (Sf. Andrei's afterglow behind 1 Decembrie; 8 Martie's lead-up and afterglow behind Mărțișor), the part is kept and tested by preview: it plays for anyone who switches the other holiday off.
 - **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 
