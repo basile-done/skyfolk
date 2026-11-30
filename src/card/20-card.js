@@ -153,6 +153,7 @@ class SkyfolkCard extends HTMLElement {
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.

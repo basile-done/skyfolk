@@ -120,6 +120,7 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 ## Schedule
 
 - The loop is to run continuously by default, with an option for pauses (#10); until that is built: about 1 min of show, then 3 min of pause. Timing details are in `dev/DEVELOPER.md`, "Schedule".
+- **An idle card reacts at once.** While nothing plays, a change of the effective date, the weather condition family, the temperature band or the phase of the day (seen on the card's state updates) brings the next look forward to the usual start delay, still respecting the minute's cool-down after a window: snow brings the snowman within seconds, not after the pause. No requests, nothing stored; a running window is left alone.
 
 ## Structure
 

@@ -150,7 +150,20 @@ preview:                      # force any subset of the inputs
   the clock's hour.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
-  window starts, and so on while the card stays on screen.
+  window starts, and so on while the card stays on screen. When nothing is
+  due, the scheduler looks again after the pause too.
+- **An idle card reacts at once.** While no window runs and a look is
+  pending, the card's state updates (`set hass`, which also follows a
+  preview change) are compared with what the last look saw: the effective
+  date, the weather condition family, the temperature band and the phase of
+  the day (`SHOW.inputs()`). When one of them changed, the next look comes
+  forward to the usual start delay (about 1.8 s), still not within 60 s of
+  the last window's end (`SHOW.nudge()`). So snow brings the snowman within
+  seconds, a date that rolls into a holiday (sun.sun moving `next_midnight`
+  on at solar midnight) starts its show, and a part limited to some phases
+  starts soon after its phase begins. Nothing is requested and nothing is
+  stored; a change while a window runs never starts a second window (the
+  window's own checks between sequences handle it).
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.
@@ -800,8 +813,6 @@ it, bump `?v=` again and reload.
   self-test's first check for the season it tests.
 - Caps follow the season resolved for the card (date, preview, switches), not
   a window started with `playSeasonal(id)` on another date.
-- A part limited to some phases of the day starts within one pause
-  (`seasonal_pause`) of its phase beginning.
 - In `dev/preview.html` the control sheet (z-index 6) covers the show; collapse
   it with **Hide** to watch.
 - The keep-clear zone is everything above the strip's bottom: a dashboard

@@ -4,7 +4,7 @@
 // tests/unit/seasons/christmas.test.mjs; the calendar: calendar.test.mjs.)
 import { test, describe, mock, after } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, only } from "./env.mjs";
+import { T, card, only, hass } from "./env.mjs";
 
 // Is Christmas the season resolved on this local date (any part)? Christmas
 // alone, so the test does not depend on other holidays.
@@ -251,5 +251,81 @@ describe("playSeasonal() exits early when nothing may play", () => {
       window.matchMedia = mm;
     }
     assert.equal(T.SHOW.reduced(), false);
+  });
+});
+
+describe("an idle card reacts at once (SHOW.nudge)", () => {
+  // A card that owns the schedule, with a look pending after the
+  // pause; the clock and the timers are fake (nothing fires here).
+  const sun = (elevation, rising) => ({ state: elevation < 0 ? "below_horizon" : "above_horizon", attributes: { elevation, rising } });
+  const states = (cond, temp, s, date) => hass(cond, { temperature: temp }, s);
+  function setup(t0 = new Date(2026, 10, 28, 12).getTime()) {
+    mock.timers.enable({ apis: ["Date", "setTimeout"], now: t0 });
+    const el = card({ ...only("snowman", "christmas"), seasonal_pause: 30 }, states("cloudy", 3, sun(30, false)));
+    el._connected = true;
+    T.SHOW.owner = () => el; // it owns the schedule (not in the live set; no snow: no decorations here)
+    el.hass = el._hass; // seen once
+    T.SHOW.stop();
+    T.SHOW.last = 0;
+    T.SHOW.arm(T.SHOW.pauseMs(el._config)); // idle: the next look after the pause
+    return el;
+  }
+  function done(el) {
+    T.SHOW.run = null;
+    T.SHOW.stop();
+    T.SHOW.owner = OWNER; // the scheduler's own again
+    mock.timers.reset();
+  }
+  const due = () => T.SHOW.at - Date.now(), OWNER = T.SHOW.owner;
+  test("rain starts, the band or the phase changes, the date moves: the look comes at the start delay", () => {
+    for (const change of [
+      (el) => { el.hass = states("rainy", 3, sun(30, false)); }, // the family
+      (el) => { el.hass = states("cloudy", 20, sun(30, false)); }, // the band
+      (el) => { el.hass = states("cloudy", 3, sun(2, false)); }, // the phase: dusk
+      (el) => { el.setPreview({ date: "2026-12-21" }); }, // the date
+    ]) {
+      const el = setup();
+      try {
+        assert.equal(due(), 30 * 60000, "the pause first");
+        change(el);
+        assert.equal(due(), T.SHOW.FIRST, String(change));
+      } finally {
+        done(el);
+      }
+    }
+  });
+  test("the same inputs, a window running, or within a minute of the last window: no earlier look than the rules allow", () => {
+    let el = setup();
+    try {
+      el.hass = states("cloudy", 3.4, sun(28, false)); // same family, band and phase
+      assert.equal(due(), 30 * 60000, "nothing that matters changed");
+      T.SHOW.last = Date.now() - 20000; // a window ended 20 s ago
+      el.hass = states("rainy", 3, sun(28, false));
+      assert.equal(due(), 40000, "the cool-down: a minute after the last window");
+    } finally {
+      done(el);
+    }
+    el = setup();
+    try {
+      T.SHOW.run = { owner: el, kill() {} }; // a window is running
+      el.hass = states("rainy", 3, sun(30, false));
+      assert.equal(due(), 30 * 60000, "no second window, no new look");
+    } finally {
+      done(el);
+    }
+  });
+  test("the effective date from sun.sun's next_midnight: a state update after solar midnight", () => {
+    const t0 = new Date(2026, 11, 20, 23, 50).getTime(), next = (d) => new Date(2026, 11, d, 0, 5).toISOString();
+    const el = setup(t0);
+    try {
+      el.hass = states("cloudy", 3, { ...sun(-30, false), attributes: { elevation: -30, rising: false, next_midnight: next(21) } });
+      T.SHOW.arm(T.SHOW.pauseMs(el._config));
+      mock.timers.tick(16 * 60000); // 00:06, past solar midnight
+      assert.ok(due() > 60000);
+      el.hass = states("cloudy", 3, { ...sun(-30, true), attributes: { elevation: -30, rising: true, next_midnight: next(22) } });
+      assert.equal(due(), T.SHOW.FIRST, "21 Dec now: Christmas's lead-up soon");
+    } finally {
+      done(el);
+    }
   });
 });

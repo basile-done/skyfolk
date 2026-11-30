@@ -333,8 +333,8 @@ calculation: the phase is what the sun entity says now.
   make a sequence depend on a phase having come earlier that day.
 - A whole part that only makes sense in some phases takes `phases` in
   `parts`; the core then does not start it in another phase, ends its window
-  when the phase ends, and starts it at the next look after the phase
-  begins (see dev/DEVELOPER.md, "Schedule").
+  when the phase ends, and starts it within seconds of the phase beginning
+  (see dev/DEVELOPER.md, "Schedule").
 - Tests: `tests/unit/phases.test.mjs` and `tests/browser/phases.test.mjs`
   run every show through simulated days (all night; only morning and
   afternoon; night, dawn, dusk, night; dawn, morning, afternoon, dusk) and

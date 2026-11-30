@@ -208,3 +208,54 @@ describe("scheduler rhythm", () => {
     assert.deepEqual(r, { maxStage: 1, maxCaps: 1, layers: 1 });
   }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
 });
+
+describe("an idle card reacts at once (fake clock)", () => {
+  // A long pause, so the pause's own look cannot be what starts the show.
+  const IDLE = { seasonal_pause: 30 };
+  const CLOUDY = { state: "cloudy", attributes: { temperature: 3 } };
+  const run = (p) => p.evaluate(() => (sfTest.SHOW.run ? { id: sfTest.SHOW.run.pick.id, part: sfTest.SHOW.run.pick.part } : null));
+
+  h.test("idle, snow starts: the snowman starts within seconds", async (p) => {
+    await p.clock.runFor(3000);
+    assert.equal(await run(p), null, "cloudy, no holiday: idle");
+    await p.clock.runFor(60000);
+    await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
+    await p.clock.runFor(2500);
+    assert.deepEqual(await run(p), { id: "snowman", part: "day" });
+  }, { clock: "2026-11-28T12:00:00", mode: "window", cfg: { ...only("snowman"), ...IDLE }, wx: CLOUDY });
+
+  h.test("idle, the date rolls into a holiday (sun.sun moves next_midnight on): the show starts within seconds", async (p) => {
+    await p.clock.runFor(3000);
+    assert.equal(await run(p), null, "20 Dec: idle");
+    await p.clock.runFor(10 * 60000); // 00:00:03 on 21 Dec, past solar midnight (the clock's here)
+    assert.equal(await run(p), null, "no state update yet: still idle");
+    await p.evaluate(() => mock.setSun({ elevation: -40, rising: true, next_midnight: new Date(2026, 11, 22).toISOString() })); // what HA does at solar midnight
+    await p.clock.runFor(2500);
+    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+  }, { clock: "2026-12-20T23:50:00", mode: "window", cfg: { ...only("christmas"), ...IDLE }, wx: CLOUDY, timeout: 120000 });
+
+  h.test("idle on 24 Dec in the afternoon, then dusk: Christmas's dusk part (Santa) starts once the cool-down is over", async (p) => {
+    await p.clock.runFor(2500);
+    const first = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, show: sfTest.season("christmas").internals.plan(r.ctx()).show }; });
+    assert.deepEqual(first, { id: "christmas", show: "carols" }, "the afternoon: the carollers");
+    await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
+    await until(p, () => !sfTest.SHOW.run, null, LATER);
+    await p.evaluate(() => mock.setSun({ elevation: 2, rising: false })); // dusk
+    await p.clock.runFor(5000);
+    assert.equal(await run(p), null, "not within the 60 s cool-down");
+    await p.clock.runFor(60000);
+    const r = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, phase: r.ctx().phase, show: sfTest.season("christmas").internals.plan(r.ctx()).show }; });
+    assert.deepEqual(r, { id: "christmas", phase: "dusk", show: "santa" }, "dusk: Santa, well before the 30 min pause");
+  }, { clock: "2026-12-24T15:00:00", mode: "window", cfg: { ...only("christmas"), seasonal_run: 0.25, ...IDLE }, wx: CLOUDY, query: { sun: JSON.stringify({ elevation: 20, rising: false }) }, timeout: 150000 });
+
+  h.test("a change while a window runs does not start a second window", async (p) => {
+    await p.clock.runFor(2500);
+    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+    await p.evaluate(() => { T.r = sfTest.SHOW.run; });
+    await p.evaluate(() => mock.setWeather("rainy", { temperature: 12 }));
+    await p.evaluate(() => mock.setSun({ elevation: 2, rising: false }));
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-23" }));
+    await p.clock.runFor(5000);
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run === T.r, document.querySelectorAll("#skyfolk-show").length, !!sfTest.SHOW.timer]), [true, 1, false], "the same window, one stage, no look pending");
+  }, { clock: "2026-12-22T12:00:00", mode: "window", cfg: { ...only("christmas"), seasonal_run: 2, ...IDLE }, wx: CLOUDY });
+});

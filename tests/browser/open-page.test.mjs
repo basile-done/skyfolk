@@ -32,12 +32,12 @@ describe("an open dashboard", () => {
     assert.equal(await p.evaluate(() => new Date().getDate()), 20, "the clock still says 20 Dec");
   }, { clock: "2026-12-20T23:20:00", mode: "window", cfg: only("christmas"), wx: CLOUDY, query: { solar: "-30" } });
 
-  h.test("snow starts: snow caps at once, the snowman at the next look; snow stops: it melts away", async (p) => {
+  h.test("snow starts: snow caps at once, the snowman soon after; snow stops: it melts away", async (p) => {
     await p.clock.runFor(3000);
     assert.equal(await run(p), null, "cloudy: nothing");
     assert.equal(await p.evaluate(() => !!T.capsEl()), false);
     await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
-    await p.clock.runFor(4 * 60000);
+    await p.clock.runFor(2500); // an idle card looks again at once (not after the 3 min pause)
     assert.deepEqual(await run(p), { id: "snowman", part: "day", stage: true });
     assert.equal(await p.evaluate(() => !!T.capsEl()), true);
     await p.evaluate(() => mock.setWeather("cloudy", { temperature: 3 }));
