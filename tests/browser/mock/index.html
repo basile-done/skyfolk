@@ -59,6 +59,11 @@
                         than documentElement.clientWidth, as on desktop Chrome with a mouse)
     scrolldelay=<ms>|never   deliver scroll events of the view's scroller that late (or
                         never): a throttled background window
+    demo=home|outside|gallery   the demo look: a realistic dashboard built from data
+                        (tests/browser/mock/demo/); sections, tiles, cols and stack are
+                        then ignored. Absent: the plain look of empty tiles
+    amb=auto|day|night|snow|night-snow   with demo: the ambience of the camera pictures
+                        (auto: from the sf_preview tokens, else the sun and the weather)
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -89,6 +94,7 @@ const TAG2 = Q.get("tag2");
 const VIEW2 = Q.get("view2");
 const DIALOG_MODE = Q.get("dialog") || "ha";
 const SCROLLDELAY = Q.get("scrolldelay");
+const DEMO = Q.get("demo");
 if (Q.get("scrollbar") === "classic") {
   const st = document.createElement("style");
   st.textContent = "html{overflow-y:scroll}::-webkit-scrollbar{width:10px;height:10px;background:#ddd}::-webkit-scrollbar-thumb{background:#999}";
@@ -130,6 +136,8 @@ if (Q.get("lazy") !== "1") for (const t of [window.sfTest, window.sfDevTest].fil
   const ok = await Promise.all(t.SEASONS.map((s) => t.loadShow(s.id)));
   if (ok.includes(false)) throw new Error(`mock: show files not loaded: ${t.SEASONS.filter((s, i) => !ok[i]).map((s) => s.id)}`);
 }
+const demo = DEMO ? await import("./demo/index.mjs") : null;
+if (demo) document.body.style.fontFamily = demo.FONT;
 
 const ha = shadow("home-assistant", ":host{display:block}");
 const main = shadow("home-assistant-main", `:host{display:block}
@@ -146,10 +154,10 @@ const panel = document.createElement("ha-panel-lovelace");
 panel.style.display = "block";
 ppr.appendChild(panel);
 const root = shadow("hui-root", `:host{display:block}
-  .header{position:fixed;top:0;left:0;right:0;height:56px;z-index:4;background:var(--app-header-background-color,#03a9f4);color:var(--app-header-text-color,#fff);font:20px system-ui;line-height:56px;padding-left:16px}
+  ${demo ? demo.HEADER_CSS : ".header{position:fixed;top:0;left:0;right:0;height:56px;z-index:4;background:var(--app-header-background-color,#03a9f4);color:var(--app-header-text-color,#fff);font:20px system-ui;line-height:56px;padding-left:16px}"}
   hui-view-background{position:fixed;inset:0;z-index:-1;background:var(--lovelace-background,#fafafa)}
   #view{display:block;padding-top:56px;box-sizing:border-box${MODE === "inner" ? ";height:100vh;overflow:auto" : ""}}`,
-  '<hui-view-background></hui-view-background><div class="header">Home</div><div id="view"></div>');
+  `<hui-view-background></hui-view-background><div class="header">${demo ? demo.headerHtml(DEMO) : "Home"}</div><div id="view"></div>`);
 panel.appendChild(root);
 const makeCard = (cfg, tag = TAG) => {
   const c = document.createElement(tag);
@@ -161,11 +169,11 @@ const makeCard = (cfg, tag = TAG) => {
 // section holds the weather card of element `tag`, the others the tiles.
 const buildView = (tag) => {
   const view = shadow("hui-view", ":host{display:block}");
-  const sv = shadow("hui-sections-view", ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
+  const sv = shadow("hui-sections-view", demo ? demo.VIEW_CSS : ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
   view.shadowRoot.appendChild(sv);
-  const section = (span) => {
+  const section = (span, css = `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`) => {
     const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
-    const g = shadow("hui-grid-section", `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`);
+    const g = shadow("hui-grid-section", css);
     s.shadowRoot.appendChild(g);
     sv.shadowRoot.appendChild(s);
     return g.shadowRoot;
@@ -174,7 +182,8 @@ const buildView = (tag) => {
   const wb = makeCard(CFG, tag);
   first.appendChild(hcard(wb, true));
   const tiles = [];
-  for (let s = 0; s < SECTIONS && TILES > 0; s++) {
+  if (demo) demo.build({ name: DEMO, section, hcard, tiles, SECTION_CSS: demo.SECTION_CSS, amb: demo.ambience(location.search, location.hash, hass) });
+  else for (let s = 0; s < SECTIONS && TILES > 0; s++) {
     const g = section(false);
     for (let i = 0; i < TILES; i++) {
       const t = tile([56, 120, 90][(s + i) % 3]);
@@ -272,7 +281,7 @@ const scroller = () => (MODE === "inner" ? root.shadowRoot.getElementById("view"
 window.scroller = scroller;
 window.mock = {
   hass, wb, view, root, tiles, mode: MODE,
-  tile: (i) => tiles[i].querySelector("hui-tile-card").shadowRoot.querySelector("ha-card"),
+  tile: (i) => tiles[i].firstElementChild.shadowRoot.querySelector("ha-card"),
   setWeather(state, attributes = {}) {
     const w = hass.states["weather.home"];
     hass.states = { ...hass.states, "weather.home": { ...w, state: state || w.state, attributes: { ...w.attributes, ...attributes } } };
