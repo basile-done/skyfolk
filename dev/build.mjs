@@ -31,6 +31,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import vm from "node:vm";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = path.join(ROOT, "src");
@@ -54,6 +55,66 @@ export function seasonFiles(extra = []) {
     if (!m) throw new Error(`${file}: the first line must be "// ${id}: <one-line summary>"`);
     if (m[1] !== id) throw new Error(`${file}: the first line names "${m[1]}", the file is "${id}"`);
     return { file, id, summary: m[2] };
+  });
+}
+
+// ---- names and calendar facts
+// The top-level names the core declares (core/*.js and card/*.js; a name
+// declared with `let` is left out: it can change after a show file has read
+// it). A show uses the ones that appear in its source.
+export function coreNames() {
+  const names = new Set();
+  for (const f of [...list(path.join(SRC, "core")), ...list(path.join(SRC, "card"))]) for (const line of read(f).split("\n")) {
+    let m;
+    if ((m = /^(?:export\s+)?(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)/.exec(line)) || (m = /^(?:export\s+)?class\s+([A-Za-z_$][\w$]*)/.exec(line))) names.add(m[1]);
+    else if ((m = /^(?:export\s+)?const\s+(.*)/.exec(line))) {
+      // the declarators at bracket depth 0: "const A = 1, B = f(x, y);"
+      let depth = 0, cur = "";
+      const parts = [];
+      for (const ch of m[1]) {
+        if ("([{".includes(ch)) depth++;
+        else if (")]}".includes(ch)) depth--;
+        if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch;
+      }
+      parts.push(cur);
+      for (const p of parts) { const n = /^\s*([A-Za-z_$][\w$]*)\s*(=|;|$)/.exec(p); if (n) names.add(n[1]); }
+    }
+  }
+  names.delete("__test");
+  return [...names].sort();
+}
+// The core names a show's source uses (a word in a comment counts too: an
+// unused name costs nothing).
+export const namesUsed = (src, core = coreNames()) => { const words = new Set(src.match(/[A-Za-z_$][\w$]*/g)); return core.filter((n) => words.has(n)); };
+// A show's source as the body of a function of the core's toolkit K: the
+// names it uses are unpacked from K, and its own code is a block, so its
+// top-level names stay local and may shadow a core name.
+export const showBody = (src, names) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the show's own code\n${src}} // end of the show's own code\n`;
+
+// The calendar facts of each season (factsOf in core/80-seasons.js), taken
+// from its own defineSeason({...}): the season file runs in Node, in a
+// sandbox that has the pure parts of the core (names, pixel art, calendar,
+// registry); every other core name is a stand-in that does nothing, and
+// defineSeason records the spec instead of registering it. A season file
+// whose top level needs the page fails the build here.
+const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+export function seasonFacts(seasons) {
+  const ctx = vm.createContext({ console });
+  const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
+  const nothing = new Proxy(function () {}, {
+    get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === Symbol.iterator ? function* () {} : nothing),
+    apply: () => nothing, construct: () => nothing,
+  });
+  const core = coreNames();
+  return seasons.map((s) => {
+    const got = [], src = read(s.file);
+    const K = new Proxy({}, { get: (t, k) => (k === "defineSeason" ? (spec) => got.push(spec) : Object.prototype.hasOwnProperty.call(real, k) ? real[k] : nothing) });
+    vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, core))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
+    if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
+    const season = real.makeSeason(got[0]);
+    if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
+    return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm
   });
 }
 
@@ -102,7 +163,12 @@ export function build({ extra = [], dev = false, stamp } = {}) {
   };
   const header = read(path.join(SRC, "header.js")).replace(" * {{SEASONS}}\n", seasons.map((s) => wrap(s.id, s.summary)).join(""));
   if (header.includes("{{SEASONS}}")) throw new Error("header.js: the {{SEASONS}} line must be ' * {{SEASONS}}' on its own");
-  const part = (f) => `// ==== ${rel(f)} ====\n${read(f)}`;
+  const facts = seasonFacts(seasons), FACTS_LINE = "const SHOW_FACTS = [];\n";
+  const withFacts = (text) => {
+    if (text.split(FACTS_LINE).length !== 2) throw new Error(`build: expected exactly one "${FACTS_LINE.trim()}" in core/80-seasons.js`);
+    return text.replace(FACTS_LINE, () => `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`);
+  };
+  const part = (f) => `// ==== ${rel(f)} ====\n${rel(f) === "core/80-seasons.js" ? withFacts(read(f)) : read(f)}`;
   const block = (s) => {
     const src = path.relative(ROOT, s.file).split(path.sep).join("/");
     return `// ==== season ${s.id} (${src}) ====\n{ // a block: names declared in this season stay local to it\n${read(s.file)}} // end of season ${s.id}\n`;

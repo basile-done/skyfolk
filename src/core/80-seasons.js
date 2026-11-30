@@ -34,12 +34,42 @@ function makeSeason(spec) {
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
-function defineSeason(spec) {
-  const s = makeSeason(spec);
-  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
-  SEASONS.push(s);
+// The calendar facts of a season: what the core knows of a show without its
+// code (id, name, date rule as data, parts, default, snow caps). Plain JSON.
+function factsOf(s) {
+  const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
+  if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  return {
+    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: true }),
+    parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
+    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+  };
+}
+// A season known only from its facts: dated or a weather moment, with no
+// code yet (loaded: false). Its show file's defineSeason fills it in.
+function fromFacts(f) {
+  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined, weather: f.weather ? () => false : undefined });
+  s.weather = f.weather ? null : undefined;
+  s.loaded = false;
   return s;
 }
+// A season file registers its code. A season the core knows from its facts
+// is filled in, the same object (its facts must not differ: both come from
+// the same build); any other is added.
+function defineSeason(spec) {
+  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id);
+  if (known && known.loaded) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
+  s.loaded = true;
+  if (!known) { SEASONS.push(s); return s; }
+  if (JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
+  return Object.assign(known, s);
+}
+// The calendar facts of every show of this build, in file order. The build
+// (dev/build.mjs) writes them here from each show's own defineSeason, so the
+// core knows when every show is due without loading it.
+const SHOW_FACTS = [];
+for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // Is a season switched on for this card? seasons: { id: true|false } wins over defaultOn.
 function seasonOn(s, cfg) {
   const m = cfg && cfg.seasons;
@@ -60,7 +90,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather" && s.loaded).sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;

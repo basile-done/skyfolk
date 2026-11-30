@@ -674,22 +674,25 @@ function westernEaster(y) {
 }
 
 // Date rules for a season's `day`: rule.occ(year) → [{ start, end }] (day
-// numbers, inclusive) of the occurrences that START in that year.
-const rule = (label, occ) => Object.freeze({ label, occ });
+// numbers, inclusive) of the occurrences that START in that year. rule.how
+// records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
+// write it into the core as data and the core can make it again
+// (DATE[how[0]](...how.slice(1))); null for DATE.custom, which is code.
+const rule = (label, occ, how = null) => Object.freeze({ label, occ, how: how && Object.freeze(how) });
 const DATE = {
   // A fixed month/day, or a range to (m2, d2); a range may cross New Year
   // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
   // other years.
   fixed(m, d, m2 = m, d2 = d) {
     const wrap = m2 * 100 + d2 < m * 100 + d;
-    return rule(`${d}.${m}${m2 !== m || d2 !== d ? `–${d2}.${m2}` : ""}`, (y) => [{ start: DAY.num(y, m, d), end: DAY.num(wrap ? y + 1 : y, m2, d2) }]);
+    return rule(`${d}.${m}${m2 !== m || d2 !== d ? `–${d2}.${m2}` : ""}`, (y) => [{ start: DAY.num(y, m, d), end: DAY.num(wrap ? y + 1 : y, m2, d2) }], ["fixed", m, d, m2, d2]);
   },
   // Orthodox Easter Sunday + offset days (Palm Sunday −7, Pentecost +49), `days` long.
   orthodoxEaster(offset = 0, days = 1) {
-    return rule(`Orthodox Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = orthodoxEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+    return rule(`Orthodox Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = orthodoxEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["orthodoxEaster", offset, days]);
   },
   westernEaster(offset = 0, days = 1) {
-    return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+    return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["westernEaster", offset, days]);
   },
   // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
   nthWeekday(m, weekday, n, days = 1) {
@@ -698,7 +701,7 @@ const DATE = {
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
       return [{ start: s, end: s + days - 1 }];
-    });
+    }, ["nthWeekday", m, weekday, n, days]);
   },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
@@ -1937,12 +1940,61 @@ function makeSeason(spec) {
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
-function defineSeason(spec) {
-  const s = makeSeason(spec);
-  if (SEASONS.some((x) => x.id === s.id)) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
-  SEASONS.push(s);
+// The calendar facts of a season: what the core knows of a show without its
+// code (id, name, date rule as data, parts, default, snow caps). Plain JSON.
+function factsOf(s) {
+  const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
+  if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  return {
+    id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: true }),
+    parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
+    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+  };
+}
+// A season known only from its facts: dated or a weather moment, with no
+// code yet (loaded: false). Its show file's defineSeason fills it in.
+function fromFacts(f) {
+  const s = makeSeason({ ...f, date: f.date ? DATE[f.date[0]](...f.date.slice(1)) : undefined, weather: f.weather ? () => false : undefined });
+  s.weather = f.weather ? null : undefined;
+  s.loaded = false;
   return s;
 }
+// A season file registers its code. A season the core knows from its facts
+// is filled in, the same object (its facts must not differ: both come from
+// the same build); any other is added.
+function defineSeason(spec) {
+  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id);
+  if (known && known.loaded) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
+  s.loaded = true;
+  if (!known) { SEASONS.push(s); return s; }
+  if (JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
+  return Object.assign(known, s);
+}
+// The calendar facts of every show of this build, in file order. The build
+// (dev/build.mjs) writes them here from each show's own defineSeason, so the
+// core knows when every show is due without loading it.
+const SHOW_FACTS = [
+  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true},
+  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"snowman","name":"Snowman","weather":true,"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+];
+for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // Is a season switched on for this card? seasons: { id: true|false } wins over defaultOn.
 function seasonOn(s, cfg) {
   const m = cfg && cfg.seasons;
@@ -1963,7 +2015,7 @@ function seasonFor(o, id) {
   const on = SEASONS.filter((s) => seasonOn(s, cfg));
   const b = resolveDate(n, on);
   if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
+  const moments = on.filter((s) => s.kind === "weather" && s.loaded).sort((a, b) => (a.id < b.id ? -1 : 1));
   if (!moments.length) return null;
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
@@ -16483,7 +16535,7 @@ export const __test = Object.freeze({
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

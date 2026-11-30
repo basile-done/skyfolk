@@ -195,7 +195,7 @@ stateless: they play while the condition holds; nothing is remembered.
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | `(ctx) => boolean`; makes it a weather moment (no `date`) |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
-| `defaultOn` | no | default `true`; a boolean or a function of nothing (later: of the locale). Every season of the Romanian home set is on by default |
+| `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
@@ -216,8 +216,18 @@ DATE.orthodoxEaster(0, 2)        // Easter Sunday and Monday
 DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pentecost
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
-DATE.custom("label", (y) => [[y, 6, 24, 2]])   // anything else: [y, m, d, days]
+DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
+
+**Calendar facts.** The core knows every show's `id`, `name`, date rule,
+`parts`, `defaultOn` and `snowCaps` without loading the show: the build runs
+each season file's `defineSeason` in Node and writes those fields into the
+core as data (`SHOW_FACTS` in `core/80-seasons.js`). So they must be plain
+values: a date rule from `DATE.fixed`, `orthodoxEaster`, `westernEaster` or
+`nthWeekday` (it records how it was made; `DATE.custom` is code and fails
+the build), and a boolean `defaultOn`. The top level of a season file runs
+in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
+must not touch the page (do that inside `play`).
 
 ## The context (`ctx`) and the run
 

@@ -1,0 +1,48 @@
+// The calendar facts: what the core knows of every show without its code
+// (core/80-seasons.js, SHOW_FACTS), written by the build from each show's
+// own defineSeason (dev/build.mjs, seasonFacts).
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T } from "./env.mjs";
+import { build, seasonFiles, seasonFacts } from "../../dev/build.mjs";
+
+const { DATE, DAY } = T;
+const FACTS = JSON.parse(`[${(/\nconst SHOW_FACTS = \[\n([\s\S]*?)\];\n/.exec(build()) || [])[1].trim().replace(/,$/, "")}]`);
+
+describe("calendar facts", () => {
+  test("the core carries one entry per show file, in file order", () => {
+    assert.deepEqual(FACTS.map((f) => f.id), seasonFiles().map((s) => s.id));
+  });
+  test("each entry equals the facts of the show's own defineSeason", () => {
+    for (const f of FACTS) assert.deepEqual(T.factsOf(T.season(f.id)), f, f.id);
+    assert.deepEqual(seasonFacts(seasonFiles()), FACTS);
+  });
+  test("a date rule records how it was made, and the core makes the same rule again", () => {
+    const rules = [DATE.fixed(12, 25), DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.orthodoxEaster(49, 2), DATE.westernEaster(1), DATE.nthWeekday(5, 0, 2), DATE.nthWeekday(11, 4, -1, 2)];
+    for (const r of rules) {
+      const again = DATE[r.how[0]](...r.how.slice(1));
+      assert.equal(again.label, r.label);
+      for (let y = 2020; y <= 2040; y++) assert.deepEqual(again.occ(y), r.occ(y), `${r.label} ${y}`);
+    }
+    assert.deepEqual(DATE.fixed(12, 25).how, ["fixed", 12, 25, 12, 25]);
+    assert.equal(DATE.custom("x", () => []).how, null, "a custom rule is code, not data");
+  });
+  test("facts are plain data; a custom date rule or a computed default cannot be one", () => {
+    for (const f of FACTS) assert.deepEqual(JSON.parse(JSON.stringify(f)), f);
+    const play = async () => {};
+    assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.custom("c", () => [[2026, 1, 1]]), play })), /date rule must be/);
+    assert.throws(() => T.factsOf(T.makeSeason({ id: "c", date: DATE.fixed(1, 1), defaultOn: () => true, play })), /defaultOn must be true or false/);
+  });
+  test("a season known from its facts resolves like the show itself", () => {
+    const all = T.SEASONS.filter((s) => s.kind === "date"), bare = FACTS.filter((f) => f.date).map(T.fromFacts);
+    assert.ok(bare.every((s) => s.loaded === false && !s.play));
+    for (let n = DAY.num(2026, 1, 1); n < DAY.num(2028, 1, 1); n++) {
+      const a = T.resolveDate(n, all), b = T.resolveDate(n, bare);
+      assert.equal(b && `${b.id}:${b.part}:${b.dayIndex}`, a && `${a.id}:${a.part}:${a.dayIndex}`, DAY.iso(n));
+    }
+  });
+  test("every show of this build is loaded once its code ran; defining one twice is an error", () => {
+    assert.ok(T.SEASONS.every((s) => s.loaded === true));
+    assert.throws(() => T.defineSeason({ id: "snowman", weather: () => true, play() {} }), /defined twice/);
+  });
+});

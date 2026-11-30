@@ -28,22 +28,25 @@ function westernEaster(y) {
 }
 
 // Date rules for a season's `day`: rule.occ(year) → [{ start, end }] (day
-// numbers, inclusive) of the occurrences that START in that year.
-const rule = (label, occ) => Object.freeze({ label, occ });
+// numbers, inclusive) of the occurrences that START in that year. rule.how
+// records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
+// write it into the core as data and the core can make it again
+// (DATE[how[0]](...how.slice(1))); null for DATE.custom, which is code.
+const rule = (label, occ, how = null) => Object.freeze({ label, occ, how: how && Object.freeze(how) });
 const DATE = {
   // A fixed month/day, or a range to (m2, d2); a range may cross New Year
   // (DATE.fixed(12, 31, 1, 1) is 31 Dec – 1 Jan). 29 Feb becomes 1 Mar in
   // other years.
   fixed(m, d, m2 = m, d2 = d) {
     const wrap = m2 * 100 + d2 < m * 100 + d;
-    return rule(`${d}.${m}${m2 !== m || d2 !== d ? `–${d2}.${m2}` : ""}`, (y) => [{ start: DAY.num(y, m, d), end: DAY.num(wrap ? y + 1 : y, m2, d2) }]);
+    return rule(`${d}.${m}${m2 !== m || d2 !== d ? `–${d2}.${m2}` : ""}`, (y) => [{ start: DAY.num(y, m, d), end: DAY.num(wrap ? y + 1 : y, m2, d2) }], ["fixed", m, d, m2, d2]);
   },
   // Orthodox Easter Sunday + offset days (Palm Sunday −7, Pentecost +49), `days` long.
   orthodoxEaster(offset = 0, days = 1) {
-    return rule(`Orthodox Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = orthodoxEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+    return rule(`Orthodox Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = orthodoxEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["orthodoxEaster", offset, days]);
   },
   westernEaster(offset = 0, days = 1) {
-    return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; });
+    return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["westernEaster", offset, days]);
   },
   // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
   nthWeekday(m, weekday, n, days = 1) {
@@ -52,7 +55,7 @@ const DATE = {
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
       return [{ start: s, end: s + days - 1 }];
-    });
+    }, ["nthWeekday", m, weekday, n, days]);
   },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
