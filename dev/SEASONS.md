@@ -719,6 +719,25 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
+### Fireflies
+
+Every show's fireflies are one shared picture (`FIREFLY`, `FIREFLY_LAMP` and
+`FIREFLY_PAL` in `core/20-art.js`, painted as `sharedArt().firefly` and
+`.fireflyLamp`): a 14 × 8 px bug with a dark outline, a lamp of a few pixels
+and a soft 26 px halo with a faint darker shade, so it reads on a white card
+and on the night sky alike; nothing measures what is behind it. Its lamp and
+halo share one slow opacity cycle: never a blink (docs/DECISIONS.md, "Rules
+for every show"). Never draw a firefly of your own.
+
+| Helper | Contract |
+| --- | --- |
+| `FIREFLY_RAMP = 2000` | the shortest time a lamp takes from dark to full or back |
+| `lampCycle(rnd = Math.random)` | pure → `{ keyframes, duration }`: opacity 0.1 → 1 (2.0–2.8 s) → held (0.6–1.4 s) → 0.1 (2.4–3.4 s) → dark (1.5–4 s), 6.5–11.6 s in all; `ease-in-out` ramps of at least `FIREFLY_RAMP`, never 0, first and last keyframe equal |
+| `firefly(run, o)` | one firefly element (14 × 8 px; `.a` on the stage): halo, body, lamp; its lamp cycle running from a random point. `el.lamp` = its two lamp layers (halo, lamp), `el.cycle` = their animations. `o`: `parent` (the stage; a decoration's box for one inside it), `name` (`"firefly"` → `data-sf-actor`; `null`: none, and `data-firefly` instead, for one inside a decoration), `fixed` (`data-sf-fixed`), `flip` (faces left), `cycle: false` (the caller drives the lamp). Place and move it with `transform`; the halo is centred on the abdomen, (4, 5) px |
+| `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
+| `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies fixed to the screen, each wandering (20–32 s a round, 6 points, `ease-in-out`, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count |
+| `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it → Promise (resolved at once when there is none). Call it before your window ends, so no firefly is removed lit |
+
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a

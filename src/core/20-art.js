@@ -104,6 +104,24 @@ function lazyArt(defs) {
   ART_MADE.push(art);
   return art;
 }
-const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
+// A firefly, 5 × 2, facing right: wings, abdomen (unlit), thorax, head. Every
+// show's fireflies are this one picture (core/70-toolkit.js, firefly()).
+const FIREFLY_PAL = { ...PAL, m: "#7d8f2e", f: "#d9ff6a", h: "#c4e85a" }; // m: abdomen unlit, f: lamp, h: the outline lit by it
+const FIREFLY = [
+  ".ww..",
+  "mmkkd",
+];
+// Its lamp, on the outlined grid (7 × 4), no outline of its own.
+const FIREFLY_LAMP = [
+  ".......",
+  ".......",
+  "hff....",
+  ".hh....",
+];
+const SHARED_ART = {
+  umbrella: { frames: [UMBRELLA] },
+  firefly: { frames: [FIREFLY], pal: FIREFLY_PAL }, // 14 × 8 px
+  fireflyLamp: { frames: [FIREFLY_LAMP], ring: false, pal: FIREFLY_PAL },
+};
 const sharedArt = lazyArt(SHARED_ART);
 ART_MADE.length = 0; // the core's own art is kept
