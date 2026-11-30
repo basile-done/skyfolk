@@ -34,7 +34,7 @@ export const DEFAULT_COUNT = 8;
 // Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
 // balance the shards. Refresh them when a file changes a lot.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 10, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28,
+  "caps.test.mjs": 10, "demo.test.mjs": 12, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28,
   "looks.test.mjs": 62, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
   "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
