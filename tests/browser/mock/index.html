@@ -73,6 +73,24 @@
                         then ignored. Absent: the plain look of empty tiles
     amb=auto|day|night|snow|night-snow   with demo: the ambience of the camera pictures
                         (auto: from the sf_preview tokens, else the sun and the weather)
+    hist=<answer>       what hass.callWS answers to history/history_during_period (the
+                        puddles' one request); times relative to the page's clock:
+                          dry (default)   the entity was cloudy all along
+                          rain:<m>[:<d>]  rainy until m minutes ago (for d minutes; without
+                                          d since the start of the window); rain:0 = still raining
+                          pour:<m>[:<d>]  the same with pouring
+                          json:<list>     that list for the entity: [{"s":"rainy","ago":200},…]
+                                          (ago: minutes before now)
+                          empty           {} (no permission, entity not recorded)
+                          fail            rejects { code: "unknown_command" }
+                          never           never settles
+                          slow:<ms>:<a>   answers <a> after ms
+                          junk            { "weather.home": "nope" }
+                          nows            hass has no callWS
+                        Every call the card makes to Home Assistant is recorded:
+                        window.mock.ws (hass.callWS messages, in order) and window.mock.api
+                        (callApi, callService, fetchWithAuth, connection.subscribeMessage /
+                        sendMessagePromise); any other callWS type rejects { code: "unknown_command" }
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -129,6 +147,38 @@ Object.assign(hass.states["weather.home"].attributes, wx.attributes || {});
 }
 Object.assign(hass.states["sun.sun"].attributes, JSON.parse(Q.get("sun") || "{}"));
 if (Q.get("weather") === "none") delete hass.states["weather.home"];
+
+// Calls to Home Assistant: recorded (window.mock.ws, window.mock.api); the
+// history request answered as hist= says.
+const WS = [], API = [];
+const HIST = Q.get("hist") || "dry";
+const histAnswer = (spec, startMs) => {
+  const now = Date.now() / 1000, start = startMs / 1000, ago = (m) => now - m * 60;
+  const [kind, ...rest] = spec.split(":");
+  const list = (l) => ({ "weather.home": l });
+  if (kind === "dry") return Promise.resolve(list([{ s: "cloudy", lu: start }]));
+  if (kind === "rain" || kind === "pour") {
+    const s = kind === "rain" ? "rainy" : "pouring", m = +rest[0] || 0, d = rest[1] != null ? +rest[1] : null;
+    const l = d == null ? [{ s, lu: start }] : [{ s: "cloudy", lu: start }, { s, lu: ago(m + d) }];
+    if (m > 0) l.push({ s: "cloudy", lu: ago(m) });
+    return Promise.resolve(list(l));
+  }
+  if (kind === "json") return Promise.resolve(list(JSON.parse(rest.join(":")).map((e) => ({ s: e.s, lu: ago(e.ago) }))));
+  if (kind === "empty") return Promise.resolve({});
+  if (kind === "fail") return Promise.reject({ code: "unknown_command", message: "Unknown command." });
+  if (kind === "never") return new Promise(() => {});
+  if (kind === "slow") return new Promise((res) => setTimeout(res, +rest[0])).then(() => histAnswer(rest.slice(1).join(":"), startMs));
+  if (kind === "junk") return Promise.resolve({ "weather.home": "nope" });
+  return Promise.reject({ code: "bad_mock", message: `hist=${spec}` });
+};
+if (HIST !== "nows") hass.callWS = (msg) => {
+  WS.push(JSON.parse(JSON.stringify(msg)));
+  if (msg && msg.type === "history/history_during_period") return histAnswer(HIST, Date.parse(msg.start_time));
+  return Promise.reject({ code: "unknown_command", message: "Unknown command." });
+};
+const rec = (name) => (...a) => { API.push({ name, args: JSON.parse(JSON.stringify(a)) }); return Promise.resolve(null); };
+Object.assign(hass, { callApi: rec("callApi"), callService: rec("callService"), fetchWithAuth: rec("fetchWithAuth"),
+  connection: { subscribeMessage: rec("connection.subscribeMessage"), sendMessagePromise: rec("connection.sendMessagePromise") } });
 
 const shadow = (tag, css = "", html = "") => {
   const e = document.createElement(tag);
@@ -303,7 +353,7 @@ if (SCROLLDELAY) {
 const scroller = () => (MODE === "inner" ? root.shadowRoot.getElementById("view") : document.scrollingElement);
 window.scroller = scroller;
 window.mock = {
-  hass, wb, view, root, tiles, above, mode: MODE,
+  hass, wb, view, root, tiles, above, mode: MODE, ws: WS, api: API,
   tile: (i) => tiles[i].firstElementChild.shadowRoot.querySelector("ha-card"),
   setWeather(state, attributes = {}) {
     const w = hass.states["weather.home"];
