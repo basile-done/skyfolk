@@ -32,6 +32,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   file when that show is due, once per page load (a file that failed is
   tried again a few times a day), as a static file from the card's own
   folder;
+  One exception, for puddles: once per page load the card asks Home Assistant for the weather entity's history of the last 4 hours. It is one request, never repeated or polled, and it is not made with reduced motion, `seasonal: false` or a hidden tab. It never blocks: everything else starts without waiting, and a slow, failed or missing answer only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
   (`skyfolk.js`) and one file per show (`skyfolk-show-<id>.js`). No
