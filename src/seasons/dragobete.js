@@ -719,6 +719,7 @@ async function dragobete(run, ctx) {
 defineSeason({
   id: "dragobete",
   name: "Dragobete",
+  cultures: ["romania"],
   date: DATE.fixed(2, 24),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,

@@ -34,8 +34,12 @@
  *     mild: 24
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
+ *   shows:                            # optional; which shows play (the visual editor writes it)
+ *     cultures: [romania]             #   calendars that tick their holidays (default: romania)
+ *     holidays: { rusalii: false }    #   changes to that preselection
+ *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
- *     christmas: true                 #   (every season below is on by default)
+ *     christmas: true                 #   (the older form; shows: wins where both name one)
  *     snowman: false
  *   seasonal_run: 1                   # optional 0.25–10, minutes a show keeps looping
  *   seasonal_pause: 3                 # optional 0.5–240, minutes of rest between those

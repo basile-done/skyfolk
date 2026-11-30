@@ -109,8 +109,9 @@ type: custom:skyfolk-card
 entity: weather.home
 sun: sun.sun
 intensity: 0.8
-seasons:
-  snowman: false
+shows:
+  holidays: { rusalii: false }
+  everyday: { snowman: false }
 ```
 
 All options (YAML only; there is no visual editor yet):
@@ -125,7 +126,8 @@ All options (YAML only; there is no visual editor yet):
 | `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `seasons` | every show on | Turn single shows on or off by id, e.g. `seasons: { snowman: false, christmas: true }`. |
+| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`[romania]`, the only one so far; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. |
+| `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins. |
 | `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
 | `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |

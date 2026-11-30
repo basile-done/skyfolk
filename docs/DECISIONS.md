@@ -112,7 +112,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 
 ## Choosing shows
 
-For the visual editor (not built yet). The YAML underneath stores only choices and changes, so a holiday added to a culture in a later release reaches everyone who picked that culture:
+For the visual editor (#9, being built). The YAML underneath stores only choices and changes, so a holiday added to a culture in a later release reaches everyone who picked that culture. The card reads `shows:` already, in YAML:
 
 ```yaml
 shows:
@@ -129,7 +129,9 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 
 ## Visual editor
 
-Designed, not built (#9); the design, with what is still open, is `dev/EDITOR.md`. Decided:
+**Proposed (awaiting the maintainer's confirmation).** Designed (#9) in `dev/EDITOR.md` and being built, but none of this section is confirmed yet: every bullet below is a proposal, and so are the working answers the build takes for the design's open questions (listed at the end). Decided before, and not part of the proposal: the stored shape `shows: { cultures, holidays, everyday }` ("Choosing shows") and that the editor's file is fetched only when somebody opens the card's editor ("Design principle: the host stays idle").
+
+Proposed:
 
 - **A separate file, never downloaded by viewers.** The editor is `skyfolk-editor.js`, next to the core like the show files and the self-test (same folder, same query string, from `import.meta.url`), fetched only when somebody opens the card's editor. The core carries only a small shell element, which `getConfigElement()` returns and which loads the file; the core's size budget does not move. The file states its version and the core refuses another, as for show files. If it cannot be loaded the shell says so and the card is unaffected; Home Assistant's code editor remains.
 - **The editor keeps the host idle and stores nothing.** It reads only the `hass` object it is handed: no request to Home Assistant, no browser storage. The only thing that persists is the card's configuration in the dashboard.
@@ -139,6 +141,11 @@ Designed, not built (#9); the design, with what is still open, is `dev/EDITOR.md
 - **Each holiday's row shows** its next date, its lead-up and afterglow days, its culture and region, and whether it plays today; a region only filters the list and is never stored.
 - **Preview plays on the dashboard, after the dialog closes:** one window of the chosen show and part, through the developer path that already exists (as `playSeasonal`), kept in memory only. Not inside the dialog: card-tied things hide while a dialog is open. Never with reduced motion; the editor shows a note on such a device and offers no way to force motion.
 - **English only** for now, like the card; all text in one table. Dates follow the viewer's locale.
+
+Proposed working answers to the open questions of `dev/EDITOR.md` (the build follows them; each is a recommendation of the design, not a decision):
+
+- **A card without `shows.cultures` plays the Romanian calendar, for good** (question 2): no existing dashboard changes when a second calendar ships. A unit test keeps the holidays on by default equal to that calendar. New cards still start from `{}` (question 3, until a second calendar ships).
+- **Each holiday names its calendars in its own file** (question 4): `cultures: ["romania"]`, a calendar fact like the date, carried into the core's facts by the build; the core keeps only the names (`CULTURES`). Everyday shows name none and follow their `defaultOn`; a holiday that names no culture follows its `defaultOn` too. A culture the core does not know fails the build.
 
 ## Schedule
 

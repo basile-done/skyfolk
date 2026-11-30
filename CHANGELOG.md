@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New option `shows:` (`cultures`, `holidays`, `everyday`), the shape the
+  coming visual editor (#9) writes: the calendars whose holidays play, and
+  only the changes to them. A card without it plays what it played before
+  (the Romanian calendar). `seasons:` keeps working. A malformed `shows:`
+  gives a clear error instead of being ignored.
+
 ## 0.1.2
 
 **Manual installs: copy every `.js` file of this release.** The card is now
