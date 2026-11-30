@@ -1,8 +1,11 @@
 # Skyfolk: the visual editor (design)
 
 The design of the card's visual editor (#9): what Home Assistant shows when
-someone edits the Skyfolk card without touching YAML. **Nothing of this is
-built yet.** Rules that are already decided are in `docs/DECISIONS.md`
+someone edits the Skyfolk card without touching YAML. **Steps 1 to 4 of the
+build order are built** (`src/editor/`, `src/card/30-editor.js`), taking every
+recommendation below as a working answer (proposed in `docs/DECISIONS.md`,
+"Visual editor", until confirmed); "Coming up", the "take turns" note and
+the rhythm option (#10) are not. Rules that are already decided are in `docs/DECISIONS.md`
 ("Choosing shows", "Visual editor", "Design principle: the host stays idle");
 this file is the plan for building them, and its last section lists what is
 still open. Parts marked **Proposal** are not decided.
@@ -550,8 +553,8 @@ show files and the self-test.
   warning for an editor file above 60 KB.
 - **Install:** nothing new. The Marketplace takes every `.js` file of
   `dist/`; a manual install already copies every file of the release.
-- **README:** "All options (YAML only; there is no visual editor yet)"
-  changes when the editor ships, and the options table gains `shows`.
+- **README:** "All options" says how to configure without YAML, and the
+  options table has `shows` (done).
 
 ## Core changes
 

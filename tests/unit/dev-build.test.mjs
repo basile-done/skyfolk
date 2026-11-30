@@ -21,17 +21,19 @@ try {
 }
 
 // The names a build puts on the page (from its table), as a flat list.
-const pageNames = (n) => [n.tag, n.alias, n.layer, `${n.layer}-style`, n.show, n.decor, n.keyframes, n.glow, n.capMask, n.selfTestFile, n.selfTestGlobal, n.selfTestPanel, n.selfTestPill, n.title].filter(Boolean);
+const pageNames = (n) => [n.tag, n.alias, n.layer, `${n.layer}-style`, n.show, n.decor, n.keyframes, n.glow, n.capMask, n.selfTestFile, n.selfTestGlobal, n.selfTestPanel, n.selfTestPill, n.title, n.editorTag, n.editorFile, n.editorForm, n.editorList].filter(Boolean);
 // A build's text without the names table itself (which holds both channels).
 const code = (s) => s.replace(/const CHANNELS = \{[\s\S]*?\n\};\n/, "");
 
 describe("dev build", () => {
-  test("both builds load in one page: no registration error, three elements, two picker entries", () => {
+  test("both builds load in one page: no registration error, three cards, an editor shell each, two picker entries", () => {
     assert.equal(fake.registry.get("skyfolk-card"), T.SkyfolkCard);
     assert.equal(fake.registry.get("weather-background"), T.SkyfolkLegacyAlias, "the alias stays the release card's");
     assert.equal(fake.registry.get("skyfolk-card-dev"), D.SkyfolkCard);
     assert.notEqual(D.SkyfolkCard, T.SkyfolkCard);
-    assert.equal(fake.registry.size, 3, "the dev build registers no alias");
+    assert.equal(fake.registry.get("skyfolk-card-editor"), T.SkyfolkEditorShell);
+    assert.equal(fake.registry.get("skyfolk-card-dev-editor"), D.SkyfolkEditorShell);
+    assert.equal(fake.registry.size, 5, "the dev build registers no alias");
     assert.deepEqual(window.customCards.map((c) => [c.type, c.name, c.preview]), [["skyfolk-card", "Skyfolk", false], ["skyfolk-card-dev", "Skyfolk (dev)", false]]);
     assert.ok(window.customCards[1].description.length > 20 && !/\n/.test(window.customCards[1].description));
   });
@@ -145,7 +147,7 @@ describe("dev build", () => {
     assert.match(wf, /dist\/\*\.js is exactly the build's files and the self-test/, "after checking that list against the build");
     const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
     assert.ok(!("filename" in hacs) && !hacs.content_in_root, "the Marketplace looks only in releases and dist/");
-    assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", ...seasonFiles().map((s) => `skyfolk-show-${s.id}.js`), "skyfolk.js"].sort());
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", "skyfolk-editor.js", ...seasonFiles().map((s) => `skyfolk-show-${s.id}.js`), "skyfolk.js"].sort());
   });
 
   test("rivalOnView(): a release card in the same view, through shadow roots; not one in another view", () => {

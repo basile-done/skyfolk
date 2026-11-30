@@ -1,23 +1,29 @@
 #!/usr/bin/env node
 // Assemble the shipped files from src/ (no dependencies, no transpiling:
-// plain concatenation in a fixed order): the core dist/skyfolk.js and one
-// dist/skyfolk-show-<id>.js per show (docs/DECISIONS.md, "Show files").
+// plain concatenation in a fixed order): the core dist/skyfolk.js, the
+// visual editor dist/skyfolk-editor.js and one dist/skyfolk-show-<id>.js per
+// show (docs/DECISIONS.md, "Show files" and "Visual editor").
 //
-//   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-show-<id>.js (stale show files removed)
+//   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-editor.js + dist/skyfolk-show-<id>.js (stale show files removed)
 //   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
-//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-show-<id>.js, skyfolk-dev-selftest.js
+//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-show-<id>.js, skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
-//   node dev/build.mjs --single [--out f] # one file with every show inside (dev/build-preview.py only)
+//   node dev/build.mjs --single [--out f] # one file with every show inside, no editor (dev/build-preview.py only)
 //
 // The core, in this order (deterministic, by sorted file name in each folder):
 //   header.js                 the header comment ({{SEASONS}} becomes the list of show ids)
 //   core/*.js                 sky, art, calendar, cards, decorations, show, toolkit, registry, loader, scheduler
 //   card/*.js                 self-test loader, the card element, the __test export
-// Two lines of the core are generated: the calendar facts of every show
+// Three lines of the core are generated: the calendar facts of every show
 // (SHOW_FACTS, core/80-seasons.js), taken by running each season file's
-// defineSeason in a Node sandbox (seasonFacts), and the toolkit handed to
-// show files (kit, core/85-loader.js). Season files: seasons/*.js (files
+// defineSeason in a Node sandbox (seasonFacts), the toolkit handed to show
+// files (kit, core/85-loader.js) and the one handed to the editor file
+// (editorKit, card/30-editor.js).
+// The editor file: editor/*.js, sorted, as the body of one function of the
+// toolkit, like a show file (a module stating its version; the core names it
+// uses unpacked from the toolkit; its own code a block that defines EDITOR_API,
+// { mount, pure }, which the function returns). Season files: seasons/*.js (files
 // starting with "_" are skipped), then [--extra dirs]/*.js (test-only).
 // Each becomes a show file: a module stating its version and id, whose
 // default function unpacks the core names it uses from the toolkit and runs
@@ -40,6 +46,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
+import zlib from "node:zlib";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = path.join(ROOT, "src");
@@ -49,6 +56,10 @@ export const FIXTURE_SEASONS = path.join(ROOT, "tests", "fixtures", "seasons");
 export const DEV_DIR = path.join(ROOT, "dist-dev");
 export const DEV_OUT = path.join(DEV_DIR, "skyfolk-dev.js");
 export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
+export const EDITOR_SRC = path.join(SRC, "editor");
+export const EDITOR_WARN_KB = 60; // a warning above this, not a failure
+// The editor file's name in each build (NAMES.editorFile in core/01-names.js).
+export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
 const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
@@ -98,6 +109,10 @@ export const namesUsed = (src, core = coreNames()) => { const words = new Set(sr
 // names it uses are unpacked from K, and its own code is a block, so its
 // top-level names stay local and may shadow a core name.
 export const showBody = (src, names) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the show's own code\n${src}} // end of the show's own code\n`;
+// The editor's sources, joined (editor/*.js, sorted, each under a marker line).
+export const editorSource = () => list(EDITOR_SRC).map((f) => `// ==== ${rel(f)} ====\n${read(f)}`).join("\n");
+// The editor's code as the body of a function of the toolkit K.
+export const editorBody = (src, names) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the editor's own code\n${src}return EDITOR_API;\n} // end of the editor's own code\n`;
 
 // The calendar facts of each season (factsOf in core/80-seasons.js), taken
 // from its own defineSeason({...}): the season file runs in Node, in a
@@ -158,8 +173,9 @@ export const isShowFile = (name, prefix = "") => /^skyfolk(-dev)?-show-[a-z][a-z
 // dev build's show files alone, and the reverse).
 const mine = (files) => { const pre = (files.find((f) => f.prefix) || {}).prefix; return (n) => !!pre && isShowFile(n, pre); };
 
-// The files of a build, as text: [{ name, text, id? }], the core first, then
-// one show file per season (sorted). extra: more season folders (tests); dev:
+// The files of a build, as text: [{ name, text, id?, editor? }], the core
+// first, then the editor file (editor: true), then one show file per season
+// (sorted, with its id). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside (no show files; for dev/preview.html only).
 export function buildFiles({ extra = [], dev = false, stamp, single = false } = {}) {
@@ -184,9 +200,11 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
   // names they use (core/85-loader.js).
   const facts = seasonFacts(seasons), core = coreNames();
   const kitNames = core.filter((n) => seasons.some((s) => namesUsed(read(s.file), [n]).length));
+  const edSrc = editorSource(), edNames = namesUsed(edSrc, core);
   const fill = {
     "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
+    "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
   };
   const part = (f) => {
     let text = read(f);
@@ -216,7 +234,13 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
       + `// ${main.name} loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").\n`
       + `export const version = ${JSON.stringify(v)};\nexport const id = ${JSON.stringify(s.id)};\nexport default function (K) {\n${showBody(read(s.file), namesUsed(read(s.file), core))}}\n`,
   });
-  return [main, ...seasons.map(show)];
+  const editor = {
+    editor: true, name: EDITOR_FILE[dev ? "dev" : "release"],
+    text: `// Skyfolk ${dev ? "dev " : ""}${v}, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.\n`
+      + `// ${main.name} loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).\n`
+      + `export const version = ${JSON.stringify(v)};\nexport default function (K) {\n${editorBody(edSrc, edNames)}}\n`,
+  };
+  return [main, editor, ...seasons.map(show)];
 }
 
 // The core of a build as a string (the options of buildFiles).
@@ -253,8 +277,8 @@ export function staleFiles(dir, files) {
 // The dev build and its self-test into dir (default dist-dev/), stamped
 // with stamp (default: from git) → { main, selftest, shows, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
-  const [main, ...shows] = writeFiles(dir, buildFiles({ dev: true, stamp }));
-  const out = { main, selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows, stamp };
+  const [main, editor, ...shows] = writeFiles(dir, buildFiles({ dev: true, stamp }));
+  const out = { main, editor, selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows, stamp };
   keep(out.selftest, read(SELFTEST));
   return out;
 }
@@ -293,7 +317,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)}, ${o.shows.length} show files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${o.shows.length} show files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show files`);
@@ -305,6 +329,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra });
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
-    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}) and ${files.length - 1} show files next to it: ${files.slice(1).map((f) => `${f.id} ${kb(f.text)}`).join(", ")}`);
+    const shows = files.filter((f) => f.id), ed = files.find((f) => f.editor), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
+    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped) and ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}`);
+    if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
   }
 }

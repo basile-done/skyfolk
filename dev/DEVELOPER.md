@@ -3,8 +3,10 @@
 The card ships as a set of ES modules in one folder: the core
 `dist/skyfolk.js` (no imports, no external assets) and one show file per
 show, `dist/skyfolk-show-<id>.js`, which the core loads from its own folder
-when the show is due (see "Show files" below), plus the hand-written
-`dist/skyfolk-selftest.js`. The core and the show files are **built** from
+when the show is due (see "Show files" below), the visual editor
+`dist/skyfolk-editor.js`, loaded only when somebody opens the card's editor
+(dev/EDITOR.md), plus the hand-written `dist/skyfolk-selftest.js`. The core,
+the editor and the show files are **built** from
 `src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
 hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
 the season contract, the toolkit, the parallel-development rules). This page
@@ -21,10 +23,15 @@ deterministic) writes the shipped files into `dist/`:
 
 - `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
   `src/card/*.js`, concatenated in file-name order. The header lists the
-  show ids. Two lines are written by the build: `SHOW_FACTS`
+  show ids. Three lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
-  "Date rules"), and `kit()` (`core/85-loader.js`), the core names the show
-  files use.
+  "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
+  files use, and `editorKit()` (`card/30-editor.js`), the core names the
+  editor uses.
+- `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
+  concatenated in file-name order as the body of one function of the
+  toolkit, like a show file (it states the version; the core refuses
+  another). The build warns above 60 KB; the core's budget does not move.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.
@@ -736,7 +743,8 @@ pre-release.
 ## Dev build
 
 `npm run build:dev` writes `dist-dev/skyfolk-dev.js`, its show files
-`dist-dev/skyfolk-dev-show-<id>.js` and `dist-dev/skyfolk-dev-selftest.js`
+`dist-dev/skyfolk-dev-show-<id>.js`, its editor `dist-dev/skyfolk-dev-editor.js`
+and `dist-dev/skyfolk-dev-selftest.js`
 for the test channel (`DECISIONS.md`, "Release and test channels"), and
 removes dev show files it no longer builds. `dist-dev/` is git-ignored: it
 is never committed and never part of a release (the release workflow
@@ -757,6 +765,7 @@ What differs:
 | page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
 | CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
 | self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
+| visual editor | `skyfolk-editor.js`, elements `skyfolk-card-editor`, `sf-form`, `sf-show-list` | `skyfolk-dev-editor.js`, elements `skyfolk-card-dev-editor`, `sf-dev-form`, `sf-dev-show-list` |
 | show files | `skyfolk-show-<id>.js`, version `0.1.2` | `skyfolk-dev-show-<id>.js`, version `0.1.2+<short commit>`: the dev core accepts only show files of the same version string (two `-dirty` builds of one commit, or two `+unknown` builds, cannot be told apart: deploy from a clean, committed tree) |
 
 The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
@@ -815,8 +824,8 @@ Each deployment:
    add-on), only for the deployment.
 3. Empty the folder `www/skyfolk-dev-prev/` (create it the first time) and
    move every file of `www/skyfolk-dev/` into it, then copy every
-   `skyfolk-dev*.js` file of `dist-dev/` (the core, every show file and the
-   self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
+   `skyfolk-dev*.js` file of `dist-dev/` (the core, the editor, every show
+   file and the self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
    core refuses show files of another commit.
 4. Compare checksums of every copied file with `dist-dev/`
    (`Get-FileHash` on Windows, `sha256sum` elsewhere); they must match.

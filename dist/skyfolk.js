@@ -14,8 +14,8 @@
  * feels-like); tapping it opens the weather entity's more-info dialog.
  *
  * Resource: type JavaScript module. Install every .js file of the release
- *           in one folder (the show files and the self-test are loaded
- *           from next to this file). The Marketplace does that and adds
+ *           in one folder (the show files, the visual editor and the
+ *           self-test are loaded from next to this file). The Marketplace does that and adds
  *           its own cache tag; for a manual install use
  *           /local/skyfolk/skyfolk.js?v=N and bump N after every update
  *           (browsers cache the files).
@@ -106,7 +106,8 @@ const VERSION = "0.1.2";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, and the show files' prefix.
+// self-test file, its global and its panel ids, the show files' prefix, and
+// the visual editor's file and elements (dev/EDITOR.md).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -128,6 +129,7 @@ const CHANNELS = {
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
     selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
+    editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -137,6 +139,7 @@ const CHANNELS = {
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
     selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
+    editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
 };
@@ -2582,8 +2585,9 @@ function beatCtx(o, b) {
 // Pure: a show file's URL from this module's own URL: the same folder and
 // the same query string (the install's cache tag), the hash dropped, as for
 // the self-test (selfTestUrl). A retry (attempt > 0) adds sf_retry=<n>.
-function showUrl(moduleUrl, id, attempt = 0) {
-  const me = new URL(moduleUrl), url = new URL(`${NAMES.showFile}${id}.js`, me);
+// (file: another file of the folder, the editor's: editorUrl.)
+function showUrl(moduleUrl, id, attempt = 0, file = `${NAMES.showFile}${id}.js`) {
+  const me = new URL(moduleUrl), url = new URL(file, me);
   url.search = attempt ? `${me.search ? `${me.search}&` : "?"}sf_retry=${attempt}` : me.search;
   url.hash = "";
   return url.href;
@@ -2968,6 +2972,12 @@ class SkyfolkCard extends HTMLElement {
     return {};
   }
 
+  // The visual editor: a small shell that loads skyfolk-editor.js when it
+  // is first shown (card/30-editor.js).
+  static getConfigElement() {
+    return document.createElement(NAMES.editorTag);
+  }
+
   setConfig(config) {
     config = config || {};
     if (config.entity != null && typeof config.entity !== "string") throw new Error(`${NAMES.log}: 'entity' must be a weather.* entity id`);
@@ -3314,6 +3324,13 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
+// The card picker's suggestion for a weather entity (Home Assistant 2026.6,
+// getEntitySuggestion): the card with that entity. Built, but not offered
+// until the maintainer decides it (dev/EDITOR.md, open question 12; it
+// changes the decided picker entry).
+const SUGGEST_FOR_WEATHER = false;
+const entitySuggestion = (hass, entityId) => (typeof entityId === "string" && entityId.startsWith("weather.") ? { config: { type: `custom:${NAMES.tag}`, entity: entityId } } : null);
+
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
@@ -3322,9 +3339,119 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     name: NAMES.title,
     description: NAMES.description,
     preview: false,
+    documentationURL: "https://github.com/basile-done/skyfolk#configuration",
+    ...(SUGGEST_FOR_WEATHER ? { getEntitySuggestion: entitySuggestion } : {}),
   });
 }
 console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
+
+// ==== card/30-editor.js ====
+// ---------------------------------------------------------------- visual editor: the shell
+// getConfigElement() returns this small element at once; it imports the
+// editor file (NAMES.editorFile) from this module's folder and query string
+// when first connected, once per page, so viewers never download it. The
+// file is a module like a show file ({ version, default(editorKit()) →
+// { mount, pure } }); another version is refused; a failure leaves a message
+// and the next opening tries again at another address (dev/EDITOR.md).
+const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
+// The core names the editor uses (written by the build, as kit).
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, beatOn, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, seasonOn, showsProblem, weatherEntity });
+
+const EDITOR = {
+  base: import.meta.url,
+  importer: (url) => import(url), // replaced by the unit tests
+  p: null, // the pending or loaded editor ({ mount, pure })
+  tries: 0,
+  shells: new Set(), // the shells on the page now
+  // → Promise of { mount, pure }; rejects with { sfVersion: true } for a file of another version.
+  load() {
+    if (this.p) return this.p;
+    const p = (this.p = Promise.resolve()
+      .then(() => this.importer(editorUrl(this.base, this.tries++)))
+      .then((m) => {
+        const want = VERSION + NAMES.stamp;
+        if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
+        return m.default({ ...editorKit() });
+      }));
+    p.catch(() => { if (this.p === p) this.p = null; }); // the next opening tries again
+    return p;
+  },
+  failed: (e) => (e && e.sfVersion
+    ? "The editor is from another version: reload the page."
+    : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
+};
+
+class SkyfolkEditorShell extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    if (this._ed) this._ed.setConfig(config);
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._ed) this._ed.hass = hass;
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    if (this._ed) this._ed.lovelace = lovelace;
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  connectedCallback() {
+    EDITOR.shells.add(this);
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this._ed || this._loading) return;
+    this._loading = true;
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>"; // nothing while the file loads, but a height
+    EDITOR.load().then((api) => {
+      this._loading = false;
+      if (this._ed) return;
+      this._ed = api.mount(this);
+      if (this._hass) this._ed.hass = this._hass;
+      if (this._lovelace) this._ed.lovelace = this._lovelace;
+      if (this._config) this._ed.setConfig(this._config);
+    }, (e) => {
+      this._loading = false;
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<p style="margin:8px 0;color:var(--primary-text-color)">${EDITOR.failed(e)}</p>`;
+    });
+  }
+
+  disconnectedCallback() {
+    EDITOR.shells.delete(this);
+  }
+}
+if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
+
+// A preview picked in the editor ("mos-nicolae:day"), in memory only: played
+// as playSeasonal(pick) once no dialog and no editor is open (card-tied
+// things hide under a dialog); forgotten once played, after two minutes, or
+// on a cancel (null).
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, WAIT: 120000 };
+function editorPreview(pick) {
+  const P = EDITOR_PICK;
+  clearInterval(P.timer);
+  P.timer = 0;
+  P.pick = pick ? String(pick) : null;
+  if (!P.pick) return;
+  P.until = Date.now() + P.WAIT;
+  P.timer = setInterval(() => {
+    if (Date.now() > P.until) return editorPreview(null);
+    const o = SHOW.owner();
+    if (DIALOG.open || EDITOR.shells.size || document.hidden || !o) return;
+    const id = P.pick;
+    editorPreview(null);
+    SHOW.play(id, o);
+  }, 400);
+}
 
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
@@ -3339,5 +3466,6 @@ export const __test = Object.freeze({
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsOn, showsProblem, isEveryday,
+  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsOn, showsProblem, isEveryday, entitySuggestion, SUGGEST_FOR_WEATHER,
+  EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
 });

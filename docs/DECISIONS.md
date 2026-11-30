@@ -66,7 +66,8 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   hidden tab; on such a card `playSeasonal(id)` plays only a show whose
   file is already loaded.
 - **Size budget:** core at most 200 KB raw and 65 KB gzipped (a unit
-  test); a warning for a show file above 70 KB. Raised from 150 KB and
+  test); a warning for a show file above 70 KB, and for the editor file
+  above 60 KB. Raised from 150 KB and
   50 KB when the helpers the shows had copied moved into the core: a
   bigger core costs the browser a little, never the host.
 
@@ -112,7 +113,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 
 ## Choosing shows
 
-For the visual editor (#9, being built). The YAML underneath stores only choices and changes, so a holiday added to a culture in a later release reaches everyone who picked that culture. The card reads `shows:` already, in YAML:
+The YAML underneath the visual editor (built, #9) stores only choices and changes, so a holiday added to a culture in a later release reaches everyone who picked that culture. `shows:` works in YAML too:
 
 ```yaml
 shows:
@@ -129,7 +130,7 @@ Today's `seasons:` keeps working and is read as changes. The label is derived: "
 
 ## Visual editor
 
-**Proposed (awaiting the maintainer's confirmation).** Designed (#9) in `dev/EDITOR.md` and being built, but none of this section is confirmed yet: every bullet below is a proposal, and so are the working answers the build takes for the design's open questions (listed at the end). Decided before, and not part of the proposal: the stored shape `shows: { cultures, holidays, everyday }` ("Choosing shows") and that the editor's file is fetched only when somebody opens the card's editor ("Design principle: the host stays idle").
+**Proposed (awaiting the maintainer's confirmation).** Built (#9) as designed in `dev/EDITOR.md`, but none of this section is confirmed yet: every bullet below is a proposal, and so are the working answers the build took for the design's open questions (listed at the end). Decided before, and not part of the proposal: the stored shape `shows: { cultures, holidays, everyday }` ("Choosing shows") and that the editor's file is fetched only when somebody opens the card's editor ("Design principle: the host stays idle").
 
 Proposed:
 
@@ -146,6 +147,18 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 
 - **A card without `shows.cultures` plays the Romanian calendar, for good** (question 2): no existing dashboard changes when a second calendar ships. A unit test keeps the holidays on by default equal to that calendar. New cards still start from `{}` (question 3, until a second calendar ships).
 - **Each holiday names its calendars in its own file** (question 4): `cultures: ["romania"]`, a calendar fact like the date, carried into the core's facts by the build; the core keeps only the names (`CULTURES`). Everyday shows name none and follow their `defaultOn`; a holiday that names no culture follows its `defaultOn` too. A culture the core does not know fails the build.
+- **Home Assistant's form when it is there, else the editor's own** (question 1): the editor waits up to 2 seconds for `ha-form` and otherwise draws the same schema with a small form of its own. Which one Home Assistant 2026.11 and 2026.12 give a custom editor is still to be seen on a real install.
+- **"Check all" ticks a list of today's holidays** (question 5), and says so under the button; a holiday a later release adds to a calendar the user did not tick stays off.
+- **Changing calendars keeps the hand-made changes** that still differ from the new preselection (question 6); "Back to <calendar>" drops them all.
+- **The old `seasons:` moves into `shows`** the first time the editor writes (question 7); opening and closing without a change writes nothing. Ids the build does not know stay where they are.
+- **Rhythm (#10) is not in this build** (question 8): the editor shows today's `seasonal_run` and `seasonal_pause` as two number fields until #10 is built.
+- **Preview after the dialog closes** (question 9), as above.
+- **No per-show description yet** (question 10).
+- **`bands` stays YAML only** (question 11); "Advanced" lists it when set.
+- **The weather-entity suggestion in the card picker** (`getEntitySuggestion`, question 12) is built but switched off (`SUGGEST_FOR_WEATHER` in the core) until it is decided: it changes the picker entry ("Names, files and release").
+- **The picker entry links the README** (`documentationURL`), a help link in Home Assistant's editor.
+- **The user-facing word is "Calendars"** (question 14); the YAML key stays `cultures`.
+- **Not built yet:** "Coming up" and the "they take turns" note on a row wait for the core to make shows that share a day take turns (`BACKLOG.md`); the hand checklist for a real Home Assistant is in `tests/README.md`.
 
 ## Schedule
 
@@ -155,7 +168,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
 - **Decorations** (snow caps, bunting, gifts, flowers) share one overlay layer; snow caps are one client of it.
@@ -193,7 +206,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 - **Self-test location:** the card derives the self-test's URL from its own module URL (`import.meta.url`): same folder, same query string, hash dropped. So it works from `/local/…`, from a Marketplace install (`/local/community/skyfolk/skyfolk.js?v=…`, or an older `/hacsfiles/…?hacstag=…`) and in the test server, with the install's cache tag carried over.
 - **Cache tag:** the Marketplace adds its own; a manual install is a folder (every `.js` file of the release in `config/www/skyfolk/`) and the resource is `/local/skyfolk/skyfolk.js?v=N`, bumped after every update.
 - **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release verified; see "The sky"). No `filename`: the Marketplace uses the repository name as the install folder, and `dist/skyfolk.js` carries it.
-- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
+- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file, the editor and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
 - **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`.
 
 ## Release and test channels

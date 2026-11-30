@@ -30,6 +30,12 @@ class SkyfolkCard extends HTMLElement {
     return {};
   }
 
+  // The visual editor: a small shell that loads skyfolk-editor.js when it
+  // is first shown (card/30-editor.js).
+  static getConfigElement() {
+    return document.createElement(NAMES.editorTag);
+  }
+
   setConfig(config) {
     config = config || {};
     if (config.entity != null && typeof config.entity !== "string") throw new Error(`${NAMES.log}: 'entity' must be a weather.* entity id`);
@@ -376,6 +382,13 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
+// The card picker's suggestion for a weather entity (Home Assistant 2026.6,
+// getEntitySuggestion): the card with that entity. Built, but not offered
+// until the maintainer decides it (dev/EDITOR.md, open question 12; it
+// changes the decided picker entry).
+const SUGGEST_FOR_WEATHER = false;
+const entitySuggestion = (hass, entityId) => (typeof entityId === "string" && entityId.startsWith("weather.") ? { config: { type: `custom:${NAMES.tag}`, entity: entityId } } : null);
+
 // The card picker (only the new name is listed).
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
@@ -384,6 +397,8 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     name: NAMES.title,
     description: NAMES.description,
     preview: false,
+    documentationURL: "https://github.com/basile-done/skyfolk#configuration",
+    ...(SUGGEST_FOR_WEATHER ? { getEntitySuggestion: entitySuggestion } : {}),
   });
 }
 console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);

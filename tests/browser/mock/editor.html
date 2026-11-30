@@ -1,0 +1,88 @@
+<!doctype html>
+<!--
+  Mock of Home Assistant's card editor for the Skyfolk browser tests
+  (tests/browser/editor.test.mjs). It makes the editor element the way Home
+  Assistant does: the card class's getConfigElement(), then hass, then
+  setConfig(config), then into the page, here inside an element with an open
+  shadow root (like hui-card-element-editor). Every config-changed that
+  reaches window is kept in window.changes.
+
+  Query parameters (all optional):
+    src=/tests/.build/skyfolk.js?v=test   the card module (dev build:
+                        /tests/.build/dev/skyfolk-dev.js?v=test with tag=skyfolk-card-dev)
+    tag=skyfolk-card    the card's element name
+    cfg={...}           the configuration handed to setConfig (default: type only)
+    haform=1            define a stand-in ha-form first: it draws nothing but a
+                        line per field, records schema and data, and
+                        window.haForm(slotName).fire(value) fires value-changed
+    regions=1           give two holidays a region fact before the editor opens
+                        (the chips read it; the real facts have none yet)
+    later=1             do not open the editor; window.openEditor() does
+  Served from the repo root by tests/browser/lib/server.mjs.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock HA card editor</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;font-family:system-ui,sans-serif;background:#fafafa}</style>
+</head><body>
+<script type="module">
+const Q = new URLSearchParams(location.search);
+const SRC = Q.get("src") || "/tests/.build/skyfolk.js?v=test";
+const TAG = Q.get("tag") || "skyfolk-card";
+const CFG = JSON.parse(Q.get("cfg") || '{"type":"custom:skyfolk-card"}');
+
+if (Q.get("haform") === "1") {
+  // A stand-in for Home Assistant's form: records what it is given.
+  window.haForms = [];
+  class StandInForm extends HTMLElement {
+    constructor() { super(); window.haForms.push(this); this.schemas = []; }
+    set schema(s) { this._schema = s; this.schemas.push(s); this.draw(); }
+    get schema() { return this._schema; }
+    set data(d) { this._data = d; this.draw(); }
+    get data() { return this._data; }
+    set hass(h) { this._hass = h; }
+    get hass() { return this._hass; }
+    draw() { this.textContent = `ha-form: ${JSON.stringify(this._data)}`; }
+    fire(value) { this.dispatchEvent(new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true })); }
+  }
+  customElements.define("ha-form", StandInForm);
+  window.haForm = (slot) => window.ed.shadowRoot.querySelector(`[data-slot="${slot}"] > ha-form`);
+}
+
+window.sfTest = (await import(SRC)).__test;
+if (Q.get("regions") === "1") {
+  sfTest.SHOW_FACTS.find((f) => f.id === "ignat").region = "Muntenia";
+  sfTest.SHOW_FACTS.find((f) => f.id === "sanziene").region = "Maramureș";
+}
+
+window.hass = {
+  states: {
+    "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12, friendly_name: "Home" } },
+    "weather.backyard": { entity_id: "weather.backyard", state: "rainy", attributes: { temperature: 9, friendly_name: "Backyard" } },
+    "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } },
+    "sensor.temperature": { entity_id: "sensor.temperature", state: "12", attributes: {} },
+  },
+  locale: { language: "en-GB" }, language: "en", config: { country: "RO" }, themes: { darkMode: false },
+};
+window.changes = [];
+window.leaks = [];
+window.addEventListener("config-changed", (e) => window.changes.push({ config: e.detail.config, bubbles: e.bubbles, composed: e.composed }));
+window.addEventListener("value-changed", (e) => window.leaks.push(e.type));
+
+// Like hui-card-element-editor: the element lives in a shadow root.
+const host = document.createElement("div");
+host.attachShadow({ mode: "open" });
+document.body.appendChild(host);
+window.host = host;
+window.openEditor = (cfg = CFG) => {
+  const Card = customElements.get(TAG);
+  const el = Card.getConfigElement();
+  el.hass = window.hass;
+  el.setConfig(cfg);
+  host.shadowRoot.appendChild(el);
+  window.ed = el;
+  return el;
+};
+if (Q.get("later") !== "1") window.openEditor();
+window.mockReady = true;
+</script>
+</body></html>

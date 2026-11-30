@@ -13,16 +13,13 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 - **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Live self-test on the Marketplace install:** 0.1.0 installs from the Marketplace by link; run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install) and confirm the validation workflow passes on GitHub.
-- **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. Proposed in `dev/EDITOR.md`, "Show rhythm": `breaks: true`, `play_minutes: 1`, `break_minutes: 3`, the old `seasonal_run` and `seasonal_pause` still read; to be confirmed. (#10)
-- **Visual editor** for the card (today YAML only). (#9) Designed in `dev/EDITOR.md`; the decided parts are in `DECISIONS.md`, "Choosing shows" and "Visual editor". To build, in this order:
-  1. Built: in the core, one function for which shows are on (`shows:` with `cultures`, `holidays`, `everyday`, and the old `seasons:`), the cultures (each holiday names its own, a calendar fact), one defaults table, a shape check of `shows` in `setConfig`. `shows:` works in YAML; README.
-  2. In the build: `src/editor/` → `dist/skyfolk-editor.js` (and the dev and test builds), the shell element and `getConfigElement()`, loaded like a show file.
-  3. The editor: the round trip (YAML → state → the smallest YAML, stable) with unit tests first; then the forms (weather entity, sky, advanced) and the lists (holidays with search, region chips and "check all"; everyday shows; calendars).
-  4. Preview from the editor: one window on the dashboard after the dialog closes.
-  5. "Coming up" (the next 30 days), after shows that share a day take turns; the function is shared with #29.
-  6. A hand checklist for a real Home Assistant in `tests/README.md` (the live self-test cannot open a dialog).
-
-  Open, with recommendations (`dev/EDITOR.md`, "Open questions"): what a card without `cultures` plays once there is a second calendar; which calendar a new card starts with; whether Home Assistant's form is always there for a custom editor; "check all" and future holidays; moving the old `seasons:` key on the first write; `bands` in the editor; offering the card in the picker's suggestions for weather entities.
+- **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. Proposed in `dev/EDITOR.md`, "Show rhythm": `breaks: true`, `play_minutes: 1`, `break_minutes: 3`, the old `seasonal_run` and `seasonal_pause` still read; to be confirmed. The editor shows `seasonal_run` and `seasonal_pause` under "Rhythm" until then. (#10)
+- **Visual editor** (#9): built (steps 1–4 of `dev/EDITOR.md`, "Build order": `shows:` and `showsOn` in the core, the editor file in every build, the editor with its forms and lists, preview after the dialog closes; a hand checklist in `tests/README.md`). Left:
+  1. **Confirm the proposals** in `DECISIONS.md`, "Visual editor" (the working answers to the design's open questions, the picker's documentation link, the weather-entity suggestion that is built but off).
+  2. **Try it on the test channel** with the hand checklist: whether Home Assistant 2026.11 and 2026.12 give a custom editor `ha-form` or the editor falls back to its own form; Save, preview after closing, switching to the code editor and back.
+  3. "Coming up" (the next 30 days) and the "they take turns" note on a row, after shows that share a day take turns; the function (`agenda`) is shared with #29.
+  4. Rhythm (#10) in the editor, with the option.
+  5. When a second calendar ships: `getStubConfig(hass)` picks the calendar of `hass.config.country`; the region chips appear by themselves once shows carry a `region` fact.
 - **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows.
 ## Technical debt
 

@@ -2,11 +2,24 @@
 
 ## Unreleased
 
-- New option `shows:` (`cultures`, `holidays`, `everyday`), the shape the
-  coming visual editor (#9) writes: the calendars whose holidays play, and
-  only the changes to them. A card without it plays what it played before
-  (the Romanian calendar). `seasons:` keeps working. A malformed `shows:`
-  gives a clear error instead of being ignored.
+**Manual installs: copy every `.js` file of the release, now including
+`skyfolk-editor.js`.** Without it the card works as before, and its editor
+says that it could not be loaded.
+
+- A visual editor (#9): add the card from the card picker and set it up
+  without YAML. The weather entity, the shows (a switch for all of them, the
+  calendars, a searchable list of every holiday with its next date and its
+  lead-up and afterglow days, the everyday shows), the show rhythm, the
+  sky's sliders and the sun entity. A holiday's ▶ button plays it on the
+  dashboard once the dialog is closed. The editor is a file of its own,
+  loaded only when somebody opens the card's editor: dashboards do not
+  download it. It makes no request to Home Assistant and stores nothing.
+- New option `shows:` (`cultures`, `holidays`, `everyday`), which the editor
+  writes: the calendars whose holidays play, and only the changes to them.
+  A card without it plays what it played before (the Romanian calendar).
+  `seasons:` keeps working; the editor moves it into `shows:` when it saves.
+  A malformed `shows:` now gives a clear error instead of being ignored.
+- The card picker entry links the documentation.
 
 ## 0.1.2
 

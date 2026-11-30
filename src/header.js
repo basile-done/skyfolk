@@ -14,8 +14,8 @@
  * feels-like); tapping it opens the weather entity's more-info dialog.
  *
  * Resource: type JavaScript module. Install every .js file of the release
- *           in one folder (the show files and the self-test are loaded
- *           from next to this file). The Marketplace does that and adds
+ *           in one folder (the show files, the visual editor and the
+ *           self-test are loaded from next to this file). The Marketplace does that and adds
  *           its own cache tag; for a manual install use
  *           /local/skyfolk/skyfolk.js?v=N and bump N after every update
  *           (browsers cache the files).
