@@ -174,7 +174,7 @@ describe("dev build next to the release build", () => {
     assert.deepEqual(rep.checks.filter((c) => c.status !== "PASS").map((c) => `${c.id}: ${c.status} ${c.detail}`), []);
     assert.equal(rep.ok, true);
     assert.equal(rep.season, "christmas");
-    assert.match(rep.checks.find((c) => c.id === "module").detail, /skyfolk-dev\.js\?v=test; Skyfolk \(dev\) \d+\.\d+\.\d+\+/);
+    assert.match(rep.checks.find((c) => c.id === "module").detail, /skyfolk-dev\.js\?v=test; Skyfolk \(dev\) \d+\.\d+\.\d+(-beta\.\d+)?\+/);
     assert.match(rep.checks.find((c) => c.id === "layer").detail, /\(\d+ layers/);
     const r = await p.evaluate(() => ({
       loaded: performance.getEntriesByType("resource").map((e) => new URL(e.name).pathname).filter((x) => /selftest/.test(x)),
