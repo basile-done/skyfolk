@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, DESKTOP, PHONE } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled, santaOnCard } from "./lib/helpers.mjs";
+import { XMAS, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
 
 const h = harness();
 
@@ -153,4 +153,32 @@ describe("scrolling rule", () => {
     assert.equal(r.minOp, 1, "caps never faded");
     assert.equal(r.halted, false, "Santa's pass was not ended");
   }, { mode: "inner", cfg: XMAS, query: { side: "1" } });
+
+  // A scene of several actors (castPass): a scroll ends it at once, also in
+  // the middle of a long pause, and its actors hop out and are removed then,
+  // not when the pause would have ended.
+  for (const viewport of [DESKTOP, PHONE]) h.test(`castPass, ${viewport.width} px: a scroll ends the scene at once, a long wait included; the actors are removed`, async (p) => {
+    const r = await p.evaluate(async () => {
+      const K = sfTest.TOOLKIT, run = new sfTest.ShowRun(wb, null), sp = K.sharedArt().umbrella;
+      run.watch();
+      await T.sleep(400); // quiet
+      let waited = null, legs = null;
+      const pass = K.castPass(run, { side: 1 }, async (C, g) => {
+        legs = !!g;
+        const a = C.actor(sp, "probe");
+        if (g) await C.drop(a, g[0], g[0].x0, 1);
+        waited = await C.wait(20000);
+      });
+      await T.until(() => document.querySelector('[data-sf-actor="probe"]') && run.tied, 3000);
+      await T.sleep(1500); // landed, waiting
+      const t0 = performance.now();
+      scroller().scrollTop += 120;
+      const ok = await pass, ms = performance.now() - t0, left = !!document.querySelector('[data-sf-actor="probe"]');
+      run.kill();
+      return { legs, ok, waited, ms, left };
+    });
+    assert.equal(r.legs, true, "the mock has cards to play on");
+    assert.deepEqual([r.ok, r.waited, r.left], [false, false, false], "halted, the wait cut short, the actor gone");
+    assert.ok(r.ms < 2000, `ended ${Math.round(r.ms)} ms after the scroll`);
+  }, { mode: "window", viewport, cfg: only() });
 });

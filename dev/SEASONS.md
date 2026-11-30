@@ -191,7 +191,7 @@ stateless: they play while the condition holds; nothing is remembered.
   to the viewport (flybys) ignore scroll and resize. A dialog hides card-tied
   things. Taps always pass through. Reduced motion: nothing. Hidden tab:
   everything stops. **The toolkit does all of this for you** if you use
-  `cardPass`, `dropOnCards`, `run.decorate` and `flyby`.
+  `cardPass`, `castPass`, `dropOnCards`, `run.decorate` and `flyby`.
 - **Rhythm.** The scheduler plays your sequence again and again for
   `seasonal_run` minutes, then pauses for `seasonal_pause` minutes; the first
   window starts ~1.8 s after the card appears. Your `play()` is one sequence
@@ -390,11 +390,46 @@ caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
 walks over. Start it after `await run.settle(1500)`. Resolves to the
 direction it left in (alternate `side` per pass).
 
-Your own card-tied pass (several characters at once) ends the same way:
-commit and cancel each running animation, then animate `hopOut(el)` (a hop
-up while fading out, from the opacity the actor has now), so nothing
-flashes under the strip: one not shown yet stays hidden, and one still
-fading in on its drop-in fades out from where it is.
+Your own card-tied pass ends the same way: commit and cancel each running
+animation, then animate `hopOut(el)` (a hop up while fading out, from the
+opacity the actor has now), so nothing flashes under the strip: one not
+shown yet stays hidden, and one still fading in on its drop-in fades out
+from where it is. For several characters at once, use `castPass` (below),
+which does all of this.
+
+### Several characters at once: `castPass(run, o, script)`
+
+```js
+const ok = await castPass(run, { side, pad: 26 }, async (C, legs, cards) => {
+  const a = C.actor(S.pig, "pig", { speed: 150, cycle: 260 }), b = C.actor(S.farmer, "farmer");
+  if (!legs) return C.stroll(a, side, 6000);          // no cards: along the bottom edge
+  if (!(await C.drop(a, legs[0], legs[0].x0, side))) return;
+  await Promise.all([C.walk(a, legs[0], legs[0].x1), C.wait(800).then((go) => go && C.drop(b, legs[0], legs[0].x0, side))]);
+  …
+});
+```
+
+The route from `o.side` over the platforms (`o.cards`, `o.pad` px in from
+the card ends, 26), or `o.legs` as given; `legs` is `null` without two
+usable cards, and the actors are then fixed to the screen. A scroll,
+resize or dialog ends it at once: every move stops where it is and every
+actor hops out (`hopOut`); the actors are removed when it ends. Resolves
+`true` if it played to the end. The other options set the defaults of
+`cast(run, tied, o)`, the stage manager `C` it hands to the script:
+`speed` (px/s, 70), `cycle` (ms per walk cycle, 480), `jump` (the jump
+frame, 4), `stand` (a frame to stand in after a walk or landing), `jumpMax`
+(ms, 1400). Every call of `C` resolves `false` once the scene is halted or
+the window has ended: then return.
+
+| Call | Does |
+| --- | --- |
+| `C.actor(sp, name, { speed, cycle, n, jumpK, who, dress(el, a) })` | an actor `a` = `{ el, sp, w, h, x, y, d, … }` (`y` its feet), card-tied or fixed like the scene |
+| `C.pose(a, frame, dir)`, `C.cycle(a, from, n, ms, dir)` | `-1` the walk cycle, a frame, or a loop over `n` frames from `from` |
+| `C.place(a, x, y, d)`, `C.swap(a, sp)` | put it there now; another sheet of the same size for its body |
+| `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
+| `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
+| `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
+| `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
 ### Following an actor
 

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, defineSeason, dots, flyby, fr, hopOut, lazyArt, puff, route, sharedArt, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, lazyArt, puff, route, sharedArt, stamp } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -347,122 +347,8 @@ function lapKind(ctx) {
 const afterFood = (ctx) => (ctx.daysFromDay >= 2 ? "corn" : "apple");
 const friends = (ctx) => ctx.daysFromDay >= 2;
 
-// ---- the cast: the pig and the farmer on the card tops at once
-// cardPass (core/70-toolkit.js) runs one character; the chase needs two
-// together, so this is a small local version with the same rules: card-tied
-// (data-sf-tied), a scroll / resize / dialog (run.halt) ends it at once with
-// a hop-out of everyone, footprints in the snow caps and a puff on landing;
-// without two cards the actors are fixed to the screen (data-sf-fixed).
-// PROMOTE candidate: cast(run, tied) / onCards(run, side, script).
-const PAD = 26;
-function cast(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    if (o.dress) o.dress(el);
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: o.n || 4, speed: o.speed || 70, cycle: o.cycle || 480, jumpK: o.jumpK || 1, strips: el.querySelectorAll("img.st") };
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  // Animate (transform/opacity); true when finished, false if halted or the window ended.
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const a = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(a);
-    a.finished.then(() => {
-      live.delete(a);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      a.cancel();
-      res(true);
-    }, () => { live.delete(a); res(false); });
-  });
-  C.wait = async (ms) => (await run.sleep(ms)) && !C.halted && !run.dead;
-  // frame -1 = the walk cycle
-  C.pose = (a, frame, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      if (frame < 0) a.walk.push(run.loop(img, a.w, a.cycle, a.n));
-      else img.style.transform = `translateX(${-frame * a.w}px)`;
-    });
-  };
-  C.walk = (a, g, x1, speed = a.speed) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
-  };
-  C.jump = (a, x1, y1, lift, frame = 4, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1400, 420 + dist * 0.7) * a.jumpK);
-  };
-  C.land = (a, g) => {
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    a.x = x;
-    a.y = g.y;
-    C.pose(a, 4, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs null
-// without two usable cards (then the actors are fixed to the screen).
-// Resolves true if it played to the end.
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD, innerWidth, innerHeight, side);
-  const C = cast(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
-// Along the bottom edge of the screen (no cards): u 0…1 across, fixed to the viewport.
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-function stroll(C, a, d, ms) {
-  C.pose(a, -1, d);
-  return C.move(a.el, [bottomAt(a, d > 0 ? 0 : 1), bottomAt(a, d > 0 ? 1 : 0)], ms);
-}
+// ---- the cast: the pig and the farmer on the card tops at once (castPass)
+const PAD = 26; // px from a card's ends
 
 // ---- the day: the great escape
 async function pigRun(C, pig, legs, i) {
@@ -547,7 +433,7 @@ async function farmerRun(run, C, far, legs, cards, i, how, at) {
 async function escape(run, ctx, S, look, side) {
   const trick = trickFor(run.pass, ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const night = ctx.phase === "night";
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side }, async (C, legs, cards) => {
     const pig = C.actor(ctx.band === "hot" ? S.pigShades : S.pig, "pig", { speed: 150 * k, cycle: 260 / k, jumpK: 0.8 });
     const far = C.actor(night ? S.farmerLamp : S.farmer, "farmer", {
       speed: 80 * k, cycle: 440 / k,
@@ -558,7 +444,7 @@ async function escape(run, ctx, S, look, side) {
     });
     run.igDir = side;
     if (!legs) { // no cards: along the bottom of the screen
-      await Promise.all([stroll(C, pig, side, 4500), C.wait(800).then((ok) => ok && stroll(C, far, side, 7500))]);
+      await Promise.all([C.stroll(pig, side, 4500), C.wait(800).then((ok) => ok && C.stroll(far, side, 7500))]);
       return;
     }
     const g = legs[0], d = Math.sign(g.x1 - g.x0) || side, len = Math.abs(g.x1 - g.x0);
@@ -588,11 +474,11 @@ async function escape(run, ctx, S, look, side) {
 // Fog: the farmer searches with a lantern; the pig tiptoes right behind him
 // and leaps over him every time he turns round.
 async function hideAndSeek(run, ctx, S, side) {
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const far = C.actor(S.farmerLamp, "farmer", { speed: 38, cycle: 640, dress: (el) => run.glow(el, 100, 29, 29) });
     const pig = C.actor(S.pig, "pig", { speed: 38, cycle: 640, jumpK: 0.8 });
     if (!legs) {
-      await Promise.all([stroll(C, far, side, 11000), C.wait(1100).then((ok) => ok && stroll(C, pig, side, 11000))]);
+      await Promise.all([C.stroll(far, side, 11000), C.wait(1100).then((ok) => ok && C.stroll(pig, side, 11000))]);
       return;
     }
     const g = legs[0], d = Math.sign(g.x1 - g.x0) || side, len = Math.abs(g.x1 - g.x0);

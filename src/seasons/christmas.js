@@ -26,8 +26,8 @@
 // the bear shakes the rain off his fur.
 //
 // Santa and the sleigh are built from the shared toolkit (cardPass, flyby,
-// dropOnCards); the troupes walk together through a small local group pass
-// (troupe/onCards below, the same rules as cardPass).
+// dropOnCards); the troupes walk together through castPass (the same rules
+// as cardPass).
 
 // ---- art: Santa, the sleigh, the gifts
 const BLANK = "..............";
@@ -539,122 +539,10 @@ async function setTheScene(run, p) {
   if (t && t.data.stage < p.tree && (await run.sleep(1600))) dressTree(run, t, p.tree);
 }
 
-// ---- the troupe: several characters on the card tops together
-// cardPass (core/70-toolkit.js) runs one character; a troupe walks together,
-// stops on cards and jumps from card to card one after the other. Same
-// rules: card-tied (data-sf-tied), a scroll / resize / dialog (run.halt) ends
-// it at once with a hop-out of everyone, footprints in the snow caps and a
-// puff on landing; without two cards the actors stroll along the bottom edge
-// (data-sf-fixed). (After ignat's cast/onCards; PROMOTE candidate.)
+// ---- the troupe: several characters on the card tops together (castPass;
+// they stand in frame 6 between steps)
 const PAD = 22, GAP = 26;
-function troupe(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: 4, speed: o.speed || 62, cycle: o.cycle || 480, who: o.who, strips: null };
-    if (o.dress) o.dress(el, a);
-    a.strips = el.querySelectorAll("img.st");
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  // Animate (transform/opacity); true when finished, false if halted or the window ended.
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const a = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(a);
-    a.finished.then(() => {
-      live.delete(a);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      a.cancel();
-      res(true);
-    }, () => { live.delete(a); res(false); });
-  });
-  C.wait = async (ms) => (await run.sleep(ms)) && !C.halted && !run.dead;
-  // frame -1 = the walk cycle; { from, n, ms } = a cycle over frames from…from+n-1
-  C.pose = (a, frame, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      if (frame === -1) a.walk.push(run.loop(img, a.w, a.cycle, a.n));
-      else if (typeof frame === "object") {
-        const k = (f) => ({ transform: `translateX(${-f * a.w}px)` });
-        a.walk.push(run.fx(img, [k(frame.from), k(frame.from + frame.n)], { duration: frame.ms, easing: `steps(${frame.n})`, iterations: Infinity }));
-      } else img.style.transform = `translateX(${-frame * a.w}px)`;
-    });
-  };
-  C.walk = (a, g, x1) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / a.speed) * 1000, step = a.cycle / 2;
-    if (ms < 30) { C.pose(a, 6, d); return Promise.resolve(!C.halted && !run.dead); }
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok) C.pose(a, 6, d); return ok; });
-  };
-  C.jump = (a, x1, y1, lift, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, 4, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1300, 420 + dist * 0.7));
-  };
-  C.land = (a, g) => {
-    C.pose(a, 6);
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    a.x = x;
-    a.y = g.y;
-    C.pose(a, 4, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs null
-// without two usable cards (then the actors are fixed to the screen).
-// Resolves true if it played to the end.
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD + GAP, innerWidth, innerHeight, side);
-  const C = troupe(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
+const TROUPE = { pad: PAD + GAP, speed: 62, stand: 6, jumpMax: 1300 };
 // How far behind the leader each member walks: side by side, a little overlap.
 const spacing = (widths) => widths.reduce((o, w, k) => (k ? [...o, o[k - 1] + (widths[k - 1] + w) / 2 - 4] : [0]), []);
 // Where a member stands (off px behind the leader at x, walking d on leg g), kept on the card.
@@ -672,7 +560,7 @@ async function troupeRoute(run, C, team, legs, o) {
   let d = Math.sign(first.x1 - first.x0) || o.side;
   const ahead = (g, dd) => g.x0 + dd * Math.min(offs[n - 1], Math.abs(g.x1 - g.x0));
   let lead = ahead(first, d);
-  const drops = team.map((a, k) => run.sleep(k * 260).then((ok) => ok && C.drop(a, first, slot(first, lead, a.off, d), d)));
+  const drops = team.map((a, k) => C.wait(k * 260).then((ok) => ok && C.drop(a, first, slot(first, lead, a.off, d), d)));
   if (!(await Promise.all(drops)).every(Boolean)) return false;
   for (let i = 0; i < legs.length; i++) {
     const g = legs[i];
@@ -693,7 +581,7 @@ async function troupeRoute(run, C, team, legs, o) {
     const next = legs[i + 1];
     if (!next) break;
     const dn = Math.sign(next.x1 - next.x0) || d, nl = ahead(next, dn);
-    const jumps = team.map((a, k) => run.sleep(k * 220).then(async (ok) => {
+    const jumps = team.map((a, k) => C.wait(k * 220).then(async (ok) => {
       if (!ok || C.halted) return false;
       const x1 = slot(next, nl, a.off, dn);
       if (!(await C.jump(a, x1, next.y, 28 + Math.abs(x1 - a.x) * 0.15))) return false;
@@ -703,18 +591,13 @@ async function troupeRoute(run, C, team, legs, o) {
     if (!(await Promise.all(jumps)).every(Boolean)) return false;
     lead = nl;
   }
-  const exits = team.map((a, k) => run.sleep(k * 200).then((ok) => ok && C.exit(a, d)));
+  const exits = team.map((a, k) => C.wait(k * 200).then((ok) => ok && C.exit(a, d)));
   return (await Promise.all(exits)).every(Boolean);
 }
 // Without cards: the troupe strolls along the bottom of the screen in a line.
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
 async function troupeStroll(run, C, team, side) {
   const ms = Math.min(16000, ((innerWidth + 120) / 60) * 1000);
-  const walks = team.map((a, k) => run.sleep(k * 420).then((ok) => {
-    if (!ok) return false;
-    C.pose(a, -1, side);
-    return C.move(a.el, [bottomAt(a, side > 0 ? 0 : 1), bottomAt(a, side > 0 ? 1 : 0)], ms);
-  }));
+  const walks = team.map((a, k) => C.wait(k * 420).then((ok) => ok && C.stroll(a, side, ms)));
   return (await Promise.all(walks)).every(Boolean);
 }
 // One slip on the ice: the last one slides with arms out, wobbles, recovers.
@@ -788,7 +671,7 @@ async function carols(run, ctx, p) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.xmSide = -(run.xmSide || -1);
   const side = run.xmSide, songMs = look.hurry ? 1700 : 3400;
-  await onCards(run, side, async (C, legs) => {
+  await castPass(run, { ...TROUPE, side }, async (C, legs) => {
     const team = p.team.map((who) => caroller(run, C, S, who, look));
     if (!legs) return troupeStroll(run, C, team, side);
     const rewarded = new Set(run.xmRewards ? run.xmRewards.data.spots.map((s) => s.el) : []);
@@ -855,7 +738,7 @@ async function dancers(run, ctx, p) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.xmSide = -(run.xmSide || -1);
   const side = run.xmSide, danceMs = look.hurry ? 2200 : 3600;
-  const ok = await onCards(run, side, async (C, legs) => {
+  const ok = await castPass(run, { ...TROUPE, side }, async (C, legs) => {
     // the costumes go first, the drummer behind them
     const team = p.team.slice(1).map((who) => dancer(run, C, S, who, look)).concat([dancer(run, C, S, p.team[0], look)]);
     if (!legs) return troupeStroll(run, C, team, side);

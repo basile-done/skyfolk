@@ -10,8 +10,8 @@
 //
 // The cards are roofs. Everything on them goes through DECOR (flowers,
 // wreaths, the girl standing or sitting, the herbs, lights peeking in a
-// storm), cardPass (the girl walking) or a small local troupe (the fairies:
-// several actors at once, card-tied, hop-out on scroll). Fireflies and
+// storm), cardPass (the girl walking) or castPass (the fairies: several
+// actors at once, card-tied, hop-out on scroll). Fireflies and
 // shooting stars are fixed to the screen.
 //
 // Weather: clear night → more fireflies and shooting stars; rain → the girl
@@ -556,50 +556,6 @@ async function toss(run, ctx, p) {
 }
 
 // ---- the night of the day: the Sânziene dance in a ring from roof to roof
-// A small local troupe (several actors on the cards at once), with
-// cardPass's rules: card-tied (data-sf-tied); a scroll, resize or dialog
-// (run.halt) ends it at once with a hop-out of everyone. (Like Ignat's and
-// Boboteaza's cast(): PROMOTE together.)
-function troupe(run) {
-  const live = new Set(), C = { halted: false, done: false, list: [], hops: null };
-  C.add = (sp, name, halo) => {
-    const el = run.actor(sp, name);
-    el.dataset.sfTied = "";
-    el.style.opacity = "0";
-    el.insertAdjacentHTML("afterbegin", glowHtml(halo ? 130 : 64, sp.w / 2, sp.h / 2, halo ? "halo" : "moon"));
-    el.loop = run.loop(el.querySelector("img.st"), sp.w, 3200, 4);
-    C.list.push(el);
-    return el;
-  };
-  C.move = (el, kf, ms, easing = "linear", delay = 0) => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const an = run.fx(el, kf, { duration: Math.max(1, ms), delay, easing, fill: "both" });
-    live.add(an);
-    an.finished.then(() => {
-      live.delete(an);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      an.cancel();
-      res(true);
-    }, () => { live.delete(an); res(false); });
-  });
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.list.filter((el) => el.isConnected).map((el) => {
-      return run.fx(el, hopOut(el), { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
 const place = (sp, x, y, scale = 1, extra = "") => `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h + 2)}px) scale(${scale.toFixed(3)})${extra}`;
 // One turn (or more) of the ring on a roof: every dancer's keyframes, and her facing.
 function ringDance(run, C, fs, st, th0, revs, ms) {
@@ -628,12 +584,16 @@ async function dance(run, ctx, p) {
   const S = sprites(), sp = S.fairy, legs = route(roofs(run, 80, 50), 46, innerWidth, innerHeight, side(run));
   if (!legs) return fairiesFly(run, p); // no roofs: they float across the screen
   const stops = legs.slice(0, Math.random() < 0.5 ? 2 : 3).map((g) => ({ cx: (g.x0 + g.x1) / 2, y: g.c.top - (g.c.cap ? 2 : 0), R: Math.max(16, Math.min(40, (g.c.r - g.c.l) / 2 - 20)) }));
-  const C = troupe(run);
-  run.halted = false;
-  run.tied = true;
-  C.watch();
-  try {
-    const fs = Array.from({ length: p.fairies }, () => C.add(sp, "fairy", p.halo));
+  // a ring of fairies on the roofs, together (castPass: a scroll ends it with a hop-out of all)
+  const fairy = (C) => C.actor(sp, "fairy", {
+    dress: (el, a) => {
+      el.style.opacity = "0";
+      el.insertAdjacentHTML("afterbegin", glowHtml(p.halo ? 130 : 64, sp.w / 2, sp.h / 2, p.halo ? "halo" : "moon"));
+      a.walk.push(run.loop(el.querySelector("img.st"), sp.w, 3200, 4));
+    },
+  }).el;
+  const done = await castPass(run, { legs }, async (C) => {
+    const fs = Array.from({ length: p.fairies }, () => fairy(C));
     let th = Math.random() * Math.PI * 2;
     // they come down softly onto the first roof
     const ok = await Promise.all(fs.map((el, i) => {
@@ -653,13 +613,8 @@ async function dance(run, ctx, p) {
       const q = ringAt(i, fs.length, last.cx, last.y, last.R, th);
       return C.move(el, [{ transform: place(sp, q.x, q.y, q.scale), opacity: q.opacity }, { transform: place(sp, q.x + (i - 1) * 16, q.y - 130, q.scale), opacity: 0 }], 1800, "ease-in", i * 200);
     }));
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const el of C.list) { el.loop.cancel(); el.remove(); }
-    run.tied = false;
-  }
-  await run.sleep(1200);
+  });
+  if (done) await run.sleep(1200);
 }
 // Without roofs: the fairies drift across the screen in a gentle wave (fixed to the screen).
 async function fairiesFly(run, p) {

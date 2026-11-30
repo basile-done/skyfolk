@@ -365,132 +365,9 @@ function keepChoice(cards, chosen, max, ok = () => true) {
   return vis.slice(0, max);
 }
 
-// ---- the cast: several characters on the card tops at once
-// cardPass (core/70-toolkit.js) runs one character; the walkers and the
-// tug-of-war need several together. The same small cast as Boboteaza's and
-// Ignat's (card-tied, run.halt ends it at once with a hop-out of everyone,
-// footprints and puffs in the snow caps), plus cycle() for a frame loop that
-// does not start at frame 0: PROMOTE.
-const PAD = 26;
+// ---- the cast: several characters on the card tops at once (castPass)
 // The actor names (data-sf-actor) the tests and the self-test look for.
 const ACT = { sailor: { name: "sailor" }, pilgrim: { name: "pilgrim" }, brig: { name: "brig" }, gull: { name: "gull" }, rowboat: { name: "rowboat" } };
-function cast(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    if (o.dress) o.dress(el);
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], speed: o.speed || 60, cycle: o.cycle || 560, strips: el.querySelectorAll("img.st") };
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const an = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(an);
-    an.finished.then(() => {
-      live.delete(an);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      an.cancel();
-      res(true);
-    }, () => { live.delete(an); res(false); });
-  });
-  // A pause that a halt cuts short (so the hopped-out actors are removed at
-  // once, not when a long pose, e.g. a wave, would have ended).
-  C.wait = async (ms) => {
-    const end = performance.now() + ms;
-    for (;;) {
-      if (C.halted || run.dead) return false;
-      const left = end - performance.now();
-      if (left <= 0) return true;
-      if (!(await run.sleep(Math.min(left, 60)))) return false;
-    }
-  };
-  // frame -1 = the walk cycle (frames 0–3); else that frame
-  C.pose = (a, frame, dir = a.d) => C.cycle(a, frame < 0 ? 0 : frame, frame < 0 ? 4 : 1, a.cycle, dir);
-  // n frames from `from`, looping every ms
-  C.cycle = (a, from, n, ms, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      img.style.transform = `translateX(${-from * a.w}px)`;
-      if (n > 1) a.walk.push(run.fx(img, [{ transform: `translateX(${-from * a.w}px)` }, { transform: `translateX(${-(from + n) * a.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity }));
-    });
-  };
-  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
-  C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
-  C.walk = (a, g, x1, speed = a.speed) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
-  };
-  C.jump = (a, x1, y1, lift, frame = SF.jump, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1400, 420 + dist * 0.7));
-  };
-  C.land = (a, g) => {
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    C.place(a, x, g.y, d);
-    C.pose(a, SF.jump, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs is
-// null without two usable cards (the actors are then fixed to the screen).
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD, innerWidth, innerHeight, side);
-  const C = cast(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-function stroll(C, a, d, ms) {
-  C.pose(a, -1, d);
-  return C.move(a.el, [bottomAt(a, d > 0 ? 0 : 1), bottomAt(a, d > 0 ? 1 : 0)], ms);
-}
 const legOf = (c) => ({ c, y: c.top - (c.cap ? 2 : 0) });
 
 // ---- dressing the characters
@@ -765,10 +642,10 @@ async function ripples(run, sea, sp, dir, ms) {
 // last walker (the woman) stops on the second card and lays her flowers.
 function pilgrims(run, S, ctx, kinds, dir, lay) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, gap = 1150 / k;
-  return onCards(run, dir, async (C, route) => {
+  return castPass(run, { side: dir }, async (C, route) => {
     const legs = route && (sameWay(route, dir) || [{ ...route[0], x1: route[0].x0 }]);
     const as = kinds.map((kind) => C.actor(S[kind], ACT.pilgrim.name, { speed: 36 * k, cycle: 640 / k, dress: dressWalker(run, S, kind, look, ctx) }));
-    if (!legs) { await Promise.all(as.map(async (a, i) => (!i || (await C.wait(i * gap))) && stroll(C, a, dir, 16000))); return; }
+    if (!legs) { await Promise.all(as.map(async (a, i) => (!i || (await C.wait(i * gap))) && C.stroll(a, dir, 16000))); return; }
     await Promise.all(as.map(async (a, i) => {
       if (i && !(await C.wait(i * gap))) return false;
       if (!(await C.drop(a, legs[0], legs[0].x0, dir))) return false;
@@ -795,9 +672,9 @@ function pilgrims(run, S, ctx, kinds, dir, lay) {
 // A sailor walks the cards and stops to wave at the ship (in a storm: holds on).
 function sailorWave(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, storm = windOf(ctx) === 3;
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const a = C.actor(sailorSprite(S, ctx), ACT.sailor.name, { speed: 62 * k, cycle: 480 / k, dress: dressSailor(run, S, look) });
-    if (!legs) { await stroll(C, a, side, 9000); return; }
+    if (!legs) { await C.stroll(a, side, 9000); return; }
     if (!(await C.drop(a, legs[0], legs[0].x0, Math.sign(legs[0].x1 - legs[0].x0) || side))) return;
     const stop = Math.min(1, legs.length - 1);
     for (let j = 0; j < legs.length; j++) {
@@ -824,10 +701,10 @@ function sailorClimb(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const c0 = climbable(DECOR.forPass(run.owner), side, innerWidth, innerHeight);
   if (!c0) return sailorWave(run, S, ctx, side);
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side }, async (C, legs, cards) => {
     const c = cards.find((x) => x.el === c0.el) || c0;
     const a = C.actor(sailorSprite(S, ctx), ACT.sailor.name, { speed: 62 * k, cycle: 480 / k, dress: dressSailor(run, S, look) });
-    if (!legs) { await stroll(C, a, side, 9000); return; }
+    if (!legs) { await C.stroll(a, side, 9000); return; }
     const edge = side > 0 ? c.left : c.left + c.width, x = edge - side * (a.w / 2 - 5);
     const y0 = Math.min(c.top + c.height - 4, C.vh - 24, c.top + 150), y1 = c.top + 20, g = legOf(c);
     C.place(a, x, y0, side);
@@ -851,10 +728,10 @@ function tugOfWar(run, S, ctx, side) {
   const look = LOOKS.of(ctx);
   const p0 = tugPair(DECOR.forPass(run.owner));
   if (!p0) return sailorWave(run, S, ctx, side);
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side, speed: 60, cycle: 560 }, async (C, legs, cards) => {
     const A = cards.find((x) => x.el === p0.A.el) || p0.A, B = cards.find((x) => x.el === p0.B.el) || p0.B;
     const sp = sailorSprite(S, ctx), s1 = C.actor(sp, ACT.sailor.name, { dress: dressSailor(run, S, look) }), s2 = C.actor(sp, ACT.sailor.name, { dress: dressSailor(run, S, look) });
-    if (!legs) { await Promise.all([stroll(C, s1, 1, 9000), C.wait(900).then((ok) => ok && stroll(C, s2, -1, 9000))]); return; }
+    if (!legs) { await Promise.all([C.stroll(s1, 1, 9000), C.wait(900).then((ok) => ok && C.stroll(s2, -1, 9000))]); return; }
     const gA = legOf(A), gB = legOf(B), x1 = A.r - 22, x2 = B.l + 22;
     const dropped = await Promise.all([C.drop(s1, gA, x1, 1), C.wait(300).then((ok) => ok && C.drop(s2, gB, x2, -1))]);
     if (!dropped.every(Boolean)) return;

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, breath, cardPass, defineSeason, dots, fr, hopOut, lazyArt, puff, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, breath, cardPass, cast, castPass, defineSeason, dots, fr, lazyArt, puff, route, sharedArt, snowTop } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -18,7 +18,7 @@ const { CAPS, DATE, DECOR, LOOKS, PAL, breath, cardPass, defineSeason, dots, fr,
 // gets back first.
 //
 // Card-tied things: the characters on the card tops (a small cast of several
-// actors at once, see `cast`, card-tied like cardPass) and the decorations
+// actors at once, castPass, card-tied like cardPass) and the decorations
 // (icicles and frost, the grooming, the basil, the swimmer with the mug).
 // Fixed to the screen: the river along the bottom of the viewport on the day
 // (it carries no data-sf-* tag: it is scenery for the dive, removed with it).
@@ -303,121 +303,10 @@ function pickCard(cards, need, avoid = [], own = null, rnd = Math.random, tall =
 }
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 
-// ---- the cast: several characters on the card tops at once
-// cardPass (core/70-toolkit.js) runs one character; the dive and the race
-// need several together, so this is a small local version with the same
-// rules: card-tied (data-sf-tied), a scroll / resize / dialog (run.halt)
-// ends it at once with a hop-out of everyone, footprints in the snow caps,
-// a puff on landing; without two cards the actors are fixed to the screen
-// (data-sf-fixed). The same as Ignat's (seasons/ignat.js) plus swap(): PROMOTE.
-const PAD = 26;
+// ---- the cast: several characters on the card tops at once (castPass)
+const PAD = 26; // px from a card's ends
 // The actor names (data-sf-actor) the tests and the self-test look for.
 const ACT = { swimmer: { name: "swimmer" }, rider: { name: "rider" }, villager: { name: "villager" }, ion: { name: "ion" }, neighbour: { name: "neighbour" } };
-function cast(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    if (o.dress) o.dress(el);
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: o.n || 4, speed: o.speed || 70, cycle: o.cycle || 480, strips: el.querySelectorAll("img.st") };
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const an = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(an);
-    an.finished.then(() => {
-      live.delete(an);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      an.cancel();
-      res(true);
-    }, () => { live.delete(an); res(false); });
-  });
-  C.wait = async (ms) => (await run.sleep(ms)) && !C.halted && !run.dead;
-  C.pose = (a, frame, dir = a.d) => { // frame -1 = the walk cycle
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      if (frame < 0) a.walk.push(run.loop(img, a.w, a.cycle, a.n));
-      else img.style.transform = `translateX(${-frame * a.w}px)`;
-    });
-  };
-  // Another sheet of the same size for the body (the hat comes off).
-  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
-  C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
-  C.walk = (a, g, x1, speed = a.speed) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
-  };
-  C.jump = (a, x1, y1, lift, frame = 4, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1400, 420 + dist * 0.7));
-  };
-  C.land = (a, g) => {
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    C.place(a, x, g.y, d);
-    C.pose(a, 4, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs is
-// null without two usable cards (the actors are then fixed to the screen).
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD, innerWidth, innerHeight, side);
-  const C = cast(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-function stroll(C, a, d, ms) {
-  C.pose(a, -1, d);
-  return C.move(a.el, [bottomAt(a, d > 0 ? 0 : 1), bottomAt(a, d > 0 ? 1 : 0)], ms);
-}
 
 // ---- little effects
 // Particles flying from (x0, y0) to (x1, y1) on an arc (the bucket's water,
@@ -613,9 +502,9 @@ function riverOn(run, ctx) {
 // and he looks round, puzzled. Freezing: his breath shows, and he slips.
 async function checkIce(run, ctx, S, look, side, st) {
   const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1;
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const v = C.actor(S.villager, ACT.villager.name, { speed: 62 * k, cycle: 480 / k, dress: (el) => dressVillager(run, el, look, ctx, S.villagerSnow) });
-    if (!legs) { await stroll(C, v, side, 9000); return; }
+    if (!legs) { await C.stroll(v, side, 9000); return; }
     const g = legs[0], d = Math.sign(g.x1 - g.x0) || side;
     if (!(await C.drop(v, g, g.x0, d)) || !(await C.walk(v, g, g.x0 + (g.x1 - g.x0) * 0.5))) return;
     C.pose(v, VF.crouch);
@@ -701,7 +590,7 @@ async function groomBeat(run, ctx, S, st) {
 async function dive(run, ctx, S, look, side) {
   const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx), first = run.pass % 3;
   try {
-    await onCards(run, side, async (C, legs, cards) => {
+    await castPass(run, { side }, async (C, legs, cards) => {
       const vh = C.vh, vw = C.vw, surf = R.surface(), ids = [0, 1, 2].map((i) => (first + i) % 3);
       const glow = (el) => { if (look.glow) run.glow(el, 70, 14, 20); };
       const runners = ids.map((id) => C.actor(S[`swimHat${id}`], ACT.swimmer.name, { speed: (105 + Math.random() * 35) * k, cycle: 300 / k, dress: glow }));
@@ -827,14 +716,14 @@ function horseLook(run, el, look, ctx, S) {
 }
 async function race(run, ctx, S, look, side) {
   const k = look.hurry ? LOOKS.HURRY : 1, c = chill(ctx);
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const pair = [S.horse, S.horseGrey].map((sp) => C.actor(sp, ACT.rider.name, { speed: (150 + Math.random() * 30) * k, cycle: 300 / k, dress: (el) => horseLook(run, el, look, ctx, S) }));
-    if (!legs) { await Promise.all(pair.map(async (a, i) => (await C.wait(i * 500)) && stroll(C, a, side, 4200 - i * 300))); return; }
+    if (!legs) { await Promise.all(pair.map(async (a, i) => (await C.wait(i * 500)) && C.stroll(a, side, 4200 - i * 300))); return; }
     let done = 0;
     await Promise.all(pair.map(async (a, i) => {
       if (!(await C.wait(i * 380)) || !(await C.drop(a, legs[0], legs[0].x0, Math.sign(legs[0].x1 - legs[0].x0) || side))) return;
       for (let j = 0; j < legs.length; j++) {
-        if (c === 2 && j % 2 === 0) breath(run, a.x + a.d * 26, a.y - 26, a.d);
+        if (c === 2 && j % 2 === 0) breath(run, a.x + a.d * 30, a.y - 26);
         if (!(await C.walk(a, legs[j], legs[j].x1))) return;
         if (j + 1 < legs.length) { if (!(await C.jump(a, legs[j + 1].x0, legs[j + 1].y, 30 + Math.abs(legs[j + 1].x0 - a.x) * 0.15))) return; C.land(a, legs[j + 1]); }
       }
@@ -850,11 +739,11 @@ async function race(run, ctx, S, look, side) {
 // ---- Sf. Ion (7 Jan): the name-day splash, then the horses again, relaxed
 async function splash(run, ctx, S, look, side) {
   const c = chill(ctx);
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side }, async (C, legs, cards) => {
     const ion = C.actor(S.ion, ACT.ion.name, { speed: 60, cycle: 480, dress: (el) => dressVillager(run, el, look, ctx, S.ionSnow) });
     const nb = C.actor(S.neighbour, ACT.neighbour.name, { speed: 60, cycle: 480, dress: (el) => { if (look.acc === "snow") run.wear(el, S.neighbourSnow, null, null, "snow"); if (lampOn(ctx)) run.glow(el, 90, 16, 20); } });
     const bucket = run.wear(nb.el, S.bucket, 21, 22, "bucket");
-    if (!legs) { await Promise.all([stroll(C, ion, side, 8000), C.wait(1200).then((ok) => ok && stroll(C, nb, side, 8000))]); return; }
+    if (!legs) { await Promise.all([C.stroll(ion, side, 8000), C.wait(1200).then((ok) => ok && C.stroll(nb, side, 8000))]); return; }
     // a card of its own for the scene (not the weather card, not right under it), else the longest leg
     const pc = pickCard(cards, 150, [], ownCard(run), Math.random, 44);
     const g = pc ? { c: pc, x0: side > 0 ? pc.l + PAD : pc.r - PAD, x1: side > 0 ? Math.min(pc.r - PAD, pc.l + PAD + 190) : Math.max(pc.l + PAD, pc.r - PAD - 190), y: pc.top - (pc.cap ? 2 : 0) }

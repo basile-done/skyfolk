@@ -199,6 +199,149 @@ async function cardPass(run, o) {
   return d;
 }
 
+// ---- several characters on the cards at once
+// cast(run, tied, o) → C, the stage manager of a scene with several actors,
+// with cardPass's rules: card-tied (data-sf-tied) or, without cards, fixed
+// to the screen (data-sf-fixed); a scroll, resize or dialog (run.halt) ends
+// it at once: every running move stops where it is and every actor hops
+// out from the opacity it has (hopOut); footprints in snow caps, a puff on
+// landing. Every call resolves false once halted or the window has ended.
+// o: speed (px/s, 70), cycle (ms per walk cycle, 480), jump (the jump frame,
+// 4), stand (a frame to stand in after a walk or a landing; none: the last
+// pose stays), jumpMax (ms, 1400). Usually through castPass.
+function cast(run, tied, o = {}) {
+  const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
+  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
+  // An actor: a = { el, sp, w, h, x, y (its feet), d, … }; ao: speed, cycle,
+  // n (walk frames, 4), jumpK (jump duration factor), who, dress(el, a).
+  C.actor = (sp, name, ao = {}) => {
+    const el = run.actor(sp, name);
+    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
+    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: ao.n || 4, speed: ao.speed || o.speed || 70, cycle: ao.cycle || o.cycle || 480, jumpK: ao.jumpK || 1, who: ao.who, strips: [] };
+    if (ao.dress) ao.dress(el, a);
+    a.strips = el.querySelectorAll("img.st");
+    C.actors.push(a);
+    return a;
+  };
+  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
+  // Animate (transform/opacity); true when finished, false if halted or the window ended.
+  C.move = (el, kf, ms, easing = "linear", delay = 0) => new Promise((res) => {
+    if (run.dead || C.halted) return res(false);
+    const an = run.fx(el, kf, { duration: Math.max(1, ms), delay, easing, fill: "both" });
+    live.add(an);
+    an.finished.then(() => {
+      live.delete(an);
+      if (C.halted || run.dead) return res(false);
+      Object.assign(el.style, kf[kf.length - 1]);
+      an.cancel();
+      res(true);
+    }, () => { live.delete(an); res(false); });
+  });
+  // A pause that a halt cuts short (the hopped-out actors go at once).
+  C.wait = async (ms) => {
+    const end = performance.now() + ms;
+    for (;;) {
+      if (C.halted || run.dead) return false;
+      const left = end - performance.now();
+      if (left <= 0) return true;
+      if (!(await run.sleep(Math.min(left, 60)))) return false;
+    }
+  };
+  // frame: -1 the walk cycle (frames 0…n-1), a number that frame, or
+  // { from, n, ms } a cycle over frames from…from+n-1; dir: the facing.
+  C.pose = (a, frame, dir = a.d) => {
+    a.walk.forEach((w) => w.cancel());
+    a.walk = [];
+    a.d = dir;
+    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
+    const f = frame === -1 ? { from: 0, n: a.n, ms: a.cycle } : frame;
+    a.strips.forEach((img) => {
+      if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
+      const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
+      img.style.transform = k(f.from).transform;
+      a.walk.push(run.fx(img, [k(f.from), k(f.from + f.n)], { duration: f.ms, easing: `steps(${f.n})`, iterations: Infinity }));
+    });
+  };
+  C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
+  // Another sheet of the same size for the body (a hat comes off).
+  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
+  // Walk to x1 on leg g (footprints in its snow cap).
+  C.walk = (a, g, x1, speed = a.speed) => {
+    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
+    if (ms < 30 && STAND != null) { C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
+    C.pose(a, -1, d);
+    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    a.x = x1;
+    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok && STAND != null) C.pose(a, STAND, d); return ok; });
+  };
+  C.jump = (a, x1, y1, lift, frame = JUMP, ms) => {
+    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
+    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
+    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
+    a.x = x1;
+    a.y = y1;
+    return C.move(a.el, kf, ms || Math.min(o.jumpMax || 1400, 420 + dist * 0.7) * a.jumpK);
+  };
+  C.land = (a, g) => {
+    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
+    if (STAND != null) C.pose(a, STAND);
+  };
+  // Drop in at x on leg g (from under the weather strip, fading in).
+  C.drop = async (a, g, x, d) => {
+    C.place(a, x, g.y, d);
+    C.pose(a, JUMP, d);
+    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
+    if (ok) C.land(a, g);
+    return ok;
+  };
+  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
+  // Without cards: walk along the bottom edge of the screen, in d, in ms.
+  C.stroll = (a, d, ms) => {
+    const at = (u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
+    C.pose(a, -1, d);
+    return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0)], ms);
+  };
+  C.halt = () => {
+    if (C.halted) return;
+    C.halted = true;
+    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
+    live.clear();
+    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
+  };
+  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
+  C.watch = async () => {
+    while (!C.done && !run.dead) {
+      if (run.halted) return C.halt();
+      if (!(await run.sleep(40))) return;
+    }
+  };
+  return C;
+}
+// A scene of several actors on the cards: the route from o.side (1 from the
+// left) over the platforms (o.cards), o.pad px in from the card ends (26),
+// or o.legs as given; script(C, legs, cards), legs null without two usable
+// cards (the actors are then fixed to the screen). The actors are removed
+// when it ends (after their hop-out). → true if it played to the end.
+async function castPass(run, o, script) {
+  const cards = o.cards || DECOR.forPass(run.owner);
+  const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
+  const C = cast(run, !!legs, o);
+  run.halted = false;
+  run.tied = !!legs;
+  if (legs) C.watch();
+  try {
+    await script(C, legs, cards);
+  } finally {
+    C.done = true;
+    if (C.hops) await C.hops;
+    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
+    run.tied = false;
+  }
+  return !C.halted && !run.dead;
+}
+
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip; high: the path as given.
 const FLY_GAP = 4;
@@ -295,4 +438,4 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
