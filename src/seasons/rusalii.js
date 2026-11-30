@@ -467,6 +467,7 @@ async function troupe(run, S, ctx, plan, side) {
     if (snow && kind === "mut") run.wear(el, S.mutSnow, null, null, "snow");
     if (kind === "bearer" && lanterns(ctx)) { run.wear(el, S.lantern, 26 - S.lantern.w / 2, 24, "lantern"); run.glow(el, 90, 26, 32); }
     if (night) run.glow(el, 64, sp.w / 2, sp.h - 24);
+    if (ctx.band === "freezing") follow(run, el, breather(run, [5, 12], { every: 1500 }), 150); // white shirts in a frost: breath
     return { kind, sp, el, i, delay: i * plan.gap, strips: el.querySelectorAll("img.st"), loops: [], seg: null, cycle: kind === "mut" ? plan.cycle * 0.8 : plan.cycle, phase: kind === "mut" ? plan.cycle * 0.4 : 0 };
   });
   const pose = (m, p, dir) => {
@@ -624,7 +625,7 @@ defineSeason({
   // years, e.g. 2026: by the overlap rule the holiday with more main days
   // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  snowCaps: true, // June snow is rare, but the self-test runs in snow
+  snowCaps: true,
   play,
   art: ART,
   selftest: {

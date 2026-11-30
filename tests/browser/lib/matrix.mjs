@@ -91,3 +91,51 @@ export function pack(snaps) {
 export function unpack(b) {
   return Object.entries(b.scenes).map(([name, s]) => ({ name, ...s, html: b.html[s.html] }));
 }
+
+// ---- every part of every show in every weather (conformance-parts.test.mjs,
+// tests/unit/conformance.test.mjs)
+// The weather inputs a show must handle: every condition family, every
+// temperature band (the feels-like band; the temperature is a typical one
+// for it), every phase of the day.
+export const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+export const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
+export const PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
+export const BAND_TEMP = { freezing: -6, cold: 4, cool: 12, mild: 20, warm: 27, hot: 35 };
+// The conditions of each family (core/10-sky.js, SF.FAMILY); a run takes one.
+export const CONDITIONS_OF = {
+  clear: ["sunny"], partly: ["partlycloudy", "windy", "windy-variant"], cloudy: ["cloudy"],
+  rain: ["rainy", "pouring", "hail", "snowy-rainy"], storm: ["lightning-rainy", "lightning"],
+  snow: ["snowy"], fog: ["fog"], exceptional: ["exceptional"],
+};
+// A small stable number from a string (FNV-1a), so each show and part gets
+// its own deterministic rotation of the matrix.
+export function seedOf(s) {
+  let h = 2166136261;
+  for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return h;
+}
+// The weather runs of one part of one show: a covering design, deterministic.
+// Every family the part can meet comes once, every band at least once (run i
+// takes family i and band i, each list rotated by the show's and part's own
+// offset, so different shows and parts meet different family × band pairs),
+// and the phases go round the ones the part may play in, so a part that may
+// play by day and by night meets both (8 runs cover all five phases).
+// facts: the show's calendar facts (a weather moment meets only the families,
+// bands and phases its condition allows). → [{ condition, family, band,
+// temperature, phase }], each a preview for the card (family is for reading).
+export function weatherRuns(facts, part) {
+  const when = facts.weather || {}, only = (all, v) => (v ? all.filter((x) => v.includes(x)) : all);
+  const allowed = facts.parts && facts.parts[part] && facts.parts[part].phases;
+  const fams = only(FAMILIES, when.family), bands = only(BANDS, when.band);
+  let phases = only(only(PHASES, when.phase), allowed);
+  if (!phases.length) phases = allowed ? [...allowed] : PHASES; // nothing to choose: as asked
+  const seed = seedOf(`${facts.id}:${part}`), n = Math.max(fams.length, bands.length);
+  const at = (list, i, k) => list[(i + (seed >>> k)) % list.length];
+  return Array.from({ length: n }, (_, i) => {
+    const family = at(fams, i, 0), band = at(bands, i, 5), phase = at(phases, i, 10);
+    const conds = CONDITIONS_OF[family] || [family];
+    let condition = at(conds, i, 15);
+    if (family === "clear" && phase === "night") condition = "clear-night";
+    return { condition, family, band, temperature: BAND_TEMP[band], phase };
+  });
+}

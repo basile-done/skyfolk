@@ -29,20 +29,20 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~35 min locally, ~10 min on CI (sharded) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~80 min locally, ~15 min on CI (sharded) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The GitHub Actions run is the required gate** before a release or a merge
 to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 8 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 8–10 minutes. It runs when you push a branch named
+whole browser suite in 10 parallel shards (Playwright's Chromium, two browsers
+per runner), in about 15 minutes. It runs when you push a branch named
 `test/<name>` (every later push to it runs again and cancels the run still
 going) or when started by hand (Actions tab → Skyfolk tests → Run workflow);
 never on `main` or on pull requests. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
 **Locally** run the unit tests and the browser suites your change touches
-(see Running); the full local run (`npm test`, ~35 minutes) still works but is
+(see Running); the full local run (`npm test`, ~80 minutes) still works but is
 no longer required.
 
 ## Running
@@ -58,7 +58,7 @@ npm run test:unit       # always, before every push (builds tests/.build/ first)
 node --test tests/browser/caps.test.mjs   # the browser suites your change touches
 SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
 SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
-npm test                # everything, unit then browser (~35 min; CI does this, see above)
+npm test                # everything, unit then browser (~80 min; CI does this, see above)
 npm run test:browser    # the whole browser suite
 ```
 
@@ -67,7 +67,7 @@ The full run on GitHub Actions:
 ```sh
 git push origin HEAD:test/<name>     # starts the workflow on that branch
 node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/8            # repeat one CI shard locally
+npm run test:shard -- 3/10           # repeat one CI shard locally
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
@@ -217,12 +217,12 @@ budget. `env.mjs` loads every show file of the build before the suites start
 
 | File | Covers |
 | --- | --- |
-| `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snowCaps defaults |
+| `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snow caps on by default for every show, whatever its date |
 | `build.test.mjs` | `dist/` is current, the core and every show file (skippable); deterministic; the core is one module, one export, no imports; seasons auto-discovered and sorted, `_template.js` and fixtures not shipped; the header's list of show ids; each show file a module of its own, its code a block; `--single` (one file with every show, for the preview only); a new season folder builds with no other edit; the template builds as a season; the first-line rule; `dev/build-preview.py` |
 | `show-files.test.mjs` | the size budget: the core at most 200 KB raw and 65 KB gzipped (1 KB = 1024 bytes; a failure), a warning for a show file above 70 KB; the file names of the release and dev builds and the version each show file states; a build removes show files it no longer has; `--check` names a changed, missing or left-over file, and `npm run build:check` covers every file of `dist/`; the toolkit handed to show files; the test builds are folders like an install |
 | `loader.test.mjs` | the show file address (same folder and query string as the card for every kind of install, hash dropped, `sf_retry=<n>` on a retry); loaded once, two calls share one import; the toolkit a show gets; another version refused (one console line, never asked again); a file that throws, defines another show or none is off; a missing file retried with growing gaps, then not until the next day; nothing with `seasonal: false` or reduced motion; the everyday shows; the preload at the end of a window; painted art released and painted again |
 | `facts.test.mjs` | the calendar facts in the core: one entry per show file, in file order, each equal to the show's own `defineSeason`; date rules as data, made again in the core; a custom date rule or a computed default refused; a season known only from its facts resolves like the show; each show loaded once, defining one twice is an error |
-| `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, source rules (no network, storage, HA calls, own timers or listeners) |
+| `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, every weather (its planning functions of the context, `plan`, `weatherOf` and the like, called for every condition × band × phase on every day of every part without throwing), source rules (no network, storage, HA calls, own timers or listeners) |
 | `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; the shared looks table; Santa / sleigh / gift sprites |
 | `toolkit.test.mjs` | the toolkit's pure helpers: building frames (`blank`, `stamp`, `dots`, `mirror`, `padTo`), `snowTop`, drawing pictures (`frameHtml`, `imgHtml`), picking cards (`byTop`, `upperCards`, `keepChoice`, `pickCard`, `boxesOf`, `firstBox`) |
 | `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
@@ -237,7 +237,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 
 | File | Covers |
 | --- | --- |
-| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, particles and glows included, no turning rig without a declared reach, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing; no cards: no error |
+| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion in every weather, a test per part: once in each condition family and at least once in each temperature band, by day and by night (`weatherRuns` in `lib/matrix.mjs`: a covering design, rotated per show and part so different ones meet different family × band pairs, the same every run) (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, particles and glows included, no turning rig without a declared reach, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing; no cards: no error |
 | `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep flying; a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
 | `seasons/martisor.test.mjs`, `seasons/anul-nou.test.mjs` | among their stories: followers on a leader's trail (Baba Dochia's sheep, the whip boy) are never more opaque near the weather strip than the leader was there, at 1280 and 390 px (`followerFade` in `lib/helpers.mjs`) |

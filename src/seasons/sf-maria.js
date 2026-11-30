@@ -371,6 +371,7 @@ function dressWalker(run, S, kind, look, ctx) {
       run.glow(el.fl, 96, at[0] + S.lantern.w / 2, at[1] + S.lantern.h / 2);
       run.wear(el, S.lantern, at[0], at[1], "lantern");
     }
+    LOOKS.dress(run, el, look, {}); // sweat in a heatwave
   };
 }
 const sailorSprite = (S, ctx) => S[{ oilskin: "sailorRain", peacoat: "sailorCold", stripes: "sailor" }[dressOf(ctx)]];
@@ -378,6 +379,7 @@ function dressSailor(run, S, look) {
   return (el) => {
     if (look.acc === "snow") run.wear(el, S.sailorSnow, null, null, "snow");
     if (look.glow) run.glow(el, 90, 14, 22);
+    LOOKS.dress(run, el, look, {}); // sweat in a heatwave
   };
 }
 

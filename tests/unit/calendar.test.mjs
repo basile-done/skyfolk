@@ -241,14 +241,15 @@ describe("beats and the resolver", () => {
     assert.equal(T.phaseOk(b, { phase: "dusk" }), true);
     assert.equal(T.phaseOk(resolveDate(DAY.num(2026, 5, 31), [s]), { phase: "afternoon" }), true, "the lead-up has no limit");
   });
-  test("snowCaps defaults to true for seasons whose day is in Dec–Feb, false otherwise and for weather moments", () => {
-    assert.equal(fake("w1", DATE.fixed(1, 6)).snowCaps, true);
-    assert.equal(fake("w2", DATE.fixed(12, 1)).snowCaps, true);
-    assert.equal(fake("w3", DATE.fixed(2, 24)).snowCaps, true);
-    assert.equal(fake("s1", DATE.fixed(3, 1)).snowCaps, false);
-    assert.equal(fake("s2", DATE.orthodoxEaster()).snowCaps, false);
-    assert.equal(makeSeason({ id: "m", weather: () => true, play() {} }).snowCaps, false);
-    assert.equal(fake("s3", DATE.fixed(6, 1), {}, { snowCaps: true }).snowCaps, true);
+  test("snowCaps defaults to true for every show, whatever its date: caps follow the weather, never the calendar", () => {
+    for (const [m, d] of [[1, 6], [3, 1], [6, 24], [8, 15], [11, 30], [12, 25]]) assert.equal(fake(`d${m}`, DATE.fixed(m, d)).snowCaps, true, `${m}/${d}`);
+    assert.equal(fake("e", DATE.orthodoxEaster()).snowCaps, true);
+    assert.equal(makeSeason({ id: "m", weather: () => true, play() {} }).snowCaps, true);
+    const off = fake("off", DATE.fixed(1, 6), {}, { snowCaps: false });
+    assert.equal(off.snowCaps, false, "a show may still switch them off (for its own scene on the card tops)");
+    assert.equal(off.caps({ family: "snow" }), false);
+    assert.equal(fake("on", DATE.fixed(7, 20)).caps({ family: "snow" }), true);
+    assert.equal(fake("on2", DATE.fixed(1, 6)).caps({ family: "rain" }), false);
   });
   test("makeSeason rejects a bad id, a missing date rule or a priority", () => {
     assert.throws(() => makeSeason({ id: "Bad Id", date: DATE.fixed(1, 1), play() {} }), /bad season id/);

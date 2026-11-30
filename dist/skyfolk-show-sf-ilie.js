@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-ilie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, puff, setFrame, stamp, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, puff, setFrame, snowTop, stamp, sweat, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: the fire chariot crosses the sky, often, big and with spark showers in a real storm, high and small in fair weather, while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
@@ -255,6 +255,7 @@ const CLOUD = [[
 const ART = {
   keeper: { frames: KEEPER, pal: ILIE_PAL }, keeperPose: { frames: KEEPER_POSE, pal: ILIE_PAL },
   child: { frames: CHILD, pal: ILIE_PAL }, childPose: { frames: CHILD_POSE, pal: ILIE_PAL },
+  keeperSnow: { frames: snowTop(KEEPER, { rel: true }), ring: false }, childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false },
   smoker: { frames: SMOKER, pal: ILIE_PAL }, jar: { frames: JAR_SMALL, pal: ILIE_PAL }, apple: { frames: APPLE, pal: ILIE_PAL }, parasol: { frames: PARASOL, pal: ILIE_PAL },
   hiveBlue: { frames: HIVE, pal: ILIE_PAL }, hiveYellow: { frames: HIVE, pal: HIVE_YELLOW_PAL },
   flowers: { frames: FLOWERS, pal: ILIE_PAL }, bee: { frames: BEE, ring: false, pal: ILIE_PAL },
@@ -458,7 +459,7 @@ async function keeperPass(run, ctx, look, side, o = {}) {
   const pass = cardPass(run, {
     sprite: S.keeper, name: "keeper", side, look, speed: 56,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [8, -12] });
+      LOOKS.dress(run, el, look, { umbrella: [8, -12], strips: { snow: S.keeperSnow }, mouth: [6, 14] });
       if (o.hive) wearFrame(el, o.hive.sp, 10, 18, "hive", o.hive.look);
       else if (o.smoker) wearFrame(el, S.smoker, 24, 24, "smoker");
     },
@@ -477,7 +478,7 @@ async function childPass(run, ctx, look, side, o = {}) {
   const pass = cardPass(run, {
     sprite: S.child, name: "child", side, look, speed: 64, cycle: 420,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [2, -18] });
+      LOOKS.dress(run, el, look, { umbrella: [2, -18], strips: { snow: S.childSnow }, sweat: !parasol(ctx), mouth: [3, 10] });
       if (look.acc !== "umbrella" && parasol(ctx)) wearFrame(el, S.parasol, 6, -9, "parasol");
       if (o.jar) wearFrame(el, S.jar, 16, 14, "jar");
       if (o.apple) bite = wearFrame(el, S.apple, 17, 8, "apple");
@@ -678,8 +679,7 @@ defineSeason({
   id: "sf-ilie",
   name: "Sfântul Ilie",
   date: DATE.fixed(7, 20),
-  // Snow caps only for the live self-test (it forces snowy weather to check
-  // the cleanup); a real July snow is a southern-hemisphere winter: wrapped hives.
+  // Snow in July (a southern winter, the mountains): caps, wrapped hives.
   snowCaps: true,
   play,
   art: ART,

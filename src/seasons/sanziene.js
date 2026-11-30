@@ -126,6 +126,7 @@ const STAR = ["..........jn..", "..jjjjjnnnnnnn", "..........jn.."];
 
 const ART = {
   girl: { frames: girl(false), pal: SZ_PAL }, girlCrown: { frames: girl(true), pal: SZ_PAL },
+  girlSnow: { frames: snowTop(girl(false), { rel: true }), ring: false }, girlCrownSnow: { frames: snowTop(girl(true), { rel: true }), ring: false },
   stand: { frames: stander(), pal: SZ_PAL }, sitting: { frames: SITTING, pal: SZ_PAL },
   fairy: { frames: FAIRIES, pal: FAIRY_PAL },
   wreath: { frames: WREATHS, pal: SZ_PAL }, tuft: { frames: TUFTS, pal: SZ_PAL },
@@ -151,7 +152,8 @@ function fireflies(ctx) {
 // scene: gather | weave (lead), toss | dance | hide (day), omen | herbs (after)
 function plan(ctx) {
   const wet = ctx.family === "rain" || ctx.family === "storm", hot = ctx.band === "hot";
-  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet, windy: windy(ctx) };
+  // cover: in rain and in snow the wreath stays under her shawl (or umbrella)
+  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet || ctx.family === "snow", windy: windy(ctx) };
   if (ctx.part === "lead") {
     return ctx.daysToDay >= 2
       ? { ...base, scene: "gather", flowers: { cards: 3, per: 3, young: true } }
@@ -345,7 +347,7 @@ function peekFor(run) {
 function girlPass(run, ctx, o = {}) {
   const S = sprites(), look = LOOKS.of(ctx), gl = girlLook(look, ctx);
   const dress = (el) => {
-    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, glow: 70 });
+    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, strips: { snow: S[`${gl.key}Snow`] }, glow: 70, sweat: !gl.fan, mouth: [5, 13] });
     if (gl.fan) {
       const fan = run.wear(el, S.fan, FAN_AT[0], FAN_AT[1], "fan");
       fan.style.transformOrigin = "50% 100%";

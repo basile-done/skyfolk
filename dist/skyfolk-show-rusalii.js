@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, cardPass, defineSeason, follow, fr, hopOut, imgHtml, keepChoice, lazyArt, orthodoxEaster, puff, rise, route, rule, snowTop } = K;
+const { DATE, DECOR, PAL, breath, breather, cardPass, defineSeason, follow, fr, hopOut, imgHtml, keepChoice, lazyArt, orthodoxEaster, puff, rise, route, rule, snowTop, sweat } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -475,6 +475,7 @@ async function troupe(run, S, ctx, plan, side) {
     if (snow && kind === "mut") run.wear(el, S.mutSnow, null, null, "snow");
     if (kind === "bearer" && lanterns(ctx)) { run.wear(el, S.lantern, 26 - S.lantern.w / 2, 24, "lantern"); run.glow(el, 90, 26, 32); }
     if (night) run.glow(el, 64, sp.w / 2, sp.h - 24);
+    if (ctx.band === "freezing") follow(run, el, breather(run, [5, 12], { every: 1500 }), 150); // white shirts in a frost: breath
     return { kind, sp, el, i, delay: i * plan.gap, strips: el.querySelectorAll("img.st"), loops: [], seg: null, cycle: kind === "mut" ? plan.cycle * 0.8 : plan.cycle, phase: kind === "mut" ? plan.cycle * 0.4 : 0 };
   });
   const pose = (m, p, dir) => {
@@ -632,7 +633,7 @@ defineSeason({
   // years, e.g. 2026: by the overlap rule the holiday with more main days
   // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  snowCaps: true, // June snow is rare, but the self-test runs in snow
+  snowCaps: true,
   play,
   art: ART,
   selftest: {

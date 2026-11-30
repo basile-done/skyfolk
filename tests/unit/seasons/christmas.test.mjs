@@ -75,10 +75,12 @@ describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every 
   // The table in dev/DEVELOPER.md, written out independently.
   const expect = (f, band, phase) => ({
     acc: f === "rain" || f === "storm" ? "umbrella" : f === "snow" ? "snow" : band === "hot" ? "shades" : null,
-    hurry: f === "storm",
+    hurry: f === "storm" || f === "exceptional",
     glow: phase === "night" || f === "fog",
     slip: band === "freezing" && f !== "snow",
     trail: f === "snow" || phase === "night",
+    sweat: band === "hot" && f !== "rain" && f !== "storm" && f !== "snow",
+    breath: band === "freezing",
   });
   test("every family × band × phase", () => {
     for (const family of FAMILIES) for (const band of SF.ORDER) for (const phase of SF.PHASES)

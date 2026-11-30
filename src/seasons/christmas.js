@@ -639,7 +639,7 @@ function caroller(run, C, S, who, look) {
         a.star.style.transformOrigin = `${(STAR_FOOT[0] + 1.5) * 2}px ${(STAR_FOOT[1] + 1) * 2}px`;
         if (look.glow) a.starGlow = run.glow(el.fl, 74, STAR_AT[0] + 15, STAR_AT[1] + 15);
       }
-      if (dr.umbrella) LOOKS.dress(run, el, look, { umbrella: [4, -16] });
+      LOOKS.dress(run, el, look, dr.umbrella ? { umbrella: [4, -16] } : {}); // sweat in a heatwave
     },
   });
 }
@@ -694,7 +694,7 @@ function dancer(run, C, S, who, look) {
   const speed = who === "ursul" ? 52 : who === "capra" ? 64 : 58, cycle = who === "ursul" ? 640 : who === "capra" ? 420 : 520;
   return C.actor(S[dr.key], who, {
     who, speed, cycle,
-    dress: (el) => { if (dr.umbrella) LOOKS.dress(run, el, look, { umbrella: [4, -16] }); if (look.glow && who === "drum") run.glow(el.fl, 64, 14, 18); },
+    dress: (el) => { LOOKS.dress(run, el, look, dr.umbrella ? { umbrella: [4, -16] } : {}); if (look.glow && who === "drum") run.glow(el.fl, 64, 14, 18); },
   });
 }
 // The dance at a card: the drum beats, the goat clacks its jaw, hops and

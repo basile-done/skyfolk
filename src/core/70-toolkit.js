@@ -24,37 +24,71 @@ function puff(run, x, y, o = {}) {
 const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650, ...o });
 // A follow() tick that breathes now and then (every o.every ms, 1100, plus
 // up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
-// the way it faces) and from its top; several mouths take turns.
+// the way it faces) and from its top; several mouths take turns. o.fx: what
+// comes out instead of a breath (sweat). Only while the actor is shown.
 function breather(run, mouths, o = {}) {
-  const list = typeof mouths[0] === "number" ? [mouths] : mouths;
+  const list = typeof mouths[0] === "number" ? [mouths] : mouths, fx = o.fx || breath;
   let next = 0, i = 0;
-  return (pos) => {
+  return (pos, el) => {
     const now = performance.now();
-    if (now < next) return;
+    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
-    breath(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
+    fx(run, pos.x + pos.d * m[0], pos.top + m[1], o.puff);
   };
 }
+// A drop of sweat in the heat: two small drops from the brow at x, y
+// (viewport px) that fall a little and fade. o: n, parent.
+function sweat(run, x, y, o = {}) {
+  const parent = o.parent || run.stage, n = o.n || 2;
+  y = Math.min(Math.max(y, KEEP.y + 2), KEEP.floor);
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("div");
+    p.className = "pt";
+    p.style.background = "#9ad0ff";
+    parent.appendChild(p);
+    const dx = (Math.random() - 0.5) * 8, base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
+    run.fx(p, [{ transform: `${base} translate(0,0)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${8 + Math.random() * 6}px)`, opacity: 0 }],
+      { duration: 620 + Math.random() * 200, delay: i * 140, easing: "ease-in", fill: "both" }).finished.then(() => p.remove(), () => p.remove());
+  }
+}
 
-// Weather looks, the same for every character.
+// Weather looks, the same for every character, in every weather (every
+// family, band and time of day: docs/DECISIONS.md, "A deliberate look in
+// every weather"). acc: umbrella (rain, storm) > snow on the head > shades (hot);
+// hurry: storm and exceptional weather; glow: night and fog; slip: ice
+// (freezing without snow); trail: snow and night; sweat: the hot band when
+// it is dry (no shades on: a drop from the brow now and then); breath: the
+// freezing band (a puff from the mouth, for a character that says where).
 const LOOKS = {
   of(ctx) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
     return {
       acc: wet ? "umbrella" : f === "snow" ? "snow" : ctx.band === "hot" ? "shades" : null,
-      hurry: f === "storm",
+      hurry: f === "storm" || f === "exceptional",
       glow: ctx.phase === "night" || f === "fog",
       slip: ctx.band === "freezing" && f !== "snow",
       trail: f === "snow" || ctx.phase === "night",
+      sweat: ctx.band === "hot" && !wet && f !== "snow",
+      breath: ctx.band === "freezing",
     };
   },
   HURRY: 1.5,
-  // Put the look on an actor (at most one accessory, only what it has).
+  // Put the look on an actor (at most one accessory, only what it has). o:
+  // umbrella [x, y] (its top-left; the shaft ends in the hand), strips {
+  // snow, shades } (overlays on the body's frame grid), glow (size), brow
+  // [dx, dy] (where sweat starts: px from the centre towards the way it
+  // faces, from the top; default a little ahead of the centre, a fifth
+  // down), sweat: false (the show has its own look for the heat), mouth
+  // [dx, dy] (the same way: breath in the freezing band; none without it).
   dress(run, el, look, o = {}) {
-    if (look.acc === "umbrella") { if (o.umbrella) run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); }
-    else if (look.acc && o.strips && o.strips[look.acc]) run.wear(el, o.strips[look.acc], null, null, look.acc);
-    if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
+    let acc = null;
+    if (look.acc === "umbrella") { if (o.umbrella) { run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); acc = "umbrella"; } }
+    else if (look.acc && o.strips && o.strips[look.acc]) { run.wear(el, o.strips[look.acc], null, null, look.acc); acc = look.acc; }
+    const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+    if (look.glow && o.glow) run.glow(el, o.glow, w / 2, h / 2);
+    if (look.sweat && acc !== "shades" && o.sweat !== false) follow(run, el, breather(run, o.brow || [Math.round(w / 6), Math.round(h / 5)], { every: 1400, fx: sweat }), 150);
+    if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
   },
 };
 

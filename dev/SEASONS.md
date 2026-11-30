@@ -243,7 +243,7 @@ stateless: they play while the condition holds; nothing is remembered.
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
-| `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
+| `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
 | `selftest` | yes | what the live self-test and conformance look for (below) |
@@ -450,7 +450,7 @@ flower pinned where it stops, a prop that sparkles):
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; skipped while a pass is halted (hopping out); resolves when `el` is gone |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
-| `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns |
+| `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
 | `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied until the last one is done: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted or the window ended; they are removed either way |
 
 ```js
@@ -636,22 +636,45 @@ is called on every redraw.
 
 ### Weather looks: `LOOKS`
 
-`LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail }`: `acc` is `umbrella`
+`LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail, sweat, breath }`: `acc` is `umbrella`
 (rain, storm) > `snow` (snow on the head) > `shades` (hot) > `null`; `hurry`
-in storms (1.5× speed); `glow` at night or in fog; `slip` when freezing
-without snow (one slip per pass on a long leg); `trail` in snow or at night.
-`LOOKS.dress(run, el, look, { umbrella: [x, y], strips: { snow, shades }, glow })`
-applies them to any character (only what you provide).
+in storms and exceptional weather (1.5× speed); `glow` at night or in fog;
+`slip` when freezing without snow (one slip per pass on a long leg); `trail`
+in snow or at night; `sweat` in the hot band when it is dry; `breath` in
+the freezing band.
+`LOOKS.dress(run, el, look, { umbrella: [x, y], strips: { snow, shades }, glow, brow, sweat, mouth })`
+applies them to any character (only what you provide); a character that
+gets no sunglasses sweats in the heat (two small drops from `brow`, `[dx,
+dy]` px from its centre towards the way it faces and from its top; default
+a sixth of its width ahead, a fifth of its height down) unless `sweat:
+false` (the show has its own look for the heat: a fan, a parasol); with
+`mouth` (`[dx, dy]`, the same way) it breathes in the freezing band (a show
+that puffs breath its own way leaves it out).
+`LOOKS.dress(run, el, look, {})` gives a character only that. A snow strip
+for your own character is one line of art: `snowTop(FRAMES, { rel: true })`
+painted with `ring: false`.
+
+**Every weather, every show.** A show is played in every condition family,
+every temperature band, by day and by night (the conformance suite runs
+every part in each family and band). Snow on a June day and 35 °C on
+Christmas are normal inputs: give each character the shared looks, and
+check your own scenes (decorations, flybys, particles) in the whole matrix:
+nothing may assume the weather from the calendar.
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group.
+decoration's group. `sweat(run, x, y, { n, parent })`: two small drops that
+fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
+`follow` tick of it).
 
 ### Snow caps
 
-Set `snowCaps: true` to get caps on every card while it snows (they are a
-weather decoration, shown also during the pause). Characters walking on caps
+Every show gets caps on every card while it snows (they are a weather
+decoration, shown also during the pause), whatever its date: snow on a
+June holiday is a normal input. `snowCaps: false` switches them off only
+for a show whose own scene covers the card tops; never because of the
+calendar. Characters walking on caps
 stand in the snow and leave footprints automatically.
 
 ## Testing
@@ -682,11 +705,16 @@ They run against every season of the fixtures build (shipped seasons plus
   take every main day of yours, it says so, naming the overlap rule: move a
   date or rethink; `priority` no longer exists and `defineSeason` rejects it); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
-  palette); the self-test descriptor; source rules (no network, storage, HA
+  palette); the self-test descriptor; every function in your `internals`
+  whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every
+  condition, band and phase on every day of every part (it must not throw:
+  expose your planning functions there); source rules (no network, storage, HA
   calls, `setTimeout`/`setInterval`/`requestAnimationFrame`, `addEventListener`,
   imports, URLs).
 - **browser** (`conformance-parts` / `conformance-rules`): each part plays a
-  full sequence to completion and shows something (an actor or a
+  full sequence to completion in every weather (once in each condition
+  family and at least once in each temperature band, by day and by night;
+  `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
   decoration) with no page or console errors, no request except show files
   from the card's own folder (none at all while a show plays), no storage
   access, taps passing through, and everything removed
@@ -699,7 +727,7 @@ They run against every season of the fixtures build (shipped seasons plus
   the top of the screen and no actor has a turning rig without a declared
   reach (sampled every 100 ms).
 
-`SF_SEASON=<id>` limits both to your season (about 1–2 minutes;
+`SF_SEASON=<id>` limits both to your season (about 5 minutes;
 `SF_CONFORMANCE_CONCURRENCY=2` checks two seasons at a time in the full run).
 
 ### Your own tests: only the story

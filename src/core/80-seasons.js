@@ -14,8 +14,10 @@
 //               (a number is the same as { days }); phases: only plays in
 //               these phases of the day (e.g. ["dusk", "night"])
 //   defaultOn   true or false
-//   snowCaps    caps on every card while it snows; default true for seasons
-//               whose day is in Dec–Feb, false otherwise
+//   snowCaps    caps on every card while it snows; default true for every
+//               show. They follow the weather, never the calendar: a show
+//               may set false only when its own scene covers the card tops
+//               (docs/DECISIONS.md, "Snow caps follow the weather")
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
@@ -44,7 +46,7 @@ function makeSeason(spec) {
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
-  if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
+  if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
@@ -55,10 +57,11 @@ function factsOf(s) {
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
   };
 }
 // A season known only from its facts: dated or a weather moment (its

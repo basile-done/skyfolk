@@ -79,7 +79,7 @@ defineSeason({
   date: DATE.fixed(6, 15), // or DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.nthWeekday(5, 0, 2), …
   parts: { lead: { days: 2 }, after: { days: 2 } }, // defaults; { day: { phases: ["dusk", "night"] } } limits a part to those phases
   // defaultOn: true,      // switched on unless the card says seasons: { my-holiday: false }
-  // snowCaps: false,      // caps on the cards while it snows (default: true for Dec–Feb days)
+  // snowCaps: false,      // caps on the cards while it snows (default: true, whatever the date; off only if your own scene covers the card tops)
   play,
   art: ART,
   // What the live self-test (?sf_selftest=1&sf_season=my-holiday) and the

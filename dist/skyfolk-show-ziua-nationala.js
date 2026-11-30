@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, puff, rise, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, puff, rise, sharedArt, snowTop, sweat } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -438,6 +438,7 @@ function horaPass(run, S, ctx, side) {
       if (look.acc === "umbrella") for (const f of [0.25, 0.75]) run.wear(el, sharedArt().umbrella, Math.round(sp.w * f) - 19, -22, "umbrella");
       else if (look.acc === "snow") run.wear(el, S[`hora${n}Snow`], null, null, "snow");
       if (look.glow) run.glow(el, 140, sp.w / 2, sp.h / 2);
+      LOOKS.dress(run, el, look, {}); // sweat in a heatwave
     },
   });
   if (frosty(ctx)) breathe(run, "hora", n);

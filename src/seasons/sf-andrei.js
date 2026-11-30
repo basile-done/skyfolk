@@ -571,7 +571,7 @@ defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
   date: DATE.fixed(11, 30),
-  snowCaps: true, // wolf tracks in the snow (the default is off for a November day)
+  snowCaps: true, // wolf tracks in the snow
   play,
   art: ART,
   selftest: {
