@@ -165,7 +165,7 @@ snow-cap outline. Files:
 
 | File | Covers |
 | --- | --- |
-| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no network request, no storage access, taps pass through, nothing covers the weather strip or reaches above it, everything removed after); reduced motion: nothing; no cards: no error |
+| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, everything removed after); reduced motion: nothing; no cards: no error |
 | `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep flying; a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
 | `seasons/snowman.test.mjs` | built step by step on a card top with caps; a second one on another card; melts when the snow stops (the window ends) or when the window ends; not on a holiday |
@@ -181,6 +181,7 @@ snow-cap outline. Files:
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
+| `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over midnight and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
 
 Every browser test also fails on any page error or console error.

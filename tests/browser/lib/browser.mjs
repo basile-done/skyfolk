@@ -44,10 +44,12 @@ export const PHONE = { width: 390, height: 800 };
 //   mode: "inner" | "window"; viewport; cfg (card config); reduced (true → prefers-reduced-motion);
 //   query: extra query params; hash: text after "#" (e.g. "sf_preview=snowy"); clock: Date/ISO string → Playwright fake clock installed at that time
 //   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting;
-//   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript).
+//   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript);
+//   onPage(page): called with the new page before it loads (to attach listeners, e.g. page.on("request")).
 export async function openMock(env, o = {}) {
   const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
+  if (o.onPage) o.onPage(p);
   p.errs = [];
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) p.errs.push(`console: ${m.text()}`); });
@@ -70,11 +72,13 @@ export async function openMock(env, o = {}) {
 }
 
 // harness({ scrollbars: true }): a browser that shows classic scrollbars.
+// harness({ aliases }): the server also answers these URL paths with these
+// files (server.mjs serve(aliases); a missing file is a 404).
 export function harness(opts = {}) {
   const env = {};
   before(async () => {
     writeTestBuilds(); // tests/.build/: the card as built from src/ (and with the fixture seasons)
-    env.server = await serve();
+    env.server = await serve(opts.aliases);
     env.url = env.server.url;
     env.browser = await launch(opts);
   });

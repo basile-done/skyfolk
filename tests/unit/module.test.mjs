@@ -70,7 +70,7 @@ test("the test hook is one frozen export", async () => {
   const mod = await import(pathToFileURL(FILE).href);
   assert.deepEqual(Object.keys(mod), ["__test"]);
   assert.ok(Object.isFrozen(mod.__test));
-  assert.equal(mod.__test.SELFTEST_API, 4);
+  assert.equal(mod.__test.SELFTEST_API, 5);
   assert.match(mod.__test.url, /\/skyfolk\.js$/);
   assert.deepEqual({ ...mod.__test.ids }, { LAYER_ID: "skyfolk-layer", SHOW_ID: "skyfolk-show", DECOR_ID: "skyfolk-decor" });
   assert.equal(T.SkyfolkCard.SF, T.SF, "the console handles stay");
