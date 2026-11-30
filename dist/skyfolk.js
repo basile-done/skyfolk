@@ -60,7 +60,7 @@
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
- * on its first line):
+ * on the first line of its code, "// <id>: …"):
  *   anul-nou, boboteaza, christmas, dragobete, florii, ignat, martisor,
  *   mos-nicolae, opt-martie, paste, rusalii, sanziene, sf-andrei, sf-ilie,
  *   sf-maria, snowman, unu-iunie, ziua-nationala

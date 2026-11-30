@@ -174,11 +174,19 @@ preview:                      # force any subset of the inputs
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
   - everyday shows (weather moments such as the snowman), if switched on:
-    once, at the first look after the card appears (`LOADER.everyday`);
+    at the first look after the card appears (`LOADER.everyday`), not waited
+    for; their weather condition is in the calendar facts, so the core knows
+    when one is due (and puts the snow caps up) before its file is here;
   - `sf_preview`, `seasonal_preview`, `playSeasonal(id)` and the self-test:
     the show they name, first;
-  - never with reduced motion or `seasonal: false` (`LOADER.wanted`), nor
-    for a hidden tab.
+  - never with reduced motion (unless forced), `seasonal: false` or a
+    hidden tab (`LOADER.wanted`); the self-test loads its show only when
+    shows may play.
+- **After a load** the scheduler looks again: the card must still be on
+  the page (and seasonal, for an automatic look), and the show is resolved
+  afresh (the date, the weather, the config may have changed meanwhile).
+  A newer `play()` or `stop()` wins; a `playSeasonal(id)` that does not
+  start keeps the schedule armed.
 - **Once:** one `import()` per show and page; calls while it loads share it.
 - **Retries:** a file that cannot be fetched is skipped, the sky is
   untouched, and it is tried again at a later look, no sooner than 1, 5 and
@@ -191,8 +199,9 @@ preview:                      # force any subset of the inputs
   commit is refused too). Another version is refused: none of its code
   runs, shows of that version stay off until the page is reloaded with
   matching files, and the sky is kept.
-- **Broken files:** a file that throws while it runs, defines another show
-  or none is off for the page's life, silently, like any show error.
+- **Broken files:** a file that is not valid code (a `SyntaxError` from the
+  import), throws while it runs, or defines another show or none is off for
+  the page's life, silently, like any show error.
 - **The toolkit:** the default function gets `kit()` (the core names the
   shows of this build use, written by the build) plus a `defineSeason` that
   accepts only that file's show.
@@ -215,7 +224,7 @@ Test hook: `__test.LOADER`, `__test.showUrl`, `__test.loadShow(id)`
 | --- | --- |
 | `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
 | `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
-| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. After the window, the normal pause follows. |
+| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
 | `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
 
 A `setPreview()` override lives on that element only. Home Assistant
@@ -450,9 +459,10 @@ frames, bigger files. But a season must never add load on Home Assistant:
 - only what `hass.states` already delivers for the configured weather and sun
   entities (through the season context);
 - the only thing the card fetches is its own show files, as static files
-  from its own folder: a show's file when it is due, at most once per page
-  load, none with reduced motion or `seasonal: false`, and none while a show
-  plays (the conformance suite checks this);
+  from its own folder: a show's file when it is due, once per page load (a
+  file that failed is tried again a few times a day), none with reduced
+  motion, `seasonal: false` or a hidden tab, and none while a show plays
+  (the conformance suite checks this);
 - everything in one release and one folder: the core, one file per show
   (all of a show's pixel art inside it) and the self-test; no external
   assets, no other hosts.
@@ -638,7 +648,7 @@ What differs:
 | page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
 | CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
 | self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
-| show files | `skyfolk-show-<id>.js`, version `0.1.2` | `skyfolk-dev-show-<id>.js`, version `0.1.2+<short commit>`: the dev core accepts only show files of its own build |
+| show files | `skyfolk-show-<id>.js`, version `0.1.2` | `skyfolk-dev-show-<id>.js`, version `0.1.2+<short commit>`: the dev core accepts only show files of the same version string (two `-dirty` builds of one commit, or two `+unknown` builds, cannot be told apart: deploy from a clean, committed tree) |
 
 The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
 the self-test takes every page name from the card it tests (`__test.names`,

@@ -239,7 +239,7 @@ stateless: they play while the condition holds; nothing is remembered.
 | `id` | yes | the file name |
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
-| `weather` | moments | `(ctx) => boolean`; makes it a weather moment (no `date`) |
+| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
@@ -265,15 +265,17 @@ DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last 
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
-**Calendar facts.** The core knows every show's `id`, `name`, date rule,
-`parts`, `defaultOn` and `snowCaps` without loading the show: the build runs
+**Calendar facts.** The core knows every show's `id`, `name`, date rule (or
+an everyday show's `weather` condition), `parts`, `defaultOn` and
+`snowCaps` without loading the show: the build runs
 each season file's `defineSeason` in Node and writes those fields into the
 core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
-So they must be plain values: a date rule from `DATE.fixed`, `orthodoxEaster`, `westernEaster` or
-`nthWeekday` (it records how it was made; `DATE.custom` is code and fails
-the build), and a boolean `defaultOn`. The top level of a season file runs
+So they must be plain values: a date rule from `DATE.fixed`,
+`orthodoxEaster`, `westernEaster` or `nthWeekday` (it records how it was
+made; `DATE.custom` is code and fails the build), a `weather` condition
+as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
 

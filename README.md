@@ -172,8 +172,9 @@ earlier days). It reads only what the dashboard already receives for the
 weather and sun entities.
 
 The only thing the card fetches is its own show files, as static files from
-its own folder: a show's file when that show is due, at most once per page
-load (a dashboard left open fetches the next one shortly before it is due).
+its own folder: a show's file when that show is due, once per page load (a
+dashboard left open fetches the next one shortly before it is due; a file
+that failed to load is tried again a few times a day).
 Nothing is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.
@@ -224,8 +225,8 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, stays under 150 KB (under 50 KB
-  gzipped). Each show file is 6–65 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 130 KB (about 44 KB
+  gzipped; the budget is 150 KB and 50 KB). Each show file is 6–65 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
   780 KB. The live self-test is a separate 40 KB file, loaded only on
   demand.

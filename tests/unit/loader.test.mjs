@@ -222,4 +222,76 @@ describe("shows of this build", () => {
     assert.equal(LOADER.ready(T.season("christmas")), true);
   });
 });
+describe("the scheduler while a show file loads", () => {
+  const all = () => Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID]));
+  const owner = (cfg = {}) => ({ _config: { seasonal: true, seasonal_pause: 3, seasons: all(), ...cfg }, _date: () => new Date(2026, 8, 9, 12) });
+  const live = T.SkyfolkCard._live;
+  let o, open;
+  const deferred = () => { fakeImport(() => new Promise((res) => { open = () => res({ version: WANT, default: (K) => K.defineSeason(SPEC(K)) }); })); };
+  beforeEach(() => { o = owner(); live.add(o); open = undefined; deferred(); });
+  afterEach(() => { live.delete(o); T.SHOW.stop(); });
+  const loading = async () => { for (let i = 0; i < 20 && !open; i++) await new Promise((r) => setImmediate(r)); assert.ok(open, "the file was asked for"); };
+
+  test("stop() while it loads: the look gives up", async () => {
+    const pr = T.SHOW.play();
+    await loading();
+    T.SHOW.stop();
+    open();
+    assert.equal(await pr, false);
+    assert.equal(T.SHOW.run, null);
+  });
+  test("a newer play() wins; if it does not start, the schedule goes on", async () => {
+    const pr = T.SHOW.play();
+    await loading();
+    assert.equal(T.SHOW.timer, 0);
+    assert.equal(await T.SHOW.play("no-such-show", o), false);
+    assert.ok(T.SHOW.timer, "a look is armed again");
+    open();
+    assert.equal(await pr, false);
+    assert.equal(T.SHOW.run, null);
+  });
+  test("the card switched to seasonal: false while it loads: nothing plays", async () => {
+    const pr = T.SHOW.play();
+    await loading();
+    o._config = { ...o._config, seasonal: false };
+    open();
+    assert.equal(await pr, false);
+    assert.equal(T.SHOW.run, null);
+  });
+  test("the card left the page while it loads (playSeasonal on it): nothing plays", async () => {
+    const pr = T.SHOW.play(ID, o);
+    await loading();
+    live.delete(o);
+    open();
+    assert.equal(await pr, false);
+    assert.equal(T.SHOW.run, null);
+  });
+  test("the date moved on while it loads: the show is looked for again", async () => {
+    const pr = T.SHOW.play();
+    await loading();
+    o._date = () => new Date(2026, 9, 20, 12); // a month later: nothing due
+    open();
+    assert.equal(await pr, false);
+    assert.equal(T.SHOW.run, null);
+    assert.ok(T.SHOW.timer, "the next look is armed");
+  });
+  test("a hidden tab asks for nothing", async () => {
+    document.hidden = true;
+    try {
+      assert.equal(LOADER.wanted(o), false);
+      assert.equal(await T.SHOW.play(ID, o), false);
+      assert.equal(open, undefined);
+    } finally {
+      document.hidden = false;
+    }
+  });
+  test("a file that is not valid code is off for the page, not retried as missing", async () => {
+    fakeImport(async () => { throw new SyntaxError("Unexpected token"); });
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(LOADER.st(ID).off, "broken");
+    assert.equal(warns.length, 0);
+    assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 2), false);
+    assert.equal(calls.length, 1);
+  });
+});
 void DAY;

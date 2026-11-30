@@ -29,8 +29,9 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - no new entities, helpers or automations;
 - no extra requests to Home Assistant's API (no forecast, history or
   polling). The only thing the card ever fetches is its own files: a show's
-  file when that show is due, at most once per page load, as a static file
-  from the card's own folder;
+  file when that show is due, once per page load (a file that failed is
+  tried again a few times a day), as a static file from the card's own
+  folder;
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
   (`skyfolk.js`) and one file per show (`skyfolk-show-<id>.js`). No
@@ -42,9 +43,10 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Split by show, not by culture.** Each show is its own file, loaded
   only when the show is due. A culture is a list of show ids; a holiday
   shared by several cultures exists once.
-- **The core knows every show's calendar facts** (id, name, date rule,
-  lead and afterglow days, phases, default, snow caps) without loading the
-  show. The build takes them from the show's own source file. When they
+- **The core knows every show's calendar facts** (id, name, date rule or,
+  for an everyday show, its weather condition, lead and afterglow days,
+  phases, default, snow caps) without loading the show, so snow caps come
+  with the weather at once. The build takes them from the show's own source file. When they
   outgrow 30 KB they move to one calendar file per culture.
 - **Found next to the card:** same folder and same query string as
   `skyfolk.js`, from `import.meta.url`, like the self-test. YAML-mode
@@ -58,7 +60,9 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Core and show must be the same version.** A show file states the
   version it was built with; the core refuses any other and waits for a
   reload.
-- **Nothing is requested** with reduced motion or `seasonal: false`.
+- **Nothing is requested** with reduced motion, `seasonal: false` or a
+  hidden tab; on such a card `playSeasonal(id)` plays only a show whose
+  file is already loaded.
 - **Size budget:** core at most 150 KB raw and 50 KB gzipped (a unit
   test); a warning for a show file above 70 KB.
 

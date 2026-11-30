@@ -10,7 +10,7 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { T } from "./env.mjs";
-import { buildFiles, writeFiles, staleFiles, seasonFiles, isShowFile, SHOW_PREFIX, OUT, ROOT, DEV_OUT } from "../../dev/build.mjs";
+import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, isShowFile, SHOW_PREFIX, OUT, ROOT, DEV_OUT } from "../../dev/build.mjs";
 
 const KB = 1024;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
@@ -74,9 +74,23 @@ describe("the files of a build", () => {
     assert.match(r.stdout, /dist\/ is current/);
   });
   test("the toolkit handed to show files lists exactly the core names the shows use", () => {
-    const kit = Object.keys(T.kit());
-    assert.ok(kit.includes("defineSeason") && kit.includes("cardPass") && kit.includes("PAL"));
-    assert.ok(!kit.includes("__test") && !kit.includes("URLP"), "no export, no name that changes (let)");
+    const core = coreNames(), want = [...new Set(seasonFiles().flatMap((s) => namesUsed(fs.readFileSync(s.file, "utf8"), core)))].sort();
+    assert.deepEqual(Object.keys(T.kit()).sort(), want);
+    assert.ok(want.includes("defineSeason") && want.includes("cardPass") && want.includes("PAL"));
+  });
+  test("every core name a show uses is a top-level const, function or class (never a let, which can change after a show read it)", () => {
+    const src = ["core", "card"].flatMap((d) => fs.readdirSync(path.join(ROOT, "src", d)).map((f) => fs.readFileSync(path.join(ROOT, "src", d, f), "utf8"))).join("\n");
+    const lets = [...src.matchAll(/^let\s+([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]);
+    assert.ok(lets.length > 0);
+    const core = coreNames();
+    for (const s of seasonFiles()) {
+      const words = new Set(fs.readFileSync(s.file, "utf8").match(/[A-Za-z_$][\w$]*/g));
+      for (const l of lets) assert.ok(!words.has(l), `${s.id} uses the core's let ${l}`);
+      for (const n of namesUsed(fs.readFileSync(s.file, "utf8"), core)) assert.ok(n in T.kit(), `${s.id}: ${n}`);
+    }
+    // a core declaration the name scan cannot see (destructuring, a declarator on its own line) would be missing from the toolkit
+    assert.doesNotMatch(src, /^(const|let|var)\s*[[{]/m, "no destructuring at the core's top level");
+    assert.doesNotMatch(src, /^(const|let|var)\s*$/m, "no declaration split over lines at the core's top level");
   });
   test("the test builds are folders like an install: core, show files and the self-test", () => {
     const here = fs.readdirSync(path.dirname(fileURLToPath(T.url)));

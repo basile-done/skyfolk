@@ -13,7 +13,7 @@ names the missing file). Marketplace installs need nothing: the update
 brings every file.
 
 - Each show now ships as its own file, and the card loads a show only when
-  it is due: a dashboard downloads the core (about 145 KB, 50 KB
+  it is due: a dashboard downloads the core (about 130 KB, 44 KB
   compressed) and the one show it plays, instead of the whole 930 KB. No
   visible change.
 - A dashboard left open picks up a newly due show without a reload: the
