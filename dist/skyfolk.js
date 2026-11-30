@@ -58,9 +58,10 @@
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen; while it rests, a new
- * date, weather, temperature band or time of day brings the next look
- * forward (at most once a minute after a show). One show at a time per
+ * minutes, and so on while the card stays on screen; while it rests, a show
+ * that becomes due (a new date, snow for the snowman) or a new part, day or
+ * time of day of the show due brings the next look forward (at most once a
+ * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
@@ -2580,16 +2581,19 @@ const LOADER = {
 // then a pause of seasonal_pause minutes, and again. When the card appears or
 // the tab comes back, a fresh window starts ~1.8 s later, but at most once a
 // minute after the last window ended (quick tab flicks do not replay it).
-// While idle (no window, a look pending), a change of the effective date,
-// the weather family, the temperature band or the phase of the day, seen on
-// the card's state updates, brings the next look forward the same way
-// (nudge), so a newly due show starts within seconds, not after the pause.
+// While idle (no window, a look pending), a change of what is due (another
+// show, another part or day of its story, its phase gate opening, a new
+// phase of the day for the show due), seen on the card's state updates,
+// brings the next look forward the same way (nudge), so a newly due show
+// starts within seconds, not after the pause; a weather change that leaves
+// the same show due keeps the rhythm. A window that ends with something
+// else due than what it played is followed by a fresh look the same way.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // no fresh window within a minute of the last one ending
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
-  seen: "", // what a look depends on, as of the last look or state update (see nudge)
+  seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
   ticket: 0, // the latest play() or stop(); see play()
@@ -2614,22 +2618,31 @@ const SHOW = {
     this.at = Date.now() + delay;
     this.timer = setTimeout(() => { this.timer = 0; this.play(); }, delay);
   },
-  // What a look depends on that can change under an idle card: the effective
-  // date, the weather family, the temperature band and the phase of the day.
-  inputs(o) {
-    const sc = o._sc || {};
-    return [DAY.of(o._date()), SF.FAMILY[sc.condition] || "cloudy", sc.band, sc.phase].join("|");
+  // What is due for a card, as a key: the show the calendar (or the weather,
+  // for a weather moment) resolves, its part and day, whether its phase gate
+  // lets it play, and the phase of the day (a show plays each phase its own
+  // way: Christmas Eve's Santa from dusk). "" when nothing is due. The raw
+  // weather is not in it: a change of weather that leaves the same show due
+  // changes nothing.
+  due(o, b = seasonFor(o)) {
+    if (!b) return "";
+    const ctx = seasonCtx(o);
+    return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
   },
-  // The card's state was updated (set hass). If one of those inputs changed
-  // while idle (no window running, a look pending), the next look comes at
-  // the usual start delay, still not within COOL of the last window. Nothing
-  // is fetched or stored; a window that is running is left alone.
+  playable: (key) => !!key && key.split("|")[3] === "on",
+  // The fresh-look delay: soon, but not within COOL of the last window.
+  soon() { return Math.max(this.FIRST, this.last + this.COOL - Date.now()); },
+  // The card's state was updated (set hass). If, while idle (no window
+  // running, a look pending), a show that may play now is due and what is
+  // due changed since the last look, the next look comes at the usual start
+  // delay, still not within COOL of the last window. Nothing is fetched or
+  // stored; a window that is running is left alone (see play()).
   nudge(o) {
-    if (o !== this.owner()) return;
-    const now = this.inputs(o), was = this.seen;
+    if (o !== this.owner() || this.run || !this.timer || this.seen == null) return;
+    const now = this.due(o);
+    if (now === this.seen || !this.playable(now)) return;
     this.seen = now;
-    if (!was || was === now || this.run || !this.timer) return;
-    const delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
+    const delay = this.soon();
     if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
@@ -2662,7 +2675,7 @@ const SHOW = {
       pick = seasonFor(owner, id);
     }
     const cfg = owner._config;
-    this.seen = this.inputs(owner);
+    this.seen = this.due(owner);
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
@@ -2682,18 +2695,24 @@ const SHOW = {
     if (this.run !== run) return true; // stopped, or replaced by another window
     this.run = null;
     this.last = Date.now();
-    this.arm(this.pauseMs(cfg));
+    // Something else due now than what the window played (the date rolled
+    // into a holiday, a phase began): a fresh look after the cool-down, not
+    // after the whole pause.
+    const now = this.due(owner);
+    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
   // still the one for now (a weather moment whose weather went, solar midnight)?
-  // Keeps the beat up to date (a new day of the story).
+  // Keeps the beat up to date (a new day of the story), and what the window
+  // plays (seen).
   still(run) {
     const b = beatNow(run.owner);
     if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
     run.day = DAY.of(run.owner._date());
+    this.seen = this.due(run.owner, b);
     return true;
   },
   stop() {
