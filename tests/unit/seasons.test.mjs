@@ -65,7 +65,7 @@ describe("the effective date (_date)", () => {
   // Assistant gives it). ymd of a Date; hm: local [h, min] on day d of Dec 2026.
   const ymd = (v) => [v.getFullYear(), v.getMonth() + 1, v.getDate()];
   const at = (d, h, min = 0) => new Date(2026, 11, d, h, min).getTime();
-  for (const tz of ["Europe/Bucharest", "America/Los_Angeles", "Pacific/Kiritimati", "Asia/Kolkata"]) {
+  for (const tz of ["Europe/Athens", "America/Los_Angeles", "Pacific/Kiritimati", "Asia/Kolkata"]) {
     test(`the day rolls over at solar midnight, before or after the clock's (TZ=${tz})`, () => {
       process.env.TZ = tz;
       try {
@@ -91,7 +91,7 @@ describe("the effective date (_date)", () => {
     });
   }
   test("solarDate: across DST changes, local noon, and no usable value", () => {
-    process.env.TZ = "Europe/Bucharest";
+    process.env.TZ = "Europe/Athens";
     try {
       for (const [y, m, d] of [[2026, 3, 29], [2026, 10, 25]]) { // the EU switch days
         const next = new Date(y, m - 1, d + 1, 0, 30).toISOString();
