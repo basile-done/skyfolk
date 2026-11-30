@@ -285,10 +285,8 @@ function plan(ctx) {
   return { ...P, hives: ctx.dayIndex > 0 ? 1 : 2, honey: ctx.dayIndex > 0 ? [2] : [0, 2], scorch: ctx.dayIndex === 0, carry: true, apple: true };
 }
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const rnd = (a, b) => a + Math.random() * (b - a);
-// Cards, top rows first, then left to right; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 // A particle on the show stage (a .pt square), animated once and removed.
 function spark(run, base, kf, opts, colour, size, glow) {
   const p = document.createElement("div");
@@ -685,5 +683,5 @@ defineSeason({
     flyby: { name: "the fire chariot", select: '[data-sf-actor="chariot"]' },
     decor: { name: "honey jars", id: "honey", min: 1 },
   },
-  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, byTop, play },
+  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, play },
 });

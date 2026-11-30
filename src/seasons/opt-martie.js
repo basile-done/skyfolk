@@ -236,15 +236,11 @@ function plan(ctx) {
 }
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Cards below the top row (tall things on the top row would cover the header above it), else any.
 function lowCards(cards, minW) {
   const U = upperCards(cards, minW), low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.7);
   return low.length ? low : U;
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 
 // ---- the flowers: one or two on every card (a decoration)
 function flowersFor(run, p) {

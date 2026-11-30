@@ -1435,6 +1435,46 @@ const LOOKS = {
   },
 };
 
+// ---- picking cards (cards as DECOR.forPass gives them: { el, top, left,
+// width, height, l, r, room })
+// Top rows first (tops within 8 px are one row), then left to right; ok(c)
+// filters.
+const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
+// Cards at least minW wide whose top is in the upper `below` of the screen, byTop.
+const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
+// Keep a choice of cards across redraws: the cards in chosen (a Set of card
+// elements) that are still measured, topped up (byTop) with cards that pass
+// ok, up to max; the new ones are added to chosen. ok () => false: never top up.
+function keepChoice(cards, chosen, max, ok = () => true) {
+  const vis = cards.filter((c) => chosen.has(c.el));
+  for (const c of byTop(cards)) {
+    if (vis.length >= max) break;
+    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
+  }
+  return vis.slice(0, max);
+}
+// The show's own (weather) card element, or null.
+const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
+// A card for a scene `need` px wide: its top on the screen in the upper
+// three quarters, never own (the weather card: its text stays readable) or a
+// card in avoid (elements); one of the first four byTop, at random (o.rnd).
+// Preferred when there are any: cards with o.room px free above them (under
+// the strip, e.g. for a bubble) and, with o.tall, not right under own (the
+// scene stands up to o.tall px over the card). → a card or null.
+function pickCard(cards, need, o = {}) {
+  const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
+  let ob = own && o.tall && cards.find((c) => c.el === own);
+  if (own && o.tall && !ob && own.getBoundingClientRect) { const b = own.getBoundingClientRect(); ob = { top: b.top, height: b.height, l: b.left, r: b.right }; }
+  const under = (c) => ob && c.top >= ob.top && c.top - (ob.top + (ob.height || 0)) < o.tall && c.l < ob.r && c.r > ob.l;
+  const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
+  const best = fit.filter((c) => !under(c) && (!o.room || c.top >= 56 + o.room));
+  const list = best.length ? best : fit;
+  return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
+}
+// A decoration's boxes (none once it is gone), and its first box or null.
+const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
+const firstBox = (d) => boxesOf(d)[0] || null;
+
 // ---- pictures: sprite frames drawn in decorations and pinned on actors
 // Always whole pixels and pixelated, so pixel art never renders soft.
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
@@ -1895,7 +1935,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2088,7 +2128,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, flyby, follow, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepClear, lazyArt, mirror, orthodoxEaster, padTo, paint, perches, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

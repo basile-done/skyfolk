@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "martisor";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, cardPass, defineSeason, dots, flyby, follow, fr, frameEl, frameHtml, headroom, imgHtml, lazyArt, mirror, puff, rise, setFrame, sharedArt, snowTop, stamp, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, fr, frameEl, frameHtml, headroom, imgHtml, lazyArt, mirror, puff, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //
@@ -384,9 +384,6 @@ function dayStep(p, seq) {
 }
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // A card for a tall scene: preferably in a row below the top one (on the top
 // row it would cover what is above the cards), in the upper part of the
 // screen, the widest of the first few; else the widest top card.
@@ -397,7 +394,6 @@ function stageCard(cards, minW, avoid = []) {
   const pool = (low.length ? low : U).slice(0, 4);
   return pool.slice().sort((a, b) => b.width - a.width)[0];
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
   const sp = sprites().drip;
@@ -1039,7 +1035,7 @@ defineSeason({
   internals: {
     ART, MA_PAL, BABA, F, BW, BH, TOP, CX, ROOF, SNOW_ON, SHEEP, SH, CHILD, CHILD_SIT, CORD, CHARMS, FLOWERS, FLOWERS_SNOW, OPEN, COATS, COAT_FLY,
     SWALLOW, CORD_SWALLOW, SWALLOWS, STORK, NEST, STORK_FLY, MUCENICI, CORD_MAX,
-    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, upperCards, sprites,
+    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, sprites,
   },
 });
 } // end of the show's own code

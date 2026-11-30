@@ -11,7 +11,7 @@ const S = T.season("martisor");
 const {
   ART, BABA, F, BW, BH, TOP, CX, ROOF, SNOW_ON, SHEEP, SH, CHILD, CHILD_SIT, CORD, CHARMS, FLOWERS, FLOWERS_SNOW, OPEN, COATS, COAT_FLY,
   SWALLOW, CORD_SWALLOW, SWALLOWS, STORK, NEST, STORK_FLY, MUCENICI, CORD_MAX,
-  torsoHw, widest, staffX, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, upperCards,
+  torsoHw, widest, staffX, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -289,7 +289,6 @@ describe("Mărțișor: sprites", () => {
     const a = k(0, 120, 150, "a"), b = k(170, 120, 150, "b"), c = k(0, 260, 320, "c");
     const slots = coatSlots([a, b, c], "c");
     assert.deepEqual(slots.map((s) => [s.el, s.side]), [["c", 1], ["a", 1], ["b", 1], ["a", -1], ["b", -1], ["c", -1]]);
-    assert.deepEqual(upperCards([c, b, a]).map((x) => x.el), ["a", "b", "c"]);
     assert.ok(torsoHw(9, 4) > torsoHw(0, 4));
   });
 });

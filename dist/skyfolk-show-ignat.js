@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, puff, route, sharedArt, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, stamp } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -534,17 +534,7 @@ function victoryLap(run, ctx, S, d) {
 }
 
 // ---- spots on the cards (decorations): the nap, the snack, the farmyard
-// A card for a spot: wide enough, in the upper part of the screen, not one in avoid; one of the
-// top four. room: px wanted above the card (the dream bubble), if any card has it; own: the
-// weather card itself (its text stays readable).
-function pickCard(cards, need, avoid = [], room = 0, own = null) {
-  const fit = (top) => cards.filter((c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= top && c.top < innerHeight * 0.75).sort((a, b) => a.top - b.top || a.left - b.left);
-  const ok = fit(room ? 56 + room : 0).length ? fit(56 + room) : fit(0);
-  return ok.length ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
-}
-const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 const inner = (el) => el && el.firstChild; // the frame window of a frameHtml box
-const boxesOf = (d) => [...d.boxes.values()];
 
 const NAP_W = 44, NAP_H = 40, NAP_INSET = 34;
 function napSpot(run, c, at, S) {
@@ -622,7 +612,7 @@ async function eve(run, ctx, S, look, side) {
   const st = run.ig || (run.ig = {});
   if (!st.nap || st.nap.dead) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, [], 90, ownCard(run)) : null;
+    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, { room: 90, own: ownCard(run) }) : null;
     if (!c) { await cardPass(run, { sprite: S.pigPlain, name: "pig", side, look, speed: 40, cycle: 700 }); return; } // a sleepy stroll along the bottom
     st.nap = napSpot(run, c, 0.35 + Math.random() * 0.3, S);
     if (st.nap.dead || !(await run.sleep(900))) return;
@@ -723,14 +713,14 @@ async function afterglow(run, ctx, S, look, side) {
     if (!(await run.settle(1500))) return;
     let cards = DECOR.forPass(run.owner);
     const lampW = yardW(S, ctx.phase === "night" || ctx.family === "fog"), both = lampW + SNACK_W + 4 * SPOT_INSET + 12;
-    const yc = cards.length >= 2 ? (pals && pickCard(cards, both, [], 0, ownCard(run))) || pickCard(cards, lampW + 2 * SPOT_INSET + 4, [], 0, ownCard(run)) : null;
+    const yc = cards.length >= 2 ? (pals && pickCard(cards, both, { own: ownCard(run) })) || pickCard(cards, lampW + 2 * SPOT_INSET + 4, { own: ownCard(run) }) : null;
     if (yc) st.yard = yardSpot(run, yc, pals && yc.width >= both ? (SPOT_INSET + lampW / 2) / yc.width : 0.5, S);
     // the free pig strolls over the cards (tracks in the snow), then settles down to eat
     if (await run.settle(1500)) await cardPass(run, { sprite: S.pigFree, name: "pig", side, look, speed: 55, cycle: 420 });
     if (run.dead) return;
     cards = DECOR.forPass(run.owner);
     const yardCard = st.yard && !st.yard.dead ? cards.find((k) => k.el === st.yard.data.card) : null;
-    const sc = pals && yardCard && yardCard.width >= both ? yardCard : cards.length >= 2 ? pickCard(cards, SNACK_W + 2 * SPOT_INSET + 4, st.yard ? [st.yard.data.card] : [], 0, ownCard(run)) : null;
+    const sc = pals && yardCard && yardCard.width >= both ? yardCard : cards.length >= 2 ? pickCard(cards, SNACK_W + 2 * SPOT_INSET + 4, { avoid: st.yard ? [st.yard.data.card] : [], own: ownCard(run) }) : null;
     if (sc) st.snack = snackSpot(run, sc, sc === yardCard ? 1 - (SPOT_INSET + SNACK_W / 2) / sc.width : 0.5, S, food);
     if (!st.snack && !st.yard) return;
     if (!(await run.sleep(1000))) return;
@@ -786,7 +776,7 @@ defineSeason({
   },
   internals: {
     ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL,
-    eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, pickCard, wrongCard, sprites,
+    eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, wrongCard, sprites,
   },
 });
 } // end of the show's own code

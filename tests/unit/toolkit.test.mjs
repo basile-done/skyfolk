@@ -65,3 +65,43 @@ describe("toolkit: drawing pictures", () => {
     assert.match(h, /^<img alt="" class="a" src="data:x" width="18" height="4" style="position:absolute;[^"]*image-rendering:pixelated;left:3px;top:7px;transform:rotate\(3deg\)">$/);
   });
 });
+
+describe("toolkit: picking cards", () => {
+  const card = (name, left, top, width = 200) => ({ el: name, left, top, width, height: 100, l: left, r: left + width });
+  const A = card("a", 300, 104), B = card("b", 10, 100), C = card("c", 10, 400), D = card("d", 10, 700), N = card("n", 600, 120, 60);
+  test("byTop: rows (tops within 8 px) top first, then left to right", () => {
+    assert.deepEqual(K.byTop([C, A, B]).map((c) => c.el), ["b", "a", "c"]);
+    assert.deepEqual(K.byTop([C, A, B], (c) => c !== A).map((c) => c.el), ["b", "c"]);
+  });
+  test("upperCards: wide enough, top in the upper part of the screen", () => {
+    assert.deepEqual(K.upperCards([D, C, N, A, B]).map((c) => c.el), ["b", "a", "c"]);
+    assert.deepEqual(K.upperCards([C, A, B], 90, 0.4).map((c) => c.el), ["b", "a"]);
+    assert.deepEqual(K.upperCards([N, A], 50).map((c) => c.el), ["a", "n"]);
+  });
+  test("keepChoice: the chosen ones first, topped up once, kept across calls", () => {
+    const chosen = new Set(["c"]);
+    assert.deepEqual(K.keepChoice([A, B, C], chosen, 2).map((c) => c.el), ["c", "b"]);
+    assert.deepEqual([...chosen].sort(), ["b", "c"]);
+    assert.deepEqual(K.keepChoice([A, C], chosen, 2).map((c) => c.el), ["c", "a"], "b gone: topped up with a");
+    assert.deepEqual(K.keepChoice([A, B], new Set(), 2, () => false), [], "ok false: never topped up");
+  });
+  test("pickCard: never its own card or one in avoid; room and tall preferred", () => {
+    const one = () => 0;
+    assert.equal(K.pickCard([A, B, C], 100, { rnd: one }).el, "b");
+    assert.equal(K.pickCard([A, B, C], 100, { rnd: one, own: "b", avoid: ["a"] }).el, "c");
+    assert.equal(K.pickCard([A, B, C], 300, { rnd: one }), null, "none wide enough");
+    assert.equal(K.pickCard([D], 100), null, "too low on the screen");
+    assert.equal(K.pickCard([A, B, C], 100, { rnd: one, room: 200 }).el, "c", "room above preferred");
+    assert.equal(K.pickCard([A, B], 100, { rnd: one, room: 200 }).el, "b", "else any");
+    const own = card("own", 0, 40, 600), under = card("u", 10, 160);
+    assert.equal(K.pickCard([own, under, C], 100, { rnd: one, own: "own", tall: 50 }).el, "c", "not right under the weather card");
+    assert.equal(K.pickCard([own, under], 100, { rnd: one, own: "own", tall: 50 }).el, "u", "unless nothing else fits");
+  });
+  test("boxesOf, firstBox: none once the decoration is gone", () => {
+    const d = { dead: false, boxes: new Map([[1, "x"], [2, "y"]]) };
+    assert.deepEqual(K.boxesOf(d), ["x", "y"]);
+    assert.equal(K.firstBox(d), "x");
+    assert.deepEqual(K.boxesOf({ ...d, dead: true }), []);
+    assert.equal(K.firstBox(null), null);
+  });
+});

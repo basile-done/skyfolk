@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepClear, lazyArt, puff, rise, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, puff, rise, sharedArt, snowTop } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -218,16 +218,6 @@ function pennants(W, plan) {
   }
   return out;
 }
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up (if auto) with the top-most cards that pass ok, up to max.
-function keepChoice(cards, chosen, max, auto, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  if (auto) for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 
 // ---- decorations
 const BUNT_H = 20, POST = 14; // the string's ends sit POST px above the card top
@@ -269,7 +259,7 @@ function buntingDecor(run, S, plan) {
   return run.decorate({
     id: "bunting", zone: "top", inset: 4, sink: 2, h: BUNT_H,
     data: { plan, cards: new Set(), fresh: null, spots: [] },
-    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 100), d.data.cards, d.data.plan.max, d.data.plan.auto),
+    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 100), d.data.cards, d.data.plan.max, () => d.data.plan.auto),
     draw: (box) => drawBunting(box, S),
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }),
   });
@@ -280,7 +270,7 @@ function standOn(run, id, sp, zone, at, avoid, draw) {
   return run.decorate({
     id, zone, at, w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: new Set() },
-    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, true, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
+    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
     draw, grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
   });
 }
@@ -537,7 +527,7 @@ defineSeason({
   },
   internals: {
     ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
-    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, frosty, pennants, keepChoice,
+    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, frosty, pennants,
   },
 });
 } // end of the show's own code

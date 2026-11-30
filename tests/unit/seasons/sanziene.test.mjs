@@ -8,7 +8,7 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("sanziene");
 const {
-  ART, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, upperCards, pickTarget,
+  ART, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, pickTarget,
   FRESH, DRYING, DRY, SPROUT, BLOOM, DROOP, STAND, UP, CLASP, FAN_A, FAN_B,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
@@ -140,11 +140,6 @@ describe("Sânziene: the ring dance and the toss", () => {
     }
     const full = { data: { spots: [{ el: a, cx: 200 }, { el: a, cx: 280 }, { el: b, cx: 360 }, { el: b, cx: 440 }] } };
     assert.equal(pickTarget(cards, { x: 75, y: 290 }, own, full), null, "two wreaths per roof at most");
-  });
-  test("cards for scenes: the upper ones, top to bottom", () => {
-    const k = (left, top, width) => ({ left, top, width });
-    const a = k(0, 300, 200), b = k(220, 120, 200), n = k(0, 120, 60), low = k(0, 790, 200);
-    assert.deepEqual(upperCards([a, b, n, low]), [b, a]);
   });
 });
 

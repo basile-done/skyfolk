@@ -117,13 +117,6 @@ describe("the story", () => {
     for (let i = 1; i < I.SWAY.length; i++) assert.ok(I.SWAY[i].deg > I.SWAY[i - 1].deg && I.SWAY[i].ms < I.SWAY[i - 1].ms);
     assert.deepEqual(["morning", "afternoon", "dusk", "night"].map((phase) => I.lanterns({ phase })), [false, false, true, true]);
   });
-  test("keepCards: the chosen cards stay, topped up with the top-most ones", () => {
-    const c = (top, left, el = {}) => ({ top, left, el });
-    const a = c(100, 0), b = c(200, 0), d = c(150, 300), chosen = new Set();
-    assert.deepEqual(I.keepCards([b, a, d], chosen, 2), [a, d]);
-    assert.deepEqual(I.keepCards([b, d], chosen, 2), [d, b], "a out of view: topped up");
-    assert.deepEqual(I.keepCards([a, b, d], new Set(), 1, (k) => k !== a), [d], "ok() filters");
-  });
 });
 
 describe("the troupe's path", () => {

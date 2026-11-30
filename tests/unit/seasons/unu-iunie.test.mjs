@@ -10,7 +10,7 @@ const ID = "unu-iunie";
 const S = T.season(ID);
 const {
   ART, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP,
-  BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, PUDDLE, weatherOf, plan, cast, upperCards, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
+  BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, PUDDLE, weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -135,9 +135,8 @@ describe("1 Iunie: cards", () => {
     const K = cast(cards);
     assert.ok(![K.boy, K.hop, ...K.balloons, K.caught, K.stuck].includes(strip.el));
   });
-  test("upper cards by row, then left to right; bubbles pop on the first card edge above them", () => {
+  test("bubbles pop on the first card edge above them", () => {
     const a = k(0, 300, 200), b = k(220, 120, 200), b2 = k(0, 123, 200), narrow = k(0, 120, 60);
-    assert.deepEqual(upperCards([a, b, b2, narrow]), [b2, b, a]);
     const over = k(0, 100, 200, 100); // bottom edge at 200
     assert.equal(popAt([over], 50, 300, 120), 200);
     assert.equal(popAt([over], 260, 300, 120), 120, "not above it: pops in the air");

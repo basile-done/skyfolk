@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-ilie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, puff, setFrame, stamp, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, puff, setFrame, stamp, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: the fire chariot crosses the sky, often, big and with spark showers in a real storm, high and small in fair weather, while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
@@ -293,10 +293,8 @@ function plan(ctx) {
   return { ...P, hives: ctx.dayIndex > 0 ? 1 : 2, honey: ctx.dayIndex > 0 ? [2] : [0, 2], scorch: ctx.dayIndex === 0, carry: true, apple: true };
 }
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const rnd = (a, b) => a + Math.random() * (b - a);
-// Cards, top rows first, then left to right; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 // A particle on the show stage (a .pt square), animated once and removed.
 function spark(run, base, kf, opts, colour, size, glow) {
   const p = document.createElement("div");
@@ -693,7 +691,7 @@ defineSeason({
     flyby: { name: "the fire chariot", select: '[data-sf-actor="chariot"]' },
     decor: { name: "honey jars", id: "honey", min: 1 },
   },
-  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, byTop, play },
+  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, play },
 });
 } // end of the show's own code
 }

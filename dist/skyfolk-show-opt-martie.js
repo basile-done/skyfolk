@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "opt-martie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, flyby, follow, fr, frameEl, frameHtml, imgHtml, lazyArt, mirror, puff, rise, rule, setFrame, sharedArt, snowTop, stamp } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, imgHtml, lazyArt, mirror, puff, rise, rule, setFrame, sharedArt, snowTop, stamp, upperCards } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -244,15 +244,11 @@ function plan(ctx) {
 }
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Cards below the top row (tall things on the top row would cover the header above it), else any.
 function lowCards(cards, minW) {
   const U = upperCards(cards, minW), low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.7);
   return low.length ? low : U;
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 
 // ---- the flowers: one or two on every card (a decoration)
 function flowersFor(run, p) {

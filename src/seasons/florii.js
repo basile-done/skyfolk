@@ -240,17 +240,12 @@ function plan(ctx) {
 const tuckEnd = (dir) => (dir < 0 ? -1 : 1);
 
 // ---- helpers
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // n cards spread over the list (not all in the top row).
 function spread(cards, n) {
   if (cards.length <= n) return cards.slice();
   const step = cards.length / n;
   return Array.from({ length: n }, (_, i) => cards[Math.floor(i * step)]);
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 function dress(run, el, look, sp, umbrella, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
@@ -633,6 +628,6 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, upperCards, sprites,
+    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });

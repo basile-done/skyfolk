@@ -174,14 +174,12 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-// Cards, top rows first; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 
 // ---- garlic braids on the top-right corners of cards: a nail just above the
 // edge, the braid hanging down the card's face. data.cards: the card elements
@@ -584,5 +582,5 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, byTop, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });

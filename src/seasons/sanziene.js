@@ -189,11 +189,7 @@ function ringAt(i, n, cx, y, R, th) {
   return { x: cx + R * Math.cos(a), y: y - 3 - 4 * (1 - s) / 2 - 5 * Math.abs(Math.sin(2 * a)), scale: 0.84 + 0.16 * (s + 1) / 2, opacity: 0.78 + 0.22 * (s + 1) / 2, d: -s >= 0 ? 1 : -1 };
 }
 
-// ---- small helpers (local; see "Promote" in the report)
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => a.top - b.top || a.left - b.left);
-}
-const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
+// ---- small helpers
 // Roofs for a scene: the upper cards, not the weather card itself nor a card
 // right under it (its text stays readable: a scene stands up to `tall` px
 // over a card). Falls back to every upper card but its own.
@@ -705,7 +701,7 @@ defineSeason({
     decor: { name: "the sânziene flowers", id: "sanziene", min: 2 },
   },
   internals: {
-    ART, SZ_PAL, FAIRY_PAL, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, STAR, POSY, FAN, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, upperCards, pickTarget,
+    ART, SZ_PAL, FAIRY_PAL, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, STAR, POSY, FAN, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, pickTarget,
     FRESH, DRYING, DRY, SPROUT, BLOOM, DROOP, STAND, UP, CLASP, FAN_A, FAN_B, WEAVE_A, WEAVE_B, SHOW, SHAWL, sprites,
   },
 });

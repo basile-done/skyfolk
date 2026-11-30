@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-andrei";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, cardPass, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff } = K;
 { // the show's own code
 // sf-andrei: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
@@ -182,14 +182,12 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-// Cards, top rows first; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 
 // ---- garlic braids on the top-right corners of cards: a nail just above the
 // edge, the braid hanging down the card's face. data.cards: the card elements
@@ -592,7 +590,7 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, byTop, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });
 } // end of the show's own code
 }

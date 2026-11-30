@@ -376,9 +376,6 @@ function dayStep(p, seq) {
 }
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // A card for a tall scene: preferably in a row below the top one (on the top
 // row it would cover what is above the cards), in the upper part of the
 // screen, the widest of the first few; else the widest top card.
@@ -389,7 +386,6 @@ function stageCard(cards, minW, avoid = []) {
   const pool = (low.length ? low : U).slice(0, 4);
   return pool.slice().sort((a, b) => b.width - a.width)[0];
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
   const sp = sprites().drip;
@@ -1031,6 +1027,6 @@ defineSeason({
   internals: {
     ART, MA_PAL, BABA, F, BW, BH, TOP, CX, ROOF, SNOW_ON, SHEEP, SH, CHILD, CHILD_SIT, CORD, CHARMS, FLOWERS, FLOWERS_SNOW, OPEN, COATS, COAT_FLY,
     SWALLOW, CORD_SWALLOW, SWALLOWS, STORK, NEST, STORK_FLY, MUCENICI, CORD_MAX,
-    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, upperCards, sprites,
+    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, sprites,
   },
 });

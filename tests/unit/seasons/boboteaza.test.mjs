@@ -88,13 +88,6 @@ describe("Boboteaza: cards", () => {
     assert.equal(I.climbCard([a, low, lowFar, under], 300, 800), low, "the nearer of the lowest two");
     assert.equal(I.climbCard([under], 100, 800), null);
   });
-  test("pickCard: wide enough, never the weather card nor a card right under it", () => {
-    const own = c(0, 100, 1000, 40), under = c(0, 150, 300), free = c(320, 300, 300), narrow = c(0, 400, 80);
-    const pick = (cards, need = 150) => I.pickCard(cards, need, [], own.el, () => 0);
-    assert.equal(pick([own, under, free, narrow]), free);
-    assert.equal(pick([own, under, narrow]), under, "…unless there is no other");
-    assert.equal(pick([narrow]), null);
-  });
 });
 
 describe("Boboteaza: sprites", () => {

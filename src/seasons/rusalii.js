@@ -332,16 +332,6 @@ function buildPath(legs, o) {
 const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
 
 // ---- small helpers
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up with the top-most cards that pass ok, up to max.
-function keepCards(cards, chosen, max, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 // A sprite strip in its own clipped window (appended to el), showing frames
 // [a, a + n) in a loop (or frame a alone).
 function stripIn(el, sp, a, n, ms) {
@@ -372,7 +362,7 @@ function leavesDecor(run, S, plan) {
   return run.decorate({
     id: "leaves", zone: "top", inset: 0, sink: 4, h: sp.h,
     data: { plan, cards: new Set() },
-    pick: (cards, d) => keepCards(cards.filter((c) => c.width >= 2 * sp.w + 40), d.data.cards, d.data.plan.n),
+    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 2 * sp.w + 40), d.data.cards, d.data.plan.n),
     draw: (box) => {
       const sw = SWAY[windOf(box.ctx)], st = box.data.plan.stage;
       box.el.innerHTML = "";
@@ -395,7 +385,7 @@ function standOn(run, id, sp, at, sink, avoid, draw, extra = {}) {
   return run.decorate({
     id, zone: "centre-top", at, w: sp.w, h: sp.h, inset: 10, sink,
     data: { cards: new Set() },
-    pick: (cards, d) => keepCards(cards, d.data.cards, 1, (c) => c.width >= sp.w + 80 && !avoid().has(c.el)),
+    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 80 && !avoid().has(c.el)),
     draw, grow: (box) => box.el.animate([{ transform: "translateY(-16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" }),
     ...extra,
   });
@@ -646,6 +636,6 @@ defineSeason({
   },
   internals: {
     RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
-    windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, keepCards, FLAG_TOP_H,
+    windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, FLAG_TOP_H,
   },
 });

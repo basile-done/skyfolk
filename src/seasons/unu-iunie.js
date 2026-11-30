@@ -339,16 +339,12 @@ function plan(ctx) {
 }
 
 // ---- cards
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 100) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Which card gets what (by card element): the hopscotch on a wide card,
 // the boy at the top-left of another, the other drawings spread over the
 // rest, balloons on two top-right corners, the caught balloon and the stuck
 // kite on two more. Pure on the card list.
 function cast(cards) {
-  const all = upperCards(cards), tall = all.filter((c) => (c.height || 0) >= 50);
+  const all = upperCards(cards, 100, 0.8), tall = all.filter((c) => (c.height || 0) >= 50);
   const U = tall.length >= 2 ? tall : all; // not on a thin strip (a header, the weather strip): it would cover its text
   if (U.length < 2) return null;
   const wide = U.filter((c) => c.width >= 190);
@@ -570,7 +566,7 @@ async function boyLoop(run, d, w) {
 }
 // Fireflies over a few cards at night: soft green-yellow lights that drift and blink.
 function firefliesFor(run, cards) {
-  const els = upperCards(cards).slice(0, 3).map((c) => c.el);
+  const els = upperCards(cards, 100, 0.8).slice(0, 3).map((c) => c.el);
   return run.decorate({
     id: "fireflies", zone: "top", h: 46, inset: 10, sink: 0,
     data: { els },
@@ -610,7 +606,7 @@ function puddlesFor(run, spots) {
 // The storm: the three children shelter under a card's bottom edge, the
 // kite rolled up with them; they peek out now and then.
 function shelterCard(cards) {
-  const U = upperCards(cards);
+  const U = upperCards(cards, 100, 0.8);
   let best = null, gap = -1;
   for (const c of U) {
     const b = c.top + (c.height || 0);
@@ -897,7 +893,7 @@ function setScene(run, p) {
     if (w.wash) washChalk(run, run.ijChalk);
   }
   if (w.puddles) {
-    const U = upperCards(all), pc = (K.hop && U.find((c) => c.el === K.hop)) || U[0];
+    const U = upperCards(all, 100, 0.8), pc = (K.hop && U.find((c) => c.el === K.hop)) || U[0];
     run.ijPuddles = puddlesFor(run, [{ el: pc.el, frac: 0.3 }, { el: pc.el, frac: 0.72 }, ...U.filter((c) => c !== pc).slice(0, 2).map((c) => ({ el: c.el, frac: 0.55 }))]);
   }
   if (p.balloons) run.ijBalloons = balloonsFor(run, K.balloons, w);
@@ -949,6 +945,6 @@ defineSeason({
   internals: {
     ART, sprites, IJ_PAL, KID_UP, kid, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, TAIL_FLAT,
     STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE,
-    weatherOf, plan, cast, upperCards, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
+    weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
   },
 });

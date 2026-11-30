@@ -354,16 +354,6 @@ function sameWay(legs, dir) {
   for (const g of legs) { if (Math.sign(g.x1 - g.x0) !== dir) break; out.push(g); }
   return out.length ? out : null;
 }
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up with the top-most cards that pass ok, up to max. (As in ziua-nationala.)
-function keepChoice(cards, chosen, max, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 
 // ---- the cast: several characters on the card tops at once (castPass)
 // The actor names (data-sf-actor) the tests and the self-test look for.
@@ -851,6 +841,6 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
-    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, keepChoice, play,
+    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });

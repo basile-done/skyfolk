@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const SNOWMAN = T.season("snowman");
-const { MAN, STAGES, pickCard } = SNOWMAN.internals;
+const { MAN, STAGES } = SNOWMAN.internals;
 // Only the snowman and Christmas switched on: independent of other holidays.
 const at = (date, condition) => { const el = card({ ...only("snowman", "christmas"), preview: { date } }); el._sc = { condition, band: "cold", phase: "afternoon" }; const b = T.seasonFor(el); return b && b.id; };
 
@@ -37,23 +37,5 @@ describe("snowman: art", () => {
     assert.ok(!STAGES[0].slice(0, 15).join("").replace(/\./g, ""), "step 1 is only the base ball");
     assert.ok(STAGES[6].slice(0, 4).every((r) => r === ".".repeat(17)) && MAN[0].includes("k"), "the hat comes last");
     assert.ok(MAN.join("").includes("c") && !STAGES[3].join("").includes("c"), "the carrot comes with step 5");
-  });
-});
-
-describe("snowman: which card", () => {
-  const c = (left, top, width, el = {}) => ({ left, top, width, el, l: left, r: left + width });
-  test("wide enough, upper part of the screen, not one already used; one of the top four", () => {
-    const a = c(0, 200, 300), b = c(320, 150, 100), d = c(0, 700, 300), e = c(320, 120, 300);
-    const rnd = Math.random;
-    try {
-      Math.random = () => 0;
-      assert.equal(pickCard([a, b, d, e], new Set()), e, "the top-most wide card");
-      assert.equal(pickCard([a, b, d, e], new Set([e.el])), a);
-      assert.equal(pickCard([b, d], new Set()), null, "too narrow or too low");
-      Math.random = () => 0.99;
-      assert.equal(pickCard([a, e], new Set()), a);
-    } finally {
-      Math.random = rnd;
-    }
   });
 });

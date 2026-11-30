@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "snowman";
 export default function (K) {
 "use strict";
-const { DECOR, PAL, defineSeason, fr, lazyArt, puff } = K;
+const { DECOR, PAL, defineSeason, fr, lazyArt, pickCard, puff } = K;
 { // the show's own code
 // snowman: weather moment, while it snows and no holiday is on: a snowman is built up step by step on a card (a second on another card if the window is long), with snow caps; it melts when the snow stops or the window ends
 //
@@ -74,12 +74,6 @@ async function build(run, d) {
   return true;
 }
 
-// A card for the next snowman: wide enough, in the upper part of the screen,
-// not one that already has a snowman; one of the top four at random.
-function pickCard(cards, used) {
-  const ok = cards.filter((c) => c.width >= 120 && !used.has(c.el) && c.top < innerHeight * 0.75).sort((a, b) => a.top - b.top || a.left - b.left);
-  return ok.length ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
-}
 
 // One sequence: build the next snowman (the first always; a second one if
 // at least 25 s of the window are left), otherwise the snowmen give a little
@@ -90,7 +84,7 @@ async function snowman(run, ctx) {
   const room = st.length === 0 || (st.length < 2 && run.left() > 25000);
   if (room) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, new Set(st.map((d) => d.data.card))) : null;
+    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, 120, { avoid: st.map((d) => d.data.card) }) : null;
     if (!c) { await run.sleep(3000); return; }
     const d = snowmanOn(run, c, 0.3 + Math.random() * 0.4);
     if (d.dead) return;
@@ -114,7 +108,7 @@ defineSeason({
     caps: true,
     decor: { name: "snowman", id: "snowman", min: 1 },
   },
-  internals: { MAN, STAGES, SNOW_PAL, ART, sprites, pickCard, STEP_MS },
+  internals: { MAN, STAGES, SNOW_PAL, ART, sprites, STEP_MS },
 });
 } // end of the show's own code
 }

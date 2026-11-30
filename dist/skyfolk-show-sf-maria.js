@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-maria";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, imgHtml, lazyArt, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, imgHtml, keepChoice, lazyArt, route, sharedArt, snowTop } = K;
 { // the show's own code
 // sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims set out over the cards with bundles and flowers, lanterns from dusk; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers go home)
 //
@@ -361,16 +361,6 @@ function sameWay(legs, dir) {
   const out = [];
   for (const g of legs) { if (Math.sign(g.x1 - g.x0) !== dir) break; out.push(g); }
   return out.length ? out : null;
-}
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up with the top-most cards that pass ok, up to max. (As in ziua-nationala.)
-function keepChoice(cards, chosen, max, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
 }
 
 // ---- the cast: several characters on the card tops at once (castPass)
@@ -859,7 +849,7 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
-    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, keepChoice, play,
+    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });
 } // end of the show's own code

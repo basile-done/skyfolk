@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "dragobete";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, flyby, follow, fr, frameEl, frameHtml, lazyArt, mirror, padTo, perches, platforms, puff, rise, setFrame, sharedArt, snowTop, stamp, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, mirror, padTo, perches, platforms, puff, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -225,16 +225,11 @@ function plan(ctx) {
 }
 
 // ---- helpers
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Room under a card's bottom edge to shelter in: on screen, and no card just below it.
 function roomBelow(c, cards) {
   const b = c.top + c.height;
   return b < innerHeight - 50 && !cards.some((o) => o !== c && o.top > b - 2 && o.top < b + 46 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
 // Twinkling stars above a box (night).
 function stars(run, box, n = 3) {
   const sp = sprites().star;
@@ -745,7 +740,7 @@ defineSeason({
   },
   internals: {
     ART, DR_PAL, LAD, GIRL_UP, SUITOR, MAIDEN, COUPLE, TIT, HEN, NEST, NEST_SNOW, FLOWERS, FLOWERS_SNOW, POSY, HEART, FLOCK, BUTTERFLY,
-    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, upperCards, sprites,
+    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, sprites,
   },
 });
 } // end of the show's own code

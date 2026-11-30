@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "anul-nou";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, fr, lazyArt, puff, spotFrame } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, fr, lazyArt, puff, spotFrame, upperCards } = K;
 { // the show's own code
 // anul-nou: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full with wheat tossed for luck, from dusk rockets stand ready in bottles and a clock nears twelve, at night a child with a sparkler lights them and they burst as slow fireworks; 1 Jan: the sorcova taps every card into flower among confetti, a late rocket or two at night; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a spent rocket stick, a child sweeps)
 //
@@ -224,10 +224,6 @@ function confettiBits(W, density, seed) {
   return out;
 }
 
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => a.top - b.top || a.left - b.left);
-}
 
 // ---- the children
 // Where the front hand is (px on the outlined frame), the umbrella's top-left
@@ -421,7 +417,7 @@ function making(run, p) {
   const S = sprites(), [lo, hi] = p.making;
   const d = run.anMake;
   if (!d || d.dead) {
-    const c = upperCards(DECOR.forPass(run.owner), 120)[1];
+    const c = upperCards(DECOR.forPass(run.owner), 120, 0.8)[1];
     if (c) run.anMake = cardSpots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
     return;
   }
@@ -439,7 +435,7 @@ const firstRow = (ok) => ok.filter((c) => c.top <= ok[0].top + 40).sort((a, b) =
 // child with the sparkler drops onto one of the three outer cards of its
 // side and walks inwards, so it passes them).
 function fountainCards(cards, n) {
-  const ok = upperCards(cards, 100);
+  const ok = upperCards(cards, 100, 0.8);
   if (!ok.length) return [];
   const row = firstRow(ok), out = [row[Math.min(2, row.length - 1)]], far = row[Math.max(0, row.length - 3)];
   if (n > 1 && !out.includes(far)) out.push(far);
@@ -448,7 +444,7 @@ function fountainCards(cards, n) {
 // Cards for n rockets: lower down, where a burst has room above it (the
 // higher ones first), spread across the width; never a fountain's card.
 function padCards(cards, n, avoid = []) {
-  const ok = upperCards(cards, 100).filter((c) => !avoid.includes(c.el));
+  const ok = upperCards(cards, 100, 0.8).filter((c) => !avoid.includes(c.el));
   const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = (roomy.length >= n ? roomy : ok).slice(0, 2 * n).sort((a, b) => a.left - b.left);
   const out = [];
   for (let j = 0; j < n && pool.length; j++) { const c = pool[Math.floor(((j + 0.5) * pool.length) / n)]; if (!out.includes(c)) out.push(c); }
@@ -505,7 +501,7 @@ function clockFor(run, frame) {
   const S = sprites(), sp = S.clock;
   if (run.anClock && !run.anClock.dead) return run.anClock;
   const pads = [run.anPads, run.anCones].flatMap((d) => (d && !d.dead ? d.data.spots.map((s) => s.el) : []));
-  const ok = upperCards(DECOR.forPass(run.owner), 100), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
+  const ok = upperCards(DECOR.forPass(run.owner), 100, 0.8), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
   if (!c) return null;
   return (run.anClock = run.decorate({
     id: "clock", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, frame },
@@ -778,7 +774,7 @@ async function tap(run, lead, c, fl) {
 // the glass and the spent rocket stick are still lying on a card.
 async function sweep(run, ctx, conf) {
   if (!run.anLeft || run.anLeft.dead) {
-    const S = sprites(), c = upperCards(DECOR.forPass(run.owner), 140)[0];
+    const S = sprites(), c = upperCards(DECOR.forPass(run.owner), 140, 0.8)[0];
     if (c) run.anLeft = cardSpots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
   }
   let swish = 0;
@@ -841,7 +837,7 @@ defineSeason({
   },
   internals: {
     ART, AN_PAL, BOY_TOP, GIRL_TOP, PLOUGH, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, CLOCK, ALMOST, MIDNIGHT, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-    boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, upperCards, fountainCards, padCards, KIDS, PROPS, sprites,
+    boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, fountainCards, padCards, KIDS, PROPS, sprites,
   },
 });
 } // end of the show's own code

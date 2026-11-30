@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("mos-nicolae");
-const { ART, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, upperCards, PLAIN, POLISHED, FULL, TWIG } = S.internals;
+const { ART, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, PLAIN, POLISHED, FULL, TWIG } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 
 describe("Moș Nicolae on the calendar", () => {
@@ -55,11 +55,6 @@ describe("Moș Nicolae: the beat per part", () => {
   test("afterglow: plain boots, wrappers and the orange on the 7th; only the twig on the 8th", () => {
     assert.deepEqual(c("after", "afternoon", { daysFromDay: 1 }), { scene: "orange", boots: 2, frame: PLAIN, litter: true });
     assert.deepEqual(c("after", "night", { daysFromDay: 2 }), { scene: "twig", boots: 0, frame: PLAIN, twig: true });
-  });
-  test("boots go on the upper cards, top to bottom", () => {
-    const k = (left, top, width) => ({ left, top, width });
-    const a = k(0, 300, 200), b = k(220, 120, 200), n = k(0, 120, 60), low = k(0, 790, 200);
-    assert.deepEqual(upperCards([a, b, n, low]), [b, a]);
   });
 });
 

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, lazyArt, puff, route, sharedArt, snowTop } = K;
+const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -289,19 +289,6 @@ function climbCard(cards, x, vh) {
   const near = (c) => Math.min(Math.abs(x - c.l), Math.abs(x - c.r));
   return ok.slice(0, 2).sort((a, b) => near(a) - near(b))[0];
 }
-// A card for a scene on its top: wide enough, upper screen, not avoided, not
-// the weather card itself nor a card right under it (its text stays
-// readable: the scene stands up to `tall` px over the card); one of the top four.
-function pickCard(cards, need, avoid = [], own = null, rnd = Math.random, tall = 50) {
-  let o = own && cards.find((c) => c.el === own);
-  if (own && !o && own.getBoundingClientRect) { const b = own.getBoundingClientRect(); o = { top: b.top, height: b.height, l: b.left, r: b.right }; } // over the perch line: measured once here
-  const under = (c) => o && c.top >= o.top && c.top - (o.top + (o.height || 0)) < tall && c.l < o.r && c.r > o.l;
-  const fit = (c) => c.width >= need && !avoid.includes(c.el) && c.top < innerHeight * 0.75;
-  const ok = cards.filter((c) => fit(c) && c.el !== own && !under(c)).sort((a, b) => a.top - b.top || a.left - b.left);
-  const any = ok.length ? ok : cards.filter((c) => fit(c) && c.el !== own);
-  return any.length ? any[Math.floor(rnd() * Math.min(4, any.length))] : null;
-}
-const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 
 // ---- the cast: several characters on the card tops at once (castPass)
 const PAD = 26; // px from a card's ends
@@ -343,7 +330,6 @@ function steam(run, parent, x, y, n = 3) {
   }
 }
 const lampOn = (ctx) => ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog";
-const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 // The look of a walking villager: umbrella in rain, snow on the hat, a lantern after dark.
 function dressVillager(run, el, look, ctx, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 9, -14, "umbrella");
@@ -542,7 +528,7 @@ async function groomBeat(run, ctx, S, st) {
   if (!st.groom || st.groom.dead) {
     if (!(await run.settle(1500))) return;
     const cards = DECOR.forPass(run.owner), need = S.groomHorse.w + S.villager.w + 8;
-    const c = cards.length >= 2 ? pickCard(cards, need, [], ownCard(run)) : null;
+    const c = cards.length >= 2 ? pickCard(cards, need, { own: ownCard(run), tall: 50 }) : null;
     if (!c) { await run.sleep(2000); return; }
     st.groom = groomSpot(run, c, 0.5, ribbonsAt(ctx));
     if (st.groom.dead || !(await run.sleep(1000))) return;
@@ -739,7 +725,7 @@ async function splash(run, ctx, S, look, side) {
     const bucket = run.wear(nb.el, S.bucket, 21, 22, "bucket");
     if (!legs) { await Promise.all([C.stroll(ion, side, 8000), C.wait(1200).then((ok) => ok && C.stroll(nb, side, 8000))]); return; }
     // a card of its own for the scene (not the weather card, not right under it), else the longest leg
-    const pc = pickCard(cards, 150, [], ownCard(run), Math.random, 44);
+    const pc = pickCard(cards, 150, { own: ownCard(run), tall: 44 });
     const g = pc ? { c: pc, x0: side > 0 ? pc.l + PAD : pc.r - PAD, x1: side > 0 ? Math.min(pc.r - PAD, pc.l + PAD + 190) : Math.max(pc.l + PAD, pc.r - PAD - 190), y: pc.top - (pc.cap ? 2 : 0) }
       : legs.reduce((b, l) => (Math.abs(l.x1 - l.x0) > Math.abs(b.x1 - b.x0) ? l : b), legs[0]);
     const d = Math.sign(g.x1 - g.x0) || side, xn = g.x0 + (g.x1 - g.x0) * 0.8;
@@ -829,7 +815,7 @@ async function play(run, ctx) {
     if (ctx.part === "after") {
       st.basil = basilOn(run, basilCount(ctx));
       const cards = DECOR.forPass(run.owner), sun = chill(ctx) < 0;
-      const cc = cards.length >= 2 ? pickCard(cards, (sun ? S.sunbathe.w : S.sit.w) + 60, [], ownCard(run)) : null;
+      const cc = cards.length >= 2 ? pickCard(cards, (sun ? S.sunbathe.w : S.sit.w) + 60, { own: ownCard(run), tall: 50 }) : null;
       if (cc) st.tea = teaSpot(run, cc, 0.6, sun);
       if (!(await run.sleep(1200))) return;
     }
@@ -862,7 +848,7 @@ defineSeason({
   },
   internals: {
     ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
-    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, pickCard, recolour, sprites,
+    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
   },
 });
 } // end of the show's own code

@@ -575,6 +575,21 @@ Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
 `scaleX(-1)` in the keyframes when it is flipped), and the image only to step
 through frames (`run.loop(img, sp.w, ms, n)`).
 
+### Picking cards
+
+Cards as `DECOR.forPass(run.owner)` gives them (`{ el, top, left, width,
+height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
+is called on every redraw.
+
+| Helper | Does |
+| --- | --- |
+| `byTop(cards, ok)` | the cards that pass `ok`, top rows first (tops within 8 px are one row), then left to right |
+| `upperCards(cards, minW, below)` | `byTop` of the cards at least `minW` (90) px wide whose top is in the upper `below` (0.85) of the screen |
+| `keepChoice(cards, chosen, max, ok)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen` |
+| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it (under the strip) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
+| `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
+| `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
+
 ### Weather looks: `LOOKS`
 
 `LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail }`: `acc` is `umbrella`

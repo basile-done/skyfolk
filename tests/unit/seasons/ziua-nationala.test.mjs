@@ -84,15 +84,6 @@ describe("the story", () => {
     assert.equal(I.frosty({ band: "freezing" }), true);
     assert.equal(I.frosty({ band: "cold" }), false);
   });
-  test("keepChoice: the chosen cards stay, topped up with the top-most ones", () => {
-    const c = (top, left, el = {}) => ({ top, left, el });
-    const a = c(100, 0), b = c(200, 0), d = c(150, 300), e = c(400, 0), chosen = new Set();
-    assert.deepEqual(I.keepChoice([b, a, d, e], chosen, 2, true), [a, d]);
-    assert.deepEqual(I.keepChoice([b, e], chosen, 2, true), [b, e], "a and d out of view: topped up again to max");
-    assert.deepEqual(I.keepChoice([a, b, d, e], chosen, 4, true), [a, b, d, e], "the chosen ones keep their cards");
-    assert.equal(chosen.size, 4);
-    assert.deepEqual(I.keepChoice([a, b, d, e], new Set([e.el]), 3, false), [e], "not auto: only the chosen");
-  });
 });
 
 describe("sprite data", () => {

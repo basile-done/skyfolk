@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "mos-nicolae";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, lazyArt, puff, spotFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, lazyArt, puff, spotFrame, upperCards } = K;
 { // the show's own code
 // mos-nicolae: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -167,16 +167,12 @@ function plan(ctx) {
   return ctx.phase === "night" || ctx.phase === "dawn" ? { scene: "fill", boots: 5, frame: POLISHED } : { scene: "joy", boots: 5, frame: FULL, far: true };
 }
 
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => a.top - b.top || a.left - b.left);
-}
 
 
 // The boots of this window: made once (on the first sequence), on the upper cards.
 function bootsFor(run, p) {
   if (run.mnBoots && !run.mnBoots.dead) return run.mnBoots;
-  const cards = upperCards(DECOR.forPass(run.owner), 100);
+  const cards = upperCards(DECOR.forPass(run.owner), 100, 0.8);
   if (cards.length < 2 || !p.boots) return null;
   const list = cards.slice(0, p.boots).map((c) => ({ el: c.el, frac: 0.18 + Math.random() * 0.64, frame: p.frame }));
   if (p.scene === "joy") list[Math.floor(Math.random() * list.length)].frame = TWIG;
@@ -287,7 +283,7 @@ async function mosNicolae(run, ctx) {
   } else if (p.scene === "orange") {
     // The day after: plain boots, wrappers and peel; the child sits on a card eating an orange.
     if (!run.mnSit) {
-      const cards = upperCards(DECOR.forPass(run.owner), 120).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
+      const cards = upperCards(DECOR.forPass(run.owner), 120, 0.8).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
       const c = cards[0];
       if (c) {
         const S = sprites();
@@ -310,7 +306,7 @@ async function mosNicolae(run, ctx) {
   } else {
     // The last day: only the twig is left on a card corner; the child strolls past, the twig sways.
     if (!run.mnTwigLeft) {
-      const c = upperCards(DECOR.forPass(run.owner))[1], S = sprites();
+      const c = upperCards(DECOR.forPass(run.owner), 90, 0.8)[1], S = sprites();
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
@@ -348,7 +344,7 @@ defineSeason({
     actor: { name: "Moș Nicolae", select: '[data-sf-actor="nicolae"]' },
     decor: { name: "the boots", id: "boots", min: 2 },
   },
-  internals: { ART, MN_PAL, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, upperCards, PLAIN, POLISHED, FULL, TWIG, sprites },
+  internals: { ART, MN_PAL, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, PLAIN, POLISHED, FULL, TWIG, sprites },
 });
 } // end of the show's own code
 }
