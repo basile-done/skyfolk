@@ -42,10 +42,18 @@ function paint(frames, k, ring = true, pal = PAL) {
 // A season's art: { name: { frames, scale = 2, ring = true, pal = PAL } }.
 // lazyArt(defs) → a function that paints them all once (on the first show)
 // and returns { name: sprite }. The same defs go into the season's `art`
-// field, so the conformance tests can check the data.
+// field, so the conformance tests can check the data. art.release() drops the
+// painted images (painted again on the next use); the art a season file makes
+// is released when its show stops being the current one (core/85-loader.js).
+const ART_MADE = []; // made since the last defineSeason: that season's art
 function lazyArt(defs) {
   let done = null;
-  return () => done || (done = Object.fromEntries(Object.entries(defs).map(([k, d]) => [k, paint(d.frames, d.scale || 2, d.ring !== false, d.pal || PAL)])));
+  const art = () => done || (done = Object.fromEntries(Object.entries(defs).map(([k, d]) => [k, paint(d.frames, d.scale || 2, d.ring !== false, d.pal || PAL)])));
+  art.release = () => { done = null; };
+  art.painted = () => !!done;
+  ART_MADE.push(art);
+  return art;
 }
 const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
 const sharedArt = lazyArt(SHARED_ART);
+ART_MADE.length = 0; // the core's own art is kept

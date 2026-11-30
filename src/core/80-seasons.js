@@ -58,12 +58,13 @@ function fromFacts(f) {
 // is filled in, the same object (its facts must not differ: both come from
 // the same build); any other is added.
 function defineSeason(spec) {
-  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id);
+  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id), arts = ART_MADE.splice(0);
   if (known && known.loaded) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
   s.loaded = true;
-  if (!known) { SEASONS.push(s); return s; }
-  if (JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
-  return Object.assign(known, s);
+  if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
+  const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
+  Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  return out;
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the

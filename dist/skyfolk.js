@@ -272,7 +272,7 @@ const VERSION = "0.1.0";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids.
+// self-test file, its global and its panel ids, and the show files' prefix.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -292,7 +292,7 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
   },
   dev: {
@@ -301,7 +301,7 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
@@ -635,13 +635,21 @@ function paint(frames, k, ring = true, pal = PAL) {
 // A season's art: { name: { frames, scale = 2, ring = true, pal = PAL } }.
 // lazyArt(defs) → a function that paints them all once (on the first show)
 // and returns { name: sprite }. The same defs go into the season's `art`
-// field, so the conformance tests can check the data.
+// field, so the conformance tests can check the data. art.release() drops the
+// painted images (painted again on the next use); the art a season file makes
+// is released when its show stops being the current one (core/85-loader.js).
+const ART_MADE = []; // made since the last defineSeason: that season's art
 function lazyArt(defs) {
   let done = null;
-  return () => done || (done = Object.fromEntries(Object.entries(defs).map(([k, d]) => [k, paint(d.frames, d.scale || 2, d.ring !== false, d.pal || PAL)])));
+  const art = () => done || (done = Object.fromEntries(Object.entries(defs).map(([k, d]) => [k, paint(d.frames, d.scale || 2, d.ring !== false, d.pal || PAL)])));
+  art.release = () => { done = null; };
+  art.painted = () => !!done;
+  ART_MADE.push(art);
+  return art;
 }
 const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
 const sharedArt = lazyArt(SHARED_ART);
+ART_MADE.length = 0; // the core's own art is kept
 
 // ==== core/30-calendar.js ====
 // ---------------------------------------------------------------- calendar
@@ -1964,12 +1972,13 @@ function fromFacts(f) {
 // is filled in, the same object (its facts must not differ: both come from
 // the same build); any other is added.
 function defineSeason(spec) {
-  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id);
+  const s = makeSeason(spec), known = SEASONS.find((x) => x.id === s.id), arts = ART_MADE.splice(0);
   if (known && known.loaded) throw new Error(`${NAMES.log}: season ${s.id} defined twice`);
   s.loaded = true;
-  if (!known) { SEASONS.push(s); return s; }
-  if (JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
-  return Object.assign(known, s);
+  if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
+  const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
+  Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  return out;
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
@@ -2037,6 +2046,136 @@ function beatCtx(o, b) {
   return { ...c, season: b.id, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
 }
 
+// ==== core/85-loader.js ====
+// ---------------------------------------------------------------- show files
+// Every show ships as its own file next to this one (skyfolk-show-<id>.js,
+// NAMES.showFile), loaded with import() only when it is needed
+// (docs/DECISIONS.md, "Show files"):
+//   - before a window: the scheduler waits for the due show's file;
+//   - at the end of a window: the show due at the next look and the one due
+//     after the next midnight (a holiday's lead-up, day and afterglow are one
+//     file), so a dashboard left open gets a newly due show without a reload;
+//   - everyday shows (weather moments): once, at the first look after the
+//     card appears, if switched on;
+//   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
+//     show they name, first.
+// Nothing is requested with reduced motion or seasonal: false. A file that
+// cannot be fetched is skipped silently (one console line names it) and
+// tried again at later looks, with growing gaps and a slightly different
+// address each time (a browser keeps a failed import); after a few failures,
+// not again until the next day or a reload. A file that throws while it
+// loads is caught like any show error: that show stays off for the page's
+// life. Every show file states the exact version it was built with; the core
+// refuses another version (one console line), plays no show from it and
+// keeps the sky. A show's painted sprites are released when it stops being
+// the current one.
+//
+// The show file is a module: `export const version`, `export const id`, and
+// a default function of one argument, the core's toolkit (kit() below), that
+// runs the show's own code; its defineSeason fills in the season the core
+// already knows from its calendar facts (core/80-seasons.js).
+
+// Pure: a show file's URL from this module's own URL: the same folder and
+// the same query string (the install's cache tag), the hash dropped, as for
+// the self-test (selfTestUrl). A retry (attempt > 0) adds sf_retry=<n>.
+function showUrl(moduleUrl, id, attempt = 0) {
+  const me = new URL(moduleUrl), url = new URL(`${NAMES.showFile}${id}.js`, me);
+  url.search = attempt ? `${me.search ? `${me.search}&` : "?"}sf_retry=${attempt}` : me.search;
+  url.hash = "";
+  return url.href;
+}
+
+// The core names show files use, handed to each as its toolkit. The build
+// writes the list (dev/build.mjs, namesUsed over every show of the build).
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, cardPass, clearPath, defineSeason, dropOnCards, flyby, fr, headroom, hopOut, keepClear, lazyArt, orthodoxEaster, paint, perches, platforms, puff, route, rule, seasonFor, sharedArt, zoneBox });
+
+const LOADER = {
+  RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
+  base: import.meta.url,
+  importer: (url) => import(url), // replaced by the unit tests
+  state: new Map(), // id → { p (pending Promise), fails, next (ms), day (of the last failure), off: "broken" | "version" | null }
+  told: new Set(), // console lines already written
+  st(id) {
+    if (!this.state.has(id)) this.state.set(id, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0 });
+    return this.state.get(id);
+  },
+  // May shows be requested for this card? (reduced motion, seasonal: false)
+  wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced()),
+  // Is this season's code here and usable?
+  ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
+  once(key, text) {
+    if (this.told.has(key)) return;
+    this.told.add(key);
+    console.warn(`${NAMES.log}: ${text}`);
+  },
+  // Load one show's file → Promise<true> once its code is here, false when
+  // it is not (failed, refused, waiting for a retry, or not a known show).
+  load(id, now = Date.now()) {
+    const s = SEASONS.find((x) => x.id === id);
+    if (!s) return Promise.resolve(false);
+    const st = this.st(id);
+    if (st.off) return Promise.resolve(false);
+    if (s.loaded) return Promise.resolve(true);
+    if (st.p) return st.p;
+    if (st.fails > this.RETRY.length) {
+      if (DAY.of(new Date(now)) === st.day) return Promise.resolve(false);
+      st.fails = 0; // a new day: try again
+    }
+    if (st.fails && now < st.next) return Promise.resolve(false);
+    const file = `${NAMES.showFile}${id}.js`;
+    st.p = Promise.resolve()
+      .then(() => this.importer(showUrl(this.base, id, st.tries++)))
+      .then((m) => this.take(s, st, m, file), () => {
+        st.fails++;
+        st.day = DAY.of(new Date(now));
+        st.next = now + (this.RETRY[st.fails - 1] || 0);
+        this.once(`missing ${file}`, `could not load ${file} (next to the card); that show is skipped and tried again later`);
+        return false;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
+  take(s, st, m, file) {
+    const want = VERSION + NAMES.stamp;
+    if (!m || m.version !== want) {
+      st.off = "version";
+      this.once("version", `${file} is from version ${m && m.version}, this card is ${want}: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
+      return false;
+    }
+    try {
+      m.default({ ...kit(), defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } });
+      if (!s.loaded) throw new Error(`${file} defined no show`);
+    } catch (e) {
+      st.off = "broken"; // like any show error: silent, and off for this page
+      return false;
+    }
+    return true;
+  },
+  // The weather moments switched on for this card and not here yet (at the
+  // first look; a failed one again at later looks, as load() allows) → a
+  // Promise while some are loading, else null.
+  everyday(o) {
+    if (!this.wanted(o)) return null;
+    const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
+    return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
+  },
+  // At the end of a window: the shows due at the next look and after the
+  // next midnight. Then the painted art of every other show is let go.
+  ahead(o) {
+    if (!this.wanted(o)) return Promise.resolve();
+    const on = SEASONS.filter((s) => seasonOn(s, o._config)), d = o._date();
+    const next = DAY.of(new Date(d.getTime() + SHOW.pauseMs(o._config))), midnight = DAY.of(d) + 1;
+    const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
+    const cur = seasonFor(o);
+    this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
+    return Promise.all(due.map((id) => this.load(id)));
+  },
+  // Release the painted sprites of every show not in keep.
+  release(keep) {
+    for (const s of SEASONS) if (!keep.has(s.id) && s.arts) for (const a of s.arts) a.release();
+  },
+};
+
 // ==== core/90-schedule.js ====
 // ---------------------------------------------------------------- scheduler
 // Page-wide scheduler, one active window at a time for all card instances:
@@ -2050,6 +2189,7 @@ const SHOW = {
   timer: 0,
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
+  ticket: 0, // the latest play() or stop(); see play()
   owner() {
     for (const c of SkyfolkCard._live) if (c._config && c._config.seasonal !== false) return c;
     return null;
@@ -2077,14 +2217,22 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
+  // The show's file is loaded first (core/85-loader.js); a newer play() or
+  // stop() while it loads wins (ticket), and a show whose file is not here
+  // is skipped like a date without a show.
   async play(id, owner) {
     owner = owner || this.owner();
     if (!owner || !owner._config) return false;
-    const cfg = owner._config, pick = seasonFor(owner, id);
-    if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) {
-      if (!id) this.arm(this.pauseMs(cfg)); // look again later (the date, the weather or the time of day may change)
-      return false;
-    }
+    const cfg = owner._config, ticket = ++this.ticket;
+    const later = () => { if (!id && ticket === this.ticket) this.arm(this.pauseMs(cfg)); return false; }; // look again later (the date, the weather or the time of day may change)
+    // (no await when nothing is to be loaded: then a window starts at once)
+    const first = id ? null : LOADER.everyday(owner);
+    if (first) await first;
+    let pick = ticket === this.ticket ? seasonFor(owner, id) : null;
+    if (pick && !LOADER.ready(pick.season) && LOADER.wanted(owner) && !document.hidden) await LOADER.load(pick.id);
+    if (ticket !== this.ticket) return false; // stopped, or a newer play() meanwhile
+    if (pick && !LOADER.ready(pick.season)) pick = null;
+    if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
     const run = (this.run = new ShowRun(owner, pick)), end = Date.now() + this.runMs(cfg);
     const forced = !!(id || (URLP && URLP.season) || cfg.seasonal_preview);
@@ -2102,6 +2250,7 @@ const SHOW = {
     this.run = null;
     this.last = Date.now();
     this.arm(this.pauseMs(cfg));
+    LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
@@ -2114,6 +2263,7 @@ const SHOW = {
     return true;
   },
   stop() {
+    this.ticket++; // a play() waiting for a show file gives up
     clearTimeout(this.timer);
     this.timer = 0;
     if (this.run) this.run.kill();
@@ -16529,7 +16679,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // so the export changes nothing there. Not an API: names may change.
 // A season's own internals: __test.season(id).internals.
 export const __test = Object.freeze({
-  VERSION, SELFTEST_API, selfTestUrl, url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
+  VERSION, SELFTEST_API, selfTestUrl, showUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,

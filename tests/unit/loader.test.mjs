@@ -1,0 +1,225 @@
+// Show files (core/85-loader.js): where a show file is looked for, how a
+// failed one is retried, the version check, a broken file, the toolkit a
+// show file gets, the preload at the end of a window and the release of
+// painted art. The importer is replaced (LOADER.importer), so nothing is
+// fetched: a season known only from its facts stands in for a show whose
+// file is not loaded yet.
+import { test, describe, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { T } from "./env.mjs";
+import { seasonFiles, namesUsed, coreNames } from "../../dev/build.mjs";
+import fs from "node:fs";
+
+const { LOADER, showUrl, SEASONS, DAY } = T;
+const ID = "zz-loader";
+const FACTS = { id: ID, name: "ZZ", date: ["fixed", 9, 9, 9, 9], parts: { lead: { days: 2 }, day: {}, after: { days: 2 } }, defaultOn: false, snowCaps: false };
+const SPEC = (K, extra = {}) => ({ id: ID, name: "ZZ", date: K.DATE.fixed(9, 9), defaultOn: false, snowCaps: false, play: async () => {}, art: {}, selftest: {}, ...extra });
+const NOON = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+const WANT = T.VERSION + T.names.stamp;
+
+let calls, warns, realImporter, realWarn;
+const fakeImport = (fn) => { LOADER.importer = (url) => { calls.push(url); return fn(url); }; };
+const good = (extra) => async () => ({ version: WANT, id: ID, default: (K) => { K.defineSeason(SPEC(K, extra)); } });
+beforeEach(() => {
+  calls = []; warns = [];
+  realImporter = LOADER.importer; realWarn = console.warn;
+  console.warn = (...a) => warns.push(a.join(" "));
+  SEASONS.push(T.fromFacts(FACTS));
+  LOADER.state.delete(ID);
+  LOADER.told.clear();
+});
+afterEach(() => {
+  LOADER.importer = realImporter; console.warn = realWarn;
+  const i = SEASONS.findIndex((s) => s.id === ID);
+  if (i >= 0) SEASONS.splice(i, 1);
+  LOADER.state.delete(ID);
+});
+const zz = () => SEASONS.find((s) => s.id === ID);
+
+describe("show file address", () => {
+  test("same folder and query string as the card, for every kind of install; the hash is dropped", () => {
+    const cases = [
+      ["http://ha:8123/local/community/skyfolk/skyfolk.js?hacstag=1234567", "http://ha:8123/local/community/skyfolk/skyfolk-show-christmas.js?hacstag=1234567"],
+      ["http://ha:8123/hacsfiles/skyfolk/skyfolk.js?hacstag=99", "http://ha:8123/hacsfiles/skyfolk/skyfolk-show-christmas.js?hacstag=99"],
+      ["http://ha:8123/local/skyfolk/skyfolk.js?v=3", "http://ha:8123/local/skyfolk/skyfolk-show-christmas.js?v=3"],
+      ["http://ha:8123/local/skyfolk.js?v=2", "http://ha:8123/local/skyfolk-show-christmas.js?v=2"],
+      ["http://127.0.0.1:4000/tests/.build/skyfolk.js", "http://127.0.0.1:4000/tests/.build/skyfolk-show-christmas.js"],
+      ["https://x.example/a/b/skyfolk.js?v=1&x=y#frag", "https://x.example/a/b/skyfolk-show-christmas.js?v=1&x=y"],
+      ["file:///c:/w/tests/.build/skyfolk.js", "file:///c:/w/tests/.build/skyfolk-show-christmas.js"],
+    ];
+    for (const [card, want] of cases) assert.equal(showUrl(card, "christmas"), want, card);
+  });
+  test("a retry adds sf_retry=<n>, keeping the cache tag", () => {
+    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js?v=3", "paste", 2), "http://ha/local/skyfolk/skyfolk-show-paste.js?v=3&sf_retry=2");
+    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js", "paste", 1), "http://ha/local/skyfolk/skyfolk-show-paste.js?sf_retry=1");
+  });
+  test("the loader looks next to the module it is part of", () => {
+    assert.equal(LOADER.base, T.url);
+    assert.match(showUrl(T.url, "snowman"), /\/skyfolk-show-snowman\.js$/);
+  });
+});
+
+describe("loading a show file", () => {
+  test("loads once: the show's code fills in the season the core knows; two calls share one import", async () => {
+    fakeImport(good());
+    const s = zz();
+    assert.equal(s.loaded, false);
+    const [a, b] = await Promise.all([LOADER.load(ID), LOADER.load(ID)]);
+    assert.equal(a, true); assert.equal(b, true);
+    assert.equal(calls.length, 1);
+    assert.equal(zz(), s, "the same season object");
+    assert.equal(s.loaded, true);
+    assert.equal(typeof s.play, "function");
+    assert.equal(await LOADER.load(ID), true);
+    assert.equal(calls.length, 1, "not fetched again");
+    assert.equal(warns.length, 0);
+  });
+  test("the toolkit a show file gets has every core name each show uses", async () => {
+    const kit = T.kit(), core = coreNames();
+    for (const f of seasonFiles()) for (const n of namesUsed(fs.readFileSync(f.file, "utf8"), core)) assert.ok(n in kit, `${f.id} uses ${n}`);
+    let got = null;
+    fakeImport(async () => ({ version: WANT, default: (K) => { got = K; K.defineSeason(SPEC(K)); } }));
+    assert.equal(await LOADER.load(ID), true);
+    assert.equal(got.PAL, T.PAL);
+    assert.equal(got.DECOR, T.DECOR);
+  });
+  test("a file of another version is refused: nothing runs, one console line, never asked for again", async () => {
+    let ran = false;
+    fakeImport(async () => ({ version: "0.0.1", default: () => { ran = true; } }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(ran, false);
+    assert.equal(zz().loaded, false);
+    assert.equal(warns.length, 1);
+    assert.match(warns[0], /skyfolk-show-zz-loader\.js is from version 0\.0\.1, this card is /);
+    assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 3), false);
+    assert.equal(calls.length, 1);
+    assert.equal(warns.length, 1);
+  });
+  test("a file that throws while it loads is off for the page, silently", async () => {
+    fakeImport(async () => ({ version: WANT, default: () => { throw new Error("boom"); } }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(LOADER.st(ID).off, "broken");
+    assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 3), false);
+    assert.equal(calls.length, 1);
+    assert.equal(warns.length, 0);
+  });
+  test("a file that throws after defining its show is not ready either", async () => {
+    fakeImport(async () => ({ version: WANT, default: (K) => { K.defineSeason(SPEC(K)); throw new Error("late"); } }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(LOADER.ready(zz()), false);
+  });
+  test("a file that defines another show, or none, is broken", async () => {
+    fakeImport(async () => ({ version: WANT, default: () => {} }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(LOADER.st(ID).off, "broken");
+    LOADER.state.delete(ID);
+    fakeImport(async () => ({ version: WANT, default: (K) => K.defineSeason({ id: "other", date: K.DATE.fixed(1, 1), play() {} }) }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(T.season("other"), null);
+  });
+  test("a missing file: skipped, one console line naming it, retried with growing gaps and new addresses, then not until the next day", async () => {
+    fakeImport(async () => { throw new TypeError("Failed to fetch dynamically imported module"); });
+    const t0 = NOON(2026, 9, 1);
+    assert.equal(await LOADER.load(ID, t0), false);
+    assert.equal(calls.length, 1);
+    assert.doesNotMatch(calls[0], /sf_retry/);
+    assert.equal(warns.length, 1);
+    assert.match(warns[0], /could not load skyfolk-show-zz-loader\.js/);
+    // within the first gap: not asked for
+    assert.equal(await LOADER.load(ID, t0 + 30000), false);
+    assert.equal(calls.length, 1);
+    // gaps of 1, 5 and 15 minutes after the 1st, 2nd and 3rd failure
+    let t = t0;
+    for (const [gap, n] of [[60000, 1], [5 * 60000, 2], [15 * 60000, 3]]) {
+      assert.equal(await LOADER.load(ID, t + gap - 1000), false, `not before ${gap}`);
+      assert.equal(calls.length, n);
+      t += gap;
+      assert.equal(await LOADER.load(ID, t), false);
+      assert.equal(calls.length, n + 1);
+      assert.match(calls[n], new RegExp(`sf_retry=${n}$`), "a new address each retry");
+    }
+    // the 4th failure: no more today
+    assert.equal(await LOADER.load(ID, t + 3600e3), false);
+    assert.equal(calls.length, 4);
+    assert.equal(warns.length, 1, "said once");
+    // the next day: tried again, and it is there now
+    fakeImport(good());
+    assert.equal(await LOADER.load(ID, NOON(2026, 9, 2)), true);
+    assert.equal(calls.length, 5);
+    assert.match(calls[4], /sf_retry=4$/);
+  });
+  test("an unknown show is not asked for", async () => {
+    fakeImport(good());
+    assert.equal(await LOADER.load("no-such-show"), false);
+    assert.equal(calls.length, 0);
+  });
+});
+
+describe("when show files are asked for", () => {
+  const owner = (cfg, date) => ({ _config: { seasonal: true, seasonal_pause: 3, ...cfg }, _date: () => new Date(date) });
+  test("nothing with seasonal: false or reduced motion", () => {
+    assert.equal(LOADER.wanted(owner({ seasonal: false })), false);
+    assert.equal(LOADER.wanted(owner({})), true);
+    const mm = window.matchMedia;
+    window.matchMedia = () => ({ matches: true });
+    try {
+      assert.equal(LOADER.wanted(owner({})), false);
+    } finally {
+      window.matchMedia = mm;
+    }
+  });
+  test("everyday shows: the weather moments switched on and not here yet", async () => {
+    SEASONS.push(T.fromFacts({ ...FACTS, id: "zz-moment", date: undefined, weather: true, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
+    try {
+      fakeImport(async () => { throw new Error("404"); });
+      const on = { seasons: { "zz-moment": true } };
+      assert.equal(LOADER.everyday(owner({ seasonal: false, ...on }, NOON(2026, 9, 1))), null, "nothing with seasonal: false");
+      await LOADER.everyday(owner(on, NOON(2026, 9, 1)));
+      assert.deepEqual(calls.map((u) => u.split("/").pop()), ["skyfolk-show-zz-moment.js"]);
+      assert.equal(LOADER.everyday(owner({ seasons: { "zz-moment": false } }, NOON(2026, 9, 1))), null, "switched off: not asked for");
+    } finally {
+      SEASONS.splice(SEASONS.findIndex((s) => s.id === "zz-moment"), 1);
+      LOADER.state.delete("zz-moment");
+    }
+  });
+  test("at the end of a window: the show due at the next look and the one due after midnight", async () => {
+    fakeImport(good());
+    const on = { seasons: Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID])) };
+    await LOADER.ahead(owner(on, NOON(2026, 9, 1)));
+    assert.equal(calls.length, 0, "a week before its lead-up: nothing");
+    await LOADER.ahead(owner(on, NOON(2026, 9, 6)));
+    assert.equal(calls.length, 1, "the day before its lead-up: preloaded for after midnight");
+    assert.equal(zz().loaded, true);
+    await LOADER.ahead(owner({ ...on, seasonal: false }, NOON(2026, 9, 6)));
+    assert.equal(calls.length, 1);
+  });
+  test("the painted art of a show that is not current is released", () => {
+    const released = [];
+    const s = zz();
+    Object.defineProperty(s, "arts", { value: [{ release: () => released.push("a") }, { release: () => released.push("b") }], configurable: true });
+    LOADER.release(new Set([ID]));
+    assert.deepEqual(released, []);
+    LOADER.release(new Set());
+    assert.deepEqual(released, ["a", "b"]);
+  });
+  test("a show file's lazy art can be released and painted again", () => {
+    const art = T.lazyArt({});
+    assert.equal(art.painted(), false);
+    art();
+    assert.equal(art.painted(), true);
+    art.release();
+    assert.equal(art.painted(), false);
+  });
+});
+
+describe("shows of this build", () => {
+  test("each knows the art its file made (released when the show is not current)", () => {
+    for (const s of SEASONS.filter((x) => x.loaded)) assert.ok(Array.isArray(s.arts) && s.arts.length >= 1 && s.arts.every((a) => typeof a.release === "function"), s.id);
+    assert.ok(!T.season("christmas").arts.includes(T.TOOLKIT.sharedArt), "the core's own art is never released");
+  });
+  test("the scheduler counts a show as ready only once its code is here and not off", () => {
+    assert.equal(LOADER.ready(zz()), false);
+    assert.equal(LOADER.ready(T.season("christmas")), true);
+  });
+});
+void DAY;

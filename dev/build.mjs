@@ -163,12 +163,24 @@ export function build({ extra = [], dev = false, stamp } = {}) {
   };
   const header = read(path.join(SRC, "header.js")).replace(" * {{SEASONS}}\n", seasons.map((s) => wrap(s.id, s.summary)).join(""));
   if (header.includes("{{SEASONS}}")) throw new Error("header.js: the {{SEASONS}} line must be ' * {{SEASONS}}' on its own");
-  const facts = seasonFacts(seasons), FACTS_LINE = "const SHOW_FACTS = [];\n";
-  const withFacts = (text) => {
-    if (text.split(FACTS_LINE).length !== 2) throw new Error(`build: expected exactly one "${FACTS_LINE.trim()}" in core/80-seasons.js`);
-    return text.replace(FACTS_LINE, () => `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`);
+  // Two generated lines of the core: the calendar facts of every show
+  // (core/80-seasons.js) and the toolkit handed to show files, the core
+  // names they use (core/85-loader.js).
+  const facts = seasonFacts(seasons), core = coreNames();
+  const kitNames = core.filter((n) => seasons.some((s) => namesUsed(read(s.file), [n]).length));
+  const fill = {
+    "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
+    "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
   };
-  const part = (f) => `// ==== ${rel(f)} ====\n${rel(f) === "core/80-seasons.js" ? withFacts(read(f)) : read(f)}`;
+  const part = (f) => {
+    let text = read(f);
+    const g = fill[rel(f)];
+    if (g) {
+      if (text.split(g[0]).length !== 2) throw new Error(`build: expected exactly one "${g[0].trim()}" in ${rel(f)}`);
+      text = text.replace(g[0], () => g[1]);
+    }
+    return `// ==== ${rel(f)} ====\n${text}`;
+  };
   const block = (s) => {
     const src = path.relative(ROOT, s.file).split(path.sep).join("/");
     return `// ==== season ${s.id} (${src}) ====\n{ // a block: names declared in this season stay local to it\n${read(s.file)}} // end of season ${s.id}\n`;

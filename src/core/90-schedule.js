@@ -10,6 +10,7 @@ const SHOW = {
   timer: 0,
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
+  ticket: 0, // the latest play() or stop(); see play()
   owner() {
     for (const c of SkyfolkCard._live) if (c._config && c._config.seasonal !== false) return c;
     return null;
@@ -37,14 +38,22 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
+  // The show's file is loaded first (core/85-loader.js); a newer play() or
+  // stop() while it loads wins (ticket), and a show whose file is not here
+  // is skipped like a date without a show.
   async play(id, owner) {
     owner = owner || this.owner();
     if (!owner || !owner._config) return false;
-    const cfg = owner._config, pick = seasonFor(owner, id);
-    if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) {
-      if (!id) this.arm(this.pauseMs(cfg)); // look again later (the date, the weather or the time of day may change)
-      return false;
-    }
+    const cfg = owner._config, ticket = ++this.ticket;
+    const later = () => { if (!id && ticket === this.ticket) this.arm(this.pauseMs(cfg)); return false; }; // look again later (the date, the weather or the time of day may change)
+    // (no await when nothing is to be loaded: then a window starts at once)
+    const first = id ? null : LOADER.everyday(owner);
+    if (first) await first;
+    let pick = ticket === this.ticket ? seasonFor(owner, id) : null;
+    if (pick && !LOADER.ready(pick.season) && LOADER.wanted(owner) && !document.hidden) await LOADER.load(pick.id);
+    if (ticket !== this.ticket) return false; // stopped, or a newer play() meanwhile
+    if (pick && !LOADER.ready(pick.season)) pick = null;
+    if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
     const run = (this.run = new ShowRun(owner, pick)), end = Date.now() + this.runMs(cfg);
     const forced = !!(id || (URLP && URLP.season) || cfg.seasonal_preview);
@@ -62,6 +71,7 @@ const SHOW = {
     this.run = null;
     this.last = Date.now();
     this.arm(this.pauseMs(cfg));
+    LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
@@ -74,6 +84,7 @@ const SHOW = {
     return true;
   },
   stop() {
+    this.ticket++; // a play() waiting for a show file gives up
     clearTimeout(this.timer);
     this.timer = 0;
     if (this.run) this.run.kill();
