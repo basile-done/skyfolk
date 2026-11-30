@@ -16,6 +16,9 @@
     tiles=24            tiles per section; tiles=0 is the no-cards variant
     cols=2              tile columns per section (1 = full-width tiles)
     stack=1             add a vertical stack (outer ha-card around two tiles); 0 = none
+    above=0             tiles (90 px, four to a row) in a full-width section above the
+                        weather card's, so the strip sits lower on the dashboard
+                        (window.mock.above: those tiles)
     side=1              add a side-panel scroller outside the card's ancestor chain
     backdrop=ha|opaque|none
                         ha (default): partial-panel-resolver::before painted with
@@ -77,6 +80,7 @@ const SECTIONS = +(Q.get("sections") || 4);
 const TILES = Q.has("tiles") ? +Q.get("tiles") : 24;
 const STACK = Q.get("stack") !== "0";
 const COLS = +(Q.get("cols") || 2);
+const ABOVE = +(Q.get("above") || 0);
 const SIDE = Q.get("side") === "1";
 const BACKDROP = Q.get("backdrop") || "ha";
 const CFG = JSON.parse(Q.get("cfg") || "{}");
@@ -163,13 +167,18 @@ const buildView = (tag) => {
   const view = shadow("hui-view", ":host{display:block}");
   const sv = shadow("hui-sections-view", ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
   view.shadowRoot.appendChild(sv);
-  const section = (span) => {
+  const section = (span, cols = COLS) => {
     const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
-    const g = shadow("hui-grid-section", `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`);
+    const g = shadow("hui-grid-section", `:host{display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px}`);
     s.shadowRoot.appendChild(g);
     sv.shadowRoot.appendChild(s);
     return g.shadowRoot;
   };
+  const above = [];
+  if (ABOVE > 0) {
+    const g = section(true, 4);
+    for (let i = 0; i < ABOVE; i++) { const t = tile(90); above.push(t); g.appendChild(t); }
+  }
   const first = section(true);
   const wb = makeCard(CFG, tag);
   first.appendChild(hcard(wb, true));
@@ -189,10 +198,10 @@ const buildView = (tag) => {
       }
     }
   }
-  return { view, sv, first, wb, tiles };
+  return { view, sv, first, wb, tiles, above };
 };
 const views = [buildView(TAG)];
-const { view, sv, first, wb, tiles } = views[0];
+const { view, sv, first, wb, tiles, above } = views[0];
 root.shadowRoot.getElementById("view").appendChild(view);
 window.wb = wb;
 const extra = [];
@@ -271,7 +280,7 @@ if (SCROLLDELAY) {
 const scroller = () => (MODE === "inner" ? root.shadowRoot.getElementById("view") : document.scrollingElement);
 window.scroller = scroller;
 window.mock = {
-  hass, wb, view, root, tiles, mode: MODE,
+  hass, wb, view, root, tiles, above, mode: MODE,
   tile: (i) => tiles[i].querySelector("hui-tile-card").shadowRoot.querySelector("ha-card"),
   setWeather(state, attributes = {}) {
     const w = hass.states["weather.home"];

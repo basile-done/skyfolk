@@ -6,7 +6,7 @@
 // dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
-// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
+// the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -18,10 +18,14 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
-function zoneBox(spec, c, y) {
-  const z = zoneBox0(spec, c);
-  return z && y != null && z.y < y ? null : z;
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above
+// the line y, or reaching under the edge `under` by more than KEEP_GAP when
+// the shows play above a lower strip). lower: a box reaching above the
+// line is lowered to it (into the card) instead (stand-ins, platforms()).
+function zoneBox(spec, c, y, under, lower = false) {
+  let z = zoneBox0(spec, c);
+  if (z && lower && y != null && z.y < y) z = { ...z, y };
+  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
 function zoneBox0(spec, c) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
@@ -41,7 +45,7 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // platforms()
+  cards: [], // platforms() (or their stand-ins: .standIn)
   all: [], // every card (at least two, else none)
   clear: null,
   key: "",
@@ -180,7 +184,7 @@ const DECOR = {
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
-    this.cards = platforms(this.all);
+    this.cards = platforms(cards);
     this.clear = cards.clear || null;
     this.state = "shown";
     this._roSkip = true;
@@ -195,12 +199,14 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // A season's: the platforms, else every card (only what fits under the line).
+    // A season's: the platforms, else their stand-ins (boxes lowered under
+    // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
+    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
+    const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y);
+      const z = zoneBox(d, c, y, under, lower);
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";

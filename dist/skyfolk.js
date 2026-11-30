@@ -626,68 +626,143 @@ function ancestors(owner) {
 }
 
 // ---------------------------------------------------------------- the keep-clear zone
-// The weather strip and the top bar above it stay clear of the shows
-// (dev/SEASONS.md, "The keep-clear zone"). keepClear(owner) measures the real
-// strip → { y, bottom, strip | null }; y = bottom + KEEP_GAP is the line
-// nothing card-tied may reach above. KEEP holds the last measurement, so
-// moves can respect it without layout reads.
+// The weather strip and the top bar stay clear of the shows (dev/SEASONS.md,
+// "The keep-clear zone"). keepClear(owner) measures the real strip where it
+// is on screen → { y, bottom, under, floor, strip | null }. Normally the zone
+// is the strip and everything above it: y = bottom + KEEP_GAP is the line
+// nothing card-tied may reach above. A strip lower on the screen than it has
+// room under it (cards above it) splits the screen the other way: the shows
+// play above it, so the zone is the top bar plus the strip and everything
+// below it; under (the strip's top) is the edge, floor = under - KEEP_GAP
+// the line nothing card-tied may reach below (Infinity when the strip is at
+// the top). KEEP holds the last measurement, so moves respect it without
+// layout reads.
 const HEADER_H = 56; // Home Assistant's top bar
 const KEEP_GAP = 2; // px between the zone and anything card-tied
 const KEEP_TOL = 3; // px the checks forgive (anti-aliasing, a squash, rounding)
-const KEEP = { y: HEADER_H + KEEP_GAP, bottom: HEADER_H, strip: null };
+const KEEP = { y: HEADER_H + KEEP_GAP, bottom: HEADER_H, under: Infinity, floor: Infinity, strip: null };
 function keepClear(owner) {
   let strip = null;
+  const vh = innerHeight;
   try {
     const hc = owner && owner.shadowRoot && owner.shadowRoot.querySelector("ha-card");
     const b = (hc || owner).getBoundingClientRect();
-    if (b.width > 0 && b.height > 0 && b.bottom > 0) strip = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    if (b.width > 0 && b.height > 0 && b.bottom > 0 && !(b.top >= vh)) strip = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
   } catch (e) { /* no owner */ }
+  const low = !!strip && stripLow(strip, vh);
   KEEP.strip = strip;
-  KEEP.bottom = Math.max(HEADER_H, strip ? strip.bottom : 0);
+  KEEP.bottom = low ? HEADER_H : Math.max(HEADER_H, strip ? strip.bottom : 0);
   KEEP.y = Math.ceil(KEEP.bottom) + KEEP_GAP;
-  return { y: KEEP.y, bottom: KEEP.bottom, strip };
+  KEEP.under = low ? strip.top : Infinity;
+  KEEP.floor = low ? Math.floor(strip.top) - KEEP_GAP : Infinity;
+  return { y: KEEP.y, bottom: KEEP.bottom, under: KEEP.under, floor: KEEP.floor, strip };
+}
+// The shows play on the larger side of the strip: above it only when there
+// is more screen between the top bar and the strip than under the strip.
+function stripLow(s, vh) {
+  return s.top - HEADER_H > vh - s.bottom;
 }
 // The one geometry check (unit tests, conformance, self-test): items
 // { l, t, r, b, kind, name } → the offenders, why: "strip" (overlaps it),
-// "zone" (card-tied, above the zone's bottom) or "top" (above the viewport).
+// "zone" (card-tied, in the zone off the strip: above its bottom, or below
+// its top when the shows play above it), "top" (above the viewport) or
+// "reach" (an actor with a turning rig and no declared reach, item.noReach).
+// Kinds "fixed" (to the screen) and "weather" (the snow caps, on every card)
+// are held only to the strip and the top of the screen.
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
-  const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H;
+  const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H, under = zone && zone.under != null ? zone.under : Infinity;
   for (const q of items) {
     const { l, t, r, b } = q;
+    if (q.noReach) { out.push({ ...q, why: "reach" }); continue; }
     if (!(r > l && b > t) || r <= 0 || l >= vw) continue;
     if (s && Math.min(r, s.right) - Math.max(l, s.left) > tol && Math.min(b, s.bottom) - Math.max(t, s.top) > tol) out.push({ ...q, why: "strip" });
-    else if (q.kind !== "fixed" && bottom - t > tol) out.push({ ...q, why: "zone" });
+    else if (q.kind !== "fixed" && q.kind !== "weather" && (bottom - t > tol || b - under > tol)) out.push({ ...q, why: "zone" });
     else if (t < -tol) out.push({ ...q, why: "top" });
   }
   return out;
 }
+// A lantern glow's radial gradient fades out at GLOW_R of its box's size
+// from the centre; its pulse scales the box by up to GLOW_PULSE.
+const GLOW_R = 0.35, GLOW_PULSE = 1.06;
+// The part of a glow's box that can be seen (the rect as measured now).
+function glowRect(q) {
+  const cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2, rx = q.width * GLOW_R, ry = q.height * GLOW_R;
+  return { left: cx - rx, top: cy - ry, right: cx + rx, bottom: cy + ry, width: 2 * rx, height: 2 * ry };
+}
 // What a show has on screen now, for that check: visible actors (frame plus
-// pinned pictures; not glows or particles) and decoration boxes.
+// pinned pictures), their glows, particles and other things of the show
+// overlay, decoration boxes and the glows and particles in decorations. An
+// actor with a turning rig (an animated rotate() under its frame) and no
+// data-sf-reach is reported (noReach). Things whose own or an ancestor's
+// data-sf-fixed marks them fixed to the screen are "fixed"; the snow caps
+// (weather on every card, exempt from the zone) are "weather".
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
   const box = (els) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) { const q = e.classList.contains("glow") ? glowRect(rect(e)) : rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
     return r > l ? { l, t, r, b } : null;
+  };
+  const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
+  const glows = (e, stop) => [...e.querySelectorAll(".glow")].filter((g) => shown(g, stop));
+  // what paints in a subtree: pictures, glows, anything with a background
+  // (a particle, a shape drawn in CSS); not an empty container
+  const painted = (root, stop) => {
+    const out = [];
+    const walk = (e) => {
+      if (!shown(e, stop) || e.getAnimations().some((x) => x.pending)) return; // not placed yet (its first frame is still to come)
+      const cs = getComputedStyle(e), bg = cs.backgroundImage !== "none" || !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor);
+      if (/^(img|svg|canvas)$/.test(e.localName) || e.classList.contains("glow") || bg) out.push(e);
+      if (!/^(svg|img|canvas)$/.test(e.localName)) for (const c of e.children) walk(c);
+    };
+    walk(root);
+    return out;
   };
   const st = document.getElementById(SHOW_ID);
   if (st && shown(st)) for (const a of st.children) {
-    if (!a.classList.contains("a") || !shown(a, st)) continue;
+    if (a.localName === "style" || !shown(a, st)) continue;
+    if (!a.classList.contains("a")) { // a particle or another thing of the show
+      const q = box(painted(a, st));
+      if (q) out.push({ kind: kindOf(a, st, "tied"), name: a.dataset.sfActor || a.className || a.localName, ...q });
+      continue;
+    }
+    const kind = "sfFixed" in a.dataset ? "fixed" : "sfTied" in a.dataset ? "tied" : "actor", name = a.dataset.sfActor || "";
     const q = box([a, ...[...a.querySelectorAll("img:not(.st)")].filter((i) => shown(i, a))]);
-    if (q) out.push({ kind: "sfFixed" in a.dataset ? "fixed" : "sfTied" in a.dataset ? "tied" : "actor", name: a.dataset.sfActor || "", ...q });
+    if (q) out.push({ kind, name, ...q });
+    const g = box(glows(a, a));
+    if (g) out.push({ kind, name: `${name} glow`, ...g });
+    if (kind !== "fixed" && !("sfReach" in a.dataset) && turningRig(a)) out.push({ kind, name, noReach: true, l: 0, t: 0, r: 0, b: 0 });
   }
   const dec = document.getElementById(DECOR_ID);
   if (dec && shown(dec)) for (const g of dec.querySelectorAll("[data-sf-decor]")) {
     if (!shown(g, dec)) continue;
+    const name = g.dataset.sfDecor || "", weather = !!(CAPS.deco && CAPS.deco.g === g);
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
-      const media = [...d.querySelectorAll("img,svg,canvas")].filter((i) => shown(i, d));
+      const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
       const q = box(media.length ? media : [d]);
-      if (q) out.push({ kind: "decor", name: g.dataset.sfDecor || "", ...q });
+      if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
+      const gl = box(glows(d, d));
+      if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
+    }
+    // particles and glows a show put in the decoration's group itself (puff(…, { parent: d.g }))
+    for (const e of g.children) {
+      if (e.classList.contains("db") || !shown(e, g)) continue;
+      const q = box(painted(e, g));
+      if (q) out.push({ kind: "decor", name: `${name} ${e.className || e.localName}`, ...q });
     }
   }
   return out;
+}
+// Does an actor have a turning rig: an animation with rotate() on something
+// under its frame (not the actor itself, which moves along its path)?
+function turningRig(a) {
+  try {
+    return a.getAnimations({ subtree: true }).some((x) => x.effect && x.effect.target !== a && x.playState !== "finished" && x.effect.getKeyframes().some((k) => /rotate\(/.test(k.transform || "")));
+  } catch (e) {
+    return false;
+  }
 }
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim; a drop-in from above fades in.
@@ -728,28 +803,135 @@ function offsetsOf(kf) {
   }
   return n === 1 ? [0] : o;
 }
+// Safety net, the other side: when the shows play above a lower strip,
+// translate(x, y) keyframes are held at or above lim (the frame's top for
+// the floor line). Unreadable keyframes are left alone.
+function keepAbove(kf, lim) {
+  if (!Array.isArray(kf) || !kf.length || !(lim < Infinity)) return kf;
+  const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
+  if (P.some((p) => !p) || P.every((p) => p.y <= lim + 0.5)) return kf;
+  return kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(Math.min(lim, P[i].y))}px)${P[i].rest}` }));
+}
 // How far an actor's pinned things stick out above its frame, px: inline tops
-// of its .fl layer (no layout read) or dataset.sfReach, whichever is more.
+// of its .fl layer and the visible part of its glows (no layout read), the
+// reach of a turning rig (rigReach) or dataset.sfReach, whichever is more.
 function headroom(el) {
   let top = 0;
   const walk = (n, y) => {
     for (const c of n.children || []) {
-      if (c === el.fr || (c.classList && c.classList.contains("glow"))) continue;
+      if (c === el.fr) continue;
       const t = parseFloat(c.style && c.style.top), cy = y + (Number.isFinite(t) ? t : 0);
-      if (c.localName === "img" || c.localName === "svg" || c.localName === "canvas") top = Math.min(top, cy);
+      if (c.classList && c.classList.contains("glow")) top = Math.min(top, glowTop(c, cy));
+      else if (c.localName === "img" || c.localName === "svg" || c.localName === "canvas") top = Math.min(top, cy);
       else walk(c, cy);
     }
   };
   if (el.fl) walk(el.fl, 0);
-  return Math.max(-top, +(el.dataset && el.dataset.sfReach) || 0);
+  for (const c of el.children || []) if (c.classList && c.classList.contains("glow")) top = Math.min(top, glowTop(c, parseFloat(c.style.top) || 0));
+  return Math.max(-top, rigReach(el), +(el.dataset && el.dataset.sfReach) || 0);
+}
+// The top of a glow's visible part, pulse included, from its inline box (top at y).
+function glowTop(g, y) {
+  const size = parseFloat(g.style && g.style.height) || 0;
+  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+}
+// How far a turning rig reaches above its actor's frame, px: every picture
+// under the actor's .sq layer, turned through the angles of each element
+// around it that turns (ShowRun records an element's rotate() keyframes as
+// .sfTurn; an inline rotate() is one fixed angle), about its
+// transform-origin, as inline styles place them (no layout read). 0 when
+// nothing turns.
+const TURN_STEP = 5; // degrees between sampled angles of a sweep
+function rigReach(el) {
+  const W = parseFloat(el.style && el.style.width) || 0, H = parseFloat(el.style && el.style.height) || 0;
+  if (!el.sq) return 0;
+  const len = (v, size) => {
+    const t = String(v == null ? "" : v).trim();
+    if (!t) return null;
+    const n = parseFloat(t);
+    return Number.isFinite(n) ? (t.endsWith("%") ? (n / 100) * size : n) : null;
+  };
+  const angles = (n) => {
+    const a = n.sfTurn || (n.style && /rotate\(/.test(n.style.transform || "") ? turnsOf([{ transform: n.style.transform }]) : null);
+    if (!a || !a.length) return null;
+    const lo = Math.min(...a), hi = Math.max(...a), out = [lo, hi, ...a];
+    for (let x = lo + TURN_STEP; x < hi; x += TURN_STEP) out.push(x);
+    return n === el.sq ? [...out, ...out.map((x) => -x)] : out; // the body turns either way round (mirrored)
+  };
+  const sizeOf = (n) => {
+    if (n === el.sq || n === el.fl || n === el.fr) return [W, H];
+    const w = len(n.getAttribute && n.getAttribute("width"), W) ?? len(n.style && n.style.width, W) ?? 0;
+    const h = len(n.getAttribute && n.getAttribute("height"), H) ?? len(n.style && n.style.height, H) ?? 0;
+    return [w, h];
+  };
+  // anything turning at all?
+  let any = false;
+  const scan = (n) => { if (angles(n)) any = true; for (const c of n.children || []) if (!any) scan(c); };
+  scan(el.sq);
+  if (!any) return 0;
+  // the pictures: images under .sq (not in a glow), the frame window for its strip
+  const pics = [];
+  const collect = (n) => {
+    for (const c of n.children || []) {
+      if (c.classList && c.classList.contains("glow")) continue;
+      if (c === el.fr || c.localName === "img" || c.localName === "svg" || c.localName === "canvas") pics.push(c);
+      else collect(c);
+    }
+  };
+  collect(el.sq);
+  let top = 0;
+  for (const pic of pics) {
+    const [pw, ph] = sizeOf(pic);
+    let pts = [[0, 0], [pw, 0], [0, ph], [pw, ph]];
+    for (let n = pic; n && n !== el; n = n.parentElement || n.parentNode) {
+      const [w, h] = sizeOf(n), ox = len(n.style && n.style.left, 0) || 0, oy = len(n.style && n.style.top, 0) || 0;
+      const a = angles(n);
+      if (a) {
+        const o = String((n.style && n.style.transformOrigin) || (n === el.sq || n === el.fl || n === el.fr ? "50% 100%" : "50% 50%")).trim().split(/\s+/);
+        const cx = len(o[0], w) ?? w / 2, cy = len(o[1] == null ? "50%" : o[1], h) ?? h / 2, next = [];
+        for (const deg of a) {
+          const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+          for (const [x, y] of pts) next.push([ox + cx + (x - cx) * c - (y - cy) * s, oy + cy + (x - cx) * s + (y - cy) * c]);
+        }
+        pts = next;
+      } else if (n === el.fl && /scaleX\(\s*-1\s*\)/.test((n.style && n.style.transform) || "")) pts = pts.map(([x, y]) => [ox + w - x, oy + y]);
+      else if (ox || oy) pts = pts.map(([x, y]) => [ox + x, oy + y]);
+      if (pts.length > 4000) { // keep it cheap: the extremes in y matter, keep a spread of points
+        pts.sort((p, q) => p[1] - q[1]);
+        pts = pts.filter((p, i) => i % Math.ceil(pts.length / 2000) === 0 || i < 8);
+      }
+    }
+    for (const [, y] of pts) top = Math.min(top, y);
+  }
+  return Math.max(0, Math.ceil(-top));
+}
+// The rotate() angles of keyframes, degrees (turn, rad, grad read too).
+function turnsOf(kf) {
+  const out = [];
+  for (const k of kf || []) {
+    const re = /rotate\(\s*(-?[\d.]+)(deg|turn|rad|grad)?\s*\)/g;
+    let m, sum = 0, seen = false;
+    while ((m = re.exec((k && k.transform) || ""))) { seen = true; sum += +m[1] * ({ turn: 360, rad: 180 / Math.PI, grad: 0.9 }[m[2]] || 1); }
+    if (seen) out.push(sum);
+    else if (k && typeof k.transform === "string") out.push(0);
+  }
+  return out;
 }
 // A platform (characters, decorations) needs PLATFORM_ROOM px under the line:
-// a ~32–40 px character plus a hat or a hop, so the first row is not one.
-// Fewer than two: none.
+// a ~32–40 px character plus a hat or a hop, so the first row is not one; and,
+// when the shows play above a lower strip, a top at or above the floor line.
+// Fewer than two (one row of cards right under the strip): the cards wholly
+// under the line stand in, if there are two (.standIn): a season's
+// decorations go on them, lowered into the card where they would reach
+// above the line (DECOR), while characters keep off them (cardPass strolls
+// along the bottom edge, route() leaves them out, gifts fall off the
+// screen). Else none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
-  const p = cards.filter((c) => c.room >= PLATFORM_ROOM);
-  return Object.assign(p.length >= 2 ? p : [], { clear: cards.clear, root: cards.root });
+  const clear = cards.clear, floor = clear && clear.floor != null ? clear.floor : Infinity;
+  const ok = cards.filter((c) => c.top <= floor), p = ok.filter((c) => c.room >= PLATFORM_ROOM), low = ok.filter((c) => c.room >= 0);
+  const standIn = p.length < 2 && low.length >= 2;
+  return Object.assign(p.length >= 2 ? p : standIn ? low : [], { clear, root: cards.root, standIn });
 }
 
 // Card rectangles, measured once: {l, r (clamped), top, left, width, height,
@@ -799,7 +981,10 @@ const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.r
 
 // 3–4 legs {x0 → x1 at y}: a top card, then the nearest card with room ahead;
 // turning round costs extra. start(card): optional preferred first cards.
+// Cards measured with less than PLATFORM_ROOM under the line (stand-ins for
+// decorations) are left out.
 function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
+  cards = cards.filter((c) => !(c.room < PLATFORM_ROOM));
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s
   const leg = (c, from, d) => {
@@ -841,7 +1026,7 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
 // dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
-// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
+// the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -853,10 +1038,14 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
-function zoneBox(spec, c, y) {
-  const z = zoneBox0(spec, c);
-  return z && y != null && z.y < y ? null : z;
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above
+// the line y, or reaching under the edge `under` by more than KEEP_GAP when
+// the shows play above a lower strip). lower: a box reaching above the
+// line is lowered to it (into the card) instead (stand-ins, platforms()).
+function zoneBox(spec, c, y, under, lower = false) {
+  let z = zoneBox0(spec, c);
+  if (z && lower && y != null && z.y < y) z = { ...z, y };
+  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
 function zoneBox0(spec, c) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
@@ -876,7 +1065,7 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // platforms()
+  cards: [], // platforms() (or their stand-ins: .standIn)
   all: [], // every card (at least two, else none)
   clear: null,
   key: "",
@@ -1015,7 +1204,7 @@ const DECOR = {
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
-    this.cards = platforms(this.all);
+    this.cards = platforms(cards);
     this.clear = cards.clear || null;
     this.state = "shown";
     this._roSkip = true;
@@ -1030,12 +1219,14 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // A season's: the platforms, else every card (only what fits under the line).
+    // A season's: the platforms, else their stand-ins (boxes lowered under
+    // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
+    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
+    const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y);
+      const z = zoneBox(d, c, y, under, lower);
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
@@ -1191,10 +1382,34 @@ class ShowRun {
     parent.insertBefore(g, parent.firstChild);
     return g;
   }
-  // A non-fixed actor's keyframes stay under the keep-clear line (keepBelow).
+  // A non-fixed actor's keyframes stay out of the keep-clear zone (keepBelow,
+  // and keepAbove when the shows play above a lower strip); so do the show's
+  // own things on its overlay (particles, notes, bubbles) moved by
+  // translate(px, px). Something under an actor that turns (rotate()
+  // keyframes): its angles are recorded and the actor's reach
+  // (data-sf-reach) raised to what the rig can reach (rigReach), so routes
+  // and the safety net allow for it. Another element animated in vw/vh is
+  // fixed to the screen (data-sf-fixed) for the checks.
   clear(el, kf) {
-    if (!el || !el.classList || !el.classList.contains("a") || "sfFixed" in el.dataset) return kf;
-    return keepBelow(kf, KEEP.y + headroom(el), parseFloat(el.style.height) || 0);
+    if (!el || !el.classList || !Array.isArray(kf)) return kf;
+    if (!el.classList.contains("a")) {
+      const a = el.closest && el.closest(".a");
+      if (a) {
+        if (a.parentNode === this.stage && kf.some((k) => k && /rotate\(/.test(k.transform || ""))) {
+          el.sfTurn = turnsOf(kf);
+          a.dataset.sfReach = String(Math.max(+a.dataset.sfReach || 0, rigReach(a)));
+        }
+        return kf;
+      }
+      if ("sfFixed" in el.dataset) return kf;
+      if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
+      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
+      const h = parseFloat(el.style.height) || +el.height || 0;
+      return keepAbove(keepBelow(kf, KEEP.y, h), KEEP.floor - h);
+    }
+    if ("sfFixed" in el.dataset) return kf;
+    const h = parseFloat(el.style.height) || 0;
+    return keepAbove(keepBelow(kf, KEEP.y + headroom(el), h), KEEP.floor - h + 2); // feet sink 2 px into a card top
   }
   // Animate transform/opacity; resolves true when finished, false if cancelled.
   move(el, kf, ms, easing = "linear") {
@@ -1208,8 +1423,11 @@ class ShowRun {
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
   }
-  // A one-off effect nobody waits for.
+  // A one-off effect nobody waits for. A thing not placed by itself (no
+  // inline transform: a particle) holds its first keyframe while it waits
+  // for a delay, instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
+    if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
     a.onfinish = () => this._a.delete(a);
@@ -1323,9 +1541,12 @@ class ShowRun {
 // Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
 // contract and its options.
 
-// A burst of particles at x, y (viewport px).
+// A burst of particles at x, y (viewport px), held where its rise (up to
+// PUFF_RISE px) stays out of the keep-clear zone.
+const PUFF_RISE = 16;
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
+  y = Math.min(Math.max(y, KEEP.y + PUFF_RISE), KEEP.floor);
   for (let i = 0; i < n; i++) {
     const p = document.createElement("div");
     p.className = "pt";
@@ -1427,8 +1648,9 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only cards with room for all of it (a tall rig needs more) under the line.
-  const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
+  // Only platforms (not stand-ins, platforms()) with room for all of it (a
+  // tall rig needs more) under the line.
+  const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
@@ -1475,23 +1697,32 @@ async function cardPass(run, o) {
 }
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
-// with o.w) passes FLY_GAP px under the strip; high: the path as given.
-const FLY_GAP = 4;
+// with o.w) passes FLY_GAP px under the strip, the visible part of its glow
+// too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
+// the shows play above a lower strip, the path also keeps FLY_GAP +
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
+// both cannot hold, the strip wins.
+const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
   const z = keepClear(run.owner), vh = innerHeight || 1, vw = innerWidth || 1, e = 0.01;
+  const under = z.under != null && z.under < Infinity ? z.under : null;
+  if (o.glow) h = Math.max(h, 2 * (Math.abs((o.glow.y != null ? o.glow.y : h / 2) - h / 2) + o.glow.size * GLOW_R * GLOW_PULSE));
   const tilt = (t) => {
     if (!o.w) return 0;
     if (o.slope) return Math.atan(o.slope(t));
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity;
+  let s = -Infinity, up = Infinity;
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2;
-    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - path(t).yv);
+    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
+    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
+    if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
   }
-  if (!(s > 0)) return Object.assign((t) => path(t), { cleared: 0 });
+  if (up < s) s = up; // no room for both: keep the strip clear
+  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
 
@@ -1510,7 +1741,7 @@ async function flyby(run, o) {
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
-  const path = clearPath(run, path0, h, o.high, { w, slope }); // under the weather strip (the shape, so the slope, kept)
+  const path = clearPath(run, path0, h, o.high, { w, slope, glow: o.glow }); // under the weather strip (the shape, so the slope, kept)
   const kf = Array.from({ length: 9 }, (_, i) => {
     const t = i / 8, { u, yv } = path(t);
     const deg = ((Math.atan(slope(t)) * 180) / Math.PI) * d;
@@ -1543,7 +1774,7 @@ async function flyby(run, o) {
 // fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
-  const cards = DECOR.forPass(run.owner), plan = [];
+  const all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all, plan = [];
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
   const tAt = (X) => { const u = (X - w / 2 + w) / (vw + w); return d > 0 ? u : 1 - u; }; // flyer centre over X
   if (cards.length >= 2) {
@@ -2440,7 +2671,7 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,

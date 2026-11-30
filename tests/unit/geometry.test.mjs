@@ -256,10 +256,18 @@ describe("decoration zones (zoneBox)", () => {
     assert.equal(z({ zone: "centre-top", at: 1 }).x, Math.round(100.4 + 300 - 8 - 40));
     assert.equal(T.zoneBox({ zone: "top-left", w: 296, h: 10 }, c), null, "300 px < 296 + 2 × 3");
   });
+  test("the keep-clear zone: above the line y: not drawn, or lowered to it (stand-ins); under a lower strip: not drawn", () => {
+    const c = { left: 100, top: 125, width: 300, height: 56 }, spec = { zone: "centre-top", w: 40, h: 44, inset: 8, sink: 2 };
+    assert.equal(T.zoneBox(spec, c, 109), null, "44 px tall, 16 px of room");
+    assert.deepEqual(T.zoneBox(spec, c, 109, null, true), { x: 230, y: 109, w: 40, h: 44 }, "lowered into the card, its top on the line");
+    assert.deepEqual(T.zoneBox(spec, c, 60), { x: 230, y: 83, w: 40, h: 44 }, "room enough: as it is");
+    assert.deepEqual(T.zoneBox(spec, c, 60, 125), { x: 230, y: 83, w: 40, h: 44 }, "its foot sunk 2 px at the strip's top: within KEEP_GAP");
+    assert.equal(T.zoneBox({ zone: "bottom", h: 10, sink: 2 }, c, 60, 170), null, "a strip under the card: a box hanging under it is not drawn");
+  });
 });
 
 describe("the keep-clear zone: the weather strip and everything above it", () => {
-  const { keepClear, zoneHits, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP, KEEP_TOL, clearPath } = T;
+  const { keepClear, zoneHits, keepBelow, keepAbove, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP, KEEP_TOL, clearPath } = T;
   const VW = 1280, VH = 800;
   const setVP = (w = VW, h = VH) => { globalThis.innerWidth = w; globalThis.innerHeight = h; };
   // a weather card whose strip (its own ha-card) is at `strip`, in a view with the given cards
@@ -274,13 +282,29 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
 
   test("keepClear(): measured from the strip itself; never above the top bar", () => {
     setVP();
-    assert.deepEqual(keepClear(page(R(16, 72, 1248, 35), [])), { y: 109, bottom: 107, strip: { left: 16, top: 72, right: 1264, bottom: 107 } });
+    assert.deepEqual(keepClear(page(R(16, 72, 1248, 35), [])), { y: 109, bottom: 107, under: Infinity, floor: Infinity, strip: { left: 16, top: 72, right: 1264, bottom: 107 } });
     assert.equal(KEEP.y, 109, "KEEP holds the last measurement");
     assert.equal(keepClear(page(R(16, 72, 358, 58.4), [])).y, 133, "a taller strip (phone): its real bottom, rounded up, + 2");
     const scrolled = keepClear(page(R(16, -60, 1248, 35), []));
     assert.equal(scrolled.y, 58, "strip scrolled away: the top bar (56) + 2");
     assert.equal(scrolled.strip, null);
     assert.equal(keepClear(null).y, 58, "no card: the top bar");
+  });
+
+  test("keepClear(): a strip lower on the screen than it has room under it: the shows play above it", () => {
+    setVP();
+    // 444 px between the top bar and the strip, 265 px under it
+    assert.deepEqual(keepClear(page(R(16, 500, 1248, 35), [])), { y: 58, bottom: 56, under: 500, floor: 498, strip: { left: 16, top: 500, right: 1264, bottom: 535 } });
+    assert.deepEqual([KEEP.y, KEEP.under, KEEP.floor], [58, 500, 498], "KEEP holds it too");
+    // more room under it: the usual zone, the strip and everything above it
+    assert.deepEqual(keepClear(page(R(16, 300, 1248, 35), [])), { y: 337, bottom: 335, under: Infinity, floor: Infinity, strip: { left: 16, top: 300, right: 1264, bottom: 335 } });
+    // under the bottom of the screen: not on screen, only the top bar
+    const below = keepClear(page(R(16, 900, 1248, 35), []));
+    assert.deepEqual([below.y, below.strip, below.floor], [58, null, Infinity]);
+    // a sticky strip at the bottom of the screen
+    assert.equal(keepClear(page(R(16, 760, 1248, 35), [])).floor, 758);
+    keepClear(page(R(16, 72, 1248, 35), []));
+    assert.equal(KEEP.floor, Infinity, "back at the top: no floor");
   });
 
   test("perches(): the strip is never a card, even where it would pass the header rule", () => {
@@ -301,9 +325,38 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.ok(p.every((c) => c.room >= PLATFORM_ROOM));
     assert.equal(p.clear, all.clear);
     assert.equal(p.root, all.root);
+    const none = platforms(perches(page(R(16, 72, 1248, 35), [])));
+    assert.deepEqual([...none], [], "no cards at all: none");
+    assert.ok(none.clear, "still carries the zone");
+  });
+
+  test("platforms(): one row of cards under the strip: they stand in (for decorations), when there are two", () => {
+    setVP();
     const one = platforms(perches(page(R(16, 72, 1248, 35), [R(16, 125, 300, 56), R(330, 125, 300, 56), R(644, 300, 300, 56)])));
-    assert.deepEqual([...one], [], "one row (plus a single lower card): no platforms");
-    assert.ok(one.clear, "still carries the zone");
+    assert.deepEqual(one.map((c) => [c.top, c.room]), [[125, 16], [125, 16], [300, 191]], "every card wholly under the line");
+    assert.equal(one.standIn, true);
+    const level = platforms(perches(page(R(16, 72, 600, 35), [R(630, 72, 300, 120), R(944, 72, 300, 120), R(16, 125, 300, 56)])));
+    assert.deepEqual([...level], [], "cards level with the strip (above the line) do not stand in; one card alone is not enough");
+    assert.equal(level.standIn, false);
+    const p = platforms(perches(page(R(16, 72, 1248, 35), [R(16, 125, 300, 56), R(16, 189, 300, 90), R(330, 253, 300, 56)])));
+    assert.equal(p.standIn, false, "two platforms: no stand-ins");
+  });
+
+  test("route(): leaves out cards with less than PLATFORM_ROOM under the line (stand-ins)", () => {
+    const c = (l, top, room) => ({ l, r: l + 300, top, left: l, width: 300, room });
+    assert.equal(route([c(16, 125, 16), c(330, 125, 16), c(644, 125, 16)], 22, 1280, 800, 1, seeded(1)), null);
+    const legs = route([c(16, 125, 16), c(330, 200, 91), c(644, 200, 91)], 22, 1280, 800, 1, seeded(1));
+    assert.ok(legs && legs.every((g) => g.c.room >= PLATFORM_ROOM), "only the platforms");
+  });
+
+  test("platforms(): with the shows above a lower strip, only cards above it, with room under the top bar", () => {
+    setVP();
+    // strip at 500: cards at 72 (room 14), 160 and 300 above it; 560 under it
+    const all = perches(page(R(16, 500, 1248, 35), [R(16, 120, 300, 30), R(16, 160, 300, 120), R(330, 300, 300, 120), R(16, 560, 300, 100), R(330, 500, 300, 100)]));
+    assert.equal(all.clear.floor, 498);
+    assert.deepEqual(platforms(all).map((c) => c.top), [160, 300], "the cards under the strip (and level with it) are not platforms");
+    const few = platforms(perches(page(R(16, 500, 1248, 35), [R(16, 160, 300, 120), R(16, 560, 300, 100)])));
+    assert.deepEqual([...few], [], "fewer than two above the strip: none (no bottom edge under the strip)");
   });
 
   test("zoneHits(): strip overlap for everything, the zone for card-tied things, the top of the screen", () => {
@@ -322,6 +375,20 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.deepEqual(why([it("tied", -60, -30, -20, 0), it("tied", VW + 4, 20, VW + 40, 50)]), [], "off the sides: not on screen");
     assert.deepEqual(why([it("tied", 10, 10, 10, 40)]), [], "empty");
     assert.deepEqual(zoneHits([it("tied", 100, 100, 132, 138)], zone, VW, 10).length, 0, "a looser tolerance");
+    assert.deepEqual(why([{ kind: "tied", name: "kite girl", noReach: true, l: 0, t: 0, r: 0, b: 0 }]), ["kite girl:reach"], "a turning rig without a declared reach");
+  });
+
+  test("zoneHits(): a lower strip, the shows above it: nothing card-tied under its top", () => {
+    const zone = { y: 58, bottom: 56, under: 500, floor: 498, strip: { left: 16, top: 500, right: 1264, bottom: 535 } };
+    const it = (kind, l, t, r, b, name = kind) => ({ kind, name, l, t, r, b });
+    const why = (items) => zoneHits(items, zone, VW).map((h) => `${h.name}:${h.why}`);
+    assert.deepEqual(why([it("tied", 100, 400, 132, 499), it("decor", 300, 60, 340, 500 + KEEP_TOL)]), [], "above the strip (within the tolerance)");
+    assert.deepEqual(why([it("tied", 2, 520, 12, 560)]), ["tied:zone"], "card-tied, beside the strip, below its top");
+    assert.deepEqual(why([it("actor", 100, 600, 132, 640)]), ["actor:zone"], "under the strip");
+    assert.deepEqual(why([it("tied", 100, 30, 132, 70)]), ["tied:zone"], "in the top bar");
+    assert.deepEqual(why([it("fixed", 300, 480, 350, 510)]), ["fixed:strip"]);
+    assert.deepEqual(why([it("fixed", 300, 600, 350, 640)]), [], "a flyby clear of the strip");
+    assert.deepEqual(why([it("weather", 300, 590, 600, 603), it("weather", 300, 495, 600, 510)]), ["weather:strip"], "snow caps: exempt from the zone, never in the strip");
   });
 
   test("keepBelow(): a jump keeps its shape, its rise flattened to the line", () => {
@@ -336,6 +403,16 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.equal(keepBelow(arc(200, 200, 30), 109, 38)[4].transform, arc(200, 200, 30)[4].transform, "a low jump: untouched");
     assert.equal(keepBelow(arc(200, 200, 30), 109, 38).length, 9);
     assert.ok(!("opacity" in out[0]), "no fade for a jump");
+  });
+
+  test("keepAbove(): held at or above the line when the shows play above a lower strip", () => {
+    const kf = [{ transform: "translate(10px,300px)" }, { transform: "translate(60px,560px) scale(1)", opacity: 0.5 }, { transform: "translate(90px,700px)" }];
+    assert.deepEqual(keepAbove(kf, 460).map((k) => k.transform), ["translate(10px,300px)", "translate(60px,460px) scale(1)", "translate(90px,460px)"]);
+    assert.equal(keepAbove(kf, 460)[1].opacity, 0.5, "other properties kept");
+    assert.equal(keepAbove(kf, Infinity), kf, "no floor: as given");
+    assert.equal(keepAbove(kf, 800), kf, "all above it: as given");
+    const vw = [{ transform: "translate(calc(10vw - 4px),calc(80vh - 8px))" }];
+    assert.equal(keepAbove(vw, 100), vw, "viewport units: left alone");
   });
 
   test("keepBelow(): a drop-in from above the screen starts under the line and fades in", () => {
@@ -380,15 +457,73 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
   });
 
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
-    const node = (tag, top, kids = [], cls = "") => ({ localName: tag, style: { top: top == null ? "" : `${top}px` }, classList: { contains: (c) => cls === c }, children: kids });
+    const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);
     const actor = (kids, reach) => ({ fl: { children: [fr, ...kids] }, fr, dataset: reach == null ? {} : { sfReach: String(reach) } });
     assert.equal(headroom(actor([])), 0, "just the frame");
     assert.equal(headroom(actor([node("img", -14)])), 14, "an umbrella");
     assert.equal(headroom(actor([node("div", 0, [node("div", -52, [node("img", 0)]), node("img", -38)])])), 52, "a kite on its string (nested)");
-    assert.equal(headroom(actor([node("div", -80, [], "glow")])), 0, "glows do not count");
+    // a 100 px lantern glow centred 19 px under the frame's top: its gradient ends at 35 % of 100 px, pulsing up to 106 %
+    assert.ok(Math.abs(headroom(actor([node("div", -31, [], "glow", 100)])) - (31 - 50 + 35 * 1.06)) < 1e-9, "the visible part of a glow counts");
+    assert.equal(headroom(actor([node("div", 0, [], "glow", 30)])), 0, "a small glow inside the frame");
+    const withGlow = actor([]);
+    withGlow.children = [{ localName: "div", style: { top: "-40px", height: "60px" }, classList: { contains: (c) => c === "glow" } }];
+    assert.ok(Math.abs(headroom(withGlow) - (40 - 30 + 21 * 1.06)) < 1e-9, "a glow put on the actor itself (LOOKS.dress)");
     assert.equal(headroom(actor([node("img", -14)], 70)), 70, "a declared reach");
     assert.equal(headroom(actor([node("img", -14)], 5)), 14);
+  });
+
+  test("rigReach(): what a turning rig can reach above the frame, from inline styles and the recorded angles", () => {
+    // a fake actor: .a > .sq > .fl > (.fr, rig…), linked both ways
+    const N = (tag, style = {}, attrs = {}, kids = [], cls = "") => {
+      const n = { localName: tag, style: { ...style }, getAttribute: (k) => (k in attrs ? String(attrs[k]) : null), classList: { contains: (c) => c === cls }, children: kids };
+      for (const k of kids) k.parentElement = n;
+      return n;
+    };
+    const make = (rig, sqTurn) => {
+      const fr = N("div", {}, {}, [N("img", {}, { width: 160, height: 40 }, [], "st")], "fr");
+      const fl = N("div", {}, {}, [fr, ...rig], "fl");
+      const sq = N("div", {}, {}, [fl], "sq");
+      const a = N("div", { width: "40px", height: "40px" }, {}, [sq], "a");
+      Object.assign(a, { sq, fl, fr, dataset: {} });
+      if (sqTurn) sq.sfTurn = sqTurn;
+      return a;
+    };
+    const pic = (left, top, w = 10, h = 10) => N("img", { left: `${left}px`, top: `${top}px` }, { width: w, height: h });
+    // nothing turns: 0 (headroom reads inline tops itself)
+    assert.equal(rigReach(make([pic(0, -30)])), 0);
+    // a wrapper pivoting at the hand (23, 21), swinging -5…5°, holding a picture 30 px above the frame
+    const wrap = N("div", { left: "0px", top: "0px", width: "40px", height: "40px", transformOrigin: "23px 21px" }, {}, [pic(0, -30)]);
+    wrap.sfTurn = [-5, 5, -5];
+    const y5 = (dx, dy, deg) => { const r = (deg * Math.PI) / 180; return 21 + dx * Math.sin(r) + dy * Math.cos(r); };
+    assert.equal(rigReach(make([wrap])), Math.ceil(-Math.min(y5(-23, -51, 5), y5(-23, -51, -5), y5(-13, -51, 5))), "its highest corner over the sweep");
+    assert.equal(rigReach(make([wrap])), 32);
+    // a wider sweep sampled in between: a picture to the side of the pivot, swung through the top
+    const side = N("div", { width: "40px", height: "40px", transformOrigin: "20px 20px" }, {}, [pic(60, 15, 10, 10)]);
+    side.sfTurn = [0, -90];
+    assert.equal(rigReach(make([side])), Math.ceil(Math.hypot(50, 5) - 20), `swung up through -90°: ${rigReach(make([side]))}`);
+    // nested turns compose (a kite turning on its own inside the swinging wrapper)
+    const kk = N("div", { left: "0px", top: "-40px", width: "10px", height: "10px", transformOrigin: "5px 5px" }, {}, [pic(0, 0)]);
+    kk.sfTurn = [-30, 30];
+    const outer = N("div", { width: "40px", height: "40px", transformOrigin: "20px 40px" }, {}, [kk]);
+    outer.sfTurn = [-10, 10];
+    const plain = N("div", { width: "40px", height: "40px", transformOrigin: "20px 40px" }, {}, [N("div", { left: "0px", top: "-40px", width: "10px", height: "10px" }, {}, [pic(0, 0)])]);
+    plain.sfTurn = [-10, 10];
+    assert.ok(rigReach(make([outer])) > rigReach(make([plain])), "the inner turn adds to the reach");
+    // an inline rotate() is one fixed angle
+    const fixed = N("div", { width: "40px", height: "40px", transformOrigin: "20px 40px", transform: "rotate(90deg)" }, {}, [pic(18, -60, 4, 4)]);
+    assert.equal(rigReach(make([fixed])), 0, "turned flat: the picture is beside the pivot now, not above");
+    // the body itself turning (a slip, about its feet), either way round
+    assert.equal(rigReach(make([], [0, -8, 7, -5, 3, 0])), Math.ceil(-(40 - 20 * Math.sin((8 * Math.PI) / 180) - 40 * Math.cos((8 * Math.PI) / 180))));
+    // headroom takes the largest of all
+    const a = make([wrap]);
+    a.dataset.sfReach = "12";
+    assert.equal(headroom(a), 32);
+  });
+
+  test("turnsOf(): the rotate() angles of keyframes", () => {
+    assert.deepEqual(turnsOf([{ transform: "rotate(-5deg)" }, { transform: "translate(1px,2px) rotate(7deg)" }, { transform: "none" }, { opacity: 1 }]), [-5, 7, 0]);
+    assert.deepEqual(turnsOf([{ transform: "rotate(0.25turn)" }, { transform: "rotate(0)" }, { transform: "rotate(10deg) rotate(5deg)" }]), [90, 0, 15]);
   });
 
   test("clearPath(): a flyby path lowered as a whole to pass under the strip; a high pass as given", () => {
@@ -411,5 +546,21 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const flat = clearPath(run, steep, 20), tilted = clearPath(run, steep, 20, false, { w: 160 });
     assert.ok(tilted.cleared > flat.cleared, `tilted ${tilted.cleared} > ${flat.cleared}`);
     assert.equal(clearPath(run, steep, 20, false, { w: 160, slope: () => 0 }).cleared, flat.cleared, "a level sprite (slope 0): as without");
+  });
+
+  test("clearPath(): with the shows above a lower strip, the path also stays above it (room for a trail)", () => {
+    setVP();
+    const run = { owner: page(R(16, 500, 1248, 35), []) };
+    const arc = (t) => ({ u: t, yv: 10 + 6 * Math.sin(t * Math.PI) });
+    assert.equal(clearPath(run, arc, 26).cleared, 0, "a high arc between the top bar and the strip: as given");
+    const low = (t) => ({ u: t, yv: 60 + 10 * t });
+    const p = clearPath(run, low, 26);
+    let max = -Infinity;
+    for (let i = 0; i <= 48; i++) max = Math.max(max, p(i / 48).yv);
+    assert.ok(Math.abs(max - ((500 - 4 - 20 - 13) / VH) * 100) < 1e-9, `raised: its lowest point ${max} vh just above the strip and a trail`);
+    assert.ok(p.cleared < 0);
+    const deep = (t) => ({ u: t, yv: 2 + 80 * t });
+    const q = clearPath(run, deep, 26);
+    assert.ok(q(1).yv * VH / 100 + 13 <= 500 - 4 - 20 + 1e-9, "no room for both: the strip is kept clear");
   });
 });

@@ -436,34 +436,60 @@ persist through the pause (only the weather's snow caps do).
 
 ### The keep-clear zone
 
-The **zone** is the weather strip's rectangle (measured from the real strip,
-so it follows its height on desktop and phone) plus everything above it
-(the top bar), across the whole width of the screen. `keepClear(owner)`
-(core/40-cards.js) measures it; `KEEP.y` is its line (the strip's bottom +
-2 px), updated with every card measurement and at the start of each window
-and flyby. What the core does with it, for every season:
+The **zone** is the weather strip's rectangle (measured from the real strip
+where it is on screen now, so it follows its height on desktop and phone)
+plus everything above it (the top bar), across the whole width of the
+screen. `keepClear(owner)` (core/40-cards.js) measures it; `KEEP.y` is its
+line (the strip's bottom + 2 px), updated with every card measurement and
+at the start of each window and flyby. When the weather card sits lower on
+the dashboard, with more screen above the strip than under it, the shows
+play above the strip instead: `KEEP.y` is the top bar's line and
+`KEEP.floor` (the strip's top − 2 px; `Infinity` otherwise) the line
+nothing card-tied goes below. The core applies both lines; see
+docs/DECISIONS.md. Everything a show draws counts: actors with what they
+carry, particles, the visible part of glows, decorations. What the core
+does with it, for every season:
 
 - **Platforms.** `DECOR.forPass()` (and `DECOR.cards`, and what a
   decoration's `pick` is offered) holds only the cards with at least
-  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`):
-  the first row of cards, right under the strip, is not one, so characters
-  and a season's decorations play on the second row and below. With fewer
-  than two platforms there are none: a card pass strolls along the bottom
-  edge of the screen, and a decoration goes on the cards only where its box
-  fits under the line. The strip itself is never a card. `cardPass` also
-  leaves out cards without room for the character and what it carries.
+  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`)
+  (and above the floor): the first row of cards, right under the strip, is
+  not one, so characters and a season's decorations play on the second row
+  and below. With fewer than two platforms (one row of cards right under
+  the strip), the cards wholly under the line stand in, if there are two
+  (the list's `standIn` is true): your decorations go on them (a box that
+  would reach above the line is lowered to it, onto the card), but no
+  character: `cardPass` strolls along the bottom edge of the screen,
+  `route()` leaves those cards out (your own pass gets `null` legs, as with
+  no cards) and gifts fall off the screen. Else there are none. The strip
+  itself is never a card. `cardPass` also leaves out cards without room for
+  the character and what it carries.
 - **Decorations.** A box that would reach above the line is not drawn
   (the snow caps, weather that hugs every card edge, are exempt).
 - **Characters (the safety net).** `run.move` / `run.fx` on an actor that is
   not fixed to the screen (`data-sf-fixed`) keep keyframes of the form
   `translate(Xpx, Ypx)` under the line, allowing for what is pinned above
-  its frame: a jump keeps its shape with its rise flattened just enough, a
+  its frame (pictures, the visible part of its glows, a turning rig): a jump
+  keeps its shape with its rise flattened just enough, a
   drop-in from the top of the screen starts under the strip and fades in on
   the way down, anything else is held at the line. Keyframes in `vw`/`vh`
   or `calc()` are left alone. Your own walks and jumps therefore need no
   change if they go through `run.move` / `run.fx`.
+- **Turning rigs.** A rig that swings or turns (a kite on its string) can
+  reach higher than its inline position says. Turn it with `run.fx` /
+  `run.move` (`rotate()` keyframes on something under the actor) and the
+  core declares its reach (`data-sf-reach`, worked out from the inline
+  positions and the angles of the sweep), so cards without room for it are
+  skipped. A rig turned any other way (`el.animate`, CSS) has no reach, and
+  the checks report it; declare it yourself then, `el.dataset.sfReach =
+  "<px above the frame>"` (a larger declared reach wins).
+- **Particles and your own things on the overlay.** `puff()` keeps its
+  burst under the line. Anything else you put on `run.stage` and move with
+  `run.fx` / `run.move` in `translate(Xpx, Ypx)` keyframes (notes, bubbles,
+  sparks) is held under the line the same way, its top at the line at most.
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
-  enough that the sprite passes under the strip; the default arc and your
+  enough that the sprite, and the visible part of its glow, passes under
+  the strip; the default arc and your
   own `path` alike. `high: true` flies the path as given: only for a pass
   that keeps clear of the strip by itself (e.g. above it). Anything you draw
   along the same path yourself (a smoke trail) must use the same lowered
@@ -473,15 +499,16 @@ and flyby. What the core does with it, for every season:
 
 What stays yours:
 
-- A rig that swings or turns (a kite on its string) can reach higher than
-  its inline position says: declare it, `el.dataset.sfReach = "<px above the
-  frame>"`, so cards without room for it are skipped.
-- Elements you move yourself that are not actors (particles, bubbles, a
-  decoration's own children): keep them under `KEEP.y` (e.g. a bubble pops
-  at `Math.max(KEEP.y + h / 2, …)`).
+- Elements you place or move otherwise (a decoration's own children, a
+  glow, something moved by `left`/`top` or in `calc()`): keep them under
+  `KEEP.y` (e.g. a bubble pops at `Math.max(KEEP.y + h / 2, …)`), and
+  above `KEEP.floor`. A glow counts with its visible part: about 35 % of
+  its size around its centre.
 - Fixed things you animate yourself in `vh` (not through `flyby`): keep them
-  under the strip, e.g. start from `clearPath()`'s lowered path or a `yv`
-  below `KEEP.y`.
+  clear of the strip, e.g. start from `clearPath()`'s path or a `yv`
+  below `KEEP.y`. Mark them `data-sf-fixed` (an element `run.fx` /
+  `run.move` animates in `vw`/`vh` is marked for you), so the checks treat
+  them as fixed to the screen.
 
 ### Weather looks: `LOOKS`
 
@@ -543,8 +570,10 @@ They run against every season of the fixtures build (shipped seasons plus
   viewport-fixed ones do not; a dialog hides card-tied things; a hidden tab
   and the card leaving the page remove everything (listeners too); reduced
   motion shows nothing; no cards on the page does not throw; while each part
-  plays, nothing covers the weather strip, nothing card-tied reaches above
-  it and nothing is above the top of the screen (sampled every 100 ms).
+  plays, nothing (actors with their glows, particles, decorations) covers
+  the weather strip, nothing card-tied reaches above it, nothing is above
+  the top of the screen and no actor has a turning rig without a declared
+  reach (sampled every 100 ms).
 
 `SF_SEASON=<id>` limits both to your season (about 1–2 minutes;
 `SF_CONFORMANCE_CONCURRENCY=2` checks two seasons at a time in the full run).

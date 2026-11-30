@@ -2,9 +2,12 @@
 // Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
 // contract and its options.
 
-// A burst of particles at x, y (viewport px).
+// A burst of particles at x, y (viewport px), held where its rise (up to
+// PUFF_RISE px) stays out of the keep-clear zone.
+const PUFF_RISE = 16;
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
+  y = Math.min(Math.max(y, KEEP.y + PUFF_RISE), KEEP.floor);
   for (let i = 0; i < n; i++) {
     const p = document.createElement("div");
     p.className = "pt";
@@ -106,8 +109,9 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only cards with room for all of it (a tall rig needs more) under the line.
-  const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
+  // Only platforms (not stand-ins, platforms()) with room for all of it (a
+  // tall rig needs more) under the line.
+  const need = h - 2 + headroom(el), all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all.filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
   run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
@@ -154,23 +158,32 @@ async function cardPass(run, o) {
 }
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
-// with o.w) passes FLY_GAP px under the strip; high: the path as given.
-const FLY_GAP = 4;
+// with o.w) passes FLY_GAP px under the strip, the visible part of its glow
+// too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
+// the shows play above a lower strip, the path also keeps FLY_GAP +
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
+// both cannot hold, the strip wins.
+const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
   const z = keepClear(run.owner), vh = innerHeight || 1, vw = innerWidth || 1, e = 0.01;
+  const under = z.under != null && z.under < Infinity ? z.under : null;
+  if (o.glow) h = Math.max(h, 2 * (Math.abs((o.glow.y != null ? o.glow.y : h / 2) - h / 2) + o.glow.size * GLOW_R * GLOW_PULSE));
   const tilt = (t) => {
     if (!o.w) return 0;
     if (o.slope) return Math.atan(o.slope(t));
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity;
+  let s = -Infinity, up = Infinity;
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2;
-    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - path(t).yv);
+    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
+    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
+    if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
   }
-  if (!(s > 0)) return Object.assign((t) => path(t), { cleared: 0 });
+  if (up < s) s = up; // no room for both: keep the strip clear
+  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
 
@@ -189,7 +202,7 @@ async function flyby(run, o) {
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
-  const path = clearPath(run, path0, h, o.high, { w, slope }); // under the weather strip (the shape, so the slope, kept)
+  const path = clearPath(run, path0, h, o.high, { w, slope, glow: o.glow }); // under the weather strip (the shape, so the slope, kept)
   const kf = Array.from({ length: 9 }, (_, i) => {
     const t = i / 8, { u, yv } = path(t);
     const deg = ((Math.atan(slope(t)) * 180) / Math.PI) * d;
@@ -222,7 +235,7 @@ async function flyby(run, o) {
 // fade (flyby fills o.d…ms); card-tied: a scroll fades them for good.
 function dropOnCards(run, o) {
   const { d, w, h, path, ms } = o, vw = innerWidth, vh = innerHeight, gen = run.giftGen, n = o.n || 1 + Math.floor(Math.random() * 3);
-  const cards = DECOR.forPass(run.owner), plan = [];
+  const all = DECOR.forPass(run.owner), cards = all.standIn ? [] : all, plan = [];
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
   const tAt = (X) => { const u = (X - w / 2 + w) / (vw + w); return d > 0 ? u : 1 - u; }; // flyer centre over X
   if (cards.length >= 2) {
