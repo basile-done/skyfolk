@@ -117,6 +117,7 @@ const SHOW = {
     const b = beatNow(run.owner);
     if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
+    run.day = DAY.of(run.owner._date());
     return true;
   },
   stop() {

@@ -133,7 +133,10 @@ preview:                      # force any subset of the inputs
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
   still finishes, so a window can run over by one sequence; then the
-  season's decorations leave (the snowman melts).
+  season's decorations leave (the snowman melts), and those already leaving
+  finish their leave first. A window's decorations leave earlier only when
+  the effective date moves to one where its show is not due (`run.due()`,
+  checked on every state update and every 4 s, once per new date).
 - Between sequences of a window that was not forced, the season is resolved
   again: if another one would play now (the snow stopped for the snowman, a
   part limited to some phases of the day ended), the window ends; at solar
