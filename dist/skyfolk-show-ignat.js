@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, hopOut, lazyArt, puff, route, sharedArt } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -23,23 +23,6 @@ const IG_PAL = {
   i: "#79c25c", j: "#8a6440", z: "#bcd2e6", // leaf highlight, mud, skate blade
 };
 const W18 = ".".repeat(18);
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] (relative to ox, oy) on top of rows.
-function dots(rows, list, ox = 0, oy = 0) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y + oy] && x + ox >= 0 && x + ox < g[y + oy].length) g[y + oy][x + ox] = ch;
-  return g.map((r) => r.join(""));
-}
 // One row of width w with ch at the given columns.
 const at = (w, cols, ch) => [...".".repeat(w)].map((c, i) => (cols.includes(i) ? ch : c)).join("");
 
@@ -326,6 +309,7 @@ const ART = {
   sitShades: { frames: SIT_SHADES, pal: IG_PAL },
   farmer: { frames: FARMER, pal: IG_PAL },
   farmerLamp: { frames: FARMER_LAMP, pal: IG_PAL },
+  farmerSnow: { frames: snowTop(FARMER, { rel: true }), ring: false, pal: IG_PAL }, farmerLampSnow: { frames: snowTop(FARMER_LAMP, { rel: true }), ring: false, pal: IG_PAL },
   hen: { frames: HEN, pal: IG_PAL },
   apple: { frames: APPLE, pal: IG_PAL },
   corn: { frames: CORN, pal: IG_PAL },
@@ -364,122 +348,8 @@ function lapKind(ctx) {
 const afterFood = (ctx) => (ctx.daysFromDay >= 2 ? "corn" : "apple");
 const friends = (ctx) => ctx.daysFromDay >= 2;
 
-// ---- the cast: the pig and the farmer on the card tops at once
-// cardPass (core/70-toolkit.js) runs one character; the chase needs two
-// together, so this is a small local version with the same rules: card-tied
-// (data-sf-tied), a scroll / resize / dialog (run.halt) ends it at once with
-// a hop-out of everyone, footprints in the snow caps and a puff on landing;
-// without two cards the actors are fixed to the screen (data-sf-fixed).
-// PROMOTE candidate: cast(run, tied) / onCards(run, side, script).
-const PAD = 26;
-function cast(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    if (o.dress) o.dress(el);
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: o.n || 4, speed: o.speed || 70, cycle: o.cycle || 480, jumpK: o.jumpK || 1, strips: el.querySelectorAll("img.st") };
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  // Animate (transform/opacity); true when finished, false if halted or the window ended.
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const a = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(a);
-    a.finished.then(() => {
-      live.delete(a);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      a.cancel();
-      res(true);
-    }, () => { live.delete(a); res(false); });
-  });
-  C.wait = async (ms) => (await run.sleep(ms)) && !C.halted && !run.dead;
-  // frame -1 = the walk cycle
-  C.pose = (a, frame, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      if (frame < 0) a.walk.push(run.loop(img, a.w, a.cycle, a.n));
-      else img.style.transform = `translateX(${-frame * a.w}px)`;
-    });
-  };
-  C.walk = (a, g, x1, speed = a.speed) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
-  };
-  C.jump = (a, x1, y1, lift, frame = 4, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1400, 420 + dist * 0.7) * a.jumpK);
-  };
-  C.land = (a, g) => {
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    a.x = x;
-    a.y = g.y;
-    C.pose(a, 4, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs null
-// without two usable cards (then the actors are fixed to the screen).
-// Resolves true if it played to the end.
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD, innerWidth, innerHeight, side);
-  const C = cast(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
-// Along the bottom edge of the screen (no cards): u 0…1 across, fixed to the viewport.
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-function stroll(C, a, d, ms) {
-  C.pose(a, -1, d);
-  return C.move(a.el, [bottomAt(a, d > 0 ? 0 : 1), bottomAt(a, d > 0 ? 1 : 0)], ms);
-}
+// ---- the cast: the pig and the farmer on the card tops at once (castPass)
+const PAD = 26; // px from a card's ends
 
 // ---- the day: the great escape
 async function pigRun(C, pig, legs, i) {
@@ -564,18 +434,19 @@ async function farmerRun(run, C, far, legs, cards, i, how, at) {
 async function escape(run, ctx, S, look, side) {
   const trick = trickFor(run.pass, ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const night = ctx.phase === "night";
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side }, async (C, legs, cards) => {
     const pig = C.actor(ctx.band === "hot" ? S.pigShades : S.pig, "pig", { speed: 150 * k, cycle: 260 / k, jumpK: 0.8 });
     const far = C.actor(night ? S.farmerLamp : S.farmer, "farmer", {
       speed: 80 * k, cycle: 440 / k,
       dress: (el) => {
-        if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 6, -16, "umbrella");
+        // an umbrella in the rain, snow on his fur hat; sweat in a heatwave (the pig wears shades)
+        LOOKS.dress(run, el, look, { umbrella: [6, -16], strips: { snow: night ? S.farmerLampSnow : S.farmerSnow } });
         if (night) run.glow(el, 90, 29, 29);
       },
     });
     run.igDir = side;
     if (!legs) { // no cards: along the bottom of the screen
-      await Promise.all([stroll(C, pig, side, 4500), C.wait(800).then((ok) => ok && stroll(C, far, side, 7500))]);
+      await Promise.all([C.stroll(pig, side, 4500), C.wait(800).then((ok) => ok && C.stroll(far, side, 7500))]);
       return;
     }
     const g = legs[0], d = Math.sign(g.x1 - g.x0) || side, len = Math.abs(g.x1 - g.x0);
@@ -605,11 +476,11 @@ async function escape(run, ctx, S, look, side) {
 // Fog: the farmer searches with a lantern; the pig tiptoes right behind him
 // and leaps over him every time he turns round.
 async function hideAndSeek(run, ctx, S, side) {
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const far = C.actor(S.farmerLamp, "farmer", { speed: 38, cycle: 640, dress: (el) => run.glow(el, 100, 29, 29) });
     const pig = C.actor(S.pig, "pig", { speed: 38, cycle: 640, jumpK: 0.8 });
     if (!legs) {
-      await Promise.all([stroll(C, far, side, 11000), C.wait(1100).then((ok) => ok && stroll(C, pig, side, 11000))]);
+      await Promise.all([C.stroll(far, side, 11000), C.wait(1100).then((ok) => ok && C.stroll(pig, side, 11000))]);
       return;
     }
     const g = legs[0], d = Math.sign(g.x1 - g.x0) || side, len = Math.abs(g.x1 - g.x0);
@@ -665,23 +536,7 @@ function victoryLap(run, ctx, S, d) {
 }
 
 // ---- spots on the cards (decorations): the nap, the snack, the farmyard
-// A sprite frame as HTML, at x, y in a decoration box; cls names it; flip mirrors it.
-function pix(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px${flip ? ";transform:scaleX(-1)" : ""}">`
-    + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;left:0;top:0;max-width:none;image-rendering:pixelated;transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const glowHtml = (size, x, y) => `<div class="glow" style="width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px"></div>`;
-// A card for a spot: wide enough, in the upper part of the screen, not one in avoid; one of the
-// top four. room: px wanted above the card (the dream bubble), if any card has it; own: the
-// weather card itself (its text stays readable).
-function pickCard(cards, need, avoid = [], room = 0, own = null) {
-  const fit = (top) => cards.filter((c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= top && c.top < innerHeight * 0.75).sort((a, b) => a.top - b.top || a.left - b.left);
-  const ok = fit(room ? 56 + room : 0).length ? fit(56 + room) : fit(0);
-  return ok.length ? ok[Math.floor(Math.random() * Math.min(4, ok.length))] : null;
-}
-const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-const inner = (el) => el && el.firstChild; // the frame window of a pix() element
-const boxesOf = (d) => [...d.boxes.values()];
+const inner = (el) => el && el.firstChild; // the frame window of a frameHtml box
 
 const NAP_W = 44, NAP_H = 40, NAP_INSET = 34;
 function napSpot(run, c, at, S) {
@@ -692,13 +547,13 @@ function napSpot(run, c, at, S) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data;
       let h = "";
-      if (ctx.band === "hot") h += pix(S.mud, 0, (NAP_W - S.mud.w) / 2, NAP_H - S.mud.h + 2);
-      if (ctx.phase === "night" || ctx.family === "fog") h += glowHtml(70, -8, NAP_H - 12) + pix(S.lantern, 0, -16, NAP_H - S.lantern.h);
+      if (ctx.band === "hot") h += frameHtml(S.mud, 0, (NAP_W - S.mud.w) / 2, NAP_H - S.mud.h + 2);
+      if (ctx.phase === "night" || ctx.family === "fog") h += glowHtml(70, -8, NAP_H - 12) + frameHtml(S.lantern, 0, -16, NAP_H - S.lantern.h);
       const sp = S[dt.sp];
-      h += pix(sp, dt.f, 2, NAP_H - sp.h, "ig-pig", dt.flip);
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(S.leaf, 0, NAP_W / 2 - S.leaf.w / 2, NAP_H - sp.h - S.leaf.h + 12);
+      h += frameHtml(sp, dt.f, 2, NAP_H - sp.h, { cls: "ig-pig", flip: dt.flip });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(S.leaf, 0, NAP_W / 2 - S.leaf.w / 2, NAP_H - sp.h - S.leaf.h + 12);
       box.el.innerHTML = h;
-      if (dt.sp.startsWith("nap") && !run.dead) run.fx(inner(box.el.querySelector(".ig-pig")), [{ transform: "scaleY(1)" }, { transform: "scaleY(1.06)" }, { transform: "scaleY(1)" }], { duration: 2400, iterations: Infinity, easing: "ease-in-out" });
+      if (dt.sp.startsWith("nap") && !run.dead) { const m = dt.flip ? "scaleX(-1) " : ""; run.fx(inner(box.el.querySelector(".ig-pig")), [{ transform: `${m}scaleY(1)` }, { transform: `${m}scaleY(1.06)` }, { transform: `${m}scaleY(1)` }], { duration: 2400, iterations: Infinity, easing: "ease-in-out" }); }
     },
     grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
   });
@@ -714,7 +569,7 @@ function zeds(run, d, S, n) {
     for (let i = 0; i < n; i++) {
       for (const box of boxesOf(d)) {
         const z = document.createElement("div");
-        z.innerHTML = pix(S.zed, 0, NAP_W - 16, NAP_H - 34);
+        z.innerHTML = frameHtml(S.zed, 0, NAP_W - 16, NAP_H - 34);
         box.el.appendChild(z);
         run.fx(z, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(4px,-8px) scale(.9)", opacity: 1, offset: 0.25 }, { transform: "translate(14px,-30px) scale(1.1)", opacity: 0 }],
           { duration: 2000, easing: "ease-out", fill: "forwards" }).finished.then(() => z.remove(), () => z.remove());
@@ -727,7 +582,7 @@ function zeds(run, d, S, n) {
 function dream(run, d, S, ms) {
   for (const box of boxesOf(d)) {
     const b = document.createElement("div");
-    b.innerHTML = pix(S.dream, 0, NAP_W - S.dream.w + 2, NAP_H - 22 - S.dream.h);
+    b.innerHTML = frameHtml(S.dream, 0, NAP_W - S.dream.w + 2, NAP_H - 22 - S.dream.h);
     box.el.appendChild(b);
     run.loop(b.querySelector("img"), S.dream.w, 900, 2);
     run.fx(b, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 400, easing: "ease-out" });
@@ -759,7 +614,7 @@ async function eve(run, ctx, S, look, side) {
   const st = run.ig || (run.ig = {});
   if (!st.nap || st.nap.dead) {
     if (!(await run.settle(1500))) return;
-    const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, [], 90, ownCard(run)) : null;
+    const cards = DECOR.forDecor(run.owner), c = cards.length >= 2 ? pickCard(cards, NAP_W + 2 * NAP_INSET + 8, { room: 90, own: ownCard(run) }) : null;
     if (!c) { await cardPass(run, { sprite: S.pigPlain, name: "pig", side, look, speed: 40, cycle: 700 }); return; } // a sleepy stroll along the bottom
     st.nap = napSpot(run, c, 0.35 + Math.random() * 0.3, S);
     if (st.nap.dead || !(await run.sleep(900))) return;
@@ -803,10 +658,10 @@ function yardSpot(run, c, at, S) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data, fw = S.farmer.w;
       let h = "";
-      if (lamp(ctx)) h += glowHtml(80, w - 8, YARD_H - 12) + pix(S.lantern, 0, w - 14, YARD_H - S.lantern.h);
-      h += pix(S.farmer, dt.ff, 0, YARD_H - S.farmer.h, "ig-far", dt.flip);
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(sharedArt().umbrella, 0, 6, YARD_H - S.farmer.h - 16);
-      dt.hen.forEach((f, i) => { h += pix(S.hen, f, fw + HEN_GAP + i * (S.hen.w + HEN_GAP), YARD_H - S.hen.h, "", i === 1); });
+      if (lamp(ctx)) h += glowHtml(80, w - 8, YARD_H - 12) + frameHtml(S.lantern, 0, w - 14, YARD_H - S.lantern.h);
+      h += frameHtml(S.farmer, dt.ff, 0, YARD_H - S.farmer.h, { cls: "ig-far", flip: dt.flip });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(sharedArt().umbrella, 0, 6, YARD_H - S.farmer.h - 16);
+      dt.hen.forEach((f, i) => { h += frameHtml(S.hen, f, fw + HEN_GAP + i * (S.hen.w + HEN_GAP), YARD_H - S.hen.h, { flip: i === 1 }); });
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }),
@@ -820,11 +675,11 @@ function snackSpot(run, c, at, S, food) {
     draw(box) {
       const ctx = run.dead ? box.ctx || {} : run.ctx(), dt = box.data, hot = ctx.band === "hot", sp = hot ? S.sitShades : S.sit;
       let h = "";
-      if (hot) h += pix(S.mud, 0, (SNACK_W - S.mud.w) / 2, SNACK_H - S.mud.h + 2);
-      h += pix(sp, dt.f, 0, SNACK_H - sp.h, "ig-pig");
+      if (hot) h += frameHtml(S.mud, 0, (SNACK_W - S.mud.w) / 2, SNACK_H - S.mud.h + 2);
+      h += frameHtml(sp, dt.f, 0, SNACK_H - sp.h, { cls: "ig-pig" });
       const fd = S[dt.food];
-      h += pix(fd, Math.min(2, dt.bite), dt.food === "corn" ? 32 : 30, dt.food === "corn" ? 6 : 10, "ig-food");
-      if (ctx.family === "rain" || ctx.family === "storm") h += pix(S.leaf, 0, -2, SNACK_H - sp.h - S.leaf.h + 10);
+      h += frameHtml(fd, Math.min(2, dt.bite), dt.food === "corn" ? 32 : 30, dt.food === "corn" ? 6 : 10, { cls: "ig-food" });
+      if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(S.leaf, 0, -2, SNACK_H - sp.h - S.leaf.h + 10);
       box.el.innerHTML = h;
     },
     grow: (box) => box.el.animate([{ transform: "translateY(-60px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: 0.7 }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 900, easing: "ease-in" }),
@@ -858,16 +713,16 @@ async function afterglow(run, ctx, S, look, side) {
   if (!st.started) {
     st.started = true;
     if (!(await run.settle(1500))) return;
-    let cards = DECOR.forPass(run.owner);
+    let cards = DECOR.forDecor(run.owner);
     const lampW = yardW(S, ctx.phase === "night" || ctx.family === "fog"), both = lampW + SNACK_W + 4 * SPOT_INSET + 12;
-    const yc = cards.length >= 2 ? (pals && pickCard(cards, both, [], 0, ownCard(run))) || pickCard(cards, lampW + 2 * SPOT_INSET + 4, [], 0, ownCard(run)) : null;
+    const yc = cards.length >= 2 ? (pals && pickCard(cards, both, { own: ownCard(run) })) || pickCard(cards, lampW + 2 * SPOT_INSET + 4, { own: ownCard(run) }) : null;
     if (yc) st.yard = yardSpot(run, yc, pals && yc.width >= both ? (SPOT_INSET + lampW / 2) / yc.width : 0.5, S);
     // the free pig strolls over the cards (tracks in the snow), then settles down to eat
     if (await run.settle(1500)) await cardPass(run, { sprite: S.pigFree, name: "pig", side, look, speed: 55, cycle: 420 });
     if (run.dead) return;
-    cards = DECOR.forPass(run.owner);
+    cards = DECOR.forDecor(run.owner);
     const yardCard = st.yard && !st.yard.dead ? cards.find((k) => k.el === st.yard.data.card) : null;
-    const sc = pals && yardCard && yardCard.width >= both ? yardCard : cards.length >= 2 ? pickCard(cards, SNACK_W + 2 * SPOT_INSET + 4, st.yard ? [st.yard.data.card] : [], 0, ownCard(run)) : null;
+    const sc = pals && yardCard && yardCard.width >= both ? yardCard : cards.length >= 2 ? pickCard(cards, SNACK_W + 2 * SPOT_INSET + 4, { avoid: st.yard ? [st.yard.data.card] : [], own: ownCard(run) }) : null;
     if (sc) st.snack = snackSpot(run, sc, sc === yardCard ? 1 - (SPOT_INSET + SNACK_W / 2) / sc.width : 0.5, S, food);
     if (!st.snack && !st.yard) return;
     if (!(await run.sleep(1000))) return;
@@ -922,8 +777,8 @@ defineSeason({
     flyby: { name: "the pig's victory lap", select: '[data-sf-actor="pig-lap"]' },
   },
   internals: {
-    ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL, stamp, dots,
-    eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, pickCard, wrongCard, sprites,
+    ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL,
+    eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, wrongCard, sprites,
   },
 });
 } // end of the show's own code

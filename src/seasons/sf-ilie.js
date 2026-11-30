@@ -247,6 +247,7 @@ const CLOUD = [[
 const ART = {
   keeper: { frames: KEEPER, pal: ILIE_PAL }, keeperPose: { frames: KEEPER_POSE, pal: ILIE_PAL },
   child: { frames: CHILD, pal: ILIE_PAL }, childPose: { frames: CHILD_POSE, pal: ILIE_PAL },
+  keeperSnow: { frames: snowTop(KEEPER, { rel: true }), ring: false }, childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false },
   smoker: { frames: SMOKER, pal: ILIE_PAL }, jar: { frames: JAR_SMALL, pal: ILIE_PAL }, apple: { frames: APPLE, pal: ILIE_PAL }, parasol: { frames: PARASOL, pal: ILIE_PAL },
   hiveBlue: { frames: HIVE, pal: ILIE_PAL }, hiveYellow: { frames: HIVE, pal: HIVE_YELLOW_PAL },
   flowers: { frames: FLOWERS, pal: ILIE_PAL }, bee: { frames: BEE, ring: false, pal: ILIE_PAL },
@@ -285,36 +286,8 @@ function plan(ctx) {
   return { ...P, hives: ctx.dayIndex > 0 ? 1 : 2, honey: ctx.dayIndex > 0 ? [2] : [0, 2], scorch: ctx.dayIndex === 0, carry: true, apple: true };
 }
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const rnd = (a, b) => a + Math.random() * (b - a);
-const IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:pixelated";
-// Cards, top rows first, then left to right; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-// One frame of a sprite strip in a clipping box at x, y (HTML).
-const framed = (sp, f, x, y, extra = "", attrs = "") => `<div ${attrs} style="position:absolute;left:${x}px;top:${y}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;${extra}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${IMG};transform:translateX(${-f * sp.w}px)"></div>`;
-// Pin one frame of a sprite to an actor at x, y (moves and mirrors with it);
-// returns a setter for the frame.
-function pin(el, sp, x, y, f = 0, name = "") {
-  el.fl.insertAdjacentHTML("beforeend", framed(sp, f, x, y, "", `data-look="${name}"`));
-  const img = el.fl.lastElementChild.firstChild;
-  return (k) => { img.style.transform = `translateX(${-k * sp.w}px)`; };
-}
-// Where an actor is now (its running animation included): top-left, size and facing.
-function posOf(el) {
-  const t = el.isConnected ? getComputedStyle(el).transform : "none";
-  if (!t || t === "none") return null;
-  const m = new DOMMatrixReadOnly(t);
-  return { l: m.m41, t: m.m42, w: parseFloat(el.style.width), h: parseFloat(el.style.height), dir: /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
-}
-// Call fn(pos) every `every` ms while the actor is on the stage and its pass runs.
-async function follow(run, el, every, fn) {
-  while (el.isConnected && !run.dead) {
-    const p = posOf(el);
-    if (p && !run.halted) fn(p);
-    if (!(await run.sleep(every))) return;
-  }
-}
-const newest = (run, name) => { const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`); return all[all.length - 1] || null; };
 // A particle on the show stage (a .pt square), animated once and removed.
 function spark(run, base, kf, opts, colour, size, glow) {
   const p = document.createElement("div");
@@ -376,7 +349,7 @@ function apiaryOn(run, ctx, cardEls) {
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
     draw(box) {
       const D = box.data, hive = D.all.indexOf(box.card.el) % 2 ? S.hiveYellow : S.hiveBlue, fl = S.flowers;
-      box.el.innerHTML = framed(hive, D.look, 0, AP.H - hive.h, "", 'data-part="hive"') + framed(fl, 0, AP.W - fl.w, AP.H - fl.h, "transform-origin:50% 100%", 'data-part="flowers"');
+      box.el.innerHTML = frameHtml(hive, D.look, 0, AP.H - hive.h, { attrs: 'data-part="hive"' }) + frameHtml(fl, 0, AP.W - fl.w, AP.H - fl.h, { attrs: 'data-part="flowers"', foot: true });
       const flowers = box.el.lastElementChild;
       if (D.sway) run.fx(flowers, [{ transform: `skewX(${-2 * D.sway}deg)` }, { transform: `skewX(${2 * D.sway}deg)` }], { duration: D.sway > 1 ? 900 : 1800, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
       if (D.bees === "out") addBees(run, box, D.fan);
@@ -389,7 +362,7 @@ function apiaryOn(run, ctx, cardEls) {
 const ENTRANCE = { x: 14, y: AP.H - 9 };
 const BLOOMS = [{ x: 56, y: AP.H - 18 }, { x: 64, y: AP.H - 16 }, { x: 72, y: AP.H - 18 }, { x: 64, y: AP.H - 12 }];
 function beeEl(box, sp) {
-  box.el.insertAdjacentHTML("beforeend", framed(sp, 0, 0, 0, "", "data-bee"));
+  box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, 0, 0, { attrs: "data-bee" }));
   return box.el.lastElementChild;
 }
 function addBees(run, box, fan) {
@@ -397,7 +370,7 @@ function addBees(run, box, fan) {
   const n = fan ? 4 : 3;
   for (let i = 0; i < n; i++) {
     const b = beeEl(box, sp);
-    run.loop(b.firstChild, sp.w, 160, 2);
+    run.loop(b.querySelector("img"), sp.w, 160, 2);
     if (fan && i < 2) {
       // fanning at the entrance: hover in place, wings going
       const p = { x: ENTRANCE.x - 6 + i * 12, y: ENTRANCE.y - 4 };
@@ -442,7 +415,7 @@ function honeyOn(run, cardEls, frames) {
     id: "honey", zone: "top-right", w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: cardEls.slice(), frames },
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
-    draw(box) { box.el.innerHTML = framed(sp, box.data.frames[box.data.cards.indexOf(box.card.el)] || 0, 0, 0); },
+    draw(box) { box.el.innerHTML = frameHtml(sp, box.data.frames[box.data.cards.indexOf(box.card.el)] || 0, 0, 0); },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-18px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, delay: 300 + box.i * 160, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
   });
 }
@@ -478,16 +451,16 @@ async function keeperPass(run, ctx, look, side, o = {}) {
   const pass = cardPass(run, {
     sprite: S.keeper, name: "keeper", side, look, speed: 56,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [8, -12] });
-      if (o.hive) pin(el, o.hive.sp, 10, 18, o.hive.look, "hive");
-      else if (o.smoker) pin(el, S.smoker, 24, 24, 0, "smoker");
+      LOOKS.dress(run, el, look, { umbrella: [8, -12], strips: { snow: S.keeperSnow }, mouth: [6, 14] });
+      if (o.hive) wearFrame(el, o.hive.sp, 10, 18, "hive", o.hive.look);
+      else if (o.smoker) wearFrame(el, S.smoker, 24, 24, "smoker");
     },
   });
-  const el = newest(run, "keeper");
+  const el = actorNamed(run, "keeper");
   let n = 0;
-  if (el && o.smoker && !o.hive) follow(run, el, 150, (p) => {
-    if ((n = (n + 1) % 3) === 0) puff(run, p.l + (p.dir > 0 ? 27 : p.w - 27), p.t + 25, { n: 2, spread: 8, colour: "#e6e6e6", ms: 900 });
-  });
+  if (el && o.smoker && !o.hive) follow(run, el, (p) => {
+    if ((n = (n + 1) % 3) === 0) puff(run, p.left + (p.d > 0 ? 27 : p.w - 27), p.top + 25, { n: 2, spread: 8, colour: "#e6e6e6", ms: 900 });
+  }, 150);
   return pass;
 }
 // The child: umbrella in rain, parasol in the heat; carrying a jar, or eating an apple (three bites).
@@ -497,19 +470,19 @@ async function childPass(run, ctx, look, side, o = {}) {
   const pass = cardPass(run, {
     sprite: S.child, name: "child", side, look, speed: 64, cycle: 420,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: [2, -18] });
-      if (look.acc !== "umbrella" && parasol(ctx)) pin(el, S.parasol, 6, -9, 0, "parasol");
-      if (o.jar) pin(el, S.jar, 16, 14, 0, "jar");
-      if (o.apple) bite = pin(el, S.apple, 17, 8, 0, "apple");
+      LOOKS.dress(run, el, look, { umbrella: [2, -18], strips: { snow: S.childSnow }, sweat: !parasol(ctx), mouth: [3, 10] });
+      if (look.acc !== "umbrella" && parasol(ctx)) wearFrame(el, S.parasol, 6, -9, "parasol");
+      if (o.jar) wearFrame(el, S.jar, 16, 14, "jar");
+      if (o.apple) bite = wearFrame(el, S.apple, 17, 8, "apple");
     },
   });
-  const el = newest(run, "child");
+  const el = actorNamed(run, "child");
   if (el && bite) {
     for (const [ms, f] of [[2600, 1], [6200, 2]]) run.later(ms, () => {
-      const p = el.isConnected && !run.halted && posOf(el);
+      const p = !run.halted && actorAt(el);
       if (!p) return;
-      bite(f);
-      puff(run, p.l + (p.dir > 0 ? 26 : p.w - 26), p.t + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
+      setFrame(bite, S.apple, f);
+      puff(run, p.left + (p.d > 0 ? 26 : p.w - 26), p.top + 14, { n: 3, spread: 8, colour: "#f6ecc9", ms: 500 });
     });
   }
   return pass;
@@ -520,14 +493,14 @@ async function childPass(run, ctx, look, side, o = {}) {
 async function share(run, st) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), K = S.keeperPose, Ch = S.childPose, gap = 4, W = K.w + gap + Ch.w, H = K.h;
-  const spot = shareSpot(DECOR.forPass(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
+  const spot = shareSpot(DECOR.forDecor(run.owner), innerHeight, st.apiary ? st.apiary.data.cards : [], st.honey ? st.honey.data.cards : []);
   if (!spot) return false;
   const cx = K.w + gap, cy = H - Ch.h;
   const d = run.decorate({
     id: "share", zone: "centre-top", at: spot.at, w: W, h: H, inset: 10, sink: 2, data: { card: spot.c.el, kf: 0, cf: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
-      box.el.innerHTML = framed(K, box.data.kf, 0, 0, "", 'data-part="keeper"') + framed(Ch, box.data.cf, cx, cy, "transform:scaleX(-1)", 'data-part="child"');
+      box.el.innerHTML = frameHtml(K, box.data.kf, 0, 0, { attrs: 'data-part="keeper"' }) + frameHtml(Ch, box.data.cf, cx, cy, { attrs: 'data-part="child"', flip: true });
     },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
     leave: (g) => run.fx(g, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }], { duration: 420, fill: "forwards" }).finished,
@@ -552,7 +525,7 @@ async function share(run, st) {
   const hop = () => {
     for (const b of d.boxes.values()) {
       const c = b.el.querySelector('[data-part="child"]');
-      run.fx(c, [{ transform: "scaleX(-1) translateY(0)" }, { transform: "scaleX(-1) translateY(-9px)", offset: 0.45 }, { transform: "scaleX(-1) translateY(0)" }], { duration: 420, easing: "ease-out" });
+      run.fx(c, [{ transform: "translateY(0)" }, { transform: "translateY(-9px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
     }
   };
   const ok = await run.beats(900,
@@ -569,7 +542,7 @@ async function chariotPass(run, ctx, st) {
   const dir = (st.dir = st.dir > 0 ? -1 : 1);
   const path = clearPath(run, P.big // under the weather strip; the sparks follow the same path
     ? (t) => ({ u: dir > 0 ? t : 1 - t, yv: 14 + 14 * Math.sin(t * Math.PI) * (0.75 + 0.25 * t) })
-    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w });
+    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w, glow: { size: P.glow } });
   beesHome(run, st.apiary);
   const rear = { x: (CHARIOT_REAR.x + 1) * k, y: (CHARIOT_REAR.y + 1) * k };
   const ok = await glide(run, {
@@ -662,7 +635,7 @@ async function play(run, ctx) {
   let side = st.pass % 2 ? 1 : -1;
   if (!st.setup) {
     st.setup = true;
-    const { apiary, honey } = pickCards(DECOR.forPass(run.owner), P.hives, P.honey.length);
+    const { apiary, honey } = pickCards(DECOR.forDecor(run.owner), P.hives, P.honey.length);
     st.apiary = apiaryOn(run, ctx, apiary.map((c) => c.el));
     if (P.honey.length) st.honey = honeyOn(run, honey.map((c) => c.el), P.honey);
   }
@@ -698,8 +671,7 @@ defineSeason({
   id: "sf-ilie",
   name: "Sfântul Ilie",
   date: DATE.fixed(7, 20),
-  // Snow caps only for the live self-test (it forces snowy weather to check
-  // the cleanup); a real July snow is a southern-hemisphere winter: wrapped hives.
+  // Snow in July (a southern winter, the mountains): caps, wrapped hives.
   snowCaps: true,
   play,
   art: ART,
@@ -711,5 +683,5 @@ defineSeason({
     flyby: { name: "the fire chariot", select: '[data-sf-actor="chariot"]' },
     decor: { name: "honey jars", id: "honey", min: 1 },
   },
-  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, byTop, play },
+  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, play },
 });

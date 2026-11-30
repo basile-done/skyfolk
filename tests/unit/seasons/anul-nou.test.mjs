@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("anul-nou");
 const {
   ART, BOY_TOP, GIRL_TOP, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, CLOCK, ALMOST, MIDNIGHT, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-  boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, upperCards, fountainCards, padCards, KIDS, PROPS,
+  boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, fountainCards, padCards, KIDS, PROPS,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -134,9 +134,6 @@ describe("Anul Nou: where things go", () => {
     assert.ok(pads.every((c) => c.top === 300), "below the first row");
     assert.ok(pads.every((c) => !cones.includes(c.el)));
     assert.ok(Math.max(...pads.map((c) => c.left)) - Math.min(...pads.map((c) => c.left)) >= 400, "spread across the width");
-  });
-  test("upper cards only, wide enough, top to bottom", () => {
-    assert.deepEqual(upperCards([k(0, 300, 200), k(220, 120, 200), k(0, 120, 60), k(0, 790, 200)]).map((c) => [c.left, c.top]), [[220, 120], [0, 300]]);
   });
 });
 

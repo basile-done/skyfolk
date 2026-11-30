@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "christmas";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, dropOnCards, flyby, fr, hopOut, lazyArt, puff, route, seasonFor } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, castPass, defineSeason, dots, dropOnCards, flyby, follow, fr, frameHtml, lazyArt, puff, rise, route, seasonFor, stamp, sweat, upperCards } = K;
 { // the show's own code
 // christmas: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //
@@ -34,8 +34,8 @@ const { CAPS, DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, dropOnCards, flyb
 // the bear shakes the rain off his fur.
 //
 // Santa and the sleigh are built from the shared toolkit (cardPass, flyby,
-// dropOnCards); the troupes walk together through a small local group pass
-// (troupe/onCards below, the same rules as cardPass).
+// dropOnCards); the troupes walk together through castPass (the same rules
+// as cardPass).
 
 // ---- art: Santa, the sleigh, the gifts
 const BLANK = "..............";
@@ -102,23 +102,6 @@ const XM_PAL = {
   q: "#b98b5e", // bear snout and paws
   t: "#d8eefc", // a clear plastic cover (the star in the rain)
 };
-const blankRows = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
 // Template letters → colours: { H: "k", … }.
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
@@ -248,7 +231,7 @@ const GL = {
   slip: ["...bb.......bb......", "..bb.........bb.....", ".kk...........kk...."],
 };
 function goat(legs, open) {
-  let g = stamp(blankRows(20, 13), GOAT_CLOTH, 0, 4);
+  let g = stamp(blank(20, 13), GOAT_CLOTH, 0, 4);
   g = stamp(g, open ? GOAT_OPEN : GOAT_HEAD, 11, 0);
   g = dots(g, [[12, 9, "y"], [13, 10, "y"]]); // bells
   return [...g, ...legs];
@@ -372,9 +355,10 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the plan: which show on which day (pure; the unit tests check it)
-// Santa's night: 24 Dec from dusk (an early-morning night is still the
-// carollers': the night before).
-const santaNight = (ctx) => ctx.part === "lead" && ctx.dayIndex >= 3 && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.date.getHours() >= 12));
+// Santa's night: 24 Dec from dusk, by the sun: dusk, or a night whose sun is
+// not on its way up (the evening; unknown counts as the evening). The small
+// hours (rising) are still the carollers': the night before.
+const santaNight = (ctx) => ctx.part === "lead" && ctx.dayIndex >= 3 && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
 const CAROLLERS = [["star"], ["star", "kid1"], ["star", "kid1", "kid2"], ["star", "kid1", "kid2"]];
 const DANCERS = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"]];
 function plan(ctx) {
@@ -451,10 +435,6 @@ function keeper(run) {
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
   return () => { if (!real) return true; const b = now(); return !!b && b.part !== "day"; };
 }
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 const TREE_INSET = 10;
 const lightsOn = (ctx) => !!ctx && (ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog");
 // The tree of this window, on one wide card's top-right corner; data.stage
@@ -462,7 +442,7 @@ const lightsOn = (ctx) => !!ctx && (ctx.phase === "night" || ctx.phase === "dusk
 // they glow.
 function treeFor(run, stage) {
   if (run.xmTree) return run.xmTree.dead ? null : run.xmTree; // made once per window (gone: retired)
-  const S = sprites(), all = DECOR.forPass(run.owner), cards = upperCards(all, 150);
+  const S = sprites(), all = DECOR.forDecor(run.owner), cards = upperCards(all, 150, 0.8);
   if (all.length < 2 || !cards.length) return null;
   const c = cards[Math.min(cards.length - 1, 1)];
   const sp = (box) => (box.ctx && box.ctx.family === "snow" ? S.treeSnow : S.tree);
@@ -473,7 +453,7 @@ function treeFor(run, stage) {
     draw(box) {
       const s = sp(box), st = box.data.stage, glow = st >= 1 && lightsOn(box.ctx);
       box.el.innerHTML = `${glow ? `<div class="glow" style="width:${s.w + 30}px;height:${s.w + 30}px;left:-15px;top:${s.h - s.w - 30}px"></div>` : ""}`
-        + `<div style="position:absolute;left:0;top:0;width:${s.w}px;height:${s.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${s.url}" width="${s.w * s.n}" height="${s.h}" style="transform:translateX(${-2 * st * s.w}px)"></div>`;
+        + frameHtml(s, 2 * st, 0, 0, { foot: true });
       if (st >= 1) {
         const img = box.el.querySelector("img"), at = (k) => ({ transform: `translateX(${-(2 * st + k) * s.w}px)`, easing: "steps(1,end)" });
         run.fx(img, [at(0), at(1), at(0)], { duration: lightsOn(box.ctx) ? 900 : 1400, iterations: Infinity });
@@ -506,7 +486,7 @@ function rewardsFor(run) {
       const sp = S.rewards;
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const left = Math.round(Math.max(0, Math.min(box.w - sp.w, s.frac * box.card.width - 6 - sp.w / 2)));
-        return `<div data-reward="${REWARD_KINDS[s.kind]}" style="position:absolute;left:${left}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-s.kind * sp.w}px)"></div>`;
+        return frameHtml(sp, s.kind, left, 0, { attrs: `data-reward="${REWARD_KINDS[s.kind]}"`, foot: true });
       }).join("");
     },
   }));
@@ -533,7 +513,7 @@ function giveReward(run, c, x, kind) {
 function earlierRewards(run, n) {
   if (!n || run.xmEarlier) return;
   run.xmEarlier = true;
-  const d = rewardsFor(run), t = run.xmTree, cards = upperCards(DECOR.forPass(run.owner), 100);
+  const d = rewardsFor(run), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (!d || d.dead) return;
   const pickFrom = cards.filter((c) => !(t && !t.dead && t.data.el === c.el)).concat(cards.filter((c) => t && !t.dead && t.data.el === c.el));
   pickFrom.slice(0, n).forEach((c, i) => d.data.spots.push({ el: c.el, frac: rewardFrac(run, c, c.left + c.width * (0.2 + 0.15 * i)), kind: i % 3 }));
@@ -542,7 +522,7 @@ function earlierRewards(run, n) {
 // The wrappings of the opened presents, next to the tree (or on a card of their own).
 function wrapsFor(run) {
   if (run.xmWraps) return run.xmWraps.dead ? null : run.xmWraps;
-  const S = sprites(), t = run.xmTree, cards = upperCards(DECOR.forPass(run.owner), 100);
+  const S = sprites(), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   const onTree = t && !t.dead && cards.find((c) => c.el === t.data.el && c.width >= 190);
   const c = onTree || cards.find((k) => !(t && !t.dead && t.data.el === k.el));
   if (!c) return null;
@@ -564,122 +544,10 @@ async function setTheScene(run, p) {
   if (t && t.data.stage < p.tree && (await run.sleep(1600))) dressTree(run, t, p.tree);
 }
 
-// ---- the troupe: several characters on the card tops together
-// cardPass (core/70-toolkit.js) runs one character; a troupe walks together,
-// stops on cards and jumps from card to card one after the other. Same
-// rules: card-tied (data-sf-tied), a scroll / resize / dialog (run.halt) ends
-// it at once with a hop-out of everyone, footprints in the snow caps and a
-// puff on landing; without two cards the actors stroll along the bottom edge
-// (data-sf-fixed). (After ignat's cast/onCards; PROMOTE candidate.)
+// ---- the troupe: several characters on the card tops together (castPass;
+// they stand in frame 6 between steps)
 const PAD = 22, GAP = 26;
-function troupe(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: 4, speed: o.speed || 62, cycle: o.cycle || 480, who: o.who, strips: null };
-    if (o.dress) o.dress(el, a);
-    a.strips = el.querySelectorAll("img.st");
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  // Animate (transform/opacity); true when finished, false if halted or the window ended.
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const a = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(a);
-    a.finished.then(() => {
-      live.delete(a);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      a.cancel();
-      res(true);
-    }, () => { live.delete(a); res(false); });
-  });
-  C.wait = async (ms) => (await run.sleep(ms)) && !C.halted && !run.dead;
-  // frame -1 = the walk cycle; { from, n, ms } = a cycle over frames from…from+n-1
-  C.pose = (a, frame, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      if (frame === -1) a.walk.push(run.loop(img, a.w, a.cycle, a.n));
-      else if (typeof frame === "object") {
-        const k = (f) => ({ transform: `translateX(${-f * a.w}px)` });
-        a.walk.push(run.fx(img, [k(frame.from), k(frame.from + frame.n)], { duration: frame.ms, easing: `steps(${frame.n})`, iterations: Infinity }));
-      } else img.style.transform = `translateX(${-frame * a.w}px)`;
-    });
-  };
-  C.walk = (a, g, x1) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / a.speed) * 1000, step = a.cycle / 2;
-    if (ms < 30) { C.pose(a, 6, d); return Promise.resolve(!C.halted && !run.dead); }
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok) C.pose(a, 6, d); return ok; });
-  };
-  C.jump = (a, x1, y1, lift, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, 4, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1300, 420 + dist * 0.7));
-  };
-  C.land = (a, g) => {
-    C.pose(a, 6);
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    a.x = x;
-    a.y = g.y;
-    C.pose(a, 4, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const a of live) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  // run.halt() (scroll, resize, dialog) only flags run.halted for us: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs null
-// without two usable cards (then the actors are fixed to the screen).
-// Resolves true if it played to the end.
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD + GAP, innerWidth, innerHeight, side);
-  const C = troupe(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
+const TROUPE = { pad: PAD + GAP, speed: 62, stand: 6, jumpMax: 1300 };
 // How far behind the leader each member walks: side by side, a little overlap.
 const spacing = (widths) => widths.reduce((o, w, k) => (k ? [...o, o[k - 1] + (widths[k - 1] + w) / 2 - 4] : [0]), []);
 // Where a member stands (off px behind the leader at x, walking d on leg g), kept on the card.
@@ -697,7 +565,7 @@ async function troupeRoute(run, C, team, legs, o) {
   let d = Math.sign(first.x1 - first.x0) || o.side;
   const ahead = (g, dd) => g.x0 + dd * Math.min(offs[n - 1], Math.abs(g.x1 - g.x0));
   let lead = ahead(first, d);
-  const drops = team.map((a, k) => run.sleep(k * 260).then((ok) => ok && C.drop(a, first, slot(first, lead, a.off, d), d)));
+  const drops = team.map((a, k) => C.wait(k * 260).then((ok) => ok && C.drop(a, first, slot(first, lead, a.off, d), d)));
   if (!(await Promise.all(drops)).every(Boolean)) return false;
   for (let i = 0; i < legs.length; i++) {
     const g = legs[i];
@@ -718,7 +586,7 @@ async function troupeRoute(run, C, team, legs, o) {
     const next = legs[i + 1];
     if (!next) break;
     const dn = Math.sign(next.x1 - next.x0) || d, nl = ahead(next, dn);
-    const jumps = team.map((a, k) => run.sleep(k * 220).then(async (ok) => {
+    const jumps = team.map((a, k) => C.wait(k * 220).then(async (ok) => {
       if (!ok || C.halted) return false;
       const x1 = slot(next, nl, a.off, dn);
       if (!(await C.jump(a, x1, next.y, 28 + Math.abs(x1 - a.x) * 0.15))) return false;
@@ -728,18 +596,13 @@ async function troupeRoute(run, C, team, legs, o) {
     if (!(await Promise.all(jumps)).every(Boolean)) return false;
     lead = nl;
   }
-  const exits = team.map((a, k) => run.sleep(k * 200).then((ok) => ok && C.exit(a, d)));
+  const exits = team.map((a, k) => C.wait(k * 200).then((ok) => ok && C.exit(a, d)));
   return (await Promise.all(exits)).every(Boolean);
 }
 // Without cards: the troupe strolls along the bottom of the screen in a line.
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
 async function troupeStroll(run, C, team, side) {
   const ms = Math.min(16000, ((innerWidth + 120) / 60) * 1000);
-  const walks = team.map((a, k) => run.sleep(k * 420).then((ok) => {
-    if (!ok) return false;
-    C.pose(a, -1, side);
-    return C.move(a.el, [bottomAt(a, side > 0 ? 0 : 1), bottomAt(a, side > 0 ? 1 : 0)], ms);
-  }));
+  const walks = team.map((a, k) => C.wait(k * 420).then((ok) => ok && C.stroll(a, side, ms)));
   return (await Promise.all(walks)).every(Boolean);
 }
 // One slip on the ice: the last one slides with arms out, wobbles, recovers.
@@ -768,7 +631,7 @@ function note(run, C, x, y, i) {
   C.move(el, Array.from({ length: 7 }, (_, k) => at(k / 6)), 1500 + Math.random() * 400, "ease-out").then(() => el.remove());
 }
 // Breath in the cold: a small white cloud at the mouth.
-const breath = (run, a, mouth) => { const p = spot(a, mouth[0] + 1, mouth[1]); puff(run, p.x, p.y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650 }); };
+const breathOf = (run, a, mouth) => { const p = spot(a, mouth[0] + 1, mouth[1]); breath(run, p.x, p.y); };
 
 // ---- the carollers (lead)
 const MOUTH = [8, 5]; // a child's mouth (art px of a still frame)
@@ -785,7 +648,7 @@ function caroller(run, C, S, who, look) {
         a.star.style.transformOrigin = `${(STAR_FOOT[0] + 1.5) * 2}px ${(STAR_FOOT[1] + 1) * 2}px`;
         if (look.glow) a.starGlow = run.glow(el.fl, 74, STAR_AT[0] + 15, STAR_AT[1] + 15);
       }
-      if (dr.umbrella) LOOKS.dress(run, el, look, { umbrella: [4, -16] });
+      LOOKS.dress(run, el, look, dr.umbrella ? { umbrella: [4, -16] } : {}); // sweat in a heatwave
     },
   });
 }
@@ -800,7 +663,7 @@ async function sing(run, C, team, look, ctx, ms) {
   for (let t = 0, i = 0; t < ms; t += 420, i++) {
     const a = team[i % team.length], m = spot(a, MOUTH[0] + 1, MOUTH[1] - 2);
     if (i % 2 === 0) note(run, C, m.x + a.d * 4, m.y, i);
-    if (cold && i % 3 === 1) breath(run, a, MOUTH);
+    if (cold && i % 3 === 1) breathOf(run, a, MOUTH);
     if (star && i % 2 === 1) { const p = at(star, STAR_AT[0] + 15 + (Math.random() - 0.5) * 16, STAR_AT[1] + 15 + (Math.random() - 0.5) * 16); puff(run, p.x, p.y, { n: 3, spread: 14, colour: "#fff3a8", ms: 500 }); }
     if (!(await C.wait(420))) return false;
   }
@@ -813,7 +676,7 @@ async function carols(run, ctx, p) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.xmSide = -(run.xmSide || -1);
   const side = run.xmSide, songMs = look.hurry ? 1700 : 3400;
-  await onCards(run, side, async (C, legs) => {
+  await castPass(run, { ...TROUPE, side }, async (C, legs) => {
     const team = p.team.map((who) => caroller(run, C, S, who, look));
     if (!legs) return troupeStroll(run, C, team, side);
     const rewarded = new Set(run.xmRewards ? run.xmRewards.data.spots.map((s) => s.el) : []);
@@ -840,7 +703,7 @@ function dancer(run, C, S, who, look) {
   const speed = who === "ursul" ? 52 : who === "capra" ? 64 : 58, cycle = who === "ursul" ? 640 : who === "capra" ? 420 : 520;
   return C.actor(S[dr.key], who, {
     who, speed, cycle,
-    dress: (el) => { if (dr.umbrella) LOOKS.dress(run, el, look, { umbrella: [4, -16] }); if (look.glow && who === "drum") run.glow(el.fl, 64, 14, 18); },
+    dress: (el) => { LOOKS.dress(run, el, look, dr.umbrella ? { umbrella: [4, -16] } : {}); if (look.glow && who === "drum") run.glow(el.fl, 64, 14, 18); },
   });
 }
 // The dance at a card: the drum beats, the goat clacks its jaw, hops and
@@ -868,7 +731,7 @@ async function dance(run, C, team, look, ctx, ms) {
         if (i === 3) hop(a, 12, 520 * k);
         if (i === 6) spin(a, 900 * k);
         if (wet && i === 1) { run.fx(a.el.sq, [0, -9, 9, -7, 7, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 600 }); const p = spot(a, 8, 8); puff(run, p.x, p.y, { n: 9, spread: 44, colour: "#9ad0ff", ms: 520 }); }
-        if (cold && i % 4 === 2) breath(run, a, [9, 7]);
+        if (cold && i % 4 === 2) breathOf(run, a, [9, 7]);
       }
     }
     if (!(await C.wait(360 * k))) return false;
@@ -880,7 +743,7 @@ async function dancers(run, ctx, p) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.xmSide = -(run.xmSide || -1);
   const side = run.xmSide, danceMs = look.hurry ? 2200 : 3600;
-  const ok = await onCards(run, side, async (C, legs) => {
+  const ok = await castPass(run, { ...TROUPE, side }, async (C, legs) => {
     // the costumes go first, the drummer behind them
     const team = p.team.slice(1).map((who) => dancer(run, C, S, who, look)).concat([dancer(run, C, S, p.team[0], look)]);
     if (!legs) return troupeStroll(run, C, team, side);

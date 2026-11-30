@@ -35,18 +35,6 @@ const MA_PAL = {
   p: "#8a5fd0", // crocus, violet
   z: "#c8acf2", // crocus, light
 };
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 // A mutable pixel grid: g.set(x, y, ch), g.row(x0, x1, y, ch), g.line(...), g.rows().
 function grid(w, h) {
   const g = Array.from({ length: h }, () => Array(w).fill("."));
@@ -67,12 +55,6 @@ function grid(w, h) {
 function outlined(rows) {
   const H = rows.length, W = rows[0].length, at = (x, y) => (rows[y] && rows[y][x]) || ".";
   return rows.map((r, y) => [...r].map((ch, x) => (ch !== "." ? ch : at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) !== "...." ? "o" : ".")).join(""));
-}
-// Snow on the top pixel of every column (rows ≤ maxRow), on the outlined grid.
-function snowTop(rows, maxRow) {
-  const W = rows[0].length + 2, g = grid(W, rows.length + 2);
-  for (let x = 0; x < rows[0].length; x++) for (let y = 0; y <= maxRow; y++) if (rows[y][x] !== ".") { g.set(x + 1, y, "n"); g.set(x + 1, y + 1, "n"); break; }
-  return g.rows();
 }
 
 // Baba Dochia, 26 × 24 (4 rows of headroom for the coat held overhead and
@@ -187,7 +169,7 @@ function roofFrame(coats) {
   return outlined(g.rows());
 }
 const ROOF = Array.from({ length: 10 }, (_, n) => [roofFrame(n)]);
-const SNOW_ON = Array.from({ length: 10 }, (_, n) => [snowTop(BABA[n][F.stand], TOP + 7)]);
+const SNOW_ON = Array.from({ length: 10 }, (_, n) => snowTop([BABA[n][F.stand]], { maxRow: TOP + 7, thick: 2 }));
 const LANTERN = ["..a..", ".kkk.", "kyyyk", "kynyk", "kyyyk", ".kkk."];
 // Where the lantern hangs (px, on her outlined grid): from the staff's crook.
 const lanternAt = (coats) => [(staffX(coats) - 4) * 2, (TOP + 2) * 2];
@@ -209,7 +191,7 @@ const SHEEP = [
   ["............", "............", "..nnn.nn....", ".nnnnnnnn...", "nnnnnnnnnnqq", "nnnnnnnnnqqq", "innnnnnnnnq.", ".iiiiiiiiii.", "............"],
 ];
 const SH = { stand: 0, graze: 1, graze2: 2, walk: 3, jump: 7, lie: 8 };
-const SHEEP_SNOW = SHEEP.map((f) => snowTop(f, 4));
+const SHEEP_SNOW = snowTop(SHEEP, { maxRow: 4, thick: 2 });
 
 // The child, 11 × 16, facing right: a red-and-white striped knitted cap with
 // a pom-pom, a green coat with a mărțișor on the chest. Walk 0–3, jump, slip.
@@ -324,7 +306,7 @@ const ART = {
   ...Object.fromEntries(SNOW_ON.map((frames, n) => [`babaSnow${n}`, { frames, ring: false, pal: MA_PAL }])),
   lantern: { frames: [LANTERN], pal: MA_PAL },
   sheep: { frames: SHEEP, pal: MA_PAL }, sheepSnow: { frames: SHEEP_SNOW, ring: false, pal: MA_PAL },
-  child: { frames: CHILD, pal: MA_PAL }, childSnow: { frames: CHILD.map((f) => snowTop(f, 4)), ring: false, pal: MA_PAL },
+  child: { frames: CHILD, pal: MA_PAL }, childSnow: { frames: snowTop(CHILD, { maxRow: 4, thick: 2 }), ring: false, pal: MA_PAL },
   childSit: { frames: CHILD_SIT, pal: MA_PAL }, cord: { frames: CORD, pal: MA_PAL },
   ...Object.fromEntries(CHARMS.map((frames, n) => [`charm${n}`, { frames, pal: MA_PAL }])),
   flowers: { frames: FLOWERS, pal: MA_PAL }, flowersSnow: { frames: FLOWERS_SNOW, pal: MA_PAL },
@@ -394,9 +376,6 @@ function dayStep(p, seq) {
 }
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // A card for a tall scene: preferably in a row below the top one (on the top
 // row it would cover what is above the cards), in the upper part of the
 // screen, the widest of the first few; else the widest top card.
@@ -407,51 +386,22 @@ function stageCard(cards, minW, avoid = []) {
   const pool = (low.length ? low : U).slice(0, 4);
   return pool.slice().sort((a, b) => b.width - a.width)[0];
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const imgHtml = (sp, x, y, cls = "") => `<img alt="" class="${cls}" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${Math.round(x)}px;top:${Math.round(y)}px">`;
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent (a sparkle, a grumble).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
   const sp = sprites().drip;
   for (let i = 0; i < n; i++) {
-    const el = pix(sp, x0 + Math.random() * (x1 - x0), y);
+    const el = frameEl(sp, 0, x0 + Math.random() * (x1 - x0), y);
     parent.appendChild(el);
     run.fx(el, [{ transform: "translateY(0)", opacity: 0.9 }, { transform: "translateY(26px)", opacity: 0 }], { duration: 700, delay: i * 260 + Math.random() * 200, easing: "ease-in", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
   }
 }
-// Where an actor stands now (feet), read from its running transform.
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, mx = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: mx.m41 + w / 2, y: mx.m42 + h - 2, top: mx.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Breath clouds in the frost.
-function breath(run, x, y) { puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650 }); }
-const actorOf = (run, name) => [...run.stage.querySelectorAll(`[data-sf-actor="${name}"]`)].pop();
 
 // ---- the snowdrops: one cluster per chosen card (a decoration)
 const FRACS = [0.62, 0.38, 0.7, 0.3, 0.55, 0.45];
 function flowersFor(run, frames, avoid = []) {
   const st = run.ma;
   if (st.flowers && !st.flowers.dead) return st.flowers;
-  const cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const S = sprites(), sp = S.flowers;
   const spots = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i] }));
@@ -464,7 +414,7 @@ function flowersFor(run, frames, avoid = []) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, "fl"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, { cls: "fl" }));
         s.node = box.el.lastChild;
         s.k = k;
       }
@@ -493,7 +443,7 @@ const CHARM_SINK = 20;
 function charmsFor(run, n, avoid = []) {
   const st = run.ma;
   if (st.charms && !st.charms.dead) return st.charms;
-  const sp = sprites().charm0, cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const sp = sprites().charm0, cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   const spots = cards.filter((_, i) => i % 2 === 0).concat(cards.filter((_, i) => i % 2)).slice(0, n)
     .map((c, i) => ({ el: c.el, frac: [0.22, 0.5, 0.3, 0.42][i % 4], kind: i % CHARMS.length }));
   return (st.charms = run.decorate({
@@ -504,7 +454,7 @@ function charmsFor(run, n, avoid = []) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const k = S[`charm${s.kind}`], left = Math.round(s.frac * Math.max(0, box.w - k.w));
-        box.el.insertAdjacentHTML("beforeend", imgHtml(k, left, 0, "charm"));
+        box.el.insertAdjacentHTML("beforeend", imgHtml(k, left, 0, { cls: "charm" }));
         s.node = box.el.lastChild;
         s.x = box.x + left;
       }
@@ -542,7 +492,7 @@ function coatSlots(cards, sceneEl) {
 function coatsFor(run, p, sceneEl) {
   const st = run.ma;
   if (st.coats && !st.coats.dead) return st.coats;
-  const sp = sprites().coat0, slots = coatSlots(DECOR.forPass(run.owner), sceneEl);
+  const sp = sprites().coat0, slots = coatSlots(DECOR.forDecor(run.owner), sceneEl);
   // the previous days' coats; the scene card's right corner is kept for today's
   const hung = slots.slice(sceneEl ? 1 : 0, (sceneEl ? 1 : 0) + p.hung).map((s, i) => ({ ...s, kind: i % 3 }));
   return (st.coats = run.decorate({
@@ -553,7 +503,7 @@ function coatsFor(run, p, sceneEl) {
       for (const s of list) {
         if (s.el !== box.card.el) continue;
         const k = S[`coat${s.kind}`], x = s.side > 0 ? box.w - k.w : 0;
-        box.el.insertAdjacentHTML("beforeend", imgHtml(k, x, 0, s.today ? "coat today" : "coat"));
+        box.el.insertAdjacentHTML("beforeend", imgHtml(k, x, 0, { cls: s.today ? "coat today" : "coat" }));
         const img = box.el.lastChild;
         img.style.transformOrigin = "50% 2px";
         run.fx(img, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: 2200 + Math.random() * 600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
@@ -574,7 +524,7 @@ function todaySlotAt(d) {
 function sceneFor(run, p) {
   const st = run.ma;
   if (st.scene && !st.scene.dead) return st.scene;
-  const c = stageCard(DECOR.forPass(run.owner), 150);
+  const c = stageCard(DECOR.forDecor(run.owner), 150);
   if (!c) return null;
   const S = sprites();
   return (st.scene = run.decorate({
@@ -594,7 +544,7 @@ function sceneSpots(box) {
 // A sheep (frame f) with its snow strip on the same frame grid in snow.
 function sheepHtml(f, x, y, snow, cls = "sheep") {
   const S = sprites(), k = S.sheep;
-  let h = frameHtml(k, f, x, y, cls);
+  let h = frameHtml(k, f, x, y, { cls });
   if (snow) h = h.replace("</div></div>", `<img alt="" src="${S.sheepSnow.url}" width="${k.w * k.n}" height="${k.h}" style="position:absolute;left:0;top:0;transform:translateX(${-f * k.w}px)"></div></div>`);
   return h;
 }
@@ -608,15 +558,15 @@ function drawScene(run, box) {
   if (D.gone) { box.el.innerHTML = ""; return; }
   const b = S[`baba${D.coats}`], sh = S.sheep;
   let html = sheepHtml(D.sheep, P.s2[0], P.s2[1], snow, "sheep s2") + sheepHtml(D.sheep === SH.lie ? SH.lie : SH.graze2, P.s1[0], P.s1[1], snow, "sheep s1");
-  html += frameHtml(b, D.frame, P.bx + D.x, 0, "baba", D.flip);
-  if (D.plate) html += imgHtml(S.mucenici, P.bx + D.x + b.w - 4, b.h - S.mucenici.h, "plate");
+  html += frameHtml(b, D.frame, P.bx + D.x, 0, { cls: "baba", flip: D.flip });
+  if (D.plate) html += imgHtml(S.mucenici, P.bx + D.x + b.w - 4, b.h - S.mucenici.h, { cls: "plate" });
   box.el.innerHTML = html;
   const bel = box.el.querySelector(".baba"), inner = bel.firstChild;
-  if (snow && !D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`babaSnow${D.coats}`], 0, 0, "snow"));
-  if (D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`roof${D.coats}`], 0, 0, "roof"));
+  if (snow && !D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`babaSnow${D.coats}`], 0, 0, { cls: "snow" }));
+  if (D.roof) inner.insertAdjacentHTML("beforeend", imgHtml(S[`roof${D.coats}`], 0, 0, { cls: "roof" }));
   if (D.lantern && D.frame !== F.sit) {
     const [lx, ly] = lanternAt(D.coats);
-    inner.insertAdjacentHTML("beforeend", imgHtml(S.lantern, lx, ly, "lantern"));
+    inner.insertAdjacentHTML("beforeend", imgHtml(S.lantern, lx, ly, { cls: "lantern" }));
     run.glow(bel, 96, b.w / 2 + (D.flip ? -1 : 1) * (lx + S.lantern.w / 2 - b.w / 2), ly + 8);
   }
   for (const img of box.el.querySelectorAll("img")) img.style.position = "absolute";
@@ -650,7 +600,7 @@ async function shed(run, d, coats, windy, already = false) {
   }
   const to = todaySlotAt(coats), k = S.coatFly;
   if (!to) return run.sleep(900);
-  const fly = pix(k, cx - k.w / 2, cy - k.h / 2);
+  const fly = frameEl(k, 0, cx - k.w / 2, cy - k.h / 2);
   d.g.appendChild(fly);
   const dx = to.x - (cx - k.w / 2), dy = to.y + 4 - (cy - k.h / 2), lift = windy ? 90 : 46, spin = windy ? 540 : 20;
   const kf = Array.from({ length: 11 }, (_, i) => {
@@ -766,73 +716,35 @@ async function dochiaPass(run, ctx, p, side) {
       if (p.lantern) { const [lx, ly] = lanternAt(n); run.wear(el, S.lantern, lx, ly, "lantern"); run.glow(el, 100, lx + S.lantern.w / 2, ly + 8); }
     },
   });
-  const el = actorOf(run, "dochia");
-  if (el) herd(run, el, ctx);
-  return pass;
+  const el = actorNamed(run, "dochia");
+  if (!el) return pass;
+  const [d] = await Promise.all([pass, herd(run, el, ctx)]);
+  return d;
 }
-// The sheep follow her trail, each a little later (fx only: run.move would
-// become the pass's current animation, which a scroll cancels).
-async function herd(run, lead, ctx) {
+// The sheep follow her trail, each a little later (followTrail); a breath
+// now and then in the cold.
+function herd(run, lead, ctx) {
   const S = sprites(), sp = S.sheep, snow = ctx.family === "snow", cold = ctx.band === "freezing";
-  const sheep = [700, 1300].map((delay) => {
+  const sheep = [700, 1300].map((lag) => {
     const el = run.actor(sp, "sheep");
-    el.dataset.sfTied = "";
-    el.style.opacity = "0";
     if (snow) run.wear(el, S.sheepSnow, null, null, "snow");
-    return { el, delay, img: [...el.querySelectorAll("img.st")], at: null, a: null, loop: null, pose: -2 };
+    return { el, lag, img: [...el.querySelectorAll("img.st")], loop: null, frame: -2 };
   });
-  const trail = [], t0 = performance.now();
   let lastBreath = 0;
-  const pose = (s, f) => {
-    if (s.pose === f) return;
-    s.pose = f;
+  // f: a frame, or -1 for the walk cycle
+  const show = (s, f) => {
+    if (s.frame === f) return;
+    s.frame = f;
     if (s.loop) { s.loop.forEach((a) => a.cancel()); s.loop = null; }
     if (f < 0) s.loop = s.img.map((img) => run.fx(img, [{ transform: `translateX(${-SH.walk * sp.w}px)` }, { transform: `translateX(${-(SH.walk + 4) * sp.w}px)` }], { duration: 520, iterations: Infinity, easing: "steps(4)" }));
     else s.img.forEach((img) => { img.style.transform = `translateX(${-f * sp.w}px)`; });
   };
-  const place = (s, q) => {
-    const to = `translate(${Math.round(q.x - sp.w / 2)}px,${Math.round(q.y - sp.h + 2)}px)`;
-    if (s.a) s.a.cancel();
-    s.a = run.fx(s.el, [{ transform: s.at || to }, { transform: to }], { duration: 110, fill: "forwards" });
-    s.at = to;
-  };
-  try {
-    while (!run.dead) {
-      const alive = lead.isConnected && !run.halted;
-      if (alive) {
-        const q = actorAt(lead), now = performance.now() - t0;
-        if (q.x > -500) trail.push({ t: now, ...q });
-      }
-      if (run.halted) break;
-      const now = performance.now() - t0;
-      let moving = false;
-      for (const s of sheep) {
-        const tt = now - s.delay;
-        let i = trail.length - 1;
-        while (i > 0 && trail[i].t > tt) i--;
-        const q = trail[i];
-        if (!q || trail[0].t > tt) continue;
-        moving = true;
-        if (s.el.style.opacity === "0") s.el.style.opacity = "1";
-        const prev = trail[Math.max(0, i - 2)], dx = q.x - prev.x, dy = q.y - prev.y;
-        if (Math.abs(dx) > 0.5) s.el.fl.style.transform = dx < 0 ? "scaleX(-1)" : "";
-        pose(s, Math.abs(dy) > 1.5 ? SH.jump : Math.abs(dx) > 0.3 ? -1 : SH.stand);
-        place(s, q);
-        if (cold && performance.now() - lastBreath > 1400 && Math.abs(dy) < 1) { lastBreath = performance.now(); puff(run, q.x + (dx < 0 ? -12 : 12), q.y - 14, { n: 2, spread: 6, colour: "#eef3fb", ms: 600 }); }
-      }
-      // done: she has left and the last sheep has reached the end of her trail
-      if (!alive && (!trail.length || now - sheep[1].delay > trail[trail.length - 1].t + 150)) break;
-      if (!alive && !moving && now > 4000) break;
-      if (!(await run.sleep(100))) break;
-    }
-  } finally {
-    for (const s of sheep) {
-      if (s.loop) s.loop.forEach((a) => a.cancel());
-      const fade = run.fx(s.el, [{ opacity: +s.el.style.opacity || 0 }, { opacity: 0 }], { duration: 150, fill: "forwards" });
-      fade.finished.then(() => s.el.remove(), () => s.el.remove());
-      if (run.dead) s.el.remove();
-    }
-  }
+  return followTrail(run, lead, sheep, {
+    pose: (s, m) => {
+      show(s, Math.abs(m.dy) > 1.5 ? SH.jump : Math.abs(m.dx) > 0.3 ? -1 : SH.stand);
+      if (cold && performance.now() - lastBreath > 1400 && Math.abs(m.dy) < 1) { lastBreath = performance.now(); breath(run, m.x + m.d * 12, m.y - 14, { n: 2, spread: 6, ms: 600 }); }
+    },
+  });
 }
 // The child on 1 March: walks the cards and pins a mărțișor wherever she
 // stops on a card that has none near.
@@ -842,22 +754,18 @@ function childPass(run, ctx, side) {
     sprite: S.child, name: "child", side, look,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [2, -14], strips: { snow: S.childSnow }, glow: 90 }),
   });
-  const el = actorOf(run, "child");
+  const el = actorNamed(run, "child");
   let pinned = 0, lastX = null, wait = 0, lastBreath = 0;
-  (async () => {
-    while (el && el.isConnected && !run.dead && !run.halted) {
-      const q = actorAt(el);
-      if (ctx.band === "freezing" && performance.now() - lastBreath > 1300) { lastBreath = performance.now(); breath(run, q.x + q.d * 8, q.top + 14); }
-      const c = DECOR.cards.find((k) => Math.abs(q.y - (k.top - (k.cap ? 2 : 0))) < 3 && q.x > k.l + 20 && q.x < k.r - 20);
-      if (c && pinned < 3 && (lastX === null || Math.abs(q.x - lastX) > 60) && --wait <= 0 && pinCharm(run, d, c, q.x)) {
-        pinned++;
-        lastX = q.x;
-        wait = 6;
-        run.fx(el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(4px) scale(1,.9)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
-      }
-      if (!(await run.sleep(100))) return;
+  follow(run, el, (q) => {
+    if (ctx.band === "freezing" && performance.now() - lastBreath > 1300) { lastBreath = performance.now(); breath(run, q.x + q.d * 8, q.top + 14); }
+    const c = DECOR.cards.find((k) => Math.abs(q.y - (k.top - (k.cap ? 2 : 0))) < 3 && q.x > k.l + 20 && q.x < k.r - 20);
+    if (c && pinned < 3 && (lastX === null || Math.abs(q.x - lastX) > 60) && --wait <= 0 && pinCharm(run, d, c, q.x)) {
+      pinned++;
+      lastX = q.x;
+      wait = 6;
+      run.fx(el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(4px) scale(1,.9)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
     }
-  })();
+  });
   return p;
 }
 
@@ -866,7 +774,7 @@ const CORD_MAX = 60; // art px of cord when it is done
 function cordFor(run, p) {
   const st = run.ma;
   if (st.cord && !st.cord.dead) return st.cord;
-  const S = sprites(), c = stageCard(DECOR.forPass(run.owner), 160) || stageCard(DECOR.cards, 120);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160) || stageCard(DECOR.cards, 120);
   if (!c) return null;
   return (st.cord = run.decorate({
     id: "snur", zone: "top", h: S.childSit.h + 14, inset: 8, sink: 2,
@@ -882,11 +790,11 @@ function drawCord(run, box) {
   const L = Math.min(cs.w - 4, Math.max(0, D.len * 2)), cx = x + k.w - 6, cy = top + k.h - 8;
   let html = "";
   // in rain an umbrella in her hand, its shaft behind her (column 8 at her hands)
-  if (wet) { const u = sharedArt().umbrella; html += imgHtml(u, x + 2 * 10 + 1 - 17, top - u.h + 20, "umbrella"); }
-  html += frameHtml(k, D.done ? 2 : D.frame, x, top, "kid");
+  if (wet) { const u = sharedArt().umbrella; html += imgHtml(u, x + 2 * 10 + 1 - 17, top - u.h + 20, { cls: "umbrella" }); }
+  html += frameHtml(k, D.done ? 2 : D.frame, x, top, { cls: "kid" });
   html += `<div class="cord" style="position:absolute;left:${cx}px;top:${cy}px;width:${L + 2}px;height:${cs.h}px;overflow:hidden"><img alt="" src="${cs.url}" width="${cs.w}" height="${cs.h}" style="position:absolute;left:0;top:0"></div>`;
-  if (D.done) html += imgHtml(S.charm0, x + k.w - 10, top - 4, "made");
-  if (D.lantern) html += imgHtml(S.lantern, x - S.lantern.w + 2, top + k.h - S.lantern.h, "lantern");
+  if (D.done) html += imgHtml(S.charm0, x + k.w - 10, top - 4, { cls: "made" });
+  if (D.lantern) html += imgHtml(S.lantern, x - S.lantern.w + 2, top + k.h - S.lantern.h, { cls: "lantern" });
   box.el.innerHTML = html;
   for (const img of box.el.querySelectorAll(":scope > img")) img.style.position = "absolute";
   if (D.lantern) run.glow(box.el, 110, x + 6, top + k.h - 10);
@@ -912,7 +820,7 @@ async function twist(run, d, p, steps) {
 function nestFor(run, p) {
   const st = run.ma;
   if (st.nest && !st.nest.dead) return st.nest;
-  const S = sprites(), U = upperCards(DECOR.forPass(run.owner), 120);
+  const S = sprites(), U = upperCards(DECOR.forDecor(run.owner), 120);
   const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.7);
   const c = low[0] || U[1] || U[0];
   if (!c) return null;
@@ -923,8 +831,8 @@ function nestFor(run, p) {
     draw(box) {
       const D = box.data, k = S.stork, n = S.nest, sy = box.h - n.h;
       let html = "";
-      if (D.stork) html += frameHtml(k, D.frame, Math.round((box.w - k.w) / 2) + 2, 0, "stork");
-      html += frameHtml(n, D.stage, 2, sy, "nst");
+      if (D.stork) html += frameHtml(k, D.frame, Math.round((box.w - k.w) / 2) + 2, 0, { cls: "stork" });
+      html += frameHtml(n, D.stage, 2, sy, { cls: "nst" });
       box.el.innerHTML = html;
     },
     grow: (box) => run.fx(box.el, [{ transform: "scale(.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
@@ -940,7 +848,7 @@ async function clatter(run, d) {
 function grazeFor(run, p, avoid) {
   const st = run.ma;
   if (st.graze && !st.graze.dead) return st.graze;
-  const S = sprites(), c = stageCard(DECOR.forPass(run.owner), 150, avoid);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid);
   if (!c) return null;
   return (st.graze = run.decorate({
     id: "oi", zone: "top", h: S.sheep.h, inset: 6, sink: 2, data: { el: c.el, off: 0, sleep: p.sleep },
@@ -1081,6 +989,6 @@ defineSeason({
   internals: {
     ART, MA_PAL, BABA, F, BW, BH, TOP, CX, ROOF, SNOW_ON, SHEEP, SH, CHILD, CHILD_SIT, CORD, CHARMS, FLOWERS, FLOWERS_SNOW, OPEN, COATS, COAT_FLY,
     SWALLOW, CORD_SWALLOW, SWALLOWS, STORK, NEST, STORK_FLY, MUCENICI, CORD_MAX,
-    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, upperCards, sprites,
+    torsoHw, widest, staffX, babaFrame, mood, coatsAtStart, coatsAfter, cordSpan, flowerPlan, charmsAtStart, plan, dayStep, coatSlots, sprites,
   },
 });

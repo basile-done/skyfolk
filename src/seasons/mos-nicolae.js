@@ -159,74 +159,21 @@ function plan(ctx) {
   return ctx.phase === "night" || ctx.phase === "dawn" ? { scene: "fill", boots: 5, frame: POLISHED } : { scene: "joy", boots: 5, frame: FULL, far: true };
 }
 
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => a.top - b.top || a.left - b.left);
-}
 
-// One decoration of little things standing on chosen cards: spots = [{ el
-// (the card), frac (along its top), frame }]. sprite(box) picks the picture
-// (e.g. with snow); frames sit side by side, shown through a window.
-function spots(run, id, list, o) {
-  return run.decorate({
-    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
-    data: { spots: list },
-    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
-    draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = `<div style="position:absolute;left:${left}px;top:${box.h - sp.h}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-(s.frame || 0) * sp.w}px)"></div>`;
-      s.cx = box.x + left + sp.w / 2;
-      s.top = box.card.top;
-      if (o.drawn) o.drawn(box, s);
-    },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
-  });
-}
-// Change one spot's frame in place (and remember it for redraws).
-function setFrame(d, s, frame) {
-  s.frame = frame;
-  const box = d.boxes.get(s.el), img = box && box.el.querySelector("img");
-  if (!img) return null;
-  img.style.transform = `translateX(${-frame * parseFloat(img.parentNode.style.width)}px)`;
-  return box.el.firstChild;
-}
 
 // The boots of this window: made once (on the first sequence), on the upper cards.
 function bootsFor(run, p) {
   if (run.mnBoots && !run.mnBoots.dead) return run.mnBoots;
-  const cards = upperCards(DECOR.forPass(run.owner), 100);
+  const cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (cards.length < 2 || !p.boots) return null;
   const list = cards.slice(0, p.boots).map((c) => ({ el: c.el, frac: 0.18 + Math.random() * 0.64, frame: p.frame }));
   if (p.scene === "joy") list[Math.floor(Math.random() * list.length)].frame = TWIG;
   const S = sprites();
-  return (run.mnBoots = spots(run, "boots", list, { h: S.boots.h, sink: 3, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.bootsSnow : S.boots) }));
+  return (run.mnBoots = cardSpots(run, "boots", list, { h: S.boots.h, sink: 3, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.bootsSnow : S.boots) }));
 }
 
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
 // The spot an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
-// Breath in the cold: a small white puff from the mouth every ~1.5 s.
-function breath(run, look, mouth) {
-  let next = 0;
-  return (pos) => {
-    if (!look.cold || performance.now() < next) return;
-    next = performance.now() + 1300 + Math.random() * 600;
-    puff(run, pos.x + pos.d * mouth[0], pos.top + mouth[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a"];
 const sweetsPuff = (run, d, x, y) => SWEETS.forEach((colour) => puff(run, x, y, { parent: d.g, n: 2, spread: 26, colour, ms: 520 }));
 
@@ -249,8 +196,8 @@ function pass(run, ctx, who, o = {}) {
   }
   const id = who === "nicolae" ? { name: "nicolae" } : { name: "child" };
   const p = cardPass(run, { sprite: sp, ...id, side: run.mnSide, look, dress, ...o.pass });
-  const el = [...run.stage.querySelectorAll(`[data-sf-actor="${id.name}"]`)].pop();
-  const puffs = breath(run, look, who === "nicolae" ? MN_MOUTH : CH_MOUTH);
+  const el = actorNamed(run, id.name);
+  const puffs = look.cold ? breather(run, who === "nicolae" ? MN_MOUTH : CH_MOUTH, { every: 1300 }) : () => {};
   if (el) follow(run, el, (pos, e) => { puffs(pos); if (o.tick) o.tick(pos, e); });
   return p;
 }
@@ -310,7 +257,7 @@ async function mosNicolae(run, ctx) {
       tick: (pos) => {
         const s = spotAt(d, pos, 17);
         if (!s || s.frame >= FULL) return;
-        const g = setFrame(d, s, twig ? TWIG : FULL);
+        const g = spotFrame(d, s, twig ? TWIG : FULL);
         if (twig) run.mnTwig = true;
         twig = false;
         if (g) run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.3 }, { transform: "translateY(-4px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 480, easing: "ease-out" });
@@ -328,18 +275,18 @@ async function mosNicolae(run, ctx) {
   } else if (p.scene === "orange") {
     // The day after: plain boots, wrappers and peel; the child sits on a card eating an orange.
     if (!run.mnSit) {
-      const cards = upperCards(DECOR.forPass(run.owner), 120).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
+      const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.8).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
       const c = cards[0];
       if (c) {
         const S = sprites();
-        run.mnSit = spots(run, "child-orange", [{ el: c.el, frac: 0.3, frame: 0 }], {
+        run.mnSit = cardSpots(run, "child-orange", [{ el: c.el, frac: 0.3, frame: 0 }], {
           h: S.sitting.h, sink: 8, sprite: () => S.sitting,
           drawn: (box) => {
             const img = box.el.querySelector("img"), w = S.sitting.w, k = (n) => ({ transform: `translateX(${-n * w}px)`, easing: "steps(1,end)" });
             run.fx(img, [0, 0, 1, 2, 2, 1, 2, 0, 0].map((n, i, a) => ({ ...k(n), offset: i / (a.length - 1) })), { duration: 6400, iterations: Infinity });
           },
         });
-        spots(run, "wrappers", [{ el: c.el, frac: 0.62, frame: 0 }], { h: S.litter.h, sink: 1, sprite: () => S.litter });
+        cardSpots(run, "wrappers", [{ el: c.el, frac: 0.62, frame: 0 }], { h: S.litter.h, sink: 1, sprite: () => S.litter });
       }
     }
     const sit = run.mnSit;
@@ -351,7 +298,7 @@ async function mosNicolae(run, ctx) {
   } else {
     // The last day: only the twig is left on a card corner; the child strolls past, the twig sways.
     if (!run.mnTwigLeft) {
-      const c = upperCards(DECOR.forPass(run.owner))[1], S = sprites();
+      const c = upperCards(DECOR.forDecor(run.owner), 90, 0.8)[1], S = sprites();
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
@@ -389,5 +336,5 @@ defineSeason({
     actor: { name: "Moș Nicolae", select: '[data-sf-actor="nicolae"]' },
     decor: { name: "the boots", id: "boots", min: 2 },
   },
-  internals: { ART, MN_PAL, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, upperCards, PLAIN, POLISHED, FULL, TWIG, sprites },
+  internals: { ART, MN_PAL, MN_BODY, BOOT_FRAMES, BOOT_SNOW, TWIG_ART, SITTING, nicolae, child, nicolaeLook, plan, PLAIN, POLISHED, FULL, TWIG, sprites },
 });

@@ -8,8 +8,8 @@
 // charms). Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { harness, DESKTOP, PHONE } from "../lib/browser.mjs";
+import { until, only, followerFade } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "martisor";
@@ -119,4 +119,11 @@ describe("martisor", () => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 8]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-09" } } });
+
+  // #13: the sheep replay her trail, her fade-in under the weather strip included.
+  for (const viewport of [DESKTOP, PHONE]) h.test(`Baba Dochia's sheep, ${viewport.width} px: near the weather strip never more opaque than she was there`, async (p) => {
+    const r = await followerFade(p, "dochia", ["sheep"], 90000);
+    assert.ok(r.lead > 20 && r.near > 0, `she and her sheep were seen near the strip: ${JSON.stringify(r)}`);
+    assert.ok(r.worst <= 0.15, `a sheep more opaque than she was there: ${JSON.stringify(r)}`);
+  }, { mode: "window", viewport, cfg: cfg("day:3", "sunny", "afternoon", 12), timeout: 120000 });
 });

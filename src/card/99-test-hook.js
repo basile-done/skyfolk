@@ -5,9 +5,9 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

@@ -106,7 +106,7 @@ export const showBody = (src, names) => `"use strict";\nconst { ${names.join(", 
 // defineSeason records the spec instead of registering it. A season file
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
-const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
   const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });

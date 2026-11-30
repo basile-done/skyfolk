@@ -216,10 +216,6 @@ function confettiBits(W, density, seed) {
   return out;
 }
 
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => a.top - b.top || a.left - b.left);
-}
 
 // ---- the children
 // Where the front hand is (px on the outlined frame), the umbrella's top-left
@@ -259,12 +255,6 @@ function dressKid(run, el, K, look) {
   LOOKS.dress(run, el, look, { umbrella: K.umbrella, glow: K.glow });
   return K.prop ? holdProp(el, sprites(), K.prop) : null;
 }
-// Where an actor stands now (its feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, left: m.m41, w, h, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
 // A point on the child (px on its unmirrored frame) in viewport px.
 const ptOn = (pos, px, py) => ({ x: pos.left + (pos.d < 0 ? pos.w - px : px), y: pos.top + py });
 // The card whose top the feet are on (the shared measurement, snow caps included), or null.
@@ -272,27 +262,18 @@ function cardAt(pos) {
   if (DECOR.state !== "shown") return null;
   return DECOR.cards.find((c) => Math.abs(pos.y - (c.top - (c.cap ? 2 : 0))) <= 3 && pos.x >= c.l - 2 && pos.x <= c.r + 2) || null;
 }
-// Follow an actor while it is on the stage: tick(pos) every ~100 ms.
-async function track(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el));
-    if (!(await run.sleep(100))) return;
-  }
-}
 
 // What a child does while walking (leader or follower): breath in the cold,
 // the bell rings, the whip cracks, wheat is tossed, the sparkler sparkles.
 // o.at(pos) for the scene's own business. → tick(pos)
 function habits(run, ctx, K, prop, o = {}) {
   const S = sprites(), cold = ctx.band === "freezing";
-  let breath = 0, act = performance.now() + 500 + Math.random() * 900, grain = performance.now() + 900, furrow = null;
+  const breathe = cold ? breather(run, K.mouth, { every: 1300 }) : null;
+  let act = performance.now() + 500 + Math.random() * 900, grain = performance.now() + 900, furrow = null;
   return (pos) => {
     const now = performance.now();
     if (pos.x < -200) return;
-    if (cold && now > breath) {
-      breath = now + 1300 + Math.random() * 600;
-      puff(run, pos.x + pos.d * K.mouth[0], pos.top + K.mouth[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-    }
+    if (breathe) breathe(pos);
     if (prop && K.prop === "bell" && now > act) {
       act = now + 1500 + Math.random() * 900;
       run.fx(prop.el, [0, -28, 22, -16, 10, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 640, easing: "ease-out" });
@@ -343,66 +324,34 @@ function kidPass(run, ctx, who, o = {}) {
   run.anSide = -(run.anSide || -1);
   let prop = null;
   const done = cardPass(run, { sprite: kidSprite(S, K, look), name: K.name, side: run.anSide, look, dress: (el) => { prop = dressKid(run, el, K, look); }, ...o.pass });
-  const el = [...run.stage.querySelectorAll(`[data-sf-actor="${K.name}"]`)].pop();
-  if (el) track(run, el, habits(run, ctx, K, prop, o));
+  const el = actorNamed(run, K.name);
+  if (el) follow(run, el, habits(run, ctx, K, prop, o));
   return { el, done, prop };
 }
 
-// A child that follows another `lag` ms behind it on exactly its path (the
-// drop onto the first card, the legs, the jumps, the exit), card-tied or
-// fixed like the leader. It hops out as soon as the pass is halted (scroll,
-// resize, dialog). Resolves true when it walked the whole way.
-function companion(run, lead, ctx, who, lag, o = {}) {
-  const S = sprites(), K = KIDS[who], look = lookOf(ctx), sp = kidSprite(S, K, look), { w, h } = sp;
+// A child that follows the leader `lag` ms behind it on exactly its path
+// (followTrail: the drop onto the first card, the legs, the jumps, the exit),
+// with its own habits on the way and footprints in the snow caps.
+function companion(run, ctx, who, lag, o = {}) {
+  const S = sprites(), K = KIDS[who], look = lookOf(ctx), sp = kidSprite(S, K, look);
   const el = run.actor(sp, K.name);
-  for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) el.dataset[k] = "";
   const prop = dressKid(run, el, K, look), tick = habits(run, ctx, K, prop, o);
   const strips = [...el.querySelectorAll("img.st")], cycle = look.hurry ? 480 / LOOKS.HURRY : 480;
-  let loops = [], mode = "";
-  const pose = (m) => {
+  let loops = [], mode = "", dentAt = null;
+  const setMode = (m) => {
     if (m === mode) return;
     mode = m;
     loops.forEach((a) => a.cancel());
     loops = [];
-    strips.forEach((img) => { if (m === "walk") loops.push(run.loop(img, w, cycle, 4)); else img.style.transform = `translateX(${-4 * w}px)`; });
+    strips.forEach((img) => { if (m === "walk") loops.push(run.loop(img, sp.w, cycle, 4)); else img.style.transform = `translateX(${-4 * sp.w}px)`; });
   };
-  const trail = [];
-  return (async () => {
-    let placed = null, dentAt = null, last = 0;
-    try {
-      for (;;) {
-        if (run.dead) return false;
-        const now = performance.now();
-        if (lead.isConnected) { const q = actorAt(lead); if (q.x > -400) trail.push({ t: now, x: q.x, y: q.y, d: q.d }); }
-        if (run.halted) {
-          if (placed) await run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: "forwards" }).finished.catch(() => {});
-          return false;
-        }
-        const target = now - lag;
-        while (trail.length > 1 && trail[1].t <= target) trail.shift();
-        const s = trail.length && trail[0].t <= target ? trail[0] : null;
-        if (s && s !== placed) {
-          const jumping = placed && Math.abs(s.y - placed.y) > 0.8;
-          pose(jumping || !placed ? "jump" : "walk");
-          el.fl.style.transform = s.d < 0 ? "scaleX(-1)" : "";
-          el.style.transition = placed ? "transform 90ms linear" : "none";
-          el.style.transform = `translate(${Math.round(s.x - w / 2)}px,${Math.round(s.y - h + 2)}px)`;
-          const pos = { x: s.x, y: s.y, top: s.y - h + 2, left: s.x - w / 2, w, h, d: s.d };
-          if (!jumping) {
-            const c = cardAt(pos);
-            if (c && c.cap && (dentAt === null || Math.abs(s.x - dentAt) >= 14)) { dentAt = s.x; CAPS.dent(c, s.x - s.d * 3); }
-          }
-          if (now - last > 95) { last = now; tick(pos); }
-          placed = s;
-        }
-        if (!lead.isConnected && (!trail.length || (trail.length === 1 && placed === trail[0]))) return true;
-        if (!(await run.sleep(60))) return false;
-      }
-    } finally {
-      loops.forEach((a) => a.cancel());
-      el.remove();
-    }
-  })();
+  const pose = (m) => {
+    const jumping = !m.first && Math.abs(m.dy) > 0.8;
+    setMode(jumping || m.first ? "jump" : "walk");
+    const c = !jumping && cardAt(m);
+    if (c && c.cap && (dentAt === null || Math.abs(m.x - dentAt) >= 14)) { dentAt = m.x; CAPS.dent(c, m.x - m.d * 3); }
+  };
+  return { el, lag, pose, tick };
 }
 
 // The leader and its followers; the pass stays card-tied until the last
@@ -410,40 +359,11 @@ function companion(run, lead, ctx, who, lag, o = {}) {
 async function troupe(run, ctx, names, o = {}) {
   const lead = kidPass(run, ctx, names[0], o);
   if (!lead.el) return lead.done;
-  const tied = "sfTied" in lead.el.dataset;
-  const follow = names.slice(1).map((n, i) => companion(run, lead.el, ctx, n, 1100 * (i + 1), o));
-  await lead.done;
-  if (tied && !run.halted && !run.dead) run.tied = true;
-  await Promise.all(follow);
-  run.tied = false;
+  const kids = names.slice(1).map((n, i) => companion(run, ctx, n, 1100 * (i + 1), o));
+  await Promise.all([lead.done, followTrail(run, lead.el, kids, { pose: (f, m) => f.pose(m), tick: (f, pos) => f.tick(pos) })]);
 }
 
 // ---- things on the cards (decorations)
-// One thing per chosen card: spots = [{ el (the card), frac (along its top),
-// frame }]. Remembers where each one is drawn (cx, top; x0, y0: the picture's
-// top-left), so the story can find it after every redraw.
-function spots(run, id, list, o) {
-  return run.decorate({
-    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
-    data: { spots: list },
-    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
-    draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = `<div style="position:absolute;left:${left}px;top:${box.h - sp.h}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-(s.frame || 0) * sp.w}px)"></div>`;
-      Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
-    },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 520, delay: box.i * 140, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
-  });
-}
-// Change one spot's frame in place (remembered for redraws); → its picture, or null.
-function setFrame(d, s, frame) {
-  s.frame = frame;
-  const box = d && !d.dead && d.boxes.get(s.el), img = box && box.el.querySelector("img");
-  if (!img) return null;
-  img.style.transform = `translateX(${-frame * parseFloat(img.parentNode.style.width)}px)`;
-  return box.el.firstChild;
-}
 const pop = (run, g) => g && run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.2,.8)", offset: 0.3 }, { transform: "translateY(-4px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 460, easing: "ease-out" });
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
 const colourPuff = (run, d, x, y, n = 2) => CONFETTI.forEach((colour) => puff(run, x, y, { parent: d.g, n, spread: 30, colour, ms: 560 }));
@@ -453,13 +373,13 @@ function making(run, p) {
   const S = sprites(), [lo, hi] = p.making;
   const d = run.anMake;
   if (!d || d.dead) {
-    const c = upperCards(DECOR.forPass(run.owner), 120)[1];
-    if (c) run.anMake = spots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
+    const c = upperCards(DECOR.forDecor(run.owner), 120, 0.8)[1];
+    if (c) run.anMake = cardSpots(run, "sorcova", [{ el: c.el, frac: 0.35, frame: lo }], { h: S.making.h, sink: 1, sprite: () => S.making });
     return;
   }
   const s = d.data.spots[0];
   if (s.frame >= hi) return;
-  const g = setFrame(d, s, s.frame + 1);
+  const g = spotFrame(d, s, s.frame + 1);
   pop(run, g);
   const [x, y] = MAKE_FLOWERS[s.frame];
   if (g) colourPuff(run, d, s.x0 + (x + 1) * 2, s.y0 + (y + 1) * 2, 1);
@@ -471,7 +391,7 @@ const firstRow = (ok) => ok.filter((c) => c.top <= ok[0].top + 40).sort((a, b) =
 // child with the sparkler drops onto one of the three outer cards of its
 // side and walks inwards, so it passes them).
 function fountainCards(cards, n) {
-  const ok = upperCards(cards, 100);
+  const ok = upperCards(cards, 100, 0.8);
   if (!ok.length) return [];
   const row = firstRow(ok), out = [row[Math.min(2, row.length - 1)]], far = row[Math.max(0, row.length - 3)];
   if (n > 1 && !out.includes(far)) out.push(far);
@@ -480,7 +400,7 @@ function fountainCards(cards, n) {
 // Cards for n rockets: lower down, where a burst has room above it (the
 // higher ones first), spread across the width; never a fountain's card.
 function padCards(cards, n, avoid = []) {
-  const ok = upperCards(cards, 100).filter((c) => !avoid.includes(c.el));
+  const ok = upperCards(cards, 100, 0.8).filter((c) => !avoid.includes(c.el));
   const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = (roomy.length >= n ? roomy : ok).slice(0, 2 * n).sort((a, b) => a.left - b.left);
   const out = [];
   for (let j = 0; j < n && pool.length; j++) { const c = pool[Math.floor(((j + 0.5) * pool.length) / n)]; if (!out.includes(c)) out.push(c); }
@@ -489,23 +409,23 @@ function padCards(cards, n, avoid = []) {
 // Rockets standing in bottles on cards (made once a window).
 function padsFor(run, n) {
   if (run.anPads && !run.anPads.dead) return run.anPads;
-  const S = sprites(), all = DECOR.forPass(run.owner), avoid = run.anCones && !run.anCones.dead ? run.anCones.data.spots.map((x) => x.el) : [];
+  const S = sprites(), all = DECOR.forDecor(run.owner), avoid = run.anCones && !run.anCones.dead ? run.anCones.data.spots.map((x) => x.el) : [];
   const cards = all.length >= 2 ? padCards(all, n, avoid) : [];
   if (!cards.length) return null;
   const list = cards.map((c, i) => ({ el: c.el, frac: 0.15 + Math.random() * 0.6, colour: i % 3, frame: i % 3 }));
-  return (run.anPads = spots(run, "rockets", list, { h: S.pad.h, sink: 2, sprite: () => S.pad }));
+  return (run.anPads = cardSpots(run, "rockets", list, { h: S.pad.h, sink: 2, sprite: () => S.pad }));
 }
 // Fountains on the first row (made once a window; at dusk not set yet).
 function conesFor(run, n, frame) {
   if (run.anCones && !run.anCones.dead) return run.anCones;
-  const S = sprites(), all = DECOR.forPass(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
+  const S = sprites(), all = DECOR.forDecor(run.owner), cards = all.length >= 2 ? fountainCards(all, n) : [];
   if (!cards.length) return null;
   const list = cards.map((c) => ({ el: c.el, frac: 0.25 + Math.random() * 0.5, frame }));
-  return (run.anCones = spots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
+  return (run.anCones = cardSpots(run, "fountains", list, { h: S.fountain.h, sink: 1, sprite: () => S.fountain }));
 }
 // A lit fountain sprays golden sparks for ms, then it is spent.
 async function spray(run, ctx, d, s, ms) {
-  setFrame(d, s, SPENT);
+  spotFrame(d, s, SPENT);
   const wind = windDir(run, ctx) * 22, end = performance.now() + ms, wet = ctx.family === "rain" || ctx.family === "storm";
   const colours = ["#ffb000", "#ffd76a", "#ff8a00", "#ffffff"];
   while (performance.now() < end && !run.dead && !d.dead) {
@@ -528,7 +448,7 @@ async function reload(run, d, full = (s) => s.colour, used = (s) => s.frame === 
   if (!d || d.dead) return;
   for (const s of d.data.spots) {
     if (!used(s)) continue;
-    pop(run, setFrame(d, s, full(s)));
+    pop(run, spotFrame(d, s, full(s)));
     if (!(await run.sleep(260))) return;
   }
 }
@@ -537,7 +457,7 @@ function clockFor(run, frame) {
   const S = sprites(), sp = S.clock;
   if (run.anClock && !run.anClock.dead) return run.anClock;
   const pads = [run.anPads, run.anCones].flatMap((d) => (d && !d.dead ? d.data.spots.map((s) => s.el) : []));
-  const ok = upperCards(DECOR.forPass(run.owner), 100), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
+  const ok = upperCards(DECOR.forDecor(run.owner), 100, 0.8), c = ok.find((k) => !pads.includes(k.el) && k.top >= 150) || ok[0];
   if (!c) return null;
   return (run.anClock = run.decorate({
     id: "clock", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, frame },
@@ -676,7 +596,7 @@ async function rocket(run, ctx, x, y, colour) {
   const flight = run.fx(el, kf, { duration: ms, easing: fizzle ? "linear" : "cubic-bezier(.3,.6,.45,1)", fill: "forwards" }).finished.then(() => !run.dead, () => false).then((ok) => { flying = false; return ok; });
   while (flying) {
     const q = actorAt(el);
-    if (q.x > -400) particle(run, `width:3px;height:3px;background:${Math.random() < 0.5 ? "#ffd76a" : "#ffb347"}`,
+    if (q && q.x > -400) particle(run, `width:3px;height:3px;background:${Math.random() < 0.5 ? "#ffd76a" : "#ffb347"}`,
       [{ transform: `translate(${Math.round(q.x - 1)}px,${Math.round(q.top + sp.h - 4)}px)`, opacity: fizzle ? 0.6 : 1 }, { transform: `translate(${Math.round(q.x - 1 + (Math.random() - 0.5) * 6)}px,${Math.round(q.top + sp.h + 8)}px) scale(.4)`, opacity: 0 }],
       { duration: 420 }, "trail");
     if (!(await run.sleep(fizzle ? 140 : 70))) break;
@@ -697,7 +617,7 @@ async function rocket(run, ctx, x, y, colour) {
 function light(run, ctx, d, s) {
   if (s.frame === EMPTY || DECOR.state !== "shown") return null;
   const colour = s.frame, x = s.x0 + 4, y = s.y0;
-  setFrame(d, s, EMPTY);
+  spotFrame(d, s, EMPTY);
   puff(run, s.cx, s.y0 + 17, { parent: d.g, n: 4, spread: 10, colour: "#ffd76a", ms: 360 });
   return rocket(run, ctx, x, y, colour);
 }
@@ -731,7 +651,7 @@ async function setup(run, ctx, p) {
     at: (pos) => {
       const s = spotAt(cones, pos, 16);
       if (!s || s.frame !== UNSET) return;
-      pop(run, setFrame(cones, s, READY));
+      pop(run, spotFrame(cones, s, READY));
       puff(run, s.cx, s.y0 + 6, { parent: cones.g, n: 3, spread: 12, colour: "#fff3b0", ms: 400 });
     },
   });
@@ -774,7 +694,7 @@ async function fireworks(run, ctx, p) {
 // the tapped card gets a paper flower, a popper of confetti and a sparkle.
 async function sorcova(run, ctx) {
   const S = sprites(), fl = run.anFlowers && !run.anFlowers.dead ? run.anFlowers
-    : (run.anFlowers = spots(run, "flowers", [], { h: S.flower.h, sink: 1, sprite: () => S.flower }));
+    : (run.anFlowers = cardSpots(run, "flowers", [], { h: S.flower.h, sink: 1, sprite: () => S.flower }));
   let cur = null, since = 0, busy = false;
   const tapped = new Set();
   const lead = kidPass(run, ctx, "sorcova", {
@@ -810,8 +730,8 @@ async function tap(run, lead, c, fl) {
 // the glass and the spent rocket stick are still lying on a card.
 async function sweep(run, ctx, conf) {
   if (!run.anLeft || run.anLeft.dead) {
-    const S = sprites(), c = upperCards(DECOR.forPass(run.owner), 140)[0];
-    if (c) run.anLeft = spots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
+    const S = sprites(), c = upperCards(DECOR.forDecor(run.owner), 140, 0.8)[0];
+    if (c) run.anLeft = cardSpots(run, "leftovers", [{ el: c.el, frac: 0.6, frame: run.anPlan.leftovers }], { h: S.leftovers.h, sink: 1, sprite: () => S.leftovers });
   }
   let swish = 0;
   const lead = kidPass(run, ctx, "sweeper", {
@@ -873,6 +793,6 @@ defineSeason({
   },
   internals: {
     ART, AN_PAL, BOY_TOP, GIRL_TOP, PLOUGH, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, CLOCK, ALMOST, MIDNIGHT, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-    boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, upperCards, fountainCards, padCards, KIDS, PROPS, sprites,
+    boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, fountainCards, padCards, KIDS, PROPS, sprites,
   },
 });

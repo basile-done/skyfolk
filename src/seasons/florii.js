@@ -37,32 +37,12 @@ const FL_PAL = {
 };
 const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const rowsOf = (g) => g.map((r) => r.join(""));
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
 function put(g, x, y, ch) { if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = ch; }
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) put(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
 }
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = grid(W, f.length + 2);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return rowsOf(g);
-  });
-}
 
 // The grandmother, 13 × 18, facing right: a dark kerchief tied under the
 // chin, a white blouse with red embroidery, a knitted cardigan, a long dark
@@ -260,70 +240,24 @@ function plan(ctx) {
 const tuckEnd = (dir) => (dir < 0 ? -1 : 1);
 
 // ---- helpers
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // n cards spread over the list (not all in the top row).
 function spread(cards, n) {
   if (cards.length <= n) return cards.slice();
   const step = cards.length / n;
   return Array.from({ length: n }, (_, i) => cards[Math.floor(i * step)]);
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent.
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
-// Breath puffs in the frost, from each mouth in turn.
-function breath(run, mouths) {
-  let next = 0, i = 0;
-  return (pos) => {
-    if (performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    const m = mouths[i++ % mouths.length];
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
 function dress(run, el, look, sp, umbrella, snowSp) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
   if (look.glow) run.glow(el, Math.max(100, sp.w * 2), sp.w / 2, sp.h / 2);
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 
 // ---- the twigs (lead-up): a few bare twigs at card corners, budding
 function twigsFor(run, p) {
   const st = run.fl;
   if (st.twigs && !st.twigs.dead) return st.twigs;
-  const cards = upperCards(DECOR.forPass(run.owner));
+  const cards = upperCards(DECOR.forDecor(run.owner));
   if (cards.length < 2) return null;
   const sp = sprites().twigs, start = p.twigs.start;
   const spots = spread(cards, start.length).map((c, i) => ({ el: c.el, end: i % 2 ? 1 : -1, stage: start[i] }));
@@ -333,7 +267,7 @@ function twigsFor(run, p) {
     draw(box) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.stage, s.end < 0 ? 0 : box.w - sp.w, 0, "tw", s.end > 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.stage, s.end < 0 ? 0 : box.w - sp.w, 0, { cls: "tw", flip: s.end > 0 }));
         s.node = box.el.lastChild;
       }
     },
@@ -366,7 +300,7 @@ function bundlesFor(run, spots) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = s.end < 0 ? 0 : box.w - sp.w;
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, look, left, 0, "bu", s.end > 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, look, left, 0, { cls: "bu", flip: s.end > 0 }));
         s.node = box.el.lastChild;
         s.cx = box.x + left + sp.w / 2;
         s.top = box.y;
@@ -397,9 +331,9 @@ function bees(run, d, n = 2) {
   const sp = sprites().bee, spots = d.data.spots.filter((s) => s.node && s.node.isConnected).sort(() => Math.random() - 0.5).slice(0, n);
   spots.forEach((s, k) => {
     const box = s.node.parentNode, cx = parseFloat(s.node.style.left) + parseFloat(s.node.style.width) / 2, cy = 4;
-    const el = pix(sp, cx - sp.w / 2, cy - sp.h / 2);
+    const el = frameEl(sp, 0, cx - sp.w / 2, cy - sp.h / 2);
     box.appendChild(el);
-    const wings = run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 160, iterations: Infinity, easing: "steps(2)" });
+    const wings = run.fx(el.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 160, iterations: Infinity, easing: "steps(2)" });
     const r = 12 + k * 3, side = s.end < 0 ? 1 : -1;
     const kf = [{ transform: `translate(${side * 120}px,-70px)`, opacity: 0 }];
     for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 4; kf.push({ transform: `translate(${Math.round(Math.cos(a) * r)}px,${Math.round(Math.sin(a * 2) * 5 - 4)}px)`, opacity: 1 }); }
@@ -468,7 +402,7 @@ async function gather(run, ctx, side, carried) {
   const at = (x, lift = 0) => ({ transform: `translate(calc(${fromEdge(side, x, sp.w)}),calc(100vh - ${sp.h + lift}px))` });
   const loop = () => [...strips].map((s) => run.loop(s, sp.w, 520, 4));
   const still = (f) => strips.forEach((s) => { s.style.transform = `translateX(${-f * sp.w}px)`; });
-  const puffs = w.breath ? breath(run, PAIR_MOUTHS) : null;
+  const puffs = w.breath ? breather(run, PAIR_MOUTHS) : null;
   try {
     facing(1);
     let walking = loop();
@@ -517,7 +451,7 @@ function pairPass(run, ctx, side, o = {}) {
       if (o.violet) run.wear(e, S.violet, PAIR_VIOLET[0], PAIR_VIOLET[1], "violet");
     },
   });
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, PAIR_MOUTHS));
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, PAIR_MOUTHS));
   return p;
 }
 // The child alone with a bundle, tucking one at the end of each card it
@@ -533,7 +467,7 @@ function kidPass(run, ctx, side, d) {
       run.wear(e, S.carry3, KID_CARRY[0], KID_CARRY[1], "carry");
     },
   });
-  const puffs = ctx.band === "freezing" ? breath(run, KID_MOUTH) : null;
+  const puffs = ctx.band === "freezing" ? breather(run, KID_MOUTH) : null;
   if (el) follow(run, el, (pos, e) => {
     if (puffs) puffs(pos);
     if (tucked >= TUCKS_PER_PASS || !d || d.dead || DECOR.state !== "shown") return;
@@ -552,7 +486,7 @@ function kidPass(run, ctx, side, d) {
 // ---- the name-day greeting (the day): she waits on a card, the child comes
 // with a violet; a few little flowers rise. A decoration scene (card-tied).
 function greetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forPass(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
   const c = cards.sort((a, b) => b.width - a.width)[0];
   if (!c) return null;
   const S = sprites();
@@ -571,10 +505,10 @@ function drawGreeting(run, box) {
   const S = sprites(), D = box.data, P = greetSpots(box), ctx = box.ctx || {}, wet = ctx.family === "rain" || ctx.family === "storm";
   if (D.stage === "gone") { box.el.innerHTML = ""; return; }
   const gf = D.stage === "give" ? 1 : D.stage === "thanks" ? 2 : 0;
-  let html = frameHtml(S.gran, gf, P.gx, 0, "gran", true);
+  let html = frameHtml(S.gran, gf, P.gx, 0, { cls: "gran", flip: true });
   const t = Math.min(1, (performance.now() - D.t0) / D.ms);
   const kx = D.stage === "walk" ? P.start + (P.meet - P.start) * t : P.meet;
-  if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, "kid");
+  if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, { cls: "kid" });
   box.el.innerHTML = html;
   const umb = sharedArt().umbrella, k = box.el.querySelector(".kid");
   if (wet && k) k.insertAdjacentHTML("beforeend", `<img alt="" data-look="umbrella" src="${umb.url}" width="${umb.w}" height="${umb.h}" style="position:absolute;left:${KID_UMBRELLA[0]}px;top:${KID_UMBRELLA[1]}px">`);
@@ -653,7 +587,7 @@ async function florii(run, ctx) {
     if (!(await run.settle(1500))) return;
     let d = st.bundles && !st.bundles.dead ? st.bundles : null;
     if (!d) {
-      const first = upperCards(DECOR.forPass(run.owner))[0];
+      const first = upperCards(DECOR.forDecor(run.owner))[0];
       d = bundlesFor(run, first ? [{ el: first.el, end: -1 }] : []);
     }
     if (p.swallows && st.seq % 2 === 1) extras.push(run.sleep(st.seq === 1 ? 2500 : 5000).then((ok) => ok && swallows(run, side)));
@@ -671,7 +605,7 @@ async function florii(run, ctx) {
   } else {
     // Monday and Tuesday of Holy Week: the bundles stay where they were put.
     if (!(await run.settle(1500))) return;
-    if (!st.bundles || st.bundles.dead) bundlesFor(run, restingSpots(DECOR.forPass(run.owner)));
+    if (!st.bundles || st.bundles.dead) bundlesFor(run, restingSpots(DECOR.forDecor(run.owner)));
     if (!(await run.sleep(12000))) return;
   }
   await Promise.all(extras);
@@ -695,6 +629,6 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, upperCards, snowTop, stamp, sprites,
+    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });

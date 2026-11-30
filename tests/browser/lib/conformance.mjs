@@ -4,10 +4,11 @@
 // comma-separated list to several, as the CI shards do: tests/tools/shards.mjs)
 // and the page they run on (the fixtures build of the card on the mock
 // dashboard).
-import { seasonFiles, FIXTURE_SEASONS } from "../../../dev/build.mjs";
+import { seasonFiles, seasonFacts, FIXTURE_SEASONS } from "../../../dev/build.mjs";
 
 export const SRC = "/tests/.build/fixtures/skyfolk.js?v=test";
-export const ALL_IDS = seasonFiles([FIXTURE_SEASONS]).map((s) => s.id);
+const FILES = seasonFiles([FIXTURE_SEASONS]);
+export const ALL_IDS = FILES.map((s) => s.id);
 // The seasons a SF_SEASON value selects, in build order: all of them when it
 // is empty. An unknown id is an error, so a typo or a renamed season cannot
 // pass by checking nothing.
@@ -19,6 +20,12 @@ export function pickSeasons(all, spec) {
   return all.filter((id) => want.includes(id));
 }
 export const IDS = pickSeasons(ALL_IDS, process.env.SF_SEASON);
+// The calendar facts of the seasons checked (dev/build.mjs, seasonFacts), by
+// id: their parts, the phases a part may play in, a weather moment's
+// condition. The weather runs come from them (lib/matrix.mjs, weatherRuns).
+export const FACTS = Object.fromEntries(seasonFacts(FILES.filter((s) => IDS.includes(s.id))).map((f) => [f.id, f]));
+// The parts a season plays (a weather moment: its one beat).
+export const partsOf = (f) => (f.weather ? ["day"] : ["lead", "day", "after"].filter((p) => p === "day" || f.parts[p].days > 0));
 // Seasons checked at the same time (separate pages); default 1, so timing-
 // sensitive checks are not starved on a small machine.
 export const CONCURRENCY = Math.max(1, +(process.env.SF_CONFORMANCE_CONCURRENCY || 1));

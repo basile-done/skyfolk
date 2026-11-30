@@ -82,21 +82,6 @@ describe("Ignat: the story's beats", () => {
 
 describe("Ignat: cards", () => {
   const c = (left, top, width, el = {}) => ({ left, top, width, el, l: left, r: left + width });
-  test("pickCard: wide enough, upper screen, not avoided, not the weather card; room above when asked", () => {
-    const rnd = Math.random;
-    try {
-      Math.random = () => 0;
-      const a = c(0, 120, 200), b = c(220, 260, 200), n = c(440, 300, 60), low = c(0, 790, 300);
-      assert.equal(I.pickCard([a, b, n, low], 100), a, "the top-most wide card");
-      assert.equal(I.pickCard([a, b, n, low], 100, [a.el]), b);
-      assert.equal(I.pickCard([a, b], 100, [], 0, a.el), b, "never the card's own ha-card");
-      assert.equal(I.pickCard([a, b], 100, [], 90), b, "room above for the dream bubble");
-      assert.equal(I.pickCard([a], 100, [], 90), a, "…but any card when none has room");
-      assert.equal(I.pickCard([n, low], 100), null);
-    } finally {
-      Math.random = rnd;
-    }
-  });
   test("wrongCard: the nearest card off the route, within a jump", () => {
     const on = c(0, 200, 200), next = c(220, 200, 200), off = c(220, 330, 200), far = c(900, 700, 200);
     for (const k of [on, next, off, far]) k.top = k.top || 0;
@@ -130,10 +115,6 @@ describe("Ignat: sprites", () => {
       assert.ok(s.includes("b") && s.includes("p"), "rope and piglet");
       assert.doesNotMatch(s, /[gvzu]/, "no grey or blue-steel pixels");
     }
-  });
-  test("stamp / dots compose on a grid of fixed size", () => {
-    assert.deepEqual(I.stamp(["....", "...."], ["ab", ".c"], 1, 0), [".ab.", "..c."]);
-    assert.deepEqual(I.dots(["...", "..."], [[0, 0, "x"], [5, 0, "y"], [1, 1, "z"]]), ["x..", ".z."]);
   });
   test("every sprite uses the season's palette and has same-size frames", () => {
     for (const [name, d] of Object.entries(I.ART)) {

@@ -72,12 +72,22 @@ class SkyfolkCard extends HTMLElement {
     return Object.keys(o).length ? o : null;
   }
 
-  // The effective local date (preview `date` or today), for seasons.
-  _date() {
+  // The effective local date for seasons: the preview `date`, else the date
+  // of the solar day running now (or at time `at`, ms): it changes at solar
+  // midnight, from the sun entity's next_midnight (solarDate). While the
+  // entity has no usable value (unavailable while Home Assistant restarts),
+  // the last usable one this card saw is used (in memory only; solarDate
+  // rolls it forward up to two days), so the date does not jump back to the
+  // clock's for a moment; the clock's date only when there never was one.
+  _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
-    return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
+    if (d) { this._mid = { id, next }; return d; }
+    return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.
@@ -108,8 +118,10 @@ class SkyfolkCard extends HTMLElement {
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
+    // A forced phase takes the sun's `rising` only when that is forced too.
+    const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -146,6 +158,7 @@ class SkyfolkCard extends HTMLElement {
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.

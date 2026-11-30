@@ -88,13 +88,6 @@ describe("Boboteaza: cards", () => {
     assert.equal(I.climbCard([a, low, lowFar, under], 300, 800), low, "the nearer of the lowest two");
     assert.equal(I.climbCard([under], 100, 800), null);
   });
-  test("pickCard: wide enough, never the weather card nor a card right under it", () => {
-    const own = c(0, 100, 1000, 40), under = c(0, 150, 300), free = c(320, 300, 300), narrow = c(0, 400, 80);
-    const pick = (cards, need = 150) => I.pickCard(cards, need, [], own.el, () => 0);
-    assert.equal(pick([own, under, free, narrow]), free);
-    assert.equal(pick([own, under, narrow]), under, "…unless there is no other");
-    assert.equal(pick([narrow]), null);
-  });
 });
 
 describe("Boboteaza: sprites", () => {
@@ -127,12 +120,8 @@ describe("Boboteaza: sprites", () => {
     assert.equal(n[0], 0);
     assert.ok(n[1] > 0 && n[3] > n[1]);
   });
-  test("dots / recolour / snowOn compose on a grid of fixed size", () => {
-    assert.deepEqual(I.dots(["...", "..."], [[0, 0, "x"], [5, 0, "y"], [1, 1, "z"]]), ["x..", ".z."]);
+  test("recolour keeps the grid's size", () => {
     assert.deepEqual(I.recolour(["ab", "ab"], [["a", "c"]], [1]), ["ab", "cb"]);
-    const snow = I.snowOn([["..ff..", ".ffff.", "..ss.."]], "f")[0];
-    assert.deepEqual([snow.length, snow[0].length], [5, 8], "the outlined grid");
-    assert.equal(snow[1], "...nn...");
   });
   test("every sprite uses the season's palette and has same-size frames", () => {
     for (const [name, d] of Object.entries(I.ART)) {

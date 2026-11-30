@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("dragobete");
 const {
   ART, LAD, GIRL_UP, SUITOR, MAIDEN, COUPLE, TIT, HEN, NEST, NEST_SNOW, FLOWERS, FLOWERS_SNOW, POSY, HEART, FLOCK,
-  SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, upperCards, snowTop,
+  SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -84,11 +84,6 @@ describe("Dragobete: the beat per part", () => {
     assert.ok(f0.length >= 4 && f0.every(pickable), "in bloom on several cards");
     assert.ok(f1.length > f0.length && f1.includes(5) && !f0.includes(5), "crocuses on the second day");
   });
-  test("upper cards: in the upper part of the screen, by row then left to right", () => {
-    const k = (left, top, width) => ({ left, top, width });
-    const a = k(0, 300, 200), b = k(220, 120, 200), b2 = k(0, 123, 200), n = k(0, 120, 60), low = k(0, 790, 200);
-    assert.deepEqual(upperCards([a, b, b2, n, low]), [b2, b, a]);
-  });
 });
 
 describe("Dragobete: weather and daylight", () => {
@@ -152,7 +147,6 @@ describe("Dragobete: sprites", () => {
       assert.equal(ov.length, base.length);
       assert.equal(ART.ladSnow.ring, false);
     }
-    assert.deepEqual(snowTop([["..a", ".aa", "aaa"]], 1)[0], [".....", "...n.", "..n..", ".....", "....."]);
   });
   test("the great tits: 10 × 9, sit / sing / two flaps / fluffed / asleep; cock bold black stripe, hen paler", () => {
     for (const b of [TIT, HEN]) { assert.equal(b.length, 6); assert.deepEqual(size(b), [10, 9]); }

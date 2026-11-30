@@ -56,23 +56,6 @@ const SEA_FOG = { ...SM_PAL, q: "#8fa6b8", z: "#c3d0da", Q: "#7b93a6", n: "#e4ea
 const BLK = (w) => ".".repeat(w);
 const B12 = BLK(12), B10 = BLK(10);
 
-// Snow on what sticks up (hats, caps): drawn on the outlined grid (ring:
-// false), on the outline above the top pixel of each column whose top pixel
-// is within the first maxRow rows, and on that pixel. (The same as in
-// seasons/ziua-nationala.js: PROMOTE.)
-function autoSnow(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y > maxRow || y >= f.length) continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 // A walker's six frames for cardPass / the cast: four steps (the body bobs a
 // pixel on the passing step), a jump (feet tucked) and a slip (feet wide).
 const walker = (body, L, blank) => [
@@ -258,12 +241,12 @@ const SIGNALS = {
 const SIGNAL_KEYS = Object.keys(SIGNALS);
 
 const ART = {
-  woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: autoSnow(WOMAN, 3), ring: false, pal: SM_PAL },
-  man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: autoSnow(MAN, 3), ring: false, pal: SM_PAL }, man0Snow: { frames: autoSnow(MAN0, 4), ring: false, pal: SM_PAL },
-  kid: { frames: KID, pal: SM_PAL }, kidSnow: { frames: autoSnow(KID, 3), ring: false, pal: SM_PAL },
+  woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: snowTop(WOMAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
+  man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: snowTop(MAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL }, man0Snow: { frames: snowTop(MAN0, { maxRow: 4, thick: 2 }), ring: false, pal: SM_PAL },
+  kid: { frames: KID, pal: SM_PAL }, kidSnow: { frames: snowTop(KID, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   lantern: { frames: [LANTERN], pal: SM_PAL },
   sailor: { frames: SAILOR, pal: SM_PAL }, sailorRain: { frames: SAILOR, pal: OILSKIN }, sailorCold: { frames: SAILOR, pal: PEACOAT },
-  sailorSnow: { frames: autoSnow(SAILOR, 5), ring: false, pal: SM_PAL },
+  sailorSnow: { frames: snowTop(SAILOR, { maxRow: 5, thick: 2 }), ring: false, pal: SM_PAL },
   shipFull: { frames: SHIP.full, pal: SM_PAL }, shipNormal: { frames: SHIP.normal, pal: SM_PAL }, shipSlack: { frames: SHIP.slack, pal: SM_PAL }, shipReef: { frames: SHIP.reef, pal: SM_PAL },
   shipFar: { frames: SHIP.normal, pal: NIGHT, scale: 1 },
   rowboat: { frames: ROWBOAT, pal: SM_PAL },
@@ -371,143 +354,10 @@ function sameWay(legs, dir) {
   for (const g of legs) { if (Math.sign(g.x1 - g.x0) !== dir) break; out.push(g); }
   return out.length ? out : null;
 }
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up with the top-most cards that pass ok, up to max. (As in ziua-nationala.)
-function keepChoice(cards, chosen, max, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 
-// ---- the cast: several characters on the card tops at once
-// cardPass (core/70-toolkit.js) runs one character; the walkers and the
-// tug-of-war need several together. The same small cast as Boboteaza's and
-// Ignat's (card-tied, run.halt ends it at once with a hop-out of everyone,
-// footprints and puffs in the snow caps), plus cycle() for a frame loop that
-// does not start at frame 0: PROMOTE.
-const PAD = 26;
+// ---- the cast: several characters on the card tops at once (castPass)
 // The actor names (data-sf-actor) the tests and the self-test look for.
 const ACT = { sailor: { name: "sailor" }, pilgrim: { name: "pilgrim" }, brig: { name: "brig" }, gull: { name: "gull" }, rowboat: { name: "rowboat" } };
-function cast(run, tied) {
-  const live = new Set();
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight };
-  C.actor = (sp, name, o = {}) => {
-    const el = run.actor(sp, name);
-    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
-    if (o.dress) o.dress(el);
-    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], speed: o.speed || 60, cycle: o.cycle || 560, strips: el.querySelectorAll("img.st") };
-    C.actors.push(a);
-    return a;
-  };
-  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
-  C.move = (el, kf, ms, easing = "linear") => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const an = run.fx(el, kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
-    live.add(an);
-    an.finished.then(() => {
-      live.delete(an);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      an.cancel();
-      res(true);
-    }, () => { live.delete(an); res(false); });
-  });
-  // A pause that a halt cuts short (so the hopped-out actors are removed at
-  // once, not when a long pose, e.g. a wave, would have ended).
-  C.wait = async (ms) => {
-    const end = performance.now() + ms;
-    for (;;) {
-      if (C.halted || run.dead) return false;
-      const left = end - performance.now();
-      if (left <= 0) return true;
-      if (!(await run.sleep(Math.min(left, 60)))) return false;
-    }
-  };
-  // frame -1 = the walk cycle (frames 0–3); else that frame
-  C.pose = (a, frame, dir = a.d) => C.cycle(a, frame < 0 ? 0 : frame, frame < 0 ? 4 : 1, a.cycle, dir);
-  // n frames from `from`, looping every ms
-  C.cycle = (a, from, n, ms, dir = a.d) => {
-    a.walk.forEach((w) => w.cancel());
-    a.walk = [];
-    a.d = dir;
-    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    a.strips.forEach((img) => {
-      img.style.transform = `translateX(${-from * a.w}px)`;
-      if (n > 1) a.walk.push(run.fx(img, [{ transform: `translateX(${-from * a.w}px)` }, { transform: `translateX(${-(from + n) * a.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity }));
-    });
-  };
-  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
-  C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
-  C.walk = (a, g, x1, speed = a.speed) => {
-    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
-    C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
-    a.x = x1;
-    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
-  };
-  C.jump = (a, x1, y1, lift, frame = SF.jump, ms) => {
-    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
-    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    a.x = x1;
-    a.y = y1;
-    return C.move(a.el, kf, ms || Math.min(1400, 420 + dist * 0.7));
-  };
-  C.land = (a, g) => {
-    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
-  };
-  C.drop = async (a, g, x, d) => {
-    C.place(a, x, g.y, d);
-    C.pose(a, SF.jump, d);
-    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) C.land(a, g);
-    return ok;
-  };
-  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => {
-      return run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  C.watch = async () => { // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
-// A scene on the cards: route from `side`, script(C, legs, cards); legs is
-// null without two usable cards (the actors are then fixed to the screen).
-async function onCards(run, side, script) {
-  const cards = DECOR.forPass(run.owner), legs = route(cards, PAD, innerWidth, innerHeight, side);
-  const C = cast(run, !!legs);
-  run.halted = false;
-  run.tied = !!legs;
-  if (legs) C.watch();
-  try {
-    await script(C, legs, cards);
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
-    run.tied = false;
-  }
-  return !C.halted && !run.dead;
-}
-const bottomAt = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-function stroll(C, a, d, ms) {
-  C.pose(a, -1, d);
-  return C.move(a.el, [bottomAt(a, d > 0 ? 0 : 1), bottomAt(a, d > 0 ? 1 : 0)], ms);
-}
 const legOf = (c) => ({ c, y: c.top - (c.cap ? 2 : 0) });
 
 // ---- dressing the characters
@@ -521,6 +371,7 @@ function dressWalker(run, S, kind, look, ctx) {
       run.glow(el.fl, 96, at[0] + S.lantern.w / 2, at[1] + S.lantern.h / 2);
       run.wear(el, S.lantern, at[0], at[1], "lantern");
     }
+    LOOKS.dress(run, el, look, {}); // sweat in a heatwave
   };
 }
 const sailorSprite = (S, ctx) => S[{ oilskin: "sailorRain", peacoat: "sailorCold", stripes: "sailor" }[dressOf(ctx)]];
@@ -528,11 +379,11 @@ function dressSailor(run, S, look) {
   return (el) => {
     if (look.acc === "snow") run.wear(el, S.sailorSnow, null, null, "snow");
     if (look.glow) run.glow(el, 90, 14, 22);
+    LOOKS.dress(run, el, look, {}); // sweat in a heatwave
   };
 }
 
 // ---- decorations
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
 // Claims: one card per single-card decoration, so they do not pile up.
 function claimPick(st, id, max, fits) {
   return (cards, d) => {
@@ -557,7 +408,7 @@ function drawFlags(box, S) {
     const wrap = document.createElement("div");
     wrap.className = "sm-flag";
     wrap.style.cssText = `position:absolute;left:${left}px;top:${t}px;width:${sp.w}px;height:${sp.h}px`;
-    wrap.innerHTML = pxImg(sp, `left:0;top:0;transform-origin:50% 0;transform:rotate(${flap.base}deg)`);
+    wrap.innerHTML = imgHtml(sp, 0, 0, { style: `transform-origin:50% 0;transform:rotate(${flap.base}deg)` });
     box.el.appendChild(wrap);
     wrap.firstChild.animate([{ transform: `rotate(${flap.base - flap.deg}deg)` }, { transform: `rotate(${flap.base + flap.deg}deg)` }],
       { duration: flap.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * flap.ms });
@@ -606,7 +457,7 @@ function paperBoatDecor(run, S, st) {
   const sp = S.paperBoat;
   return standOn(run, st, "paper-boat", sp.w, sp.h, "centre-top", 0.3, () => true, (box) => {
     const w = windOf(box.ctx), deg = [7, 4, 9, 12][w];
-    box.el.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:50% 100%");
+    box.el.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:50% 100%" });
     box.el.firstChild.animate([{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }], { duration: [1500, 2400, 900, 600][w], iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
   });
 }
@@ -614,7 +465,7 @@ function paperBoatDecor(run, S, st) {
 function offeringDecor(run, S, st) {
   const b = S.basket, q = S.bouquet, z = S.basil, w = b.w + q.w + z.w - 4, h = Math.max(b.h, q.h, z.h);
   return standOn(run, st, "offering", w, h, "centre-top", 0.55, () => true, (box) => {
-    box.el.innerHTML = pxImg(z, `left:0;top:${h - z.h}px`) + pxImg(b, `left:${z.w - 2}px;top:${h - b.h}px`) + pxImg(q, `left:${z.w + b.w - 4}px;top:${h - q.h}px`);
+    box.el.innerHTML = imgHtml(z, 0, h - z.h) + imgHtml(b, z.w - 2, h - b.h) + imgHtml(q, z.w + b.w - 4, h - q.h);
   });
 }
 // Flowers laid on a card at night, where the walker stopped.
@@ -623,7 +474,7 @@ function laidFlowers(run, S, cardEl, at) {
   return run.decorate({
     id: "laid-flowers", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { card: cardEl },
     pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
-    draw: (box) => { box.el.innerHTML = pxImg(sp, "left:0;top:0"); },
+    draw: (box) => { box.el.innerHTML = imgHtml(sp); },
     grow: (box) => box.el.animate([{ transform: "translateY(-6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out" }),
   });
 }
@@ -635,7 +486,7 @@ function hatDecor(run, S, st) {
     pick: claimPick(st, "hat", 1, (c) => c.width >= 100 && c.left + c.width < innerWidth - 8),
     draw: (box) => {
       const deg = [1, 2, 6, 9][windOf(box.ctx)];
-      box.el.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:85% 40%;transform:rotate(16deg)");
+      box.el.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:85% 40%;transform:rotate(16deg)" });
       box.el.firstChild.animate([{ transform: `rotate(${16 - deg}deg)` }, { transform: `rotate(${16 + deg}deg)` }], { duration: 1700, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
     },
     grow: (box) => box.el.animate([{ transform: "translate(-30px,-40px) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "cubic-bezier(.3,.7,.4,1)" }),
@@ -646,7 +497,7 @@ function lighthouseDecor(run, S, st) {
   const sp = S.lighthouse;
   return standOn(run, st, "lighthouse", sp.w, sp.h, "top-left", null, () => true, (box) => {
     box.el.innerHTML = `<div class="sm-beam" style="position:absolute;left:${sp.w / 2}px;top:-4px;width:190px;height:26px;transform-origin:0 50%;pointer-events:none;`
-      + "background:linear-gradient(90deg,rgba(255,240,190,.55),rgba(255,240,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>" + pxImg(sp, "left:0;top:0");
+      + "background:linear-gradient(90deg,rgba(255,240,190,.55),rgba(255,240,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>" + imgHtml(sp);
     box.el.firstChild.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(-1)" }], { duration: 4800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
   }, { inset: 8, keep: () => run.ctx().family === "fog" });
 }
@@ -668,7 +519,7 @@ function swallowsDecor(run, S, st, plan) {
         const b = document.createElement("div");
         b.className = "sm-bird";
         b.style.cssText = `position:absolute;left:${x - sp.w / 2}px;top:${wy - sp.h + 3}px;width:${sp.w}px;height:${sp.h}px`;
-        b.innerHTML = pxImg(sp, `left:0;top:0${i % 3 === 1 ? ";transform:scaleX(-1)" : ""}`);
+        b.innerHTML = imgHtml(sp, 0, 0, { style: i % 3 === 1 ? "transform:scaleX(-1)" : "" });
         box.el.appendChild(b);
         if (i === D.fresh) b.animate([{ transform: "translate(60px,-70px)", opacity: 0 }, { transform: "translate(20px,-24px)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }], { duration: 1100, easing: "ease-out" });
       });
@@ -686,12 +537,14 @@ function swallowsFly(run, d) {
 }
 
 // ---- the sea (the day): fixed to the bottom of the screen
-// A ribbon of waves along the bottom of the viewport: scenery for the ship
-// (no data-sf-* tag; it ignores scrolling and goes with the ship).
+// A ribbon of waves along the bottom of the viewport: scenery for the ship,
+// fixed to the screen (data-sf-fixed: it ignores scrolling, goes with the
+// ship, and stays at the bottom when the weather card sits lower down).
 function seaOn(run, ctx) {
   const S = sprites(), sp = ctx.phase === "night" || ctx.phase === "dusk" ? S.wavesNight : ctx.family === "fog" ? S.wavesFog : S.waves, H = sp.h;
   const el = document.createElement("div");
   el.className = "sm-sea";
+  el.dataset.sfFixed = "";
   el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
   el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
   run.stage.appendChild(el);
@@ -769,6 +622,7 @@ async function ripples(run, sea, sp, dir, ms) {
     const u = dir > 0 ? t : 1 - t, x = u * innerWidth + (u - 1) * sp.w + sp.w * (dir > 0 ? 0.85 : 0.15);
     const r = document.createElement("div");
     r.className = "sm-ripple";
+    r.dataset.sfFixed = ""; // on the sea, fixed to the screen like it
     r.style.cssText = `position:absolute;left:0;top:0;width:24px;height:6px;border:1px solid rgba(255,255,255,.75);border-radius:50%;z-index:3`;
     run.stage.appendChild(r);
     const at = `translate(${Math.round(x - 12)}px,${Math.round(innerHeight - sea.H + 2)}px)`;
@@ -782,10 +636,10 @@ async function ripples(run, sea, sp, dir, ms) {
 // last walker (the woman) stops on the second card and lays her flowers.
 function pilgrims(run, S, ctx, kinds, dir, lay) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, gap = 1150 / k;
-  return onCards(run, dir, async (C, route) => {
+  return castPass(run, { side: dir }, async (C, route) => {
     const legs = route && (sameWay(route, dir) || [{ ...route[0], x1: route[0].x0 }]);
     const as = kinds.map((kind) => C.actor(S[kind], ACT.pilgrim.name, { speed: 36 * k, cycle: 640 / k, dress: dressWalker(run, S, kind, look, ctx) }));
-    if (!legs) { await Promise.all(as.map(async (a, i) => (!i || (await C.wait(i * gap))) && stroll(C, a, dir, 16000))); return; }
+    if (!legs) { await Promise.all(as.map(async (a, i) => (!i || (await C.wait(i * gap))) && C.stroll(a, dir, 16000))); return; }
     await Promise.all(as.map(async (a, i) => {
       if (i && !(await C.wait(i * gap))) return false;
       if (!(await C.drop(a, legs[0], legs[0].x0, dir))) return false;
@@ -812,9 +666,9 @@ function pilgrims(run, S, ctx, kinds, dir, lay) {
 // A sailor walks the cards and stops to wave at the ship (in a storm: holds on).
 function sailorWave(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, storm = windOf(ctx) === 3;
-  return onCards(run, side, async (C, legs) => {
+  return castPass(run, { side }, async (C, legs) => {
     const a = C.actor(sailorSprite(S, ctx), ACT.sailor.name, { speed: 62 * k, cycle: 480 / k, dress: dressSailor(run, S, look) });
-    if (!legs) { await stroll(C, a, side, 9000); return; }
+    if (!legs) { await C.stroll(a, side, 9000); return; }
     if (!(await C.drop(a, legs[0], legs[0].x0, Math.sign(legs[0].x1 - legs[0].x0) || side))) return;
     const stop = Math.min(1, legs.length - 1);
     for (let j = 0; j < legs.length; j++) {
@@ -841,10 +695,10 @@ function sailorClimb(run, S, ctx, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const c0 = climbable(DECOR.forPass(run.owner), side, innerWidth, innerHeight);
   if (!c0) return sailorWave(run, S, ctx, side);
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side }, async (C, legs, cards) => {
     const c = cards.find((x) => x.el === c0.el) || c0;
     const a = C.actor(sailorSprite(S, ctx), ACT.sailor.name, { speed: 62 * k, cycle: 480 / k, dress: dressSailor(run, S, look) });
-    if (!legs) { await stroll(C, a, side, 9000); return; }
+    if (!legs) { await C.stroll(a, side, 9000); return; }
     const edge = side > 0 ? c.left : c.left + c.width, x = edge - side * (a.w / 2 - 5);
     const y0 = Math.min(c.top + c.height - 4, C.vh - 24, c.top + 150), y1 = c.top + 20, g = legOf(c);
     C.place(a, x, y0, side);
@@ -868,10 +722,10 @@ function tugOfWar(run, S, ctx, side) {
   const look = LOOKS.of(ctx);
   const p0 = tugPair(DECOR.forPass(run.owner));
   if (!p0) return sailorWave(run, S, ctx, side);
-  return onCards(run, side, async (C, legs, cards) => {
+  return castPass(run, { side, speed: 60, cycle: 560 }, async (C, legs, cards) => {
     const A = cards.find((x) => x.el === p0.A.el) || p0.A, B = cards.find((x) => x.el === p0.B.el) || p0.B;
     const sp = sailorSprite(S, ctx), s1 = C.actor(sp, ACT.sailor.name, { dress: dressSailor(run, S, look) }), s2 = C.actor(sp, ACT.sailor.name, { dress: dressSailor(run, S, look) });
-    if (!legs) { await Promise.all([stroll(C, s1, 1, 9000), C.wait(900).then((ok) => ok && stroll(C, s2, -1, 9000))]); return; }
+    if (!legs) { await Promise.all([C.stroll(s1, 1, 9000), C.wait(900).then((ok) => ok && C.stroll(s2, -1, 9000))]); return; }
     const gA = legOf(A), gB = legOf(B), x1 = A.r - 22, x2 = B.l + 22;
     const dropped = await Promise.all([C.drop(s1, gA, x1, 1), C.wait(300).then((ok) => ok && C.drop(s2, gB, x2, -1))]);
     if (!dropped.every(Boolean)) return;
@@ -918,14 +772,10 @@ async function sailorTakeDown(run, S, ctx, side, flags) {
   const look = LOOKS.of(ctx);
   const hung = (c) => !!flags && !flags.dead && !!flags.boxes && flags.boxes.has(c.el) && !flags.data.taking.has(c.el) && !flags.data.down.has(c.el);
   const p = cardPass(run, { sprite: sailorSprite(S, ctx), name: "sailor", side, look, speed: 58, dress: dressSailor(run, S, look), start: hung });
-  const el = run.stage.querySelector('[data-sf-actor="sailor"]');
-  while (flags && !flags.dead && el && el.isConnected && !run.dead) {
-    if (!run.halted && DECOR.state === "shown") {
-      const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
-      for (const [cel, box] of flags.boxes) if (Math.abs(r.bottom - box.card.top) < 6 && x >= box.card.l && x <= box.card.r) takeDown(run, flags, cel);
-    }
-    if (!(await run.sleep(120))) break;
-  }
+  if (flags) await follow(run, actorNamed(run, "sailor"), (pos) => {
+    if (flags.dead || DECOR.state !== "shown") return;
+    for (const [cel, box] of flags.boxes) if (Math.abs(pos.y + 2 - box.card.top) < 6 && pos.x >= box.card.l && pos.x <= box.card.r) takeDown(run, flags, cel);
+  }, 120);
   return p;
 }
 
@@ -995,7 +845,7 @@ defineSeason({
   },
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
-    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, autoSnow, sprites,
-    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, keepChoice, play,
+    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
+    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });

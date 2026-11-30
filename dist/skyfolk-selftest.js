@@ -316,8 +316,10 @@ export async function run(card, api, options = {}) {
       if (!ctx.motionOk) throw skip("reduced motion: no show");
       startShow(w);
       if (!(await w(() => { ensureShow(); return stage(); }, 3000))) throw fail("no show started");
-      // sample 12 s of the show: actors, flybys, decorations against the
-      // strip measured now (tolerance KEEP_TOL px)
+      // sample 12 s of the show: actors with their glows, flybys, particles,
+      // decorations with their glows and particles against the strip
+      // measured now (tolerance KEEP_TOL px); and no turning rig without a
+      // declared reach
       const end = Date.now() + 12000, bad = new Map();
       let samples = 0, seen = 0, zone = null;
       while (Date.now() < end) {
@@ -328,7 +330,7 @@ export async function run(card, api, options = {}) {
         seen = Math.max(seen, items.length);
         for (const h of api.zoneHits(items, zone, innerWidth)) {
           const k = `${h.name || h.kind} (${h.kind}, ${h.why})`;
-          if (!bad.has(k)) bad.set(k, `${k} at ${Math.round(h.l)},${Math.round(h.t)}–${Math.round(h.r)},${Math.round(h.b)}`);
+          if (!bad.has(k)) bad.set(k, h.why === "reach" ? `${k}: a turning rig without data-sf-reach` : `${k} at ${Math.round(h.l)},${Math.round(h.t)}–${Math.round(h.r)},${Math.round(h.b)}`);
         }
         await sleep(100);
       }

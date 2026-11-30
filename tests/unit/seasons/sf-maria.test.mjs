@@ -140,12 +140,6 @@ describe("cards for the scenes", () => {
     assert.equal(I.sameWay([g(10, 100)], -1), null);
     assert.equal(I.sameWay(null, 1), null);
   });
-  test("keepChoice: the chosen cards stay, topped up with the top-most ones that fit", () => {
-    const a = c(0, 100), b = c(0, 200), d = c(300, 150), chosen = new Set();
-    assert.deepEqual(I.keepChoice([b, a, d], chosen, 2), [a, d]);
-    assert.deepEqual(I.keepChoice([b, a, d], chosen, 2, (x) => x !== a), [a, d], "kept once chosen");
-    assert.deepEqual(I.keepChoice([b], new Set(), 2, (x) => x !== b), []);
-  });
 });
 
 describe("sprite data", () => {

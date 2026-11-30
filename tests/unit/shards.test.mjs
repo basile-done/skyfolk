@@ -15,7 +15,7 @@ test("the browser files and seasons are found on disk", () => {
   assert.deepEqual(seasons, ALL_IDS, "the same seasons the conformance suites loop over");
 });
 
-for (const n of [1, 6, DEFAULT_COUNT, 10]) test(`${n} shards: every browser file and every season in exactly one shard`, () => {
+for (const n of [1, 6, DEFAULT_COUNT, 12]) test(`${n} shards: every browser file and every season in exactly one shard`, () => {
   const p = plan({ count: n });
   assert.equal(p.length, n);
   const all = p.flatMap((s) => s.files.filter((f) => !CONFORMANCE.includes(f)));

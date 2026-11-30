@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- calendar
-// Dates are LOCAL calendar dates, handled as day numbers (days since
+// Dates are LOCAL calendar dates (the browser's time zone, not the home's:
+// docs/DECISIONS.md, "Calendar"), handled as day numbers (days since
 // 1970-01-01 of the proleptic Gregorian calendar, computed from the local
 // year/month/day with Date.UTC). No milliseconds are ever added to a local
 // Date, so DST changes and midnight cannot shift a day.
@@ -11,6 +12,22 @@ const DAY = {
   iso(n) { const [y, m, d] = DAY.ymd(n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; },
   weekday: (n) => (((n + 4) % 7) + 7) % 7, // 0 = Sunday (1970-01-01 was a Thursday)
 };
+
+// The day rolls over at solar midnight (the sun's lowest point), not at the
+// clock's midnight: a night belongs to the day whose evening it began in.
+// From sun.sun's next_midnight (the next solar midnight, an ISO time): the
+// solar day running at time `at` (ms) ends at the first solar midnight after
+// it, and its noon is 12 hours before that. A next_midnight already past
+// (the entity updates it at the event) counts from a day later. → that date
+// at local noon, or null without a usable value (then the card keeps the
+// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+function solarDate(next, at = Date.now()) {
+  let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
+  if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
+  while (m <= at) m += 864e5;
+  const d = new Date(m - 432e5);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+}
 
 // Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
 // calendar (+13 days in 1900–2099). Returns a day number.
@@ -134,4 +151,4 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };

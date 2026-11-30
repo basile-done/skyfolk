@@ -8,7 +8,7 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("sanziene");
 const {
-  ART, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, upperCards, pickTarget,
+  ART, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, pickTarget,
   FRESH, DRYING, DRY, SPROUT, BLOOM, DROOP, STAND, UP, CLASP, FAN_A, FAN_B,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
@@ -38,9 +38,10 @@ describe("Sânziene on the calendar", () => {
     assert.deepEqual(at("2027-06-23"), ["sanziene", "lead"]);
     assert.equal(at("2027-06-24", { seasons: { ...only("sanziene").seasons, sanziene: false } }), null);
   });
-  test("a June season: no snow caps", () => {
-    assert.equal(S.snowCaps, false);
-    assert.equal(S.caps({ family: "snow" }), false);
+  test("snow caps while it snows, as for every show", () => {
+    assert.equal(S.snowCaps, true);
+    assert.equal(S.caps({ family: "snow" }), true);
+    assert.equal(S.caps({ family: "clear" }), false);
   });
 });
 
@@ -84,6 +85,7 @@ describe("Sânziene: the beat per part", () => {
     const wet = plan(ctx("day", "morning", { family: "rain" })), hot = plan(ctx("day", "afternoon", { band: "hot" })), wind = plan(ctx("day", "morning", { family: "partly", condition: "windy" }));
     assert.deepEqual([wet.cover, wet.fan], [true, false]);
     assert.deepEqual([hot.cover, hot.fan], [false, true]);
+    assert.equal(plan(ctx("lead", "morning", { family: "snow", condition: "snowy", band: "freezing" })).cover, true, "in snow too");
     assert.equal(plan(ctx("day", "afternoon", { band: "hot", family: "rain" })).fan, false, "the umbrella wins over the fan");
     assert.ok(slideChance(wind) > slideChance(plan(ctx("day", "morning"))), "wreaths slide off more often in the wind");
   });
@@ -140,11 +142,6 @@ describe("Sânziene: the ring dance and the toss", () => {
     }
     const full = { data: { spots: [{ el: a, cx: 200 }, { el: a, cx: 280 }, { el: b, cx: 360 }, { el: b, cx: 440 }] } };
     assert.equal(pickTarget(cards, { x: 75, y: 290 }, own, full), null, "two wreaths per roof at most");
-  });
-  test("cards for scenes: the upper ones, top to bottom", () => {
-    const k = (left, top, width) => ({ left, top, width });
-    const a = k(0, 300, 200), b = k(220, 120, 200), n = k(0, 120, 60), low = k(0, 790, 200);
-    assert.deepEqual(upperCards([a, b, n, low]), [b, a]);
   });
 });
 

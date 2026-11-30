@@ -29,13 +29,13 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~35 min locally, ~10 min on CI (sharded) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~80 min locally, ~15 min on CI (sharded) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The GitHub Actions run is the required gate** before a release or a merge
 to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 8 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 8–10 minutes. It runs when you push a branch named
+whole browser suite in 10 parallel shards (Playwright's Chromium, two browsers
+per runner), in about 15 minutes. It runs when you push a branch named
 `test/<name>` (every later push to it runs again and cancels the run still
 going), on every pull request to `main`, or when started by hand (Actions
 tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
@@ -45,7 +45,7 @@ unless a successful run tested its files. A failing shard uploads its screenshot
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
 **Locally** run the unit tests and the browser suites your change touches
-(see Running); the full local run (`npm test`, ~35 minutes) still works but is
+(see Running); the full local run (`npm test`, ~80 minutes) still works but is
 no longer required.
 
 ## Running
@@ -61,7 +61,7 @@ npm run test:unit       # always, before every push (builds tests/.build/ first)
 node --test tests/browser/caps.test.mjs   # the browser suites your change touches
 SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
 SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
-npm test                # everything, unit then browser (~35 min; CI does this, see above)
+npm test                # everything, unit then browser (~80 min; CI does this, see above)
 npm run test:browser    # the whole browser suite
 ```
 
@@ -70,7 +70,7 @@ The full run on GitHub Actions:
 ```sh
 git push origin HEAD:test/<name>     # starts the workflow on that branch
 node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/8            # repeat one CI shard locally
+npm run test:shard -- 3/10           # repeat one CI shard locally
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
@@ -97,6 +97,7 @@ Options (environment variables):
 | `SF_SEASON=<id>` | the conformance suites check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error) |
 | `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
 | `SF_BROWSER` | which browser, below |
+| `SF_CPU_THROTTLE=<n>` | browser tests: every page runs n times slower (Chrome's CPU throttling), to check a suite on a loaded machine (see "Waits on a loaded machine") |
 | `SF_MODULE=<file>` | the unit tests load that build instead of `tests/.build/skyfolk.js` (its show files next to it) |
 | `SF_LAZY=1` | the unit tests' `env.mjs` loads no show file (by default it loads every show file of the build before the suites start, so each season's code is there) |
 
@@ -125,6 +126,47 @@ builds `tests/.build/` itself),
 The browser files run two at a time (`--test-concurrency=2`); every test opens a
 fresh page. A failing browser test leaves a screenshot in `tests/artifacts/`
 (git-ignored).
+
+### Waits on a loaded machine
+
+A browser suite shares the machine with other browsers (two files at a time
+locally, two per CI runner), so the page, the compositor and the test runner
+can each be late by seconds. The suites hold up because they wait for
+conditions, never for times:
+
+- **Wait for the state, then check it.** `until(p, fn, arg, timeout)` (in
+  the page: `T.until(fn, ms)`) polls a condition. Its deadline only ends a
+  wait that will never succeed, so it is generous: `SOON` (10 s, from
+  `lib/helpers.mjs`) for what follows at once or after a short fade on an
+  idle machine (a fade, a dialog's effect, a re-measure, a teardown), `LATER`
+  (30 s) for what comes at the show's own pace (the next pass, a periodic
+  check). `capsSettled(p)` and `santaOnCard(p)` default to `LATER`. A
+  cleanup check waits for the clean state with a deadline and then asserts
+  it: a leak never clears, so it still fails.
+- **Read and act in one step** when the state can change in between: a
+  change and the check of its effect go in one `p.evaluate`; something that
+  is true only for a moment (the caps' build-up) is recorded as it happens
+  (an init script with a `MutationObserver`), not polled for later.
+- **Before a screenshot**, wait for frames (`frames(p, n)`, in the page
+  `T.frames(n)`), and check that what the picture needs (Santa, the caps)
+  was there before and after it; take it again if not.
+- **Settle after a weather change** with `T.decorSettled()` (caps there and
+  still when the season wants them, the overlay gone when not), not a
+  fixed sleep.
+- **A test that needs several passes** gives its window room: a longer
+  `seasonal_run`, or `sfTest.SHOW.runMs = () => 600000` in the page, so the
+  window cannot end in the middle on a slow machine.
+- **A grace period of the card** (the 300 ms teardown grace) is waited out
+  with a timer in the page (`T.sleep`), which fires after the card's own,
+  not with a wait in the test runner.
+- **Timing assertions stay only where the rule is about time** (things
+  hide at once on scroll: under 600 ms; gifts fade in under 400 ms), with
+  room of several times the nominal duration.
+
+To try a suite under load: `SF_CPU_THROTTLE=4 node --test
+tests/browser/<file>.test.mjs`, or run it while a few CPU burners run
+(`node -e "for(;;){}"` in two or three background processes; stop them
+afterwards).
 
 ## The regression baseline
 
@@ -166,11 +208,13 @@ colour mixing, `sky()` and `layersFor()`, config defaults and clamps
 (`intensity`, `band_strength`, `phase_strength`, `seasonal_run`,
 `seasonal_pause`), the scene from states (°F, mph, missing data), strip text,
 preview merge rules, the effective date (several time zones, `Date` input,
-midnight), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
+midnight, the solar day from sun.sun's `next_midnight` before and after the
+clock's midnight, the last usable value kept while the entity has none), an
+idle card's next look (`SHOW.nudge`: what is due changed, not the weather), `seasonFor()` / `playSeasonal(id)` selection, the `seasons:`
 switches, weather moments and early exits, the season context and the beat,
 card measurement (`perches()`: shadow roots, header rule, innermost cards,
 clamps, the strip never a card), the keep-clear zone (`keepClear`,
-`platforms`, `zoneHits`, `keepBelow`, `headroom`, `clearPath`), decoration zones, route planning with a seeded random source, the
+`platforms` and their stand-ins on one row, a strip lower on the screen, `zoneHits`, `keepBelow`, `keepAbove`, `headroom` with glows, `rigReach` and `turnsOf` for turning rigs, `clearPath`), decoration zones, route planning with a seeded random source, the
 snow-cap outline, the calendar facts and the show file loader (with a
 stand-in importer: nothing is fetched), the built files and their size
 budget. `env.mjs` loads every show file of the build before the suites start
@@ -178,14 +222,17 @@ budget. `env.mjs` loads every show file of the build before the suites start
 
 | File | Covers |
 | --- | --- |
-| `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snowCaps defaults |
+| `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snow caps on by default for every show, whatever its date |
 | `build.test.mjs` | `dist/` is current, the core and every show file (skippable); deterministic; the core is one module, one export, no imports; seasons auto-discovered and sorted, `_template.js` and fixtures not shipped; the header's list of show ids; each show file a module of its own, its code a block; `--single` (one file with every show, for the preview only); a new season folder builds with no other edit; the template builds as a season; the first-line rule; `dev/build-preview.py` |
-| `show-files.test.mjs` | the size budget: the core at most 150 KB raw and 50 KB gzipped (1 KB = 1024 bytes; a failure), a warning for a show file above 70 KB; the file names of the release and dev builds and the version each show file states; a build removes show files it no longer has; `--check` names a changed, missing or left-over file, and `npm run build:check` covers every file of `dist/`; the toolkit handed to show files; the test builds are folders like an install |
+| `show-files.test.mjs` | the size budget: the core at most 200 KB raw and 65 KB gzipped (1 KB = 1024 bytes; a failure), a warning for a show file above 70 KB; the file names of the release and dev builds and the version each show file states; a build removes show files it no longer has; `--check` names a changed, missing or left-over file, and `npm run build:check` covers every file of `dist/`; the toolkit handed to show files; the test builds are folders like an install |
 | `loader.test.mjs` | the show file address (same folder and query string as the card for every kind of install, hash dropped, `sf_retry=<n>` on a retry); loaded once, two calls share one import; the toolkit a show gets; another version refused (one console line, never asked again); a file that throws, defines another show or none is off; a missing file retried with growing gaps, then not until the next day; nothing with `seasonal: false` or reduced motion; the everyday shows; the preload at the end of a window; painted art released and painted again |
 | `facts.test.mjs` | the calendar facts in the core: one entry per show file, in file order, each equal to the show's own `defineSeason`; date rules as data, made again in the core; a custom date rule or a computed default refused; a season known only from its facts resolves like the show; each show loaded once, defining one twice is an error |
-| `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, source rules (no network, storage, HA calls, own timers or listeners) |
+| `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape, date rule 1950–2100, resolved on its day 2026–2035, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, every weather (its planning functions of the context, `plan`, `weatherOf` and the like, called for every condition × band × phase on every day of every part without throwing), source rules (no network, storage, HA calls, own timers or listeners) |
 | `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; the shared looks table; Santa / sleigh / gift sprites |
+| `toolkit.test.mjs` | the toolkit's pure helpers: building frames (`blank`, `stamp`, `dots`, `mirror`, `padTo`), `snowTop`, drawing pictures (`frameHtml`, `imgHtml`), picking cards (`byTop`, `upperCards`, `keepChoice`, `pickCard`, `boxesOf`, `firstBox`) |
 | `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
+| `phases.test.mjs` | a phase that may never come (#2): simulated days in the card's own phases (a: night only; b: morning and afternoon only; c: night, dawn, dusk, night; d: dawn, morning, afternoon, dusk; plus a dawn without a dusk and a dusk without a dawn); every holiday on every date of its lead-up, day and afterglow may play at every step, its own beat too, and its plan gives a scene; test holidays whose day plays only at dawn or only at dusk play exactly in that phase, not at the other one, their lead-up and afterglow all day, a window ends when its phase does and a look outside it returns at once; `phases` must name the card's phases |
+| `clock.test.mjs` | the time of day comes from the sun, never the clock: a scan of `src/` (core, card and every show) fails on code that reads the hour (`getHours`, `getUTCHours`, `getMinutes`, `toLocaleTimeString`, an Intl `hour` option, a timestamp modulo a day, …) outside its allow-list, where each entry names the file, the pattern, the count and a reason (a stale entry fails too); under a fake clock at nine hours of the day, the phase, `rising` and, for every show on its lead-up, day and afterglow, the beat, whether it may play and its context follow the sun alone. The clock may decide the calendar day and animation timing |
 | `selftest.test.mjs` | the live self-test's season choice and the date it previews |
 | `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
@@ -197,24 +244,28 @@ budget. `env.mjs` loads every show file of the build before the suites start
 
 | File | Covers |
 | --- | --- |
-| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, everything removed after); reduced motion: nothing; no cards: no error |
-| `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep flying; a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
+| `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion in every weather, a test per part: once in each condition family, at least once in each temperature band and each phase it may play in, and in every look-defining weather it can meet: hot and dry, freezing and dry, snow at night, a dry night, fog by day, rain and storm (`weatherRuns` in `lib/matrix.mjs`: a covering design, 8 runs a part, rotated per show and part so different ones meet different family × band pairs, the same every run; `tests/unit/conformance.test.mjs` checks the covering against the core's `LOOKS` for every part) (no errors, no request but the page, the card and show files from the card's folder, none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, particles and glows included, no turning rig without a declared reach, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing; no cards: no error |
+| `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep going (a flying actor keeps moving, scenery fixed to the screen stays visible); a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
+| `seasons/martisor.test.mjs`, `seasons/anul-nou.test.mjs` | among their stories: followers on a leader's trail (Baba Dochia's sheep, the whip boy) are never more opaque near the weather strip than the leader was there, at 1280 and 390 px (`followerFade` in `lib/helpers.mjs`) |
 | `seasons/snowman.test.mjs` | built step by step on a card top with caps; a second one on another card; melts when the snow stops (the window ends) or when the window ends; not on a holiday |
-| `open-page.test.mjs` | a dashboard left open (fake clock): past midnight into Christmas's lead-up, the next look starts the show; snow starts: caps at once, the snowman at the next look; snow stops: it melts away |
+| `phases.test.mjs` | simulated days (`lib/phases.mjs`, as in the unit suite): every holiday on every date of its lead-up, day and afterglow, at every step of every day, starts at the scheduler's look and draws something; test holidays whose day plays only at dawn or only at dusk play a whole sequence in that phase and nothing at the other one (nor on days without their phase), their lead-up and afterglow at every step |
+| `phases-sequences.test.mjs` | the dates whose parts depend on a phase (24 Dec, 5–6 Dec, 31 Dec, 1 Jan, 30 Nov, 1 Dec, Sânziene, Sf. Maria, Paște's hunt) on a polar day without that phase: the tied part does not play, the show's own choice says so, and the rest plays a whole sequence to its end |
+| `open-page.test.mjs` | a dashboard left open (fake clock): past solar midnight into Christmas's lead-up, the next look starts the show, with solar midnight after the clock's (nothing at 00:10) and before it (the show on the clock's previous date); snow starts: caps at once, the snowman soon after; snow stops: it melts away |
 | `selftest-real-ha.test.mjs` | the self-test under real-HA 2026.11 conditions in the mock: classic scrollbar, late and missing scroll events, the more-info dialog that closes only via `history.back()`, a dialog nothing can close (HA's popstate listener not counted) |
 | `render.test.mjs` | regression baseline; override matrix; override = live equivalence; header/heading variables; sky visible through the view and panel backdrops; YAML vs `setPreview` precedence, clearing, strip text; `custom:skyfolk-card` and the `custom:weather-background` alias render the same sky; no `entity`: the first weather entity, or a note and a neutral sky when there is none |
-| `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; the default 1 min / 3 min rhythm and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances |
+| `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; the default 1 min / 3 min rhythm and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances; an idle card reacts at once (snow starts: the snowman within seconds; a state update after solar midnight into a holiday: its show; 24 Dec afternoon to dusk: Santa once the cool-down is over, not after the 30 min pause; a weather change that leaves the same show due starts no early window; the date moving into a holiday during a snowman window: the holiday after the cool-down, not the pause; a change while a window runs starts no second window) |
 | `caps.test.mjs` | caps on every card in both scroll modes at 1280 and 390 px; stacks; build-up only once; outline determinism; card resize, card move (4 s check), viewport resize; weather changes; taps pass through |
-| `scroll.test.mjs` | fade on scroll with zero layout reads, return re-measured; a 40-event fling; back to the same offset; Santa hops off and returns; continuous scrolling; a side-panel scroller is ignored |
+| `scroll.test.mjs` | fade on scroll with zero layout reads, return re-measured; a 40-event fling; back to the same offset; Santa hops off and returns; continuous scrolling; a side-panel scroller is ignored; a scene of several actors (castPass) ends at once on scroll, in a long wait too; followers (followTrail) keep the run card-tied without a gap when the leader leaves, so a scroll then ends them, and their moves do not pile up |
 | `santa.test.mjs` | feet on card tops below the header; alternating sides; dents and puffs; only transform/opacity animated; stage z-order and tap-through |
 | `dialogs.test.mjs` | `show-dialog`, more-info from the strip (closed through history like HA 2026.11), `dialog-closed`, entity-less more-info and `popstate`; Santa during a dialog; a window stopped with the dialog open leaves no show listener; a top-layer `<dialog>` paints above everything (pixel check) |
 | `sleigh-gifts.test.mjs` | the sleigh ignores scroll and resize; gifts land on card tops and fade for good on scroll |
 | `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
+| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top; every show's main part plays to the end there with nothing in the zone; a slip of the body is no turning rig; one row of cards under the strip: the snowman still shows, lowered under the line, Santa strolls along the bottom edge, and Paște's hare and 1 Iunie's visit put no character on those cards |
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
-| `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through |
+| `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due, and `run.decorate()` then adds none; switched off mid-window, its decorations stay until the window ends; a leave in progress when the window ends is waited for |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
-| `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over midnight and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
+| `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over solar midnight (after the clock's) and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
 | `demo.test.mjs` | the demo look (`demo=home\|outside\|gallery`): HA's grid at 1280, 390 and 1440 px (3, 1, 4 columns; rows on a 64 px pitch); headings are not cards; nothing outside a card's edges, no card in a card except the stack; enough cards and platforms for the shows; no request leaves the page; Christmas caps on every card and Santa on a card; the card's night colours reach the headings and the top bar; the pictures follow the preview's ambience; the `mock` API |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
 
@@ -321,8 +372,9 @@ snow caps on every card top; caps hide on scroll and come back aligned, it
 scrolls the real scroller by 120 px and back; Santa on a card top; Santa hops
 off on scroll; sleigh seen; Santa returns. The snowman: the caps, and the
 snowman decoration on a card, hidden on scroll and back). For every season:
-nothing of the show covers the weather strip or reaches above it (12 s
-sampled). Last: the weather
+nothing of the show (characters with their glows, particles, decorations)
+covers the weather strip or reaches into the zone, and no turning rig lacks
+a declared reach (12 s sampled). Last: the weather
 more-info dialog hides what is on the cards and closing brings it back; the
 card's listeners and elements are cleaned up after the show is stopped; no
 errors from the card. Each check has its own time limit; a check whose

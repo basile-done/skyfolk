@@ -6,14 +6,53 @@ export const XMAS = { seasonal_preview: "christmas:day" }; // the day part (Sant
 // a test of one season's dates does not depend on which other holidays exist
 // (merge it into cfg: { ...only("christmas"), preview: {...} }).
 export const only = (...ids) => ({ seasons: Object.fromEntries(seasonFiles().map((s) => [s.id, ids.includes(s.id)])) });
+// Deadlines. A wait is for a condition, never for a time: the deadline only
+// ends a wait that will never succeed, so it is generous enough for a loaded
+// machine (several browsers at once, CPU throttling: SF_CPU_THROTTLE).
+// SOON: what follows at once or after a short fade on an idle machine (a
+// fade, a dialog's effect, a re-measure); LATER: what comes with the show's
+// own pace (the next pass, a periodic check).
+export const SOON = 10000, LATER = 30000;
 // Wait for an in-page condition (polls every 50 ms; works with the fake clock).
-export const until = (p, fn, arg, timeout = 10000) => p.waitForFunction(fn, arg, { timeout, polling: 50 });
+export const until = (p, fn, arg, timeout = SOON) => p.waitForFunction(fn, arg, { timeout, polling: 50 });
+// Wait until the page has painted n more frames (e.g. after a change that
+// must be on screen before a screenshot).
+export const frames = (p, n = 2) => p.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), n);
 // Caps shown (opacity 1) and exactly on the current card tops.
-export const capsSettled = (p, timeout = 10000) => until(p, () => T.match().ok && T.capOpacity() > 0.99, null, timeout);
+export const capsSettled = (p, timeout = LATER) => until(p, () => T.match().ok && T.capOpacity() > 0.99, null, timeout);
 // Wait for Santa standing on a card top (feet within 3 px of a card's top edge, over the card).
-export const santaOnCard = (p, timeout = 12000) => until(p, () => {
+export const santaOnCard = (p, timeout = LATER) => until(p, () => {
   const s = T.santa();
   if (!s) return false;
   const r = T.rect(s);
   return T.cards().some((c) => r.b >= c.t - 1 && r.b <= c.t + 3 && r.x >= c.l && r.x <= c.r);
 }, null, timeout);
+// Followers on a leader's trail (issue #13): watch the leader and its
+// followers (actor names) every frame, from now until a leader with
+// followers has come and gone with them. → { lead (frames the leader was seen), near (follower
+// frames near or above the weather strip), worst } where worst is the
+// largest excess of a follower's opacity near the strip over the most the
+// leader had at about the same place (feet within 8 px).
+export const followerFade = (p, lead, followers, timeout = 60000) => p.evaluate(async ({ lead, followers, timeout }) => {
+  const q = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)];
+  const feet = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom, top: r.top, on: r.bottom > 0 && r.right > 0 && r.left < innerWidth && r.top < innerHeight, op: +getComputedStyle(el).opacity }; };
+  const trail = [], out = { lead: 0, near: 0, worst: 0 };
+  let both = false;
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeout) {
+    const strip = Math.max(56, wb.shadowRoot.querySelector("ha-card").getBoundingClientRect().bottom);
+    const L = q(lead)[0], F = followers.flatMap(q);
+    if (L && F.length) both = true;
+    if (L) { const f = feet(L); if (f.on) { trail.push(f); out.lead++; } }
+    for (const el of F) {
+      const f = feet(el);
+      if (!f.on || f.top > strip + 60) continue;
+      out.near++;
+      const had = Math.max(0, ...trail.filter((t) => Math.abs(t.x - f.x) <= 8 && Math.abs(t.y - f.y) <= 8).map((t) => t.op));
+      out.worst = Math.max(out.worst, f.op - had);
+    }
+    if (both && !L && !F.length) break;
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  return out;
+}, { lead, followers, timeout });

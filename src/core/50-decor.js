@@ -6,22 +6,27 @@
 // dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
-// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
+// the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
 #${DECOR_ID} .dg{inset:0}
 #${DECOR_ID} svg{position:absolute;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(90,110,140,.35))}
-#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;transform-origin:50% 100%}
+#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;transform-origin:50% 100%}
+#${DECOR_ID} img{max-width:none;image-rendering:crisp-edges;image-rendering:pixelated}
 #${DECOR_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
 #${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
-function zoneBox(spec, c, y) {
-  const z = zoneBox0(spec, c);
-  return z && y != null && z.y < y ? null : z;
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above
+// the line y, or reaching under the edge `under` by more than KEEP_GAP when
+// the shows play above a lower strip). lower: a box reaching above the
+// line is lowered to it (into the card) instead (stand-ins, platforms()).
+function zoneBox(spec, c, y, under, lower = false) {
+  let z = zoneBox0(spec, c);
+  if (z && lower && y != null && z.y < y) z = { ...z, y };
+  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
 function zoneBox0(spec, c) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
@@ -41,7 +46,7 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // platforms()
+  cards: [], // platforms() (or their stand-ins: .standIn)
   all: [], // every card (at least two, else none)
   clear: null,
   key: "",
@@ -54,13 +59,14 @@ const DECOR = {
     const o = SHOW.owner();
     return !o || !o._sc || document.hidden || SHOW.reduced() ? null : o;
   },
-  // Called on every state update; cheap unless something changes.
+  // Called on every state update and every 4 s; cheap unless something
+  // changes (run.due() asks the calendar once per new date).
   sync(grow = true) {
     const o = this.wantedOwner();
     if (this.on && o !== this.owner) this.stop(!o);
     if (!o) return;
     for (const d of this.list.slice()) if (d.run && (d.run.dead || d.run.owner !== o)) this.remove(d, false);
-    else if (d.keep && !d.leaving && !safely(d.keep)) this.retire(d);
+    else if (!d.leaving && ((d.run && !d.run.due()) || (d.keep && !safely(d.keep)))) this.retire(d);
     const caps = CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
@@ -89,16 +95,19 @@ const DECOR = {
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
   },
-  // Play its leave() (default: a fade), then remove it. Resolves when done.
-  async retire(d) {
-    if (d.dead || d.leaving) return;
-    d.leaving = true;
-    try {
-      const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
-      await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    } finally {
-      this.remove(d, false);
-    }
+  // Play its leave() (default: a fade), then remove it. Resolves when done;
+  // a decoration already leaving: when that leave is done (d.leaving).
+  retire(d) {
+    if (d.leaving) return d.leaving;
+    if (d.dead) return Promise.resolve();
+    return (d.leaving = (async () => {
+      try {
+        const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
+        await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      } finally {
+        this.remove(d, false);
+      }
+    })());
   },
   // Every decoration of a show run (run.kill: at once; run.finish: retire).
   ofRun(run) { return this.list.filter((d) => d.run === run); },
@@ -123,7 +132,7 @@ const DECOR = {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
       else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
     });
-    const iv = setInterval(() => this.check(), 4000); // catches cards that move without resizing
+    const iv = setInterval(() => { this.sync(false); this.check(); }, 4000); // cards that move without resizing; a date that changes
     this._off.push(() => { clearInterval(iv); this._ro.disconnect(); clearTimeout(this._q); clearTimeout(this._c); });
     if (this.dialog) { this.state = "faded"; el.style.opacity = "0"; }
     else this.build(grow);
@@ -166,8 +175,16 @@ const DECOR = {
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
-  // decorations and routes agree) → the platforms.
+  // decorations and routes agree) → the platforms, for characters: never
+  // the stand-ins of one row right under the strip (none then).
   forPass(owner) {
+    const p = this.forDecor(owner);
+    return p.standIn ? Object.assign([], { clear: p.clear, root: p.root, standIn: false }) : p;
+  },
+  // The same for a show's decorations: the platforms, else their stand-ins
+  // (.standIn; DECOR lowers a box onto the card where it would reach above
+  // the line), as DECOR.cards and a decoration's pick have them.
+  forDecor(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
@@ -180,7 +197,7 @@ const DECOR = {
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
-    this.cards = platforms(this.all);
+    this.cards = platforms(cards);
     this.clear = cards.clear || null;
     this.state = "shown";
     this._roSkip = true;
@@ -195,12 +212,14 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // A season's: the platforms, else every card (only what fits under the line).
+    // A season's: the platforms, else their stand-ins (boxes lowered under
+    // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
+    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
+    const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y);
+      const z = zoneBox(d, c, y, under, lower);
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";

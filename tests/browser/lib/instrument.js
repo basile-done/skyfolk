@@ -69,6 +69,17 @@
     sleigh: () => T.acts().find((a) => a.offsetWidth >= 90),
     gifts: () => T.acts().filter((a) => a.offsetWidth === 18),
     capOpacity: () => { const c = T.capsEl(); return c ? +getComputedStyle(c).opacity : null; },
+    // Wait for n more painted frames.
+    frames: (n = 2) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }),
+    // The decorations overlay is what the weather asks for, and still: snow
+    // caps there (fully shown) when the season wants them and the overlay
+    // gone when it does not, nothing in it fading or growing. Use it, not a
+    // fixed sleep, after changing the weather.
+    decorSettled: () => {
+      const o = sfTest.DECOR.wantedOwner(), want = !!o && sfTest.CAPS.wanted(o), el = T.capsEl();
+      if (!el) return !want;
+      return want && T.capOpacity() > 0.99 && el.getAnimations({ subtree: true }).every((a) => a.playState === "finished" || a.playState === "idle");
+    },
     caps: () => { const c = T.capsEl(); return c ? [...c.querySelectorAll('[data-sf-decor="snow-caps"] svg')].map((s) => { const r = __rect(s); return { l: r.left, b: r.bottom, w: r.width, d: s.querySelector("path").getAttribute("d"), dents: [...s.querySelectorAll("ellipse")].map((e) => r.left + +e.getAttribute("cx")) }; }) : []; },
     // Independent oracle: the ha-cards that should be capped (size, header
     // rule, in view, innermost only), measured now.

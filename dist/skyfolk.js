@@ -53,10 +53,15 @@
  * over several days in three parts: the lead-up (usually the 2 days before),
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
- * another's afterglow. On dates without a holiday a weather "moment" may play
+ * another's afterglow. A date starts at solar midnight (the sun's lowest
+ * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen. One show at a time per
+ * minutes, and so on while the card stays on screen; while it rests, a show
+ * that becomes due (a new date, snow for the snowman) or a new part, day or
+ * time of day of the show due brings the next look forward (at most once a
+ * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
@@ -251,6 +256,16 @@ const SF = {
     if (el < 8) return a.rising ? "dawn" : "dusk";
     return a.rising ? "morning" : "afternoon";
   },
+  // Is the sun on its way up (solar midnight to solar noon)? From the phase
+  // when it says so, else from sun.sun's `rising`; null when unknown. A night
+  // with rising false is the evening's, with rising true the small hours'.
+  // Never from the clock (see docs/DECISIONS.md, "Time of day").
+  rising(phase, sun) {
+    if (phase === "dawn" || phase === "morning") return true;
+    if (phase === "dusk" || phase === "afternoon") return false;
+    const r = sun && sun.attributes ? sun.attributes.rising : undefined;
+    return typeof r === "boolean" ? r : null;
+  },
   // Steadman apparent temperature (Australian BOM form). T °C, rh %, wind m/s.
   feelsLike(T, rh, windMs) {
     if (!Number.isFinite(T)) return T;
@@ -430,6 +445,56 @@ const PAL = {
 };
 // fr(base, { row: "replacement", … }): a frame made from another one.
 const fr = (base, rows) => base.map((row, i) => rows[i] || row);
+// Building frames (dev/SEASONS.md, "Pixel art"): all pure, rows in, rows out.
+// w × h of clear pixels.
+const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
+// src on top of dst at (dx, dy); "." in src is clear.
+function stamp(dst, src, dx = 0, dy = 0) {
+  return dst.map((row, y) => {
+    const s = src[y - dy];
+    if (!s) return row;
+    let out = "";
+    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
+    return out;
+  });
+}
+// Single pixels [[x, y, ch], …] (at ox, oy) on top of rows; outside the grid ignored.
+function dots(rows, list, ox = 0, oy = 0) {
+  const g = rows.map((r) => [...r]);
+  for (const [x, y, ch] of list) if (g[y + oy] && x + ox >= 0 && x + ox < g[y + oy].length) g[y + oy][x + ox] = ch;
+  return g.map((r) => r.join(""));
+}
+const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
+const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// Snow resting on a character: per frame an overlay on its outlined grid (one
+// more pixel each side; paint it with ring: false), "n" on the top pixel of
+// every column whose top pixel is in rows 0…maxRow. o: maxRow (3); thick: 2
+// also whitens the outline pixel above it; rel: maxRow counts from the
+// figure's own top row; skip: colours whose columns stay bare (a stick);
+// on: colours instead: snow on the top two rows drawn in them (a hat).
+function snowTop(frames, o = {}) {
+  const maxRow = o.maxRow != null ? o.maxRow : 3, skip = o.skip || "", on = o.on;
+  return frames.map((f) => {
+    const H = f.length, W = f[0].length, g = Array.from({ length: H + 2 }, () => Array(W + 2).fill("."));
+    if (on) {
+      const top = f.findIndex((r) => [...r].some((c) => on.includes(c)));
+      for (const y of top < 0 ? [] : [top, top + 1]) for (let x = 0; y < H && x < W; x++) {
+        if (on.includes(f[y][x]) && (y === top || f[y - 1][x] === "." || x === 0)) g[y + 1][x + 1] = "n";
+      }
+    } else {
+      let top = 0;
+      if (o.rel) while (top < H && !/[^.]/.test(f[top])) top++;
+      for (let x = 0; x < W; x++) {
+        let y = 0;
+        while (y < H && f[y][x] === ".") y++;
+        if (y >= H || y - top > maxRow || skip.includes(f[y][x])) continue;
+        g[y + 1][x + 1] = "n";
+        if (o.thick > 1) g[y][x + 1] = "n";
+      }
+    }
+    return g.map((r) => r.join(""));
+  });
+}
 // Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
 // character can carry it (LOOKS.dress).
 const UMBRELLA = [
@@ -478,7 +543,8 @@ ART_MADE.length = 0; // the core's own art is kept
 
 // ==== core/30-calendar.js ====
 // ---------------------------------------------------------------- calendar
-// Dates are LOCAL calendar dates, handled as day numbers (days since
+// Dates are LOCAL calendar dates (the browser's time zone, not the home's:
+// docs/DECISIONS.md, "Calendar"), handled as day numbers (days since
 // 1970-01-01 of the proleptic Gregorian calendar, computed from the local
 // year/month/day with Date.UTC). No milliseconds are ever added to a local
 // Date, so DST changes and midnight cannot shift a day.
@@ -490,6 +556,22 @@ const DAY = {
   iso(n) { const [y, m, d] = DAY.ymd(n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; },
   weekday: (n) => (((n + 4) % 7) + 7) % 7, // 0 = Sunday (1970-01-01 was a Thursday)
 };
+
+// The day rolls over at solar midnight (the sun's lowest point), not at the
+// clock's midnight: a night belongs to the day whose evening it began in.
+// From sun.sun's next_midnight (the next solar midnight, an ISO time): the
+// solar day running at time `at` (ms) ends at the first solar midnight after
+// it, and its noon is 12 hours before that. A next_midnight already past
+// (the entity updates it at the event) counts from a day later. → that date
+// at local noon, or null without a usable value (then the card keeps the
+// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+function solarDate(next, at = Date.now()) {
+  let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
+  if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
+  while (m <= at) m += 864e5;
+  const d = new Date(m - 432e5);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+}
 
 // Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
 // calendar (+13 days in 1900–2099). Returns a day number.
@@ -613,7 +695,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -626,68 +708,143 @@ function ancestors(owner) {
 }
 
 // ---------------------------------------------------------------- the keep-clear zone
-// The weather strip and the top bar above it stay clear of the shows
-// (dev/SEASONS.md, "The keep-clear zone"). keepClear(owner) measures the real
-// strip → { y, bottom, strip | null }; y = bottom + KEEP_GAP is the line
-// nothing card-tied may reach above. KEEP holds the last measurement, so
-// moves can respect it without layout reads.
+// The weather strip and the top bar stay clear of the shows (dev/SEASONS.md,
+// "The keep-clear zone"). keepClear(owner) measures the real strip where it
+// is on screen → { y, bottom, under, floor, strip | null }. Normally the zone
+// is the strip and everything above it: y = bottom + KEEP_GAP is the line
+// nothing card-tied may reach above. A strip lower on the screen than it has
+// room under it (cards above it) splits the screen the other way: the shows
+// play above it, so the zone is the top bar plus the strip and everything
+// below it; under (the strip's top) is the edge, floor = under - KEEP_GAP
+// the line nothing card-tied may reach below (Infinity when the strip is at
+// the top). KEEP holds the last measurement, so moves respect it without
+// layout reads.
 const HEADER_H = 56; // Home Assistant's top bar
 const KEEP_GAP = 2; // px between the zone and anything card-tied
 const KEEP_TOL = 3; // px the checks forgive (anti-aliasing, a squash, rounding)
-const KEEP = { y: HEADER_H + KEEP_GAP, bottom: HEADER_H, strip: null };
+const KEEP = { y: HEADER_H + KEEP_GAP, bottom: HEADER_H, under: Infinity, floor: Infinity, strip: null };
 function keepClear(owner) {
   let strip = null;
+  const vh = innerHeight;
   try {
     const hc = owner && owner.shadowRoot && owner.shadowRoot.querySelector("ha-card");
     const b = (hc || owner).getBoundingClientRect();
-    if (b.width > 0 && b.height > 0 && b.bottom > 0) strip = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    if (b.width > 0 && b.height > 0 && b.bottom > 0 && !(b.top >= vh)) strip = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
   } catch (e) { /* no owner */ }
+  const low = !!strip && stripLow(strip, vh);
   KEEP.strip = strip;
-  KEEP.bottom = Math.max(HEADER_H, strip ? strip.bottom : 0);
+  KEEP.bottom = low ? HEADER_H : Math.max(HEADER_H, strip ? strip.bottom : 0);
   KEEP.y = Math.ceil(KEEP.bottom) + KEEP_GAP;
-  return { y: KEEP.y, bottom: KEEP.bottom, strip };
+  KEEP.under = low ? strip.top : Infinity;
+  KEEP.floor = low ? Math.floor(strip.top) - KEEP_GAP : Infinity;
+  return { y: KEEP.y, bottom: KEEP.bottom, under: KEEP.under, floor: KEEP.floor, strip };
+}
+// The shows play on the larger side of the strip: above it only when there
+// is more screen between the top bar and the strip than under the strip.
+function stripLow(s, vh) {
+  return s.top - HEADER_H > vh - s.bottom;
 }
 // The one geometry check (unit tests, conformance, self-test): items
 // { l, t, r, b, kind, name } → the offenders, why: "strip" (overlaps it),
-// "zone" (card-tied, above the zone's bottom) or "top" (above the viewport).
+// "zone" (card-tied, in the zone off the strip: above its bottom, or below
+// its top when the shows play above it), "top" (above the viewport) or
+// "reach" (an actor with a turning rig and no declared reach, item.noReach).
+// Kinds "fixed" (to the screen) and "weather" (the snow caps, on every card)
+// are held only to the strip and the top of the screen.
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
-  const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H;
+  const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H, under = zone && zone.under != null ? zone.under : Infinity;
   for (const q of items) {
     const { l, t, r, b } = q;
+    if (q.noReach) { out.push({ ...q, why: "reach" }); continue; }
     if (!(r > l && b > t) || r <= 0 || l >= vw) continue;
     if (s && Math.min(r, s.right) - Math.max(l, s.left) > tol && Math.min(b, s.bottom) - Math.max(t, s.top) > tol) out.push({ ...q, why: "strip" });
-    else if (q.kind !== "fixed" && bottom - t > tol) out.push({ ...q, why: "zone" });
+    else if (q.kind !== "fixed" && q.kind !== "weather" && (bottom - t > tol || b - under > tol)) out.push({ ...q, why: "zone" });
     else if (t < -tol) out.push({ ...q, why: "top" });
   }
   return out;
 }
+// A lantern glow's radial gradient fades out at GLOW_R of its box's size
+// from the centre; its pulse scales the box by up to GLOW_PULSE.
+const GLOW_R = 0.35, GLOW_PULSE = 1.06;
+// The part of a glow's box that can be seen (the rect as measured now).
+function glowRect(q) {
+  const cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2, rx = q.width * GLOW_R, ry = q.height * GLOW_R;
+  return { left: cx - rx, top: cy - ry, right: cx + rx, bottom: cy + ry, width: 2 * rx, height: 2 * ry };
+}
 // What a show has on screen now, for that check: visible actors (frame plus
-// pinned pictures; not glows or particles) and decoration boxes.
+// pinned pictures), their glows, particles and other things of the show
+// overlay, decoration boxes and the glows and particles in decorations. An
+// actor with a turning rig (an animated rotate() under its frame) and no
+// data-sf-reach is reported (noReach). Things whose own or an ancestor's
+// data-sf-fixed marks them fixed to the screen are "fixed"; the snow caps
+// (weather on every card, exempt from the zone) are "weather".
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
   const box = (els) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) { const q = e.classList.contains("glow") ? glowRect(rect(e)) : rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
     return r > l ? { l, t, r, b } : null;
+  };
+  const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
+  const glows = (e, stop) => [...e.querySelectorAll(".glow")].filter((g) => shown(g, stop));
+  // what paints in a subtree: pictures, glows, anything with a background
+  // (a particle, a shape drawn in CSS); not an empty container
+  const painted = (root, stop) => {
+    const out = [];
+    const walk = (e) => {
+      if (!shown(e, stop) || e.getAnimations().some((x) => x.pending)) return; // not placed yet (its first frame is still to come)
+      const cs = getComputedStyle(e), bg = cs.backgroundImage !== "none" || !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor);
+      if (/^(img|svg|canvas)$/.test(e.localName) || e.classList.contains("glow") || bg) out.push(e);
+      if (!/^(svg|img|canvas)$/.test(e.localName)) for (const c of e.children) walk(c);
+    };
+    walk(root);
+    return out;
   };
   const st = document.getElementById(SHOW_ID);
   if (st && shown(st)) for (const a of st.children) {
-    if (!a.classList.contains("a") || !shown(a, st)) continue;
+    if (a.localName === "style" || !shown(a, st)) continue;
+    if (!a.classList.contains("a")) { // a particle or another thing of the show
+      const q = box(painted(a, st));
+      if (q) out.push({ kind: kindOf(a, st, "tied"), name: a.dataset.sfActor || a.className || a.localName, ...q });
+      continue;
+    }
+    const kind = "sfFixed" in a.dataset ? "fixed" : "sfTied" in a.dataset ? "tied" : "actor", name = a.dataset.sfActor || "";
     const q = box([a, ...[...a.querySelectorAll("img:not(.st)")].filter((i) => shown(i, a))]);
-    if (q) out.push({ kind: "sfFixed" in a.dataset ? "fixed" : "sfTied" in a.dataset ? "tied" : "actor", name: a.dataset.sfActor || "", ...q });
+    if (q) out.push({ kind, name, ...q });
+    const g = box(glows(a, a));
+    if (g) out.push({ kind, name: `${name} glow`, ...g });
+    if (kind !== "fixed" && !("sfReach" in a.dataset) && turningRig(a)) out.push({ kind, name, noReach: true, l: 0, t: 0, r: 0, b: 0 });
   }
   const dec = document.getElementById(DECOR_ID);
   if (dec && shown(dec)) for (const g of dec.querySelectorAll("[data-sf-decor]")) {
     if (!shown(g, dec)) continue;
+    const name = g.dataset.sfDecor || "", weather = !!(CAPS.deco && CAPS.deco.g === g);
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
-      const media = [...d.querySelectorAll("img,svg,canvas")].filter((i) => shown(i, d));
+      const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
       const q = box(media.length ? media : [d]);
-      if (q) out.push({ kind: "decor", name: g.dataset.sfDecor || "", ...q });
+      if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
+      const gl = box(glows(d, d));
+      if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
+    }
+    // particles and glows a show put in the decoration's group itself (puff(…, { parent: d.g }))
+    for (const e of g.children) {
+      if (e.classList.contains("db") || !shown(e, g)) continue;
+      const q = box(painted(e, g));
+      if (q) out.push({ kind: "decor", name: `${name} ${e.className || e.localName}`, ...q });
     }
   }
   return out;
+}
+// Does an actor have a turning rig: an animation with rotate() on something
+// under its frame (not the actor itself, which moves along its path)?
+function turningRig(a) {
+  try {
+    return a.getAnimations({ subtree: true }).some((x) => x.effect && x.effect.target !== a && x.playState !== "finished" && x.effect.getKeyframes().some((k) => /rotate\(/.test(k.transform || "")));
+  } catch (e) {
+    return false;
+  }
 }
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim; a drop-in from above fades in.
@@ -728,28 +885,148 @@ function offsetsOf(kf) {
   }
   return n === 1 ? [0] : o;
 }
+// Safety net, the other side: when the shows play above a lower strip,
+// translate(x, y) keyframes are held at or above lim (the frame's top for
+// the floor line). Unreadable keyframes are left alone.
+function keepAbove(kf, lim) {
+  if (!Array.isArray(kf) || !kf.length || !(lim < Infinity)) return kf;
+  const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
+  if (P.some((p) => !p) || P.every((p) => p.y <= lim + 0.5)) return kf;
+  return kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(Math.min(lim, P[i].y))}px)${P[i].rest}` }));
+}
+// How far scale() keyframes grow a thing's box past where its translate puts
+// it, px, above and below (a particle scales about its centre, the default
+// transform origin; another origin counts as its far edge): for the largest
+// vertical scale over 1. The safety net holds the box that far further in.
+function scaleGrow(kf, h, origin) {
+  let s = 1;
+  for (const k of Array.isArray(kf) ? kf : []) {
+    let f = 1;
+    for (const m of String((k && k.transform) || "").matchAll(/scale(Y?)\(\s*(-?[\d.]+)\s*(?:,\s*(-?[\d.]+)\s*)?\)/g)) f *= Math.abs(+(m[1] ? m[2] : m[3] != null ? m[3] : m[2]));
+    if (Number.isFinite(f)) s = Math.max(s, f);
+  }
+  return ((s - 1) * h) / (origin ? 1 : 2);
+}
 // How far an actor's pinned things stick out above its frame, px: inline tops
-// of its .fl layer (no layout read) or dataset.sfReach, whichever is more.
+// of its .fl layer and the visible part of its glows (no layout read), the
+// reach of a turning rig (rigReach) or dataset.sfReach, whichever is more.
 function headroom(el) {
   let top = 0;
   const walk = (n, y) => {
     for (const c of n.children || []) {
-      if (c === el.fr || (c.classList && c.classList.contains("glow"))) continue;
+      if (c === el.fr) continue;
       const t = parseFloat(c.style && c.style.top), cy = y + (Number.isFinite(t) ? t : 0);
-      if (c.localName === "img" || c.localName === "svg" || c.localName === "canvas") top = Math.min(top, cy);
+      if (c.classList && c.classList.contains("glow")) top = Math.min(top, glowTop(c, cy));
+      else if (c.localName === "img" || c.localName === "svg" || c.localName === "canvas") top = Math.min(top, cy);
       else walk(c, cy);
     }
   };
   if (el.fl) walk(el.fl, 0);
-  return Math.max(-top, +(el.dataset && el.dataset.sfReach) || 0);
+  for (const c of el.children || []) if (c.classList && c.classList.contains("glow")) top = Math.min(top, glowTop(c, parseFloat(c.style.top) || 0));
+  return Math.max(-top, rigReach(el), +(el.dataset && el.dataset.sfReach) || 0);
+}
+// The top of a glow's visible part, pulse included, from its inline box (top at y).
+function glowTop(g, y) {
+  const size = parseFloat(g.style && g.style.height) || 0;
+  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+}
+// How far a turning rig reaches above its actor's frame, px: every picture
+// under the actor's .sq layer, turned through the angles of each element
+// around it that turns (ShowRun records an element's rotate() keyframes as
+// .sfTurn; an inline rotate() is one fixed angle), about its
+// transform-origin, as inline styles place them (no layout read). 0 when
+// nothing turns.
+const TURN_STEP = 5; // degrees between sampled angles of a sweep
+function rigReach(el) {
+  const W = parseFloat(el.style && el.style.width) || 0, H = parseFloat(el.style && el.style.height) || 0;
+  if (!el.sq) return 0;
+  const len = (v, size) => {
+    const t = String(v == null ? "" : v).trim();
+    if (!t) return null;
+    const n = parseFloat(t);
+    return Number.isFinite(n) ? (t.endsWith("%") ? (n / 100) * size : n) : null;
+  };
+  const angles = (n) => {
+    const a = n.sfTurn || (n.style && /rotate\(/.test(n.style.transform || "") ? turnsOf([{ transform: n.style.transform }]) : null);
+    if (!a || !a.length) return null;
+    const lo = Math.min(...a), hi = Math.max(...a), out = [lo, hi, ...a];
+    for (let x = lo + TURN_STEP; x < hi; x += TURN_STEP) out.push(x);
+    return n === el.sq ? [...out, ...out.map((x) => -x)] : out; // the body turns either way round (mirrored)
+  };
+  const sizeOf = (n) => {
+    if (n === el.sq || n === el.fl || n === el.fr) return [W, H];
+    const w = len(n.getAttribute && n.getAttribute("width"), W) ?? len(n.style && n.style.width, W) ?? 0;
+    const h = len(n.getAttribute && n.getAttribute("height"), H) ?? len(n.style && n.style.height, H) ?? 0;
+    return [w, h];
+  };
+  // anything turning at all?
+  let any = false;
+  const scan = (n) => { if (angles(n)) any = true; for (const c of n.children || []) if (!any) scan(c); };
+  scan(el.sq);
+  if (!any) return 0;
+  // the pictures: images under .sq (not in a glow), the frame window for its strip
+  const pics = [];
+  const collect = (n) => {
+    for (const c of n.children || []) {
+      if (c.classList && c.classList.contains("glow")) continue;
+      if (c === el.fr || c.localName === "img" || c.localName === "svg" || c.localName === "canvas") pics.push(c);
+      else collect(c);
+    }
+  };
+  collect(el.sq);
+  let top = 0;
+  for (const pic of pics) {
+    const [pw, ph] = sizeOf(pic);
+    let pts = [[0, 0], [pw, 0], [0, ph], [pw, ph]];
+    for (let n = pic; n && n !== el; n = n.parentElement || n.parentNode) {
+      const [w, h] = sizeOf(n), ox = len(n.style && n.style.left, 0) || 0, oy = len(n.style && n.style.top, 0) || 0;
+      const a = angles(n);
+      if (a) {
+        const o = String((n.style && n.style.transformOrigin) || (n === el.sq || n === el.fl || n === el.fr ? "50% 100%" : "50% 50%")).trim().split(/\s+/);
+        const cx = len(o[0], w) ?? w / 2, cy = len(o[1] == null ? "50%" : o[1], h) ?? h / 2, next = [];
+        for (const deg of a) {
+          const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+          for (const [x, y] of pts) next.push([ox + cx + (x - cx) * c - (y - cy) * s, oy + cy + (x - cx) * s + (y - cy) * c]);
+        }
+        pts = next;
+      } else if (n === el.fl && /scaleX\(\s*-1\s*\)/.test((n.style && n.style.transform) || "")) pts = pts.map(([x, y]) => [ox + w - x, oy + y]);
+      else if (ox || oy) pts = pts.map(([x, y]) => [ox + x, oy + y]);
+      if (pts.length > 4000) { // keep it cheap: the extremes in y matter, keep a spread of points
+        pts.sort((p, q) => p[1] - q[1]);
+        pts = pts.filter((p, i) => i % Math.ceil(pts.length / 2000) === 0 || i < 8);
+      }
+    }
+    for (const [, y] of pts) top = Math.min(top, y);
+  }
+  return Math.max(0, Math.ceil(-top));
+}
+// The rotate() angles of keyframes, degrees (turn, rad, grad read too).
+function turnsOf(kf) {
+  const out = [];
+  for (const k of kf || []) {
+    const re = /rotate\(\s*(-?[\d.]+)(deg|turn|rad|grad)?\s*\)/g;
+    let m, sum = 0, seen = false;
+    while ((m = re.exec((k && k.transform) || ""))) { seen = true; sum += +m[1] * ({ turn: 360, rad: 180 / Math.PI, grad: 0.9 }[m[2]] || 1); }
+    if (seen) out.push(sum);
+    else if (k && typeof k.transform === "string") out.push(0);
+  }
+  return out;
 }
 // A platform (characters, decorations) needs PLATFORM_ROOM px under the line:
-// a ~32–40 px character plus a hat or a hop, so the first row is not one.
-// Fewer than two: none.
+// a ~32–40 px character plus a hat or a hop, so the first row is not one; and,
+// when the shows play above a lower strip, a top at or above the floor line.
+// Fewer than two (one row of cards right under the strip): the cards wholly
+// under the line stand in, if there are two (.standIn): a season's
+// decorations go on them, lowered into the card where they would reach
+// above the line (DECOR, DECOR.forDecor), while characters never get them
+// (DECOR.forPass has none: cardPass strolls along the bottom edge, route()
+// leaves them out too, gifts fall off the screen). Else none.
 const PLATFORM_ROOM = 64;
 function platforms(cards) {
-  const p = cards.filter((c) => c.room >= PLATFORM_ROOM);
-  return Object.assign(p.length >= 2 ? p : [], { clear: cards.clear, root: cards.root });
+  const clear = cards.clear, floor = clear && clear.floor != null ? clear.floor : Infinity;
+  const ok = cards.filter((c) => c.top <= floor), p = ok.filter((c) => c.room >= PLATFORM_ROOM), low = ok.filter((c) => c.room >= 0);
+  const standIn = p.length < 2 && low.length >= 2;
+  return Object.assign(p.length >= 2 ? p : standIn ? low : [], { clear, root: cards.root, standIn });
 }
 
 // Card rectangles, measured once: {l, r (clamped), top, left, width, height,
@@ -799,7 +1076,10 @@ const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.r
 
 // 3–4 legs {x0 → x1 at y}: a top card, then the nearest card with room ahead;
 // turning round costs extra. start(card): optional preferred first cards.
+// Cards measured with less than PLATFORM_ROOM under the line (stand-ins for
+// decorations) are left out.
 function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
+  cards = cards.filter((c) => !(c.room < PLATFORM_ROOM));
   if (cards.length < 2) return null;
   const maxWalk = Math.max(110, Math.min(160, vw * 0.16)); // keeps a pass to ~10 s
   const leg = (c, from, d) => {
@@ -841,22 +1121,27 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
 // dialog close (dev/DEVELOPER.md, "The scrolling rule"). Listeners exist only
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
-// the keep-clear line is not drawn; spec.all (snow caps): every card, no line.
+// the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
 #${DECOR_ID} .dg{inset:0}
 #${DECOR_ID} svg{position:absolute;overflow:visible;transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(90,110,140,.35))}
-#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;transform-origin:50% 100%}
+#${DECOR_ID} .db>img{position:absolute;left:0;top:0;display:block;transform-origin:50% 100%}
+#${DECOR_ID} img{max-width:none;image-rendering:crisp-edges;image-rendering:pixelated}
 #${DECOR_ID} .pt{position:absolute;left:0;top:0;width:3px;height:3px;background:#fff}
 #${DECOR_ID} .glow{position:absolute;border-radius:50%;animation:${NAMES.glow} 2.6s ease-in-out infinite;
   background:radial-gradient(circle,rgba(255,210,130,.55) 0%,rgba(255,185,95,.22) 40%,rgba(255,170,80,0) 70%)}
 @keyframes ${NAMES.glow}{0%,100%{opacity:.75;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}`;
 
-// A decoration's box on a card → { x, y, w, h }, or null (no room, above y).
-function zoneBox(spec, c, y) {
-  const z = zoneBox0(spec, c);
-  return z && y != null && z.y < y ? null : z;
+// A decoration's box on a card → { x, y, w, h }, or null (no room, above
+// the line y, or reaching under the edge `under` by more than KEEP_GAP when
+// the shows play above a lower strip). lower: a box reaching above the
+// line is lowered to it (into the card) instead (stand-ins, platforms()).
+function zoneBox(spec, c, y, under, lower = false) {
+  let z = zoneBox0(spec, c);
+  if (z && lower && y != null && z.y < y) z = { ...z, y };
+  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
 function zoneBox0(spec, c) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
@@ -876,7 +1161,7 @@ const DECOR = {
   on: false,
   owner: null,
   el: null,
-  cards: [], // platforms()
+  cards: [], // platforms() (or their stand-ins: .standIn)
   all: [], // every card (at least two, else none)
   clear: null,
   key: "",
@@ -889,13 +1174,14 @@ const DECOR = {
     const o = SHOW.owner();
     return !o || !o._sc || document.hidden || SHOW.reduced() ? null : o;
   },
-  // Called on every state update; cheap unless something changes.
+  // Called on every state update and every 4 s; cheap unless something
+  // changes (run.due() asks the calendar once per new date).
   sync(grow = true) {
     const o = this.wantedOwner();
     if (this.on && o !== this.owner) this.stop(!o);
     if (!o) return;
     for (const d of this.list.slice()) if (d.run && (d.run.dead || d.run.owner !== o)) this.remove(d, false);
-    else if (d.keep && !d.leaving && !safely(d.keep)) this.retire(d);
+    else if (!d.leaving && ((d.run && !d.run.due()) || (d.keep && !safely(d.keep)))) this.retire(d);
     const caps = CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
@@ -924,16 +1210,19 @@ const DECOR = {
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
   },
-  // Play its leave() (default: a fade), then remove it. Resolves when done.
-  async retire(d) {
-    if (d.dead || d.leaving) return;
-    d.leaving = true;
-    try {
-      const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
-      await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-    } finally {
-      this.remove(d, false);
-    }
+  // Play its leave() (default: a fade), then remove it. Resolves when done;
+  // a decoration already leaving: when that leave is done (d.leaving).
+  retire(d) {
+    if (d.leaving) return d.leaving;
+    if (d.dead) return Promise.resolve();
+    return (d.leaving = (async () => {
+      try {
+        const p = d.leave && this.state === "shown" ? d.leave(d.g) : d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished;
+        await Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+      } finally {
+        this.remove(d, false);
+      }
+    })());
   },
   // Every decoration of a show run (run.kill: at once; run.finish: retire).
   ofRun(run) { return this.list.filter((d) => d.run === run); },
@@ -958,7 +1247,7 @@ const DECOR = {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
       else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
     });
-    const iv = setInterval(() => this.check(), 4000); // catches cards that move without resizing
+    const iv = setInterval(() => { this.sync(false); this.check(); }, 4000); // cards that move without resizing; a date that changes
     this._off.push(() => { clearInterval(iv); this._ro.disconnect(); clearTimeout(this._q); clearTimeout(this._c); });
     if (this.dialog) { this.state = "faded"; el.style.opacity = "0"; }
     else this.build(grow);
@@ -1001,8 +1290,16 @@ const DECOR = {
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
-  // decorations and routes agree) → the platforms.
+  // decorations and routes agree) → the platforms, for characters: never
+  // the stand-ins of one row right under the strip (none then).
   forPass(owner) {
+    const p = this.forDecor(owner);
+    return p.standIn ? Object.assign([], { clear: p.clear, root: p.root, standIn: false }) : p;
+  },
+  // The same for a show's decorations: the platforms, else their stand-ins
+  // (.standIn; DECOR lowers a box onto the card where it would reach above
+  // the line), as DECOR.cards and a decoration's pick have them.
+  forDecor(owner) {
     if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
@@ -1015,7 +1312,7 @@ const DECOR = {
   build(grow, cards = perches(this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
-    this.cards = platforms(this.all);
+    this.cards = platforms(cards);
     this.clear = cards.clear || null;
     this.state = "shown";
     this._roSkip = true;
@@ -1030,12 +1327,14 @@ const DECOR = {
     d.boxes = new Map();
     const first = !d.drawn;
     d.drawn = true;
-    // A season's: the platforms, else every card (only what fits under the line).
+    // A season's: the platforms, else their stand-ins (boxes lowered under
+    // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
-    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, y = this.clear && !d.all ? this.clear.y : null;
+    const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
+    const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y);
+      const z = zoneBox(d, c, y, under, lower);
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
@@ -1146,6 +1445,7 @@ class ShowRun {
   constructor(owner, pick) {
     this.owner = owner;
     this.pick = pick || null;
+    this.day = DAY.of(owner._date()); // the effective date the beat is for (see due)
     this.endsAt = Infinity;
     this.dead = this.halted = false;
     this.cur = null;
@@ -1191,10 +1491,40 @@ class ShowRun {
     parent.insertBefore(g, parent.firstChild);
     return g;
   }
-  // A non-fixed actor's keyframes stay under the keep-clear line (keepBelow).
+  // A non-fixed actor's keyframes stay out of the keep-clear zone (keepBelow,
+  // and keepAbove when the shows play above a lower strip); so do the show's
+  // own things on its overlay (particles, notes, bubbles) moved by
+  // translate(px, px), a scale() over 1 included (scaleGrow: a flash that
+  // grows about its centre stays clear as a whole). Something under an actor that turns (rotate()
+  // keyframes): its angles are recorded and the actor's reach
+  // (data-sf-reach) raised to what the rig can reach (rigReach), so routes
+  // and the safety net allow for it. Another element animated in vw/vh is
+  // fixed to the screen (data-sf-fixed) for the checks.
   clear(el, kf) {
-    if (!el || !el.classList || !el.classList.contains("a") || "sfFixed" in el.dataset) return kf;
-    return keepBelow(kf, KEEP.y + headroom(el), parseFloat(el.style.height) || 0);
+    if (!el || !el.classList || !Array.isArray(kf)) return kf;
+    if (!el.classList.contains("a")) {
+      const a = el.closest && el.closest(".a");
+      if (a) {
+        if (a.parentNode === this.stage && kf.some((k) => k && /rotate\(/.test(k.transform || ""))) {
+          // a wobble (a slip, a shiver) that reaches no more than KEEP_TOL px
+          // higher is no rig: its reach is not raised, so jumps keep their shape
+          const before = headroom(a), old = el.sfTurn;
+          el.sfTurn = turnsOf(kf);
+          let reach = rigReach(a);
+          if (reach <= before + KEEP_TOL) { if (old) el.sfTurn = old; else delete el.sfTurn; reach = before; }
+          a.dataset.sfReach = String(Math.max(+a.dataset.sfReach || 0, reach));
+        }
+        return kf;
+      }
+      if ("sfFixed" in el.dataset) return kf;
+      if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
+      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
+      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
+      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
+    }
+    if ("sfFixed" in el.dataset) return kf;
+    const h = parseFloat(el.style.height) || 0;
+    return keepAbove(keepBelow(kf, KEEP.y + headroom(el), h), KEEP.floor - h + 2); // feet sink 2 px into a card top
   }
   // Animate transform/opacity; resolves true when finished, false if cancelled.
   move(el, kf, ms, easing = "linear") {
@@ -1208,16 +1538,20 @@ class ShowRun {
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
   }
-  // A one-off effect nobody waits for.
+  // A one-off effect nobody waits for. A thing not placed by itself (no
+  // inline transform: a particle) holds its first keyframe while it waits
+  // for a delay, instead of showing at the top-left corner of the screen.
   fx(el, kf, opts) {
+    if (opts && typeof opts === "object" && opts.delay > 0 && opts.fill === "forwards" && el.classList && !el.classList.contains("a") && !el.style.transform) opts = { ...opts, fill: "both" };
     const a = el.animate(this.clear(el, kf), opts);
     this._a.add(a);
-    a.onfinish = () => this._a.delete(a);
+    a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
   }
   loop(img, w, ms, n = 2) {
     const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
+    a.oncancel = () => this._a.delete(a);
     return a;
   }
   sleep(ms) {
@@ -1242,7 +1576,7 @@ class ShowRun {
     this.giftGen = 0;
     const moved = () => {
       this.quietAt = performance.now() + 280;
-      if (this.tied) this.halt();
+      this.halt();
       this.dropGifts();
     };
     const add = (t, type, fn) => {
@@ -1275,12 +1609,31 @@ class ShowRun {
     if (!this.gifts.delete(g)) return;
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
-  // End the card pass now (only while one is running: never a flyby).
+  // End the card pass now (only while one is running, or followers hold the
+  // run card-tied (.holds, followTrail): never a flyby).
   halt() {
-    if (!this.tied || this.halted || this.dead) return;
+    if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+  }
+  // Is this window's show still due on the effective date? Only a move of
+  // the date (solar midnight, a new preview date) to one where the show is
+  // not due makes it false; a change of weather or of the seasons: switches
+  // does not (the sequence in progress finishes, then the window ends:
+  // SHOW.still). A forced window always is. Its decorations leave as soon as
+  // it is not (DECOR.sync), and run.decorate() adds none. Cheap: the calendar
+  // is asked once per new date.
+  due() {
+    if (this.forced || !this.pick) return true;
+    const n = DAY.of(this.owner._date());
+    if (n === this.day) return true;
+    if (this._dueOn !== n) {
+      const b = seasonFor(this.owner);
+      this._dueOn = n;
+      this._dueOk = !!b && b.id === this.pick.id;
+    }
+    return this._dueOk;
   }
   // The season context now (weather, time of day, the beat).
   ctx() {
@@ -1289,10 +1642,11 @@ class ShowRun {
   left() {
     return Math.max(0, this.endsAt - Date.now());
   }
-  // A DECOR decoration for this window (retired when it ends).
+  // A DECOR decoration for this window (retired when it ends). None (a dead
+  // one) once the show is no longer due on the date (due()).
   decorate(spec) {
     const o = DECOR.wantedOwner();
-    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner ? o : null);
+    return DECOR.add({ ...spec, run: this }, true, !this.dead && o === this.owner && this.due() ? o : null);
   }
   // Steps in turn: a number sleeps, a function is awaited; false stops.
   async beats(...steps) {
@@ -1303,7 +1657,8 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: decorations leave.
+  // The window ends normally: decorations leave; those already leaving
+  // finish their leave (DECOR.retire waits for it) before kill().
   async finish() {
     const list = DECOR.ofRun(this);
     if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));
@@ -1323,12 +1678,24 @@ class ShowRun {
 // Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
 // contract and its options.
 
-// A burst of particles at x, y (viewport px).
+// A burst of particles at x, y (viewport px), held where its rise (up to
+// PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
+// fixed to the screen (the bottom-edge stroll): the particles are too
+// (data-sf-fixed), not held above a lower strip's floor.
+const PUFF_RISE = 16;
+// A particle on the stage: data-sf-fixed when its source is fixed to the screen.
+function particle(fixed) {
+  const p = document.createElement("div");
+  p.className = "pt";
+  if (fixed) p.dataset.sfFixed = "";
+  return p;
+}
 function puff(run, x, y, o = {}) {
   const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
+  y = Math.max(y, KEEP.y + PUFF_RISE);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("div");
-    p.className = "pt";
+    const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
     const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
@@ -1337,26 +1704,257 @@ function puff(run, x, y, o = {}) {
   }
 }
 
-// Weather looks, the same for every character.
+// One breath in the cold: a small white puff at x, y (viewport px). o: the
+// puff's options (n, spread, ms, parent: a decoration's group).
+const breath = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 7, colour: "#eef3fb", ms: 650, ...o });
+// A follow() tick that breathes now and then (every o.every ms, 1100, plus
+// up to 600) from an actor's mouth: [dx, dy] px from its centre (towards
+// the way it faces) and from its top; several mouths take turns. o.fx: what
+// comes out instead of a breath (sweat). Only while the actor is shown; an
+// actor fixed to the screen puts out fixed particles (o.fixed of puff).
+function breather(run, mouths, o = {}) {
+  const list = typeof mouths[0] === "number" ? [mouths] : mouths, fx = o.fx || breath;
+  let next = 0, i = 0;
+  return (pos, el) => {
+    const now = performance.now();
+    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
+    next = now + (o.every || 1100) + Math.random() * 600;
+    const m = list[i++ % list.length];
+    fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
+  };
+}
+// A drop of sweat in the heat: two small drops from the brow at x, y
+// (viewport px) that fall a little and fade. o: n, parent, fixed (as puff's).
+function sweat(run, x, y, o = {}) {
+  const parent = o.parent || run.stage, n = o.n || 2;
+  y = Math.max(y, KEEP.y + 2);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
+  for (let i = 0; i < n; i++) {
+    const p = particle(o.fixed);
+    p.style.background = "#9ad0ff";
+    parent.appendChild(p);
+    const dx = (Math.random() - 0.5) * 8, base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
+    run.fx(p, [{ transform: `${base} translate(0,0)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${8 + Math.random() * 6}px)`, opacity: 0 }],
+      { duration: 620 + Math.random() * 200, delay: i * 140, easing: "ease-in", fill: "both" }).finished.then(() => p.remove(), () => p.remove());
+  }
+}
+
+// Weather looks, the same for every character, in every weather (every
+// family, band and time of day: docs/DECISIONS.md, "A deliberate look in
+// every weather"). acc: umbrella (rain, storm) > snow on the head > shades (hot);
+// hurry: storm and exceptional weather; glow: night and fog; slip: ice
+// (freezing without snow); trail: snow and night; sweat: the hot band when
+// it is dry (no shades on: a drop from the brow now and then); breath: the
+// freezing band (a puff from the mouth, for a character that says where).
 const LOOKS = {
   of(ctx) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
     return {
       acc: wet ? "umbrella" : f === "snow" ? "snow" : ctx.band === "hot" ? "shades" : null,
-      hurry: f === "storm",
+      hurry: f === "storm" || f === "exceptional",
       glow: ctx.phase === "night" || f === "fog",
       slip: ctx.band === "freezing" && f !== "snow",
       trail: f === "snow" || ctx.phase === "night",
+      sweat: ctx.band === "hot" && !wet && f !== "snow",
+      breath: ctx.band === "freezing",
     };
   },
   HURRY: 1.5,
-  // Put the look on an actor (at most one accessory, only what it has).
+  // Put the look on an actor (at most one accessory, only what it has). o:
+  // umbrella [x, y] (its top-left; the shaft ends in the hand), strips {
+  // snow, shades } (overlays on the body's frame grid), glow (size), brow
+  // [dx, dy] (where sweat starts: px from the centre towards the way it
+  // faces, from the top; default a little ahead of the centre, a fifth
+  // down), sweat: false (the show has its own look for the heat), mouth
+  // [dx, dy] (the same way: breath in the freezing band; none without it).
   dress(run, el, look, o = {}) {
-    if (look.acc === "umbrella") { if (o.umbrella) run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); }
-    else if (look.acc && o.strips && o.strips[look.acc]) run.wear(el, o.strips[look.acc], null, null, look.acc);
-    if (look.glow && o.glow) run.glow(el, o.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2);
+    let acc = null;
+    if (look.acc === "umbrella") { if (o.umbrella) { run.wear(el, sharedArt().umbrella, o.umbrella[0], o.umbrella[1], "umbrella"); acc = "umbrella"; } }
+    else if (look.acc && o.strips && o.strips[look.acc]) { run.wear(el, o.strips[look.acc], null, null, look.acc); acc = look.acc; }
+    const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+    if (look.glow && o.glow) run.glow(el, o.glow, w / 2, h / 2);
+    if (look.sweat && acc !== "shades" && o.sweat !== false) follow(run, el, breather(run, o.brow || [Math.round(w / 6), Math.round(h / 5)], { every: 1400, fx: sweat }), 150);
+    if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
   },
 };
+
+// ---- picking cards (as DECOR.forPass gives them)
+// Top rows first (tops within 8 px are one row), then left to right.
+const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
+// At least minW wide, top in the upper `below` of the screen.
+const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
+// The chosen cards (a Set of elements) still measured, topped up to max.
+function keepChoice(cards, chosen, max, ok = () => true) {
+  const vis = cards.filter((c) => chosen.has(c.el));
+  for (const c of byTop(cards)) {
+    if (vis.length >= max) break;
+    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
+  }
+  return vis.slice(0, max);
+}
+// The show's own (weather) card element, or null.
+const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
+// A card for a scene need px wide; o: avoid, own, room (px free above it,
+// under the keep-clear line: card.room as measured), tall, rnd.
+function pickCard(cards, need, o = {}) {
+  const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
+  let ob = own && o.tall && cards.find((c) => c.el === own);
+  if (own && o.tall && !ob && own.getBoundingClientRect) { const b = own.getBoundingClientRect(); ob = { top: b.top, height: b.height, l: b.left, r: b.right }; }
+  const under = (c) => ob && c.top >= ob.top && c.top - (ob.top + (ob.height || 0)) < o.tall && c.l < ob.r && c.r > ob.l;
+  const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
+  const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
+  const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
+  const list = best.length ? best : fit;
+  return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
+}
+// A decoration's boxes (none once gone), its first box.
+const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
+const firstBox = (d) => boxesOf(d)[0] || null;
+
+// ---- pictures: whole pixels, pixelated (never soft)
+const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
+// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
+function frameHtml(sp, f = 0, x = 0, y = 0, o = {}) {
+  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.style || ""}">`
+    + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%${o.flip ? ";transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div></div>`;
+}
+function frameEl(sp, f, x, y, o) {
+  const t = document.createElement("template");
+  t.innerHTML = frameHtml(sp, f, x, y, o);
+  return t.content.firstChild;
+}
+// Show frame f in a frameHtml box.
+function setFrame(el, sp, f) {
+  const img = el && el.querySelector("img");
+  if (img) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// The whole sheet as an <img> at (x, y); o: cls, attrs, style.
+const imgHtml = (sp, x = 0, y = 0, o = {}) => `<img alt=""${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};left:${Math.round(x)}px;top:${Math.round(y)}px;${o.style || ""}">`;
+// A frame window pinned on an actor (data-look=look). → the box.
+function wearFrame(el, sp, x, y, look = "", f = 0) {
+  el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, x, y, { attrs: `data-look="${look}"` }));
+  return el.fl.lastElementChild;
+}
+// A glow centred at (x, y) (bg: another gradient).
+const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
+// A picture floating up from (x, y) and fading; o: dx, up, ms, delay, cls.
+function rise(run, parent, sp, x, y, o = {}) {
+  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  parent.appendChild(el);
+  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
+    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+}
+
+// Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
+// sprite(box), sink, drawn. Each draw notes cx, top, x0, y0 on its spot.
+function cardSpots(run, id, list, o) {
+  return run.decorate({
+    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
+    data: { spots: list },
+    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
+    draw(box) {
+      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
+      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
+      if (o.drawn) o.drawn(box, s);
+    },
+    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+      { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
+  });
+}
+// Frame f for one spot (kept for redraws). → its box or null.
+function spotFrame(d, s, f) {
+  s.frame = f;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  if (!el) return null;
+  setFrame(el, { w: parseFloat(el.style.width) }, f);
+  return el;
+}
+
+// ---- following an actor
+// Where an actor is now (its running transform): { x, y (feet), left, top,
+// w, h, d }, or null off the stage (-999 before it is placed).
+function actorAt(el) {
+  const t = el && el.isConnected ? getComputedStyle(el).transform : "none";
+  if (!t || t === "none") return null;
+  const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+  return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
+}
+// The newest actor of that name on the run's stage (the one a cardPass just
+// made: call it right after starting the pass), or null.
+function actorNamed(run, name) {
+  const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`);
+  return all[all.length - 1] || null;
+}
+// tick(actorAt(el), el) every `every` ms while el is on the stage and the
+// window lives; it stops when el's pass is halted (hopping out; an actor
+// fixed to the screen goes on). Resolves when it stops.
+async function follow(run, el, tick, every = 100) {
+  while (el && el.isConnected && !run.dead) {
+    if (run.halted && !("sfFixed" in el.dataset)) return;
+    const pos = actorAt(el);
+    if (pos) tick(pos, el);
+    if (!(await run.sleep(every))) return;
+  }
+}
+
+// Followers [{ el, lag }] replaying a leader's trail lag ms later: place,
+// facing and opacity (never more opaque than the leader was there). Card-tied
+// like it, until the last is done. o: pose(f, m), tick(f, pos). → true if
+// they walked it all.
+const TRAIL_TICK = 60; // ms between a follower's points (each move lasts no longer)
+async function followTrail(run, lead, list, o = {}) {
+  if (!lead) { list.forEach((f) => f.el.remove()); return false; }
+  const tied = "sfTied" in lead.dataset, t0 = performance.now(), trail = [];
+  for (const f of list) {
+    for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) f.el.dataset[k] = "";
+    Object.assign(f, { w: parseFloat(f.el.style.width), h: parseFloat(f.el.style.height), at: null, op: 0, a: null, q: null, last: -1e9 });
+  }
+  const place = (f, p) => {
+    const to = `translate(${Math.round(p.x - f.w / 2)}px,${Math.round(p.y - f.h + 2)}px)`;
+    if (f.a) f.a.cancel();
+    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? TRAIL_TICK : 1, fill: "forwards" });
+    f.at = to;
+    f.op = p.op;
+  };
+  // card-tied until the last one is done (the leader's pass lets go when it leaves)
+  if (tied) run.holds = (run.holds || 0) + 1;
+  let ok = false;
+  try {
+    while (!run.dead && !run.halted) {
+      const now = performance.now() - t0, on = lead.isConnected, q = on && actorAt(lead);
+      if (q && q.x > -500) trail.push({ t: now, x: q.x, y: q.y, d: q.d, op: +getComputedStyle(lead).opacity });
+      const end = trail.length ? trail[trail.length - 1].t + 150 : 0;
+      let walking = false;
+      for (const f of list) {
+        const tt = now - f.lag;
+        if (on || tt < end) walking = true;
+        let i = trail.length - 1;
+        while (i > 0 && trail[i].t > tt) i--;
+        const p = trail[i];
+        if (!p || p.t > tt || p === f.q) continue;
+        const prev = f.q || p;
+        f.el.fl.style.transform = p.d < 0 ? "scaleX(-1)" : "";
+        if (o.pose) o.pose(f, { x: p.x, y: p.y, d: p.d, op: p.op, dx: p.x - prev.x, dy: p.y - prev.y, first: !f.q });
+        place(f, p);
+        f.q = p;
+        if (o.tick && now - f.last > 95) { f.last = now; o.tick(f, { x: p.x, y: p.y, left: p.x - f.w / 2, top: p.y - f.h + 2, w: f.w, h: f.h, d: p.d }); }
+      }
+      if (!walking) { ok = true; break; }
+      if (!(await run.sleep(TRAIL_TICK))) break;
+    }
+    return ok;
+  } finally {
+    if (tied) run.holds--;
+    for (const f of list) {
+      if (f.a) f.a.cancel();
+      if (run.dead || !f.op) { f.el.remove(); continue; }
+      run.fx(f.el, [{ transform: f.at, opacity: f.op }, { transform: f.at, opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
+    }
+  }
+}
 
 // The hop-out keyframes ending a card-tied pass: a hop up while fading out
 // from the opacity it has now (call after committing and cancelling the
@@ -1374,6 +1972,7 @@ async function cardPass(run, o) {
   const k = look.hurry ? LOOKS.HURRY : 1, F = { walk: 4, jump: 4, slip: 5, ...o.frames };
   const SPEED = (o.speed || 70) * k, CYCLE = (o.cycle || 480) / k; // px/s; ms per step cycle
   const side = o.side || 1;
+  run.halted = false; // before dress: a follow() it starts sees this pass
   const el = run.actor(sp, o.name);
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
@@ -1427,10 +2026,10 @@ async function cardPass(run, o) {
     x += d * 38;
     return ok && run.sleep(200);
   };
-  // Only cards with room for all of it (a tall rig needs more) under the line.
+  // Only platforms (DECOR.forPass: never stand-ins) with room for all of it
+  // (a tall rig needs more) under the line.
   const need = h - 2 + headroom(el), cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const legs = cards.length >= 2 ? route(cards, Math.ceil(w / 2) + 6, vw, vh, side, Math.random, o.start) : null;
-  run.halted = false;
   run.tied = !!legs; // only the card pass ends on scroll; the bottom-edge walk ignores it
   el.dataset[legs ? "sfTied" : "sfFixed"] = "";
   const long = legs ? legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 ? i : -1)).filter((i) => i >= 0) : [];
@@ -1474,24 +2073,173 @@ async function cardPass(run, o) {
   return d;
 }
 
+// ---- several characters on the cards at once
+// cast(run, tied, o) → C, the stage manager of a scene with several actors,
+// on cardPass's rules (a halt hops them all out at once); its calls resolve
+// false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
+function cast(run, tied, o = {}) {
+  const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
+  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
+  // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
+  C.actor = (sp, name, ao = {}) => {
+    const el = run.actor(sp, name);
+    el.dataset[tied ? "sfTied" : "sfFixed"] = "";
+    const a = { el, sp, w: sp.w, h: sp.h, x: -999, y: -999, d: 1, walk: [], n: ao.n || 4, speed: ao.speed || o.speed || 70, cycle: ao.cycle || o.cycle || 480, jumpK: ao.jumpK || 1, who: ao.who, strips: [] };
+    if (ao.dress) ao.dress(el, a);
+    a.strips = el.querySelectorAll("img.st");
+    C.actors.push(a);
+    return a;
+  };
+  C.at = (a, x, y) => ({ transform: `translate(${Math.round(x - a.w / 2)}px,${Math.round(y - a.h + 2)}px)` });
+  // Animate (transform/opacity); true when finished, false if halted or the window ended.
+  C.move = (el, kf, ms, easing = "linear", delay = 0) => new Promise((res) => {
+    if (run.dead || C.halted) return res(false);
+    const an = run.fx(el, kf, { duration: Math.max(1, ms), delay, easing, fill: "both" });
+    live.add(an);
+    an.finished.then(() => {
+      live.delete(an);
+      if (C.halted || run.dead) return res(false);
+      const end = an.effect.getKeyframes().pop(); // as the run kept them clear of the zone
+      for (const k of ["transform", "opacity"]) if (end[k] != null) el.style[k] = end[k];
+      an.cancel();
+      res(true);
+    }, () => { live.delete(an); res(false); });
+  });
+  // A pause that a halt cuts short (the hopped-out actors go at once).
+  C.wait = async (ms) => {
+    const end = performance.now() + ms;
+    for (;;) {
+      if (C.halted || run.dead) return false;
+      const left = end - performance.now();
+      if (left <= 0) return true;
+      if (!(await run.sleep(Math.min(left, 60)))) return false;
+    }
+  };
+  // frame: -1 walk cycle, a frame, or { from, n, ms }; dir: the facing.
+  C.pose = (a, frame, dir = a.d) => {
+    a.walk.forEach((w) => w.cancel());
+    a.walk = [];
+    a.d = dir;
+    a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
+    const f = frame === -1 ? { from: 0, n: a.n, ms: a.cycle } : frame;
+    a.strips.forEach((img) => {
+      if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
+      const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
+      img.style.transform = k(f.from).transform;
+      a.walk.push(run.fx(img, [k(f.from), k(f.from + f.n)], { duration: f.ms, easing: `steps(${f.n})`, iterations: Infinity }));
+    });
+  };
+  C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
+  // Another sheet of the same size for the body (a hat comes off).
+  C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
+  // Walk to x1 on leg g (footprints in its snow cap).
+  C.walk = (a, g, x1, speed = a.speed) => {
+    const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
+    if (ms < 30 && STAND != null) { C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
+    C.pose(a, -1, d);
+    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    a.x = x1;
+    return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok && STAND != null) C.pose(a, STAND, d); return ok; });
+  };
+  C.jump = (a, x1, y1, lift, frame = JUMP, ms) => {
+    const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
+    C.pose(a, frame, Math.sign(x1 - x0) || a.d);
+    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
+    a.x = x1;
+    a.y = y1;
+    return C.move(a.el, kf, ms || Math.min(o.jumpMax || 1400, 420 + dist * 0.7) * a.jumpK);
+  };
+  C.land = (a, g) => {
+    run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+    if (g && g.c && g.c.cap) puff(run, a.x, a.y);
+    if (STAND != null) C.pose(a, STAND);
+  };
+  // Drop in at x on leg g (from under the weather strip, fading in).
+  C.drop = async (a, g, x, d) => {
+    if (C.halted || run.dead) return false;
+    C.place(a, x, g.y, d);
+    C.pose(a, JUMP, d);
+    const ok = await C.move(a.el, [C.at(a, x, -8), C.at(a, x, g.y)], Math.min(1000, 450 + g.y * 0.6), "cubic-bezier(.5,0,1,1)");
+    if (ok) C.land(a, g);
+    return ok;
+  };
+  C.exit = (a, d = a.d) => C.jump(a, d > 0 ? C.vw + a.w : -a.w, a.y + 100, 90);
+  // Without cards: walk along the bottom edge of the screen, in d, in ms.
+  C.stroll = (a, d, ms) => {
+    const at = (u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
+    C.pose(a, -1, d);
+    return C.move(a.el, [at(d > 0 ? 0 : 1), at(d > 0 ? 1 : 0)], ms);
+  };
+  // A halt: every move stops where it is (the scene's own, and whatever
+  // else animates an actor itself: a path of the show's own), o.halt(C) (a
+  // pose for the hop-out, things in the air removed), then every actor hops out.
+  C.halt = () => {
+    if (C.halted) return;
+    C.halted = true;
+    const stop = (an) => { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); };
+    for (const an of live) stop(an);
+    live.clear();
+    for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    if (o.halt) safely(() => o.halt(C));
+    C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
+  };
+  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
+  C.watch = async () => {
+    while (!C.done && !run.dead) {
+      if (run.halted) return C.halt();
+      if (!(await run.sleep(40))) return;
+    }
+  };
+  return C;
+}
+// A scene of several actors: script(C, legs, cards) on a route from o.side
+// (o.cards, o.pad) or o.legs; legs null without cards. → true if it ended.
+async function castPass(run, o, script) {
+  const cards = o.cards || DECOR.forPass(run.owner);
+  const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
+  const C = cast(run, !!legs, o);
+  run.halted = false;
+  run.tied = !!legs;
+  if (legs) C.watch();
+  try {
+    await script(C, legs, cards);
+  } finally {
+    C.done = true;
+    if (C.hops) await C.hops;
+    for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
+    run.tied = false;
+  }
+  return !C.halted && !run.dead;
+}
+
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
-// with o.w) passes FLY_GAP px under the strip; high: the path as given.
-const FLY_GAP = 4;
+// with o.w) passes FLY_GAP px under the strip, the visible part of its glow
+// too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
+// the shows play above a lower strip, the path also keeps FLY_GAP +
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
+// both cannot hold, the strip wins.
+const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
   const z = keepClear(run.owner), vh = innerHeight || 1, vw = innerWidth || 1, e = 0.01;
+  const under = z.under != null && z.under < Infinity ? z.under : null;
+  if (o.glow) h = Math.max(h, 2 * (Math.abs((o.glow.y != null ? o.glow.y : h / 2) - h / 2) + o.glow.size * GLOW_R * GLOW_PULSE));
   const tilt = (t) => {
     if (!o.w) return 0;
     if (o.slope) return Math.atan(o.slope(t));
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity;
+  let s = -Infinity, up = Infinity;
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2;
-    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - path(t).yv);
+    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
+    s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
+    if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
   }
-  if (!(s > 0)) return Object.assign((t) => path(t), { cleared: 0 });
+  if (up < s) s = up; // no room for both: keep the strip clear
+  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
 
@@ -1510,7 +2258,7 @@ async function flyby(run, o) {
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
-  const path = clearPath(run, path0, h, o.high, { w, slope }); // under the weather strip (the shape, so the slope, kept)
+  const path = clearPath(run, path0, h, o.high, { w, slope, glow: o.glow }); // under the weather strip (the shape, so the slope, kept)
   const kf = Array.from({ length: 9 }, (_, i) => {
     const t = i / 8, { u, yv } = path(t);
     const deg = ((Math.atan(slope(t)) * 180) / Math.PI) * d;
@@ -1570,7 +2318,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -1587,10 +2335,14 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 //               works for tests, not in a show file.)
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
-//               these phases of the day (e.g. ["dusk", "night"])
+//               these phases of the day (e.g. ["dusk", "night"]); a phase
+//               that does not come that day (polar day or night) means the
+//               part does not play: nothing waits for it (phaseOk)
 //   defaultOn   true or false
-//   snowCaps    caps on every card while it snows; default true for seasons
-//               whose day is in Dec–Feb, false otherwise
+//   snowCaps    caps on every card while it snows; default true for every
+//               show. They follow the weather, never the calendar: a show
+//               may set false only when its own scene covers the card tops
+//               (docs/DECISIONS.md, "Snow caps follow the weather")
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
@@ -1600,6 +2352,8 @@ const TOOLKIT = { puff, LOOKS, cardPass, hopOut, flyby, ARC, clearPath, dropOnCa
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase"];
+// The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
+const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -1619,7 +2373,13 @@ function makeSeason(spec) {
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
-  if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
+  for (const k of PARTS) {
+    const ph = s.parts[k].phases;
+    if (ph !== undefined && !(Array.isArray(ph) && ph.length && ph.every((x) => DAY_PHASES.includes(x)))) {
+      throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
+    }
+  }
+  if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
@@ -1630,10 +2390,11 @@ function factsOf(s) {
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -1671,12 +2432,12 @@ const SHOW_FACTS = [
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":false},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
@@ -1705,14 +2466,25 @@ function seasonFor(o, id) {
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
 }
-// May this beat play now? (its part's phases, if any)
+// May this beat play now? A part limited to some phases of the day
+// (parts.<part>.phases) plays only while the sun is in one of them. The rule
+// for a phase that may never come (polar day, polar night, a day without a
+// dawn or a dusk): that part does not play, and nothing waits or stalls for
+// it; the show's other parts, and anything not tied to that phase, play as
+// usual. The phase is read from the sun as always; there is no solar
+// calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The beat that may play now for a card (id: as for seasonFor), or null.
+function beatNow(o, id) {
+  const b = seasonFor(o, id);
+  return b && phaseOk(b, seasonCtx(o)) ? b : null;
+}
 // The weather side of the context: the effective inputs, overrides applied.
 function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase,
-    temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
 }
 // What play() and decorations get: the weather context plus the beat.
@@ -1729,7 +2501,7 @@ function beatCtx(o, b) {
 // (docs/DECISIONS.md, "Show files"):
 //   - before a window: the scheduler waits for the due show's file;
 //   - at the end of a window: the show due at the next look and the one due
-//     after the next midnight (a holiday's lead-up, day and afterglow are one
+//     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
 //     file), so a dashboard left open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
@@ -1763,7 +2535,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, cardPass, clearPath, defineSeason, dropOnCards, flyby, fr, headroom, hopOut, keepClear, lazyArt, orthodoxEaster, paint, perches, platforms, puff, route, rule, seasonFor, sharedArt, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -1839,11 +2611,12 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight. Then the painted art of every other show is let go.
+  // next midnight (the effective date's: solar midnight, card _date()).
+  // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
-    const on = SEASONS.filter((s) => seasonOn(s, o._config)), d = o._date();
-    const next = DAY.of(new Date(d.getTime() + SHOW.pauseMs(o._config))), midnight = DAY.of(d) + 1;
+    const on = SEASONS.filter((s) => seasonOn(s, o._config));
+    const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
     const cur = seasonFor(o);
     this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
@@ -1862,10 +2635,19 @@ const LOADER = {
 // then a pause of seasonal_pause minutes, and again. When the card appears or
 // the tab comes back, a fresh window starts ~1.8 s later, but at most once a
 // minute after the last window ended (quick tab flicks do not replay it).
+// While idle (no window, a look pending), a change of what is due (another
+// show, another part or day of its story, its phase gate opening, a new
+// phase of the day for the show due), seen on the card's state updates,
+// brings the next look forward the same way (nudge), so a newly due show
+// starts within seconds, not after the pause; a weather change that leaves
+// the same show due keeps the rhythm. A window that ends with something
+// else due than what it played is followed by a fresh look the same way.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // no fresh window within a minute of the last one ending
   timer: 0,
+  at: 0, // when the pending look is due (Date.now() ms)
+  seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
   run: null,
   last: 0, // when the last window ended (Date.now() ms)
   ticket: 0, // the latest play() or stop(); see play()
@@ -1887,7 +2669,35 @@ const SHOW = {
       delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
     }
     clearTimeout(this.timer);
+    this.at = Date.now() + delay;
     this.timer = setTimeout(() => { this.timer = 0; this.play(); }, delay);
+  },
+  // What is due for a card, as a key: the show the calendar (or the weather,
+  // for a weather moment) resolves, its part and day, whether its phase gate
+  // lets it play, and the phase of the day (a show plays each phase its own
+  // way: Christmas Eve's Santa from dusk). "" when nothing is due. The raw
+  // weather is not in it: a change of weather that leaves the same show due
+  // changes nothing.
+  due(o, b = seasonFor(o)) {
+    if (!b) return "";
+    const ctx = seasonCtx(o);
+    return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
+  },
+  playable: (key) => !!key && key.split("|")[3] === "on",
+  // The fresh-look delay: soon, but not within COOL of the last window.
+  soon() { return Math.max(this.FIRST, this.last + this.COOL - Date.now()); },
+  // The card's state was updated (set hass). If, while idle (no window
+  // running, a look pending), a show that may play now is due and what is
+  // due changed since the last look, the next look comes at the usual start
+  // delay, still not within COOL of the last window. Nothing is fetched or
+  // stored; a window that is running is left alone (see play()).
+  nudge(o) {
+    if (o !== this.owner() || this.run || !this.timer || this.seen == null) return;
+    const now = this.due(o);
+    if (now === this.seen || !this.playable(now)) return;
+    this.seen = now;
+    const delay = this.soon();
+    if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
     if (this.run) return;
@@ -1919,12 +2729,14 @@ const SHOW = {
       pick = seasonFor(owner, id);
     }
     const cfg = owner._config;
+    this.seen = this.due(owner);
     if (pick && !LOADER.ready(pick.season)) pick = null;
     if (!pick || !phaseOk(pick, seasonCtx(owner)) || this.reduced() || document.hidden) return later();
     this.stop();
     const run = (this.run = new ShowRun(owner, pick)), end = Date.now() + this.runMs(cfg);
     const forced = !!(id || (URLP && URLP.season) || cfg.seasonal_preview);
     run.endsAt = end;
+    run.forced = forced;
     run.watch();
     try {
       do await pick.season.play(run, run.ctx());
@@ -1937,17 +2749,24 @@ const SHOW = {
     if (this.run !== run) return true; // stopped, or replaced by another window
     this.run = null;
     this.last = Date.now();
-    this.arm(this.pauseMs(cfg));
+    // Something else due now than what the window played (the date rolled
+    // into a holiday, a phase began): a fresh look after the cool-down, not
+    // after the whole pause.
+    const now = this.due(owner);
+    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, midnight)?
-  // Keeps the beat up to date (a new day of the story).
+  // still the one for now (a weather moment whose weather went, solar midnight)?
+  // Keeps the beat up to date (a new day of the story), and what the window
+  // plays (seen).
   still(run) {
-    const b = seasonFor(run.owner);
-    if (!b || b.id !== run.pick.id || !phaseOk(b, seasonCtx(run.owner))) return false;
+    const b = beatNow(run.owner);
+    if (!b || b.id !== run.pick.id) return false;
     run.pick = b;
+    run.day = DAY.of(run.owner._date());
+    this.seen = this.due(run.owner, b);
     return true;
   },
   stop() {
@@ -2135,12 +2954,22 @@ class SkyfolkCard extends HTMLElement {
     return Object.keys(o).length ? o : null;
   }
 
-  // The effective local date (preview `date` or today), for seasons.
-  _date() {
+  // The effective local date for seasons: the preview `date`, else the date
+  // of the solar day running now (or at time `at`, ms): it changes at solar
+  // midnight, from the sun entity's next_midnight (solarDate). While the
+  // entity has no usable value (unavailable while Home Assistant restarts),
+  // the last usable one this card saw is used (in memory only; solarDate
+  // rolls it forward up to two days), so the date does not jump back to the
+  // clock's for a moment; the clock's date only when there never was one.
+  _date(at) {
     const v = (this._overrides() || {}).date;
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
-    return m ? new Date(+m[1], m[2] - 1, +m[3], 12) : new Date();
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
+    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
+    if (d) { this._mid = { id, next }; return d; }
+    return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
   }
 
   // Everything the sky depends on; overrides go into the states first.
@@ -2171,8 +3000,10 @@ class SkyfolkCard extends HTMLElement {
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
+    // A forced phase takes the sun's `rising` only when that is forced too.
+    const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -2209,6 +3040,7 @@ class SkyfolkCard extends HTMLElement {
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
     DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.
@@ -2440,9 +3272,9 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, headroom, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

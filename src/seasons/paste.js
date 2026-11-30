@@ -44,32 +44,6 @@ const KID_COLOURS = {
 };
 const kidPal = (k) => ({ ...PE_PAL, ...KID_COLOURS[k] });
 
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = blank(W, f.length + 2).map((r) => [...r]);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // Eggs, 6 × 7: white (just out of the pot), blushing, red, three painted
 // ones (white zigzag band, yellow with red and green, blue with white dots),
@@ -221,7 +195,7 @@ const FRIENDS = LAMB.map((lamb, f) => stamp(stamp(blank(33, 16), lamb, 0, 3), HA
 
 const ART = {
   egg: { frames: EGG, pal: PE_PAL }, handEgg: { frames: HAND_EGG, pal: PE_PAL },
-  hare: { frames: HARE, pal: PE_PAL }, hareWind: { frames: HARE_WIND, pal: PE_PAL }, hareSnow: { frames: snowTop(HARE, 10), ring: false },
+  hare: { frames: HARE, pal: PE_PAL }, hareWind: { frames: HARE_WIND, pal: PE_PAL }, hareSnow: { frames: snowTop(HARE, { maxRow: 10 }), ring: false },
   basket: { frames: BASKET, pal: PE_PAL }, basketWind: { frames: BASKET_WIND, pal: PE_PAL }, leaf: { frames: [LEAF], pal: PE_PAL },
   lamb: { frames: LAMB, pal: PE_PAL }, lambSleep: { frames: [LAMB_SLEEP], pal: PE_PAL }, hen: { frames: HEN, pal: PE_PAL },
   ...Object.fromEntries(Object.keys(KID_COLOURS).flatMap((k) => [[`boy-${k}`, { frames: BOY, pal: kidPal(k) }], [`girl-${k}`, { frames: GIRL, pal: kidPal(k) }]])),
@@ -317,73 +291,11 @@ function chooseTargets(eggs, side, n) {
 const hiddenFrame = (i, dayIndex) => [RED, PAINTED[0], RED, PAINTED[1], RED, PAINTED[2]][(i + dayIndex) % 6];
 
 // ---- helpers
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Room above a card for a standing scene h px tall: no other card just over it.
 function roomAbove(c, cards, h) {
   return !cards.some((o) => o !== c && o.top + (o.height || 0) > c.top - h && o.top < c.top - 2 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-const PIX = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:pixelated";
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX};transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX}">`;
-  return el;
-}
 const pop = (run, el, delay = 0) => el && run.fx(el, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 480, delay, easing: "ease-out", fill: "backwards" });
-// A small thing rising and fading from (x, y) in parent (a Z, a toc).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
-// Where an actor stands now (feet), read from its running transform.
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
-// Breath puffs in the frost from a mouth at m = [dx, dy] (from the centre, the top).
-function breath(run, m) {
-  let next = 0;
-  return (pos) => {
-    if (performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
-}
-// A pause in a card pass that ends at once when the pass is halted (scroll, dialog).
-async function hold(run, ms) {
-  const end = performance.now() + ms;
-  while (performance.now() < end) {
-    if (run.halted || run.dead) return false;
-    if (!(await run.sleep(Math.min(60, end - performance.now())))) return false;
-  }
-  return !run.halted;
-}
-// A frame window pinned on an actor (it moves and flips with it).
-function wearFrame(run, el, sp, x, y, look) {
-  el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, 0, x, y, ""));
-  const w = el.fl.lastChild;
-  w.dataset.look = look;
-  return w;
-}
 const stateOf = (run) => run.pe || (run.pe = { seq: 0 });
 
 // ---- eggs on the card tops (Friday drying, Saturday painted, shells after)
@@ -400,7 +312,7 @@ function eggsFor(run, spots) {
         s.node = null;
         if (s.frame < 0) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.frame, left, 0, "egg"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, s.frame, left, 0, { cls: "egg", foot: true }));
         s.node = box.el.lastChild;
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
@@ -417,14 +329,14 @@ function eggTo(run, d, s, frame, glint) {
   if (was < 0 || !s.node || !s.node.isConnected) { DECOR.redraw(d); pop(run, s.node); return; }
   setFrame(s.node, sprites().egg, frame);
   run.fx(s.node, [{ transform: "scale(1,1)" }, { transform: "scale(1.12,.9)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 420, easing: "ease-out" });
-  if (glint) { const g = pix(sprites().glint, parseFloat(s.node.style.left) + 1, -4); s.node.parentNode.appendChild(g); run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.4 }, { opacity: 0, transform: "scale(.3)" }], { duration: 900, fill: "forwards" }).finished.then(() => g.remove(), () => g.remove()); }
+  if (glint) { const g = frameEl(sprites().glint, 0, parseFloat(s.node.style.left) + 1, -4); s.node.parentNode.appendChild(g); run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.4 }, { opacity: 0, transform: "scale(.3)" }], { duration: 900, fill: "forwards" }).finished.then(() => g.remove(), () => g.remove()); }
 }
 
 // ---- one thing on one card (the pot, the painting, the table, the nap)
 function oneOn(run, key, o) {
   const st = stateOf(run);
   if (st[key] && !st[key].dead) return st[key];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, o.minW || 90).filter((c) => !(o.avoid || []).includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, o.spec.h)), cards = roomy.length ? roomy : up;
   const c = o.choose ? o.choose(cards) : cards[0];
   if (!c) return null;
@@ -439,7 +351,7 @@ function potFor(run, w) {
     choose: (cards) => cards[Math.min(1, cards.length - 1)],
     spec: {
       id: "dye-pot", at: 0.5, w: S.pot.w, h: S.pot.h, data: { lid: w.wet },
-      draw(box) { box.el.innerHTML = frameHtml(S.pot, box.data.lid ? 1 : 0, 0, 0, "pot"); },
+      draw(box) { box.el.innerHTML = frameHtml(S.pot, box.data.lid ? 1 : 0, 0, 0, { cls: "pot", foot: true }); },
       grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1400, easing: "ease-out", fill: "backwards" }),
     },
   });
@@ -468,8 +380,8 @@ function paintingFor(run) {
       id: "painting", at: 0.5, w: W, h: S.gran.h, data: { egg: RED, brush: 0 },
       draw(box) {
         const D = box.data, h = box.h, tx = S.gran.w - 4, kx = tx + S.table.w - 2;
-        box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, "gran") + frameHtml(S.table, 0, tx, h - S.table.h, "table")
-          + frameHtml(S.egg, D.egg, tx + (S.table.w - S.egg.w) / 2, h - S.table.h - S.egg.h + 4, "tegg") + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, "kid", true);
+        box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, { cls: "gran", foot: true }) + frameHtml(S.table, 0, tx, h - S.table.h, { cls: "table", foot: true })
+          + frameHtml(S.egg, D.egg, tx + (S.table.w - S.egg.w) / 2, h - S.table.h - S.egg.h + 4, { cls: "tegg", foot: true }) + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, { cls: "kid", flip: true, foot: true });
       },
       grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, delay: i * 150, easing: "ease-out", fill: "backwards" })),
     },
@@ -506,7 +418,7 @@ function tableFor(run, withBowl, avoid) {
     spec: {
       id: withBowl ? "table" : "cozonac", at: 0.4, w: W, h: S.cozonac.h, data: { stage: withBowl ? BAKED : 0 },
       draw(box) {
-        box.el.innerHTML = frameHtml(S.cozonac, box.data.stage, 0, 0, "coz") + (withBowl ? frameHtml(S.bowl, 0, S.cozonac.w + 4, S.cozonac.h - S.bowl.h, "bowl") : "");
+        box.el.innerHTML = frameHtml(S.cozonac, box.data.stage, 0, 0, { cls: "coz", foot: true }) + (withBowl ? frameHtml(S.bowl, 0, S.cozonac.w + 4, S.cozonac.h - S.bowl.h, { cls: "bowl", foot: true }) : "");
       },
       grow: (box) => [...box.el.children].forEach((el, i) => pop(run, el, 300 + i * 250)),
     },
@@ -524,7 +436,7 @@ function riseTo(run, d, stage) {
 // Sunday: two children meet on a card, each with a red egg; they knock.
 function knockFor(run, pair, loser, avoid) {
   const S = sprites(), st = stateOf(run), a = S[pair[0]];
-  const all = DECOR.forPass(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
+  const all = DECOR.forDecor(run.owner), up = upperCards(all, 110).filter((c) => !avoid.includes(c.el));
   const roomy = up.filter((c) => roomAbove(c, all, a.h)), cards = roomy.length ? roomy : up;
   if (!cards.length) return null;
   const c = cards[st.seq % cards.length];
@@ -543,11 +455,11 @@ function drawKnock(run, box) {
   const xs = [cx - KNOCK_GAP - A.w + 6, cx + KNOCK_GAP - 6];
   let html = "";
   [A, B].forEach((sp, i) => {
-    html += frameHtml(sp, frames[i], xs[i], h - sp.h, `kid k${i}`, i === 1);
+    html += frameHtml(sp, frames[i], xs[i], h - sp.h, { cls: `kid k${i}`, flip: i === 1, foot: true });
     const [hx, hy] = KID_HAND[frames[i]], e = S.handEgg, ex = i === 0 ? xs[0] + hx : xs[1] + sp.w - hx;
     const cracked = D.stage === "done" && i === D.loser;
-    html += frameHtml(e, cracked ? 1 : 0, ex - e.w / 2, h - sp.h + hy - e.h / 2, `hegg e${i}`, i === 1);
-    if (wet) html += `<img alt="" data-look="umbrella" src="${sharedArt().umbrella.url}" width="${sharedArt().umbrella.w}" height="${sharedArt().umbrella.h}" style="${PIX};left:${Math.round(xs[i] + sp.w / 2 - sharedArt().umbrella.w / 2 + (i ? 6 : -6))}px;top:${h - sp.h - 22}px">`;
+    html += frameHtml(e, cracked ? 1 : 0, ex - e.w / 2, h - sp.h + hy - e.h / 2, { cls: `hegg e${i}`, flip: i === 1, foot: true });
+    if (wet) html += imgHtml(sharedArt().umbrella, xs[i] + sp.w / 2 - sharedArt().umbrella.w / 2 + (i ? 6 : -6), h - sp.h - 22, { attrs: 'data-look="umbrella"' });
   });
   box.el.innerHTML = html;
 }
@@ -563,7 +475,7 @@ async function knock(run, d, ctx) {
     const x = box.w / 2, y = box.h - S["boy-blue"].h + KID_HAND[HOLD][1];
     rise(run, box.el, S.toc, x, y - 4, { dx: 0, up: 14, ms: 600, delay: 220 });
     rise(run, box.el, S.toc, x, y - 4, { dx: 0, up: 14, ms: 600, delay: 650 });
-    if (ctx.band === "freezing") for (let i = 0; i < 2; i++) puff(run, box.x + x + (i ? 14 : -14), box.y + box.h - S["boy-blue"].h + 8, { parent: d.g, n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
+    if (ctx.band === "freezing") for (let i = 0; i < 2; i++) breath(run, box.x + x + (i ? 14 : -14), box.y + box.h - S["boy-blue"].h + 8, { parent: d.g });
   }
   if (!(await run.sleep(1000))) return false;
   d.data.stage = "done";
@@ -588,7 +500,7 @@ function huntFor(run, ctx, mode) {
   let eggs;
   if (old) { eggs = old.data.eggs.filter((e) => !e.fresh); DECOR.retire(old); }
   else {
-    const cards = upperCards(DECOR.forPass(run.owner), 80);
+    const cards = upperCards(DECOR.forDecor(run.owner), 80);
     eggs = spotsOn(cards, 8, used(run, "nap")).map((s, i) => ({ ...s, frame: hiddenFrame(i, ctx.dayIndex || 0), found: false }));
   }
   const snow = ctx.family === "snow", show = snow ? 11 : 8;
@@ -612,7 +524,7 @@ function drawHidden(run, box) {
     const w = document.createElement("div");
     w.className = "hid";
     w.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${sp.w}px;height:${show}px;overflow:hidden`;
-    w.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX};top:${imgTop}px;transform:translateX(${-e.frame * sp.w}px)">`;
+    w.innerHTML = imgHtml(sp, 0, imgTop, { style: `transform:translateX(${-e.frame * sp.w}px)` });
     if (M.glow) { // night: the eggs glow softly, like little lamps
       const g = document.createElement("div");
       g.className = "glow";
@@ -621,7 +533,7 @@ function drawHidden(run, box) {
     }
     box.el.appendChild(w);
     if (M.glint && !full) { // dawn, dusk: a tiny sparkle shows where one is
-      const g = pix(S.glint, left + sp.w / 2 - S.glint.w / 2, D.under ? show - 2 : top - S.glint.h + 4);
+      const g = frameEl(S.glint, 0, left + sp.w / 2 - S.glint.w / 2, D.under ? show - 2 : top - S.glint.h + 4);
       box.el.appendChild(g);
       run.fx(g, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.08 }, { opacity: 0, transform: "scale(.3)", offset: 0.18 }, { opacity: 0 }], { duration: 2600, delay: (i * 610) % 2600, iterations: Infinity });
     }
@@ -648,143 +560,143 @@ function huntLeft(run, d) {
 
 // The hare's hunt: he drops onto a card, hops to an egg, stops, sniffs
 // (or, in fog, bumps into it), the egg pops into his basket, and on to the
-// next one; then away. A card pass (data-sf-tied): a scroll, resize or
-// dialog ends it at once with a hop-out, like cardPass.
+// next one; then away. A card pass on castPass (one leg per egg): a scroll,
+// resize or dialog ends it at once with a hop-out.
 async function huntPass(run, ctx, d, side, mode) {
   const S = sprites(), w = weatherOf(ctx), sp = w.wind ? S.hareWind : S.hare, bk = w.wind ? S.basketWind : S.basket;
   const cards = DECOR.forPass(run.owner), eggs = huntLeft(run, d);
   const fill = () => basketFill(stateOf(run).basketBase || 0, d && !d.dead ? d.data.found : 0);
   if (cards.length < 2 || !eggs.length) { // no cards to hunt on: a stroll with the basket
-    return cardPass(run, { sprite: sp, name: "hare", side, look: { ...LOOKS.of(ctx), acc: null }, dress: (el) => setFrame(wearFrame(run, el, bk, BASKET_AT[0], BASKET_AT[1], "basket"), bk, fill()) });
+    return cardPass(run, { sprite: sp, name: "hare", side, look: { ...LOOKS.of(ctx), acc: null }, dress: (el) => setFrame(wearFrame(el, bk, BASKET_AT[0], BASKET_AT[1], "basket"), bk, fill()) });
   }
   const targets = chooseTargets(eggs, side, mode.finds), { w: W, h: H } = sp, vw = innerWidth;
-  const el = run.actor(sp, "hare");
-  el.dataset.sfTied = "";
-  const basket = wearFrame(run, el, bk, BASKET_AT[0], BASKET_AT[1], "basket");
-  setFrame(basket, bk, fill());
-  if (w.wet) run.wear(el, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
-  else if (w.snow) run.wear(el, S.hareSnow, null, null, "snow");
-  const leaf = w.hot ? run.wear(el, S.leaf, LEAF_AT[0], LEAF_AT[1], "leaf") : null;
-  if (leaf) leaf.style.opacity = "0";
-  const strips = el.querySelectorAll("img.st"), flying = new Set();
-  const k = mode.speed || 1, HOP_MS = 300 / k, HOP_PX = 24;
-  let loops = [], x = 0, y = 0, d0 = side;
-  const at = (X, Y) => ({ transform: `translate(${Math.round(X - W / 2)}px,${Math.round(Y - H + 2)}px)` });
   const yOn = (c) => c.top - (c.cap ? 2 : 0);
+  const legs = targets.map((t) => ({ c: t.c, x0: t.cx, x1: t.cx, y: yOn(t.c) })); // one stop per egg
+  const flying = new Set(), k = mode.speed || 1, HOP_MS = 300 / k, HOP_PX = 24;
+  let loops = [], x = 0, y = 0, d0 = side, el = null, strips = [];
+  const at = (X, Y) => ({ transform: `translate(${Math.round(X - W / 2)}px,${Math.round(Y - H + 2)}px)` });
   const pose = (f, dir) => {
     loops.forEach((a) => a.cancel());
     loops = [];
     el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
     strips.forEach((img) => { if (f < 0) loops.push(run.loop(img, W, HOP_MS * 2, 4)); else img.style.transform = `translateX(${-f * W}px)`; });
   };
-  const land = (c) => {
-    run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-    if (c.cap) { puff(run, x, y); CAPS.dent(c, x); }
-  };
-  // Hop along a card to X1: little bounces, a footprint in the snow at each landing.
-  const hopTo = (c, X1) => {
-    const dist = Math.abs(X1 - x), n = Math.max(1, Math.round(dist / HOP_PX)), dir = Math.sign(X1 - x) || d0, kf = [];
-    if (dist < 2) return Promise.resolve(true);
-    pose(-1, dir);
-    for (let i = 0; i <= n * 4; i++) {
-      const t = i / (n * 4), q = (i % 4) / 4;
-      kf.push(at(x + (X1 - x) * t, y - 9 * 4 * q * (1 - q)));
-    }
-    if (c.cap) for (let i = 1; i <= n; i++) run.later(i * HOP_MS, () => { if (!run.halted) CAPS.dent(c, x + ((X1 - x) * i) / n - dir * 4); });
-    const p = run.move(el, kf, n * HOP_MS);
-    x = X1;
-    d0 = dir;
-    return p;
-  };
-  const leap = (c, X1) => {
-    const Y1 = yOn(c), dist = Math.hypot(X1 - x, Y1 - y), lift = 30 + Math.abs(X1 - x) * 0.15, x0 = x, y0 = y;
-    pose(JUMP, Math.sign(X1 - x) || d0);
-    d0 = Math.sign(X1 - x) || d0;
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (X1 - x0) * t, y0 + (Y1 - y0) * t - lift * 4 * t * (1 - t)); });
-    x = X1;
-    y = Y1;
-    return run.move(el, kf, Math.min(1400, 420 + dist * 0.7) / Math.sqrt(k));
-  };
-  // The egg pops out and flies into the basket.
-  const find = (e) => {
-    e.found = true;
-    if (e.wrap) e.wrap.style.opacity = "0";
-    const g = run.actor(S.egg, "egg");
-    g.dataset.sfTied = "";
-    g.querySelector("img").style.transform = `translateX(${-e.frame * S.egg.w}px)`;
-    flying.add(g);
-    const bx = x + d0 * (BASKET_AT[0] + bk.w / 2 - W / 2), by = y - H + 2 + BASKET_AT[1] + 4;
-    const kf = Array.from({ length: 9 }, (_, i) => {
-      const t = i / 8, X = e.cx + (bx - e.cx) * t, Y = e.cy + (by - e.cy) * t - 34 * 4 * t * (1 - t);
-      return { transform: `translate(${Math.round(X - S.egg.w / 2)}px,${Math.round(Y - S.egg.h / 2)}px) scale(${1 - 0.45 * t})`, opacity: t > 0.85 ? 0 : 1 };
-    });
-    run.fx(g, kf, { duration: 650, easing: "ease-out", fill: "forwards" }).finished.then(() => { flying.delete(g); g.remove(); }, () => { flying.delete(g); g.remove(); });
-    puff(run, e.cx, e.cy, { n: 5, spread: 16, colour: w.snow ? "#ffffff" : "#f2c443" });
-    run.later(600, () => { if (d && !d.dead) { d.data.found++; setFrame(basket, bk, fill()); run.fx(basket, [{ transform: "scale(1)" }, { transform: "scale(1.2,.85)" }, { transform: "scale(1)" }], { duration: 300 }); } });
-  };
-  run.halted = false;
-  run.tied = true;
-  if (w.freezing) follow(run, el, breath(run, HARE_MOUTH));
+  // a halt (scroll, resize, dialog): the hop-out in the jump frame, the eggs in the air gone
+  const halt = () => { if (el) pose(JUMP, d0); flying.forEach((g) => g.remove()); };
   try {
-    const t0 = targets[0], c0 = t0.c;
-    x = Math.min(c0.r - W / 2, Math.max(c0.l + W / 2, t0.cx - side * 70));
-    y = yOn(c0);
-    d0 = Math.sign(t0.cx - x) || side;
-    pose(JUMP, d0);
-    let ok = await run.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok) land(c0);
-    let cur = c0;
-    for (const t of targets) {
-      if (!ok || run.halted) break;
-      const dir = t.c === cur ? Math.sign(t.cx - x) || d0 : Math.sign(t.cx - x) || d0;
-      const reach = mode.sense === "bump" ? W / 2 - 4 : W / 2 + 4;
-      const stand = Math.min(t.c.r - 4, Math.max(t.c.l + 4, t.cx - dir * reach));
-      if (t.c !== cur) {
-        ok = await leap(t.c, stand);
-        if (ok) land(t.c);
-        cur = t.c;
-      } else ok = await hopTo(cur, stand);
-      if (!ok || run.halted) break;
-      d0 = Math.sign(t.cx - x) || d0;
-      if (mode.sense === "bump") {
-        // He bumps into it, a start, a step back: oh, an egg.
+    await castPass(run, { side, legs, halt }, async (C) => {
+      let basket = null, leaf = null;
+      const hare = C.actor(sp, "hare", {
+        dress: (e) => {
+          basket = wearFrame(e, bk, BASKET_AT[0], BASKET_AT[1], "basket");
+          setFrame(basket, bk, fill());
+          if (w.wet) run.wear(e, sharedArt().umbrella, HARE_UMBRELLA[0], HARE_UMBRELLA[1], "umbrella");
+          else if (w.snow) run.wear(e, S.hareSnow, null, null, "snow");
+          leaf = w.hot ? run.wear(e, S.leaf, LEAF_AT[0], LEAF_AT[1], "leaf") : null;
+          if (leaf) leaf.style.opacity = "0";
+        },
+      });
+      el = hare.el;
+      strips = hare.strips;
+      const land = (c) => {
+        run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+        if (c.cap) { puff(run, x, y); CAPS.dent(c, x); }
+      };
+      // Hop along a card to X1: little bounces, a footprint in the snow at each landing.
+      const hopTo = (c, X1) => {
+        const dist = Math.abs(X1 - x), n = Math.max(1, Math.round(dist / HOP_PX)), dir = Math.sign(X1 - x) || d0, kf = [];
+        if (dist < 2) return Promise.resolve(true);
+        pose(-1, dir);
+        for (let i = 0; i <= n * 4; i++) {
+          const t = i / (n * 4), q = (i % 4) / 4;
+          kf.push(at(x + (X1 - x) * t, y - 9 * 4 * q * (1 - q)));
+        }
+        if (c.cap) for (let i = 1; i <= n; i++) run.later(i * HOP_MS, () => { if (!C.halted) CAPS.dent(c, x + ((X1 - x) * i) / n - dir * 4); });
+        const p = C.move(el, kf, n * HOP_MS);
+        x = X1;
+        d0 = dir;
+        return p;
+      };
+      const leap = (c, X1) => {
+        const Y1 = yOn(c), dist = Math.hypot(X1 - x, Y1 - y), lift = 30 + Math.abs(X1 - x) * 0.15, x0 = x, y0 = y;
+        pose(JUMP, Math.sign(X1 - x) || d0);
+        d0 = Math.sign(X1 - x) || d0;
+        const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (X1 - x0) * t, y0 + (Y1 - y0) * t - lift * 4 * t * (1 - t)); });
+        x = X1;
+        y = Y1;
+        return C.move(el, kf, Math.min(1400, 420 + dist * 0.7) / Math.sqrt(k));
+      };
+      // The egg pops out and flies into the basket.
+      const find = (e) => {
+        e.found = true;
+        if (e.wrap) e.wrap.style.opacity = "0";
+        const g = run.actor(S.egg, "egg");
+        g.dataset.sfTied = "";
+        g.querySelector("img").style.transform = `translateX(${-e.frame * S.egg.w}px)`;
+        flying.add(g);
+        const bx = x + d0 * (BASKET_AT[0] + bk.w / 2 - W / 2), by = y - H + 2 + BASKET_AT[1] + 4;
+        const kf = Array.from({ length: 9 }, (_, i) => {
+          const t = i / 8, X = e.cx + (bx - e.cx) * t, Y = e.cy + (by - e.cy) * t - 34 * 4 * t * (1 - t);
+          return { transform: `translate(${Math.round(X - S.egg.w / 2)}px,${Math.round(Y - S.egg.h / 2)}px) scale(${1 - 0.45 * t})`, opacity: t > 0.85 ? 0 : 1 };
+        });
+        run.fx(g, kf, { duration: 650, easing: "ease-out", fill: "forwards" }).finished.then(() => { flying.delete(g); g.remove(); }, () => { flying.delete(g); g.remove(); });
+        puff(run, e.cx, e.cy, { n: 5, spread: 16, colour: w.snow ? "#ffffff" : "#f2c443" });
+        run.later(600, () => { if (d && !d.dead) { d.data.found++; setFrame(basket, bk, fill()); run.fx(basket, [{ transform: "scale(1)" }, { transform: "scale(1.2,.85)" }, { transform: "scale(1)" }], { duration: 300 }); } });
+      };
+      if (w.freezing) follow(run, el, breather(run, HARE_MOUTH));
+      const t0 = targets[0], c0 = t0.c;
+      x = Math.min(c0.r - W / 2, Math.max(c0.l + W / 2, t0.cx - side * 70));
+      y = yOn(c0);
+      d0 = Math.sign(t0.cx - x) || side;
+      pose(JUMP, d0);
+      let ok = await C.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
+      if (ok) land(c0);
+      let cur = c0;
+      for (const t of targets) {
+        if (!ok) break;
+        const dir = Math.sign(t.cx - x) || d0;
+        const reach = mode.sense === "bump" ? W / 2 - 4 : W / 2 + 4;
+        const stand = Math.min(t.c.r - 4, Math.max(t.c.l + 4, t.cx - dir * reach));
+        if (t.c !== cur) {
+          ok = await leap(t.c, stand);
+          if (ok) land(t.c);
+          cur = t.c;
+        } else ok = await hopTo(cur, stand);
+        if (!ok) break;
+        d0 = Math.sign(t.cx - x) || d0;
+        if (mode.sense === "bump") {
+          // He bumps into it, a start, a step back: oh, an egg.
+          pose(HOP, d0);
+          run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(.82,1.12)", offset: 0.3 }, { transform: "scale(1,1)" }], { duration: 320 });
+          ok = await C.move(el, [at(x, y), at(x - d0 * 6, y - 5), at(x - d0 * 8, y)], 300);
+          x -= d0 * 8;
+          if (ok) rise(run, el, S.bang, W / 2 + d0 * 6, 0, { dx: 0, up: 14, ms: 700 });
+          if (ok) ok = await C.wait(700);
+        } else {
+          pose(SNIFF, d0);
+          ok = await C.wait(mode.sniff / 2);
+          if (ok) { run.fx(el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 220, iterations: 3 }); ok = await C.wait(mode.sniff / 2); }
+        }
+        if (!ok) break;
         pose(HOP, d0);
-        run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(.82,1.12)", offset: 0.3 }, { transform: "scale(1,1)" }], { duration: 320 });
-        ok = await run.move(el, [at(x, y), at(x - d0 * 6, y - 5), at(x - d0 * 8, y)], 300);
-        x -= d0 * 8;
-        if (ok) rise(run, el, S.bang, W / 2 + d0 * 6, 0, { dx: 0, up: 14, ms: 700 });
-        if (ok) ok = await hold(run, 700);
-      } else {
-        pose(SNIFF, d0);
-        ok = await hold(run, mode.sniff / 2);
-        if (ok) { run.fx(el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(1px)" }, { transform: "translateY(0)" }], { duration: 220, iterations: 3 }); ok = await hold(run, mode.sniff / 2); }
+        find(t);
+        ok = await C.wait(650);
+        if (ok && mode.rest) { // the heat: a rest under the burdock leaf
+          pose(REST, d0);
+          if (leaf) run.fx(leaf, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
+          ok = await C.wait(mode.rest);
+          if (leaf) run.fx(leaf, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        }
       }
-      if (!ok) break;
-      pose(HOP, d0);
-      find(t);
-      ok = await hold(run, 650);
-      if (ok && mode.rest) { // the heat: a rest under the burdock leaf
-        pose(REST, d0);
-        if (leaf) run.fx(leaf, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
-        ok = await hold(run, mode.rest);
-        if (leaf) run.fx(leaf, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      if (ok) {
+        pose(JUMP, d0);
+        const x0 = x, x1 = d0 > 0 ? vw + W : -W;
+        await C.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
       }
-    }
-    if (ok && !run.halted) {
-      pose(JUMP, d0);
-      const x0 = x, x1 = d0 > 0 ? vw + W : -W;
-      ok = await run.move(el, Array.from({ length: 9 }, (_, i) => { const t = i / 8; return at(x0 + (x1 - x0) * t, y + 100 * t - 90 * 4 * t * (1 - t)); }), Math.min(1400, 500 + Math.abs(x1 - x0) * 0.7));
-    }
-    if (run.halted && !run.dead) {
-      pose(JUMP, d0);
-      flying.forEach((g) => g.remove());
-      await run.move(el, hopOut(el), 350, "ease-out");
-    }
+    });
   } finally {
     loops.forEach((a) => a.cancel());
-    run.tied = false;
     flying.forEach((g) => g.remove());
-    el.remove();
   }
   return d0;
 }
@@ -793,9 +705,9 @@ async function huntPass(run, ctx, d, side, mode) {
 async function henPass(run, ctx, side, hunt) {
   const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
   const p = cardPass(run, { sprite: S.hen, name: "hen", side, look, speed: 45, cycle: 420 });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="hen"]')].pop();
+  const el = actorNamed(run, "hen");
   if (el) {
-    const t0 = performance.now(), cold = ctx.band === "freezing" ? breath(run, [10, 8]) : null;
+    const t0 = performance.now(), cold = ctx.band === "freezing" ? breather(run, [10, 8]) : null;
     let laid = !hunt;
     follow(run, el, (pos) => {
       if (cold) cold(pos);
@@ -820,8 +732,8 @@ function lambPass(run, ctx, side, slow) {
   const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
   if (ctx.family === "rain" || ctx.family === "storm") look.hurry = true; // it hurries through the rain
   const p = cardPass(run, { sprite: S.lamb, name: "lamb", side, look, speed: slow ? 50 : 80, cycle: slow ? 520 : 380 });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="lamb"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, [14, 8]));
+  const el = actorNamed(run, "lamb");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, [14, 8]));
   return p;
 }
 // The lamb and the hare walking off together (the last day).
@@ -831,8 +743,8 @@ function friendsPass(run, ctx, side) {
     sprite: S.friends, name: "friends", side, look, speed: 45, cycle: 560,
     dress: (el) => { if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 24, -12, "umbrella"); },
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="friends"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, [16, 18]));
+  const el = actorNamed(run, "friends");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, [16, 18]));
   return p;
 }
 
@@ -846,9 +758,9 @@ function napFor(run, fill, lamb, avoid = []) {
       draw(box) {
         const D = box.data, h = box.h;
         let html = "";
-        if (D.hare) html += frameHtml(S.hare, D.hare === "sleep" ? ASLEEP : REST, 0, 0, "hare");
-        html += frameHtml(S.basket, D.fill, S.hare.w - 6, h - S.basket.h, "basket");
-        if (D.lamb) html += frameHtml(S.lambSleep, 0, S.hare.w + S.basket.w - 6, h - S.lambSleep.h, "lamb");
+        if (D.hare) html += frameHtml(S.hare, D.hare === "sleep" ? ASLEEP : REST, 0, 0, { cls: "hare", foot: true });
+        html += frameHtml(S.basket, D.fill, S.hare.w - 6, h - S.basket.h, { cls: "basket", foot: true });
+        if (D.lamb) html += frameHtml(S.lambSleep, 0, S.hare.w + S.basket.w - 6, h - S.lambSleep.h, { cls: "lamb", foot: true });
         box.el.innerHTML = html;
         // Asleep: a slow breath.
         box.el.querySelectorAll(D.hare === "sleep" ? ".hare, .lamb" : ".lamb").forEach((el, i) => run.fx(el, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, delay: -i * 900, iterations: Infinity, easing: "ease-in-out" }));
@@ -896,7 +808,7 @@ async function paste(run, ctx) {
     // Good Friday: quiet. The pot of red dye; one by one the eggs come out
     // white, blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const base = dyedBase(ctx.phase);
     const eggs = eggsFor(run, spotsOn(cards, DYE_EGGS, used(run, "pot")).map((s, i) => ({ ...s, frame: i < base ? RED : -1 })));
     if (!w.night) steam(run, pot);
@@ -916,7 +828,7 @@ async function paste(run, ctx) {
   } else if (p.scene === "paint") {
     // Holy Saturday: the red eggs on the cards; the grandmother paints the
     // patterns and the child watches; the cozonac rises; the hen wanders.
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     const painting = p.characters ? paintingFor(run) : null;
     const coz = tableFor(run, false, used(run, "painting"));
     riseTo(run, coz, cozonacStage(ctx.phase, st.seq));
@@ -936,7 +848,7 @@ async function paste(run, ctx) {
       const nap = oneOn(run, "lambNap", {
         avoid: used(run, "table"), spec: {
           id: "lamb-sleep", at: 0.6, w: sprites().lambSleep.w, h: sprites().lambSleep.h,
-          draw(box) { box.el.innerHTML = frameHtml(sprites().lambSleep, 0, 0, 0, "lamb"); run.fx(box.el.firstChild, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, iterations: Infinity }); },
+          draw(box) { box.el.innerHTML = frameHtml(sprites().lambSleep, 0, 0, 0, { cls: "lamb", foot: true }); run.fx(box.el.firstChild, [{ transform: "scaleY(1)" }, { transform: "scaleY(1.07)" }, { transform: "scaleY(1)" }], { duration: 2600, iterations: Infinity }); },
         },
       });
       const end = performance.now() + 9000;
@@ -973,7 +885,7 @@ async function paste(run, ctx) {
     // the hare asleep beside it; the lamb skips by. On the last day the hare
     // wakes and the two walk off together.
     const nap = napFor(run, FULL, !p.lamb);
-    const cards = upperCards(DECOR.forPass(run.owner));
+    const cards = upperCards(DECOR.forDecor(run.owner));
     eggsFor(run, spotsOn(cards, 3, used(run, "nap")).map((s, i) => ({ ...s, frame: i % 2 ? SHELLS : CRACKED })));
     if (p.scene === "nap") {
       if (!(await snooze(run, nap, p.lamb ? 4000 : 10000))) return;
@@ -1007,6 +919,6 @@ defineSeason({
   internals: {
     ART, PE_PAL, KID_COLOURS, EGG, HAND_EGG, HARE, HARE_WIND, BASKET, BASKET_WIND, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS,
     WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOP, JUMP, SLIP, SNIFF, REST, ASLEEP, HOLD, CHEER, SAD, FULL, BAKED, DYE_EGGS, KID_HAND,
-    weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, upperCards, snowTop, stamp, sprites,
+    weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, sprites,
   },
 });

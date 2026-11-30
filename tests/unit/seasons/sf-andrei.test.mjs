@@ -117,10 +117,6 @@ describe("the story's choices", () => {
       Math.random = rnd;
     }
   });
-  test("cards in reading order: top row first, then left to right", () => {
-    const a = k(300, 100, 100, 50), b = k(0, 103, 100, 50), c = k(0, 300, 100, 50);
-    assert.deepEqual(I.byTop([c, a, b]), [b, a, c]);
-  });
 });
 
 describe("sprite data", () => {

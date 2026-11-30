@@ -225,21 +225,26 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 130 KB (about 44 KB
-  gzipped; the budget is 150 KB and 50 KB). Each show file is 6–65 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 172 KB (about 57 KB
+  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–58 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  780 KB. The live self-test is a separate 40 KB file, loaded only on
+  710 KB (about 235 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
   demand.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
-- **Not every show has a look for every weather yet:** two summer shows get
-  no snow caps when it snows, and a few scenes need night or dusk and have no
-  fallback where that time of day never comes.
+- **Far north and south:** a part of a show tied to a time of day (Santa
+  from dusk on 24 Dec, rockets at night) does not play on a day when that
+  time of day never comes; the rest of the show plays. At the poles
+  themselves the date, which changes at the sun's lowest point, may
+  misbehave.
+- **Dates follow the browser's clock:** a dashboard viewed from a time zone
+  far from the home's may show the neighbouring date's show for a few hours
+  around the change of date.
 - **Romanian calendar only** for now. Calendars for other cultures and
   regions are planned.
-- **Layout:** shows play from the second row of cards down. With the weather
-  card lower on the page, the cards above it get only the sky; with a single
-  row of cards in view, characters walk along the bottom of the screen.
+- **Layout:** shows play from the second row of cards down (with the weather
+  card lower on the page, on the cards above it); with a single row of cards
+  in view, characters walk along the bottom of the screen.
 - **Tested:** Home Assistant 2026.11; the automated tests run in Chromium at a
   desktop width (1280 px) and a phone width (390 px). Safari, iPhones and
   tablets are covered only by the live self-test.

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, clearPath, defineSeason, flyby, fr, keepClear, lazyArt, puff, sharedArt } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, puff, rise, sharedArt, snowTop, sweat } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -99,22 +99,6 @@ const chain = (kinds, steps = HORA_STEPS) => steps.map(([a, l, hop]) => {
 const HORA3 = chain("wmw"), HORA4 = chain("mwmw");
 const WALK_M = chain("m", WALK_STEPS), WALK_W = chain("w", WALK_STEPS);
 
-// Snow on what sticks up (hats, scarves, a pompom): drawn on the outlined grid
-// (ring: false), on the outline above the top pixel of each column whose top
-// pixel is within the first maxRow rows, and on that pixel.
-function autoSnow(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y > maxRow || y >= f.length) continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // The child of the lead-up, in profile facing right: red knit hat with a
 // yellow pompom, blue coat; the back hand holds the end of the bunting string.
@@ -183,11 +167,11 @@ const ROCKET = [".y.", "yry", "yry", ".r.", ".k.", ".k.", ".k.", ".k."];
 
 const ART = {
   hora3: { frames: HORA3, pal: ZN_PAL }, hora4: { frames: HORA4, pal: ZN_PAL },
-  hora3Snow: { frames: autoSnow(HORA3, 3), ring: false, pal: ZN_PAL }, hora4Snow: { frames: autoSnow(HORA4, 3), ring: false, pal: ZN_PAL },
+  hora3Snow: { frames: snowTop(HORA3, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL }, hora4Snow: { frames: snowTop(HORA4, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
   walkM: { frames: WALK_M, pal: ZN_PAL }, walkW: { frames: WALK_W, pal: ZN_PAL },
-  walkMSnow: { frames: autoSnow(WALK_M, 3), ring: false, pal: ZN_PAL }, walkWSnow: { frames: autoSnow(WALK_W, 3), ring: false, pal: ZN_PAL },
-  kid: { frames: KID, pal: ZN_PAL }, kidSnow: { frames: autoSnow(KID, 3), ring: false, pal: ZN_PAL },
-  flagKid: { frames: FLAG_KID, pal: ZN_PAL }, flagKidSnow: { frames: autoSnow(FLAG_KID.map((f) => f.map((r) => r.slice(0, 8).padEnd(16, "."))), 6), ring: false, pal: ZN_PAL }, // on the child, not the flag
+  walkMSnow: { frames: snowTop(WALK_M, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL }, walkWSnow: { frames: snowTop(WALK_W, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
+  kid: { frames: KID, pal: ZN_PAL }, kidSnow: { frames: snowTop(KID, { maxRow: 3, thick: 2 }), ring: false, pal: ZN_PAL },
+  flagKid: { frames: FLAG_KID, pal: ZN_PAL }, flagKidSnow: { frames: snowTop(FLAG_KID.map((f) => f.map((r) => r.slice(0, 8).padEnd(16, "."))), { maxRow: 6, thick: 2 }), ring: false, pal: ZN_PAL }, // on the child, not the flag
   penB: { frames: pennant("B"), pal: ZN_PAL }, penY: { frames: pennant("Y"), pal: ZN_PAL }, penR: { frames: pennant("R"), pal: ZN_PAL },
   penBs: { frames: pennant("B", true), pal: ZN_PAL }, penYs: { frames: pennant("Y", true), pal: ZN_PAL }, penRs: { frames: pennant("R", true), pal: ZN_PAL },
   pot: { frames: [POT], pal: ZN_PAL },
@@ -222,7 +206,7 @@ function buntingPlan(ctx) {
 const skyShow = (ctx) => (ctx.phase === "night" ? "fireworks" : ctx.family === "fog" ? "smoke" : "flypast");
 // Steam from the pot / breath in the air.
 const steams = (ctx) => ["freezing", "cold", "cool"].includes(ctx.band);
-const breath = (ctx) => ctx.band === "freezing";
+const frosty = (ctx) => ctx.band === "freezing";
 // Pennants along a string of width W: centres, colours in flag order from the left.
 function pennants(W, plan) {
   const n = Math.max(2, Math.floor((W - 12) / 16)), out = [];
@@ -234,20 +218,9 @@ function pennants(W, plan) {
   }
   return out;
 }
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up (if auto) with the top-most cards that pass ok, up to max.
-function keepChoice(cards, chosen, max, auto, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  if (auto) for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 
 // ---- decorations
 const BUNT_H = 20, POST = 14; // the string's ends sit POST px above the card top
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
 
 function drawBunting(box, S) {
   const D = box.data, W = box.w, ctx = box.ctx || {}, snow = ctx.family === "snow", top = BUNT_H - 2 - POST;
@@ -269,7 +242,7 @@ function drawBunting(box, S) {
     const sp = S[`pen${p.c}${snow ? "s" : ""}`], left = Math.round(p.x - sp.w / 2), t = Math.round(y(p.x)) - 2;
     const wrap = document.createElement("div");
     wrap.style.cssText = `position:absolute;left:${left}px;top:${t}px;width:${sp.w}px;height:${sp.h}px`;
-    wrap.innerHTML = pxImg(sp, `left:0;top:0;transform-origin:50% 0;transform:rotate(${p.askew}deg)`);
+    wrap.innerHTML = imgHtml(sp, 0, 0, { style: `transform-origin:50% 0;transform:rotate(${p.askew}deg)` });
     box.el.appendChild(wrap);
     D.spots.push({ x: box.x + left, y: box.y + t, c: p.c, i: p.i });
     const img = wrap.firstChild, a = flap.deg;
@@ -286,7 +259,7 @@ function buntingDecor(run, S, plan) {
   return run.decorate({
     id: "bunting", zone: "top", inset: 4, sink: 2, h: BUNT_H,
     data: { plan, cards: new Set(), fresh: null, spots: [] },
-    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 100), d.data.cards, d.data.plan.max, d.data.plan.auto),
+    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 100), d.data.cards, d.data.plan.max, () => d.data.plan.auto),
     draw: (box) => drawBunting(box, S),
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }),
   });
@@ -297,7 +270,7 @@ function standOn(run, id, sp, zone, at, avoid, draw) {
   return run.decorate({
     id, zone, at, w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: new Set() },
-    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, true, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
+    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
     draw, grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
   });
 }
@@ -307,7 +280,7 @@ function flagKidDecor(run, S, avoid) {
   return standOn(run, "flag-kid", sp, "top-right", null, avoid, (box) => {
     const ctx = box.ctx || {}, wind = windOf(ctx);
     box.el.style.overflow = "hidden";
-    box.el.innerHTML = pxImg(sp, "left:0;top:0") + (ctx.family === "snow" ? pxImg(S.flagKidSnow, "left:0;top:0") : "");
+    box.el.innerHTML = imgHtml(sp) + (ctx.family === "snow" ? imgHtml(S.flagKidSnow) : "");
     for (const img of box.el.querySelectorAll("img")) img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }],
       { duration: [900, 760, 420, 300][wind], easing: "steps(2)", iterations: Infinity });
   });
@@ -315,7 +288,7 @@ function flagKidDecor(run, S, avoid) {
 
 function potDecor(run, S, avoid) {
   const sp = S.pot;
-  return standOn(run, "pot", sp, "centre-top", 0.32, avoid, (box) => { box.el.innerHTML = pxImg(sp, "left:0;top:0"); });
+  return standOn(run, "pot", sp, "centre-top", 0.32, avoid, (box) => { box.el.innerHTML = imgHtml(sp); });
 }
 
 // The pot steams in the cold: a wisp every 650 ms while it is shown.
@@ -329,39 +302,30 @@ function steam(run, d) {
 }
 
 // ---- things that follow an actor while it is on the cards
-// Every ms, while the named actor is on the stage and its pass not halted,
-// call fn(rect, actor).
-async function follow(run, name, ms, fn) {
-  const el = run.stage.querySelector(`[data-sf-actor="${name}"]`);
-  while (el && el.isConnected && !run.dead) {
-    if (!run.halted) fn(el.getBoundingClientRect(), el);
-    if (!(await run.sleep(ms))) return;
-  }
-}
 // Breath in freezing air: a small puff at each dancer's mouth.
-const breathe = (run, name, n) => follow(run, name, 1300, (r) => {
-  for (let i = 0; i < n; i++) puff(run, r.left + (1 + i * CELL + 5) * 2, r.top + 12, { n: 2, spread: 10, colour: "#eef3f8", ms: 700 });
-});
+const breathe = (run, name, n) => follow(run, actorNamed(run, name), (p) => {
+  for (let i = 0; i < n; i++) breath(run, p.left + (1 + i * CELL + 5) * 2, p.top + 12, { n: 2, spread: 10, ms: 700 });
+}, 1300);
 // Humming on the way home: notes in the three colours rising from the head.
 function hum(run, S) {
   let k = 0;
-  return follow(run, "walker", 850, (r) => {
+  return follow(run, actorNamed(run, "walker"), (p) => {
     const sp = S[`note${COLOURS[k++ % 3]}`], n = document.createElement("img");
     n.alt = "";
     n.src = sp.url;
     n.width = sp.w;
     n.height = sp.h;
     run.stage.appendChild(n);
-    const x = r.left + r.width / 2 + 6, y = r.top - 6, dx = (Math.random() - 0.3) * 24;
+    const x = p.x + 6, y = p.top - 6, dx = (Math.random() - 0.3) * 24;
     run.fx(n, [{ transform: `translate(${x}px,${y}px)`, opacity: 0 }, { transform: `translate(${x + dx * 0.4}px,${y - 12}px)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + dx}px,${y - 38}px) rotate(12deg)`, opacity: 0 }],
       { duration: 1700, easing: "ease-out", fill: "forwards" }).finished.then(() => n.remove(), () => n.remove());
-  });
+  }, 850);
 }
 // The lead-up: string the bunting on each card the child lands on.
 function stringAlong(run, d, side) {
   let px = null;
-  return follow(run, "child", 110, (r) => {
-    const x = r.left + r.width / 2, foot = r.bottom, D = d.data, dir = px == null || Math.abs(x - px) < 0.5 ? side : Math.sign(x - px);
+  return follow(run, actorNamed(run, "child"), (p) => {
+    const x = p.x, foot = p.y + 2, D = d.data, dir = px == null || Math.abs(x - px) < 0.5 ? side : Math.sign(x - px);
     px = x;
     if (d.dead || DECOR.state !== "shown" || D.cards.size >= D.plan.max) return;
     const c = DECOR.cards.find((k) => k.width >= 100 && foot >= k.top - 5 && foot <= k.top + 5 && x >= k.l && x <= k.r && !D.cards.has(k.el));
@@ -370,7 +334,7 @@ function stringAlong(run, d, side) {
     D.fresh = { el: c.el, x, dir, speed: 70 };
     DECOR.redraw(d);
     D.fresh = null;
-  });
+  }, 110);
 }
 
 // ---- the sky
@@ -474,9 +438,10 @@ function horaPass(run, S, ctx, side) {
       if (look.acc === "umbrella") for (const f of [0.25, 0.75]) run.wear(el, sharedArt().umbrella, Math.round(sp.w * f) - 19, -22, "umbrella");
       else if (look.acc === "snow") run.wear(el, S[`hora${n}Snow`], null, null, "snow");
       if (look.glow) run.glow(el, 140, sp.w / 2, sp.h / 2);
+      LOOKS.dress(run, el, look, {}); // sweat in a heatwave
     },
   });
-  if (breath(ctx)) breathe(run, "hora", n);
+  if (frosty(ctx)) breathe(run, "hora", n);
   return p;
 }
 function walkerPass(run, S, ctx, side) {
@@ -486,7 +451,7 @@ function walkerPass(run, S, ctx, side) {
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [sp.w / 2 - 19, -22], strips: { snow: S[`walk${k}Snow`] }, glow: 90 }),
   });
   hum(run, S);
-  if (breath(ctx)) breathe(run, "walker", 1);
+  if (frosty(ctx)) breathe(run, "walker", 1);
   return p;
 }
 function childPass(run, S, ctx, side, d) {
@@ -496,7 +461,7 @@ function childPass(run, S, ctx, side, d) {
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [2, -20], strips: { snow: S.kidSnow }, glow: 90 }),
   });
   if (d && !d.dead) stringAlong(run, d, side);
-  if (breath(ctx)) follow(run, "child", 1300, (r) => puff(run, r.left + r.width / 2 + 8, r.top + 12, { n: 2, spread: 8, colour: "#eef3f8", ms: 700 }));
+  if (frosty(ctx)) follow(run, actorNamed(run, "child"), (p) => breath(run, p.x + 8, p.top + 12, { n: 2, spread: 8, ms: 700 }), 1300);
   return p;
 }
 
@@ -511,7 +476,7 @@ async function play(run, ctx) {
     const D = st.bunting.data;
     if (D.plan.pre && !st.bunting.dead) {
       // the second lead-up day: some strings are already up
-      const cs = DECOR.forPass(run.owner).filter((c) => c.width >= 100).sort((a, b) => a.top - b.top || a.left - b.left);
+      const cs = DECOR.forDecor(run.owner).filter((c) => c.width >= 100).sort((a, b) => a.top - b.top || a.left - b.left);
       for (const c of cs.slice(0, D.plan.pre)) D.cards.add(c.el);
       D.fresh = { all: true };
       DECOR.redraw(st.bunting);
@@ -562,8 +527,8 @@ defineSeason({
     decor: { name: "the tricolour bunting", id: "bunting", min: 1 },
   },
   internals: {
-    ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, autoSnow, KID, FLAG, FLAG_KID, flagKid,
-    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, breath, pennants, keepChoice,
+    ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
+    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, frosty, pennants,
   },
 });
 } // end of the show's own code

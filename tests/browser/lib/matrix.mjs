@@ -91,3 +91,102 @@ export function pack(snaps) {
 export function unpack(b) {
   return Object.entries(b.scenes).map(([name, s]) => ({ name, ...s, html: b.html[s.html] }));
 }
+
+// ---- every part of every show in every weather (conformance-parts.test.mjs,
+// tests/unit/conformance.test.mjs)
+// The weather inputs a show must handle: every condition family, every
+// temperature band (the feels-like band; the temperature is a typical one
+// for it), every phase of the day.
+export const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+export const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
+export const PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
+export const BAND_TEMP = { freezing: -6, cold: 4, cool: 12, mild: 20, warm: 27, hot: 35 };
+// The conditions of each family (core/10-sky.js, SF.FAMILY); a run takes one.
+export const CONDITIONS_OF = {
+  clear: ["sunny"], partly: ["partlycloudy", "windy", "windy-variant"], cloudy: ["cloudy"],
+  rain: ["rainy", "pouring", "hail", "snowy-rainy"], storm: ["lightning-rainy", "lightning"],
+  snow: ["snowy"], fog: ["fog"], exceptional: ["exceptional"],
+};
+// A small stable number from a string (FNV-1a), so each show and part gets
+// its own deterministic rotation of the matrix.
+export function seedOf(s) {
+  let h = 2166136261;
+  for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return h;
+}
+// The families in which a character is dry: no umbrella, no snow on the head
+// (core/70-toolkit.js, LOOKS.of).
+export const DRY = ["clear", "partly", "cloudy", "fog", "exceptional"];
+// The weathers that define a look (LOOKS.of): each part meets every one its
+// families, bands and phases allow. families: tiers tried in order (any
+// family of the first tier that has a run, then the next); band: the band
+// it needs; phase: alternatives tried in order ("day" is any phase but
+// night, "night" is night, null is any). The umbrella (rain, storm) and the
+// hurry (storm, exceptional) come with the families, which every part meets
+// anyway; snow on the head and the trail in snow too; breath with the
+// freezing band.
+export const MEETINGS = [
+  { look: "sunglasses and sweat (hot and dry, by day)", families: [["clear"], DRY], band: "hot", phase: ["day", null] },
+  { look: "a slip on ice (freezing and dry)", families: [DRY], band: "freezing", phase: [null] },
+  { look: "snow at night", families: [["snow"]], band: null, phase: ["night"] },
+  { look: "a lantern glow in fog (fog by day)", families: [["fog"]], band: null, phase: ["day"] },
+  { look: "a dry night (a lantern glow, nothing else)", families: [DRY], band: null, phase: ["night"] },
+];
+const phaseFits = (want, p) => (want === "night" ? p === "night" : want === "day" ? p !== "night" : true);
+
+// The weather runs of one part of one show: a covering design, deterministic.
+// One run per family the part can meet (more runs only when there are more
+// bands than families, as for a weather moment of one family), and on those:
+//   - every look-defining weather (MEETINGS) the part's families, bands and
+//     phases allow, each put on a run whose family fits (the runs are taken
+//     in an order rotated by the show's and part's own offset, so different
+//     shows and parts meet them in different families);
+//   - then every band at least once, then every phase the part may play in
+//     at least once (with 8 runs: all five), the rest rotated by the offset;
+//   - a meeting that fits no run adds one (none does today: a unit test
+//     keeps the count at max(families, bands)).
+// facts: the show's calendar facts (a weather moment meets only the families,
+// bands and phases its condition allows). → [{ condition, family, band,
+// temperature, phase }], each a preview for the card (family is for reading).
+export function weatherRuns(facts, part) {
+  const when = facts.weather || {}, only = (all, v) => (v ? all.filter((x) => v.includes(x)) : all);
+  const allowed = facts.parts && facts.parts[part] && facts.parts[part].phases;
+  const fams = only(FAMILIES, when.family), bands = only(BANDS, when.band);
+  let phases = only(only(PHASES, when.phase), allowed);
+  if (!phases.length) phases = allowed ? [...allowed] : PHASES; // nothing to choose: as asked
+  const seed = seedOf(`${facts.id}:${part}`), n = Math.max(fams.length, bands.length);
+  const at = (list, i, k) => list[(i + (seed >>> k)) % list.length];
+  const runs = Array.from({ length: n }, (_, i) => ({ family: at(fams, i, 0), band: null, phase: null }));
+  const order = Array.from({ length: n }, (_, i) => runs[(i + (seed >>> 20)) % n]);
+  // a phase for a run that needs `want`: one no run has yet, if any
+  const freePhase = (want) => {
+    const ok = phases.filter((p) => phaseFits(want, p)), turn = ok.map((_, i) => at(ok, i, 25));
+    return turn.find((p) => !runs.some((r) => r.phase === p)) || turn[0];
+  };
+  for (const m of MEETINGS) {
+    if (m.band && !bands.includes(m.band)) continue;
+    const wants = m.phase.filter((w) => phases.some((p) => phaseFits(w, p)));
+    const tiers = m.families.map((t) => t.filter((f) => fams.includes(f))).filter((t) => t.length);
+    if (!wants.length || !tiers.length) continue;
+    let r = null, want = null;
+    for (const t of tiers) {
+      for (const w of wants) {
+        r = order.find((x) => t.includes(x.family) && (!m.band || x.band === null || x.band === m.band) && (x.phase === null || phaseFits(w, x.phase)));
+        if (r) { want = w; break; }
+      }
+      if (r) break;
+    }
+    if (!r) { r = { family: tiers[0][0], band: null, phase: null }; runs.push(r); order.push(r); want = wants[0]; }
+    if (m.band) r.band = m.band;
+    if (r.phase === null && want) r.phase = freePhase(want); // any phase: left for the rounds below
+  }
+  for (const b of bands) if (!runs.some((r) => r.band === b)) { const r = order.find((x) => x.band === null); if (r) r.band = b; }
+  for (const p of phases) if (!runs.some((r) => r.phase === p)) { const r = order.find((x) => x.phase === null); if (r) r.phase = p; }
+  return runs.map((r, i) => {
+    const family = r.family, band = r.band || at(bands, i, 5), phase = r.phase || at(phases, i, 10);
+    const conds = CONDITIONS_OF[family] || [family];
+    let condition = at(conds, i, 15);
+    if (family === "clear" && phase === "night") condition = "clear-night";
+    return { condition, family, band, temperature: BAND_TEMP[band], phase };
+  });
+}

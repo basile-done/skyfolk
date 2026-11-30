@@ -3,7 +3,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, DESKTOP, PHONE } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled } from "./lib/helpers.mjs";
+import { XMAS, SOON, LATER, until, frames, capsSettled } from "./lib/helpers.mjs";
 
 const h = harness();
 
@@ -29,14 +29,33 @@ describe("snow caps", () => {
   }, { mode: "window", cfg: XMAS });
 
   h.test("first appearance grows the caps in; later rebuilds do not", async (p) => {
-    await until(p, () => T.capsEl() && T.capsEl().querySelector("svg"));
-    assert.ok(await p.evaluate(() => T.capsEl().querySelector("svg").getAnimations().length > 0), "build-up plays");
+    // Seen as each cap is drawn (init below), not when a poll gets to it: on a
+    // slow machine the build-up could be over by then.
+    await until(p, () => window.__capGrow.length > 0);
+    const first = await p.evaluate(() => window.__capGrow);
+    assert.ok(first.every((n) => n > 0), `build-up plays on every cap drawn first (${first})`);
     await capsSettled(p);
     await p.evaluate(() => { scroller().scrollTop += 100; });
     await until(p, () => T.capOpacity() < 0.05);
     await capsSettled(p);
     assert.equal(await p.evaluate(() => [...T.capsEl().querySelectorAll("svg")].filter((s) => s.getAnimations().length).length), 0);
-  }, { mode: "inner", cfg: XMAS });
+  }, {
+    mode: "inner", cfg: XMAS,
+    // Record, for each cap of the first build, its animations right after it
+    // was drawn (a mutation record is delivered at the end of the drawing task).
+    init: () => {
+      window.__capGrow = [];
+      let done = false;
+      new MutationObserver((recs) => {
+        if (done) return;
+        for (const r of recs) for (const n of r.addedNodes) {
+          if (n.nodeType !== 1) continue;
+          for (const svg of [n, ...n.querySelectorAll("svg")]) if (svg.localName === "svg" && svg.closest('#skyfolk-decor [data-sf-decor="snow-caps"]')) window.__capGrow.push(svg.getAnimations().length);
+        }
+        if (window.__capGrow.length) done = true;
+      }).observe(document, { childList: true, subtree: true });
+    },
+  });
 
   // The outline is seeded by the card's rounded left and width, so cards in
   // the same column with the same width share an outline (by design: it
@@ -63,24 +82,29 @@ describe("snow caps", () => {
   h.test("a card grows without a scroll: the caps follow", async (p) => {
     await capsSettled(p);
     await p.evaluate(() => { const t = mock.tile(1); t.style.height = (parseFloat(getComputedStyle(t).height) + 60) + "px"; });
-    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {});
+    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {}); // may be over before a poll sees it
     await capsSettled(p);
   }, { mode: "inner", cfg: XMAS });
 
   h.test("a card moves without resizing: caught by the 4 s check", async (p) => {
     await capsSettled(p);
-    await p.evaluate(() => { const t = mock.tiles[2]; t.style.transform = "translateY(40px)"; });
-    await until(p, () => !T.match().ok, null, 1000);
-    await until(p, () => T.match().ok && T.capOpacity() > 0.99, null, 7000);
+    // No show: a pass re-measures too (DECOR.forPass), so only the periodic
+    // check can catch the move. The caps stay without a show.
+    await p.evaluate(() => { sfTest.SHOW.FIRST = 1e9; sfTest.SHOW.stop(); });
+    // moved and seen out of place in one go (a check between the two would hide it)
+    const moved = await p.evaluate(() => { const t = mock.tiles[2]; t.style.transform = "translateY(40px)"; return !T.match().ok; });
+    assert.ok(moved, "the caps are off the moved card until a check");
+    assert.equal(await p.evaluate(() => !!T.capsEl()), true, "caps outlive the stopped show");
+    await until(p, () => T.match().ok && T.capOpacity() > 0.99, null, LATER);
   }, { mode: "inner", cfg: XMAS });
 
   h.test("viewport resize: caps re-measured", async (p) => {
     await capsSettled(p);
     await p.setViewportSize({ width: 900, height: 700 });
-    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {});
+    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {}); // may be over before a poll sees it
     await capsSettled(p);
     await p.setViewportSize({ width: 390, height: 800 });
-    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {});
+    await until(p, () => T.capOpacity() < 0.99, null, 3000).catch(() => {}); // may be over before a poll sees it
     await capsSettled(p);
   }, { mode: "window", cfg: XMAS });
 
@@ -89,10 +113,11 @@ describe("snow caps", () => {
     const on = await p.evaluate(() => __count_by("caps"));
     assert.ok(on >= 4, `caps listen on the card's ancestors + window (${on})`);
     await p.evaluate(() => wb.setPreview({ condition: "sunny" }));
-    await until(p, () => !T.capsEl(), null, 2000);
+    await until(p, () => !T.capsEl(), null, SOON);
     assert.equal(await p.evaluate(() => __count_by("caps")), 0);
     await p.evaluate(() => wb.setPreview({ condition: "rainy" }));
-    await p.waitForTimeout(300);
+    await until(p, () => wb._sc && wb._sc.condition === "rainy");
+    await frames(p);
     assert.equal(await p.evaluate(() => !!T.capsEl()), false, "no caps in rain");
     await p.evaluate(() => wb.clearPreview());
     await capsSettled(p);
@@ -102,7 +127,7 @@ describe("snow caps", () => {
   h.test("live weather change (no preview) switches the caps too", async (p) => {
     await capsSettled(p);
     await p.evaluate(() => mock.setWeather("cloudy"));
-    await until(p, () => !T.capsEl(), null, 2000);
+    await until(p, () => !T.capsEl(), null, SOON);
     await p.evaluate(() => mock.setWeather("snowy"));
     await capsSettled(p);
   }, { mode: "window", cfg: XMAS });

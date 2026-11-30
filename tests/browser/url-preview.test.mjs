@@ -6,7 +6,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "./lib/browser.mjs";
-import { until } from "./lib/helpers.mjs";
+import { SOON, LATER, until } from "./lib/helpers.mjs";
 
 const h = harness();
 const OCT = "2026-10-10T12:00:00"; // no holiday near; the mock snows at night, -2 °C
@@ -21,14 +21,14 @@ describe("preview from the page address", () => {
     await p.clock.runFor(1500);
     assert.equal(await p.evaluate(() => !!T.stage()), false, "nothing before 1.8 s");
     await p.clock.runFor(1000);
-    await until(p, () => !!T.stage(), null, 5000);
+    await until(p, () => !!T.stage(), null, LATER);
     assert.deepEqual((await pick(p)).slice(0, 2), ["paste", "day"]);
   }, { clock: OCT, mode: "window", query: { sf_preview: "-5,dusk,paste:day:0,rainy" } });
 
   h.test("hash: #sf_preview=christmas:day,sunny,afternoon", async (p) => {
     assert.match(await key(p), /^sunny\|afternoon\|/);
     assert.equal((await tag(p)).text, "PREVIEW christmas:day · sunny · afternoon");
-    await until(p, () => !!sfTest.SHOW.run, null, 8000);
+    await until(p, () => !!sfTest.SHOW.run, null, LATER);
     assert.deepEqual((await pick(p)).slice(0, 2), ["christmas", "day"]);
   }, { mode: "window", hash: "sf_preview=christmas:day,sunny,afternoon" });
 
@@ -53,7 +53,7 @@ describe("preview from the page address", () => {
 
   h.test("precedence: the URL wins over the YAML preview / seasonal_preview and over setPreview(), key by key", async (p) => {
     assert.match(await key(p), /^fog\|dawn\|/, "URL condition, YAML phase");
-    await until(p, () => !!sfTest.SHOW.run, null, 8000);
+    await until(p, () => !!sfTest.SHOW.run, null, LATER);
     assert.equal((await pick(p))[0], "paste", "URL season over seasonal_preview");
     await p.evaluate(() => wb.setPreview({ condition: "hail", phase: "dusk" }));
     assert.match(await key(p), /^fog\|dusk\|/, "URL condition, setPreview phase");
@@ -69,13 +69,13 @@ describe("preview from the page address", () => {
 
   h.test("reduced motion: force plays anyway (this page only)", async (p) => {
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
-    await until(p, () => !!T.stage(), null, 8000);
+    await until(p, () => !!T.stage(), null, LATER);
     assert.equal((await pick(p))[0], "christmas");
     assert.equal((await tag(p)).text, "PREVIEW christmas:day · force");
   }, { mode: "window", reduced: true, query: { sf_preview: "christmas:day,force" } });
 
   h.test("remembered after a SPA navigation that drops the query; off clears it without a reload", async (p) => {
-    await until(p, () => !!sfTest.SHOW.run, null, 8000);
+    await until(p, () => !!sfTest.SHOW.run, null, LATER);
     await p.evaluate(() => {
       history.pushState(null, "", location.pathname + "?mode=window");
       window.dispatchEvent(new Event("location-changed"));
@@ -91,7 +91,7 @@ describe("preview from the page address", () => {
     assert.equal(second.label, "christmas:day · sunny · afternoon");
     assert.equal((await pick(p))[0], "christmas");
     await p.evaluate(() => { location.hash = "sf_preview=off"; });
-    await until(p, () => wb.shadowRoot.querySelector(".p").hidden && /^snowy\|night\|/.test(T.layer().dataset.key), null, 5000);
+    await until(p, () => wb.shadowRoot.querySelector(".p").hidden && /^snowy\|night\|/.test(T.layer().dataset.key), null, SOON);
     assert.equal(await p.evaluate(() => sfTest.urlPreview()), null);
     assert.equal(await p.evaluate(() => mock.cards()[1].shadowRoot.querySelector(".p").hidden), true, "every card");
   }, { mode: "window", query: { sf_preview: "christmas:day,sunny,afternoon" } });

@@ -16,6 +16,9 @@
     tiles=24            tiles per section; tiles=0 is the no-cards variant
     cols=2              tile columns per section (1 = full-width tiles)
     stack=1             add a vertical stack (outer ha-card around two tiles); 0 = none
+    above=0             tiles (90 px, four to a row) in a full-width section above the
+                        weather card's, so the strip sits lower on the dashboard
+                        (window.mock.above: those tiles)
     side=1              add a side-panel scroller outside the card's ancestor chain
     backdrop=ha|opaque|none
                         ha (default): partial-panel-resolver::before painted with
@@ -30,6 +33,12 @@
                         name of the card tests its alias)
     wx={...}            weather entity state/attributes overrides (JSON)
     sun={...}           sun.sun attributes overrides (JSON)
+    solar=<minutes>     solar midnight that many minutes after the clock's midnight
+                        (negative: before it; default 0): sun.sun's next_midnight is
+                        the next one after the page's clock at load (like HA, an ISO
+                        time in UTC). The mock does not move it on when it passes (the
+                        card counts a past value from a day later); mock.setSun(attrs)
+                        changes sun.sun's attributes and pushes hass to the cards
     src=/tests/.build/skyfolk.js?v=test   module URL to load (default: the
                         test build of src/, written by dev/build.mjs --test)
     lazy=1              leave the show files to the card: it loads each one when the
@@ -82,6 +91,7 @@ const SECTIONS = +(Q.get("sections") || 4);
 const TILES = Q.has("tiles") ? +Q.get("tiles") : 24;
 const STACK = Q.get("stack") !== "0";
 const COLS = +(Q.get("cols") || 2);
+const ABOVE = +(Q.get("above") || 0);
 const SIDE = Q.get("side") === "1";
 const BACKDROP = Q.get("backdrop") || "ha";
 const CFG = JSON.parse(Q.get("cfg") || "{}");
@@ -111,6 +121,12 @@ const hass = {
 const wx = JSON.parse(Q.get("wx") || "{}");
 if (wx.state) hass.states["weather.home"].state = wx.state;
 Object.assign(hass.states["weather.home"].attributes, wx.attributes || {});
+{ // the next solar midnight after now, `solar` minutes from a clock midnight
+  const off = +(Q.get("solar") || 0) * 60000, now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  let m = 0;
+  for (let i = 0; i < 4 && m <= now.getTime(); i++) m = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getTime() + off;
+  hass.states["sun.sun"].attributes.next_midnight = new Date(m).toISOString();
+}
 Object.assign(hass.states["sun.sun"].attributes, JSON.parse(Q.get("sun") || "{}"));
 if (Q.get("weather") === "none") delete hass.states["weather.home"];
 
@@ -171,13 +187,20 @@ const buildView = (tag) => {
   const view = shadow("hui-view", ":host{display:block}");
   const sv = shadow("hui-sections-view", demo ? demo.VIEW_CSS : ":host{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;padding:16px}");
   view.shadowRoot.appendChild(sv);
-  const section = (span, css = `:host{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:8px}`) => {
+  // section(span, cols) or section(span, css) (the demo look passes its CSS)
+  const section = (span, c = COLS) => {
+    const css = typeof c === "string" ? c : `:host{display:grid;grid-template-columns:repeat(${c},1fr);gap:8px}`;
     const s = shadow("hui-section", `:host{display:block${span ? ";grid-column:1/-1" : ""}}`);
     const g = shadow("hui-grid-section", css);
     s.shadowRoot.appendChild(g);
     sv.shadowRoot.appendChild(s);
     return g.shadowRoot;
   };
+  const above = [];
+  if (ABOVE > 0) {
+    const g = section(true, 4);
+    for (let i = 0; i < ABOVE; i++) { const t = tile(90); above.push(t); g.appendChild(t); }
+  }
   const first = section(true);
   const wb = makeCard(CFG, tag);
   first.appendChild(hcard(wb, true));
@@ -198,10 +221,10 @@ const buildView = (tag) => {
       }
     }
   }
-  return { view, sv, first, wb, tiles };
+  return { view, sv, first, wb, tiles, above };
 };
 const views = [buildView(TAG)];
-const { view, sv, first, wb, tiles } = views[0];
+const { view, sv, first, wb, tiles, above } = views[0];
 root.shadowRoot.getElementById("view").appendChild(view);
 window.wb = wb;
 const extra = [];
@@ -280,11 +303,16 @@ if (SCROLLDELAY) {
 const scroller = () => (MODE === "inner" ? root.shadowRoot.getElementById("view") : document.scrollingElement);
 window.scroller = scroller;
 window.mock = {
-  hass, wb, view, root, tiles, mode: MODE,
+  hass, wb, view, root, tiles, above, mode: MODE,
   tile: (i) => tiles[i].firstElementChild.shadowRoot.querySelector("ha-card"),
   setWeather(state, attributes = {}) {
     const w = hass.states["weather.home"];
     hass.states = { ...hass.states, "weather.home": { ...w, state: state || w.state, attributes: { ...w.attributes, ...attributes } } };
+    for (const c of window.mock.cards()) c.hass = hass;
+  },
+  setSun(attributes = {}) {
+    const s = hass.states["sun.sun"], at = { ...s.attributes, ...attributes };
+    hass.states = { ...hass.states, "sun.sun": { ...s, state: at.elevation < 0 ? "below_horizon" : "above_horizon", attributes: at } };
     for (const c of window.mock.cards()) c.hass = hass;
   },
   cards: () => [wb, ...extra],

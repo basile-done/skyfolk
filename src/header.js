@@ -53,10 +53,15 @@
  * over several days in three parts: the lead-up (usually the 2 days before),
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
- * another's afterglow. On dates without a holiday a weather "moment" may play
+ * another's afterglow. A date starts at solar midnight (the sun's lowest
+ * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen. One show at a time per
+ * minutes, and so on while the card stays on screen; while it rests, a show
+ * that becomes due (a new date, snow for the snowman) or a new part, day or
+ * time of day of the show due brings the next look forward (at most once a
+ * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is

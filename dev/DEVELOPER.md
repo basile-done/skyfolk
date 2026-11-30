@@ -72,7 +72,7 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 ```
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 150 KB raw and 50 KB gzipped, a failing test; a show file above
+at most 200 KB raw and 65 KB gzipped, a failing test; a show file above
 70 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
@@ -94,7 +94,8 @@ preview:                      # force any subset of the inputs
   humidity: 80                # %
   wind_speed: 20              # in the weather entity's units (km/h by default)
   # band: freezing            # or force the band: freezing | cold | cool | mild | warm | hot
-  date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local)
+  date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
+                              #   the date of the solar day, see "Schedule")
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -104,6 +105,9 @@ preview:                      # force any subset of the inputs
   `temperature` alone forces the temperature but keeps the real humidity, wind,
   condition and time of day.
 - `phase` and `band` win over `elevation`/`rising` and over the temperature.
+  A forced `phase: night` with `rising` tells the shows which night it is
+  (`rising: false` the evening, `true` the small hours); without it a forced
+  night leaves the shows' `ctx.rising` unknown (`null`).
   Without `band`, the band comes from the (forced) temperature, humidity and
   wind through the normal feels-like calculation, so that path can be tested.
 - Forced values are merged into the entity states and then go through the
@@ -129,14 +133,50 @@ preview:                      # force any subset of the inputs
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
   still finishes, so a window can run over by one sequence; then the
-  season's decorations leave (the snowman melts).
+  season's decorations leave (the snowman melts), and those already leaving
+  finish their leave first. A window's decorations leave earlier only when
+  the effective date moves to one where its show is not due (`run.due()`,
+  checked on every state update and every 4 s, once per new date).
 - Between sequences of a window that was not forced, the season is resolved
   again: if another one would play now (the snow stopped for the snowman, a
-  part limited to some phases of the day ended), the window ends; at midnight
-  the next sequence gets the new beat (`ctx.part`, `dayIndex`).
+  part limited to some phases of the day ended), the window ends; at solar
+  midnight the next sequence gets the new beat (`ctx.part`, `dayIndex`).
+- **The effective date** (`card._date()`) is the preview `date`, else the
+  date of the solar day running now: the day rolls over at solar midnight
+  (the sun's lowest point), not at the clock's midnight. It is the local
+  date of sun.sun's `next_midnight` (the next solar midnight, an ISO time)
+  minus 12 hours (`solarDate()` in core/30-calendar.js), so a night belongs
+  to the day it began in, whether solar midnight comes before or after the
+  clock's; a `next_midnight` already past (before the entity moves it on)
+  counts from a day later. When the entity has no usable `next_midnight`
+  (missing, invalid, more than two days away; sun.sun unavailable while Home
+  Assistant restarts), the card keeps using the last usable one it saw (in
+  memory, never stored; rolled forward a day at a time for up to two days),
+  so the date does not jump back to the clock's for a moment; the clock's
+  date applies only when the card never had one. Nothing reads the clock's
+  hour.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
-  window starts, and so on while the card stays on screen.
+  window starts, and so on while the card stays on screen. When nothing is
+  due, the scheduler looks again after the pause too.
+- **An idle card reacts at once.** While no window runs and a look is
+  pending, the card's state updates (`set hass`, which also follows a
+  preview change) are compared with what was due at the last look
+  (`SHOW.due()`): the show resolved now, its part and day, whether its phase
+  gate lets it play, and the phase of the day. When that changed and a show
+  may play now, the next look comes forward to the usual start delay (about
+  1.8 s), still not within 60 s of the last window's end (`SHOW.nudge()`).
+  So snow brings the snowman within seconds, a date that rolls into a
+  holiday (sun.sun moving `next_midnight` on at solar midnight) starts its
+  show, the next day of a story starts at once, and a part limited to some
+  phases (or a scene of its own, like Santa from dusk on 24 Dec) starts soon
+  after its phase begins. A change of weather or temperature that leaves
+  the same show due does not: the pause stays. Nothing is requested and
+  nothing is stored; a change while a window runs never starts a second
+  window (the window's own checks between sequences handle it), and when the
+  window ends with something else due than what it played (the date moved
+  into a holiday while the snowman played), the next look comes after the
+  60 s cool-down instead of the pause.
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.
@@ -169,7 +209,7 @@ preview:                      # force any subset of the inputs
   - before a window: `SHOW.play()` loads the due show's file and waits; a
     newer `play()` or `stop()` meanwhile wins;
   - at the end of a window (`LOADER.ahead`): the show due at the next look
-    and the one due after the next midnight are preloaded (a holiday's
+    and the one due after the next solar midnight are preloaded (a holiday's
     lead-up, day and afterglow are one file), so a dashboard left open gets
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
@@ -224,7 +264,7 @@ Test hook: `__test.LOADER`, `__test.showUrl`, `__test.loadShow(id)`
 | --- | --- |
 | `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
 | `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
-| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or today). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
+| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or the date of the solar day running now, see "Schedule"). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
 | `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
 
 A `setPreview()` override lives on that element only. Home Assistant
@@ -351,13 +391,16 @@ shared `LOOKS.of(ctx)` (core/70-toolkit.js), the same for every character.
 | family rain (`rainy`, `pouring`, `hail`, `snowy-rainy`) | umbrella over his head |
 | family storm (`lightning`, `lightning-rainy`) | umbrella, and he hurries (1.5× speed, quicker steps) |
 | family snow (`snowy`) | snow on his hat and shoulders; snow caps on every card, with his footprint dents in them and a snow puff when he lands; snow dust trailing behind the sleigh |
+| family exceptional (`exceptional`) | he hurries, as in a storm |
 | band `hot` (not rain, storm or snow) | sunglasses |
 | phase `night`, or family fog | a warm lantern glow around Santa and around the sleigh; at night golden sparkles trail behind the sleigh |
 | band `freezing`, not snow | once per sequence, on a long enough card, he slips: steps stop, arms out, he slides on with a wobble, then walks on |
 | any | 4-frame walk with a bob, landing squash, arms-up jump; the sleigh drops 1–3 gifts onto cards below its path |
 
 Accessory precedence: umbrella (rain or storm) > snow > sunglasses. No
-reindeer has a red or glowing nose.
+reindeer has a red or glowing nose. A character dressed through
+`LOOKS.dress` with no sunglasses of its own (the carollers, the dancers)
+sweats in the hot band instead: two small drops from the brow now and then.
 
 ## The scrolling rule
 
@@ -412,40 +455,83 @@ scrolling.
 ## The keep-clear zone
 
 The shows keep the weather strip readable. The zone is the strip's
-rectangle, measured from the card's own `ha-card` (so it follows its real
-height on desktop and phone), plus everything above it (Home Assistant's top
-bar), across the whole width; its line `KEEP.y` is the strip's bottom
-(at least the 56 px top bar) + 2 px. One source of truth in
-core/40-cards.js (`keepClear`, `KEEP`), measured with every card
-measurement and at the start of each window and flyby; moves read `KEEP`
-without layout reads.
+rectangle, measured from the card's own `ha-card` where it is on screen now
+(so it follows its real height on desktop and phone, and a strip that
+scrolls or is sticky), plus everything above it (Home Assistant's top bar),
+across the whole width; its line `KEEP.y` is the strip's bottom (at least
+the 56 px top bar) + 2 px. One source of truth in core/40-cards.js
+(`keepClear`, `KEEP`), measured with every card measurement and at the
+start of each window and flyby; moves read `KEEP` without layout reads.
 
+- **A strip lower on the screen** (more screen between the top bar and the
+  strip than under it, `stripLow()`): the shows play above it. The zone is
+  then the top bar plus the strip and everything below it: `KEEP.y` is the
+  top bar's line (58), `KEEP.under` the strip's top and `KEEP.floor`
+  (`under` − 2) the line nothing card-tied reaches below (both `Infinity`
+  when the strip is at the top). Platforms are the cards above the floor
+  with room under the top bar; actors' keyframes are held above the floor
+  too (`keepAbove()`), decorations reaching under the strip's top are not
+  drawn, flybys keep above the strip with room for a trail (`FLY_TRAIL`)
+  and gifts land on cards above it. A strip under the bottom of the
+  screen is not on screen: only the top bar. See docs/DECISIONS.md.
 - The strip is never a card (`perches()` skips the card's own subtree), so
   nothing stands or walks on it, wherever the dashboard puts it.
 - Platforms (`platforms()`): characters and a season's decorations use only
   cards with `PLATFORM_ROOM` (64) px between their top and the line
   (`card.room`). The first row, ~16 px under the strip, is not one: the
   shows play on the second row and below. Fewer than two platforms (a
-  layout with one row of cards in view): none, so a card pass strolls along
-  the bottom edge (fixed to the screen) and decorations are drawn only where
-  their box fits under the line. `cardPass` also skips cards without room
-  for the character plus what is pinned above it (`headroom()`, or a
-  declared `data-sf-reach`).
+  layout with one row of cards in view): the cards wholly under the line
+  stand in if there are two (`.standIn`): a season's decorations go on
+  them (`DECOR.forDecor()`, `DECOR.cards` and a decoration's `pick` have
+  them), a box reaching above the line lowered to it (onto the card), while
+  characters never see them (`DECOR.forPass()` holds only platforms, so
+  `cardPass`, `castPass` and a season's own placing find none): `cardPass`
+  strolls along the bottom edge (fixed to the screen),
+  `route()` leaves out cards with less than `PLATFORM_ROOM` (so a season's
+  own pass falls back too) and `dropOnCards` lets gifts fall off the
+  screen. Else none. `cardPass` also skips cards without room for the
+  character plus what is pinned above it (`headroom()`: pinned pictures,
+  the visible part of its glows, a turning rig's reach and a declared
+  `data-sf-reach`).
+- Turning rigs: when a show turns something under an actor through the run
+  (`run.fx` / `run.move` with `rotate()` keyframes), `ShowRun` records the
+  angles (`el.sfTurn`) and raises the actor's `data-sf-reach` to what the
+  rig can reach over that sweep (`rigReach()`: every picture under the
+  actor, turned about its `transform-origin`, nested turns composed, from
+  inline styles). A turn that lifts the actor by no more than `KEEP_TOL`
+  px (the body's slip or shiver) is no rig: the reach stays as it was, so
+  jumps are not flattened for it. The check reports an actor with a turning
+  rig and no `data-sf-reach` (one animated with `el.animate` directly, say).
 - Decorations: a box reaching above the line is not drawn (`zoneBox(spec,
-  card, line)`); the snow caps (weather, on every card) are exempt.
-- The safety net (`ShowRun.move` / `fx` → `keepBelow()`): an actor's
-  `translate(px, px)` keyframes stay under the line; a jump's rise is
-  flattened, a drop-in from the top of the screen starts under the strip and
-  fades in, anything else is held at the line. Fixed actors and keyframes in
-  `vw`/`vh` are left alone.
+  card, line, under, lower)`), or lowered to it on stand-ins; the snow caps
+  (weather, on every card) are exempt.
+- The safety net (`ShowRun.move` / `fx` → `keepBelow()`, `keepAbove()`): an
+  actor's `translate(px, px)` keyframes stay under the line; a jump's rise
+  is flattened, a drop-in from the top of the screen starts under the strip
+  and fades in, anything else is held at the line. Fixed actors and
+  keyframes in `vw`/`vh` are left alone. The show's own things on its
+  overlay moved by `translate(px, px)` keyframes (particles, notes,
+  bubbles) are held the same way, their top at the line at most; `puff()`
+  holds its burst where its rise stays under the line.
 - Flybys: `flyby()` lowers its path as a whole to pass under the strip
-  (`clearPath()`), unless the season passes `high: true`.
+  (`clearPath()`), its glow's visible part included, unless the season
+  passes `high: true`.
 - The check (`zoneHits()` on `showRects()`): nothing overlaps the strip by
-  more than `KEEP_TOL` (3) px, nothing card-tied reaches above the strip's
-  bottom, nothing is above the top of the screen. The browser conformance
-  suite samples it for every part of every season; the live self-test
-  samples it for 12 s ("clear"). The sky's own layers (rain, the storm
-  flash) are weather, not part of the show, and do not count.
+  more than `KEEP_TOL` (3) px, nothing card-tied reaches into the zone off
+  the strip (above the strip's bottom, or below its top when the shows play
+  above it), nothing is above the top of the screen, and no actor with a
+  turning rig lacks a reach. `showRects()` counts actors with their pinned
+  pictures and the visible part of their glows (a glow's gradient ends at
+  `GLOW_R`, 35 %, of its size from the centre), everything else on the show
+  overlay that paints (particles, a season's own elements: pictures,
+  glows, anything with a background), decoration boxes and the particles
+  and glows in decorations. An element with `data-sf-fixed` (or one
+  `ShowRun` animated in `vw`/`vh`, which it marks so) is fixed to the
+  screen: only the strip and the top of the screen apply to it. The
+  browser conformance suite samples it for every part of every season;
+  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs`
+  covers the cases above. The sky's own layers (rain, the storm flash) are
+  weather, not part of the show, and do not count.
 
 ## Design principle: the host stays idle
 
@@ -485,8 +571,8 @@ for experiments in the console. Shows never run with
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 8 parallel shards,
-~10 min) when a branch `test/<name>` is pushed, on a pull request to `main`
+runs on GitHub Actions (`.github/workflows/tests.yml`, 10 parallel shards,
+~15 min) when a branch `test/<name>` is pushed, on a pull request to `main`
 or by hand, and that run is the gate before a release or a merge to `main`:
 `main` changes only through a pull request whose "Skyfolk tests" check
 passed, and a release tag is refused unless a successful run tested its files.
@@ -771,8 +857,6 @@ it, bump `?v=` again and reload.
   self-test's first check for the season it tests.
 - Caps follow the season resolved for the card (date, preview, switches), not
   a window started with `playSeasonal(id)` on another date.
-- A part limited to some phases of the day starts within one pause
-  (`seasonal_pause`) of its phase beginning.
 - In `dev/preview.html` the control sheet (z-index 6) covers the show; collapse
   it with **Hide** to watch.
 - The keep-clear zone is everything above the strip's bottom: a dashboard

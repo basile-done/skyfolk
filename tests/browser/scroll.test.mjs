@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, DESKTOP, PHONE } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled, santaOnCard } from "./lib/helpers.mjs";
+import { XMAS, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
 
 const h = harness();
 
@@ -153,4 +153,73 @@ describe("scrolling rule", () => {
     assert.equal(r.minOp, 1, "caps never faded");
     assert.equal(r.halted, false, "Santa's pass was not ended");
   }, { mode: "inner", cfg: XMAS, query: { side: "1" } });
+
+  // A scene of several actors (castPass): a scroll ends it at once, also in
+  // the middle of a long pause, and its actors hop out and are removed then,
+  // not when the pause would have ended.
+  for (const viewport of [DESKTOP, PHONE]) h.test(`castPass, ${viewport.width} px: a scroll ends the scene at once, a long wait included; the actors are removed`, async (p) => {
+    const r = await p.evaluate(async () => {
+      const K = sfTest.TOOLKIT, run = new sfTest.ShowRun(wb, null), sp = K.sharedArt().umbrella;
+      run.watch();
+      await T.sleep(400); // quiet
+      let waited = null, legs = null;
+      const pass = K.castPass(run, { side: 1 }, async (C, g) => {
+        legs = !!g;
+        const a = C.actor(sp, "probe");
+        if (g) await C.drop(a, g[0], g[0].x0, 1);
+        waited = await C.wait(20000);
+      });
+      await T.until(() => document.querySelector('[data-sf-actor="probe"]') && run.tied, 3000);
+      await T.sleep(1500); // landed, waiting
+      const t0 = performance.now();
+      scroller().scrollTop += 120;
+      const ok = await pass, ms = performance.now() - t0, left = !!document.querySelector('[data-sf-actor="probe"]');
+      run.kill();
+      return { legs, ok, waited, ms, left };
+    });
+    assert.equal(r.legs, true, "the mock has cards to play on");
+    assert.deepEqual([r.ok, r.waited, r.left], [false, false, false], "halted, the wait cut short, the actor gone");
+    assert.ok(r.ms < 2000, `ended ${Math.round(r.ms)} ms after the scroll`);
+  }, { mode: "window", viewport, cfg: only() });
+
+  // Followers (followTrail): the run stays card-tied from the moment the
+  // leader leaves until the last follower is done, so a scroll then still
+  // ends it; their moves do not pile up in the run.
+  h.test("followTrail: card-tied without a gap when the leader leaves; a scroll then ends it; no pile-up of animations", async (p) => {
+    const r = await p.evaluate(async () => {
+      const K = sfTest.TOOLKIT, run = new sfTest.ShowRun(wb, null), sp = K.sharedArt().umbrella;
+      run.watch();
+      await T.sleep(400); // quiet
+      const pass = K.cardPass(run, { sprite: sp, name: "probe", side: 1, speed: 160 });
+      const lead = K.actorNamed(run, "probe"), list = [{ el: run.actor(sp, "probe-f"), lag: 2500 }];
+      const out = { tiedAtExit: null, maxAnims: 0, legs: "sfTied" in lead.dataset };
+      new MutationObserver((recs, mo) => {
+        if (lead.isConnected) return;
+        out.tiedAtExit = !!(run.tied || run.holds > 0); // what a scroll at this moment would see
+        mo.disconnect();
+      }).observe(run.stage, { childList: true });
+      const trail = K.followTrail(run, lead, list);
+      while (lead.isConnected) { out.maxAnims = Math.max(out.maxAnims, run._a.size); await T.sleep(100); }
+      await pass;
+      for (let t = 0; t < 12; t++) { out.maxAnims = Math.max(out.maxAnims, run._a.size); await T.sleep(100); }
+      out.following = list[0].el.isConnected;
+      const t0 = performance.now();
+      scroller().scrollTop += 120;
+      out.ok = await trail;
+      out.ms = performance.now() - t0;
+      out.gone = !!(await T.until(() => !list[0].el.isConnected, 3000)); // after a short fade
+      out.held = run.holds;
+      out.none = await K.followTrail(run, null, [{ el: run.actor(sp, "probe-n"), lag: 0 }]);
+      out.noneGone = !document.querySelector('[data-sf-actor="probe-n"]');
+      run.kill();
+      return out;
+    });
+    assert.equal(r.legs, true, "the leader walked on the cards");
+    assert.equal(r.tiedAtExit, true, "card-tied as the leader left");
+    assert.ok(r.maxAnims < 40, `the run's animations stay few (${r.maxAnims})`);
+    assert.equal(r.following, true, "the follower still on its way");
+    assert.deepEqual([r.ok, r.gone, r.held], [false, true, 0], "the scroll ended the trail; the follower removed; the run let go");
+    assert.ok(r.ms < 2000, `ended ${Math.round(r.ms)} ms after the scroll`);
+    assert.deepEqual([r.none, r.noneGone], [false, true], "no leader: false at once, the followers removed");
+  }, { mode: "window", cfg: only() });
 });

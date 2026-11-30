@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "dragobete";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, lazyArt, perches, platforms, puff, sharedArt, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, mirror, padTo, perches, platforms, puff, rise, setFrame, sharedArt, snowTop, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -42,30 +42,8 @@ const DR_PAL = {
   t: "#9a6c3c", // twig
   x: "#5f4126", // twig, dark
 };
-const blank = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 // Replace characters in the given rows (all rows when rows is omitted).
 const recolour = (rows, map, only) => rows.map((r, i) => (only && !only.includes(i) ? r : [...r].map((ch) => map[ch] || ch).join("")));
-// Snow resting on a character: an overlay on the outlined frame grid
-// (ring: false) whitening the top pixel of every column in the top rows.
-function snowTop(frames, maxRow = 3) {
-  return frames.map((f) => {
-    const W = f[0].length + 2, g = blank(W, f.length + 2).map((r) => [...r]);
-    for (let x = 0; x < f[0].length; x++) for (let y = 0; y <= maxRow; y++) if (f[y][x] !== ".") { g[y + 1][x + 1] = "n"; break; }
-    return g.map((r) => r.join(""));
-  });
-}
 
 // The lad (Dragobete), 13 × 18, facing right: căciulă, white shirt with red
 // embroidery, sheepskin vest, red sash, white trousers, opinci.
@@ -247,55 +225,18 @@ function plan(ctx) {
 }
 
 // ---- helpers
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Room under a card's bottom edge to shelter in: on screen, and no card just below it.
 function roomBelow(c, cards) {
   const b = c.top + c.height;
   return b < innerHeight - 50 && !cards.some((o) => o !== c && o.top > b - 2 && o.top < b + 46 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
-const firstBox = (d) => (d && !d.dead ? [...d.boxes.values()][0] || null : null);
-// A sprite frame as html: a window of one frame over the strip.
-function frameHtml(sp, f, x, y, cls = "", flip = false) {
-  return `<div class="${cls}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px"><div style="position:absolute;inset:0;overflow:hidden;${flip ? "transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-f * sp.w}px)"></div></div>`;
-}
-const setFrame = (el, sp, f) => { const img = el && el.querySelector("img"); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
-function pix(sp, x, y) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
-  return el;
-}
-// A small thing rising and fading from (x, y) in parent (a note, a heart).
-function rise(run, parent, sp, x, y, o = {}) {
-  const el = pix(sp, x - sp.w / 2, y - sp.h);
-  parent.appendChild(el);
-  const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
-    { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
 // Twinkling stars above a box (night).
 function stars(run, box, n = 3) {
   const sp = sprites().star;
   for (let i = 0; i < n; i++) {
-    const el = pix(sp, 4 + ((box.w - 14) * (i + 0.5)) / n + (i % 2 ? 6 : -6), -14 - (i % 2) * 12 - Math.random() * 6);
+    const el = frameEl(sp, 0, 4 + ((box.w - 14) * (i + 0.5)) / n + (i % 2 ? 6 : -6), -14 - (i % 2) * 12 - Math.random() * 6);
     box.el.appendChild(el);
     run.fx(el, [{ opacity: 0.25 }, { opacity: 1 }, { opacity: 0.25 }], { duration: 1800 + i * 500, iterations: Infinity, easing: "ease-in-out", delay: -i * 600 });
-  }
-}
-// Where an actor stands now (feet), read from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42, d: el.fl && el.fl.style.transform ? -1 : 1 };
-}
-// Follow an actor while it is on the stage: tick(pos, el) every ~100 ms.
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
   }
 }
 
@@ -304,7 +245,7 @@ const FRACS = [0.5, 0.42, 0.58, 0.46, 0.54, 0.5]; // mid-card: the birds keep to
 function flowersFor(run, frames, avoid) {
   const st = run.dg;
   if (st.flowers && !st.flowers.dead) return st.flowers;
-  const cards = upperCards(DECOR.forPass(run.owner)).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
   if (!cards.length) return null;
   const S = sprites(), sp = S.flowers;
   const list = cards.slice(0, frames.length).map((c, i) => ({ el: c.el, frac: FRACS[i % FRACS.length], frame: frames[i] }));
@@ -317,7 +258,7 @@ function flowersFor(run, frames, avoid) {
       for (const s of box.data.spots) {
         if (s.el !== box.card.el) continue;
         const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, "fl"));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, s.frame, left, 0, { cls: "fl" }));
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
         s.box = box.el.lastChild;
@@ -358,7 +299,7 @@ function birdFrame(data) { return data.sleep ? SLEEP : data.fluff ? FLUFF : SIT;
 function birdsFor(run, p) {
   const st = run.dg, w = p.w, key = `${w.shelter}|${w.fluff}|${w.sleep}`;
   if (st.birds && !st.birds.dead && st.birds.data.key === key) return st.birds;
-  const old = st.birds && !st.birds.dead ? st.birds : null, all = birdRow(DECOR.forPass(run.owner));
+  const old = st.birds && !st.birds.dead ? st.birds : null, all = birdRow(DECOR.forDecor(run.owner));
   // In rain they shelter under cards that have room below; without two such cards they sit tight, fluffed up.
   const dry = all.filter((c) => roomBelow(c, DECOR.cards)), under = w.shelter && dry.length >= 2 && (!old || old.data.birds.every((b) => dry.some((c) => c.el === b.el)));
   const U = under ? dry : all;
@@ -379,7 +320,7 @@ function birdsFor(run, p) {
         if (b.el !== box.card.el) continue;
         const k = birdSp(b.who), left = Math.round(b.frac * (box.w - k.w));
         if (box.data.under) box.el.insertAdjacentHTML("beforeend", frameHtml(P, 0, Math.max(0, Math.min(box.w - P.w, left - 4)), k.h - 4));
-        box.el.insertAdjacentHTML("beforeend", frameHtml(k, birdFrame(box.data), left, 0, "bird", b.face < 0));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(k, birdFrame(box.data), left, 0, { cls: "bird", flip: b.face < 0 }));
         b.node = box.el.lastChild;
         b.x = box.x + left;
         b.y = box.y;
@@ -432,7 +373,7 @@ function nestFor(run, p) {
   const old = st.nest && !st.nest.dead ? st.nest : null;
   const S = sprites(), sp = S.nest, bird = S.cock;
   let data;
-  const U = upperCards(DECOR.forPass(run.owner), 120);
+  const U = upperCards(DECOR.forDecor(run.owner), 120);
   if (old) { data = { ...old.data, key }; DECOR.retire(old); }
   else {
     // In rain it goes under a card with room below if there is one.
@@ -466,11 +407,11 @@ function drawNest(run, box) {
   if (D.under) html += frameHtml(S.perch, 0, P.nx, P.ny + sp.h - 6);
   const together = D.mate === "in" && D.sitter;
   if (together) {
-    html += frameHtml(S.cock, bf, P.pair[0], P.pair[1], "cock") + frameHtml(S.hen, bf, P.pair2[0], P.pair2[1], "hen", true);
-  } else if (D.sitter) html += frameHtml(S.hen, bf, P.sit[0], P.sit[1], "hen");
-  html += frameHtml(sp, f, P.nx, P.ny, "nst");
-  if (D.mate === "rim") html += frameHtml(S.cock, bf, P.rim[0], P.rim[1], "cock", true);
-  else if (D.mate === "in" && !D.sitter) html += frameHtml(S.cock, bf, P.sit[0], P.sit[1], "cock");
+    html += frameHtml(S.cock, bf, P.pair[0], P.pair[1], { cls: "cock" }) + frameHtml(S.hen, bf, P.pair2[0], P.pair2[1], { cls: "hen", flip: true });
+  } else if (D.sitter) html += frameHtml(S.hen, bf, P.sit[0], P.sit[1], { cls: "hen" });
+  html += frameHtml(sp, f, P.nx, P.ny, { cls: "nst" });
+  if (D.mate === "rim") html += frameHtml(S.cock, bf, P.rim[0], P.rim[1], { cls: "cock", flip: true });
+  else if (D.mate === "in" && !D.sitter) html += frameHtml(S.cock, bf, P.sit[0], P.sit[1], { cls: "cock" });
   box.el.innerHTML = html;
   // The sitters sit in the nest: the nest's front covers their feet.
   if (D.sleep) stars(run, box, 3);
@@ -482,7 +423,7 @@ async function flight(run, d, out, carry, side) {
   if (!box || DECOR.state !== "shown") return run.sleep(1500);
   const P = nestSpots(box), [rx, ry] = P.rim, far = [rx + side * Math.max(160, innerWidth * 0.25), ry - 110];
   const el = document.createElement("div");
-  el.innerHTML = frameHtml(k, FLAP, 0, 0, "fly", side > 0);
+  el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: side > 0 });
   const node = el.firstChild;
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
@@ -521,7 +462,7 @@ async function bringTwig(run, d, side) {
 async function windTwig(run, d, side) {
   const box = firstBox(d), S = sprites();
   if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
-  const P = nestSpots(box), el = pix(S.twig, P.nx + 10, P.ny + 2);
+  const P = nestSpots(box), el = frameEl(S.twig, 0, P.nx + 10, P.ny + 2);
   box.el.appendChild(el);
   run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${side * 90}px,-40px) rotate(${side * 300}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${side * 220}px,-20px) rotate(${side * 600}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "forwards" });
   d.data.stage--;
@@ -577,7 +518,7 @@ async function showEggs(run, d) {
 
 // ---- the meeting (the day): she waits on a card; he comes with the posy
 function meetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forPass(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
   const c = cards.sort((a, b) => b.width - a.width)[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
   if (!c) return null;
   const S = sprites();
@@ -604,7 +545,7 @@ function drawMeeting(run, box) {
   if (D.stage === "together") {
     // Along the card to its end, then a hop down off it, fading.
     const t = Math.min(1, (performance.now() - D.t0) / D.ms), x0 = P.meet - 2, dx = Math.max(0, box.w - S.couple.w + 6 - x0);
-    box.el.innerHTML = frameHtml(S.couple, 0, x0, 0, "pair");
+    box.el.innerHTML = frameHtml(S.couple, 0, x0, 0, { cls: "pair" });
     const el = box.el.firstChild, img = el.querySelector("img");
     if (wet) umbrellaOn(el, COUPLE_UMBRELLA[0], COUPLE_UMBRELLA[1]);
     run.fx(img, [{ transform: "translateX(0)" }, { transform: `translateX(${-4 * S.couple.w}px)` }], { duration: 640, iterations: Infinity, easing: "steps(4)" });
@@ -615,10 +556,10 @@ function drawMeeting(run, box) {
     return;
   }
   const gf = D.stage === "give" ? 1 : D.stage === "kiss" ? 2 : 0;
-  let html = frameHtml(S.maiden, gf, P.gx, 0, "maiden", true);
+  let html = frameHtml(S.maiden, gf, P.gx, 0, { cls: "maiden", flip: true });
   if (D.stage === "walk") {
     const t = Math.min(1, (performance.now() - D.t0) / D.ms);
-    html += frameHtml(S.suitor, 0, P.start + (P.meet - P.start) * t, 0, "suitor");
+    html += frameHtml(S.suitor, 0, P.start + (P.meet - P.start) * t, 0, { cls: "suitor" });
     box.el.innerHTML = html;
     const el = box.el.querySelector(".suitor"), img = el.querySelector("img");
     if (wet) umbrellaOn(el, LAD_UMBRELLA[0], LAD_UMBRELLA[1]);
@@ -626,7 +567,7 @@ function drawMeeting(run, box) {
     run.fx(el, [{ transform: "translateX(0)" }, { transform: `translateX(${(P.meet - P.start) * (1 - t)}px)` }], { duration: Math.max(1, D.ms * (1 - t)), fill: "forwards" });
     return;
   }
-  if (D.stage !== "wait") html += frameHtml(S.suitor, D.stage === "give" ? 4 : 5, P.meet, 0, "suitor");
+  if (D.stage !== "wait") html += frameHtml(S.suitor, D.stage === "give" ? 4 : 5, P.meet, 0, { cls: "suitor" });
   box.el.innerHTML = html;
   if (wet && D.stage !== "wait") umbrellaOn(box.el.querySelector(".suitor"), 16, LAD_UMBRELLA[1]); // over both
 }
@@ -668,15 +609,7 @@ function dressUp(run, el, look, sp, umbrella, snowSp, glow) {
   if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, umbrella[0], umbrella[1], "umbrella");
   else if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow");
   if (look.glow) run.glow(el, glow, sp.w / 2, sp.h / 2);
-}
-function breath(run, cold, mouths) {
-  let next = 0, i = 0;
-  return (pos) => {
-    if (!cold || performance.now() < next) return;
-    next = performance.now() + 1100 + Math.random() * 600;
-    const m = mouths[i++ % mouths.length];
-    puff(run, pos.x + pos.d * m[0], pos.top + m[1], { n: 3, spread: 7, colour: "#eef3fb", ms: 650 });
-  };
+  LOOKS.dress(run, el, look, {}); // sweat in a heatwave
 }
 // The lad's pass in the lead-up: he picks every open snowdrop he walks over.
 function ladPass(run, ctx, side) {
@@ -688,11 +621,11 @@ function ladPass(run, ctx, side) {
       for (const k of [S.posy1, S.posy2, S.posy3]) { const img = run.wear(el, k, LAD_POSY[0], LAD_POSY[1], "posy"); img.style.opacity = "0"; posies.push(img); }
     },
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="lad"]')].pop();
+  const el = actorNamed(run, "lad");
   let picked = Math.min(2, run.dg.posy || 0);
   const show = () => posies.forEach((img, i) => { img.style.opacity = i === Math.min(2, picked - 1) ? "1" : "0"; });
   show();
-  const puffs = breath(run, ctx.band === "freezing", LAD_MOUTH);
+  const puffs = ctx.band === "freezing" ? breather(run, LAD_MOUTH) : () => {};
   if (el) follow(run, el, (pos, e) => {
     puffs(pos);
     const s = spotAt(fl, pos);
@@ -713,8 +646,8 @@ function couplePass(run, ctx, side, slow) {
     sprite: S.couple, name: "couple", side, look, speed: slow ? 42 : 60, cycle: slow ? 640 : 520,
     dress: (el) => dressUp(run, el, look, S.couple, COUPLE_UMBRELLA, S.coupleSnow, 130),
   });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="couple"]')].pop();
-  if (el && ctx.band === "freezing") follow(run, el, breath(run, true, COUPLE_MOUTHS));
+  const el = actorNamed(run, "couple");
+  if (el && ctx.band === "freezing") follow(run, el, breather(run, COUPLE_MOUTHS));
   return p;
 }
 
@@ -808,7 +741,7 @@ defineSeason({
   },
   internals: {
     ART, DR_PAL, LAD, GIRL_UP, SUITOR, MAIDEN, COUPLE, TIT, HEN, NEST, NEST_SNOW, FLOWERS, FLOWERS_SNOW, POSY, HEART, FLOCK, BUTTERFLY,
-    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, upperCards, snowTop, stamp, sprites,
+    SIT, SING, FLAP, FLUFF, SLEEP, NEST_DONE, PICKED, pickable, weatherOf, flowerPlan, nestBase, leadGap, plan, sprites,
   },
 });
 } // end of the show's own code

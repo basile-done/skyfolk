@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-andrei";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardPass, defineSeason, flyby, fr, keepClear, lazyArt, puff } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff } = K;
 { // the show's own code
 // sf-andrei: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
@@ -182,39 +182,18 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 
-// ---- small helpers (local; see "Promote" in the report)
+// ---- small helpers
 const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
-const BREATH = "#eef4ff";
 
-// Where an actor is now (its running animation included): the feet (x, y in
-// viewport px) and the way it faces. Reads only the computed transform.
-function posOf(el) {
-  const t = el.isConnected ? getComputedStyle(el).transform : "none";
-  if (!t || t === "none") return null;
-  const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { l: m.m41, t: m.m42, x: m.m41 + w / 2, y: m.m42 + h - 2, w, h, dir: /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
-}
-// Call fn(pos) every `every` ms while the actor is on the stage.
-async function follow(run, el, every, fn) {
-  while (el.isConnected && !run.dead) {
-    const p = posOf(el);
-    if (p && !run.halted) fn(p);
-    if (!(await run.sleep(every))) return;
-  }
-}
-// The newest actor of that name (cardPass makes its actor synchronously).
-const newest = (run, name) => { const all = run.stage.querySelectorAll(`[data-sf-actor="${name}"]`); return all[all.length - 1] || null; };
-// Cards, top rows first; ok(c) filters.
-const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 
 // ---- garlic braids on the top-right corners of cards: a nail just above the
 // edge, the braid hanging down the card's face. data.cards: the card elements
 // that carry one (kept by element, so they follow re-measuring).
 function garlicOn(run, ctx) {
-  const sp = sprites().garlic, cards = DECOR.forPass(run.owner);
+  const sp = sprites().garlic, cards = DECOR.forDecor(run.owner);
   const long = ctx.part !== "lead" || ctx.dayIndex > 0;
   // Already up: yesterday's braids on the second lead-up day; on the day
   // every other card; in the afterglow the first two (the next day: taken down).
@@ -258,14 +237,14 @@ async function girlPass(run, ctx, look, side, garlic) {
     sprite: S.girl, name: "girl", side, look, speed: 62,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [6, -12], strips: { snow: S.girlSnow }, glow: 96 }),
   });
-  const el = newest(run, "girl");
-  let breath = 0;
-  if (el) follow(run, el, 160, (p) => {
-    if (ctx.band === "freezing" && (breath = (breath + 1) % 6) === 0) puff(run, p.l + p.w / 2 + p.dir * 7, p.t + 14, { n: 3, spread: 8, colour: BREATH, ms: 650 });
+  const el = actorNamed(run, "girl");
+  let puffs = 0;
+  if (el) follow(run, el, (p) => {
+    if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) breath(run, p.x + p.d * 7, p.top + 14, { spread: 8 });
     if (!garlic || garlic.dead) return;
     const c = DECOR.cards.find((k) => Math.abs(p.y - (k.top - (k.cap ? 2 : 0))) <= 3 && p.x >= k.l + 10 && p.x <= k.r - 10 && k.width >= 90);
     if (c) hang(garlic, c);
-  });
+  }, 160);
   return pass;
 }
 
@@ -274,12 +253,12 @@ async function girlPass(run, ctx, look, side, garlic) {
 async function wolfPass(run, ctx, look, side, pale) {
   const S = sprites();
   const pass = cardPass(run, { sprite: pale ? S.wolfPale : S.wolf, name: "wolf", side, look, speed: 92, cycle: 380 });
-  const el = newest(run, "wolf");
+  const el = actorNamed(run, "wolf");
   if (el) el.dataset.coat = pale ? "pale" : "grey";
   let n = 0;
-  if (el && ctx.band === "freezing") follow(run, el, 150, (p) => {
-    if ((n = (n + 1) % 5) === 0) puff(run, p.dir > 0 ? p.l + p.w - 2 : p.l + 2, p.t + 12, { n: 3, spread: 9, colour: BREATH, ms: 600 });
-  });
+  if (el && ctx.band === "freezing") follow(run, el, (p) => {
+    if ((n = (n + 1) % 5) === 0) breath(run, p.d > 0 ? p.left + p.w - 2 : p.left + 2, p.top + 12, { spread: 9, ms: 600 });
+  }, 150);
   return pass;
 }
 
@@ -305,8 +284,9 @@ const SHY_R = 66;
 const GHOST_HALO = "drop-shadow(0 0 3px rgba(140,180,255,.85))";
 const GHOST_ACTOR = { name: "ghost" }; // data-sf-actor of the drifting ghosts (the self-test looks for it)
 // top: the highest the ghost's centre may go (under the weather strip, the
-// keep-clear zone): braids it could not pass over are passed under.
-function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity) {
+// keep-clear zone): braids it could not pass over are passed under; bottom:
+// the lowest (above the strip when it sits lower down).
+function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity, bottom = Infinity) {
   const base = (t) => from.y + (to.y - from.y) * t + ampl * Math.sin(phase + t * Math.PI * 3) * (to.stop ? 1 - t : 1);
   // Each braid is passed on one side, over or under, as the ghost's own course
   // would take it there (so it never cuts through a braid between samples).
@@ -337,7 +317,7 @@ function ghostPath(from, to, garlic, ampl, phase, N = 64, top = -Infinity) {
     });
     if (hit && !near) shy.push(t);
     near = hit;
-    pts.push({ t, x: X, y: Math.max(top, Y) });
+    pts.push({ t, x: X, y: Math.max(top, Math.min(bottom, Y)) });
   }
   return { pts, shy };
 }
@@ -350,8 +330,9 @@ async function drift(run, o) {
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   const from = { x: d > 0 ? -w : vw + w, y: (o.yv * vh) / 100 };
   const to = o.to ? { ...o.to, stop: true } : { x: d > 0 ? vw + w : -w, y: from.y + rnd(-0.08, 0.08) * vh };
-  const top = keepClear(run.owner).y + h / 2 + 4; // fixed to the screen, but under the weather strip
-  const { pts, shy } = ghostPath(from, to, braids(run), o.ampl != null ? o.ampl : 16, rnd(0, 6), 64, top);
+  // fixed to the screen, but clear of the weather strip: under it, or above it when it sits lower down
+  const z = keepClear(run.owner), top = z.y + h / 2 + 4, bottom = z.under < Infinity ? z.under - h / 2 - 4 : Infinity;
+  const { pts, shy } = ghostPath(from, to, braids(run), o.ampl != null ? o.ampl : 16, rnd(0, 6), 64, top, bottom);
   let cyc = run.loop(img, w, 900, 2);
   const ms = o.ms || rnd(6500, 9000);
   for (const t of shy) run.later(Math.max(0, t * ms - 250), () => {
@@ -428,7 +409,7 @@ function ghosts(run, ctx) {
 // ---- a wolf sits on a card and howls at the moon (a decoration: it hops in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
-  const S = sprites(), sp = S.howl, cards = DECOR.forPass(run.owner);
+  const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.7)[Math.floor(rnd(0, 3))];
   if (!c) return run.sleep(2000);
   const d = run.decorate({
@@ -490,7 +471,7 @@ function dishCard(cards) {
 // seed falls into the soil, again; the soil shows the seeds; she hops off.
 async function sow(run) {
   if (!(await run.settle(1500))) return false;
-  const c = dishCard(DECOR.forPass(run.owner));
+  const c = dishCard(DECOR.forDecor(run.owner));
   if (!c) return false;
   const d = (run.sfa.dish = dishOn(run, c, 0, true)), S = sprites();
   if (d.dead) return false;
@@ -524,7 +505,7 @@ async function sow(run) {
 // box clips it), looks around, then floats up and away; on the last day it
 // waves goodbye. A decoration: it follows the card.
 async function peek(run, ctx) {
-  const sp = sprites().ghost, cards = DECOR.forPass(run.owner);
+  const sp = sprites().ghost, cards = DECOR.forDecor(run.owner);
   const dish = run.sfa.dish && run.sfa.dish.data.card;
   const c = byTop(cards, (k) => k.width >= 100 && k.top < innerHeight * 0.75 && k.el !== dish)[Math.floor(rnd(0, 3))];
   if (!c) return false;
@@ -587,7 +568,7 @@ async function play(run, ctx) {
     // Afterglow: the wheat has sprouted (taller on the second day); a last
     // ghost peeks over a card and leaves; she comes to look at the wheat.
     if (!st.dish && (await run.settle(1500))) {
-      const c = dishCard(DECOR.forPass(run.owner));
+      const c = dishCard(DECOR.forDecor(run.owner));
       if (c) st.dish = dishOn(run, c, ctx.dayIndex > 0 ? 3 : 2, false);
     }
     if (run.dead) return;
@@ -600,7 +581,7 @@ defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
   date: DATE.fixed(11, 30),
-  snowCaps: true, // wolf tracks in the snow (the default is off for a November day)
+  snowCaps: true, // wolf tracks in the snow
   play,
   art: ART,
   selftest: {
@@ -611,7 +592,7 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, byTop, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });
 } // end of the show's own code
 }

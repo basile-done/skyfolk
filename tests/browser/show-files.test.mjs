@@ -6,9 +6,9 @@
 //   - a date without a show (snowman off) requests nothing;
 //   - an everyday show (the snowman) is loaded once after start and plays
 //     when its weather comes;
-//   - an open page over midnight: the newly due show is loaded and plays;
-//     at the end of a window the show due after the next midnight is
-//     preloaded;
+//   - an open page over solar midnight: the newly due show is loaded and
+//     plays; at the end of a window the show due after the next (solar)
+//     midnight is preloaded;
 //   - a missing file: the sky stays, one console line, a retry later with
 //     sf_retry=1; a file of another version: refused, one console line,
 //     never requested again;
@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { harness } from "./lib/browser.mjs";
-import { until, only } from "./lib/helpers.mjs";
+import { SOON, until, only } from "./lib/helpers.mjs";
 import { TEST_BUILD } from "../../dev/build.mjs";
 
 // Two more install folders on the test server: one where no show file
@@ -102,15 +102,18 @@ describe("show files: loaded when due", () => {
 });
 
 describe("show files: an open page", () => {
-  h.test("midnight into Christmas's lead-up (20 → 21 Dec): nothing before; the file after midnight; the lead-up plays", async (p) => {
+  h.test("solar midnight into Christmas's lead-up (20 → 21 Dec, at 00:40): nothing before; the file after it; the lead-up plays", async (p) => {
     await p.clock.runFor(3000);
     assert.equal(await run(p), null, "20 Dec: nothing");
     assert.deepEqual(ids(p), [], "nothing requested on 20 Dec");
-    await p.clock.runFor(4 * MIN); // past midnight and the next look
+    await p.clock.runFor(30 * MIN); // past the clock's midnight (00:28:30), several looks
+    assert.equal(await run(p), null, "still the night of 20 Dec");
+    assert.deepEqual(ids(p), [], "nothing requested before solar midnight");
+    await p.clock.runFor(16 * MIN); // past solar midnight and the next look
     await until(p, () => !!(sfTest.SHOW.run && T.stage()));
     assert.deepEqual(await run(p), { id: "christmas", part: "lead", stage: true });
     assert.deepEqual(ids(p), ["christmas"]);
-  }, base({ clock: "2026-12-20T23:58:30", cfg: only("christmas") }));
+  }, base({ clock: "2026-12-20T23:58:30", cfg: only("christmas"), query: { solar: "40" }, timeout: 180000 }));
 
   h.test("Ignat's window ends on 20 Dec: Christmas's file (due after midnight) is preloaded before midnight", async (p) => {
     const cal = await p.evaluate(() => {
@@ -241,7 +244,7 @@ describe("show files: snow caps and released art", () => {
     assert.equal(await p.evaluate(() => !!T.capsEl()), false, "cloudy: no caps");
     assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false);
     await p.evaluate(() => mock.setWeather("snowy", { temperature: -2 }));
-    await until(p, () => !!T.capsEl(), null, 3000);
+    await until(p, () => !!T.capsEl(), null, SOON);
     assert.equal(await p.evaluate(() => sfTest.season("snowman").loaded), false, "the caps did not wait for the file");
   }, base({ clock: "2026-11-28T12:00:00", cfg: only("christmas", "snowman") }));
 

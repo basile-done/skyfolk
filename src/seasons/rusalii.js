@@ -199,33 +199,15 @@ const NOTE = [".xx.", ".x.x", ".x..", ".x..", "xx..", "xx.."];
 const STAR = ["..y..", ".yny.", "ynnny", ".yny.", "..y.."];
 const LANTERN = [".k.", "kkk", "yLy", "yLy", "kkk"];
 
-// Snow on what sticks up (hats, caps): on the outlined grid (ring: false),
-// above the top pixel of each column whose top is within maxRow rows of the
-// figure's own top.
-function snowOn(frames, maxRow) {
-  return frames.map((f) => {
-    const g = Array.from({ length: f.length + 2 }, () => Array(f[0].length + 2).fill("."));
-    let top = 0;
-    while (top < f.length && !/[^.]/.test(f[top])) top++;
-    for (let x = 0; x < f[0].length; x++) {
-      let y = 0;
-      while (y < f.length && f[y][x] === ".") y++;
-      if (y >= f.length || y - top > maxRow || f[y][x] === "b") continue;
-      g[y][x + 1] = "n";
-      g[y + 1][x + 1] = "n";
-    }
-    return g.map((r) => r.join(""));
-  });
-}
 
 const CAL = { hang: calusar("hang"), stream: calusar("stream"), wet: calusar("wet") };
 const BEAR = { hang: bearer("hang"), stream: bearer("stream"), wet: bearer("wet") };
 const MUT = mut();
 const ART = {
   calusar: { frames: CAL.hang, pal: RU_PAL }, calusarWind: { frames: CAL.stream, pal: RU_PAL }, calusarWet: { frames: CAL.wet, pal: RU_PAL },
-  calusarSnow: { frames: snowOn(CAL.hang, 2), ring: false, pal: RU_PAL },
+  calusarSnow: { frames: snowTop(CAL.hang, { maxRow: 2, thick: 2, rel: true, skip: "b" }), ring: false, pal: RU_PAL },
   bearer: { frames: BEAR.hang, pal: RU_PAL }, bearerWind: { frames: BEAR.stream, pal: RU_PAL }, bearerWet: { frames: BEAR.wet, pal: RU_PAL },
-  mut: { frames: MUT, pal: RU_PAL }, mutSnow: { frames: snowOn(MUT, 4), ring: false, pal: RU_PAL },
+  mut: { frames: MUT, pal: RU_PAL }, mutSnow: { frames: snowTop(MUT, { maxRow: 4, thick: 2, rel: true, skip: "b" }), ring: false, pal: RU_PAL },
   flag: { frames: PLANTED, pal: RU_PAL },
   fiddler: { frames: FIDDLER, pal: RU_PAL },
   rester: { frames: RESTER, pal: RU_PAL },
@@ -350,29 +332,18 @@ function buildPath(legs, o) {
 const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
 
 // ---- small helpers
-const pxImg = (sp, css = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;display:block;max-width:none;image-rendering:pixelated;${css}">`;
-// Keep a choice of cards by element: the chosen ones still measured, topped
-// up with the top-most cards that pass ok, up to max.
-function keepCards(cards, chosen, max, ok = () => true) {
-  const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of cards.slice().sort((a, b) => a.top - b.top || a.left - b.left)) {
-    if (vis.length >= max) break;
-    if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
-  }
-  return vis.slice(0, max);
-}
 // A sprite strip in its own clipped window (appended to el), showing frames
 // [a, a + n) in a loop (or frame a alone).
 function stripIn(el, sp, a, n, ms) {
   const win = document.createElement("div");
   win.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  win.innerHTML = pxImg(sp, `left:0;top:0;transform:translateX(${-a * sp.w}px)`);
+  win.innerHTML = imgHtml(sp, 0, 0, { style: `transform:translateX(${-a * sp.w}px)` });
   el.appendChild(win);
   if (n > 1) win.firstChild.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
   return win;
 }
 // A little picture rising and fading from x, y (in parent): notes, stars.
-function rise(run, parent, sp, x, y, o = {}) {
+function floatUp(run, parent, sp, x, y, o = {}) {
   const n = document.createElement("img");
   n.alt = "";
   n.src = sp.url;
@@ -391,7 +362,7 @@ function leavesDecor(run, S, plan) {
   return run.decorate({
     id: "leaves", zone: "top", inset: 0, sink: 4, h: sp.h,
     data: { plan, cards: new Set() },
-    pick: (cards, d) => keepCards(cards.filter((c) => c.width >= 2 * sp.w + 40), d.data.cards, d.data.plan.n),
+    pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 2 * sp.w + 40), d.data.cards, d.data.plan.n),
     draw: (box) => {
       const sw = SWAY[windOf(box.ctx)], st = box.data.plan.stage;
       box.el.innerHTML = "";
@@ -399,7 +370,7 @@ function leavesDecor(run, S, plan) {
         if (st === 2 && (box.i + side) % 2) continue; // dry: some sprigs are gone
         const wrap = document.createElement("div");
         wrap.style.cssText = `position:absolute;left:${side ? box.w - sp.w : 0}px;top:0;width:${sp.w}px;height:${sp.h}px;transform:${side ? "scaleX(-1)" : "none"}`;
-        wrap.innerHTML = pxImg(sp, "left:0;top:0;transform-origin:12% 92%");
+        wrap.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:12% 92%" });
         box.el.appendChild(wrap);
         wrap.firstChild.animate([{ transform: `rotate(${-sw.deg}deg)` }, { transform: `rotate(${sw.deg}deg)` }],
           { duration: sw.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * sw.ms });
@@ -414,7 +385,7 @@ function standOn(run, id, sp, at, sink, avoid, draw, extra = {}) {
   return run.decorate({
     id, zone: "centre-top", at, w: sp.w, h: sp.h, inset: 10, sink,
     data: { cards: new Set() },
-    pick: (cards, d) => keepCards(cards, d.data.cards, 1, (c) => c.width >= sp.w + 80 && !avoid().has(c.el)),
+    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 80 && !avoid().has(c.el)),
     draw, grow: (box) => box.el.animate([{ transform: "translateY(-16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" }),
     ...extra,
   });
@@ -430,7 +401,7 @@ function flagDecor(run, S, avoid) {
       g.className = "glow";
       g.style.cssText = `width:90px;height:90px;left:${26 - 45}px;top:${34 - 45}px`;
       box.el.insertBefore(g, box.el.firstChild);
-      box.el.insertAdjacentHTML("beforeend", pxImg(L, `left:${26 - L.w / 2}px;top:${30}px`));
+      box.el.insertAdjacentHTML("beforeend", imgHtml(L, 26 - L.w / 2, 30));
     }
   }, {
     // pulled up by the bearer: it rises and fades
@@ -453,7 +424,7 @@ function fiddlerDecor(run, S, avoid, cycle) {
   let k = 0;
   const tick = () => {
     if (d.dead || d.leaving || run.dead) return;
-    if (DECOR.state === "shown") for (const box of d.boxes.values()) rise(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + 6);
+    if (DECOR.state === "shown") for (const box of d.boxes.values()) floatUp(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + 6);
     run.later(cycle * 2, tick);
   };
   run.later(600, tick);
@@ -479,25 +450,14 @@ function resterDecor(run, S, avoid, hot) {
 const ACTORS = { calusar: { name: "calusar" }, bearer: { name: "flag-bearer" }, mut: { name: "mut" } };
 // Several characters follow one path along the card tops, each a little
 // later than the one before (so a leap passes down the line like a wave),
-// their steps in time with each other. Card-tied like cardPass: a scroll,
+// their steps in time with each other. A card pass on castPass: a scroll,
 // resize or dialog (run.halt) ends it at once with a hop-out; without two
 // usable cards they stroll along the bottom edge of the screen instead.
 async function troupe(run, S, ctx, plan, side) {
   const vw = innerWidth, vh = innerHeight, rib = ribbons(ctx), snow = ctx.family === "snow", night = ctx.phase === "night", fog = ctx.family === "fog", wet = windOf(ctx) === 0;
   const SPR = { calusar: S[rib === "stream" ? "calusarWind" : rib === "wet" ? "calusarWet" : "calusar"], bearer: S[rib === "stream" ? "bearerWind" : rib === "wet" ? "bearerWet" : "bearer"], mut: S.mut };
   const epoch = performance.now();
-  const members = plan.members.map((kind, i) => {
-    const sp = SPR[kind], el = run.actor(sp, ACTORS[kind].name);
-    // hidden until its animation shows it (on the card tops the drop-in's
-    // fill sets the opacity from the start), so a hop-out never starts from
-    // 1 even if commitStyles fails; the bottom-edge stroll clears it
-    el.style.opacity = "0";
-    if (snow && kind === "calusar") run.wear(el, S.calusarSnow, null, null, "snow");
-    if (snow && kind === "mut") run.wear(el, S.mutSnow, null, null, "snow");
-    if (kind === "bearer" && lanterns(ctx)) { run.wear(el, S.lantern, 26 - S.lantern.w / 2, 24, "lantern"); run.glow(el, 90, 26, 32); }
-    if (night) run.glow(el, 64, sp.w / 2, sp.h - 24);
-    return { kind, sp, el, i, delay: i * plan.gap, strips: el.querySelectorAll("img.st"), loops: [], seg: null, cycle: kind === "mut" ? plan.cycle * 0.8 : plan.cycle, phase: kind === "mut" ? plan.cycle * 0.4 : 0 };
-  });
+  let members = [];
   const pose = (m, p, dir) => {
     m.loops.forEach((a) => a.cancel());
     m.loops = [];
@@ -517,76 +477,77 @@ async function troupe(run, S, ctx, plan, side) {
   const later = (ms, fn) => run.later(Math.max(0, ms), () => { if (live && !run.halted && !run.dead) fn(); });
   const legs0 = route(DECOR.forPass(run.owner), 24, vw, vh, side);
   const legs = legs0 && legs0.slice(0, Math.max(2, plan.legs));
-  const clock = document.createElement("div");
-  run.stage.appendChild(clock);
   const anims = [];
-  let total;
+  // a halt: everyone hops out at once in the jump pose (those still to come stay hidden)
+  const halt = () => { live = false; for (const m of members) pose(m, "jump", 0); };
   try {
-    if (legs) {
-      run.halted = false;
-      run.tied = true;
-      const o = { side, vw, speed: plan.speed, leaps: plan.leaps, lift: plan.lift, stretch: plan.stretch, mop: plan.mop };
-      const main = buildPath(legs, o), clumsy = buildPath(legs, { ...o, clumsy: true });
-      total = 0;
-      for (const m of members) {
-        m.el.dataset.sfTied = "";
-        const path = m.kind === "mut" ? clumsy : main;
-        m.path = path;
-        total = Math.max(total, m.delay + path.T);
-        const kf = path.pts.map((p) => ({ transform: at(m, p.x, p.y), offset: Math.min(1, p.t / path.T), easing: p.easing }));
-        m.el.style.transform = kf[0].transform;
-        m.anim = run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" });
-        anims.push(m.anim);
-        if (fog) run.fx(m.el.sq, [{ opacity: 0.1 }, { opacity: 0.1, offset: 0.45 }, { opacity: 1 }], { duration: m.delay + 5200, fill: "both" });
-        pose(m, "jump", side);
-        for (const s of path.segs) later(m.delay + s.t0, () => { m.seg = s; pose(m, s.pose === "walk" ? plan.walk : s.pose, s.dir); });
-        for (const l of path.lands) later(m.delay + l.t, () => land(m, l));
+    await castPass(run, { side, legs, halt }, async (C) => {
+      members = plan.members.map((kind, i) => {
+        const sp = SPR[kind];
+        const { el } = C.actor(sp, ACTORS[kind].name, {
+          dress: (el) => {
+            // hidden until its animation shows it (on the card tops the drop-in's
+            // fill sets the opacity from the start), so a hop-out never starts from
+            // 1 even if commitStyles fails; the bottom-edge stroll clears it
+            el.style.opacity = "0";
+            if (snow && kind === "calusar") run.wear(el, S.calusarSnow, null, null, "snow");
+            if (snow && kind === "mut") run.wear(el, S.mutSnow, null, null, "snow");
+            if (kind === "bearer" && lanterns(ctx)) { run.wear(el, S.lantern, 26 - S.lantern.w / 2, 24, "lantern"); run.glow(el, 90, 26, 32); }
+            if (night) run.glow(el, 64, sp.w / 2, sp.h - 24);
+            if (ctx.band === "freezing") follow(run, el, breather(run, [5, 12], { every: 1500 }), 150); // white shirts in a frost: breath
+          },
+        });
+        return { kind, sp, el, i, delay: i * plan.gap, strips: el.querySelectorAll("img.st"), loops: [], seg: null, cycle: kind === "mut" ? plan.cycle * 0.8 : plan.cycle, phase: kind === "mut" ? plan.cycle * 0.4 : 0 };
+      });
+      let total;
+      if (legs) {
+        const o = { side, vw, speed: plan.speed, leaps: plan.leaps, lift: plan.lift, stretch: plan.stretch, mop: plan.mop };
+        const main = buildPath(legs, o), clumsy = buildPath(legs, { ...o, clumsy: true });
+        total = 0;
+        for (const m of members) {
+          const path = m.kind === "mut" ? clumsy : main;
+          m.path = path;
+          total = Math.max(total, m.delay + path.T);
+          const kf = path.pts.map((p) => ({ transform: at(m, p.x, p.y), offset: Math.min(1, p.t / path.T), easing: p.easing }));
+          m.el.style.transform = kf[0].transform;
+          anims.push(run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" }));
+          if (fog) run.fx(m.el.sq, [{ opacity: 0.1 }, { opacity: 0.1, offset: 0.45 }, { opacity: 1 }], { duration: m.delay + 5200, fill: "both" });
+          pose(m, "jump", side);
+          for (const s of path.segs) later(m.delay + s.t0, () => { m.seg = s; pose(m, s.pose === "walk" ? plan.walk : s.pose, s.dir); });
+          for (const l of path.lands) later(m.delay + l.t, () => land(m, l));
+        }
+        // stick taps, all together (each where he is), while walking
+        if (plan.taps) for (let tt = 2000; tt < total - 600; tt += 2300) {
+          later(tt, () => { for (const m of members) if (m.kind === "calusar") briefly(m, tt - m.delay, "tap", 280, true); });
+          later(tt + 380, () => { for (const m of members) if (m.kind === "mut") briefly(m, tt + 380 - m.delay, "leap", 260); }); // late, and a hop
+        }
+        // storm: now and then everyone ducks together (nothing of our own
+        // flashes: the card's sky draws the storm)
+        for (let k = 0; k < plan.ducks; k++) {
+          const tt = 2500 + Math.random() * Math.max(1000, total - 5000);
+          later(tt, () => { for (const m of members) if (m.kind !== "bearer") briefly(m, tt - m.delay, "duck", 650); });
+        }
+        bells(members, () => live);
+      } else {
+        // fallback: a stroll along the bottom edge, fixed to the screen
+        const ms = Math.min(16000, ((vw + 80) / plan.speed) * 1000);
+        total = ms + (members.length - 1) * plan.gap;
+        for (const m of members) {
+          m.el.style.opacity = "";
+          const bottom = (t) => { const u = side > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * m.sp.w}px),calc(100vh - ${m.sp.h}px))` }; };
+          m.el.style.transform = bottom(0).transform;
+          anims.push(run.fx(m.el, [bottom(0), bottom(1)], { duration: ms, delay: m.delay, fill: "both" }));
+          pose(m, plan.walk, side);
+        }
       }
-      // stick taps, all together (each where he is), while walking
-      if (plan.taps) for (let tt = 2000; tt < total - 600; tt += 2300) {
-        later(tt, () => { for (const m of members) if (m.kind === "calusar") briefly(m, tt - m.delay, "tap", 280, true); });
-        later(tt + 380, () => { for (const m of members) if (m.kind === "mut") briefly(m, tt + 380 - m.delay, "leap", 260); }); // late, and a hop
-      }
-      // storm: now and then everyone ducks together (nothing of our own
-      // flashes: the card's sky draws the storm)
-      for (let k = 0; k < plan.ducks; k++) {
-        const tt = 2500 + Math.random() * Math.max(1000, total - 5000);
-        later(tt, () => { for (const m of members) if (m.kind !== "bearer") briefly(m, tt - m.delay, "duck", 650); });
-      }
-      bells(members, () => live);
-    } else {
-      // fallback: a stroll along the bottom edge, fixed to the screen
-      const ms = Math.min(16000, ((vw + 80) / plan.speed) * 1000);
-      total = ms + (members.length - 1) * plan.gap;
-      for (const m of members) {
-        m.el.dataset.sfFixed = "";
-        m.el.style.opacity = "";
-        const bottom = (t) => { const u = side > 0 ? t : 1 - t; return { transform: `translate(calc(${u * 100}vw + ${(u - 1) * m.sp.w}px),calc(100vh - ${m.sp.h}px))` }; };
-        m.el.style.transform = bottom(0).transform;
-        anims.push(run.fx(m.el, [bottom(0), bottom(1)], { duration: ms, delay: m.delay, fill: "both" }));
-        pose(m, plan.walk, side);
-      }
-    }
-    const ok = await run.move(clock, [{ opacity: 0 }, { opacity: 0 }], total);
-    live = false;
-    if (!ok && run.halted && !run.dead) {
-      // hop out, everyone at once (those still to come stay hidden)
-      for (const m of members) {
-        const a = m.anim;
-        if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-        pose(m, "jump", 0);
-        run.fx(m.el, hopOut(m.el), { duration: 300, easing: "ease-out", fill: "forwards" });
-      }
-      await run.sleep(320);
-    }
+      await C.wait(total);
+    });
     const segs = members[0] && members[0].path && members[0].path.segs;
     return segs && segs.length ? segs[segs.length - 1].dir : side;
   } finally {
     live = false;
-    run.tied = false;
-    for (const m of members) { m.loops.forEach((a) => a.cancel()); m.el.remove(); }
+    for (const m of members) m.loops.forEach((a) => a.cancel());
     anims.forEach((a) => a.cancel());
-    clock.remove();
   }
 
   // a short pose while walking (tap, duck, the Mut's hop), then back to the step
@@ -597,7 +558,7 @@ async function troupe(run, S, ctx, plan, side) {
     pose(m, p, s.dir);
     if (star) {
       const r = m.el.getBoundingClientRect(), sx = s.dir < 0 ? r.left + m.sp.w - 31 : r.left + 31;
-      rise(run, run.stage, S.star, sx, r.bottom - 4, { dx: 0, dy: -10, ms: 520 });
+      floatUp(run, run.stage, S.star, sx, r.bottom - 4, { dx: 0, dy: -10, ms: 520 });
       if (wet) puff(run, sx, r.bottom - 2, { n: 4, spread: 14, colour: "#a8d4ff" });
     }
     later(dur, () => { if (m.seg === s) pose(m, plan.walk, s.dir); });
@@ -653,7 +614,7 @@ defineSeason({
   // years, e.g. 2026: by the overlap rule the holiday with more main days
   // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  snowCaps: true, // June snow is rare, but the self-test runs in snow
+  snowCaps: true,
   play,
   art: ART,
   selftest: {
@@ -664,7 +625,7 @@ defineSeason({
     decor: { name: "the green branches", id: "leaves", min: 1 },
   },
   internals: {
-    RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites, snowOn,
-    windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, keepCards, FLAG_TOP_H,
+    RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
+    windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, FLAG_TOP_H,
   },
 });

@@ -1,5 +1,6 @@
 // Christmas looks by weather, observed on the real sprites: accessory, lantern
-// glow, hurrying in storms, the slip on ice, the sleigh's glow and trail.
+// glow, hurrying in storms and exceptional weather, the slip on ice, the
+// sleigh's glow and trail; the carollers (no sunglasses) sweat in the heat.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
@@ -11,6 +12,7 @@ const CASES = [
   ["pouring", { condition: "pouring", phase: "afternoon", band: "cool" }, { acc: "umbrella", glow: false, hurry: false, slip: 0 }],
   ["storm", { condition: "lightning-rainy", phase: "afternoon", band: "mild" }, { acc: "umbrella", glow: false, hurry: true, slip: 0 }],
   ["lightning", { condition: "lightning", phase: "afternoon", band: "mild" }, { acc: "umbrella", glow: false, hurry: true, slip: 0 }],
+  ["exceptional", { condition: "exceptional", phase: "afternoon", band: "warm" }, { acc: null, glow: false, hurry: true, slip: 0 }],
   ["snow", { condition: "snowy", phase: "afternoon", band: "cold" }, { acc: "snow", glow: false, hurry: false, slip: 0 }],
   ["hot sunny", { condition: "sunny", phase: "afternoon", band: "hot" }, { acc: "shades", glow: false, hurry: false, slip: 0 }],
   ["hot snow (snow wins)", { condition: "snowy", phase: "afternoon", band: "hot" }, { acc: "snow", glow: false, hurry: false, slip: 0 }],
@@ -62,4 +64,19 @@ describe("weather looks", { concurrency: 4 }, () => {
     if (want.sleighGlow !== undefined) assert.equal(r.sleighGlow, want.sleighGlow, "sleigh glow");
     if (want.trail !== undefined) assert.equal(r.trail, want.trail, "sleigh trail");
   }, { mode: "window", cfg: { seasonal_run: 0.25, ...only("christmas") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
+
+  // a character with no sunglasses of its own (LOOKS.dress) sweats in the hot
+  // band: small blue drops from the brow while it is shown; none when cool
+  for (const [band, want] of [["hot", true], ["cool", false]]) h.test(`look: the carollers ${want ? "sweat" : "do not sweat"} (${band})`, async (p) => {
+    const r = await p.evaluate(async (band) => {
+      wb.setPreview({ condition: "sunny", phase: "afternoon", band });
+      wb.playSeasonal("christmas:lead");
+      const shown = () => [...T.stage().querySelectorAll('[data-sf-actor="caroller"],[data-sf-actor="steaua"]')].some((a) => +getComputedStyle(a).opacity > 0.5);
+      if (!(await T.until(shown, 20000, 50))) return { shown: false };
+      const drop = () => [...T.stage().querySelectorAll(":scope > .pt")].some((e) => getComputedStyle(e).backgroundColor === "rgb(154, 208, 255)");
+      return { shown: true, drops: await T.until(drop, 9000, 30) };
+    }, band);
+    assert.ok(r.shown, "the carollers came");
+    assert.equal(!!r.drops, want, "drops of sweat");
+  }, { mode: "window", cfg: { seasonal_run: 0.5, ...only("christmas") }, timeout: 90000 });
 });

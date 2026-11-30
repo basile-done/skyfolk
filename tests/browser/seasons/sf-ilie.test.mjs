@@ -23,7 +23,7 @@ const setup = (p) => p.evaluate(() => {
     onCard: (el) => { const r = __rect(el), x = r.left + r.width / 2; return T.cards().some((c) => Math.abs(r.bottom - (c.t + 2)) < 3 && x >= c.l && x <= c.r); },
     bees: () => document.querySelectorAll('#skyfolk-decor [data-sf-decor="apiary"] [data-bee]').length,
     // the hive's look shown in the first apiary box (0 open, 1 covered, 2 wrapped)
-    hive: () => { const b = T.decor("apiary")[0], d = b && b.querySelector('[data-part="hive"]'); return d ? Math.abs(Math.round(new DOMMatrixReadOnly(d.firstChild.style.transform).m41 / parseFloat(d.style.width))) : null; },
+    hive: () => { const b = T.decor("apiary")[0], d = b && b.querySelector('[data-part="hive"]'); return d ? Math.abs(Math.round(new DOMMatrixReadOnly(d.querySelector("img").style.transform).m41 / parseFloat(d.style.width))) : null; },
     look: (actor, name) => !!actor.querySelector(`[data-look="${name}"]`),
   };
 });
@@ -155,7 +155,7 @@ describe("sf-ilie", () => {
     const r = await p.evaluate(() => {
       const k = T.ilie.actors("keeper")[0], hv = k.querySelector('[data-look="hive"]');
       // the hive he carries shows its look: covered (frame 1)
-      return { umbrella: !!k.querySelector('[data-look="umbrella"]'), covered: hv ? Math.round(-new DOMMatrixReadOnly(hv.firstChild.style.transform).m41 / parseFloat(hv.style.width)) : null, left: T.decor("apiary").length };
+      return { umbrella: !!k.querySelector('[data-look="umbrella"]'), covered: hv ? Math.round(-new DOMMatrixReadOnly(hv.querySelector("img").style.transform).m41 / parseFloat(hv.style.width)) : null, left: T.decor("apiary").length };
     });
     assert.deepEqual(r, { umbrella: true, covered: 1, left: 0 });
   }, { mode: "window", cfg: cfg("after:1", { condition: "rainy", phase: "afternoon", band: "mild" }), timeout: T_OUT });

@@ -39,31 +39,13 @@
 // hop-out, no cards → a cardPass stroll along the bottom edge). Everything
 // that stays on the cards is a decoration (run.decorate).
 
-// ---- small pixel helpers (local; PROMOTE candidates, christmas has the same)
-const blankRows = (w, h) => Array.from({ length: h }, () => ".".repeat(w));
-// src on top of dst at (dx, dy); "." in src is clear.
-function stamp(dst, src, dx = 0, dy = 0) {
-  return dst.map((row, y) => {
-    const s = src[y - dy];
-    if (!s) return row;
-    let out = "";
-    for (let x = 0; x < row.length; x++) { const ch = s[x - dx]; out += ch && ch !== "." ? ch : row[x]; }
-    return out;
-  });
-}
-// Pixels [[x, y, ch], …] on top of rows.
-function dots(rows, list) {
-  const g = rows.map((r) => [...r]);
-  for (const [x, y, ch] of list) if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch;
-  return g.map((r) => r.join(""));
-}
-const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// ---- small pixel helpers (stamp, dots, blank, padTo: the core's)
 // Template letters → colours: { H: "k", … } (unknown capitals: clear).
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 // A straight 1-px line from (x0, y0) to (x1, y1) on a w × h grid, sagging by
 // `sag` px in the middle (a string).
 function line(w, h, x0, y0, x1, y1, ch, sag = 0) {
-  const g = blankRows(w, h).map((r) => [...r]), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
+  const g = blank(w, h).map((r) => [...r]), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 + 1;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t));
     if (g[y] && x >= 0 && x < w) g[y][x] = ch;
@@ -173,7 +155,7 @@ function scooter(outfit) {
     [[6, 12, K], [6, 13, B], [7, 13, B], [5, 12, K], [4, 13, K], [3, 14, B], [4, 14, B]],
   ];
   const frame = (l, dy = 0) => {
-    let g = stamp(blankRows(17, 16), body.map((r) => r), 1, 1 + dy);
+    let g = stamp(blank(17, 16), body.map((r) => r), 1, 1 + dy);
     g = dots(g, post.map(([x, y]) => [x, y, "k"]).concat([[13, 3, "k"], [15, 3, "k"], [12, 9 + dy, "s"], [13, 9 + dy, "s"]]));
     g = dots(g, l);
     g[14] = deck.split("").map((ch, x) => (ch !== "." ? ch : g[14][x])).join("");
@@ -207,7 +189,7 @@ function huddle(outfit) {
     const m = KIDS[who][outfit];
     return [...up.slice(0, 9), up[9].replace(/s(?=[^s]*$)/, m.A === "s" ? "s" : m.A), `..${m.K}${m.K}${m.K}..${m.K}${m.K}${m.K}..`.replace(/\./g, "."), `.${m.B}${m.B}${m.B}....${m.B}${m.B}${m.B}.`];
   };
-  let g = blankRows(32, 12);
+  let g = blank(32, 12);
   g = stamp(g, crouch("hop"), 20, 1);
   g = stamp(g, crouch("bubble"), 10, 1);
   g = stamp(g, crouch("kite"), 0, 1);
@@ -357,16 +339,12 @@ function plan(ctx) {
 }
 
 // ---- cards
-// Cards in the upper part of the screen, top to bottom, left to right.
-function upperCards(cards, minW = 100) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.8).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-}
 // Which card gets what (by card element): the hopscotch on a wide card,
 // the boy at the top-left of another, the other drawings spread over the
 // rest, balloons on two top-right corners, the caught balloon and the stuck
 // kite on two more. Pure on the card list.
 function cast(cards) {
-  const all = upperCards(cards), tall = all.filter((c) => (c.height || 0) >= 50);
+  const all = upperCards(cards, 100, 0.8), tall = all.filter((c) => (c.height || 0) >= 50);
   const U = tall.length >= 2 ? tall : all; // not on a thin strip (a header, the weather strip): it would cover its text
   if (U.length < 2) return null;
   const wide = U.filter((c) => c.width >= 190);
@@ -388,9 +366,6 @@ function cast(cards) {
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;
 
 // ---- decorations
-// One frame of a strip in a clip window (for decorations).
-const frameHtml = (sp, f, cls = "", extra = "") => `<div class="${cls}" style="position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden;${extra}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="position:absolute;left:0;top:0;transform:translateX(${-f * sp.w}px)"></div>`;
-const showFrame = (box, sel, sp, f) => { const img = box.el.querySelector(`${sel} img`); if (img) img.style.transform = `translateX(${-f * sp.w}px)`; };
 
 // The chalk drawings: flat on the card tops, in the top band of the card
 // (inside its padding). data.spots = [{ el, kind, frac }]; data.fade = how
@@ -474,14 +449,16 @@ function caughtFor(run, el, stage, w) {
 // The kite after the day: stuck on a card top, tilted, its tail hanging over
 // the card's right edge (it flutters in the wind). data.taken once fetched.
 function stuckFor(run, el, w) {
-  const S = sprites(), k = S.kite, t = S.tail;
+  const S = sprites(), k = S.kite, t = S.tail, r = (58 * Math.PI) / 180;
+  // the turned kite's corner reaches above its picture: the box includes it
+  const over = Math.max(0, Math.ceil(2 - 0.6 * k.h + (k.w / 2) * Math.sin(r) + 0.6 * k.h * Math.cos(r)));
   return run.decorate({
-    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6, inset: 8, sink: 3,
+    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6 + over, inset: 8, sink: 3,
     data: { el, taken: false },
     pick: (cards, d) => (d.data.taken ? [] : cards.filter((c) => c.el === d.data.el)),
     draw(box) {
       box.el.innerHTML = `<div class="tl" style="position:absolute;left:${box.w - 2}px;top:${box.h - 8}px;width:${t.w}px;height:${t.h}px;overflow:hidden;transform-origin:50% 0"><img alt="" src="${t.url}" width="${t.w * t.n}" height="${t.h}" style="position:absolute;left:0;top:0"></div>`
-        + `<img class="kt" alt="" src="${k.url}" width="${k.w}" height="${k.h}" style="position:absolute;left:0;top:-2px;transform:rotate(-58deg);transform-origin:50% 60%">`;
+        + `<img class="kt" alt="" src="${k.url}" width="${k.w}" height="${k.h}" style="position:absolute;left:0;top:${over - 2}px;transform:rotate(-58deg);transform-origin:50% 60%">`;
       const tl = box.el.querySelector(".tl");
       run.loop(tl.firstChild, t.w, w.wind ? 400 : 1600, 2);
       if (w.wind) run.fx(tl, [{ transform: "rotate(-18deg)" }, { transform: "rotate(-34deg)" }, { transform: "rotate(-18deg)" }], { duration: 700, iterations: Infinity });
@@ -501,7 +478,7 @@ function boyFor(run, el, w, mode) {
       const dd = box.data, lit = dd.mode === "sparkler";
       box.el.innerHTML = (lit ? `<div class="glow" style="width:70px;height:70px;left:${sp.w - 44}px;top:-24px"></div>` : "")
         + (dd.melt ? `<img class="sp" alt="" src="${S.splat.url}" width="${S.splat.w}" height="${S.splat.h}" style="left:${sp.w - 20}px;top:${sp.h - 5}px;transform:scaleX(${Math.min(1.6, 0.6 + dd.melt * 0.15).toFixed(2)})">` : "")
-        + frameHtml(sp, dd.frame, "kid");
+        + frameHtml(sp, dd.frame, 0, 0, { cls: "kid" });
       if (lit) run.fx(box.el.querySelector(".kid img"), [{ transform: `translateX(${-POSE.SPARK * sp.w}px)` }, { transform: `translateX(${-(POSE.SPARK + 2) * sp.w}px)` }], { duration: 260, easing: "steps(2)", iterations: Infinity });
     },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-26px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "cubic-bezier(.4,1.6,.6,1)" }),
@@ -511,7 +488,7 @@ const boyBox = (d) => (d && !d.dead && DECOR.state === "shown" ? d.boxes.values(
 function boyPose(d, f) {
   const box = boyBox(d);
   d.data.frame = f;
-  if (box) showFrame(box, ".kid", sprites()[`poser-${box.ctx ? weatherOf(box.ctx).outfit : "summer"}`], f);
+  if (box) setFrame(box.el.querySelector(".kid"), sprites()[`poser-${box.ctx ? weatherOf(box.ctx).outfit : "summer"}`], f);
 }
 // Cards whose bottom edge a bubble rising from (x, y) to height y1 would
 // touch first: it pops there.
@@ -591,7 +568,7 @@ async function boyLoop(run, d, w) {
 }
 // Fireflies over a few cards at night: soft green-yellow lights that drift and blink.
 function firefliesFor(run, cards) {
-  const els = upperCards(cards).slice(0, 3).map((c) => c.el);
+  const els = upperCards(cards, 100, 0.8).slice(0, 3).map((c) => c.el);
   return run.decorate({
     id: "fireflies", zone: "top", h: 46, inset: 10, sink: 0,
     data: { els },
@@ -621,7 +598,7 @@ function puddlesFor(run, spots) {
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const left = Math.round(Math.max(14, Math.min(box.w - sp.w - 14, s.frac * box.w - sp.w / 2)));
         s.x = box.x + left + sp.w / 2;
-        return frameHtml(sp, 0, "pd", `left:${left}px`);
+        return frameHtml(sp, 0, left, 0, { cls: "pd" });
       }).join("");
       box.el.querySelectorAll(".pd img").forEach((img, k) => run.fx(img, [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 900 + k * 130, easing: "steps(2)", iterations: Infinity }));
     },
@@ -631,7 +608,7 @@ function puddlesFor(run, spots) {
 // The storm: the three children shelter under a card's bottom edge, the
 // kite rolled up with them; they peek out now and then.
 function shelterCard(cards) {
-  const U = upperCards(cards);
+  const U = upperCards(cards, 100, 0.8);
   let best = null, gap = -1;
   for (const c of U) {
     const b = c.top + (c.height || 0);
@@ -642,7 +619,7 @@ function shelterCard(cards) {
   return best;
 }
 function shelterFor(run, w) {
-  const all = DECOR.forPass(run.owner), c = all.length >= 2 ? shelterCard(all) : null;
+  const all = DECOR.forDecor(run.owner), c = all.length >= 2 ? shelterCard(all) : null;
   if (!c) return null;
   const sp = sprites()[`huddle-${w.outfit}`];
   return run.decorate({
@@ -719,75 +696,35 @@ function liftKite(run, wrap) {
 
 // ---- a visit to one card (the hopscotch, the puddles, fetching the kite):
 // drop onto card c from above at the side the child enters from, run the
-// script, then jump off the screen. Same rules as cardPass: card-tied, a
-// scroll / resize / dialog ends it with a hop-out (run.halt cancels the
-// running move; we look at run.halted after every step). PROMOTE candidate.
+// script, then jump off the screen. A card pass on castPass (one leg, on c):
+// a scroll / resize / dialog ends it with a hop-out; every step of V
+// resolves false once it is halted. → true if it played to the end.
 async function visit(run, o) {
-  const c = o.card, sp = o.sprite, w = sp.w, h = sp.h, el = run.actor(sp, o.name);
-  el.dataset.sfTied = "";
-  if (o.dress) o.dress(el);
-  const strips = el.querySelectorAll("img.st");
-  const y = c.top - (c.cap ? 2 : 0);
-  let x = o.side > 0 ? c.l + 16 : c.r - 16, d = o.side, walk = [];
-  const at = (X, Y) => ({ transform: `translate(${Math.round(X - w / 2)}px,${Math.round(Y - h + 2)}px)` });
-  const pose = (frame, dir = d) => {
-    walk.forEach((a) => a.cancel());
-    walk = [];
-    d = dir;
-    el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    strips.forEach((img) => { if (frame < 0) walk.push(run.loop(img, w, o.cycle || 480, 4)); else img.style.transform = `translateX(${-frame * w}px)`; });
-  };
-  const live = () => !run.halted && !run.dead;
-  const squash = () => run.fx(el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
-  const V = {
-    el, card: c, y,
-    get x() { return x; },
-    get d() { return d; },
-    pose,
-    squash,
-    walkTo: async (x1, speed = o.speed || 70) => {
-      const dir = Math.sign(x1 - x) || d, ms = (Math.abs(x1 - x) / speed) * 1000;
-      if (ms < 30) return live();
-      pose(-1, dir);
-      const ok = await run.move(el, [at(x, y), at(x1, y)], ms);
-      x = x1;
-      pose(STAND, dir);
-      return ok && live();
-    },
-    hop: async (x1, lift = 14, ms = 420) => {
-      pose(JUMP, Math.sign(x1 - x) || d);
-      const x0 = x, kf = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return at(x0 + (x1 - x0) * t, y - lift * 4 * t * (1 - t)); });
-      const ok = await run.move(el, kf, ms, "linear");
-      x = x1;
-      if (ok) { squash(); pose(STAND); }
-      return ok && live();
-    },
-    wait: async (ms) => {
-      for (let t = 0; t < ms; t += 80) if (!(await run.sleep(Math.min(80, ms - t))) || !live()) return false;
-      return true;
-    },
-  };
-  run.halted = false;
-  run.tied = true;
-  try {
-    pose(JUMP, d);
-    let ok = await run.move(el, [at(x, -8), at(x, y)], Math.min(1000, 450 + y * 0.6), "cubic-bezier(.5,0,1,1)");
-    if (ok && live()) { squash(); pose(STAND); ok = await o.script(V); }
-    if (ok && live()) {
-      const vw = innerWidth, kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8, X = x + ((d > 0 ? vw + w : -w) - x) * t; return at(X, y + 100 * t - 90 * 4 * t * (1 - t)); });
-      pose(JUMP, d);
-      ok = await run.move(el, kf, Math.min(1400, 420 + Math.abs(kf.length) * 90));
-    }
-    if (run.halted && !run.dead) {
-      pose(JUMP, d);
-      await run.move(el, hopOut(el), 350, "ease-out");
-    }
-    return ok;
-  } finally {
-    walk.forEach((a) => a.cancel());
-    run.tied = false;
-    el.remove();
-  }
+  const c = o.card, sp = o.sprite, w = sp.w, y = c.top - (c.cap ? 2 : 0), x0 = o.side > 0 ? c.l + 16 : c.r - 16;
+  let ok = false;
+  const done = await castPass(run, { side: o.side, legs: [{ c, x0, x1: x0, y }], speed: o.speed || 70, cycle: o.cycle || 480, jump: JUMP, stand: STAND,
+    halt: (C) => C.actors.forEach((a) => C.pose(a, JUMP)) }, async (C, legs) => {
+    const a = C.actor(sp, o.name, { dress: o.dress && ((el) => o.dress(el)) }), g = legs[0];
+    const live = () => !C.halted && !run.halted && !run.dead;
+    const squash = () => run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
+    const V = {
+      el: a.el, card: c, y,
+      get x() { return a.x; },
+      get d() { return a.d; },
+      pose: (frame, dir = a.d) => C.pose(a, frame, dir),
+      squash,
+      walkTo: async (x1, speed = o.speed || 70) => (await C.walk(a, g, x1, speed)) && live(),
+      hop: async (x1, lift = 14, ms = 420) => {
+        const hopped = await C.jump(a, x1, y, lift, JUMP, ms);
+        if (hopped) C.land(a);
+        return hopped && live();
+      },
+      wait: (ms) => C.wait(ms),
+    };
+    if (!(await C.drop(a, g, x0, o.side)) || !live() || !(await o.script(V)) || !live()) return;
+    ok = await C.jump(a, a.d > 0 ? innerWidth + w : -w, y + 100, 90, JUMP, 1230);
+  });
+  return done && ok;
 }
 
 // ---- the beats
@@ -910,7 +847,7 @@ async function rest(run) {
 function setScene(run, p) {
   if (run.ijScene) return;
   run.ijScene = true;
-  const all = DECOR.forPass(run.owner), K = all.length >= 2 ? cast(all) : null, w = p.w;
+  const all = DECOR.forDecor(run.owner), K = all.length >= 2 ? cast(all) : null, w = p.w;
   if (!K) return;
   const spots = K.chalk.filter((s) => p.chalk.includes(s.kind));
   if (spots.length) {
@@ -918,7 +855,7 @@ function setScene(run, p) {
     if (w.wash) washChalk(run, run.ijChalk);
   }
   if (w.puddles) {
-    const U = upperCards(all), pc = (K.hop && U.find((c) => c.el === K.hop)) || U[0];
+    const U = upperCards(all, 100, 0.8), pc = (K.hop && U.find((c) => c.el === K.hop)) || U[0];
     run.ijPuddles = puddlesFor(run, [{ el: pc.el, frac: 0.3 }, { el: pc.el, frac: 0.72 }, ...U.filter((c) => c !== pc).slice(0, 2).map((c) => ({ el: c.el, frac: 0.55 }))]);
   }
   if (p.balloons) run.ijBalloons = balloonsFor(run, K.balloons, w);
@@ -970,6 +907,6 @@ defineSeason({
   internals: {
     ART, sprites, IJ_PAL, KID_UP, kid, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, TAIL_FLAT,
     STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE,
-    weatherOf, plan, cast, upperCards, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
+    weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
   },
 });

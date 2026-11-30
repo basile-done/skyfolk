@@ -3,13 +3,13 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, until } from "./lib/helpers.mjs";
+import { XMAS, LATER, until } from "./lib/helpers.mjs";
 
 const h = harness();
 
 describe("fallback without cards", () => {
   h.test("no cards (only the strip): no caps, Santa walks on the bottom edge, ignoring a scroll", async (p) => {
-    await until(p, () => T.santa(), null, 10000);
+    await until(p, () => T.santa(), null, LATER);
     await p.waitForTimeout(500);
     const r = await p.evaluate(async () => {
       const s = T.santa(), b0 = Math.round(T.rect(s).b), x0 = T.rect(s).x;
@@ -30,7 +30,7 @@ describe("fallback without cards", () => {
       const bottom = Math.round(T.rect(T.santa()).b);
       await T.until(() => T.gifts().length, 30000);
       const n = T.gifts().length;
-      await T.until(() => !T.gifts().length, 5000);
+      await T.until(() => !T.gifts().length, 15000);
       return { bottom, vh: innerHeight, n, left: T.gifts().length };
     });
     assert.equal(r.bottom, r.vh);

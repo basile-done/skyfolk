@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("florii");
 const {
   ART, FL_PAL, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-  BEE, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, snowTop,
+  BEE, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -164,7 +164,6 @@ describe("Florii: sprites", () => {
       assert.equal(ov.frames.length, base.length);
       assert.equal(ov.ring, false);
     }
-    assert.deepEqual(snowTop([["..a", ".aa", "aaa"]], 1)[0], [".....", "...n.", "..n..", ".....", "....."]);
   });
   test("the twigs bud in four stages: red-brown buds, then more and more silver catkin", () => {
     assert.equal(TWIGS.length, 4);

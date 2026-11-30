@@ -10,8 +10,8 @@
 //
 // The cards are roofs. Everything on them goes through DECOR (flowers,
 // wreaths, the girl standing or sitting, the herbs, lights peeking in a
-// storm), cardPass (the girl walking) or a small local troupe (the fairies:
-// several actors at once, card-tied, hop-out on scroll). Fireflies and
+// storm), cardPass (the girl walking) or castPass (the fairies: several
+// actors at once, card-tied, hop-out on scroll). Fireflies and
 // shooting stars are fixed to the screen.
 //
 // Weather: clear night → more fireflies and shooting stars; rain → the girl
@@ -126,6 +126,7 @@ const STAR = ["..........jn..", "..jjjjjnnnnnnn", "..........jn.."];
 
 const ART = {
   girl: { frames: girl(false), pal: SZ_PAL }, girlCrown: { frames: girl(true), pal: SZ_PAL },
+  girlSnow: { frames: snowTop(girl(false), { rel: true }), ring: false }, girlCrownSnow: { frames: snowTop(girl(true), { rel: true }), ring: false },
   stand: { frames: stander(), pal: SZ_PAL }, sitting: { frames: SITTING, pal: SZ_PAL },
   fairy: { frames: FAIRIES, pal: FAIRY_PAL },
   wreath: { frames: WREATHS, pal: SZ_PAL }, tuft: { frames: TUFTS, pal: SZ_PAL },
@@ -151,7 +152,8 @@ function fireflies(ctx) {
 // scene: gather | weave (lead), toss | dance | hide (day), omen | herbs (after)
 function plan(ctx) {
   const wet = ctx.family === "rain" || ctx.family === "storm", hot = ctx.band === "hot";
-  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet, windy: windy(ctx) };
+  // cover: in rain and in snow the wreath stays under her shawl (or umbrella)
+  const base = { ff: fireflies(ctx), shelter: dark(ctx) && ctx.family === "rain", fan: hot && !wet, cover: wet || ctx.family === "snow", windy: windy(ctx) };
   if (ctx.part === "lead") {
     return ctx.daysToDay >= 2
       ? { ...base, scene: "gather", flowers: { cards: 3, per: 3, young: true } }
@@ -189,45 +191,24 @@ function ringAt(i, n, cx, y, R, th) {
   return { x: cx + R * Math.cos(a), y: y - 3 - 4 * (1 - s) / 2 - 5 * Math.abs(Math.sin(2 * a)), scale: 0.84 + 0.16 * (s + 1) / 2, opacity: 0.78 + 0.22 * (s + 1) / 2, d: -s >= 0 ? 1 : -1 };
 }
 
-// ---- small helpers (local; see "Promote" in the report)
-function upperCards(cards, minW = 90) {
-  return cards.filter((c) => c.width >= minW && c.top < innerHeight * 0.85).sort((a, b) => a.top - b.top || a.left - b.left);
-}
-const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
+// ---- small helpers
 // Roofs for a scene: the upper cards, not the weather card itself nor a card
 // right under it (its text stays readable: a scene stands up to `tall` px
 // over a card). Falls back to every upper card but its own.
 function roofs(run, minW = 90, tall = 56) {
   const own = ownCard(run), o = own && own.getBoundingClientRect ? own.getBoundingClientRect() : null;
-  const all = upperCards(DECOR.forPass(run.owner), minW).filter((c) => c.el !== own);
+  const all = upperCards(DECOR.forDecor(run.owner), minW).filter((c) => c.el !== own);
   const ok = all.filter((c) => !(o && c.top >= o.top && c.top - o.bottom < tall && c.l < o.right && c.r > o.left));
   return ok.length >= 2 ? ok : all;
 }
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const side = (run) => (run.szSide = -(run.szSide || -1));
-// Where an actor stands now (feet), from its running transform (no layout).
-function actorAt(el) {
-  const t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : { m41: -999, m42: -999 };
-  const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
-  return { x: m.m41 + w / 2, y: m.m42 + h - 2, top: m.m42 };
-}
-async function follow(run, el, tick) {
-  while (el.isConnected && !run.dead && !run.halted) {
-    tick(actorAt(el), el);
-    if (!(await run.sleep(100))) return;
-  }
-}
 const sparkle = (run, x, y, parent) => { for (const colour of ["#ffe680", "#f5c833", "#ffffff"]) puff(run, x, y, { parent, n: 3, spread: 22, colour, ms: 560 }); };
 const hop = (run, el, px = 12) => run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(-${px}px)`, offset: 0.45 }, { transform: "translateY(0)" }], { duration: 440, easing: "ease-out" });
-// Nested images in decoration boxes get none of DECOR's ".db>img" rule: crisp pixels and no max-width here.
-const PIX = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated;";
-// A frame of a sprite strip as HTML (a window onto the strip).
-const frameHtml = (sp, frame, x, y, extra = "") => `<div style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;overflow:hidden;transform-origin:50% 100%;${extra}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIX}transform:translateX(${-frame * sp.w}px)"></div>`;
 // A soft glow (pale gold for the flowers, moonlight white for the fairies).
 const GLOWS = { gold: "radial-gradient(circle,rgba(255,236,130,.8) 0%,rgba(255,220,90,.32) 42%,rgba(255,220,90,0) 70%)",
   moon: "radial-gradient(circle,rgba(255,255,245,.7) 0%,rgba(215,225,255,.28) 42%,rgba(210,220,255,0) 70%)",
   halo: "radial-gradient(circle,rgba(255,255,245,.42) 0%,rgba(225,232,255,.2) 50%,rgba(220,228,255,0) 72%)" };
-const glowHtml = (size, x, y, kind) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;background:${GLOWS[kind]}"></div>`;
 // A deterministic number 0…1 for a card (stable across redraws).
 const cardRnd = (c, k = 1) => { const v = Math.sin(Math.round(c.left) * 12.9898 + Math.round(c.width) * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
 
@@ -254,8 +235,8 @@ function flowersFor(run, p) {
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
         if (s.picked) return;
-        if (glow && !s.young) html += glowHtml(30, left + sp.w / 2, box.h - sp.h + 8, "gold");
-        html += frameHtml(sp, tuftFrame(ctx, s.young), left, box.h - sp.h, "").replace("<div ", `<div data-k="${i}" `);
+        if (glow && !s.young) html += glowHtml(30, left + sp.w / 2, box.h - sp.h + 8, GLOWS.gold);
+        html += frameHtml(sp, tuftFrame(ctx, s.young), left, box.h - sp.h, { attrs: `data-k="${i}"`, foot: true });
       });
       box.el.innerHTML = html;
       if (sway) box.el.querySelectorAll("[data-k]").forEach((el, i) => run.fx(el, [{ transform: "rotate(-7deg)" }, { transform: "rotate(5deg)" }], { duration: 900 + (i % 3) * 140, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
@@ -288,7 +269,7 @@ function wreathsFor(run) {
         const left = Math.min(box.w - sp.w, Math.max(0, s.frac * box.w - sp.w / 2));
         s.cx = box.x + left + sp.w / 2;
         s.top = box.card.top;
-        html += frameHtml(sp, s.frame, left, 0).replace("<div ", `<div data-k="${i}" `);
+        html += frameHtml(sp, s.frame, left, 0, { attrs: `data-k="${i}"`, foot: true });
       });
       box.el.innerHTML = html;
     },
@@ -317,7 +298,9 @@ function fireflyEl(run, i) {
   el.style.cssText = "width:5px;height:5px";
   el.innerHTML = '<div style="position:absolute;inset:0;border-radius:50%;background:#f1ff9a;box-shadow:0 0 6px 3px rgba(215,255,110,.65)"></div>';
   run.stage.appendChild(el);
-  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: 28 + Math.random() * 66 }));
+  // 28–94 vh, clear of the weather strip (above it when it sits lower down)
+  const z = keepClear(run.owner), vh = innerHeight || 1, lo = Math.max(28, ((z.y + 8) / vh) * 100), hi = z.under < Infinity ? Math.min(94, ((z.under - 12) / vh) * 100) : 94;
+  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: lo + Math.random() * Math.max(0, hi - lo) }));
   run.fx(el, pts.map((q) => ({ transform: `translate(${q.u.toFixed(1)}vw,${q.v.toFixed(1)}vh)` })), { duration: 11000 + Math.random() * 7000, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -i * 900 });
   run.fx(el.firstChild, [{ opacity: 0.1 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.55 }, { opacity: 0.95, offset: 0.75 }, { opacity: 0.1 }], { duration: 1800 + Math.random() * 1800, iterations: Infinity, delay: -Math.random() * 2000 });
   return el;
@@ -329,7 +312,7 @@ function ensureFireflies(run, n) {
 // In the rain: fireflies tucked under the cards' bottom edges, glowing there (card-tied).
 function shelterFor(run) {
   if (run.szShelter && !run.szShelter.dead) return run.szShelter;
-  const cards = upperCards(DECOR.forPass(run.owner), 80).slice(0, 5).map((c) => c.el);
+  const cards = upperCards(DECOR.forDecor(run.owner), 80).slice(0, 5).map((c) => c.el);
   return (run.szShelter = run.decorate({
     id: "fireflies-shelter", zone: "bottom", h: 12, inset: 10, sink: 0, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
@@ -355,7 +338,7 @@ function peekFor(run) {
     draw(box) {
       box.el.style.overflow = "hidden";
       const x = Math.round((0.15 + 0.7 * cardRnd(box.card, 5)) * (box.w - 22));
-      box.el.innerHTML = `<div data-p style="position:absolute;left:${x}px;top:0;width:22px;height:22px;transform:translateY(24px)">${glowHtml(22, 11, 11, "moon")}<div style="position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:50%;background:#fffef0"></div></div>`;
+      box.el.innerHTML = `<div data-p style="position:absolute;left:${x}px;top:0;width:22px;height:22px;transform:translateY(24px)">${glowHtml(22, 11, 11, GLOWS.moon)}<div style="position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:50%;background:#fffef0"></div></div>`;
       run.fx(box.el.firstChild, [{ transform: "translateY(24px)" }, { transform: "translateY(24px)", offset: 0.3 }, { transform: "translateY(6px)", offset: 0.45 }, { transform: "translateY(6px)", offset: 0.7 }, { transform: "translateY(24px)", offset: 0.85 }, { transform: "translateY(24px)" }],
         { duration: 5200 + box.i * 700, iterations: Infinity, delay: -box.i * 1900, easing: "ease-in-out" });
     },
@@ -366,7 +349,7 @@ function peekFor(run) {
 function girlPass(run, ctx, o = {}) {
   const S = sprites(), look = LOOKS.of(ctx), gl = girlLook(look, ctx);
   const dress = (el) => {
-    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, glow: 70 });
+    LOOKS.dress(run, el, look, { umbrella: GIRL_UMBRELLA, strips: { snow: S[`${gl.key}Snow`] }, glow: 70, sweat: !gl.fan, mouth: [5, 13] });
     if (gl.fan) {
       const fan = run.wear(el, S.fan, FAN_AT[0], FAN_AT[1], "fan");
       fan.style.transformOrigin = "50% 100%";
@@ -374,7 +357,7 @@ function girlPass(run, ctx, o = {}) {
     }
   };
   const p = cardPass(run, { sprite: S[gl.key], name: "girl", side: side(run), look, dress, ...o.pass });
-  const el = [...run.stage.querySelectorAll('[data-sf-actor="girl"]')].pop();
+  const el = actorNamed(run, "girl");
   if (el && o.tick) follow(run, el, (pos) => o.tick(pos, el));
   return p;
 }
@@ -407,7 +390,7 @@ function weaverOn(run, c) {
     pick: (cs, d) => cs.filter((k) => k.el === d.data.el),
     draw(box) {
       const m = box.data.mode, f = m === "show" ? SHOW : m === "shawl" ? SHAWL : WEAVE_A;
-      box.el.innerHTML = (box.ctx && LOOKS.of(box.ctx).glow ? glowHtml(70, sp.w / 2, sp.h / 2, "gold") : "") + frameHtml(sp, f, 0, 0);
+      box.el.innerHTML = (box.ctx && LOOKS.of(box.ctx).glow ? glowHtml(70, sp.w / 2, sp.h / 2, GLOWS.gold) : "") + frameHtml(sp, f, 0, 0, { foot: true });
       box.data.x = box.x;
       box.data.y = box.y;
       if (m !== "weave") return;
@@ -459,10 +442,10 @@ function standOn(run, c, at, p) {
     pick: (cs, d) => cs.filter((k) => k.el === d.data.el),
     draw(box) {
       const b = box.data, hold = b.hold && HOLD_AT[b.frame];
-      let html = frameHtml(sp, b.frame, 0, 0);
-      if (hold) html += frameHtml(S.wreath, FRESH, hold[0], hold[1]);
-      if (b.umbrella) { const u = sharedArt().umbrella; html += `<img alt="" src="${u.url}" width="${u.w}" height="${u.h}" style="${PIX}left:${STAND_UMBRELLA[0]}px;top:${STAND_UMBRELLA[1]}px">`; }
-      if (box.ctx && LOOKS.of(box.ctx).glow) html = glowHtml(72, sp.w / 2, sp.h / 2, "gold") + html;
+      let html = frameHtml(sp, b.frame, 0, 0, { foot: true });
+      if (hold) html += frameHtml(S.wreath, FRESH, hold[0], hold[1], { foot: true });
+      if (b.umbrella) { const u = sharedArt().umbrella; html += imgHtml(u, STAND_UMBRELLA[0], STAND_UMBRELLA[1]); }
+      if (box.ctx && LOOKS.of(box.ctx).glow) html = glowHtml(72, sp.w / 2, sp.h / 2, GLOWS.gold) + html;
       box.el.innerHTML = `<div style="position:absolute;inset:0;transform:scaleX(${b.dir});transform-origin:50% 100%">${html}</div>`;
     },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-36px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.3,1.4,.6,1)" }),
@@ -568,50 +551,6 @@ async function toss(run, ctx, p) {
 }
 
 // ---- the night of the day: the Sânziene dance in a ring from roof to roof
-// A small local troupe (several actors on the cards at once), with
-// cardPass's rules: card-tied (data-sf-tied); a scroll, resize or dialog
-// (run.halt) ends it at once with a hop-out of everyone. (Like Ignat's and
-// Boboteaza's cast(): PROMOTE together.)
-function troupe(run) {
-  const live = new Set(), C = { halted: false, done: false, list: [], hops: null };
-  C.add = (sp, name, halo) => {
-    const el = run.actor(sp, name);
-    el.dataset.sfTied = "";
-    el.style.opacity = "0";
-    el.insertAdjacentHTML("afterbegin", glowHtml(halo ? 130 : 64, sp.w / 2, sp.h / 2, halo ? "halo" : "moon"));
-    el.loop = run.loop(el.querySelector("img.st"), sp.w, 3200, 4);
-    C.list.push(el);
-    return el;
-  };
-  C.move = (el, kf, ms, easing = "linear", delay = 0) => new Promise((res) => {
-    if (run.dead || C.halted) return res(false);
-    const an = run.fx(el, kf, { duration: Math.max(1, ms), delay, easing, fill: "both" });
-    live.add(an);
-    an.finished.then(() => {
-      live.delete(an);
-      if (C.halted || run.dead) return res(false);
-      Object.assign(el.style, kf[kf.length - 1]);
-      an.cancel();
-      res(true);
-    }, () => { live.delete(an); res(false); });
-  });
-  C.halt = () => {
-    if (C.halted) return;
-    C.halted = true;
-    for (const an of live) { try { an.commitStyles(); } catch (e) { /* not rendered */ } an.cancel(); }
-    live.clear();
-    C.hops = Promise.all(C.list.filter((el) => el.isConnected).map((el) => {
-      return run.fx(el, hopOut(el), { duration: 300, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-    }));
-  };
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
-  };
-  return C;
-}
 const place = (sp, x, y, scale = 1, extra = "") => `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h + 2)}px) scale(${scale.toFixed(3)})${extra}`;
 // One turn (or more) of the ring on a roof: every dancer's keyframes, and her facing.
 function ringDance(run, C, fs, st, th0, revs, ms) {
@@ -640,12 +579,16 @@ async function dance(run, ctx, p) {
   const S = sprites(), sp = S.fairy, legs = route(roofs(run, 80, 50), 46, innerWidth, innerHeight, side(run));
   if (!legs) return fairiesFly(run, p); // no roofs: they float across the screen
   const stops = legs.slice(0, Math.random() < 0.5 ? 2 : 3).map((g) => ({ cx: (g.x0 + g.x1) / 2, y: g.c.top - (g.c.cap ? 2 : 0), R: Math.max(16, Math.min(40, (g.c.r - g.c.l) / 2 - 20)) }));
-  const C = troupe(run);
-  run.halted = false;
-  run.tied = true;
-  C.watch();
-  try {
-    const fs = Array.from({ length: p.fairies }, () => C.add(sp, "fairy", p.halo));
+  // a ring of fairies on the roofs, together (castPass: a scroll ends it with a hop-out of all)
+  const fairy = (C) => C.actor(sp, "fairy", {
+    dress: (el, a) => {
+      el.style.opacity = "0";
+      el.insertAdjacentHTML("afterbegin", glowHtml(p.halo ? 130 : 64, sp.w / 2, sp.h / 2, GLOWS[p.halo ? "halo" : "moon"]));
+      a.walk.push(run.loop(el.querySelector("img.st"), sp.w, 3200, 4));
+    },
+  }).el;
+  const done = await castPass(run, { legs }, async (C) => {
+    const fs = Array.from({ length: p.fairies }, () => fairy(C));
     let th = Math.random() * Math.PI * 2;
     // they come down softly onto the first roof
     const ok = await Promise.all(fs.map((el, i) => {
@@ -665,13 +608,8 @@ async function dance(run, ctx, p) {
       const q = ringAt(i, fs.length, last.cx, last.y, last.R, th);
       return C.move(el, [{ transform: place(sp, q.x, q.y, q.scale), opacity: q.opacity }, { transform: place(sp, q.x + (i - 1) * 16, q.y - 130, q.scale), opacity: 0 }], 1800, "ease-in", i * 200);
     }));
-  } finally {
-    C.done = true;
-    if (C.hops) await C.hops;
-    for (const el of C.list) { el.loop.cancel(); el.remove(); }
-    run.tied = false;
-  }
-  await run.sleep(1200);
+  });
+  if (done) await run.sleep(1200);
 }
 // Without roofs: the fairies drift across the screen in a gentle wave (fixed to the screen).
 async function fairiesFly(run, p) {
@@ -720,7 +658,7 @@ function herbsFor(run) {
   return (run.szHerbs = run.decorate({
     id: "herbs", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el },
     pick: (cs, d) => cs.filter((k) => k.el === d.data.el),
-    draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0, "transform-origin:30% 10%"); },
+    draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { style: "transform-origin:30% 10%" }); },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 700, easing: "ease-out" }),
   }));
 }
@@ -767,7 +705,7 @@ defineSeason({
     decor: { name: "the sânziene flowers", id: "sanziene", min: 2 },
   },
   internals: {
-    ART, SZ_PAL, FAIRY_PAL, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, STAR, POSY, FAN, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, upperCards, pickTarget,
+    ART, SZ_PAL, FAIRY_PAL, GIRL_TOP, SITTING, FAIRIES, WREATHS, TUFTS, HERBS, STAR, POSY, FAN, girl, stander, plan, fireflies, tuftFrame, tuftsGlow, slideChance, girlLook, ringAt, pickTarget,
     FRESH, DRYING, DRY, SPROUT, BLOOM, DROOP, STAND, UP, CLASP, FAN_A, FAN_B, WEAVE_A, WEAVE_B, SHOW, SHAWL, sprites,
   },
 });

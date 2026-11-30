@@ -17,12 +17,13 @@ src/
   header.js                 the header comment of the core ({{SEASONS}} = the list of show ids)
   core/00-version.js        VERSION (the only place the version is written)
   core/10-sky.js            sky colours and layers (SF, layersFor)
-  core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA
+  core/20-art.js            pixel art: PAL, fr, paint, lazyArt, UMBRELLA, frame building
   core/30-calendar.js       DAY, DATE rules, Easter, the resolver
   core/40-cards.js          card measurement (perches), ancestors, route planning
   core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
-  core/70-toolkit.js        cardPass, hopOut, flyby, dropOnCards, puff, LOOKS
+  core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following
+                            and followTrail, picking cards, drawing pictures, puff, LOOKS
   core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS
   core/85-loader.js         LOADER: loads show files when they are due
   core/90-schedule.js       SHOW: the run / pause rhythm
@@ -191,7 +192,7 @@ stateless: they play while the condition holds; nothing is remembered.
   to the viewport (flybys) ignore scroll and resize. A dialog hides card-tied
   things. Taps always pass through. Reduced motion: nothing. Hidden tab:
   everything stops. **The toolkit does all of this for you** if you use
-  `cardPass`, `dropOnCards`, `run.decorate` and `flyby`.
+  `cardPass`, `castPass`, `dropOnCards`, `run.decorate` and `flyby`.
 - **Rhythm.** The scheduler plays your sequence again and again for
   `seasonal_run` minutes, then pauses for `seasonal_pause` minutes; the first
   window starts ~1.8 s after the card appears. Your `play()` is one sequence
@@ -240,9 +241,9 @@ stateless: they play while the condition holds; nothing is remembered.
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
-| `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the window waits for them) |
+| `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
-| `snowCaps` | no | snow caps on every card while it snows; default `true` when the day is in Dec–Feb, else `false` |
+| `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
 | `selftest` | yes | what the live self-test and conformance look for (below) |
@@ -250,8 +251,17 @@ stateless: they play while the condition holds; nothing is remembered.
 
 ### Date rules (`DATE`)
 
-All dates are local calendar dates (day numbers; DST and midnight are
-handled, never add milliseconds to dates yourself).
+All dates are local calendar dates in the browser's time zone (day
+numbers; DST and midnight are handled, never add milliseconds to dates
+yourself). A viewer far from the home's time zone may see the neighbouring
+date for a few hours around the rollover (docs/DECISIONS.md, "Calendar"). The date a show plays
+on is the **effective date**: a preview date, else the date of the solar
+day running now. A day starts at solar midnight (the sun's lowest point,
+from the sun entity's `next_midnight`), not at the clock's midnight, so a
+night belongs to the day whose evening it began in: at 1 am on 24 Dec the
+card still plays the 23rd until the sun passes its lowest point. While the
+entity has no usable `next_midnight` the card keeps the last one it saw;
+with none ever, the clock's date applies.
 
 ```js
 DATE.fixed(12, 25)               // 25 Dec
@@ -295,14 +305,43 @@ any moment, e.g. between steps):
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
+| `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
 | `temperature`, `feelsLike` | °C |
-| `dark`, `date` | dark theme; the effective local date |
+| `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
+
+**The time of day comes from the sun, never the clock.** Use `phase` and
+`rising` for anything that depends on the time of day ("from dusk", "the
+evening, not the small hours"); `date` is for the calendar day. A unit test
+(`tests/unit/clock.test.mjs`) fails on `getHours()` and the like anywhere in
+`src/`.
 
 React to the weather through `LOOKS.of(ctx)` (the same looks for every
 character) and your own choices, e.g. lanterns from dusk, a scarf when
 `band` is `freezing`, people under umbrellas in `rain`. The values are fixed
 per sequence; a weather change shows from the next sequence (the caps
 follow at once).
+
+### Phases that may not come
+
+A show must work anywhere, also where the sun never sets or never rises
+for weeks, or where a day has a dusk but no dawn. The rule
+(docs/DECISIONS.md): **a part or beat tied to a phase that does not come
+does not play, and the rest of the show plays normally; nothing waits or
+stalls for a phase.** There are no stand-in phases and no solar
+calculation: the phase is what the sun entity says now.
+
+- Pick a scene from `ctx.phase` (and `ctx.rising`) at the start of a
+  sequence, with a scene for every phase: "the rockets at night, else the
+  plough". Never wait inside `play()` for a phase to begin or end, and never
+  make a sequence depend on a phase having come earlier that day.
+- A whole part that only makes sense in some phases takes `phases` in
+  `parts`; the core then does not start it in another phase, ends its window
+  when the phase ends, and starts it within seconds of the phase beginning
+  (see dev/DEVELOPER.md, "Schedule").
+- Tests: `tests/unit/phases.test.mjs` and `tests/browser/phases.test.mjs`
+  run every show through simulated days (all night; only morning and
+  afternoon; night, dawn, dusk, night; dawn, morning, afternoon, dusk) and
+  check that each date of every part plays something at every step.
 
 ## The toolkit
 
@@ -335,6 +374,17 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
 - `UMBRELLA` (17 × 17, shaft in column 8) is shared: `LOOKS.dress` puts it in
   any character's hand.
 
+Building frames (pure, rows in and rows out; they also run at the top level
+of a season file, where the build reads its art):
+
+| Helper | Does |
+| --- | --- |
+| `blank(w, h)` | `h` rows of `w` clear pixels |
+| `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
+| `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
+| `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
+
 ### The run (`ShowRun`)
 
 | Call | Does |
@@ -350,6 +400,7 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
+| `run.due()` | is this window's show still due on the effective date (always, when forced)? Only a move of the date can make it false, not the weather or the `seasons:` switches |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
 
@@ -378,11 +429,77 @@ caps and a snow puff on landing; with `pickUp` it picks up `run.gifts` it
 walks over. Start it after `await run.settle(1500)`. Resolves to the
 direction it left in (alternate `side` per pass).
 
-Your own card-tied pass (several characters at once) ends the same way:
-commit and cancel each running animation, then animate `hopOut(el)` (a hop
-up while fading out, from the opacity the actor has now), so nothing
-flashes under the strip: one not shown yet stays hidden, and one still
-fading in on its drop-in fades out from where it is.
+A card-tied pass of your own goes on `castPass` (below), with `o.legs` for a
+route of your own (one leg on one card, a leg per stop): it owns
+`run.halted` / `run.tied`, stops every move where it is on a halt and hops
+every actor out (`hopOut(el)`: a hop up while fading out, from the opacity
+the actor has now, so one not shown yet stays hidden and one still fading
+in on its drop-in fades out from where it is), and removes them.
+
+### Several characters at once: `castPass(run, o, script)`
+
+```js
+const ok = await castPass(run, { side, pad: 26 }, async (C, legs, cards) => {
+  const a = C.actor(S.pig, "pig", { speed: 150, cycle: 260 }), b = C.actor(S.farmer, "farmer");
+  if (!legs) return C.stroll(a, side, 6000);          // no cards: along the bottom edge
+  if (!(await C.drop(a, legs[0], legs[0].x0, side))) return;
+  await Promise.all([C.walk(a, legs[0], legs[0].x1), C.wait(800).then((go) => go && C.drop(b, legs[0], legs[0].x0, side))]);
+  …
+});
+```
+
+The route from `o.side` over the platforms (`o.cards`, `o.pad` px in from
+the card ends, 26), or `o.legs` as given; `legs` is `null` without two
+usable cards, and the actors are then fixed to the screen. A scroll,
+resize or dialog ends it at once: every move stops where it is and every
+actor hops out (`hopOut`); the actors are removed when it ends. Resolves
+`true` if it played to the end. The other options set the defaults of
+`cast(run, tied, o)`, the stage manager `C` it hands to the script:
+`speed` (px/s, 70), `cycle` (ms per walk cycle, 480), `jump` (the jump
+frame, 4), `stand` (a frame to stand in after a walk or landing), `jumpMax`
+(ms, 1400). Every call of `C` resolves `false` once the scene is halted or
+the window has ended: then return. On a halt every animation of an
+actor's own element stops where it is (also a path you gave it with
+`run.fx`), `o.halt(C)` runs (pose them for the hop-out, remove what is in
+the air), then each one hops out.
+
+| Call | Does |
+| --- | --- |
+| `C.actor(sp, name, { speed, cycle, n, jumpK, who, dress(el, a) })` | an actor `a` = `{ el, sp, w, h, x, y, d, … }` (`y` its feet), card-tied or fixed like the scene |
+| `C.pose(a, frame, dir)`, `C.cycle(a, from, n, ms, dir)` | `-1` the walk cycle, a frame, or a loop over `n` frames from `from` |
+| `C.place(a, x, y, d)`, `C.swap(a, sp)` | put it there now; another sheet of the same size for its body |
+| `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
+| `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
+| `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
+| `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
+
+### Following an actor
+
+For things that happen where a character is while it walks (breath, a
+flower pinned where it stops, a prop that sparkles):
+
+| Helper | Does |
+| --- | --- |
+| `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
+| `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
+| `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
+| `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
+| `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
+
+```js
+const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
+if (ctx.band === "freezing") follow(run, actorNamed(run, "kid"), breather(run, [8, 12]));
+await p;
+```
+
+A leader with followers (await both, so the pass ends when the last one is off the cards):
+
+```js
+const p = cardPass(run, { sprite: S.dochia, name: "dochia", side, look });
+const sheep = [700, 1300].map((lag) => ({ el: run.actor(S.sheep, "sheep"), lag }));
+await Promise.all([p, followTrail(run, actorNamed(run, "dochia"), sheep, { pose: (f, m) => walkOrStand(f, m) })]);
+```
 
 ### Fixed to the screen: `flyby(run, o)`
 
@@ -432,38 +549,92 @@ const d = run.decorate({
 `box` = `{ el, card, x, y, w, h, i, first, ctx, data }`. Boxes are redrawn
 (without `grow`) after every scroll or resize, so keep everything you need in
 `data`. Decorations end with the window (`leave`, then removed); they do not
-persist through the pause (only the weather's snow caps do).
+persist through the pause (only the weather's snow caps do). They also leave
+(`leave`) as soon as the date moves (solar midnight, a new preview date) to one
+where the window's show is no longer due (`run.due()`), and `run.decorate()`
+then adds none (it returns a dead decoration); a forced window
+(`seasonal_preview`, `playSeasonal(id)`) keeps them. A change of weather or of
+the `seasons:` switches does not retire them: the sequence in progress
+finishes, then the window ends and they leave (a decoration's own `keep` can
+retire it sooner: the snowman melts as soon as the snow stops). A decoration
+already leaving when the window ends finishes its `leave` first. Every picture in the
+decoration layer is drawn pixelated, nested ones too (frame windows inside a
+box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 
 ### The keep-clear zone
 
-The **zone** is the weather strip's rectangle (measured from the real strip,
-so it follows its height on desktop and phone) plus everything above it
-(the top bar), across the whole width of the screen. `keepClear(owner)`
-(core/40-cards.js) measures it; `KEEP.y` is its line (the strip's bottom +
-2 px), updated with every card measurement and at the start of each window
-and flyby. What the core does with it, for every season:
+The **zone** is the weather strip's rectangle (measured from the real strip
+where it is on screen now, so it follows its height on desktop and phone)
+plus everything above it (the top bar), across the whole width of the
+screen. `keepClear(owner)` (core/40-cards.js) measures it; `KEEP.y` is its
+line (the strip's bottom + 2 px), updated with every card measurement and
+at the start of each window and flyby. When the weather card sits lower on
+the dashboard, with more screen above the strip than under it, the shows
+play above the strip instead: `KEEP.y` is the top bar's line and
+`KEEP.floor` (the strip's top − 2 px; `Infinity` otherwise) the line
+nothing card-tied goes below. The core applies both lines; see
+docs/DECISIONS.md. Everything a show draws counts: actors with what they
+carry, particles, the visible part of glows, decorations. What the core
+does with it, for every season:
 
-- **Platforms.** `DECOR.forPass()` (and `DECOR.cards`, and what a
-  decoration's `pick` is offered) holds only the cards with at least
-  `PLATFORM_ROOM` (64) px between their top edge and the line (`card.room`):
-  the first row of cards, right under the strip, is not one, so characters
-  and a season's decorations play on the second row and below. With fewer
-  than two platforms there are none: a card pass strolls along the bottom
-  edge of the screen, and a decoration goes on the cards only where its box
-  fits under the line. The strip itself is never a card. `cardPass` also
-  leaves out cards without room for the character and what it carries.
+- **Platforms.** `DECOR.forPass()` (for characters) and
+  `DECOR.forDecor()` (for decorations; `DECOR.cards` and what a
+  decoration's `pick` is offered are the same) hold only the cards with at
+  least `PLATFORM_ROOM` (64) px between their top edge and the line
+  (`card.room`) (and above the floor): the first row of cards, right under
+  the strip, is not one, so characters and a season's decorations play on
+  the second row and below. With fewer than two platforms (one row of cards
+  right under the strip), the cards wholly under the line stand in, if
+  there are two, for decorations only: `forDecor()` has them (its
+  `standIn` is true), and your decorations go on them (a box that would
+  reach above the line is lowered to it, onto the card); `forPass()` has
+  none, so no character goes there: `cardPass` strolls along the bottom
+  edge of the screen, `castPass` gets `null` legs, your own placing finds
+  no cards, and gifts fall off the screen. Choose the cards for a
+  decoration with `forDecor()`, the cards a character walks or stands on
+  with `forPass()`. Else there are none. The strip itself is never a card.
+  `cardPass` also leaves out cards without room for the character and what
+  it carries.
 - **Decorations.** A box that would reach above the line is not drawn
   (the snow caps, weather that hugs every card edge, are exempt).
 - **Characters (the safety net).** `run.move` / `run.fx` on an actor that is
   not fixed to the screen (`data-sf-fixed`) keep keyframes of the form
   `translate(Xpx, Ypx)` under the line, allowing for what is pinned above
-  its frame: a jump keeps its shape with its rise flattened just enough, a
+  its frame (pictures, the visible part of its glows, a turning rig): a jump
+  keeps its shape with its rise flattened just enough, a
   drop-in from the top of the screen starts under the strip and fades in on
   the way down, anything else is held at the line. Keyframes in `vw`/`vh`
   or `calc()` are left alone. Your own walks and jumps therefore need no
   change if they go through `run.move` / `run.fx`.
+- **Turning rigs.** A rig that swings or turns (a kite on its string) can
+  reach higher than its inline position says. Turn it with `run.fx` /
+  `run.move` (`rotate()` keyframes on something under the actor) and the
+  core declares its reach (`data-sf-reach`, worked out from the inline
+  positions and the angles of the sweep), so cards without room for it are
+  skipped. A rig turned any other way (`el.animate`, CSS) has no reach, and
+  the checks report it; declare it yourself then, `el.dataset.sfReach =
+  "<px above the frame>"` (a larger declared reach wins). A turn that lifts
+  the actor by no more than a few px (a slip, a shiver of the body) is no
+  rig: its reach is not raised.
+- **Scenery fixed to the screen** (a sea or a river along the bottom edge,
+  what floats on it): mark it `data-sf-fixed`. It is then held only to the
+  strip, also when the weather card sits lower on the dashboard and the
+  shows play above it. A scene that needs both the cards and such scenery
+  (swimmers diving from the cards into the river) cannot cross the strip:
+  when `KEEP.floor` is finite (`keepClear(run.owner).floor < Infinity`),
+  play it without the cards (Boboteaza's swimmers only swim across).
+- **Particles and your own things on the overlay.** `puff()` keeps its
+  burst under the line (and above the floor, unless `o.fixed`: from
+  something fixed to the screen, its particles are fixed too; `breather`
+  sets it for an actor fixed to the screen). Anything else you put on `run.stage` and move with
+  `run.fx` / `run.move` in `translate(Xpx, Ypx)` keyframes (notes, bubbles,
+  sparks) is held under the line the same way, its top at the line at most;
+  a `scale()` over 1 in its keyframes (a flash that grows) is allowed for,
+  so it stays clear at its largest (about its centre, or its far edge when
+  you set another `transform-origin`).
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
-  enough that the sprite passes under the strip; the default arc and your
+  enough that the sprite, and the visible part of its glow, passes under
+  the strip; the default arc and your
   own `path` alike. `high: true` flies the path as given: only for a pass
   that keeps clear of the strip by itself (e.g. above it). Anything you draw
   along the same path yourself (a smoke trail) must use the same lowered
@@ -473,34 +644,96 @@ and flyby. What the core does with it, for every season:
 
 What stays yours:
 
-- A rig that swings or turns (a kite on its string) can reach higher than
-  its inline position says: declare it, `el.dataset.sfReach = "<px above the
-  frame>"`, so cards without room for it are skipped.
-- Elements you move yourself that are not actors (particles, bubbles, a
-  decoration's own children): keep them under `KEEP.y` (e.g. a bubble pops
-  at `Math.max(KEEP.y + h / 2, …)`).
+- Elements you place or move otherwise (a decoration's own children, a
+  glow, something moved by `left`/`top` or in `calc()`): keep them under
+  `KEEP.y` (e.g. a bubble pops at `Math.max(KEEP.y + h / 2, …)`), and
+  above `KEEP.floor`. A glow counts with its visible part: about 35 % of
+  its size around its centre.
 - Fixed things you animate yourself in `vh` (not through `flyby`): keep them
-  under the strip, e.g. start from `clearPath()`'s lowered path or a `yv`
-  below `KEEP.y`.
+  clear of the strip, e.g. start from `clearPath()`'s path or a `yv`
+  below `KEEP.y`. Mark them `data-sf-fixed` (an element `run.fx` /
+  `run.move` animates in `vw`/`vh` is marked for you), so the checks treat
+  them as fixed to the screen.
+
+### Drawing pictures: frames, pins, small effects
+
+One way to draw a sprite in a decoration box, on an actor or on the stage.
+All of them draw at whole pixels, pixelated.
+
+| Helper | Does |
+| --- | --- |
+| `frameHtml(sp, f, x, y, o)` | HTML of frame `f` of `sp`: a box at (x, y) (rounded) whose first child is a `sp.w × sp.h` window (clipped; transform origin at its bottom centre) holding the sprite's image. `o`: `cls`, `attrs` (more attributes, e.g. `` `data-k="${i}"` ``), `flip` (the window is mirrored, so the box itself can hop, sway or move and stays mirrored), `foot` (the box turns and scales about its bottom centre), `style` (more CSS on the box) |
+| `frameEl(sp, f, x, y, o)` | the same as an element (for something you animate and remove: a falling petal, a star) |
+| `setFrame(el, sp, f)` | show frame `f` in a box made by `frameHtml` (its first image) |
+| `imgHtml(sp, x, y, o)` | the whole image of `sp` at (x, y) (rounded), absolutely placed; `o`: `cls`, `attrs`, `style` (e.g. a rotation) |
+| `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
+| `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
+| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
+| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`) |
+| `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+
+Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
+`scaleX(-1)` in the keyframes when it is flipped), and the image only to step
+through frames (`run.loop(img, sp.w, ms, n)`).
+
+### Picking cards
+
+Cards as `DECOR.forPass(run.owner)` (for characters) or
+`DECOR.forDecor(run.owner)` (for decorations) give them (`{ el, top, left,
+width, height, l, r, room }`). Keep a choice by `card.el`: a decoration's `pick`
+is called on every redraw.
+
+| Helper | Does |
+| --- | --- |
+| `byTop(cards, ok)` | the cards that pass `ok`, top rows first (tops within 8 px are one row), then left to right |
+| `upperCards(cards, minW, below)` | `byTop` of the cards at least `minW` (90) px wide whose top is in the upper `below` (0.85) of the screen |
+| `keepChoice(cards, chosen, max, ok)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen` |
+| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
+| `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
+| `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
 
 ### Weather looks: `LOOKS`
 
-`LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail }`: `acc` is `umbrella`
+`LOOKS.of(ctx)` → `{ acc, hurry, glow, slip, trail, sweat, breath }`: `acc` is `umbrella`
 (rain, storm) > `snow` (snow on the head) > `shades` (hot) > `null`; `hurry`
-in storms (1.5× speed); `glow` at night or in fog; `slip` when freezing
-without snow (one slip per pass on a long leg); `trail` in snow or at night.
-`LOOKS.dress(run, el, look, { umbrella: [x, y], strips: { snow, shades }, glow })`
-applies them to any character (only what you provide).
+in storms and exceptional weather (1.5× speed); `glow` at night or in fog;
+`slip` when freezing without snow (one slip per pass on a long leg); `trail`
+in snow or at night; `sweat` in the hot band when it is dry; `breath` in
+the freezing band.
+`LOOKS.dress(run, el, look, { umbrella: [x, y], strips: { snow, shades }, glow, brow, sweat, mouth })`
+applies them to any character (only what you provide); a character that
+gets no sunglasses sweats in the heat (two small drops from `brow`, `[dx,
+dy]` px from its centre towards the way it faces and from its top; default
+a sixth of its width ahead, a fifth of its height down) unless `sweat:
+false` (the show has its own look for the heat: a fan, a parasol); with
+`mouth` (`[dx, dy]`, the same way) it breathes in the freezing band (a show
+that puffs breath its own way leaves it out).
+`LOOKS.dress(run, el, look, {})` gives a character only that. A snow strip
+for your own character is one line of art: `snowTop(FRAMES, { rel: true })`
+painted with `ring: false`.
 
-### Particles: `puff(run, x, y, { n, spread, colour, parent })`
+**Every weather, every show.** A show is played in every condition family,
+every temperature band, by day and by night (the conformance suite runs
+every part in each family and band). Snow on a June day and 35 °C on
+Christmas are normal inputs: give each character the shared looks, and
+check your own scenes (decorations, flybys, particles) in the whole matrix:
+nothing may assume the weather from the calendar.
+
+### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group.
+decoration's group; `fixed`: from something fixed to the screen.
+`sweat(run, x, y, { n, parent, fixed })`: two small drops that
+fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
+`follow` tick of it).
 
 ### Snow caps
 
-Set `snowCaps: true` to get caps on every card while it snows (they are a
-weather decoration, shown also during the pause). Characters walking on caps
+Every show gets caps on every card while it snows (they are a weather
+decoration, shown also during the pause), whatever its date: snow on a
+June holiday is a normal input. `snowCaps: false` switches them off only
+for a show whose own scene covers the card tops; never because of the
+calendar. Characters walking on caps
 stand in the snow and leave footprints automatically.
 
 ## Testing
@@ -531,11 +764,18 @@ They run against every season of the fixtures build (shipped seasons plus
   take every main day of yours, it says so, naming the overlap rule: move a
   date or rethink; `priority` no longer exists and `defineSeason` rejects it); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
-  palette); the self-test descriptor; source rules (no network, storage, HA
+  palette); the self-test descriptor; every function in your `internals`
+  whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every
+  condition, band and phase on every day of every part (it must not throw:
+  expose your planning functions there); source rules (no network, storage, HA
   calls, `setTimeout`/`setInterval`/`requestAnimationFrame`, `addEventListener`,
   imports, URLs).
 - **browser** (`conformance-parts` / `conformance-rules`): each part plays a
-  full sequence to completion and shows something (an actor or a
+  full sequence to completion in every weather (once in each condition
+  family, at least once in each temperature band and each phase it may play
+  in, and in every look-defining weather it can meet: hot and dry, freezing
+  and dry, snow at night, a dry night, fog by day, rain and storm;
+  `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
   decoration) with no page or console errors, no request except show files
   from the card's own folder (none at all while a show plays), no storage
   access, taps passing through, and everything removed
@@ -543,10 +783,12 @@ They run against every season of the fixtures build (shipped seasons plus
   viewport-fixed ones do not; a dialog hides card-tied things; a hidden tab
   and the card leaving the page remove everything (listeners too); reduced
   motion shows nothing; no cards on the page does not throw; while each part
-  plays, nothing covers the weather strip, nothing card-tied reaches above
-  it and nothing is above the top of the screen (sampled every 100 ms).
+  plays, nothing (actors with their glows, particles, decorations) covers
+  the weather strip, nothing card-tied reaches above it, nothing is above
+  the top of the screen and no actor has a turning rig without a declared
+  reach (sampled every 100 ms).
 
-`SF_SEASON=<id>` limits both to your season (about 1–2 minutes;
+`SF_SEASON=<id>` limits both to your season (about 5 minutes;
 `SF_CONFORMANCE_CONCURRENCY=2` checks two seasons at a time in the full run).
 
 ### Your own tests: only the story

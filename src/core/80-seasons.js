@@ -12,10 +12,14 @@
 //               works for tests, not in a show file.)
 //   parts       { lead: { days = 2, phases }, day: { phases }, after: { days = 2, phases } }
 //               (a number is the same as { days }); phases: only plays in
-//               these phases of the day (e.g. ["dusk", "night"])
+//               these phases of the day (e.g. ["dusk", "night"]); a phase
+//               that does not come that day (polar day or night) means the
+//               part does not play: nothing waits for it (phaseOk)
 //   defaultOn   true or false
-//   snowCaps    caps on every card while it snows; default true for seasons
-//               whose day is in Dec–Feb, false otherwise
+//   snowCaps    caps on every card while it snows; default true for every
+//               show. They follow the weather, never the calendar: a show
+//               may set false only when its own scene covers the card tops
+//               (docs/DECISIONS.md, "Snow caps follow the weather")
 //   play        async (run, ctx) → one sequence; the scheduler repeats it
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
@@ -25,6 +29,8 @@
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase"];
+// The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
+const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -44,7 +50,13 @@ function makeSeason(spec) {
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
   if (s.kind === "weather") s.parts.lead.days = s.parts.after.days = 0;
-  if (s.snowCaps === undefined) s.snowCaps = s.kind === "date" && [12, 1, 2].includes(DAY.ymd(s.date.occ(2026)[0].start)[1]);
+  for (const k of PARTS) {
+    const ph = s.parts[k].phases;
+    if (ph !== undefined && !(Array.isArray(ph) && ph.length && ph.every((x) => DAY_PHASES.includes(x)))) {
+      throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
+    }
+  }
+  if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
@@ -55,10 +67,11 @@ function factsOf(s) {
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
+  if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: !!s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -111,14 +124,25 @@ function seasonFor(o, id) {
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? forcedBeat(s, n) : null;
 }
-// May this beat play now? (its part's phases, if any)
+// May this beat play now? A part limited to some phases of the day
+// (parts.<part>.phases) plays only while the sun is in one of them. The rule
+// for a phase that may never come (polar day, polar night, a day without a
+// dawn or a dusk): that part does not play, and nothing waits or stalls for
+// it; the show's other parts, and anything not tied to that phase, play as
+// usual. The phase is read from the sun as always; there is no solar
+// calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The beat that may play now for a card (id: as for seasonFor), or null.
+function beatNow(o, id) {
+  const b = seasonFor(o, id);
+  return b && phaseOk(b, seasonCtx(o)) ? b : null;
+}
 // The weather side of the context: the effective inputs, overrides applied.
 function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase,
-    temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
 }
 // What play() and decorations get: the weather context plus the beat.

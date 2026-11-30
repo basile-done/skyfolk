@@ -11,7 +11,7 @@ const S = T.season("paste");
 const {
   ART, EGG, HAND_EGG, HARE, HARE_WIND, BASKET, BASKET_WIND, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, POT, COZONAC, BOWL, FRIENDS, PAIRS, KID_COLOURS,
   WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, JUMP, SNIFF, REST, ASLEEP, HOLD, CHEER, SAD, FULL, BAKED, DYE_EGGS,
-  weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, snowTop,
+  weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -213,7 +213,6 @@ describe("Paște: sprites", () => {
     assert.ok(HARE_WIND[0].slice(0, 3).every((r) => r.indexOf("h") < HARE[0][1].indexOf("h")), "ears streaming back in the wind");
     assert.deepEqual(size(ART.hareSnow.frames), [18, 18]);
     assert.equal(ART.hareSnow.ring, false);
-    assert.deepEqual(snowTop([["..a", ".aa", "aaa"]], 1)[0], [".....", "...n.", "..n..", ".....", "....."]);
   });
   test("the basket fills (0 empty … 5 heaped) and has a red ribbon that streams in the wind", () => {
     assert.equal(BASKET.length, FULL + 1);
