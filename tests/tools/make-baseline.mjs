@@ -24,7 +24,7 @@ const server = await serve({ "/__alt/skyfolk.js": file });
 const browser = await launch();
 try {
   const env = { url: server.url, browser };
-  const p = await openMock(env, { mode: "window", query: { src: "/__alt/skyfolk.js?v=baseline", tiles: "0" }, cfg: { seasonal: false } });
+  const p = await openMock(env, { mode: "window", query: { src: "/__alt/skyfolk.js?v=baseline", tiles: "0", lazy: "1" }, cfg: { seasonal: false } });
   const snaps = await collect(p, scenes());
   if (p.errs.length) throw new Error(p.errs.join("\n"));
   const sha1 = crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
