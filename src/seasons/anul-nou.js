@@ -329,61 +329,29 @@ function kidPass(run, ctx, who, o = {}) {
   return { el, done, prop };
 }
 
-// A child that follows another `lag` ms behind it on exactly its path (the
-// drop onto the first card, the legs, the jumps, the exit), card-tied or
-// fixed like the leader. It hops out as soon as the pass is halted (scroll,
-// resize, dialog). Resolves true when it walked the whole way.
-function companion(run, lead, ctx, who, lag, o = {}) {
-  const S = sprites(), K = KIDS[who], look = lookOf(ctx), sp = kidSprite(S, K, look), { w, h } = sp;
+// A child that follows the leader `lag` ms behind it on exactly its path
+// (followTrail: the drop onto the first card, the legs, the jumps, the exit),
+// with its own habits on the way and footprints in the snow caps.
+function companion(run, ctx, who, lag, o = {}) {
+  const S = sprites(), K = KIDS[who], look = lookOf(ctx), sp = kidSprite(S, K, look);
   const el = run.actor(sp, K.name);
-  for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) el.dataset[k] = "";
   const prop = dressKid(run, el, K, look), tick = habits(run, ctx, K, prop, o);
   const strips = [...el.querySelectorAll("img.st")], cycle = look.hurry ? 480 / LOOKS.HURRY : 480;
-  let loops = [], mode = "";
-  const pose = (m) => {
+  let loops = [], mode = "", dentAt = null;
+  const setMode = (m) => {
     if (m === mode) return;
     mode = m;
     loops.forEach((a) => a.cancel());
     loops = [];
-    strips.forEach((img) => { if (m === "walk") loops.push(run.loop(img, w, cycle, 4)); else img.style.transform = `translateX(${-4 * w}px)`; });
+    strips.forEach((img) => { if (m === "walk") loops.push(run.loop(img, sp.w, cycle, 4)); else img.style.transform = `translateX(${-4 * sp.w}px)`; });
   };
-  const trail = [];
-  return (async () => {
-    let placed = null, dentAt = null, last = 0;
-    try {
-      for (;;) {
-        if (run.dead) return false;
-        const now = performance.now();
-        if (lead.isConnected) { const q = actorAt(lead); if (q.x > -400) trail.push({ t: now, x: q.x, y: q.y, d: q.d }); }
-        if (run.halted) {
-          if (placed) await run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: "forwards" }).finished.catch(() => {});
-          return false;
-        }
-        const target = now - lag;
-        while (trail.length > 1 && trail[1].t <= target) trail.shift();
-        const s = trail.length && trail[0].t <= target ? trail[0] : null;
-        if (s && s !== placed) {
-          const jumping = placed && Math.abs(s.y - placed.y) > 0.8;
-          pose(jumping || !placed ? "jump" : "walk");
-          el.fl.style.transform = s.d < 0 ? "scaleX(-1)" : "";
-          el.style.transition = placed ? "transform 90ms linear" : "none";
-          el.style.transform = `translate(${Math.round(s.x - w / 2)}px,${Math.round(s.y - h + 2)}px)`;
-          const pos = { x: s.x, y: s.y, top: s.y - h + 2, left: s.x - w / 2, w, h, d: s.d };
-          if (!jumping) {
-            const c = cardAt(pos);
-            if (c && c.cap && (dentAt === null || Math.abs(s.x - dentAt) >= 14)) { dentAt = s.x; CAPS.dent(c, s.x - s.d * 3); }
-          }
-          if (now - last > 95) { last = now; tick(pos); }
-          placed = s;
-        }
-        if (!lead.isConnected && (!trail.length || (trail.length === 1 && placed === trail[0]))) return true;
-        if (!(await run.sleep(60))) return false;
-      }
-    } finally {
-      loops.forEach((a) => a.cancel());
-      el.remove();
-    }
-  })();
+  const pose = (m) => {
+    const jumping = !m.first && Math.abs(m.dy) > 0.8;
+    setMode(jumping || m.first ? "jump" : "walk");
+    const c = !jumping && cardAt(m);
+    if (c && c.cap && (dentAt === null || Math.abs(m.x - dentAt) >= 14)) { dentAt = m.x; CAPS.dent(c, m.x - m.d * 3); }
+  };
+  return { el, lag, pose, tick };
 }
 
 // The leader and its followers; the pass stays card-tied until the last
@@ -391,12 +359,8 @@ function companion(run, lead, ctx, who, lag, o = {}) {
 async function troupe(run, ctx, names, o = {}) {
   const lead = kidPass(run, ctx, names[0], o);
   if (!lead.el) return lead.done;
-  const tied = "sfTied" in lead.el.dataset;
-  const follow = names.slice(1).map((n, i) => companion(run, lead.el, ctx, n, 1100 * (i + 1), o));
-  await lead.done;
-  if (tied && !run.halted && !run.dead) run.tied = true;
-  await Promise.all(follow);
-  run.tied = false;
+  const kids = names.slice(1).map((n, i) => companion(run, ctx, n, 1100 * (i + 1), o));
+  await Promise.all([lead.done, followTrail(run, lead.el, kids, { pose: (f, m) => f.pose(m), tick: (f, pos) => f.tick(pos) })]);
 }
 
 // ---- things on the cards (decorations)

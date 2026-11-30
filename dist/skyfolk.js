@@ -1435,16 +1435,12 @@ const LOOKS = {
   },
 };
 
-// ---- picking cards (cards as DECOR.forPass gives them: { el, top, left,
-// width, height, l, r, room })
-// Top rows first (tops within 8 px are one row), then left to right; ok(c)
-// filters.
+// ---- picking cards (as DECOR.forPass gives them)
+// Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
-// Cards at least minW wide whose top is in the upper `below` of the screen, byTop.
+// At least minW wide, top in the upper `below` of the screen.
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
-// Keep a choice of cards across redraws: the cards in chosen (a Set of card
-// elements) that are still measured, topped up (byTop) with cards that pass
-// ok, up to max; the new ones are added to chosen. ok () => false: never top up.
+// The chosen cards (a Set of elements) still measured, topped up to max.
 function keepChoice(cards, chosen, max, ok = () => true) {
   const vis = cards.filter((c) => chosen.has(c.el));
   for (const c of byTop(cards)) {
@@ -1455,12 +1451,7 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 }
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene `need` px wide: its top on the screen in the upper
-// three quarters, never own (the weather card: its text stays readable) or a
-// card in avoid (elements); one of the first four byTop, at random (o.rnd).
-// Preferred when there are any: cards with o.room px free above them (under
-// the strip, e.g. for a bubble) and, with o.tall, not right under own (the
-// scene stands up to o.tall px over the card). → a card or null.
+// A card for a scene need px wide; o: avoid, own, room, tall, rnd.
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
@@ -1471,46 +1462,37 @@ function pickCard(cards, need, o = {}) {
   const list = best.length ? best : fit;
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
 }
-// A decoration's boxes (none once it is gone), and its first box or null.
+// A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 const firstBox = (d) => boxesOf(d)[0] || null;
 
-// ---- pictures: sprite frames drawn in decorations and pinned on actors
-// Always whole pixels and pixelated, so pixel art never renders soft.
+// ---- pictures: whole pixels, pixelated (never soft)
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
-// One frame f of a sprite as HTML: a box at (x, y) (rounded) holding a
-// sp.w × sp.h window (its first child; transform origin at its bottom
-// centre) that shows the frame. o: cls, attrs (more attributes), flip (the
-// window mirrored, so the box itself can move, hop or sway and stay
-// mirrored), foot (the box turns and scales about its bottom centre, not its
-// centre), style (more CSS on the box).
+// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
 function frameHtml(sp, f = 0, x = 0, y = 0, o = {}) {
   return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.style || ""}">`
     + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%${o.flip ? ";transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div></div>`;
 }
-// The same as an element.
 function frameEl(sp, f, x, y, o) {
   const t = document.createElement("template");
   t.innerHTML = frameHtml(sp, f, x, y, o);
   return t.content.firstChild;
 }
-// Show frame f in a box made by frameHtml (its first picture).
+// Show frame f in a frameHtml box.
 function setFrame(el, sp, f) {
   const img = el && el.querySelector("img");
   if (img) img.style.transform = `translateX(${-f * sp.w}px)`;
 }
-// A sprite's whole sheet as an <img> at (x, y) (rounded). o: cls, attrs, style.
+// The whole sheet as an <img> at (x, y); o: cls, attrs, style.
 const imgHtml = (sp, x = 0, y = 0, o = {}) => `<img alt=""${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};left:${Math.round(x)}px;top:${Math.round(y)}px;${o.style || ""}">`;
-// A frame window pinned on an actor (it moves and mirrors with it), named
-// data-look=look. → the box (setFrame changes its frame).
+// A frame window pinned on an actor (data-look=look). → the box.
 function wearFrame(el, sp, x, y, look = "", f = 0) {
   el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, x, y, { attrs: `data-look="${look}"` }));
   return el.fl.lastElementChild;
 }
-// A warm glow centred at (x, y) as HTML (bg: another radial gradient).
+// A glow centred at (x, y) (bg: another gradient).
 const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
-// A small picture that floats up from (x, y) (its bottom centre) and fades
-// (a heart, a note). o: dx (drift; random), up (px, 30), ms (1800), delay, cls.
+// A picture floating up from (x, y) and fading; o: dx, up, ms, delay, cls.
 function rise(run, parent, sp, x, y, o = {}) {
   const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
@@ -1519,13 +1501,8 @@ function rise(run, parent, sp, x, y, o = {}) {
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
-// One decoration of little pictures standing on chosen cards, one per card:
-// list = [{ el (the card), frac (0…1 along its top), frame }]. o: h (the
-// strip's height), sprite(box) (the picture, e.g. with snow), sink (2),
-// drawn(box, spot) (after each draw). They drop in, one card after another.
-// Each draw notes on its spot where the
-// picture is (cx, its centre; top, the card's top; x0, y0, its top-left), so
-// a story finds it after every redraw.
+// Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
+// sprite(box), sink, drawn. Each draw notes cx, top, x0, y0 on its spot.
 function cardSpots(run, id, list, o) {
   return run.decorate({
     id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
@@ -1542,8 +1519,7 @@ function cardSpots(run, id, list, o) {
       { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
   });
 }
-// Show frame f of one spot of a cardSpots decoration d (remembered for
-// redraws). → the picture's box, or null when it is not drawn.
+// Frame f for one spot (kept for redraws). → its box or null.
 function spotFrame(d, s, f) {
   s.frame = f;
   const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
@@ -1553,10 +1529,8 @@ function spotFrame(d, s, f) {
 }
 
 // ---- following an actor
-// Where an actor is now, read from its running transform (no layout):
-// { x (its centre), y (its feet), left, top, w, h, d (1 facing right, -1
-// mirrored) }; null when it is not on the stage. (An actor not placed yet
-// reads about -999, -999.)
+// Where an actor is now (its running transform): { x, y (feet), left, top,
+// w, h, d }, or null off the stage (-999 before it is placed).
 function actorAt(el) {
   const t = el && el.isConnected ? getComputedStyle(el).transform : "none";
   if (!t || t === "none") return null;
@@ -1577,6 +1551,59 @@ async function follow(run, el, tick, every = 100) {
     const pos = run.halted ? null : actorAt(el);
     if (pos) tick(pos, el);
     if (!(await run.sleep(every))) return;
+  }
+}
+
+// Followers [{ el, lag }] replaying a leader's trail lag ms later: place,
+// facing and opacity (never more opaque than the leader was there). Card-tied
+// like it, until the last is done. o: pose(f, m), tick(f, pos). → true if
+// they walked it all.
+async function followTrail(run, lead, list, o = {}) {
+  const tied = "sfTied" in lead.dataset, t0 = performance.now(), trail = [];
+  for (const f of list) {
+    for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) f.el.dataset[k] = "";
+    Object.assign(f, { w: parseFloat(f.el.style.width), h: parseFloat(f.el.style.height), at: null, op: 0, a: null, q: null, last: -1e9 });
+  }
+  const place = (f, p) => {
+    const to = `translate(${Math.round(p.x - f.w / 2)}px,${Math.round(p.y - f.h + 2)}px)`;
+    if (f.a) f.a.cancel();
+    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? 100 : 1, fill: "forwards" });
+    f.at = to;
+    f.op = p.op;
+  };
+  let held = false, ok = false;
+  try {
+    while (!run.dead && !run.halted) {
+      const now = performance.now() - t0, on = lead.isConnected, q = on && actorAt(lead);
+      if (q && q.x > -500) trail.push({ t: now, x: q.x, y: q.y, d: q.d, op: +getComputedStyle(lead).opacity });
+      if (!on && tied && !held) { held = true; run.tied = true; } // until the last one is done
+      const end = trail.length ? trail[trail.length - 1].t + 150 : 0;
+      let walking = false;
+      for (const f of list) {
+        const tt = now - f.lag;
+        if (on || tt < end) walking = true;
+        let i = trail.length - 1;
+        while (i > 0 && trail[i].t > tt) i--;
+        const p = trail[i];
+        if (!p || p.t > tt || p === f.q) continue;
+        const prev = f.q || p;
+        f.el.fl.style.transform = p.d < 0 ? "scaleX(-1)" : "";
+        if (o.pose) o.pose(f, { x: p.x, y: p.y, d: p.d, op: p.op, dx: p.x - prev.x, dy: p.y - prev.y, first: !f.q });
+        place(f, p);
+        f.q = p;
+        if (o.tick && now - f.last > 95) { f.last = now; o.tick(f, { x: p.x, y: p.y, left: p.x - f.w / 2, top: p.y - f.h + 2, w: f.w, h: f.h, d: p.d }); }
+      }
+      if (!walking) { ok = true; break; }
+      if (!(await run.sleep(60))) break;
+    }
+    return ok;
+  } finally {
+    if (held) run.tied = false;
+    for (const f of list) {
+      if (f.a) f.a.cancel();
+      if (run.dead || !f.op) { f.el.remove(); continue; }
+      run.fx(f.el, [{ transform: f.at, opacity: f.op }, { transform: f.at, opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
+    }
   }
 }
 
@@ -1698,19 +1725,12 @@ async function cardPass(run, o) {
 
 // ---- several characters on the cards at once
 // cast(run, tied, o) → C, the stage manager of a scene with several actors,
-// with cardPass's rules: card-tied (data-sf-tied) or, without cards, fixed
-// to the screen (data-sf-fixed); a scroll, resize or dialog (run.halt) ends
-// it at once: every running move stops where it is and every actor hops
-// out from the opacity it has (hopOut); footprints in snow caps, a puff on
-// landing. Every call resolves false once halted or the window has ended.
-// o: speed (px/s, 70), cycle (ms per walk cycle, 480), jump (the jump frame,
-// 4), stand (a frame to stand in after a walk or a landing; none: the last
-// pose stays), jumpMax (ms, 1400). Usually through castPass.
+// on cardPass's rules (a halt hops them all out at once); its calls resolve
+// false once halted. o: speed, cycle, jump, stand, jumpMax. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
-  // An actor: a = { el, sp, w, h, x, y (its feet), d, … }; ao: speed, cycle,
-  // n (walk frames, 4), jumpK (jump duration factor), who, dress(el, a).
+  // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
     const el = run.actor(sp, name);
     el.dataset[tied ? "sfTied" : "sfFixed"] = "";
@@ -1744,8 +1764,7 @@ function cast(run, tied, o = {}) {
       if (!(await run.sleep(Math.min(left, 60)))) return false;
     }
   };
-  // frame: -1 the walk cycle (frames 0…n-1), a number that frame, or
-  // { from, n, ms } a cycle over frames from…from+n-1; dir: the facing.
+  // frame: -1 walk cycle, a frame, or { from, n, ms }; dir: the facing.
   C.pose = (a, frame, dir = a.d) => {
     a.walk.forEach((w) => w.cancel());
     a.walk = [];
@@ -1816,11 +1835,8 @@ function cast(run, tied, o = {}) {
   };
   return C;
 }
-// A scene of several actors on the cards: the route from o.side (1 from the
-// left) over the platforms (o.cards), o.pad px in from the card ends (26),
-// or o.legs as given; script(C, legs, cards), legs null without two usable
-// cards (the actors are then fixed to the screen). The actors are removed
-// when it ends (after their hop-out). → true if it played to the end.
+// A scene of several actors: script(C, legs, cards) on a route from o.side
+// (o.cards, o.pad) or o.legs; legs null without cards. → true if it ended.
 async function castPass(run, o, script) {
   const cards = o.cards || DECOR.forPass(run.owner);
   const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
@@ -1935,7 +1951,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2128,7 +2144,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

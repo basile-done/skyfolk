@@ -17,3 +17,32 @@ export const santaOnCard = (p, timeout = 12000) => until(p, () => {
   const r = T.rect(s);
   return T.cards().some((c) => r.b >= c.t - 1 && r.b <= c.t + 3 && r.x >= c.l && r.x <= c.r);
 }, null, timeout);
+// Followers on a leader's trail (issue #13): watch the leader and its
+// followers (actor names) every frame, from now until a leader with
+// followers has come and gone with them. → { lead (frames the leader was seen), near (follower
+// frames near or above the weather strip), worst } where worst is the
+// largest excess of a follower's opacity near the strip over the most the
+// leader had at about the same place (feet within 8 px).
+export const followerFade = (p, lead, followers, timeout = 60000) => p.evaluate(async ({ lead, followers, timeout }) => {
+  const q = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)];
+  const feet = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom, top: r.top, on: r.bottom > 0 && r.right > 0 && r.left < innerWidth && r.top < innerHeight, op: +getComputedStyle(el).opacity }; };
+  const trail = [], out = { lead: 0, near: 0, worst: 0 };
+  let both = false;
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeout) {
+    const strip = Math.max(56, wb.shadowRoot.querySelector("ha-card").getBoundingClientRect().bottom);
+    const L = q(lead)[0], F = followers.flatMap(q);
+    if (L && F.length) both = true;
+    if (L) { const f = feet(L); if (f.on) { trail.push(f); out.lead++; } }
+    for (const el of F) {
+      const f = feet(el);
+      if (!f.on || f.top > strip + 60) continue;
+      out.near++;
+      const had = Math.max(0, ...trail.filter((t) => Math.abs(t.x - f.x) <= 8 && Math.abs(t.y - f.y) <= 8).map((t) => t.op));
+      out.worst = Math.max(out.worst, f.op - had);
+    }
+    if (both && !L && !F.length) break;
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  return out;
+}, { lead, followers, timeout });

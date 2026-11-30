@@ -717,72 +717,34 @@ async function dochiaPass(run, ctx, p, side) {
     },
   });
   const el = actorNamed(run, "dochia");
-  if (el) herd(run, el, ctx);
-  return pass;
+  if (!el) return pass;
+  const [d] = await Promise.all([pass, herd(run, el, ctx)]);
+  return d;
 }
-// The sheep follow her trail, each a little later (fx only: run.move would
-// become the pass's current animation, which a scroll cancels).
-async function herd(run, lead, ctx) {
+// The sheep follow her trail, each a little later (followTrail); a breath
+// now and then in the cold.
+function herd(run, lead, ctx) {
   const S = sprites(), sp = S.sheep, snow = ctx.family === "snow", cold = ctx.band === "freezing";
-  const sheep = [700, 1300].map((delay) => {
+  const sheep = [700, 1300].map((lag) => {
     const el = run.actor(sp, "sheep");
-    el.dataset.sfTied = "";
-    el.style.opacity = "0";
     if (snow) run.wear(el, S.sheepSnow, null, null, "snow");
-    return { el, delay, img: [...el.querySelectorAll("img.st")], at: null, a: null, loop: null, pose: -2 };
+    return { el, lag, img: [...el.querySelectorAll("img.st")], loop: null, frame: -2 };
   });
-  const trail = [], t0 = performance.now();
   let lastBreath = 0;
-  const pose = (s, f) => {
-    if (s.pose === f) return;
-    s.pose = f;
+  // f: a frame, or -1 for the walk cycle
+  const show = (s, f) => {
+    if (s.frame === f) return;
+    s.frame = f;
     if (s.loop) { s.loop.forEach((a) => a.cancel()); s.loop = null; }
     if (f < 0) s.loop = s.img.map((img) => run.fx(img, [{ transform: `translateX(${-SH.walk * sp.w}px)` }, { transform: `translateX(${-(SH.walk + 4) * sp.w}px)` }], { duration: 520, iterations: Infinity, easing: "steps(4)" }));
     else s.img.forEach((img) => { img.style.transform = `translateX(${-f * sp.w}px)`; });
   };
-  const place = (s, q) => {
-    const to = `translate(${Math.round(q.x - sp.w / 2)}px,${Math.round(q.y - sp.h + 2)}px)`;
-    if (s.a) s.a.cancel();
-    s.a = run.fx(s.el, [{ transform: s.at || to }, { transform: to }], { duration: 110, fill: "forwards" });
-    s.at = to;
-  };
-  try {
-    while (!run.dead) {
-      const alive = lead.isConnected && !run.halted;
-      if (alive) {
-        const q = actorAt(lead), now = performance.now() - t0;
-        if (q.x > -500) trail.push({ t: now, ...q });
-      }
-      if (run.halted) break;
-      const now = performance.now() - t0;
-      let moving = false;
-      for (const s of sheep) {
-        const tt = now - s.delay;
-        let i = trail.length - 1;
-        while (i > 0 && trail[i].t > tt) i--;
-        const q = trail[i];
-        if (!q || trail[0].t > tt) continue;
-        moving = true;
-        if (s.el.style.opacity === "0") s.el.style.opacity = "1";
-        const prev = trail[Math.max(0, i - 2)], dx = q.x - prev.x, dy = q.y - prev.y;
-        if (Math.abs(dx) > 0.5) s.el.fl.style.transform = dx < 0 ? "scaleX(-1)" : "";
-        pose(s, Math.abs(dy) > 1.5 ? SH.jump : Math.abs(dx) > 0.3 ? -1 : SH.stand);
-        place(s, q);
-        if (cold && performance.now() - lastBreath > 1400 && Math.abs(dy) < 1) { lastBreath = performance.now(); breath(run, q.x + (dx < 0 ? -12 : 12), q.y - 14, { n: 2, spread: 6, ms: 600 }); }
-      }
-      // done: she has left and the last sheep has reached the end of her trail
-      if (!alive && (!trail.length || now - sheep[1].delay > trail[trail.length - 1].t + 150)) break;
-      if (!alive && !moving && now > 4000) break;
-      if (!(await run.sleep(100))) break;
-    }
-  } finally {
-    for (const s of sheep) {
-      if (s.loop) s.loop.forEach((a) => a.cancel());
-      const fade = run.fx(s.el, [{ opacity: +s.el.style.opacity || 0 }, { opacity: 0 }], { duration: 150, fill: "forwards" });
-      fade.finished.then(() => s.el.remove(), () => s.el.remove());
-      if (run.dead) s.el.remove();
-    }
-  }
+  return followTrail(run, lead, sheep, {
+    pose: (s, m) => {
+      show(s, Math.abs(m.dy) > 1.5 ? SH.jump : Math.abs(m.dx) > 0.3 ? -1 : SH.stand);
+      if (cold && performance.now() - lastBreath > 1400 && Math.abs(m.dy) < 1) { lastBreath = performance.now(); breath(run, m.x + m.d * 12, m.y - 14, { n: 2, spread: 6, ms: 600 }); }
+    },
+  });
 }
 // The child on 1 March: walks the cards and pins a mărțișor wherever she
 // stops on a card that has none near.

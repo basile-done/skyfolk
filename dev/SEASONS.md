@@ -443,11 +443,20 @@ flower pinned where it stops, a prop that sparkles):
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; skipped while a pass is halted (hopping out); resolves when `el` is gone |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
 | `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns |
+| `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied until the last one is done: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted or the window ended; they are removed either way |
 
 ```js
 const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
 if (ctx.band === "freezing") follow(run, actorNamed(run, "kid"), breather(run, [8, 12]));
 await p;
+```
+
+A leader with followers (await both, so the pass ends when the last one is off the cards):
+
+```js
+const p = cardPass(run, { sprite: S.dochia, name: "dochia", side, look });
+const sheep = [700, 1300].map((lag) => ({ el: run.actor(S.sheep, "sheep"), lag }));
+await Promise.all([p, followTrail(run, actorNamed(run, "dochia"), sheep, { pose: (f, m) => walkOrStand(f, m) })]);
 ```
 
 ### Fixed to the screen: `flyby(run, o)`
