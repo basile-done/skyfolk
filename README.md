@@ -3,11 +3,12 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 18 small pixel-art shows
+temperature and the time of day. Around holidays, 27 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
-from card to card and leave things behind. Today there are 17 Romanian
-holidays and a snowman for snowy days without a holiday; calendars for other
-cultures are planned.
+from card to card and leave things behind. Today there are 26 Romanian
+holidays (eight of them regional customs, such as the Cucii of Muntenia or the
+Tânjaua of Maramureș) and a snowman for snowy days without a holiday;
+calendars for other cultures are planned.
 
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
@@ -139,8 +140,11 @@ options and the card's methods are described in
 
 Dates are the window in which a show plays: lead-up, the day, afterglow.
 When two windows meet, the day itself beats a lead-up, which beats an
-afterglow, so a show may be cut short by its neighbour. In the YAML a show's
-id goes under `seasons:`.
+afterglow, so a show may be cut short by its neighbour. Shows whose days
+fall on the same date take turns, one run each (Caloianul and Paparuda share
+a Thursday every year). A regional custom names its region; every show is on
+by default, so switch off any you do not want. In the YAML a show's id goes
+under `seasons:`.
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -154,8 +158,17 @@ id goes under `seasons:`.
 | `dragobete` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `maslenita` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
+| `cucii` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
+| `lazarelul` | Lăzărelul (Dobrogea, Tulcea): girls rehearse a chain dance all week; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern | Monday to Saturday (day the Saturday before Florii, Orthodox Easter − 8 days) |
 | `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
 | `paste` | Paște, Orthodox Easter: red eggs, the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `junii-brasovului` | Junii Brașovului (Transylvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
+| `caloianul` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
+| `paparuda` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
+| `armindeni` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `sambra-oilor` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May) |
+| `tanjaua` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
 | `unu-iunie` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
 | `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
@@ -225,10 +238,10 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 172 KB (about 57 KB
-  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–58 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 193 KB (about 65 KB
+  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–66 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  710 KB (about 235 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
+  1180 KB (about 390 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
   demand.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
