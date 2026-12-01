@@ -756,6 +756,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "ignat",
   name: "Ignat",
+  cultures: ["romania"],
   date: DATE.fixed(12, 20),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,

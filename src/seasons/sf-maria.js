@@ -828,6 +828,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
+  cultures: ["romania"],
   date: DATE.fixed(8, 15),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // snow in August: the southern hemisphere's winter

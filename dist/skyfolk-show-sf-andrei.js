@@ -580,6 +580,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
+  cultures: ["romania"],
   date: DATE.fixed(11, 30),
   snowCaps: true, // wolf tracks in the snow
   play,

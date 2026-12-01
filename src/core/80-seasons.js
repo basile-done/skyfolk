@@ -17,7 +17,12 @@
 //               these phases of the day (e.g. ["dusk", "night"]); a phase
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
-//   defaultOn   true or false
+//   cultures    a holiday's calendars, ["romania"]: a card with one of them
+//               in force (shows.cultures, else DEFAULT_CULTURES) switches it
+//               on unless it says otherwise; a key of CULTURES. Everyday
+//               shows have none
+//   defaultOn   true or false: whether an everyday show (or a holiday that
+//               names no culture) is on when the card says nothing of it
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -42,6 +47,10 @@ function makeSeason(spec) {
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
+  if (s.cultures !== undefined) {
+    if (s.kind === "weather") throw new Error(`${NAMES.log}: season ${s.id}: an everyday show belongs to no culture (cultures)`);
+    if (!(Array.isArray(s.cultures) && s.cultures.length && s.cultures.every((c) => typeof c === "string" && /^[a-z][a-z0-9-]*$/.test(c)))) throw new Error(`${NAMES.log}: season ${s.id}: cultures: a list of calendar ids, e.g. ["romania"]`);
+  }
   if (s.weather && typeof s.weather === "object") {
     const when = {};
     for (const [k, v] of Object.entries(s.weather)) {
@@ -72,8 +81,10 @@ function factsOf(s) {
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
+  for (const c of s.cultures || []) if (!Object.prototype.hasOwnProperty.call(CULTURES, c)) throw new Error(`${NAMES.log}: show ${s.id}: unknown culture ${c} (CULTURES in core/80-seasons.js lists them)`);
   return {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
+    ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps,
   };
@@ -103,11 +114,44 @@ function defineSeason(spec) {
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
-// Is a season switched on for this card? seasons: { id: true|false } wins over defaultOn.
+// ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
+// The calendars a show can name, with their names for people.
+const CULTURES = Object.freeze({ romania: "Romania" });
+// In force without shows.cultures: the first calendar, for good, so no
+// dashboard changes when a second one ships (dev/EDITOR.md, question 2).
+const DEFAULT_CULTURES = Object.freeze(["romania"]);
+const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
+// An everyday show (a weather moment; season objects and calendar facts alike).
+const isEveryday = (s) => (s.kind ? s.kind === "weather" : !!s.weather);
+// The calendars in force for a card config.
+function culturesOf(cfg) {
+  const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
+  return Array.isArray(c) ? c : DEFAULT_CULTURES;
+}
+// A show the card names nowhere: a holiday with cultures follows them; any
+// other show its defaultOn.
+const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
+// Is a show switched on for this card? shows.holidays / shows.everyday
+// first, then the old seasons: (anything but false is on), then the
+// preselection. (seasonal: false is the scheduler's.)
 function seasonOn(s, cfg) {
-  const m = cfg && cfg.seasons;
-  if (m && typeof m === "object" && Object.prototype.hasOwnProperty.call(m, s.id)) return m[s.id] !== false;
-  return s.defaultOn !== false;
+  const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
+  if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
+  if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
+  return preselected(s, culturesOf(cfg));
+}
+// What is wrong with a card's shows: (a message), or null.
+function showsProblem(cfg) {
+  const sh = cfg && cfg.shows;
+  if (sh == null) return null;
+  if (!isPlainMap(sh)) return "'shows' must be a map (cultures, holidays, everyday)";
+  if (sh.cultures != null && !(Array.isArray(sh.cultures) && sh.cultures.every((c) => typeof c === "string"))) return "'shows.cultures' must be a list of calendar ids, e.g. [romania]";
+  for (const k of ["holidays", "everyday"]) {
+    const m = sh[k];
+    if (m != null && !(isPlainMap(m) && Object.values(m).every((v) => typeof v === "boolean"))) return `'shows.${k}' must map show ids to true or false`;
+  }
+  return null;
 }
 
 // The beat to play for a card: the given id (playSeasonal), else the season

@@ -615,6 +615,7 @@ async function florii(run, ctx) {
 defineSeason({
   id: "florii",
   name: "Florii",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-7),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // late snow happens in April: caps while it snows

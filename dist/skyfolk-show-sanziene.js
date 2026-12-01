@@ -681,6 +681,7 @@ async function sanziene(run, ctx) {
 defineSeason({
   id: "sanziene",
   name: "Sânziene",
+  cultures: ["romania"],
   date: DATE.fixed(6, 24),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: sanziene,

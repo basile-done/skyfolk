@@ -118,7 +118,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
       if (p !== "day") assert.ok(Number.isInteger(part.days) && part.days >= 0 && part.days <= 14, `${p}.days ${part.days} (0–14)`);
       if (part.phases) for (const ph of part.phases) assert.ok(PHASES.has(ph), `${p}.phases: ${ph}`);
     }
-    const known = new Set(["id", "name", "date", "weather", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    const known = new Set(["id", "name", "date", "weather", "cultures", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 

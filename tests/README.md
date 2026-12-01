@@ -239,6 +239,8 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
 | `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all), the scene, the strip text, preview merging |
+| `shows.test.mjs` | which shows are on (`showsOn`, `seasonOn`): `shows.cultures`, `holidays`, `everyday`, the old `seasons:`, the default calendar (Romania, for good); every holiday names its calendars, a culture must be known; `setConfig` refuses a malformed `shows`, one table of defaults, a change of shows re-arms the scheduler |
+| `editor.test.mjs` | the visual editor: the shell from `getConfigElement()` imports nothing until shown, finds `skyfolk-editor.js` next to the card, loads it once, retries a failed import at another address, refuses another version; the picker's documentation link, the weather suggestion built but off; a preview pick waits for dialogs and editors to close, plays once, is forgotten; the editor's pure functions with the real core: the canonical YAML (round trip, the card behaves the same, minimal, stable text), the changes (tick off and on, check all, calendars keep or drop hand-made changes, Back, options and defaults, the old `seasons:` moved on the first change), what it cannot read left byte for byte, the label, the rows (next main day around New Year and both Easters, days before and after, phases in words, ON NOW, everyday shows in words, search without accents); the editor file's build; scans of `src/editor/` for storage, requests and colours written as numbers |
 | `demo-data.test.mjs` | the demo dashboards' data (`tests/browser/mock/demo/`): every card type, icon, scene and colour exists; 6- or 12-column cards, 1 to 5 rows, half-width cards in pairs; each renderer gives one `ha-card`; `series()` is deterministic; no address, host, mail, clock time, `url(`, `@import` or `@font-face`; `ambience()`; the gallery shows everything |
 | the others | weather, geometry, season selection |
 
@@ -269,6 +271,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due, and `run.decorate()` then adds none; switched off mid-window, its decorations stay until the window ends; a leave in progress when the window ends is waited for |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
+| `editor.test.mjs` | the visual editor on a mock of Home Assistant's card editor (`mock/editor.html`), with a stand-in `ha-form` that behaves like Home Assistant's (real inputs, a number box firing on every key, merge and re-fire, `disabled`) and without one (the editor's own form): number boxes typed key by key are never rewritten under the user; the sections, nothing written on opening, the schemas and effective data, one `config-changed` per change that bubbles across shadow roots with the whole canonical config, the own form's entity lists, switch, slider and calendars; search with accents, sort, check all, Back to Romania, the label; region chips from the `region` fact; names and keyboard; the editor file requested once, only once shown, from the card's folder, nothing else, no storage, nothing left behind; reduced motion; a hand-written `shows`; Shows off; the dev build's names; the editor file missing (404, then found at the retry address) or of another version (a real served file: one retry, then the message; a stale file then the right one), the card unaffected; a preview played after the dialog closes (on the mock dashboard), and Cancel |
 | `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over solar midnight (after the clock's) and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name |
 | `demo.test.mjs` | the demo look (`demo=home\|outside\|gallery`): HA's grid at 1280, 390 and 1440 px (3, 1, 4 columns; rows on a 64 px pitch); headings are not cards; nothing outside a card's edges, no card in a card except the stack; enough cards and platforms for the shows; no request leaves the page; Christmas caps on every card and Santa on a card; the card's night colours reach the headings and the top bar; the pictures follow the preview's ambience; the `mock` API |
 | `selftest.test.mjs` | the live self-test against the mock: all PASS in both scroll modes for Christmas and (as the season active now) the snowman, a useful FAIL with an opaque backdrop, SKIP/force with reduced motion, an unknown season, the page restored |
@@ -396,6 +399,31 @@ a check failed. Afterwards it restores the preview (any YAML
 `preview:` applies again), stops the show it started (the normal pause
 follows), restores the scroll position and the reduced-motion setting, and
 removes the panel when you close it.
+
+## The visual editor on a real Home Assistant (manual checklist)
+
+The live self-test cannot open a dialog, so the editor is checked by hand on
+the test channel (dev build) after a change to it, and once on a Marketplace
+and a manual install:
+
+1. The card is in the card picker ("Skyfolk"); adding it writes only
+   `type: custom:skyfolk-card`.
+2. The editor opens. The browser console has one line saying whether
+   Home Assistant's form or the editor's own drew the options.
+3. The weather entity picker lists only weather entities; the sun picker only
+   sun entities.
+4. Untick a holiday, Save: the code editor shows
+   `shows: { holidays: { <id>: false } }`. Switch to the code editor and
+   back: both agree. Tick it again: the line goes.
+5. A card with the old `seasons:`: open the editor and close it without a
+   change: nothing changes. Change something: `seasons:` has moved into
+   `shows:`.
+6. Pick a preview (▶, a part), close the dialog: that show plays one window
+   on the dashboard; nothing plays while the dialog is open.
+7. With reduced motion on the device: the note at the bottom, the ▶ buttons
+   off.
+8. Delete `skyfolk-editor.js` from a test install and reload: the editor
+   says it could not be loaded, the card still draws, the code editor works.
 
 ## After a Home Assistant update (manual checklist)
 

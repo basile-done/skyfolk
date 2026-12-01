@@ -47,8 +47,9 @@ The screenshots come from the project's demo dashboard: an invented home with dr
 Skyfolk is a set of JavaScript files that live together in one folder: the
 card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
 `skyfolk-show-<id>.js`, which the card loads from its own folder when that
-show is due; and `skyfolk-selftest.js`, loaded only when you run the live
-self-test. Install every `.js` file of a release, always all of them
+show is due; `skyfolk-editor.js`, the visual editor, loaded only when you
+open the card's editor; and `skyfolk-selftest.js`, loaded only when you run
+the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
 
 ### From the Marketplace (custom repository)
@@ -76,8 +77,8 @@ new release and changes the version tag itself.
 ### Manual
 
 1. Download every `.js` file of the release (from the release's assets, or
-   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js` and
-   `skyfolk-selftest.js`.
+   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`,
+   `skyfolk-editor.js` and `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
    `/local/`, so the folder is `/local/skyfolk/`).
@@ -109,6 +110,15 @@ alphabetical order. If there is none, the strip says "No weather entity" and
 the sky stays neutral. Dashboards written for the card's old name,
 `custom:weather-background`, keep working (an alias).
 
+**Without YAML:** add the card from the card picker ("Skyfolk") and open
+its editor. It has the weather entity, the shows (a switch for all of them,
+the calendars, a searchable list of every holiday with its next date, the
+everyday shows), the show rhythm, the sky's sliders and the sun entity. A
+holiday's ▶ button plays it on the dashboard once you close the dialog (not
+on a device that asks for reduced motion). The editor writes only what
+differs from the defaults; options it has no control for (`bands`,
+`preview`) are kept and listed under "Advanced".
+
 A fuller example:
 
 ```yaml
@@ -116,11 +126,12 @@ type: custom:skyfolk-card
 entity: weather.home
 sun: sun.sun
 intensity: 0.8
-seasons:
-  snowman: false
+shows:
+  holidays: { rusalii: false }
+  everyday: { snowman: false }
 ```
 
-All options (YAML only; there is no visual editor yet):
+All options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -132,7 +143,8 @@ All options (YAML only; there is no visual editor yet):
 | `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `seasons` | every show on | Turn single shows on or off by id, e.g. `seasons: { snowman: false, christmas: true }`. |
+| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`[romania]`, the only one so far; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
 | `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
@@ -187,8 +199,10 @@ hidden at load asks when it is first shown).
 The only thing the card fetches is its own show files, as static files from
 its own folder: a show's file when that show is due, once per page load (a
 dashboard left open fetches the next one shortly before it is due; a file
-that failed to load is tried again a few times a day).
-Nothing is fetched with reduced motion or `seasonal: false`. The files have
+that failed to load is tried again a few times a day). The visual editor's
+file comes from the same folder, only when somebody opens the card's editor;
+the editor reads only what the dashboard already has and stores nothing.
+No show file is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.
 
@@ -237,12 +251,15 @@ clicks nothing and calls no Home Assistant API. Details in
 
 ## Known limits
 
-- **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 172 KB (about 57 KB
+- **The visual editor is in English** (dates follow your language). It
+  previews a show on the dashboard after the dialog closes, not inside the
+  dialog. `bands` has no control; set it in YAML.
+- **File size:** the card, `skyfolk.js`, is about 184 KB (about 61 KB
   gzipped; the budget is 200 KB and 65 KB). Each show file is 6–58 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
   710 KB (about 235 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
-  demand.
+  demand, and the visual editor a separate 50 KB file, loaded only when
+  somebody opens the card's editor.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
 - **Far north and south:** a part of a show tied to a time of day (Santa

@@ -14,8 +14,8 @@
  * feels-like); tapping it opens the weather entity's more-info dialog.
  *
  * Resource: type JavaScript module. Install every .js file of the release
- *           in one folder (the show files and the self-test are loaded
- *           from next to this file). The Marketplace does that and adds
+ *           in one folder (the show files, the visual editor and the
+ *           self-test are loaded from next to this file). The Marketplace does that and adds
  *           its own cache tag; for a manual install use
  *           /local/skyfolk/skyfolk.js?v=N and bump N after every update
  *           (browsers cache the files).
@@ -34,8 +34,12 @@
  *     mild: 24
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
+ *   shows:                            # optional; which shows play (the visual editor writes it)
+ *     cultures: [romania]             #   calendars that tick their holidays (default: romania)
+ *     holidays: { rusalii: false }    #   changes to that preselection
+ *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
- *     christmas: true                 #   (every season below is on by default)
+ *     christmas: true                 #   (the older form; shows: wins where both name one)
  *     snowman: false
  *   seasonal_run: 1                   # optional 0.25–10, minutes a show keeps looping
  *   seasonal_pause: 3                 # optional 0.5–240, minutes of rest between those

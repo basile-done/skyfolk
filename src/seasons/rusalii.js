@@ -609,6 +609,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "rusalii",
   name: "Rusalii",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
   // years, e.g. 2026: by the overlap rule the holiday with more main days

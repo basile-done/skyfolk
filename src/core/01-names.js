@@ -3,7 +3,8 @@
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, and the show files' prefix.
+// self-test file, its global and its panel ids, the show files' prefix, and
+// the visual editor's file and elements (dev/EDITOR.md).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -25,6 +26,7 @@ const CHANNELS = {
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
     selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
+    editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -34,6 +36,7 @@ const CHANNELS = {
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
     selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
+    editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
 };

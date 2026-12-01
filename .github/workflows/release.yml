@@ -1,14 +1,16 @@
 # Release: pushing a tag vX.Y.Z publishes the GitHub release for it, with
-# every dist/*.js file attached: the core dist/skyfolk.js, one
-# dist/skyfolk-show-<id>.js per show and dist/skyfolk-selftest.js. The
+# every dist/*.js file attached: the core dist/skyfolk.js, the visual
+# editor dist/skyfolk-editor.js, one dist/skyfolk-show-<id>.js per show and
+# dist/skyfolk-selftest.js. The
 # Marketplace takes the card from the latest release's assets (before the
 # repository root and dist/) together with the files next to it, so every
 # release carries all of them; the version users see is the tag.
 #
 # The job "check" refuses the tag when a file of dist/ is not what src/
-# builds, when the .js files of dist/ are not exactly the build's files and
-# the self-test, when the tag (without "v") differs from the version in
-# package.json or src/core/00-version.js, when CHANGELOG.md has no section
+# builds, when the .js files of dist/ are not exactly the build's files
+# (buildFiles(): the core, the editor and the show files) and the self-test,
+# when the tag (without "v") differs from the version in package.json or
+# src/core/00-version.js, when CHANGELOG.md has no section
 # for that version, when the unit tests fail, or when no successful run of
 # tests.yml ("Skyfolk tests", the full browser suite on GitHub Actions) has
 # tested the tagged files. Browser tests are not run here. A run counts when
