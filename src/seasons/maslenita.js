@@ -463,23 +463,8 @@ function plan(ctx, rnd = Math.random, o = {}) {
 // each of the day's phases (for the tests).
 const beatsOf = (ctx) => plan(ctx, () => 0.5, { first: true }).beats;
 
-// ---- where a group stands at a stop (along its route)
-const dirOf = (L) => Math.sign(L.x1 - L.x0) || 1;
-const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
-// back px behind x on leg k, onto the legs before it if the leg is too short
-// (never before the first leg's start). → { leg, x }
-function trailSpot(legs, k, x, back) {
-  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
-  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
-  return { leg: g, x: pos - dirOf(L) * Math.min(back, room) };
-}
 // A leg made long enough to walk up to x and past it, inside its card.
-function stretch(L, x, pad = 26) {
-  const d = dirOf(L), lo = L.c.l + pad, hi = L.c.r - pad, cl = (v) => Math.min(hi, Math.max(lo, v));
-  if ((x - L.x0) * d < 40) L.x0 = cl(x - d * 40);
-  if ((L.x1 - x) * d < 30) L.x1 = cl(x + d * 30);
-  return L;
-}
+const reach = (L, x) => stretchLeg(L, x - legDir(L) * 40, x + legDir(L) * 30);
 
 // ---- the villagers
 // frames of each kind; mouth (breath) and umbrella (its top-left, the shaft
@@ -514,16 +499,16 @@ function member(run, S, C, look, P, kind, i, o) {
   return { kind, K, a, i, moving: false };
 }
 
-// A pass of one or more villagers on one route (castPass: a scroll, resize or
-// dialog hops them all out). Each walks the route gap px behind the one
-// before; at a stop each walks to its spot, the leader waits for the others,
-// the stop's action plays, and they go on together. Without cards: a stroll
-// along the bottom edge with the action in the middle of the screen. o:
-// kinds, side, legs, stops [{ leg, x, action(C, M) }], gap, pace, colour,
+// A pass of one or more villagers on one route (castPass and groupPass: a
+// scroll, resize or dialog hops them all out). Each walks the route gap px
+// behind the one before; at a stop each walks to its spot, the leader waits
+// for the others, the stop's action plays, and they go on together. Without
+// cards: along the bottom edge, with the action in the middle of the screen.
+// o: kinds, side, legs, stops [{ leg, x, action(C, M) }], gap, pace, colour,
 // notes (ms between notes), stroll(C, M). → true if it played to the end.
 async function troupe(run, S, ctx, P, o) {
   const look = LOOKS.of(ctx), k = (o.pace || 1) * (look.hurry ? LOOKS.HURRY : 1);
-  const speed = 70 * k, cycle = 480 / k, gap = o.gap || GAP, lag = (gap / speed) * 1000, legs = o.legs, stops = o.stops || [];
+  const speed = 70 * k, cycle = 480 / k, gap = o.gap || GAP, legs = o.legs;
   let done = false;
   const ok = await castPass(run, { side: o.side, legs, speed, cycle }, async (C) => {
     const M = o.kinds.map((kind, i) => member(run, S, C, look, P, kind, i, o));
@@ -534,92 +519,18 @@ async function troupe(run, S, ctx, P, o) {
         if (!(await run.sleep(o.notes))) return;
       }
     })();
-    if (!legs) return strollAll(C, M);
-    stops.forEach((s) => { s.spots = M.map((_, i) => trailSpot(legs, s.leg, s.x, i * gap)); s.n = 0; s.done = false; });
-    const res = await Promise.all(M.map((m) => walkOne(C, M, m)));
-    return res.every(Boolean);
+    const stops = legs ? o.stops || [] : o.stroll ? [{ leg: 0, x: innerWidth / 2, action: o.stroll }] : [];
+    const slip = look.slip && legs ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 120 && !stops.some((s) => s.leg === g)) : -1;
+    return groupPass(C, legs, M, {
+      side: o.side, gap, stops, stand: (m) => m.K.stand,
+      act: (s) => s.action(C, M),
+      land: (m) => { if (P.splash) puff(run, m.a.x, m.a.y, { n: 3, spread: 16, colour: "#a8d4ff" }); },
+      // the pancake jumps out of the pan and lands back
+      slip: slip >= 0 && { leg: slip, frame: (m) => m.K.slip, fx: (m, d) => { if (m.kind === "cook") hop(C, m.a, m.a.x + d * 13, m.a.y - 30, 16, 520); } },
+    });
   });
   done = true;
   return ok;
-
-  function landFx(m) {
-    if (P.splash) puff(run, m.a.x, m.a.y, { n: 3, spread: 16, colour: "#a8d4ff" });
-  }
-  async function walkOne(C, M, m) {
-    const a = m.a, i = m.i;
-    if (i && !(await C.wait(i * lag))) return false;
-    const slipAt = look.slip ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 120 && !stops.some((s) => s.leg === g)) : -1;
-    for (let g = 0; g < legs.length; g++) {
-      const L = legs[g], d = dirOf(L);
-      if (g === 0) { if (!(await C.drop(a, L, L.x0, d))) return false; landFx(m); }
-      m.moving = true;
-      if (g === slipAt) {
-        if (!(await C.walk(a, L, L.x0 + d * Math.abs(L.x1 - L.x0) * 0.35))) return false;
-        C.pose(a, m.K.slip, d);
-        run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-        if (m.kind === "cook") hop(C, a, a.x + d * 13, a.y - 30, 16, 520); // the pancake jumps out of the pan and lands back
-        const x1 = onLeg(L, a.x + d * 34);
-        if (!(await C.move(a.el, [C.at(a, a.x, a.y), C.at(a, x1, a.y)], 650, "cubic-bezier(.2,.7,.3,1)"))) return false;
-        a.x = x1;
-        if (!(await C.wait(200))) return false;
-      }
-      for (const s of stops) {
-        const sp = s.spots[i];
-        if (sp.leg !== g || s.done) continue;
-        if (Math.abs(sp.x - a.x) > 1 && !(await C.walk(a, L, sp.x))) return false;
-        m.moving = false;
-        C.pose(a, m.K.stand, d);
-        s.n++;
-        if (i === 0) {
-          const until = performance.now() + 12000;
-          while (s.n < M.length && performance.now() < until) if (!(await C.wait(60))) return false;
-          M.forEach((x) => C.pose(x.a, x.K.stand, x.a.d));
-          const ok = await s.action(C, M);
-          s.done = true;
-          if (!ok) return false;
-        } else while (!s.done) if (!(await C.wait(60))) return false;
-        m.moving = true;
-      }
-      if (!(await C.walk(a, L, L.x1))) return false;
-      if (g < legs.length - 1) {
-        const n = legs[g + 1];
-        if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-        C.land(a, n);
-        landFx(m);
-      }
-    }
-    m.moving = false;
-    return C.exit(a);
-  }
-  // Without cards: along the bottom edge, the stop in the middle of the screen.
-  async function strollAll(C, M) {
-    const vw = innerWidth, side = o.side || 1;
-    const at = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-    const leg = (a, u0, u1) => { C.pose(a, -1, side); return C.move(a.el, [at(a, u0), at(a, u1)], ((Math.abs(u1 - u0) * (vw + a.w)) / speed) * 1000); };
-    const u0 = side > 0 ? 0 : 1, u2 = 1 - u0;
-    let n = 0, released = !o.stroll;
-    const res = await Promise.all(M.map(async (m) => {
-      const a = m.a, um = 0.5 - (side * (m.i * gap)) / vw;
-      if (m.i && !(await C.wait(m.i * lag))) return false;
-      m.moving = true;
-      if (!o.stroll) return leg(a, u0, u2);
-      if (!(await leg(a, u0, um))) return false;
-      m.moving = false;
-      C.place(a, um * vw + (um - 1) * a.w + a.w / 2, innerHeight - 2, side);
-      C.pose(a, m.K.stand, side);
-      n++;
-      if (m.i === 0) {
-        const until = performance.now() + 12000;
-        while (n < M.length && performance.now() < until) if (!(await C.wait(60))) return false;
-        const ok = await o.stroll(C, M);
-        released = true;
-        if (!ok) return false;
-      } else while (!released) if (!(await C.wait(60))) return false;
-      m.moving = true;
-      return leg(a, um, u2);
-    }));
-    return res.every(Boolean);
-  }
 }
 
 // A pancake that leaves the pan and comes back (or lands on (x1, y1)): an
@@ -740,8 +651,8 @@ function viaPlate(run, S, st, side, action, o = {}) {
   const tgt = stackTarget(run, S, st), legs = planLegs(run, side, { start: tgt && tgt.card.el, max: o.max });
   const k = tgt ? legOn(legs, tgt.card.el) : -1, stops = [];
   if (k >= 0) {
-    stretch(legs[k], tgt.x);
-    stops.push({ leg: k, x: tgt.x - dirOf(legs[k]) * (o.before || 24), action: (C, M) => action(C, M, tgt) });
+    reach(legs[k], tgt.x);
+    stops.push({ leg: k, x: tgt.x - legDir(legs[k]) * (o.before || 24), action: (C, M) => action(C, M, tgt) });
   }
   return { legs, stops, tgt };
 }
@@ -786,7 +697,7 @@ async function dancersBeat(run, S, ctx, P, st) {
   else legs = planLegs(run, side);
   if (legs && P.chain.extra) {
     const k = legs.findIndex((L, g) => g > 0 && !stops.some((s) => s.leg === g) && Math.abs(L.x1 - L.x0) >= 60);
-    if (k > 0) stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + dirOf(legs[k]) * 20, action: wave });
+    if (k > 0) stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + legDir(legs[k]) * 20, action: wave });
     stops.sort((a, b) => a.leg - b.leg);
   }
   return troupe(run, S, ctx, P, { kinds, side, legs, stops, gap: 34, colour: st.step, notes: P.notes ? 900 : 0, stroll: wave });
@@ -808,8 +719,8 @@ async function chainBeat(run, S, ctx, P, st, which) {
   const stops = [];
   if (legs && G.stop) {
     const k = Math.min(legs.length - 1, Math.max(1, Math.floor(legs.length / 2)));
-    stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + dirOf(legs[k]) * 30, action: act });
-    if (G.extra && k + 1 < legs.length) stops.push({ leg: k + 1, x: (legs[k + 1].x0 + legs[k + 1].x1) / 2 + dirOf(legs[k + 1]) * 30, action: act });
+    stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + legDir(legs[k]) * 30, action: act });
+    if (G.extra && k + 1 < legs.length) stops.push({ leg: k + 1, x: (legs[k + 1].x0 + legs[k + 1].x1) / 2 + legDir(legs[k + 1]) * 30, action: act });
   }
   let sky = null;
   if (which === "haravod" && P.sky) {
@@ -852,7 +763,7 @@ async function visitBeat(run, S, ctx, P, st) {
     } });
   }
   return castPass(run, { side, legs, speed: 70 * k, cycle: 480 / k }, async (C) => {
-    const L = stretch(legs[0], tgt.x), d = dirOf(L);
+    const L = reach(legs[0], tgt.x), d = legDir(L);
     const cook = member(run, S, C, look, P, "cook", 0, {}), lad = member(run, S, C, look, P, "ladPlate", 0, {});
     const cx = onLeg(L, tgt.x + d * 22);
     if (!(await C.drop(cook.a, L, cx, -d))) return;
@@ -875,10 +786,10 @@ async function meetBeat(run, S, ctx, P, st) {
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= 170);
   const hb = P.lit && ctx.phase === "night" ? firstBox(st.houses) : null;
   const card = (hb && cards.find((c) => c.el === hb.card.el)) || pickCard(cards, 170, { room: ROOM });
-  const legs = card ? [{ c: card, x0: card.l + 26, x1: card.r - 26, y: card.top - (card.cap ? 2 : 0) }] : null;
+  const legs = card ? [cardLeg(card, 1)] : null;
   return castPass(run, { side: 1, legs, speed: 70 * k, cycle: 480 / k }, async (C) => {
     const young = member(run, S, C, look, P, pair[0], 0, { colour: st.step }), old = member(run, S, C, look, P, pair[1], 1, { colour: st.step + 1 });
-    const L = legs ? legs[0] : { c: null, x0: -24, x1: innerWidth + 24, y: innerHeight - 2 };
+    const L = legs ? legs[0] : edgeLeg(1);
     const near = hb && legs ? Math.max(hb.x + hb.w + 40, (L.x0 + L.x1) / 2) : (L.x0 + L.x1) / 2;
     const mid = Math.min(L.x1 - 30, Math.max(L.x0 + 30, near)), from = Math.random() < 0.5 ? 1 : -1;
     const A = from > 0 ? young : old, B = from > 0 ? old : young; // A enters from the left
@@ -1014,6 +925,6 @@ defineSeason({
   },
   internals: {
     MA_PAL, DANCER_PAL, COOK, BROOM, ELDER, LAD, LAD_PLATE, DANCER, STACK, BLIN, HOUSE, NOTE, LOTCA, PELICANS, STRELA, KINDS, ART, sprites,
-    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, trailSpot, stretch, dirOf, onLeg,
+    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach,
   },
 });

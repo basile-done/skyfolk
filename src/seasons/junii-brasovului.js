@@ -529,7 +529,7 @@ const idleFrame = (ctx, want) => (ctx.band === "cold" || ctx.band === "freezing"
 // scroll, resize or dialog ends it with everyone hopping out.
 async function scene(run, ctx, c, side, list, act, o = {}) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, vw = innerWidth;
-  const legs = c ? [{ c, x0: side > 0 ? c.l + PAD : c.r - PAD, x1: side > 0 ? c.r - PAD : c.l + PAD, y: c.top - (c.cap ? 2 : 0) }] : null;
+  const legs = c ? [cardLeg(c, side, PAD)] : null;
   const lo = c ? c.l + PAD : 30, hi = c ? c.r - PAD : vw - 30;
   const cx = Math.min(hi - 20, Math.max(lo + 20, o.cx != null ? o.cx : c ? (c.l + c.r) / 2 : vw / 2));
   return castPass(run, { side, legs, speed: 60 * k, cycle: 480 / k, halt: (C) => C.actors.forEach((a) => a.m && !a.idle && a.sp.n > FR.jump && C.pose(a, FR.jump)) }, async (C) => {
@@ -835,43 +835,20 @@ async function ride(run, S, ctx, group, o) {
         },
       });
     }
-    if (!legs) {
-      notesFrom(o.side > 0 ? 40 : innerWidth - 40, innerHeight - 60, 2);
-      const ms = Math.min(16000, ((innerWidth + 80) / speed) * 1000);
-      return Promise.all(M.map((m) => C.wait(m.lag).then((go) => { m.a.el.style.opacity = ""; return go && C.stroll(m.a, o.side, ms); })));
-    }
     // the pipe calls before they come (in fog well before)
-    notesFrom(o.side > 0 ? legs[0].c.l + 20 : legs[0].c.r - 20, legs[0].y - 40, 3);
-    if (ctx.family === "fog" && !(await C.wait(1500))) return;
-    const long = legs.map((L, i) => (Math.abs(L.x1 - L.x0) >= 110 ? i : -1)).filter((i) => i >= 0);
-    const skidLeg = look.slip && long.length ? long[0] : -1;
-    const landFx = (a) => { if (wet) puff(run, a.x, a.y, { n: 4, spread: 18, colour: "#a8d4ff" }); };
-    const go = async (m) => {
-      const a = m.a;
-      if (!(await C.wait(m.lag))) return false;
-      for (let gi = 0; gi < legs.length; gi++) {
-        const L = legs[gi], d = Math.sign(L.x1 - L.x0) || o.side;
-        if (gi === 0) { if (!(await C.drop(a, L, L.x0, d))) return false; landFx(a); }
-        if (gi === skidLeg && m.kind === "rider") {
-          if (!(await C.walk(a, L, L.x0 + (L.x1 - L.x0) * 0.35))) return false;
-          C.pose(a, FR.slip, d);
-          const x1 = a.x + d * 26;
-          if (!(await C.move(a.el, [C.at(a, a.x, a.y), C.at(a, x1, a.y)], 560, "cubic-bezier(.2,.7,.3,1)"))) return false;
-          a.x = x1;
-        }
-        if (m === piper && (gi % 2 === 0 || o.longNotes)) notesFrom(a.x + a.d * 14, a.y - a.h + 10, o.longNotes ? 4 : 2);
-        if (!(await C.walk(a, L, L.x1))) return false;
-        if (gi < legs.length - 1) {
-          const n = legs[gi + 1];
-          if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-          C.land(a, n);
-          landFx(a);
-        }
-      }
-      return C.exit(a);
-    };
-    const res = await Promise.all(M.map(go));
-    done = res.every(Boolean);
+    if (!legs) notesFrom(o.side > 0 ? 40 : innerWidth - 40, innerHeight - 60, 2);
+    else {
+      notesFrom(o.side > 0 ? legs[0].c.l + 20 : legs[0].c.r - 20, legs[0].y - 40, 3);
+      if (ctx.family === "fog" && !(await C.wait(1500))) return;
+    }
+    const long = legs ? legs.map((L, i) => (Math.abs(L.x1 - L.x0) >= 110 ? i : -1)).filter((i) => i >= 0) : [];
+    done = await groupPass(C, legs, M, {
+      side: o.side, lag: (i, m) => m.lag, maxMs: 16000, edge: Math.ceil(Math.max(...M.map((m) => m.sp.w)) / 2),
+      land: (m) => { if (wet) puff(run, m.a.x, m.a.y, { n: 4, spread: 18, colour: "#a8d4ff" }); },
+      legStart: (m, g) => { if (legs && m === piper && (g % 2 === 0 || o.longNotes)) notesFrom(m.a.x + m.a.d * 14, m.a.y - m.a.h + 10, o.longNotes ? 4 : 2); },
+      // a skid on ice (the riders)
+      slip: look.slip && long.length && { leg: long[0], frame: FR.slip, who: (m) => m.kind === "rider", by: 26, ms: 560, rest: 0, wobble: false },
+    });
   });
   return ok && (done || !legs);
 }

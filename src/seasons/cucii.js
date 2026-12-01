@@ -425,33 +425,18 @@ function plan(ctx, rnd = Math.random, wide = false) {
 // beat of each part, in each of the day's phases (for the tests).
 const beatOf = (ctx) => { const p = plan(ctx, () => 0.5); return { scene: p.scene, extra: p.extra, greet: p.greet }; };
 
-// Where member i of a troupe stands at a stop: `back` px behind x on leg k,
-// along the route (onto the legs before it if the leg is too short; never
-// before the first leg's start). → { leg, x }
-const dirOf = (L) => Math.sign(L.x1 - L.x0) || 1;
-const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
-function trailSpot(legs, k, x, back) {
-  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
-  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
-  return { leg: g, x: pos - dirOf(L) * Math.min(back, room) };
-}
 // Every member's spot at a stop on leg k at x (a card's figure there): the
 // greeter stands just before it; with a tap the cuc stands just past it and
 // the first cucoaică before it; the others behind, gap px apart.
 function stopSpots(legs, k, x, n, gap, greet) {
-  const L = legs[k], d = dirOf(L);
+  const L = legs[k], d = legDir(L);
   if (greet === "tap" && n > 1) return [{ leg: k, x: onLeg(L, x + d * 22) }, ...Array.from({ length: n - 1 }, (_, i) => trailSpot(legs, k, x - d * 16, i * gap))];
   return Array.from({ length: n }, (_, i) => trailSpot(legs, k, x - d * 16, i * gap));
 }
 // A leg on a figure's card made long enough to walk up to it and past it.
-function spanLeg(L, x, pad = 26) {
-  const d = dirOf(L), lo = L.c.l + pad, hi = L.c.r - pad, cl = (v) => Math.min(hi, Math.max(lo, v));
-  if ((x - L.x0) * d < 40) L.x0 = cl(x - d * 40);
-  if ((L.x1 - x) * d < 30) L.x1 = cl(x + d * 30);
-  return L;
-}
+const spanLeg = (L, x) => stretchLeg(L, x - legDir(L) * 40, x + legDir(L) * 30);
 // The x of a figure on a card's leg: well along it, room on both sides.
-const figureX = (L) => { const len = Math.abs(L.x1 - L.x0); return L.x0 + dirOf(L) * Math.max(16, Math.min(len - 22, len * 0.6)); };
+const figureX = (L) => { const len = Math.abs(L.x1 - L.x0); return L.x0 + legDir(L) * Math.max(16, Math.min(len - 22, len * 0.6)); };
 
 // ---- the troupe's kinds
 // frames, the belt (ring marks rise from it, px from the top), the mouth
@@ -485,18 +470,18 @@ function planLegs(run, side, o = {}) {
 const legOn = (legs, el) => (legs ? legs.findIndex((L) => L.c.el === el) : -1);
 
 // ---- the troupe on the cards
-// A pass of several members on one route (castPass: a scroll, resize or
-// dialog hops them all out). Each walks the route gap px behind the one
-// before (they start lag ms apart at the same speed); at a stop each walks
-// to its spot, the leader waits for the others, the stop's action plays, and
-// they go on together. Without cards: a stroll along the bottom edge with
-// one stop in the middle of the screen. o: kinds, side, legs, stops [{ leg,
-// x, greet, action(C, M), end }], pace, glow (an extra glow at dusk), skirt,
-// watch(M) (wisps), sweep (the baba sweeps the last card), stroll(C, M)
-// (the action in the middle of the stroll). → true if it played to the end.
+// A pass of several members on one route (castPass and groupPass: a scroll,
+// resize or dialog hops them all out). Each walks the route gap px behind
+// the one before; at a stop each walks to its spot (marking time), the
+// leader waits for the others, the stop's action plays, and they go on
+// together. Without cards: along the bottom edge with one stop in the middle
+// of the screen. o: kinds, side, legs, stops [{ leg, x, greet, action(C, M),
+// end }], pace, glow (an extra glow at dusk), skirt, watch(M) (wisps), sweep
+// (the baba sweeps the last card), stroll(C, M) (the action in the middle of
+// the stroll). → true if it played to the end.
 async function troupe(run, S, ctx, P, o) {
   const look = LOOKS.of(ctx), k = (o.pace || P.pace) * (look.hurry ? LOOKS.HURRY : 1);
-  const speed = 70 * k, cycle = 480 / k, lag = (GAP / speed) * 1000, legs = o.legs, stops = o.stops || [];
+  const speed = 70 * k, cycle = 480 / k, legs = o.legs;
   let done = false;
   const ok = await castPass(run, { side: o.side, legs, speed, cycle }, async (C) => {
     const M = o.kinds.map((kind, i) => {
@@ -519,75 +504,32 @@ async function troupe(run, S, ctx, P, o) {
         if (!(await run.sleep(700))) return;
       }
     })();
-    if (!legs) return strollAll(C, M);
-    stops.forEach((s) => { s.spots = stopSpots(legs, s.leg, s.x, M.length, GAP, s.greet); s.n = 0; s.done = false; });
-    const res = await Promise.all(M.map((m) => walkOne(C, M, m)));
-    return res.every(Boolean);
+    const stops = legs ? o.stops || [] : [{ leg: 0, x: innerWidth / 2, action: o.stroll || strollWave }];
+    if (legs) stops.forEach((s) => { s.spots = stopSpots(legs, s.leg, s.x, M.length, GAP, s.greet); });
+    // a slip on ice, everyone at the same spot (the first long leg, where they do not stop)
+    const slip = look.slip && legs ? legs.findIndex((L) => Math.abs(L.x1 - L.x0) >= 120) : -1;
+    return groupPass(C, legs, M, {
+      side: o.side, gap: GAP, stops, stand: (m) => m.K.stand,
+      act: (s) => s.action(C, M),
+      arrive: (m, s, L) => C.pose(m.a, legs ? -1 : m.K.stand, legDir(L)), // marking time in place
+      ready: () => {
+        M.forEach((x) => C.pose(x.a, x.K.stand, x.a.d));
+        if (legs && P.breath === "stops") M.forEach((x) => breath(run, x.a.x + x.a.d * 6, x.a.y - x.a.h + 14));
+      },
+      land: (m) => landFx(m),
+      slip: slip >= 0 && { leg: slip, frame: (m) => m.K.slip, who: (m, g) => !stops.some((s) => s.spots[m.i].leg === g) },
+      legEnd: (m, g, L) => (legs && g === legs.length - 1 && m.kind === "baba" && o.sweep ? sweep(C, m, L) : true),
+    });
   });
   done = true;
   return ok;
 
-  function landFx(m, L) {
+  function landFx(m) {
     if (m.K.belt) ring(run, S, m);
     const a = m.a, wet = ctx.family === "rain" || ctx.family === "storm";
     if (wet) puff(run, a.x, a.y, { n: 3, spread: 16, colour: "#a8d4ff" });
     if (wet && m.kind === "cuc") puff(run, a.x - a.d * 12, a.y - a.h + 22, { n: 1, spread: 4, colour: "#a8d4ff", ms: 600, dy: 8 }); // a drip from the dome's edge
   }
-  async function walkOne(C, M, m) {
-    const a = m.a, i = m.i;
-    if (i && !(await C.wait(i * lag))) return false;
-    for (let g = 0; g < legs.length; g++) {
-      const L = legs[g], d = dirOf(L);
-      if (g === 0) { if (!(await C.drop(a, L, L.x0, d))) return false; landFx(m, L); }
-      m.moving = true;
-      // a slip on ice, everyone at the same spot (a long leg without a stop)
-      if (look.slip && g === slipLeg() && !stops.some((s) => s.spots[i].leg === g)) {
-        if (!(await C.walk(a, L, L.x0 + d * Math.abs(L.x1 - L.x0) * 0.35))) return false;
-        C.pose(a, m.K.slip, d);
-        run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-        const x1 = onLeg(L, a.x + d * 34);
-        if (!(await C.move(a.el, [C.at(a, a.x, a.y), C.at(a, x1, a.y)], 650, "cubic-bezier(.2,.7,.3,1)"))) return false;
-        a.x = x1;
-        if (!(await C.wait(200))) return false;
-      }
-      for (const s of stops) {
-        const sp = s.spots[i];
-        if (sp.leg !== g || s.done) continue;
-        if (Math.abs(sp.x - a.x) > 1 && !(await C.walk(a, L, sp.x))) return false;
-        m.moving = false;
-        C.pose(a, -1, d); // marking time in place
-        s.n++;
-        if (i === 0) {
-          const until = performance.now() + 12000;
-          while (s.n < M.length && performance.now() < until) if (!(await C.wait(60))) return false;
-          M.forEach((x) => C.pose(x.a, x.K.stand, x.a.d));
-          if (P.breath === "stops") M.forEach((x) => breath(run, x.a.x + x.a.d * 6, x.a.y - x.a.h + 14));
-          const ok = await s.action(C, M);
-          s.done = true;
-          if (!ok) return false;
-          if (s.end) return true;
-        } else {
-          while (!s.done) if (!(await C.wait(60))) return false;
-          if (s.end) return true;
-        }
-        m.moving = true;
-      }
-      if (g === legs.length - 1 && m.kind === "baba" && o.sweep) {
-        if (!(await C.walk(a, L, L.x1))) return false;
-        if (!(await sweep(C, m, L))) return false;
-      }
-      if (!(await C.walk(a, L, L.x1))) return false;
-      if (g < legs.length - 1) {
-        const n = legs[g + 1];
-        if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-        C.land(a, n);
-        landFx(m, n);
-      }
-    }
-    m.moving = false;
-    return C.exit(a);
-  }
-  function slipLeg() { return legs.findIndex((L) => Math.abs(L.x1 - L.x0) >= 120); }
   // the baba sweeps the last card: the broom forward and back, a little dust
   // (in snow, a notch swept into the cap)
   async function sweep(C, m, L) {
@@ -598,33 +540,6 @@ async function troupe(run, S, ctx, P, o) {
     puff(run, ex, a.y - 2, { n: 4, spread: 14, colour: ctx.family === "snow" ? undefined : "#b9b4ad", dx: a.d * 8 });
     if (L.c.cap) for (let k = 0; k <= 10; k += 2) CAPS.dent(L.c, ex + a.d * k);
     return ok;
-  }
-  // Without cards: along the bottom edge, one stop in the middle of the screen.
-  async function strollAll(C, M) {
-    const vw = innerWidth, side = o.side || 1;
-    const at = (a, u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * a.w)}px),calc(100vh - ${a.h}px))` });
-    const leg = (a, u0, u1) => { C.pose(a, -1, side); return C.move(a.el, [at(a, u0), at(a, u1)], (Math.abs(u1 - u0) * (vw + a.w) / speed) * 1000); };
-    const u0 = side > 0 ? 0 : 1, u2 = 1 - u0;
-    let n = 0, released = false;
-    const res = await Promise.all(M.map(async (m) => {
-      const a = m.a, um = 0.5 - side * (m.i * GAP) / vw;
-      if (m.i && !(await C.wait(m.i * lag))) return false;
-      m.moving = true;
-      if (!(await leg(a, u0, um))) return false;
-      m.moving = false;
-      C.pose(a, m.K.stand, side);
-      n++;
-      if (m.i === 0) {
-        const until = performance.now() + 12000;
-        while (n < M.length && performance.now() < until) if (!(await C.wait(60))) return false;
-        const ok = o.stroll ? await o.stroll(C, M) : await strollWave(C, M);
-        released = true;
-        if (!ok) return false;
-      } else while (!released) if (!(await C.wait(60))) return false;
-      m.moving = true;
-      return leg(a, um, u2);
-    }));
-    return res.every(Boolean);
   }
   // the wish without a neighbour: a cucoaică (or the first) turns to the
   // viewer and waves, a sprig rises from her hand
@@ -982,7 +897,7 @@ async function theDay(run, S, ctx, P, st) {
     const wl = [];
     for (let i = 0; i < P.wisps.n && free.length; i++) {
       const L = free[i % free.length], len = Math.abs(L.x1 - L.x0), u = [0.5, 0.8, 0.25][Math.floor(i / free.length) % 3];
-      wl.push({ el: L.c.el, card: L.c, rel: L.x0 + dirOf(L) * len * u - L.c.left });
+      wl.push({ el: L.c.el, card: L.c, rel: L.x0 + legDir(L) * len * u - L.c.left });
     }
     if (wl.length) wd = wisps(run, S, P, wl);
   }
@@ -1042,7 +957,7 @@ async function dance(run, S, ctx, P, side) {
   const k = legOn(legs, c.el), stops = [];
   if (k >= 0) {
     spanLeg(legs[k], dx);
-    stops.push({ leg: k, x: dx - dirOf(legs[k]) * 20, greet: "dance", action: async (C, M) => {
+    stops.push({ leg: k, x: dx - legDir(legs[k]) * 20, greet: "dance", action: async (C, M) => {
       const order = [0, 1, 2, 0].slice(0, P.leaps);
       for (const i of order) {
         const m = M[i];
@@ -1135,6 +1050,6 @@ defineSeason({
   },
   internals: {
     CU_PAL, SKIRTS, CUC, COA, BABA, MAKER, NEIGH, DRUMMER, CHIP, BELT, FIRE, UNLIT, RING, NOTE, SPRIG, WISP, DRIFT, FLOWER, FLOWER_ORDER, TAP_ROWS, EYE_ROW, KINDS, ART, sprites,
-    plan, beatOf, trailSpot, stopSpots, spanLeg, figureX, dirOf, onLeg,
+    plan, beatOf, stopSpots, spanLeg, figureX,
   },
 });

@@ -553,10 +553,10 @@ function dressGirl(run, S, P, m, lead) {
     LOOKS.dress(run, el, P.look, { umbrella: [6, -14], strips: { snow: S.girlSnow, shades: S.girlKerchief }, glow: 70, mouth: lead ? [6, 12] : null });
   };
 }
-// One pass of the girls in a line over the card tops: each walks the same
-// route a little after the one before; a look-up pause on one long leg and
-// the arms-up joy at leg ends stop each of them at her own place in the
-// line, so the line keeps its shape. Without cards they stroll along the
+// One pass of the girls in a line over the card tops (groupPass): each walks
+// the same route a little after the one before; a look-up pause on one long
+// leg and the arms-up joy at leg ends stop each of them at her own place in
+// the line, so the line keeps its shape. Without cards they stroll along the
 // bottom edge. A scroll, resize or dialog hops them all out. → true if it
 // played to the end.
 function girlsPass(run, S, ctx, P, side, rnd = Math.random) {
@@ -564,50 +564,24 @@ function girlsPass(run, S, ctx, P, side, rnd = Math.random) {
   const room = S.girlA.h + (P.cast.some((m) => m.carry === "banner") ? 16 : 0) + (look.acc === "umbrella" ? 16 : 0);
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= room);
   return castPass(run, { side, cards, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.joy)) }, async (C, legs) => {
-    const list = P.cast.map((m, i) => C.actor(S[`girl${m.girl}`], GIRL_ACTOR.name, { dress: dressGirl(run, S, P, m, i === 0) }));
-    const lag = (i) => i * ((GAP / speed) * 1000 + 120);
-    if (!legs) {
-      await Promise.all(list.map((a, i) => C.wait(lag(i)).then((ok) => ok && C.stroll(a, side, Math.min(16000, ((C.vw + 80) / speed) * 1000)))));
-      return;
-    }
-    const route = legs.slice(0, 4), long = route.map((g, j) => (Math.abs(g.x1 - g.x0) >= 120 ? j : -1)).filter((j) => j >= 0);
+    const list = P.cast.map((m, i) => ({ i, a: C.actor(S[`girl${m.girl}`], GIRL_ACTOR.name, { dress: dressGirl(run, S, P, m, i === 0) }) }));
+    const route = legs && legs.slice(0, 4), long = route ? route.map((g, j) => (Math.abs(g.x1 - g.x0) >= 120 ? j : -1)).filter((j) => j >= 0) : [];
     const pick = (l) => (l.length ? l[Math.floor(rnd() * l.length)] : -1);
-    const pauseLeg = P.pause ? pick(long) : -1;
-    const slipLeg = look.slip ? pick(long.filter((j) => j !== pauseLeg)) : -1;
-    const joyLeg = P.joy === "leader" ? Math.floor(rnd() * Math.max(1, route.length - 1)) : P.joy === "first" ? 0 : -1;
-    // stop gap px behind the leader's place, hold a frame for ms, walk on
-    const stop = async (a, i, g, x, frame, ms) => {
-      const d = Math.sign(g.x1 - g.x0) || a.d;
-      if (!(await C.walk(a, g, x - d * GAP * i))) return false;
-      C.pose(a, frame, d);
-      return C.wait(ms);
-    };
-    const go = async (a, i) => {
-      if (!(await C.wait(lag(i)))) return false;
-      const g0 = route[0];
-      if (!(await C.drop(a, g0, g0.x0, Math.sign(g0.x1 - g0.x0) || side))) return false;
-      for (let j = 0; j < route.length; j++) {
-        const g = route[j], d = Math.sign(g.x1 - g.x0) || a.d;
-        if (j === pauseLeg && !(await stop(a, i, g, (g.x0 + g.x1) / 2, i === 0 ? P.pause.frame : FR.stand, P.pause.ms))) return false;
-        if (i === 0 && j === slipLeg) {
-          if (!(await C.walk(a, g, a.x + (g.x1 - a.x) * 0.4))) return false;
-          C.pose(a, FR.slip, d);
-          run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((deg) => ({ transform: `rotate(${deg * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-          const x0 = a.x, x1 = x0 + d * Math.min(38, Math.abs(g.x1 - x0));
-          a.x = x1;
-          if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], 650, "cubic-bezier(.2,.7,.3,1)"))) return false;
-        }
-        const joy = P.joy === "every" || (j === joyLeg && (P.joy === "first" || i === 0));
-        if (joy && !(await stop(a, i, g, g.x1, FR.joy, 1000))) return false;
-        if (!(await C.walk(a, g, g.x1))) return false;
-        const n = route[j + 1];
-        if (!n) break;
-        if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-        C.land(a, n);
-      }
-      return C.exit(a, a.d);
-    };
-    await Promise.all(list.map(go));
+    const pauseLeg = route && P.pause ? pick(long) : -1;
+    const slipLeg = route && look.slip ? pick(long.filter((j) => j !== pauseLeg)) : -1;
+    const joyLeg = !route ? -1 : P.joy === "leader" ? Math.floor(rnd() * Math.max(1, route.length - 1)) : P.joy === "first" ? 0 : -1;
+    // hold a frame for ms at her place in the line
+    const hold = (frame, ms) => (m) => { C.pose(m.a, frame(m), m.a.d); return C.wait(ms); };
+    const stops = [];
+    if (pauseLeg >= 0) stops.push({ leg: pauseLeg, x: (route[pauseLeg].x0 + route[pauseLeg].x1) / 2, action: hold((m) => (m.i === 0 ? P.pause.frame : FR.stand), P.pause.ms) });
+    (route || []).forEach((g, j) => {
+      if (P.joy === "every" || j === joyLeg) stops.push({ leg: j, x: g.x1, action: hold(() => FR.joy, 1000), who: (m) => P.joy !== "leader" || m.i === 0 });
+    });
+    await groupPass(C, route, list, {
+      side, formation: "line", beat: "each", gap: GAP, stops, stand: FR.stand, maxMs: 16000,
+      edge: Math.ceil(S.girlA.w / 2), lag: (i) => i * ((GAP / speed) * 1000 + 120),
+      slip: slipLeg >= 0 && { leg: slipLeg, frame: FR.slip, who: (m) => m.i === 0, at: 0.4, by: 38, rest: 0 },
+    });
   });
 }
 

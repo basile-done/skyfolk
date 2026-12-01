@@ -148,12 +148,6 @@ describe("the story", () => {
 
 describe("where the troupe stands at a stop", () => {
   const legs = [{ x0: 100, x1: 240, y: 300, c: { l: 74, r: 400 } }, { x0: 300, x1: 420, y: 260, c: { l: 274, r: 500 } }, { x0: 600, x1: 480, y: 320, c: { l: 454, r: 700 } }];
-  test("trailSpot: behind a point on the same leg, else on the legs before, never before the start", () => {
-    assert.deepEqual(I.trailSpot(legs, 1, 400, 26), { leg: 1, x: 374 });
-    assert.deepEqual(I.trailSpot(legs, 1, 340, 60), { leg: 0, x: 220 });
-    assert.deepEqual(I.trailSpot(legs, 1, 340, 1000), { leg: 0, x: 100 });
-    assert.deepEqual(I.trailSpot(legs, 2, 520, 26), { leg: 2, x: 546 }, "walking left: behind is to the right");
-  });
   test("stopSpots: a tap puts the cuc past the neighbour, the first cucoaică just before him; a handshake puts the cuc before him", () => {
     const tap = I.stopSpots(legs, 1, 380, 4, 26, "tap"), hand = I.stopSpots(legs, 1, 380, 4, 26, "handshake");
     assert.ok(tap[0].x > 380 && tap[1].x < 380, JSON.stringify(tap));

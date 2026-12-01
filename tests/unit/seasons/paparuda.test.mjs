@@ -144,25 +144,13 @@ describe("the story", () => {
   });
 });
 
-describe("the group's stops and steps", () => {
+describe("the group's stops", () => {
   const card = (l, r, top = 300) => ({ l, r, top });
-  test("a stop 22 px before a thing ahead ends the leg there; past one behind the entry it does not", () => {
-    const g = { c: card(100, 400), x0: 126, x1: 286, y: 300 };
-    assert.deepEqual(I.stopX(g, 250, 1), { x: 228, face: 1, ends: true });
-    const h = { c: card(100, 400), x0: 200, x1: 360, y: 300 };
-    assert.deepEqual(I.stopX(h, 190, 1), { x: 212, face: -1, ends: false });
-    assert.equal(I.stopX({ c: card(100, 160), x0: 126, x1: 134, y: 300 }, 400, 1), null, "nothing on this card");
-    const back = { c: card(100, 400), x0: 374, x1: 214, y: 300 };
-    assert.deepEqual(I.stopX(back, 250, -1), { x: 272, face: -1, ends: true });
-  });
-  test("steps: drop in, walk to each stop and stop, walk on (unless the stop ended the leg), jump, jump off", () => {
-    const legs = [{ c: card(100, 400), x0: 126, x1: 286, y: 300 }, { c: card(450, 700, 250), x0: 476, x1: 636, y: 250 }];
-    const steps = I.buildSteps(legs, [{ g: 0, x: 228, ends: true, kind: "douse" }, { g: 1, x: 520, ends: false, kind: "wave" }], 1);
-    assert.deepEqual(steps.map((s) => s.k), ["drop", "walk", "stop", "jump", "walk", "stop", "walk", "exit"]);
-    assert.equal(steps[3].from, 228, "the jump leaves from the stop");
-    assert.equal(steps[1].before, true);
-    assert.equal(steps[6].x, 636);
-    assert.deepEqual(I.buildSteps(legs, [], 1).map((s) => s.k), ["drop", "walk", "jump", "walk", "exit"]);
+  test("a stop 22 px before a thing ahead (the leg ends there); past one behind the entry", () => {
+    assert.deepEqual(I.stopX({ c: card(100, 400), x0: 126, x1: 286, y: 300 }, 250), { x: 228, face: 1, ends: true });
+    assert.deepEqual(I.stopX({ c: card(100, 400), x0: 200, x1: 360, y: 300 }, 190), { x: 212, face: -1, ends: false });
+    assert.equal(I.stopX({ c: card(100, 160), x0: 126, x1: 134, y: 300 }, 400), null, "nothing on this card");
+    assert.deepEqual(I.stopX({ c: card(100, 400), x0: 374, x1: 214, y: 300 }, 250), { x: 272, face: -1, ends: true });
   });
 });
 

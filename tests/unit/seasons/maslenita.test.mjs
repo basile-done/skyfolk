@@ -201,15 +201,8 @@ describe("the story", () => {
 });
 
 describe("where a group stands at a stop", () => {
-  const legs = [{ x0: 100, x1: 240, y: 300, c: { l: 74, r: 400 } }, { x0: 300, x1: 420, y: 260, c: { l: 274, r: 500 } }, { x0: 600, x1: 480, y: 320, c: { l: 454, r: 700 } }];
-  test("trailSpot: behind a point on the same leg, else on the legs before, never before the start", () => {
-    assert.deepEqual(I.trailSpot(legs, 1, 400, 24), { leg: 1, x: 376 });
-    assert.deepEqual(I.trailSpot(legs, 1, 340, 60), { leg: 0, x: 220 });
-    assert.deepEqual(I.trailSpot(legs, 1, 340, 1000), { leg: 0, x: 100 });
-    assert.deepEqual(I.trailSpot(legs, 2, 520, 24), { leg: 2, x: 544 }, "walking left: behind is to the right");
-  });
-  test("stretch: a leg on the plate's card reaches it and goes past it, inside the card", () => {
-    const L = I.stretch({ x0: 300, x1: 330, y: 0, c: { l: 274, r: 600 } }, 450);
+  test("reach: a leg on the plate's card reaches it and goes past it, inside the card", () => {
+    const L = I.reach({ x0: 300, x1: 330, y: 0, c: { l: 274, r: 600 } }, 450);
     assert.ok(L.x0 <= 410 && L.x1 >= 480 && L.x1 <= 574, JSON.stringify(L));
   });
 });

@@ -340,40 +340,17 @@ function dressOpts(kind, S) {
   if (kind === "dancer" || kind === "child") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12], sweat: kind !== "dancer" };
   return { umbrella: [2, -20], strips: { snow: S && S[`${kind}Snow`], shades: S && S.shades }, glow: 70, mouth: [5, 9] };
 }
-// A stop beside a thing at cx on leg g (walking in d): `off` px before it,
-// or past it when it is behind the entry point. → { x, face, ends } or
-// null; ends: the thing is ahead, so the leg ends there (nobody walks
-// through it).
-function stopX(g, cx, d, off = 22) {
-  const lo = g.c.l + 12, hi = g.c.r - 12;
+// A stop beside a thing at cx on leg g: `off` px before it, or past it when
+// it is behind the entry point. → { x, face, ends } or null; ends: the thing
+// is ahead, so the leg ends there (nobody walks through it).
+function stopX(g, cx, off = 22) {
+  const d = legDir(g), lo = g.c.l + 12, hi = g.c.r - 12;
   for (const x of [cx - d * off, cx + d * off]) {
     if (x < lo || x > hi || (x - g.x0) * d < 0) continue;
     const face = Math.sign(cx - x) || d;
     return { x, face, ends: face === d };
   }
   return null;
-}
-// The group's steps from route legs and the stops on them ([{ g (leg index),
-// x, ends, … }]): drop in, walk to each stop and stop, walk to the leg's end
-// (unless a stop ended it), jump to the next card, jump off.
-function buildSteps(legs, stops, side = 1) {
-  const out = [];
-  let d = Math.sign(legs[0].x1 - legs[0].x0) || side;
-  out.push({ k: "drop", g: 0, x: legs[0].x0, d });
-  legs.forEach((g, i) => {
-    d = Math.sign(g.x1 - g.x0) || d;
-    let x = g.x0, ended = false;
-    for (const s of stops.filter((q) => q.g === i).sort((a, b) => (a.x - b.x) * d)) {
-      if ((s.x - x) * d < 0) continue;
-      out.push({ k: "walk", g: i, x: s.x, d, before: true }, { k: "stop", g: i, x: s.x, d, stop: s });
-      x = s.x;
-      if (s.ends) { ended = true; break; }
-    }
-    if (!ended && (g.x1 - x) * d > 0) { out.push({ k: "walk", g: i, x: g.x1, d }); x = g.x1; }
-    if (i + 1 < legs.length) out.push({ k: "jump", g: i + 1, from: x, fromG: i, x: legs[i + 1].x0, d });
-  });
-  out.push({ k: "exit", d });
-  return out;
 }
 // Which dousing gives a gift: every one in rain, the last in the afternoon,
 // else one in three.
@@ -478,20 +455,19 @@ function routeVia(run, want, side, need) {
   }
   return best;
 }
-// The stops of this sequence on the route: [{ g, x, ends, kind, s }].
+// The stops of this sequence on the route: [{ leg, x, ends, kind, s }].
 function planStops(legs, P, st, nFollow) {
   const out = [], used = new Set();
   const at = (kind, list, max = Infinity) => {
     let n = 0;
     legs.forEach((g, i) => {
-      const d = Math.sign(g.x1 - g.x0) || 1;
       for (const s of list) {
         if (n >= max || used.has(s) || s.el !== g.c.el || s.cx == null) continue;
-        const r = stopX(g, s.cx, d);
+        const r = stopX(g, s.cx);
         if (!r) continue;
         used.add(s);
         n++;
-        out.push({ g: i, x: r.x, ends: r.ends, face: r.face, kind: typeof kind === "function" ? kind(n - 1) : kind, s });
+        out.push({ leg: i, x: r.x, ends: r.ends, face: r.face, kind: typeof kind === "function" ? kind(n - 1) : kind, s });
       }
     });
   };
@@ -503,15 +479,15 @@ function planStops(legs, P, st, nFollow) {
     if (P.share) at("share", sp(st.buckets), 1);
     if (P.houses) at((k) => (k < P.throws ? "douse" : "wave"), sp(st.houses));
   } else if (P.houses) at("pass", sp(st.houses));
-  const g0 = legs[0], d0 = Math.sign(g0.x1 - g0.x0) || 1, L = legs.length - 1, gl = legs[L];
+  const g0 = legs[0], d0 = legDir(g0), L = legs.length - 1, gl = legs[L];
   if (P.smock === "dress") {
     // before anything else on the first card (a house there comes after it)
-    const first = Math.min(Infinity, ...out.filter((s) => s.g === 0).map((s) => (s.x - g0.x0) * d0 - 12));
-    out.unshift({ g: 0, x: g0.x0 + d0 * Math.max(0, Math.min(GAP * nFollow + 14, Math.abs(g0.x1 - g0.x0) * 0.6, first)), ends: false, kind: "dress" });
+    const first = Math.min(Infinity, ...out.filter((s) => s.leg === 0).map((s) => (s.x - g0.x0) * d0 - 12));
+    out.unshift({ leg: 0, x: g0.x0 + d0 * Math.max(0, Math.min(GAP * nFollow + 14, Math.abs(g0.x1 - g0.x0) * 0.6, first)), ends: false, kind: "dress" });
   }
   const endStop = (kind) => {
-    const last = out.filter((s) => s.g === L && s.ends).pop();
-    if (last) { last.ends = false; out.push({ g: L, x: last.x, ends: true, kind }); } else out.push({ g: L, x: gl.x1, ends: false, kind });
+    const last = out.filter((s) => s.leg === L && s.ends).pop();
+    if (last) { last.ends = false; out.push({ leg: L, x: last.x, ends: true, kind }); } else out.push({ leg: L, x: gl.x1, ends: false, kind });
   };
   if (P.smock === "undress") endStop("undress");
   if (P.wave) endStop("wave-end");
@@ -745,65 +721,26 @@ async function group(run, S, st, P, ctx, side, step) {
       return C.wait(ms);
     }
 
-    if (!lg) return stroll(C, A, sp, splashTo, impact, whirl, pose);
-    const steps = buildSteps(lg, planStops(lg, P, st, friends.length), side);
-    nDouse = steps.filter((s) => s.k === "stop" && s.stop.kind === "douse").length;
-    const done = steps.map(() => { let res; const p = new Promise((r) => { res = r; }); return { p, res }; });
-    const walker = async (a, i) => {
-      if (i && !(await C.wait(i * LAG))) return;
-      let slipped = !look.slip || i > 0;
-      for (let n = 0; n < steps.length; n++) {
-        const s = steps[n], g = s.g != null ? lg[s.g] : null;
-        let go = true;
-        if (s.k === "drop") go = await C.drop(a, g, s.x, s.d);
-        else if (s.k === "walk") {
-          let x = s.x;
-          if (i && s.before) { x = s.x - s.d * GAP * i; if ((x - g.x0) * s.d < 0) x = g.x0; }
-          if (!slipped && Math.abs(x - a.x) >= 100) {
-            // one slip on the ice, on a long walk
-            slipped = true;
-            go = (await C.walk(a, g, a.x + (x - a.x) * 0.35)) && (await slip(a, Math.sign(x - a.x))) && (await C.walk(a, g, x));
-          } else go = await C.walk(a, g, x);
-        } else if (s.k === "jump") {
-          if (i && Math.abs(a.x - s.from) > 2) go = await C.walk(a, lg[s.fromG], s.from);
-          if (go) go = await C.jump(a, s.x, g.y, 30 + Math.abs(s.x - a.x) * 0.15);
-          if (go) C.land(a, g);
-        } else if (s.k === "stop") {
-          if (i === 0) {
-            go = await safeStop(s.stop);
-            done[n].res();
-          } else {
-            await done[n].p;
-            go = !C.halted && !run.dead;
-          }
-        } else go = await C.exit(a, s.d);
-        if (!go) { if (i === 0) done.forEach((q) => q.res()); return; }
-      }
-    };
+    // the leader walks to each stop and plays it; the friends wait in their
+    // places behind it (groupPass). Without cards: along the bottom edge,
+    // fixed to the screen, with two cues on the way.
+    const edge = lg ? null : edgeLeg(side, Math.ceil(Math.max(...A.map((a) => a.w)) / 2));
+    const stops = lg ? planStops(lg, P, st, friends.length) : [0.35, 0.7].map((u) => ({ leg: 0, x: edge.x0 + (edge.x1 - edge.x0) * u, cue: true, action: cue }));
+    if (lg) nDouse = routeStops(lg, stops).filter((s) => s.kind === "douse").length;
+    await groupPass(C, lg || [edge], A.map((a, i) => ({ a, i })), {
+      side, formation: "line", gap: GAP, lag: LAG, stand: FRAME.stand, stops, maxMs: 16000,
+      act: (s) => (s.cue ? s.action() : safeStop(s)),
+      // one slip on the ice, on a long walk
+      slip: look.slip && lg && { min: 100, by: 30, frame: FRAME.slip, who: (m) => m.i === 0 },
+    });
     async function safeStop(stop) {
       const fn = handlers[stop.kind];
       try { return fn ? (await fn(stop.s)) !== false && !C.halted : true; } catch (e) { return !C.halted; }
     }
-    async function slip(a, d) {
-      pose(a, FRAME.slip, d);
-      run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-      const x0 = a.x;
-      a.x += d * 30;
-      return (await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) && C.wait(200);
-    }
-    await Promise.all(A.map(walker));
-  });
-  return ok;
-
-  // Without cards: along the bottom edge, fixed to the screen; on the day the
-  // first friend tips the pail over the dancer at about 35 % and 70 % of the
-  // walk (or, in rain, the dancer whirls a thank-you).
-  async function stroll(C, A, sp, splashTo, impact, whirl, pose) {
-    const ms = Math.min(16000, ((innerWidth + 80) / speed) * 1000);
-    const walks = A.map(async (a, i) => { a.el.style.opacity = ""; if (i && !(await C.wait(i * LAG))) return; await C.stroll(a, side, ms); });
-    const lead = A[0], f = A[1];
-    const cue = async (t0) => {
-      if (!(await C.wait(t0))) return false;
+    // a cue in the bottom-edge walk: on the day the first friend tips the
+    // pail over the dancer (or, in rain, the dancer whirls a thank-you)
+    async function cue() {
+      const f = friends[0];
       if (ctx.part === "day" && P.stops && f && P.throw !== "none" && P.throw !== "ice" && P.throw !== "snow") {
         const pf = actorAt(f.el), pl = actorAt(lead.el);
         if (!pf || !pl) return false;
@@ -820,9 +757,9 @@ async function group(run, S, st, P, ctx, side, step) {
       }
       pose(lead, -1, side);
       return true;
-    };
-    await Promise.all([...walks, cue(ms * 0.35).then((go) => go && cue(ms * 0.35 - 1700))]);
-  }
+    }
+  });
+  return ok;
 }
 
 // The leaves floating away on the water along the bottom of the screen
@@ -863,6 +800,6 @@ defineSeason({
   },
   internals: {
     PP_PAL, CHILD, CHILD_LEAF, SMOCK, DRIPS, GIRL, BOY, SHADES, PAIL, ARMFUL, LAMP, WOMAN, MAN, BUCKET, BOZ, LEAF, ICE, SPLASH, RAFT,
-    FRAME, FRAME_F, VF, BK, BEATS, ART, sprites, throwOf, bucketOf, plan, dressOpts, stopX, buildSteps, giftAt,
+    FRAME, FRAME_F, VF, BK, BEATS, ART, sprites, throwOf, bucketOf, plan, dressOpts, stopX, planStops, giftAt,
   },
 });
