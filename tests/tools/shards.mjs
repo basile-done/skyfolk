@@ -54,13 +54,13 @@ export const FILE_SECONDS = {
 // parts of christmas, ignat, rusalii, sanziene, sf-ilie, sf-maria, snowman,
 // unu-iunie, ziua-nationala and test-hello measured (November 2026, one file at a time),
 // the others scaled by that factor. The nine regional shows' parts measured
-// in December 2026 (both files at once); Tânjaua's estimated from its neighbours.
+// in December 2026 (both files at once).
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], armindeni: [420, 7], boboteaza: [275, 11], caloianul: [545, 7], christmas: [495, 9],
-  cucii: [400, 7], dragobete: [415, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 7],
-  lazarelul: [315, 7], martisor: [290, 7], maslenita: [725, 7], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
-  paparuda: [395, 7], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 7], sanziene: [360, 7],
-  "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [450, 7],
+  "anul-nou": [375, 7], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
+  cucii: [400, 18], dragobete: [415, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
+  lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
+  paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
+  "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
   "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
