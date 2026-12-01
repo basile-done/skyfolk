@@ -1,6 +1,6 @@
-// Skyfolk 0.1.4, show file "sf-maria": built from src/seasons/sf-maria.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "sf-maria": built from src/seasons/sf-maria.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.4";
+export const version = "0.2.1-beta.1";
 export const id = "sf-maria";
 export default function (K) {
 "use strict";
@@ -836,6 +836,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
+  cultures: ["romania"],
   date: DATE.fixed(8, 15),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // snow in August: the southern hemisphere's winter

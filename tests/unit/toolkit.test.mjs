@@ -1,9 +1,9 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js):
-// building frames, snow on a sprite, card picking. dev/SEASONS.md ("The
+// building frames, snow on a sprite, card picking, the shared firefly. dev/SEASONS.md ("The
 // toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T } from "./env.mjs";
+import { T, seeded } from "./env.mjs";
 
 const K = T.TOOLKIT;
 
@@ -104,5 +104,102 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.firstBox(d), "x");
     assert.deepEqual(K.boxesOf({ ...d, dead: true }), []);
     assert.equal(K.firstBox(null), null);
+  });
+});
+
+describe("toolkit: the shared firefly", () => {
+  // the stretches of a cycle where the lamp changes, in ms: [from, to, ms]
+  const ramps = (c) => c.keyframes.slice(1).map((k, i) => [c.keyframes[i].opacity, k.opacity, (k.offset - c.keyframes[i].offset) * c.duration]).filter(([a, b]) => a !== b);
+  test("lampCycle: up, held, down, dark; every ramp at least FIREFLY_RAMP; 6.5–11.6 s; never out; the same draws give the same cycle", () => {
+    assert.equal(K.FIREFLY_RAMP, 2000);
+    const rnd = seeded(16);
+    for (let i = 0; i < 200; i++) {
+      const c = K.lampCycle(rnd), kf = c.keyframes;
+      for (const k of kf) assert.ok(k.opacity >= 0.1 && k.opacity <= 1, `opacity ${k.opacity}`);
+      assert.equal(kf[0].opacity, kf[kf.length - 1].opacity, "first and last keyframe alike");
+      assert.equal(kf[0].offset, 0);
+      assert.equal(kf[kf.length - 1].offset, 1);
+      for (let j = 1; j < kf.length; j++) assert.ok(kf[j].offset > kf[j - 1].offset, "offsets rising");
+      assert.deepEqual(kf.map((k) => k.opacity), [0.1, 1, 1, 0.1, 0.1]);
+      const r = ramps(c);
+      assert.equal(r.length, 2, "one way up, one way down");
+      for (const [a, b, ms] of r) assert.ok(ms >= K.FIREFLY_RAMP - 1e-6, `${a} → ${b} in ${ms} ms`);
+      assert.deepEqual([kf[0].easing, kf[2].easing], ["ease-in-out", "ease-in-out"], "both ramps ease in and out");
+      assert.ok(c.duration >= 6500 && c.duration <= 11600, `${c.duration} ms`);
+    }
+    assert.deepEqual(K.lampCycle(seeded(3)), K.lampCycle(seeded(3)));
+    const lo = K.lampCycle(() => 0), hi = K.lampCycle(() => 1);
+    assert.deepEqual([lo.duration, hi.duration], [6500, 11600]);
+  });
+  test("its picture: a 5 × 2 bug (14 × 8 px with its outline), the lamp on the outlined grid (7 × 4) only over the abdomen and the outline next to it", () => {
+    const { FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, PAL } = K;
+    assert.deepEqual([FIREFLY.length, ...new Set(FIREFLY.map((r) => r.length))], [2, 5]);
+    assert.deepEqual([FIREFLY_LAMP.length, ...new Set(FIREFLY_LAMP.map((r) => r.length))], [4, 7]);
+    for (const ch of FIREFLY.join("") + FIREFLY_LAMP.join("")) assert.ok(ch === "." || FIREFLY_PAL[ch], ch);
+    for (const [k, v] of Object.entries(FIREFLY_PAL)) assert.match(v, /^#[0-9a-f]{6}$/i, k);
+    assert.equal(FIREFLY_PAL.k, PAL.k, "built on the shared palette");
+    // the abdomen (m) on the outlined grid, and the outline pixels next to it
+    const grid = ["." + ".".repeat(5) + ".", ...FIREFLY.map((r) => `.${r}.`), "." + ".".repeat(5) + "."];
+    const abdomen = (x, y) => grid[y] && grid[y][x] === "m";
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) {
+      const ch = FIREFLY_LAMP[y][x];
+      if (ch === ".") continue;
+      if (ch === "f") assert.ok(abdomen(x, y), `lamp pixel (${x}, ${y}) on the abdomen`);
+      else assert.ok(grid[y][x] === "." && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => abdomen(x + dx, y + dy)), `lit outline (${x}, ${y}) next to the abdomen`);
+    }
+    assert.ok(FIREFLY_LAMP.join("").includes("f") && FIREFLY_LAMP.join("").includes("h"));
+    assert.deepEqual(K.FIREFLY_AT, [4, 5], "the abdomen's centre, px: the halo's");
+    const art = T.SHARED_ART;
+    assert.deepEqual(art.firefly.frames, [FIREFLY]);
+    assert.deepEqual([art.fireflyLamp.frames, art.fireflyLamp.ring], [[FIREFLY_LAMP], false]);
+  });
+  test("lampGlow: from where the lamp is, up, held, down to dark; ramps raised to 2 s; halo and lamp alike, the bug with them; a running cycle held and started again from dark", async () => {
+    const fx = [], el = { isConnected: true, lamp: [{ style: { opacity: "0.4" } }, { style: { opacity: "0.4" } }], body: { style: { opacity: "0.7" } }, cycle: [] };
+    const anim = () => ({ commitStyles() {}, cancel() { this.cancelled = true; } });
+    const old = [anim(), anim(), anim()];
+    el.cycle = old;
+    const run = { dead: false, fx(t, kf, o) { const a = { t, kf, o, finished: Promise.resolve(), cancel() {} }; fx.push(a); return a; } };
+    assert.equal(await K.lampGlow(run, el, { up: 500, hold: 300, down: 900 }), true);
+    assert.ok(old.every((a) => a.cancelled), "the cycle held");
+    const [h, l, b] = fx;
+    assert.deepEqual([h.t, l.t, b.t], [el.lamp[0], el.lamp[1], el.body]);
+    assert.deepEqual(h.kf, l.kf, "halo and lamp alike");
+    assert.equal(h.o.duration, 2000 + 300 + 2000, "short ramps raised to FIREFLY_RAMP");
+    assert.deepEqual(h.kf.map((k) => k.opacity), [0.4, 1, 1, 0.1], "from where it was, never out");
+    const ramps = h.kf.slice(1).map((k, i) => [h.kf[i].opacity, k.opacity, (k.offset - h.kf[i].offset) * h.o.duration]).filter(([x, y]) => x !== y);
+    for (const [x, y, ms] of ramps) assert.ok(ms >= K.FIREFLY_RAMP - 1e-6, `${x} → ${y} in ${ms}`);
+    assert.deepEqual(b.kf.map((k) => k.opacity), [K.bodyOf([{ opacity: 0.4 }])[0].opacity, 1, 1, K.FIREFLY_DIM], "the bug brightens with its lamp");
+    assert.equal(fx.length, 3 + 3, "its cycle starts again after the glow (halo, lamp, bug)");
+    assert.deepEqual(fx.slice(3).map((a) => a.o.delay), [-0, -0, -0], "from dark");
+    assert.deepEqual(el.lamp.map((x) => x.style.opacity), ["0.1", "0.1"]);
+    fx.length = 0;
+    el.cycle = [];
+    await K.lampGlow(run, el);
+    assert.equal(fx.length, 3, "a lamp the caller drives is not cycled after it");
+    assert.equal(fx[0].o.duration, 2000 + 1000 + 2400);
+  });
+  test("bodyOf: the bug at FIREFLY_DIM while the lamp is dark, whole while it is lit", () => {
+    assert.deepEqual(K.bodyOf([{ opacity: 0.1, offset: 0 }, { opacity: 1, offset: 1 }]), [{ opacity: K.FIREFLY_DIM, offset: 0 }, { opacity: 1, offset: 1 }]);
+    assert.ok(K.FIREFLY_DIM >= 0.4 && K.FIREFLY_DIM <= 0.6);
+  });
+  test("swarmBand: under the strip by its halo's reach, 26–94 vh; above a lower strip; none when less than 8 vh is left", () => {
+    const top = { bottom: 120, under: Infinity }, vh = 800;
+    assert.deepEqual(K.swarmBand(top, vh), [26, 94], "the strip high up: 26 vh");
+    assert.deepEqual(K.swarmBand({ bottom: 300, under: Infinity }, vh), [40, 94], "a tall strip: its line + 20 px");
+    const low = K.swarmBand({ bottom: 56, under: 600 }, vh);
+    assert.deepEqual(low.map((v) => Math.round(v * 100) / 100), [9.5, 72], "above a lower strip: the top bar + 20 px to the strip − 24 px");
+    assert.equal(K.swarmBand({ bottom: 56, under: 120 }, vh), null, "no room");
+    assert.equal(K.swarmBand({ bottom: 740, under: Infinity }, vh), null);
+  });
+  test("swarmPath: a loop of 12 points inside the band and 4–96 vw, no two in a row the same, closed without a rest, even steps", () => {
+    const rnd = seeded(5);
+    for (let i = 0; i < 200; i++) {
+      const lo = 9 + rnd() * 47, band = [lo, lo + 8 + rnd() * (94 - lo - 8)], pts = K.swarmPath(band, rnd);
+      assert.equal(pts.length, 12);
+      for (const [u, v] of pts) assert.ok(u >= 4 && u <= 96 && v >= band[0] && v <= band[1], `${u}, ${v} in ${band}`);
+      for (let j = 0; j < 12; j++) { const a = pts[j], b = pts[(j + 1) % 12]; assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.5, `point ${j}`); }
+      const span = (k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
+      assert.ok(span(0) <= 18 && span(1) <= 14, "around one home");
+    }
   });
 });

@@ -173,8 +173,13 @@ has the whole sequence from 28 Nov to 9 Jan).
 
 **Weather moments** are a second kind of season: no date, active while a
 weather condition holds and only on dates where no dated season is on. The
-snowman (`seasons/snowman.js`) is one: whenever it snows. They are
-stateless: they play while the condition holds; nothing is remembered.
+snowman (`seasons/snowman.js`) is one: whenever it snows. The fireflies
+(`seasons/fireflies.js`) are another: on a clear or partly cloudy night in
+the mild, warm or hot band. A condition may name weather states
+(`condition`) where a family is too wide: the fireflies name `clear-night`,
+`sunny` and `partlycloudy`, because the partly cloudy family also holds
+`windy` and `windy-variant`. They are stateless: they play while the
+condition holds; nothing is remembered.
 
 ## Product rules (the tests enforce most)
 
@@ -240,9 +245,10 @@ stateless: they play while the condition holds; nothing is remembered.
 | `id` | yes | the file name |
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
-| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
+| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
-| `defaultOn` | no | default `true`, or `false`. Every season of the Romanian home set is on by default |
+| `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card with one of them in force switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
+| `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
@@ -276,8 +282,8 @@ DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
-an everyday show's `weather` condition), `parts`, `defaultOn` and
-`snowCaps` without loading the show: the build runs
+an everyday show's `weather` condition), its `cultures`, `parts`,
+`defaultOn` and `snowCaps` without loading the show: the build runs
 each season file's `defineSeason` in Node and writes those fields into the
 core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
 knows when your show is due, and loads your show file only then; when the
@@ -400,6 +406,7 @@ of a season file, where the build reads its art):
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
+| `run.atEnd(fn)` | something to do when the window ends normally (`fn()` may return a Promise, which the end waits for, with the decorations' leave and a firefly swarm's fade): a figure fixed to the screen climbing down. A hidden tab or the card leaving the page ends at once |
 | `run.due()` | is this window's show still due on the effective date (always, when forced)? Only a move of the date can make it false, not the weather or the `seasons:` switches |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
@@ -719,6 +726,25 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
+### Fireflies
+
+Every show's fireflies are one shared picture (`FIREFLY`, `FIREFLY_LAMP` and
+`FIREFLY_PAL` in `core/20-art.js`, painted as `sharedArt().firefly` and
+`.fireflyLamp`): a 14 × 8 px bug with an outline (dimmer while its lamp is down, so it is no dark speck on a card's text), a lamp of a few pixels
+and a soft 26 px halo with a faint darker shade, so it reads on a white card
+and on the night sky alike; nothing measures what is behind it. Its lamp and
+halo share one slow opacity cycle: never a blink (docs/DECISIONS.md, "Rules
+for every show"). Never draw a firefly of your own.
+
+| Helper | Contract |
+| --- | --- |
+| `FIREFLY_RAMP = 2000` | the shortest time a lamp takes from dark to full or back |
+| `lampCycle(rnd = Math.random)` | pure → `{ keyframes, duration }`: opacity 0.1 → 1 (2.0–2.8 s) → held (0.6–1.4 s) → 0.1 (2.4–3.4 s) → dark (1.5–4 s), 6.5–11.6 s in all; `ease-in-out` ramps of at least `FIREFLY_RAMP`, never 0, first and last keyframe equal |
+| `firefly(run, o)` | one firefly element (14 × 8 px; `.a` on the stage): halo, body, lamp; its lamp cycle running from a random point (the body follows it between 0.5 and 1). `el.lamp` = its two lamp layers (halo, lamp), `el.body`, `el.cycle` = their animations; fireflies of the run that left the page (a decoration redrawn) have their animations ended at the next call. `o`: `parent` (the stage; a decoration's box for one inside it), `name` (`"firefly"` → `data-sf-actor`; `null`: none, and `data-firefly` instead, for one inside a decoration), `fixed` (`data-sf-fixed`), `flip` (faces left), `cycle: false` (the caller drives the lamp). Place and move it with `transform`; the halo is centred on the abdomen, (4, 5) px |
+| `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
+| `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
+| `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
+
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
@@ -735,6 +761,17 @@ June holiday is a normal input. `snowCaps: false` switches them off only
 for a show whose own scene covers the card tops; never because of the
 calendar. Characters walking on caps
 stand in the snow and leave footprints automatically.
+
+### Puddles
+
+After rain the core puts small puddles on the card tops (weather decor like
+the snow caps, `data-sf-decor="rain-puddles"`, the lowest group of the
+decoration overlay). You do nothing for them: where your decoration's box
+covers a card top, the puddle under it is not drawn, and it returns when
+your decoration goes. Characters walking with `cardPass` or `castPass`
+splash through them by themselves (a few mid-tone particles, none on ice).
+`puddles: 0…4` in a preview forces them; a forced rain condition gives full
+puddles.
 
 ## Testing
 
@@ -774,8 +811,9 @@ They run against every season of the fixtures build (shipped seasons plus
   full sequence to completion in every weather (once in each condition
   family, at least once in each temperature band and each phase it may play
   in, and in every look-defining weather it can meet: hot and dry, freezing
-  and dry, snow at night, a dry night, fog by day, rain and storm;
-  `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
+  and dry, snow at night, a dry night, fog by day, rain and storm; a weather
+  moment only in what its condition allows, in a state it names when it
+  names some; `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
   decoration) with no page or console errors, no request except show files
   from the card's own folder (none at all while a show plays), no storage
   access, taps passing through, and everything removed

@@ -891,6 +891,7 @@ async function ziuaCopilului(run, ctx) {
 defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
+  cultures: ["romania"],
   date: DATE.fixed(6, 1),
   // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in
   // 2026: by the overlap rule this one-day holiday keeps its day, Rusalii its

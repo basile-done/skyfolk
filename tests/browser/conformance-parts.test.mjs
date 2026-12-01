@@ -10,7 +10,9 @@
 //     seasonal_preview syntax, with no
 //     page or console errors, no storage access, no request except the
 //     page, the card and show files from the card's own folder (the mock
-//     preloads them) and none at all while a show plays, taps
+//     preloads them) and none at all while a show plays, no call to Home
+//     Assistant but the one history request for puddles (the mock records
+//     every call: mock.ws, mock.api) and none while the shows play, taps
 //     passing through whatever it shows, and everything it added (elements,
 //     listeners, decorations, animations) gone afterwards;
 //   - while it plays, nothing of it (actors with their glows, flybys,
@@ -20,7 +22,7 @@
 //     with a turning rig lacks a declared reach (the keep-clear zone,
 //     core/40-cards.js; KEEP_TOL px tolerance); every picture it shows,
 //     nested ones in decoration boxes too, is drawn pixelated (never smoothed);
-//   - reduced motion: nothing at all;
+//   - reduced motion: nothing at all, not even the history request;
 //   - no cards on the page: it still plays without an error.
 // The scrolling, dialog and teardown rules: conformance-rules.test.mjs.
 import { describe } from "node:test";
@@ -37,11 +39,19 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
     for (const part of partsOf(FACTS[id])) {
       const runs = weatherRuns(FACTS[id], part);
       const label = (w) => `${w.condition}, ${w.band}, ${w.phase}`;
-      h.test(`${id}:${part}: plays to completion in every family, band and phase and every look-defining weather (${runs.length} runs); no request but show files from the card's folder, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
+      h.test(`${id}:${part}: plays to completion in every family, band and phase and every look-defining weather (${runs.length} runs); no request but show files from the card's folder, and no call to Home Assistant but the one history request, none while playing; no storage; taps pass through; everything removed afterwards`, async (p) => {
         const requests = p.requests; // from before the page loaded (onPage below)
         const info = await setup(p, id);
         assert.ok(info.parts.includes(part), `${part} is one of ${id}'s parts in the page too`);
         const loaded = requests.length; // the page, the card and its show files (the mock preloads them before mockReady)
+        // the one call to Home Assistant, made at load: the puddles' history request, exactly as documented
+        const calls = () => p.evaluate(() => ({ ws: mock.ws.map((m) => { const { start_time, ...rest } = m; return { ...rest, start: Math.round((Date.now() - Date.parse(start_time)) / 60000) }; }), api: mock.api.length }));
+        const want = { type: "history/history_during_period", entity_ids: ["weather.home"], include_start_time_state: true, significant_changes_only: true, minimal_response: true, no_attributes: true };
+        const c0 = await calls();
+        assert.equal(c0.api, 0, "no other call to Home Assistant");
+        assert.equal(c0.ws.length, 1, "exactly one history request");
+        assert.ok(Math.abs(c0.ws[0].start - 240) <= 1, `its start 4 hours before now (${c0.ws[0].start} min)`);
+        assert.deepEqual({ ...c0.ws[0], start: 240 }, { ...want, start: 240 }, "the documented message, nothing else");
         const out = await p.evaluate(async ([id, part, runs]) => {
           sfTest.SHOW.runMs = () => 1; // one sequence per window
           const res = [];
@@ -119,20 +129,22 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         assert.deepEqual(other, [], "no request beyond the page, the card and show files from the card's folder (none to the API)");
         assert.ok(requests.some((u) => !u.startsWith("data:") && new URL(u).pathname === `/tests/.build/fixtures/skyfolk-show-${id}.js`), `${id}'s show file came from the card's folder`);
         assert.deepEqual(requests.slice(loaded).filter((u) => !u.startsWith("data:")), [], "no request while the shows played");
+        const c1 = await calls();
+        assert.deepEqual([c1.ws.length, c1.api], [1, 0], "no call to Home Assistant while the shows played");
         assert.deepEqual(await p.evaluate(() => __S), [], "no storage access");
       }, { ...base, timeout: 900000, onPage: (p) => { p.requests = []; p.on("request", (r) => p.requests.push(r.url())); } });
     }
 
-    h.test(`${id}: reduced motion: nothing plays, nothing is added`, async (p) => {
+    h.test(`${id}: reduced motion: nothing plays, nothing is added, nothing is asked`, async (p) => {
       await setup(p, id);
       const r = await p.evaluate(async (id) => {
         wb.setPreview(T.weather(T.mainPart));
         await T.sleep(400);
         const v = await wb.playSeasonal(`${id}:${T.mainPart}`);
         await T.sleep(500);
-        return { v, stage: !!T.stage(), decor: !!T.capsEl(), run: __count_by("run") };
+        return { v, stage: !!T.stage(), decor: !!T.capsEl(), run: __count_by("run"), ws: mock.ws.length, api: mock.api.length };
       }, id);
-      assert.deepEqual(r, { v: false, stage: false, decor: false, run: 0 });
+      assert.deepEqual(r, { v: false, stage: false, decor: false, run: 0, ws: 0, api: 0 });
     }, { ...base, reduced: true });
 
     h.test(`${id}: no cards on the page: every part still plays without an error and cleans up`, async (p) => {

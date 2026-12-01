@@ -1,6 +1,6 @@
-// Skyfolk 0.1.4, show file "boboteaza": built from src/seasons/boboteaza.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "boboteaza": built from src/seasons/boboteaza.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.4";
+export const version = "0.2.1-beta.1";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
@@ -841,6 +841,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "boboteaza",
   name: "Boboteaza",
+  cultures: ["romania"],
   date: DATE.fixed(1, 6, 1, 7),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,

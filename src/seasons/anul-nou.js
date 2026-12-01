@@ -778,6 +778,7 @@ async function anulNou(run, ctx) {
 defineSeason({
   id: "anul-nou",
   name: "Anul Nou",
+  cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,

@@ -974,6 +974,7 @@ async function martisor(run, ctx) {
 defineSeason({
   id: "martisor",
   name: "Mărțișor",
+  cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,

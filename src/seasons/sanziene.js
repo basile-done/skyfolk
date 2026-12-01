@@ -288,43 +288,22 @@ function placeWreaths(run, p) {
 }
 const wreathAt = (W, i) => { for (const box of W.boxes.values()) { const el = box.el.querySelector(`[data-k="${i}"]`); if (el) return el; } return null; };
 
-// ---- fireflies: fixed to the screen, for the whole window (each one drifts and blinks)
+// ---- fireflies: the shared firefly (fireflySwarm), fixed to the screen, for the whole window
 const FIREFLY = { name: "firefly" }; // data-sf-actor (the self-test looks for it)
-function fireflyEl(run, i) {
-  const el = document.createElement("div");
-  el.className = "a";
-  el.dataset.sfActor = FIREFLY.name;
-  el.dataset.sfFixed = "";
-  el.style.cssText = "width:5px;height:5px";
-  el.innerHTML = '<div style="position:absolute;inset:0;border-radius:50%;background:#f1ff9a;box-shadow:0 0 6px 3px rgba(215,255,110,.65)"></div>';
-  run.stage.appendChild(el);
-  // 28–94 vh, clear of the weather strip (above it when it sits lower down)
-  const z = keepClear(run.owner), vh = innerHeight || 1, lo = Math.max(28, ((z.y + 8) / vh) * 100), hi = z.under < Infinity ? Math.min(94, ((z.under - 12) / vh) * 100) : 94;
-  const pts = Array.from({ length: 5 }, () => ({ u: 4 + Math.random() * 92, v: lo + Math.random() * Math.max(0, hi - lo) }));
-  run.fx(el, pts.map((q) => ({ transform: `translate(${q.u.toFixed(1)}vw,${q.v.toFixed(1)}vh)` })), { duration: 11000 + Math.random() * 7000, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -i * 900 });
-  run.fx(el.firstChild, [{ opacity: 0.1 }, { opacity: 1, offset: 0.25 }, { opacity: 0.35, offset: 0.55 }, { opacity: 0.95, offset: 0.75 }, { opacity: 0.1 }], { duration: 1800 + Math.random() * 1800, iterations: Infinity, delay: -Math.random() * 2000 });
-  return el;
-}
-function ensureFireflies(run, n) {
-  const have = (run.szFlies = (run.szFlies || []).filter((e) => e.isConnected));
-  for (let i = have.length; i < n; i++) have.push(fireflyEl(run, i));
-}
 // In the rain: fireflies tucked under the cards' bottom edges, glowing there (card-tied).
 function shelterFor(run) {
   if (run.szShelter && !run.szShelter.dead) return run.szShelter;
   const cards = upperCards(DECOR.forDecor(run.owner), 80).slice(0, 5).map((c) => c.el);
   return (run.szShelter = run.decorate({
-    id: "fireflies-shelter", zone: "bottom", h: 12, inset: 10, sink: 0, data: { cards },
+    id: "fireflies-shelter", zone: "bottom", h: 18, inset: 10, sink: 0, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
     draw(box) {
       const n = 2 + Math.floor(cardRnd(box.card) * 3);
-      let html = "";
+      box.el.replaceChildren();
       for (let k = 0; k < n; k++) {
-        const x = Math.round((0.12 + 0.76 * cardRnd(box.card, k + 2)) * box.w), y = 3 + Math.round(cardRnd(box.card, k + 9) * 5);
-        html += `<div data-f style="position:absolute;left:${x}px;top:${y}px;width:4px;height:4px;border-radius:50%;background:#f1ff9a;box-shadow:0 0 6px 3px rgba(215,255,110,.65)"></div>`;
+        const x = Math.round((0.12 + 0.76 * cardRnd(box.card, k + 2)) * (box.w - 14)), y = 2 + Math.round(cardRnd(box.card, k + 9) * 6);
+        firefly(run, { parent: box.el, name: null, flip: cardRnd(box.card, k + 17) < 0.5 }).style.transform = `translate(${x}px,${y}px)`;
       }
-      box.el.innerHTML = html;
-      box.el.querySelectorAll("[data-f]").forEach((el, k) => run.fx(el, [{ opacity: 0.15 }, { opacity: 1 }, { opacity: 0.15 }], { duration: 1600 + k * 450, iterations: Infinity, delay: -k * 500 }));
     },
   }));
 }
@@ -686,7 +665,7 @@ const SCENES = { gather, weave, toss, dance, hide, omen, herbs };
 async function sanziene(run, ctx) {
   const p = plan(ctx);
   if (!(await run.settle(1500))) return;
-  ensureFireflies(run, p.ff);
+  fireflySwarm(run, p.ff, FIREFLY);
   if (p.shelter) shelterFor(run);
   await SCENES[p.scene](run, ctx, p);
 }
@@ -694,6 +673,7 @@ async function sanziene(run, ctx) {
 defineSeason({
   id: "sanziene",
   name: "Sânziene",
+  cultures: ["romania"],
   date: DATE.fixed(6, 24),
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: sanziene,

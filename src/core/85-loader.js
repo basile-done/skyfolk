@@ -29,8 +29,9 @@
 // Pure: a show file's URL from this module's own URL: the same folder and
 // the same query string (the install's cache tag), the hash dropped, as for
 // the self-test (selfTestUrl). A retry (attempt > 0) adds sf_retry=<n>.
-function showUrl(moduleUrl, id, attempt = 0) {
-  const me = new URL(moduleUrl), url = new URL(`${NAMES.showFile}${id}.js`, me);
+// (file: another file of the folder, the editor's: editorUrl.)
+function showUrl(moduleUrl, id, attempt = 0, file = `${NAMES.showFile}${id}.js`) {
+  const me = new URL(moduleUrl), url = new URL(file, me);
   url.search = attempt ? `${me.search ? `${me.search}&` : "?"}sf_retry=${attempt}` : me.search;
   url.hash = "";
   return url.href;

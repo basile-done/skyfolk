@@ -113,7 +113,7 @@ const SHOW = {
     } catch (e) {
       // a show must never break the dashboard
     }
-    if (!run.dead && DECOR.ofRun(run).length) await run.finish();
+    if (!run.dead) await run.finish();
     run.kill();
     if (this.run !== run) return true; // stopped, or replaced by another window
     this.run = null;

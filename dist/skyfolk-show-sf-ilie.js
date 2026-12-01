@@ -1,10 +1,10 @@
-// Skyfolk 0.1.4, show file "sf-ilie": built from src/seasons/sf-ilie.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "sf-ilie": built from src/seasons/sf-ilie.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.4";
+export const version = "0.2.1-beta.1";
 export const id = "sf-ilie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, flyby, follow, fr, frameHtml, lazyArt, paint, particle, puff, setFrame, snowTop, stamp, sweat, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, lazyArt, paint, particle, puff, setFrame, snowTop, stamp, sweat, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: the fire chariot crosses the sky, often, big and with spark showers in a real storm, high and small in fair weather, while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
@@ -678,6 +678,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-ilie",
   name: "Sfântul Ilie",
+  cultures: ["romania"],
   date: DATE.fixed(7, 20),
   // Snow in July (a southern winter, the mountains): caps, wrapped hives.
   snowCaps: true,

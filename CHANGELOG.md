@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.2.1-beta.1
+
+**Manual installs: copy every `.js` file of the release, now including
+`skyfolk-editor.js` and `skyfolk-show-fireflies.js`,** and bump `?v=`.
+Without the editor file the card works as before, and its editor says that
+it could not be loaded. Marketplace installs need nothing.
+
+A beta of 0.2.1, for trying puddles, the fireflies and the visual editor
+before the stable release. The Marketplace offers it only to those who
+switch on pre-releases for Skyfolk.
+
+- Puddles after rain (#17): when it rained in the last 4 hours, small
+  puddles stand on the card tops and dry as the rain gets older. They fill
+  while it rains (full after about 20 minutes, 10 in pouring rain), ripple
+  softly under the drops, turn to ice in the freezing band, take the tint of
+  dawn, dusk and night, and shrink one size an hour once it stops (faster
+  when warm or windy). Characters splash through them. New option
+  `puddles: false`. To know about rain from before the page was opened, the
+  card asks Home Assistant once per page load for the weather entity's last
+  4 hours of history (one request, state changes only, no attributes; never
+  repeated or waited for, not made with reduced motion, `seasonal: false`,
+  `puddles: false` or a hidden tab). Previews: `preview: { puddles: 0…4 }`, the address
+  token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
+- A new everyday show, **fireflies** (#16): on a clear or partly cloudy
+  night that feels warmer than 16 °C, on a date without a holiday,
+  fireflies drift over the dashboard and a cat on a card top watches them.
+  Their lamps come up and die away slowly; nothing blinks. Switch it off
+  with `seasons: { fireflies: false }`.
+- Fireflies in Sânziene now read on white cards too (the same shared
+  firefly), their light is slow, at most ten fly at once (six on a phone)
+  and they fade out before a window ends.
+- A visual editor (#9): add the card from the card picker and set it up
+  without YAML. The weather entity, the shows (a switch for all of them, the
+  calendars, a searchable list of every holiday with its next date and its
+  lead-up and afterglow days, the everyday shows), the show rhythm, the
+  sky's sliders and the sun entity. A holiday's ▶ button plays it on the
+  dashboard once the dialog is closed. The editor is a file of its own,
+  loaded only when somebody opens the card's editor: dashboards do not
+  download it. It makes no request to Home Assistant and stores nothing.
+- New option `shows:` (`cultures`, `holidays`, `everyday`), which the editor
+  writes: the calendars whose holidays play, and only the changes to them.
+  A card without it plays what it played before (the Romanian calendar).
+  `seasons:` keeps working; the editor moves it into `shows:` when it saves.
+  A malformed `shows:` now gives a clear error instead of being ignored.
+- The card picker entry links the documentation.
+
 ## 0.1.4
 
 **Manual installs: copy every `.js` file of this release** and bump `?v=`.

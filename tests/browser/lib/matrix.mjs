@@ -146,12 +146,21 @@ const phaseFits = (want, p) => (want === "night" ? p === "night" : want === "day
 //   - a meeting that fits no run adds one (none does today: a unit test
 //     keeps the count at max(families, bands)).
 // facts: the show's calendar facts (a weather moment meets only the families,
-// bands and phases its condition allows). → [{ condition, family, band,
-// temperature, phase }], each a preview for the card (family is for reading).
+// bands and phases its condition allows; one that names weather states,
+// `condition`, only the families of those states, each run in one of them).
+// → [{ condition, family, band, temperature, phase }], each a preview for the
+// card (family is for reading).
+// The family of a weather state (clear-night is clear), or null.
+export const familyOf = (c) => (c === "clear-night" ? "clear" : Object.keys(CONDITIONS_OF).find((f) => CONDITIONS_OF[f].includes(c)) || null);
+// The families a weather moment's condition allows (its family and its named states).
+export function familiesOf(when) {
+  const only = (all, v) => (v ? all.filter((x) => v.includes(x)) : all);
+  return only(only(FAMILIES, when.family), when.condition && when.condition.map(familyOf));
+}
 export function weatherRuns(facts, part) {
   const when = facts.weather || {}, only = (all, v) => (v ? all.filter((x) => v.includes(x)) : all);
   const allowed = facts.parts && facts.parts[part] && facts.parts[part].phases;
-  const fams = only(FAMILIES, when.family), bands = only(BANDS, when.band);
+  const fams = familiesOf(when), bands = only(BANDS, when.band);
   let phases = only(only(PHASES, when.phase), allowed);
   if (!phases.length) phases = allowed ? [...allowed] : PHASES; // nothing to choose: as asked
   const seed = seedOf(`${facts.id}:${part}`), n = Math.max(fams.length, bands.length);
@@ -184,9 +193,10 @@ export function weatherRuns(facts, part) {
   for (const p of phases) if (!runs.some((r) => r.phase === p)) { const r = order.find((x) => x.phase === null); if (r) r.phase = p; }
   return runs.map((r, i) => {
     const family = r.family, band = r.band || at(bands, i, 5), phase = r.phase || at(phases, i, 10);
-    const conds = CONDITIONS_OF[family] || [family];
-    let condition = at(conds, i, 15);
-    if (family === "clear" && phase === "night") condition = "clear-night";
+    const named = when.condition, all = (CONDITIONS_OF[family] || [family]).concat(family === "clear" ? ["clear-night"] : []);
+    const conds = named ? all.filter((c) => named.includes(c)) : CONDITIONS_OF[family] || [family];
+    let condition = at(conds.length ? conds : all, i, 15);
+    if (family === "clear" && phase === "night" && (!named || named.includes("clear-night"))) condition = "clear-night";
     return { condition, family, band, temperature: BAND_TEMP[band], phase };
   });
 }

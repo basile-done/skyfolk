@@ -34,13 +34,13 @@ export const DEFAULT_COUNT = 10;
 // Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
 // balance the shards. Refresh them when a file changes a lot.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 10, "demo.test.mjs": 12, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
+  "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
   "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
   "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,
-  "seasons/dragobete.test.mjs": 70, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
+  "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
   "seasons/martisor.test.mjs": 103, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
   "seasons/paste.test.mjs": 58, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
@@ -53,7 +53,7 @@ export const FILE_SECONDS = {
 // unu-iunie, ziua-nationala and test-hello measured (November 2026, one file at a time),
 // the others scaled by that factor.
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], boboteaza: [275, 11], christmas: [495, 9], dragobete: [415, 7], florii: [425, 7],
+  "anul-nou": [375, 7], boboteaza: [275, 11], christmas: [495, 9], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7],
   ignat: [465, 9], martisor: [290, 7], "mos-nicolae": [360, 7], "opt-martie": [450, 7], paste: [360, 7],
   rusalii: [460, 6], sanziene: [360, 7], "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6],
   snowman: [105, 7], "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],

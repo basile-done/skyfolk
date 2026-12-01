@@ -1,6 +1,6 @@
-// Skyfolk 0.1.4, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.4";
+export const version = "0.2.1-beta.1";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
@@ -617,6 +617,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "rusalii",
   name: "Rusalii",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
   // years, e.g. 2026: by the overlap rule the holiday with more main days

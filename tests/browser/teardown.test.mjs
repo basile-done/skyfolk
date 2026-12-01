@@ -98,7 +98,7 @@ describe("teardown", () => {
   // date (midnight, a new preview date) moves to one where its show is not
   // due, not only when the window ends.
   h.test("the date moves to one without the show: its decorations leave at once, mid-window", async (p) => {
-    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db')]; });
     await until(p, () => T.ownDecor().length, null, 30000);
     await p.evaluate(() => wb.setPreview({ date: "2027-10-10", condition: "cloudy", phase: "afternoon" }));
     await until(p, () => !T.ownDecor().length, null, 5000);
@@ -111,7 +111,7 @@ describe("teardown", () => {
   // a seasons: switch lets the sequence in progress finish; then the window
   // ends and they leave.
   h.test("the show switched off mid-window: its decorations stay while the sequence runs; then the window ends", async (p) => {
-    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db')]; });
     await until(p, () => T.ownDecor().length, null, 30000);
     const r = await p.evaluate(() => {
       const run = (T.r = sfTest.SHOW.run);
@@ -128,7 +128,7 @@ describe("teardown", () => {
   }, { mode: "window", cfg: { ...MARTISOR, seasonal_run: 5 }, timeout: 120000 });
 
   h.test("the window ends while a decoration is leaving: finish() waits for that leave instead of cutting it", async (p) => {
-    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')]; });
+    await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db')]; });
     await until(p, () => T.ownDecor().length && sfTest.DECOR.state === "shown", null, 30000);
     const r = await p.evaluate(async () => {
       const run = sfTest.SHOW.run;
