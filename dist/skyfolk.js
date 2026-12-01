@@ -66,9 +66,10 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   anul-nou, boboteaza, christmas, dragobete, florii, ignat, martisor,
- *   mos-nicolae, opt-martie, paste, rusalii, sanziene, sf-andrei, sf-ilie,
- *   sf-maria, snowman, unu-iunie, ziua-nationala
+ *   anul-nou, armindeni, boboteaza, caloianul, christmas, cucii, dragobete,
+ *   florii, ignat, junii-brasovului, lazarelul, martisor, maslenita,
+ *   mos-nicolae, opt-martie, paparuda, paste, rusalii, sambra-oilor, sanziene,
+ *   sf-andrei, sf-ilie, sf-maria, snowman, tanjaua, unu-iunie, ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -2170,7 +2171,7 @@ async function cardPass(run, o) {
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
+  const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
     const el = run.actor(sp, name);
@@ -2304,6 +2305,109 @@ async function castPass(run, o, script) {
   return !C.halted && !run.dead;
 }
 
+// ---- a group on a route (legs { c, x0, x1, y }; dev/SEASONS.md, "A group on a route")
+const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
+const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
+// back px behind x on leg k, onto the legs before (never before the start) → { leg, x }
+function trailSpot(legs, k, x, back) {
+  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
+  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
+  return { leg: g, x: pos - legDir(L) * Math.min(back, room) };
+}
+// L made to reach from back to ahead (only longer), pad px inside its card
+function stretchLeg(L, back, ahead, pad = 26) {
+  if (!L.c) return L;
+  const d = legDir(L), cl = (v) => Math.min(L.c.r - pad, Math.max(L.c.l + pad, v)), b = cl(back), a = cl(ahead);
+  if ((L.x0 - b) * d > 0) L.x0 = b;
+  if ((a - L.x1) * d > 0) L.x1 = a;
+  return L;
+}
+const cardLeg = (c, side = 1, pad = 26) => ({ c, x0: side > 0 ? c.l + pad : c.r - pad, x1: side > 0 ? c.r - pad : c.l + pad, y: c.top - (c.cap ? 2 : 0) });
+const edgeLeg = (side = 1, pad = 24) => ({ c: null, x0: side > 0 ? -pad : innerWidth + pad, x1: side > 0 ? innerWidth + pad : -pad, y: innerHeight - 2 });
+// the stops in route order, none on a leg after the one that ends it
+function routeStops(legs, stops) {
+  const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
+  return stops.filter((s) => legs[s.leg]).sort((p, q) => p.leg - q.leg || at(p) - at(q)).filter((s) => !ended.has(s.leg) && (!s.ends || ended.add(s.leg)));
+}
+// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
+async function groupPass(C, legs, list, o = {}) {
+  const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
+  if (!legs) legs = [edgeLeg(o.side, o.edge)];
+  const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
+  const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
+  const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
+  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+  const spotOf = (s, m, i) => {
+    if (s.spots) return s.spots[i];
+    if (o.spot) return o.spot(s, m, i);
+    if (!line) return trailSpot(legs, s.leg, s.x, i * gap);
+    const L = legs[s.leg], d = legDir(L), x = s.x - d * gap * i;
+    return { leg: s.leg, x: (x - L.x0) * d < 0 ? L.x0 : x };
+  };
+  // where the leader leaves each leg
+  const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
+  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, o.maxMs ? (Math.abs(L.x1 - L.x0) * 1000) / o.maxMs : 0)) : Promise.resolve(ok()));
+  const stepTo = async (m, L, g, x) => {
+    const a = m.a;
+    if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
+      slipped.add(m);
+      const d = Math.sign(x - a.x), rest = SL.rest != null ? SL.rest : 200;
+      if (!(await walk(m, L, a.x + (x - a.x) * (SL.at || 0.35)))) return false;
+      C.pose(a, val(SL.frame, m), d);
+      if (SL.wobble !== false) run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
+      if (SL.fx) SL.fx(m, d);
+      const x0 = a.x;
+      a.x += d * Math.min(SL.by || 34, Math.abs(x - x0));
+      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], SL.ms || 650, "cubic-bezier(.2,.7,.3,1)")) || (rest && !(await C.wait(rest)))) return false;
+    }
+    return walk(m, L, x);
+  };
+  const walker = async (m, i) => {
+    const a = m.a, wait = typeof o.lag === "function" ? o.lag(i, m) : i * (o.lag != null ? o.lag : (gap / lead.a.speed) * 1000);
+    if (wait > 0 && !(await C.wait(wait))) return false;
+    for (let g = 0; g < legs.length; g++) {
+      const L = legs[g], d = legDir(L);
+      if (g) { if (!(await C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
+      if (o.land && (g || !fixed)) o.land(m, L);
+      m.moving = true;
+      if (o.legStart) o.legStart(m, g, L);
+      for (const s of stops) {
+        if (s.cue) { // the leader walks through; the action starts as it walks on
+          if (m !== lead || s.leg !== g) continue;
+          if (!(await stepTo(m, L, g, s.x))) return false;
+          Promise.resolve().then(() => act(s, m)).catch(() => {});
+          continue;
+        }
+        if ((beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
+        const sp = spotOf(s, m, i);
+        if (sp.leg !== g) continue;
+        for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
+        m.moving = false;
+        if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
+        if (beat === "each") { if (!(await act(s, m))) return false; } else {
+          s.n++;
+          if (m === lead) {
+            const until = performance.now() + (o.wait || 12000);
+            while (beat === "all" && s.n < list.length && performance.now() < until) if (!(await C.wait(60))) return false;
+            if (beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
+            s.ok = await act(s, m);
+            s.done = true;
+          } else while (!s.done) if (!(await C.wait(60))) return false;
+          if (!s.ok) return false;
+        }
+        if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
+        m.moving = true;
+        if (s.ends) break;
+      }
+      if (!(await stepTo(m, L, g, ends[g])) || (o.legEnd && !(await o.legEnd(m, g, L)))) return false;
+    }
+    m.moving = false;
+    return fixed || C.exit(a, legDir(legs[legs.length - 1]));
+  };
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; });
+  return (await Promise.all(list.map(walker))).every(Boolean);
+}
+
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
@@ -2409,7 +2513,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2530,21 +2634,30 @@ function defineSeason(spec) {
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
   {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"]},
   {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"]},
   {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transylvania"]},
+  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"parts":{"lead":{"days":5},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
   {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
   {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"]},
   {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"]},
   {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
+  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"]},
   {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
 ];
@@ -2683,7 +2796,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, PAL, SF, SHOW, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sway, sweat, upperCards, wearFrame, windOf, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, SF, SHOW, WIND_SWAY, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, groupPass, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, legDir, mirror, onLeg, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, routeStops, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
