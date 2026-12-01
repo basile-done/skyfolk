@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.1-beta.1
 
 **Manual installs: copy every `.js` file of the release, now including
-`skyfolk-editor.js`.** Without it the card works as before, and its editor
-says that it could not be loaded.
+`skyfolk-editor.js` and `skyfolk-show-fireflies.js`,** and bump `?v=`.
+Without the editor file the card works as before, and its editor says that
+it could not be loaded. Marketplace installs need nothing.
+
+A beta of 0.2.1, for trying puddles, the fireflies and the visual editor
+before the stable release. The Marketplace offers it only to those who
+switch on pre-releases for Skyfolk.
 
 - Puddles after rain (#17): when it rained in the last 4 hours, small
   puddles stand on the card tops and dry as the rain gets older. They fill

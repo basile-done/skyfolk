@@ -1,6 +1,6 @@
-// Skyfolk 0.1.4, show file "martisor": built from src/seasons/martisor.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "martisor": built from src/seasons/martisor.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.4";
+export const version = "0.2.1-beta.1";
 export const id = "martisor";
 export default function (K) {
 "use strict";
