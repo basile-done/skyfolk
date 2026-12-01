@@ -119,6 +119,11 @@ on a device that asks for reduced motion). The editor writes only what
 differs from the defaults; options it has no control for (`bands`,
 `preview`) are kept and listed under "Advanced".
 
+**About the Calendars.** Holidays are grouped into Calendars, and into
+national and regional ones, only to make picking easier. The grouping says
+nothing about whose holidays these are, or who should see them. Anyone,
+anywhere, can turn on any show.
+
 A fuller example:
 
 ```yaml
