@@ -481,6 +481,48 @@ the air), then each one hops out.
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
+### A group on a route: `groupPass(C, legs, list, o)`
+
+Inside a `castPass` script: a leader and its followers walk the route,
+stop where it has a stop, hold there until the stop's beat is over, and go
+on. `list` is `[{ a, … }]` (each `a` from `C.actor`; the rest is yours), and
+`list[0]` leads. Each member drops in at the first leg's start, walks every
+leg, jumps to the next card and off the screen; `legs` null (no cards):
+along the bottom edge (`edgeLeg(o.side, o.edge)`), placed rather than
+dropped, fixed to the screen, gone off the far side. A scroll ends a stop
+like any `C.wait`; every halt hops them out (`castPass`). Sets `m.moving`
+(false while stopped). → `true` if all walked to the end.
+
+```js
+await castPass(run, { side, legs, speed, cycle }, async (C) => {
+  const M = kinds.map((kind, i) => ({ kind, i, a: C.actor(S[kind], kind) }));
+  const stops = legs ? [{ leg: 1, x: 300, action: (m, s) => bow(C, M) }] : [{ leg: 0, x: innerWidth / 2, action: wave }];
+  return groupPass(C, legs, M, { side, gap: 26, stops, stand: 1, slip: look.slip && { leg: 0, frame: 5 } });
+});
+```
+
+| Option | Does |
+| --- | --- |
+| `stops` | `[{ leg, x, action(m, s), who(m, i), ends, end, cue, spots }]`, in any order (`routeStops` puts them in route order). `ends`: the leg ends at the stop (the group leaves from there); `end`: the walk ends there (`true`, or `end(m, s)` per member, its result the member's); `cue`: the leader walks through it and the action starts as it walks on (the others pass it); `who`: only these members stop; `spots`: each member's `{ leg, x }` (or `{ leg, path: [{ x }, …] }`) given |
+| `formation` | `"trail"` (default): member i stands `i × gap` px behind the stop along the route, onto the legs before it (`trailSpot`); `"line"`: on the stop's leg, never before its start. `o.spot(s, m, i)` for a shape of your own |
+| `beat` | `"all"` (default for a trail): the leader waits for all (at most `o.wait` ms, 12000), `o.ready(s)` (default: everyone in `stand`), then plays the action once and they go on; `"lead"` (default for a line): the leader plays at once, the others wait at their places until it is done; `"each"`: every member plays the action itself at its own place |
+| `gap`, `lag` | px between members (26); ms between their starts: a number per member (default `gap` at the leader's speed) or `lag(i, m)` |
+| `stand`, `arrive(m, s, L)`, `via(m, w)` | the frame (or `stand(m)`) on arriving; or your own arrival; before each point of a path |
+| `act(s, m)`, `end(s, m)` | call the stops' actions and ends your way (default `s.action(m, s)`, `s.end(m, s)`) |
+| `land(m, L)`, `legStart(m, g, L)`, `legEnd(m, g, L)` | after each landing; when a member starts leg `g`; at its end, before the jump (a promise: `false` stops the member) |
+| `slip` | the one slip on ice of the pass: `{ leg, who(m, g), min, at, by, ms, rest, frame, wobble, fx(m, d) }`: on its first walk on leg `leg` (any leg when left out) at least `min` px long, a member `who` allows walks `at` of the way (0.35), poses `frame`, slides `by` px (34) in `ms` (650) with a wobble (`wobble: false`: none), `fx` for more, rests `rest` ms (200) |
+| `side`, `edge`, `maxMs` | the bottom edge's side and how far past the screen it starts (24 px); a walk along it never takes longer than `maxMs` |
+
+Route helpers (pure; a leg is `{ c, x0, x1, y }`):
+
+| Helper | Does |
+| --- | --- |
+| `legDir(L)`, `onLeg(L, x)` | the way the leg is walked (1 or -1); `x` kept on the leg |
+| `trailSpot(legs, k, x, back)` | `back` px behind `x` on leg `k` along the route, onto the legs before it when the leg is too short, never before the first leg's start → `{ leg, x }` |
+| `stretchLeg(L, back, ahead, pad)` | the leg made long enough to reach from `back` to `ahead`, only ever longer, `pad` px (26) inside its card |
+| `cardLeg(c, side, pad)`, `edgeLeg(side, pad)` | one leg across card `c` from `side`; the bottom edge of the screen from `pad` px past one side to `pad` px past the other |
+| `routeStops(legs, stops)` | the stops in route order, none off the route, none on a leg after the stop that ends it |
+
 ### Following an actor
 
 For things that happen where a character is while it walks (breath, a

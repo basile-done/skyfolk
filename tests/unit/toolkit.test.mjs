@@ -211,3 +211,106 @@ describe("toolkit: puff", () => {
     assert.ok(base[1] >= T.KEEP.y + 16 + 12 - 2, `held ${base[1] - T.KEEP.y} px under the line`);
   });
 });
+
+describe("toolkit: a group on a route", () => {
+  const card = (l, r, top = 300) => ({ l, r, top });
+  const legs = [{ x0: 100, x1: 240, y: 300, c: { l: 74, r: 400 } }, { x0: 300, x1: 420, y: 260, c: { l: 274, r: 500 } }, { x0: 600, x1: 480, y: 320, c: { l: 454, r: 700 } }];
+  test("legDir, onLeg: the way a leg is walked; a point kept on it", () => {
+    assert.equal(K.legDir(legs[0]), 1);
+    assert.equal(K.legDir(legs[2]), -1);
+    assert.equal(K.legDir({ x0: 5, x1: 5 }), 1, "no length: to the right");
+    assert.deepEqual([K.onLeg(legs[2], 400), K.onLeg(legs[2], 650), K.onLeg(legs[2], 500)], [480, 600, 500]);
+  });
+  test("trailSpot: behind a point on the same leg, else on the legs before, never before the start", () => {
+    assert.deepEqual(K.trailSpot(legs, 1, 400, 26), { leg: 1, x: 374 });
+    assert.deepEqual(K.trailSpot(legs, 1, 340, 60), { leg: 0, x: 220 });
+    assert.deepEqual(K.trailSpot(legs, 1, 340, 1000), { leg: 0, x: 100 });
+    assert.deepEqual(K.trailSpot(legs, 2, 520, 26), { leg: 2, x: 546 }, "walking left: behind is to the right");
+  });
+  test("stretchLeg: only ever longer, inside the card", () => {
+    const ends = (L) => [L.x0, L.x1];
+    assert.deepEqual(ends(K.stretchLeg({ x0: 300, x1: 330, c: { l: 274, r: 600 } }, 410, 480)), [300, 480], "the start is already before 410");
+    assert.deepEqual(ends(K.stretchLeg({ x0: 300, x1: 330, c: { l: 274, r: 600 } }, 200, 900)), [300, 574], "held 26 px in from the card's ends");
+    assert.deepEqual(ends(K.stretchLeg({ x0: 500, x1: 400, c: { l: 274, r: 600 } }, 560, 300)), [560, 300], "walking left");
+    const edge = { x0: -24, x1: 1304, c: null };
+    assert.equal(K.stretchLeg(edge, -100, 2000), edge, "the bottom edge is left as it is");
+    assert.deepEqual(ends(edge), [-24, 1304]);
+  });
+  test("cardLeg, edgeLeg: one card from either side; the bottom edge past both sides", () => {
+    const c = { l: 100, r: 400, top: 300, cap: true };
+    assert.deepEqual(K.cardLeg(c, 1), { c, x0: 126, x1: 374, y: 298 });
+    assert.deepEqual(K.cardLeg(c, -1, 30), { c, x0: 370, x1: 130, y: 298 });
+    assert.deepEqual(K.edgeLeg(1), { c: null, x0: -24, x1: 1304, y: 798 });
+    assert.deepEqual(K.edgeLeg(-1, 40), { c: null, x0: 1320, x1: -40, y: 798 });
+  });
+  test("routeStops: in route order; none after the stop that ends a leg, none off the route", () => {
+    const s = [{ leg: 1, x: 400, k: "b" }, { leg: 0, x: 200, ends: true, k: "a2" }, { leg: 0, x: 150, k: "a1" }, { leg: 0, x: 230, k: "cut" }, { leg: 2, x: 590, k: "c2" }, { leg: 2, x: 500, k: "c3" }, { leg: 5, x: 1, k: "off" }];
+    assert.deepEqual(K.routeStops(legs, s).map((q) => q.k), ["a1", "a2", "b", "c2", "c3"]);
+  });
+
+  // a stand-in stage manager: every move done at once and logged
+  const stage = (o = {}) => {
+    const log = [];
+    const C = {
+      run: { dead: false, fx: () => {} }, halted: false, tied: o.tied !== false,
+      at: (a, x, y) => ({ transform: `${x},${y}` }),
+      pose: (a, f, d = a.d) => { a.d = d; a.f = f; },
+      place: (a, x, y, d = a.d) => { Object.assign(a, { x, y, d }); log.push(`${a.name} place ${x}`); },
+      drop: async (a, g, x, d) => { Object.assign(a, { x, y: g.y, d }); log.push(`${a.name} drop ${x}`); return !C.halted; },
+      walk: async (a, g, x) => { a.d = Math.sign(x - a.x) || a.d; a.x = x; log.push(`${a.name} walk ${Math.round(x)}`); return !C.halted; },
+      jump: async (a, x, y) => { Object.assign(a, { x, y }); log.push(`${a.name} jump ${x}`); return !C.halted; },
+      land: () => {},
+      exit: async (a, d) => { log.push(`${a.name} exit ${d}`); return !C.halted; },
+      move: async () => !C.halted,
+      wait: async () => !C.halted,
+    };
+    const actor = (name, i) => ({ i, a: { name, x: -999, y: -999, d: 1, speed: 70, el: { style: {}, sq: {} } } });
+    return { C, actor, of: (name) => log.filter((l) => l.startsWith(`${name} `)).map((l) => l.slice(name.length + 1)) };
+  };
+  const two = [{ x0: 100, x1: 240, y: 300, c: card(74, 400) }, { x0: 300, x1: 420, y: 260, c: card(274, 500) }];
+
+  test("trail: each walks to its spot gap px behind the leader; the leader waits for all, plays once, then on together", async () => {
+    const { C, actor, of } = stage(), M = [actor("a", 0), actor("b", 1), actor("c", 2)], seen = [];
+    const action = (m, s) => { seen.push([m.a.name, s.n, M.map((q) => q.a.x)]); return true; };
+    assert.equal(await K.groupPass(C, two, M, { gap: 30, stops: [{ leg: 1, x: 340, action }] }), true);
+    assert.deepEqual(seen, [["a", 3, [340, 310, 220]]], "once, by the leader, everyone at their spot (c on the leg before)");
+    assert.deepEqual(of("a"), ["drop 100", "walk 240", "jump 300", "walk 340", "walk 420", "exit 1"]);
+    assert.deepEqual(of("c"), ["drop 100", "walk 220", "walk 240", "jump 300", "walk 420", "exit 1"]);
+  });
+  test("line, lead: the leader plays at once; the others stand gap px behind on the leg (never before its start), then leave from where it ended", async () => {
+    const { C, actor, of } = stage(), M = [actor("a", 0), actor("b", 1), actor("c", 2)];
+    let at = null;
+    assert.equal(await K.groupPass(C, two, M, { formation: "line", gap: 50, stops: [{ leg: 0, x: 180, ends: true, action: () => { at = M[0].a.x; return true; } }] }), true);
+    assert.equal(at, 180);
+    assert.deepEqual(of("a"), ["drop 100", "walk 180", "jump 300", "walk 420", "exit 1"], "the stop ends the leg");
+    assert.deepEqual(of("b"), ["drop 100", "walk 130", "walk 180", "jump 300", "walk 420", "exit 1"]);
+    assert.deepEqual(of("c"), ["drop 100", "walk 180", "jump 300", "walk 420", "exit 1"], "its place (80) is before the start: it waits where it landed");
+  });
+  test("each: every member holds its own beat at its place; who leaves some out", async () => {
+    const { C, actor } = stage(), M = [actor("a", 0), actor("b", 1)], got = [];
+    await K.groupPass(C, two, M, { formation: "line", beat: "each", gap: 24, stops: [
+      { leg: 0, x: 200, action: (m) => { got.push(`${m.a.name}@${m.a.x}`); return true; } },
+      { leg: 1, x: 420, who: (m) => m.i === 0, action: (m) => { got.push(`${m.a.name} joy`); return true; } },
+    ] });
+    assert.deepEqual(got.sort(), ["a joy", "a@200", "b@176"]);
+  });
+  test("a stop that ends the walk; the one slip on ice; a cue the leader walks through", async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1)];
+    await K.groupPass(s1.C, two, M, { stops: [{ leg: 1, x: 400, end: true, action: () => true }] });
+    assert.deepEqual(s1.of("a").slice(-1), ["walk 400"], "no exit after an end");
+    assert.deepEqual(s1.of("b").slice(-1), ["walk 374"]);
+    const s2 = stage(), N = [s2.actor("a", 0), s2.actor("b", 1)], cued = [];
+    await K.groupPass(s2.C, two, N, { slip: { leg: 0, who: (m) => m.i === 0 }, stops: [{ leg: 1, x: 360, cue: true, action: (m) => { cued.push(m.a.name); return true; } }] });
+    assert.deepEqual(s2.of("a"), ["drop 100", "walk 149", "walk 240", "jump 300", "walk 360", "walk 420", "exit 1"], "35 % of the way, a slide, on; the cue walked through");
+    assert.deepEqual(s2.of("b"), ["drop 100", "walk 240", "jump 300", "walk 420", "exit 1"], "only the leader slips; the others pass the cue");
+    assert.deepEqual(cued, ["a"]);
+  });
+  test("no cards: along the bottom edge, placed (no drop) and gone off the far side (no exit); a halt ends it", async () => {
+    const s1 = stage({ tied: false }), M = [s1.actor("a", 0)];
+    assert.equal(await K.groupPass(s1.C, null, M, { side: -1 }), true);
+    assert.deepEqual(s1.of("a"), ["place 1304", "walk -24"]);
+    const s2 = stage(), H = [s2.actor("a", 0), s2.actor("b", 1)];
+    assert.equal(await K.groupPass(s2.C, two, H, { stops: [{ leg: 0, x: 200, action: () => { s2.C.halted = true; return true; } }] }), false);
+    assert.equal(s2.of("a").includes("exit 1"), false);
+  });
+});
