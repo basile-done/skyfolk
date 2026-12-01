@@ -50,6 +50,6 @@ export const setup = (p, id) => p.evaluate((id) => {
   T.tied = () => [...document.querySelectorAll("#skyfolk-show [data-sf-tied]")].filter((e) => +getComputedStyle(e).opacity > 0.05);
   T.fixed = () => [...document.querySelectorAll("#skyfolk-show [data-sf-fixed]")];
   T.actors = () => [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")];
-  T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db')];
+  T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db')];
   return { kind: s.kind, parts: T.parts, mainPart: T.mainPart };
 }, id);

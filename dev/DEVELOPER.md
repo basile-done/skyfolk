@@ -96,6 +96,7 @@ preview:                      # force any subset of the inputs
   # band: freezing            # or force the band: freezing | cold | cool | mild | warm | hot
   date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
                               #   the date of the solar day, see "Schedule")
+  # puddles: 2                # force the puddles' level: 0 (none) … 4 (full), true = 4
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -121,6 +122,12 @@ preview:                      # force any subset of the inputs
   if that season wants them. It ignores the `seasons:` switches.
 - `preview.date` goes through the real calendar resolver (all seasons that
   are switched on, then weather moments).
+- Puddles: a forced `condition` decides them by itself (rain: full, with
+  ripples; anything else: none); `puddles: n` forces the level in any
+  weather (and over a forced condition). Without either they follow the
+  card's own log of the real weather (docs/DECISIONS.md, "Puddles after
+  rain"). The option `puddles: false` switches them off. A second Skyfolk card on
+  the view is never a card for puddles, caps or characters (its strip stays clear).
 - For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
   looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
 
@@ -293,11 +300,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | a band | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` |
 | a number | the temperature in the weather entity's unit (`-5`, `21.5`, `7°`) |
 | `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
+| `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a
@@ -361,6 +369,9 @@ Christmas window; other seasons from the console, see dev/SEASONS.md).
 The mock tiles carry `data-sf-perch`, so Santa treats them as cards. The
 season context follows the mock weather, so every look below can be tried
 there: pick a condition, time of day and temperature, tick Christmas preview.
+The **Puddles** select forces the puddles' level (none, damp, small, medium,
+full); "live" shows what the page has seen itself (the page's `hass` has no
+`callWS`, so no history is asked there).
 
 ```sh
 python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), from src/
@@ -408,7 +419,7 @@ Anything placed relative to the cards fades out while the page is scrolling,
 and comes back after scrolling stops. Anything fixed to the screen ignores
 scrolling.
 
-- **Tied to cards** (measured positions): decorations (snow caps, the
+- **Tied to cards** (measured positions): decorations (snow caps, puddles, the
   snowman, a season's `run.decorate` boxes), a character's card pass
   (`cardPass`: Santa), things that landed on cards (`dropOnCards`: gifts).
   Elements of the show overlay carry `data-sf-tied`.
@@ -540,8 +551,14 @@ runs in the browser, so client-side richness is fine: more elements, more
 frames, bigger files. But a season must never add load on Home Assistant:
 
 - no new entities, helpers or automations;
-- no extra websocket or REST calls, no polling, no forecast or history
-  requests;
+- no extra websocket or REST calls, no polling, no forecast requests; one
+  exception, in the core, for puddles: once per page load
+  `hass.callWS({ type: "history/history_during_period", … })` for the
+  weather entity's last 4 hours (no attributes), never repeated or retried,
+  not waited for (10 s timeout, a later answer is ignored), not made with
+  reduced motion, `seasonal: false`, `puddles: false` or a hidden tab
+  (core/55-puddles.js; a unit test allows exactly this one call in the core,
+  the conformance suite checks the message);
 - only what `hass.states` already delivers for the configured weather and sun
   entities (through the season context);
 - the only thing the card fetches is its own show files, as static files
@@ -605,7 +622,8 @@ The core module ends with one export, `export const __test = Object.freeze({...}
 (`SF`, `SEASONS`, `season(id)`, `CALENDAR`, `route`, `perches`, `zoneBox`,
 `capShape`, the keep-clear helpers `KEEP`, `keepClear`, `zoneHits`,
 `showRects`, `keepBelow`, `platforms`, `LOOKS`, `TOOLKIT`, `SHOW`, `DECOR`,
-`CAPS`, `DIALOG`, `LOADER`, `loadShow`, the class, ...), nothing new
+`CAPS`, `PUDDLES` with `PUD`, `PUD_RAIN`, `pudReplay`, `pudFromHistory`,
+`pudLayout`, `pudStage`, `DIALOG`, `LOADER`, `loadShow`, the class, ...), nothing new
 computed. A season's own internals (Christmas's sprites, the snowman's
 frames) are `__test.season(id).internals`, once its show file is loaded: a
 show's code is a block in its own file. Show files export only `version`,

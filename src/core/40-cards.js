@@ -49,7 +49,7 @@ function stripLow(s, vh) {
 // "zone" (card-tied, in the zone off the strip: above its bottom, or below
 // its top when the shows play above it), "top" (above the viewport) or
 // "reach" (an actor with a turning rig and no declared reach, item.noReach).
-// Kinds "fixed" (to the screen) and "weather" (the snow caps, on every card)
+// Kinds "fixed" (to the screen) and "weather" (snow caps, puddles: on every card)
 // are held only to the strip and the top of the screen.
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H, under = zone && zone.under != null ? zone.under : Infinity;
@@ -77,7 +77,8 @@ function glowRect(q) {
 // actor with a turning rig (an animated rotate() under its frame) and no
 // data-sf-reach is reported (noReach). Things whose own or an ancestor's
 // data-sf-fixed marks them fixed to the screen are "fixed"; the snow caps
-// (weather on every card, exempt from the zone) are "weather".
+// and the puddles (weather on every card, data-sf-weather, exempt from the
+// zone) are "weather".
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
@@ -119,7 +120,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   const dec = document.getElementById(DECOR_ID);
   if (dec && shown(dec)) for (const g of dec.querySelectorAll("[data-sf-decor]")) {
     if (!shown(g, dec)) continue;
-    const name = g.dataset.sfDecor || "", weather = !!(CAPS.deco && CAPS.deco.g === g);
+    const name = g.dataset.sfDecor || "", weather = "sfWeather" in g.dataset;
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
@@ -333,6 +334,8 @@ function platforms(cards) {
 // room (px under the line), el}, .root (the view), .clear (the zone). Walks
 // the view's tree through shadow roots with a node cap; never the strip.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+// Every Skyfolk card of either build (a second weather strip is never a card).
+const SKY_TAGS = new Set(Object.values(CHANNELS).flatMap((c) => [c.tag, c.alias]).filter(Boolean));
 // The hui-view an element sits in, else the nearest *-view, else the body.
 function viewRoot(owner) {
   let root = null;
@@ -350,7 +353,7 @@ function perches(owner) {
     const found = [], stack = [root];
     for (let seen = 0; stack.length && seen < 6000; seen++) {
       const n = stack.pop();
-      if (n === owner) continue; // the strip: never a platform or a path
+      if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"))) found.push(n);
       if (n.shadowRoot) stack.push(n.shadowRoot);
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);

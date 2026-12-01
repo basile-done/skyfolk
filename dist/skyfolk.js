@@ -539,6 +539,26 @@ function lazyArt(defs) {
 }
 const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
 const sharedArt = lazyArt(SHARED_ART);
+// Puddles (core/55-puddles.js) by stage, 0 damp mark … 3 large: body p,
+// highlight h, rim q (on the card's border); ice the same with i, n, j.
+// The ripple: 8 frames, the last 4 clear. Painted flat.
+const PUD_PAL = {
+  day: { p: "#5d86b3", h: "#d6ebfa", q: "#3c5f8c", i: "#b4cfe6", j: "#6f8fb3", n: "#ffffff" },
+  low: { p: "#6a7fa8", h: "#f7cfae", q: "#40547e", i: "#dcdcea", j: "#8d9cbc", n: "#ffe9d6" },
+  night: { p: "#3f6190", h: "#a9bedd", q: "#27416b", i: "#8fa9c8", j: "#4f6b93", n: "#dfe9f7" },
+};
+const PUD_WATER = [["q.qqq.q"], [".pphhhpp.", "qqqqqqqqq"], ["....phhhhpp....", ".ppppppphhpppp.", "qqqqqqqqqqqqqqq"],
+  ["...pphhhhhhhhpppppp....", ".pppppppppphhhpppppppp.", "qqqqqqqqqqqqqqqqqqqqqqq"]];
+const PUD_FRAMES = {
+  water: PUD_WATER,
+  ice: PUD_WATER.map((f) => f.map((r) => r.replace(/[pqh]/g, (ch) => ({ p: "i", q: "j", h: "n" })[ch]))),
+  ripple: [["...h...", ".......", "......."], ["..h.h..", "...q...", "......."], [".......", ".qq.qq.", "......."], [".......", "q.....q", "......."], ...Array(4).fill(blank(7, 3))],
+};
+const pudDefs = (pal) => ({
+  ...Object.fromEntries(["w", "i"].flatMap((k) => PUD_FRAMES[k === "w" ? "water" : "ice"].map((f, s) => [k + s, { frames: [f], ring: false, pal }]))),
+  ripple: { frames: PUD_FRAMES.ripple, ring: false, pal },
+});
+const pudArt = { day: lazyArt(pudDefs(PUD_PAL.day)), low: lazyArt(pudDefs(PUD_PAL.low)), night: lazyArt(pudDefs(PUD_PAL.night)) };
 ART_MADE.length = 0; // the core's own art is kept
 
 // ==== core/30-calendar.js ====
@@ -749,7 +769,7 @@ function stripLow(s, vh) {
 // "zone" (card-tied, in the zone off the strip: above its bottom, or below
 // its top when the shows play above it), "top" (above the viewport) or
 // "reach" (an actor with a turning rig and no declared reach, item.noReach).
-// Kinds "fixed" (to the screen) and "weather" (the snow caps, on every card)
+// Kinds "fixed" (to the screen) and "weather" (snow caps, puddles: on every card)
 // are held only to the strip and the top of the screen.
 function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   const out = [], s = zone && zone.strip, bottom = zone ? zone.bottom : HEADER_H, under = zone && zone.under != null ? zone.under : Infinity;
@@ -777,7 +797,8 @@ function glowRect(q) {
 // actor with a turning rig (an animated rotate() under its frame) and no
 // data-sf-reach is reported (noReach). Things whose own or an ancestor's
 // data-sf-fixed marks them fixed to the screen are "fixed"; the snow caps
-// (weather on every card, exempt from the zone) are "weather".
+// and the puddles (weather on every card, data-sf-weather, exempt from the
+// zone) are "weather".
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
@@ -819,7 +840,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   const dec = document.getElementById(DECOR_ID);
   if (dec && shown(dec)) for (const g of dec.querySelectorAll("[data-sf-decor]")) {
     if (!shown(g, dec)) continue;
-    const name = g.dataset.sfDecor || "", weather = !!(CAPS.deco && CAPS.deco.g === g);
+    const name = g.dataset.sfDecor || "", weather = "sfWeather" in g.dataset;
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
@@ -1033,6 +1054,8 @@ function platforms(cards) {
 // room (px under the line), el}, .root (the view), .clear (the zone). Walks
 // the view's tree through shadow roots with a node cap; never the strip.
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+// Every Skyfolk card of either build (a second weather strip is never a card).
+const SKY_TAGS = new Set(Object.values(CHANNELS).flatMap((c) => [c.tag, c.alias]).filter(Boolean));
 // The hui-view an element sits in, else the nearest *-view, else the body.
 function viewRoot(owner) {
   let root = null;
@@ -1050,7 +1073,7 @@ function perches(owner) {
     const found = [], stack = [root];
     for (let seen = 0; stack.length && seen < 6000; seen++) {
       const n = stack.pop();
-      if (n === owner) continue; // the strip: never a platform or a path
+      if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"))) found.push(n);
       if (n.shadowRoot) stack.push(n.shadowRoot);
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);
@@ -1122,6 +1145,9 @@ function route(cards, pad, vw, vh, side = 1, rnd = Math.random, start = null) {
 // while a decoration does. DECOR.add(spec) / run.decorate(spec); the spec's
 // fields: dev/SEASONS.md, "Decorations on the cards". A season's box above
 // the keep-clear zone is not drawn; spec.all (snow caps): every card, no line.
+// The weather's two clients, no show needed: snow caps (below) and puddles
+// (core/55-puddles.js; spec.under: the lowest group, drawn last, leaving out
+// spots other boxes cover). spec.weather: data-sf-weather, the weather's.
 const DECOR_ID = NAMES.decor;
 const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict}
 #${DECOR_ID} .dg,#${DECOR_ID} .db{position:absolute}
@@ -1185,6 +1211,14 @@ const DECOR = {
     const caps = CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
+    PUDDLES.ask(o);
+    const st = PUDDLES.state(o), pud = PUDDLES.wanted(o, st), P = PUDDLES.deco;
+    if (pud && !P) PUDDLES.deco = this.add(PUDDLES.spec(), grow, o);
+    else if (!pud && P) this.remove(P, true);
+    else if (pud && P.key !== st.key && this.on && this.state === "shown") {
+      this.redraw(P); // a step down, ice, another palette, rain starting or stopping: a soft dip
+      P.g.animate([{ opacity: 0.4, offset: 0 }], { duration: 600, easing: "ease-out" });
+    }
   },
   // Register (and draw if shown) → spec + { boxes: Map(card el → box), dead }.
   add(spec, grow = true, owner = this.wantedOwner()) {
@@ -1193,9 +1227,15 @@ const DECOR = {
     d.g = document.createElement("div");
     d.g.className = "dg";
     d.g.dataset.sfDecor = spec.id || "";
-    this.list.push(d);
+    if (spec.weather) d.g.dataset.sfWeather = "";
+    if (spec.under) this.list.unshift(d);
+    else this.list.push(d);
     if (!this.on) this.start(owner, grow);
-    else { this.el.appendChild(d.g); if (this.state === "shown") this.draw(d, grow); }
+    else {
+      this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
+      if (this.state === "shown") this.draw(d, grow);
+      if (!spec.under) this.reflow(); // the spots under it are taken
+    }
     return d;
   },
   // Take a decoration away now (fade: a 400 ms fade of its group).
@@ -1205,10 +1245,12 @@ const DECOR = {
     this.list.splice(i, 1);
     d.dead = true;
     if (CAPS.deco === d) CAPS.deco = null;
+    if (PUDDLES.deco === d) PUDDLES.deco = null;
     if (d.gone) safely(() => d.gone(d));
     if (!this.list.length) return this.stop(fade);
     if (fade) d.g.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => d.g.remove(), () => d.g.remove());
     else d.g.remove();
+    this.reflow(); // the spots it covered are free
   },
   // Play its leave() (default: a fade), then remove it. Resolves when done;
   // a decoration already leaving: when that leave is done (d.leaving).
@@ -1247,7 +1289,13 @@ const DECOR = {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
       else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
     });
-    const iv = setInterval(() => { this.sync(false); this.check(); }, 4000); // cards that move without resizing; a date that changes
+    // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
+    let tick = 0;
+    const iv = setInterval(() => {
+      this.sync(false);
+      const w = this.list.every((d) => d.weather);
+      if (!w || ++tick % (this.list.some((d) => d.boxes.size) ? 3 : 8) === 0) this.check();
+    }, 4000);
     this._off.push(() => { clearInterval(iv); this._ro.disconnect(); clearTimeout(this._q); clearTimeout(this._c); });
     if (this.dialog) { this.state = "faded"; el.style.opacity = "0"; }
     else this.build(grow);
@@ -1259,12 +1307,14 @@ const DECOR = {
     const el = this.el, list = this.list;
     Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [] });
     CAPS.deco = null;
+    PUDDLES.deco = null;
     for (const d of list) { d.dead = true; if (d.gone) safely(() => d.gone(d)); }
     if (fade) el.animate([{ opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
     else el.remove();
   },
   fade(to, ms) {
     this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
+    if (!to) for (const i of this.el.querySelectorAll(".rp img")) i.getAnimations().forEach((a) => a.pause()); // the next build redraws them
   },
   // Scroll or resize: fade out at once, re-measure when quiet. No layout reads here.
   moved() {
@@ -1319,7 +1369,9 @@ const DECOR = {
     this._ro.disconnect();
     if (cards.root) this._ro.observe(cards.root);
     cards.forEach((c) => this._ro.observe(c.el));
-    for (const d of this.list) this.draw(d, grow);
+    // the lowest (spec.under) last: it needs the other boxes of this measurement
+    for (const d of this.list) if (!d.under) this.draw(d, grow);
+    for (const d of this.list) if (d.under) this.draw(d, grow);
   },
   // Draw one decoration on the current measurement (its old boxes go).
   draw(d, grow) {
@@ -1348,7 +1400,24 @@ const DECOR = {
   },
   // Redraw one decoration in place (e.g. after its data changed).
   redraw(d) {
-    if (!d.dead && this.on && this.state === "shown") this.draw(d, false);
+    if (d.dead || !this.on || this.state !== "shown") return;
+    const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
+    this.draw(d, false);
+    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+  },
+  // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
+  reflow() {
+    const P = PUDDLES.deco;
+    if (!P || P.dead || P.soft) return;
+    P.soft = true;
+    const done = () => {
+      P.soft = false;
+      if (P.dead) return;
+      this.redraw(P);
+      P.g.getAnimations().forEach((a) => a.cancel());
+      P.g.animate([{ opacity: 0, offset: 0 }], { duration: 500, easing: "ease-out" });
+    };
+    P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
 function safely(fn) {
@@ -1384,7 +1453,7 @@ const CAPS = {
   },
   spec() {
     return {
-      id: "snow-caps", zone: "top", inset: 3, sink: 3, h: CAP_H, all: true,
+      id: "snow-caps", zone: "top", inset: 3, sink: 3, h: CAP_H, all: true, weather: true,
       draw(box) {
         const c = box.card, W = box.w;
         const shape = capShape(W, Math.round(c.left) * 7919 + Math.round(c.width) * 104729);
@@ -1424,6 +1493,198 @@ for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"
     DECOR.onDialog(DIALOG.open);
   });
 }
+
+// ==== core/55-puddles.js ====
+// ---------------------------------------------------------------- puddles after rain
+// The weather's second client of DECOR, no show needed (docs/DECISIONS.md,
+// "Puddles after rain"). A log per weather entity of change points
+// { t, r (rain weight), k (drying rate) }, fed by the owner card's state
+// updates and once per page load by the entity's last 4 hours of history
+// (the card's one request to Home Assistant: never waited for or repeated).
+const PUD = { WINDOW: 4 * 3600000, FILL: 12, GAP: 30 * 60000, TIMEOUT: 10000, H: 8, MAX_RIPPLES: 60, WIND: 8 };
+const PUD_RAIN = { rainy: 1, "snowy-rainy": 1, pouring: 2, hail: 2, "lightning-rainy": 2 };
+// Levels dried per hour: 1, more when warm, hot or windy (at most 3); 1 in fog and snow.
+function pudRate(sc) {
+  const s = sc || {}, fam = SF.FAMILY[s.condition];
+  if (fam === "fog" || fam === "snow") return 1;
+  const k = (s.band === "hot" ? 2 : s.band === "warm" ? 1.5 : 1) * (s.condition === "windy" || s.condition === "windy-variant" || s.windMs >= PUD.WIND ? 1.5 : 1);
+  return Math.min(3, k);
+}
+// The log up to now → { w (0–4), level, last (end of the last rain) }.
+function pudReplay(points, now) {
+  let w = 0, last = -Infinity;
+  points.forEach((p, i) => {
+    const end = Math.min(now, i + 1 < points.length ? points[i + 1].t : now), h = Math.max(0, end - p.t) / 3600000;
+    if (p.r) { w = Math.min(4, w + PUD.FILL * p.r * h); last = end; } else w = Math.max(0, w - p.k * h);
+  });
+  const tail = points[points.length - 1];
+  if (tail && tail.r) w = Math.max(w, 0.01); // rain that started this instant shows
+  if (now - last >= PUD.WINDOW) w = 0; // nothing once the last rain is 4 hours old
+  return { w, level: Math.max(0, Math.ceil(w - 1e-9)), last };
+}
+// A history list ([{ s, lu, lc? }], seconds) → points from start until `until` (ms); never throws.
+function pudFromHistory(list, start, until, k) {
+  if (!Array.isArray(list)) return [];
+  const pts = [], out = [];
+  for (const e of list) {
+    const s = e && typeof e === "object" ? Number(e.lc != null ? e.lc : e.lu) : NaN;
+    if (typeof (e && e.s) !== "string" || !Number.isFinite(s)) continue;
+    const t = Math.min(until, Math.max(start, s * 1000));
+    if (t < until) pts.push({ t, r: PUD_RAIN[e.s] || 0, k });
+  }
+  pts.sort((a, b) => a.t - b.t);
+  for (const p of pts) {
+    if (out.length && out[out.length - 1].t === p.t) out.pop(); // the later state at the same moment
+    if (!out.length || out[out.length - 1].r !== p.r) out.push(p);
+  }
+  return out;
+}
+// A log as of now: time since the last update beyond PUD.GAP counts as dry.
+function pudSeen(L, now) {
+  const P = L.points, z = P[P.length - 1];
+  return z && L.seen != null && now - L.seen > PUD.GAP ? [...P, { t: L.seen, r: 0, k: z.k }] : P;
+}
+const pudW = (stage) => PUD_FRAMES.water[stage][0].length * 2;
+// A card's puddles: 1–3 slots inside the corners (12 px), one always taken,
+// others at 45 %; rank 3/2/1 at 30/40/30 %, smaller in narrow slots.
+// → [{ at (centre, px from the box's left), rank, slot }]
+function pudLayout(width, seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const W = Math.max(0, width - 24), n = Math.min(3, Math.max(1, Math.floor(W / 110))), S = W / n, sure = Math.floor(rnd() * n), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = rnd(), b = rnd(), c = rnd();
+    if (i !== sure && a >= 0.45) continue;
+    const rank = S < 50 ? 1 : Math.min(S < 70 ? 2 : 3, b < 0.3 ? 3 : b < 0.7 ? 2 : 1), w = pudW(rank);
+    out.push({ at: Math.round(Math.min((i + 1) * S - w / 2, Math.max(i * S + w / 2, i * S + S * (0.25 + 0.5 * c)))), rank, slot: i });
+  }
+  return out;
+}
+// A puddle's stage at a level: 3 large … 0 damp mark, -1 none.
+const pudStage = (rank, level) => Math.max(-1, rank - (4 - level));
+// A forced level (preview `puddles`): true 4, false 0, a number clamped; else null.
+function pudForced(v) {
+  const n = v === true ? 4 : v === false ? 0 : v == null || v === "" ? NaN : Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(4, Math.max(0, n)) : null;
+}
+// Each card element's own layout seed (memory only).
+const PUD_SEEDS = new WeakMap();
+let pudSeq = 0;
+function pudSeed(el) {
+  if (!PUD_SEEDS.has(el)) PUD_SEEDS.set(el, (Math.imul(++pudSeq, 2654435761) ^ 0x5bd1e995) >>> 0);
+  return PUD_SEEDS.get(el);
+}
+const pudHit = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) >= 2;
+
+const PUDDLES = {
+  deco: null,
+  asked: 0, // when the history request was sent (0: not yet)
+  logs: new Map(), // entity → { points, seen (last update) }; the last two entities
+  ripples: 0,
+  cur: null, // the state the current draw uses
+  log(id) {
+    let L = this.logs.get(id);
+    if (!L) this.logs.set(id, (L = { points: [], seen: null }));
+    for (const k of this.logs.keys()) if (this.logs.size > 2 && k !== id) this.logs.delete(k);
+    return L;
+  },
+  // The owner card's real weather into its entity's log (also in a hidden tab).
+  note(c, now = Date.now()) {
+    const id = c._entity, st = c === SHOW.owner() && c._hass && c._hass.states && id && c._hass.states[id];
+    if (!st) return;
+    const L = this.log(id), P = L.points, r = PUD_RAIN[st.state] || 0, k = pudRate({ ...c._sc, condition: st.state });
+    let z = P[P.length - 1];
+    if (z && L.seen != null && now - L.seen > PUD.GAP) P.push((z = { t: L.seen, r: 0, k: z.k })); // unseen: dry
+    if (!z || r !== z.r || k !== z.k) P.push({ t: now, r, k });
+    L.seen = now;
+    while (P.length > 1 && P[1].t < now - PUD.WINDOW) P.shift();
+  },
+  // The one history request (docs/DECISIONS.md, "the host stays idle").
+  ask(o, now = Date.now()) {
+    if (this.asked || o._config.puddles === false) return;
+    const h = o._hass, id = o._entity, ws = h && h.callWS;
+    if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
+    this.asked = now;
+    let late = false, p;
+    try {
+      p = Promise.resolve(ws.call(h, { type: "history/history_during_period", start_time: new Date(now - PUD.WINDOW).toISOString(), entity_ids: [id], include_start_time_state: true, significant_changes_only: true, minimal_response: true, no_attributes: true }));
+    } catch (e) { return; }
+    const timer = setTimeout(() => { late = true; }, PUD.TIMEOUT);
+    p.then((res) => { clearTimeout(timer); if (!late) { this.take(res, id); DECOR.sync(); } }, () => clearTimeout(timer)).catch(() => {});
+  },
+  // The answer is the truth up to the moment it was asked for; the live log goes on from there.
+  take(res, id) {
+    const a = this.asked, o = SHOW.owner();
+    const hist = pudFromHistory(res && typeof res === "object" ? res[id] : null, a - PUD.WINDOW, a, pudRate(o && o._sc));
+    if (!hist.length) return;
+    const L = this.log(id);
+    L.points = [...hist, ...L.points.filter((p) => p.t >= a)];
+    L.seen = Math.max(L.seen || 0, a);
+  },
+  // What to draw for the owner → { level, rain (weight), ice, pal, fog, key }.
+  state(o, now = Date.now()) {
+    const ov = o._overrides() || {}, sc = o._sc || {}, rain = PUD_RAIN[sc.condition] || 0, f = pudForced(ov.puddles), L = this.logs.get(o._entity);
+    const level = f != null ? f : ov.condition ? (rain ? 4 : 0) : L ? pudReplay(pudSeen(L, now), now).level : 0;
+    const ice = sc.band === "freezing", pal = sc.phase === "night" ? "night" : sc.phase === "dawn" || sc.phase === "dusk" ? "low" : "day", fog = SF.FAMILY[sc.condition] === "fog";
+    return { level, rain, ice, pal, fog, key: [level, rain, ice, pal, fog].join() };
+  },
+  wanted(o, st = this.state(o)) {
+    return o._config.puddles !== false && st.level > 0;
+  },
+  // Another decoration's box over this spot of the card top.
+  covered(el, x0, x1, y0, y1) {
+    return DECOR.list.some((d) => { const b = !d.under && !d.dead && d.boxes.get(el); return b && pudHit(x0, x1, b.x, b.x + b.w) && pudHit(y0, y1, b.y, b.y + b.h); });
+  },
+  spec() {
+    return {
+      id: "rain-puddles", zone: "top", inset: 12, sink: 2, h: PUD.H, all: true, weather: true, under: true,
+      pick(cards, d) {
+        const st = (PUDDLES.cur = PUDDLES.state(DECOR.owner)), s = DECOR.clear && DECOR.clear.strip;
+        PUDDLES.ripples = 0;
+        d.key = st.key;
+        for (const c of DECOR.all) delete c.puddles;
+        // room under the line, and never on the strip (a strip lower down, cards right under it)
+        return cards.filter((c) => c.room >= PUD.H && !(s && c.top - 6 < s.bottom + KEEP_GAP && c.top + 2 > s.top && c.left + 12 < s.right && c.left + c.width - 12 > s.left));
+      },
+      draw(box) {
+        const c = box.card, st = PUDDLES.cur, sp = pudArt[st.pal](), set = st.ice ? "i" : "w", list = [], wet = [];
+        let s = pudSeed(c.el) ^ 0x2545f491, html = "";
+        const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+        for (const { at, rank } of pudLayout(c.width, pudSeed(c.el))) {
+          const stage = pudStage(rank, st.level);
+          if (stage < 0) continue;
+          const a = sp[set + stage], x = Math.round(at - a.w / 2), y = PUD.H - a.h, X0 = box.x + x;
+          if (PUDDLES.covered(c.el, X0, X0 + a.w, box.y, box.y + PUD.H)) continue;
+          html += imgHtml(a, x, y, { cls: "pd", attrs: `data-stage="${stage}"${st.ice ? " data-ice" : ""}` });
+          if (!st.ice && stage) wet.push({ x0: X0, x1: X0 + a.w }); // a footstep splashes here
+          // drops on large and medium puddles while it rains (not on ice)
+          if (st.rain && !st.ice && stage >= 2) for (const rx of stage === 3 ? [4, 12] : [4]) {
+            if (PUDDLES.ripples >= PUD.MAX_RIPPLES) break;
+            PUDDLES.ripples++;
+            html += frameHtml(sp.ripple, 7, x + rx * 2, y - 2, { cls: "rp" });
+            list.push({ ms: (1600 + rnd() * 1600) * (st.rain > 1 ? 0.6 : 1), phase: rnd() });
+          }
+        }
+        if (wet.length) c.puddles = wet;
+        box.el.innerHTML = html;
+        box.el.style.opacity = st.fog ? "0.8" : "";
+        box.el.querySelectorAll(".rp img").forEach((img, i) => {
+          const { ms, phase } = list[i];
+          img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-8 * sp.ripple.w}px)` }], { duration: ms, delay: -phase * ms, easing: "steps(8)", iterations: Infinity });
+        });
+      },
+      grow(box) {
+        box.el.animate([{ opacity: 0, offset: 0 }], { duration: 1200, delay: Math.min(1500, box.i * 60), easing: "ease-out", fill: "backwards" });
+      },
+      gone() { for (const c of DECOR.all) delete c.puddles; },
+    };
+  },
+  // A footstep at x on card c: a tiny splash in a liquid puddle.
+  splash(run, c, x) {
+    const d = this.deco;
+    if (c.puddles && d && !d.dead && this.cur && DECOR.state === "shown" && c.puddles.some((q) => x >= q.x0 && x <= q.x1)) puff(run, x, c.top, { n: 3, spread: 8, colour: PUD_PAL[this.cur.pal].p, ms: 380 });
+  },
+};
 
 // ==== core/60-show.js ====
 // ---------------------------------------------------------------- show runs
@@ -1811,6 +2072,19 @@ function pickCard(cards, need, o = {}) {
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 const firstBox = (d) => boxesOf(d)[0] || null;
 
+// Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
+// facing d) until halted(): a dent in its snow cap (dent: false, none) and a
+// tiny splash where it lands in a puddle.
+function footsteps(run, c, x0, x1, ms, step, d, halted, dent = true) {
+  if (!c || !((c.cap && dent) || c.puddles)) return;
+  for (let t = step / 2; t < ms; t += step) run.later(t, () => {
+    if (halted()) return;
+    const x = x0 + ((x1 - x0) * t) / ms - d * 3;
+    if (dent) CAPS.dent(c, x);
+    PUDDLES.splash(run, c, x);
+  });
+}
+
 // ---- pictures: whole pixels, pixelated (never soft)
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
 // Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
@@ -2005,7 +2279,7 @@ async function cardPass(run, o) {
   const walkTo = (g, x1) => {
     pose(-1, d);
     const ms = (Math.abs(x1 - x) / SPEED) * 1000, x0 = x, step = CYCLE / 2;
-    if (g.c.cap && o.footprints !== false) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!run.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    footsteps(run, g.c, x0, x1, ms, step, d, () => run.halted, o.footprints !== false);
     if (o.pickUp) for (const gf of run.gifts) {
       if (gf.card !== g.c.el || Math.abs(gf.top - g.c.top) > 2 || (gf.x - x0) * d < 0 || (x1 - gf.x) * d < 0) continue;
       run.later((Math.abs(gf.x - x0) / SPEED) * 1000, () => {
@@ -2138,7 +2412,7 @@ function cast(run, tied, o = {}) {
     const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
     if (ms < 30 && STAND != null) { C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
     C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    if (g) footsteps(run, g.c, x0, x1, ms, step, d, () => C.halted);
     a.x = x1;
     return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok && STAND != null) C.pose(a, STAND, d); return ok; });
   };
@@ -2817,7 +3091,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, label }. Never throws.
@@ -2831,6 +3105,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
     const kind = (t) => {
       if (t === "force") return ["force", true];
+      if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
         const [y, m, d] = t.split("-").map(Number), dt = new Date(y, m - 1, d, 12);
         return dt.getMonth() === m - 1 && dt.getDate() === d ? ["date", `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`] : null;
@@ -2845,7 +3120,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : kind(t);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -2857,7 +3132,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;
@@ -2938,7 +3213,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview, c.puddles]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();
@@ -2994,16 +3269,15 @@ class SkyfolkCard extends HTMLElement {
     const temp = Number(a.temperature);
     const unitF = (a.temperature_unit || "°C").indexOf("F") >= 0;
     const tempC = Number.isFinite(temp) ? (unitF ? ((temp - 32) * 5) / 9 : temp) : NaN;
-    const feelsC = this._config.feels_like !== false
-      ? SF.feelsLike(tempC, Number(a.humidity), SF.windMs(a.wind_speed, a.wind_speed_unit))
-      : tempC;
+    const windMs = SF.windMs(a.wind_speed, a.wind_speed_unit);
+    const feelsC = this._config.feels_like !== false ? SF.feelsLike(tempC, Number(a.humidity), windMs) : tempC;
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -3039,7 +3313,8 @@ class SkyfolkCard extends HTMLElement {
     const tagText = URLP ? `PREVIEW ${URLP.label}` : "preview";
     if (tag.textContent !== tagText) { tag.textContent = tagText; tag.title = URLP ? tagText : ""; }
     tag.classList.toggle("u", !!URLP);
-    DECOR.sync(); // snow caps follow the weather (cheap when nothing changes)
+    PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
+    DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
   }
 
@@ -3084,6 +3359,7 @@ class SkyfolkCard extends HTMLElement {
     SkyfolkCard._live.add(this);
     if (this._key) this._paint(this._key);
     SHOW.arm();
+    PUDDLES.note(this);
     DECOR.sync();
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
@@ -3276,5 +3552,6 @@ export const __test = Object.freeze({
   CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
+  PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

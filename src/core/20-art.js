@@ -106,4 +106,24 @@ function lazyArt(defs) {
 }
 const SHARED_ART = { umbrella: { frames: [UMBRELLA] } };
 const sharedArt = lazyArt(SHARED_ART);
+// Puddles (core/55-puddles.js) by stage, 0 damp mark … 3 large: body p,
+// highlight h, rim q (on the card's border); ice the same with i, n, j.
+// The ripple: 8 frames, the last 4 clear. Painted flat.
+const PUD_PAL = {
+  day: { p: "#5d86b3", h: "#d6ebfa", q: "#3c5f8c", i: "#b4cfe6", j: "#6f8fb3", n: "#ffffff" },
+  low: { p: "#6a7fa8", h: "#f7cfae", q: "#40547e", i: "#dcdcea", j: "#8d9cbc", n: "#ffe9d6" },
+  night: { p: "#3f6190", h: "#a9bedd", q: "#27416b", i: "#8fa9c8", j: "#4f6b93", n: "#dfe9f7" },
+};
+const PUD_WATER = [["q.qqq.q"], [".pphhhpp.", "qqqqqqqqq"], ["....phhhhpp....", ".ppppppphhpppp.", "qqqqqqqqqqqqqqq"],
+  ["...pphhhhhhhhpppppp....", ".pppppppppphhhpppppppp.", "qqqqqqqqqqqqqqqqqqqqqqq"]];
+const PUD_FRAMES = {
+  water: PUD_WATER,
+  ice: PUD_WATER.map((f) => f.map((r) => r.replace(/[pqh]/g, (ch) => ({ p: "i", q: "j", h: "n" })[ch]))),
+  ripple: [["...h...", ".......", "......."], ["..h.h..", "...q...", "......."], [".......", ".qq.qq.", "......."], [".......", "q.....q", "......."], ...Array(4).fill(blank(7, 3))],
+};
+const pudDefs = (pal) => ({
+  ...Object.fromEntries(["w", "i"].flatMap((k) => PUD_FRAMES[k === "w" ? "water" : "ice"].map((f, s) => [k + s, { frames: [f], ring: false, pal }]))),
+  ripple: { frames: PUD_FRAMES.ripple, ring: false, pal },
+});
+const pudArt = { day: lazyArt(pudDefs(PUD_PAL.day)), low: lazyArt(pudDefs(PUD_PAL.low)), night: lazyArt(pudDefs(PUD_PAL.night)) };
 ART_MADE.length = 0; // the core's own art is kept

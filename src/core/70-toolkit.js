@@ -135,6 +135,19 @@ function pickCard(cards, need, o = {}) {
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 const firstBox = (d) => boxesOf(d)[0] || null;
 
+// Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
+// facing d) until halted(): a dent in its snow cap (dent: false, none) and a
+// tiny splash where it lands in a puddle.
+function footsteps(run, c, x0, x1, ms, step, d, halted, dent = true) {
+  if (!c || !((c.cap && dent) || c.puddles)) return;
+  for (let t = step / 2; t < ms; t += step) run.later(t, () => {
+    if (halted()) return;
+    const x = x0 + ((x1 - x0) * t) / ms - d * 3;
+    if (dent) CAPS.dent(c, x);
+    PUDDLES.splash(run, c, x);
+  });
+}
+
 // ---- pictures: whole pixels, pixelated (never soft)
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
 // Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
@@ -329,7 +342,7 @@ async function cardPass(run, o) {
   const walkTo = (g, x1) => {
     pose(-1, d);
     const ms = (Math.abs(x1 - x) / SPEED) * 1000, x0 = x, step = CYCLE / 2;
-    if (g.c.cap && o.footprints !== false) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!run.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    footsteps(run, g.c, x0, x1, ms, step, d, () => run.halted, o.footprints !== false);
     if (o.pickUp) for (const gf of run.gifts) {
       if (gf.card !== g.c.el || Math.abs(gf.top - g.c.top) > 2 || (gf.x - x0) * d < 0 || (x1 - gf.x) * d < 0) continue;
       run.later((Math.abs(gf.x - x0) / SPEED) * 1000, () => {
@@ -462,7 +475,7 @@ function cast(run, tied, o = {}) {
     const d = Math.sign(x1 - a.x) || a.d, x0 = a.x, ms = (Math.abs(x1 - x0) / speed) * 1000, step = a.cycle / 2;
     if (ms < 30 && STAND != null) { C.pose(a, STAND, d); return Promise.resolve(!C.halted && !run.dead); }
     C.pose(a, -1, d);
-    if (g && g.c && g.c.cap) for (let t = step / 2; t < ms; t += step) run.later(t, () => { if (!C.halted) CAPS.dent(g.c, x0 + ((x1 - x0) * t) / ms - d * 3); });
+    if (g) footsteps(run, g.c, x0, x1, ms, step, d, () => C.halted);
     a.x = x1;
     return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms).then((ok) => { if (ok && STAND != null) C.pose(a, STAND, d); return ok; });
   };

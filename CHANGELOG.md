@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Puddles after rain (#17): when it rained in the last 4 hours, small
+  puddles stand on the card tops and dry as the rain gets older. They fill
+  while it rains (full after about 20 minutes, 10 in pouring rain), ripple
+  softly under the drops, turn to ice in the freezing band, take the tint of
+  dawn, dusk and night, and shrink one size an hour once it stops (faster
+  when warm or windy). Characters splash through them. New option
+  `puddles: false`. To know about rain from before the page was opened, the
+  card asks Home Assistant once per page load for the weather entity's last
+  4 hours of history (one request, state changes only, no attributes; never
+  repeated or waited for, not made with reduced motion, `seasonal: false`,
+  `puddles: false` or a hidden tab). Previews: `preview: { puddles: 0…4 }`, the address
+  token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
+
 ## 0.1.4
 
 **Manual installs: copy every `.js` file of this release** and bump `?v=`.
