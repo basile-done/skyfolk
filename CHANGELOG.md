@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.4
+
+**Manual installs: copy every `.js` file of this release** and bump `?v=`.
+The show files of 0.1.4 need its core: a show file from an earlier release
+is refused until the page is reloaded with matching files. Marketplace
+installs need nothing. (There is no 0.1.3.)
+
+- Every show plays in every weather: snow on the shows follows the real
+  weather whatever the date, characters sweat in the heat, show their
+  breath in the frost and hurry in exceptional weather.
+- The time of day comes only from the sun. Santa arrives on Christmas Eve
+  by the sun, and the day changes at the sun's lowest point (solar
+  midnight) instead of at the clock's midnight.
+- A part of a show tied to a time of day that never comes (polar day or
+  polar night) is skipped instead of holding the show up.
+- Shows keep clear of the weather strip more reliably: sparks, glows and
+  turning figures count, and a firework flash that grows as it bursts no
+  longer reaches into the strip. With the weather card lower on the
+  dashboard, shows play above it; with a single row of cards, decorations
+  show and characters keep off those cards.
+- Followers (Mărțișor's sheep, the boy with the whip on New Year's Eve)
+  fade in with their leader instead of appearing under the strip.
+- An idle card reacts at once when the date, the weather or the time of day
+  changes what is due, instead of waiting out its pause.
+- Fixed: a wait that a scroll did not end, blurry pictures in decorations,
+  and decorations that stayed after the date changed.
+- Shared drawing and movement code now lives once in the core: the core
+  grew to about 174 KB and the show files together shrank by about 70 KB.
+
 ## 0.1.2
 
 **Manual installs: copy every `.js` file of this release.** The card is now

@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
+// Skyfolk 0.1.4, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.1.4";
 export const id = "rusalii";
 export default function (K) {
 "use strict";
