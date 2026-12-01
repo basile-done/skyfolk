@@ -280,6 +280,7 @@ DATE.orthodoxEaster(0, 2)        // Easter Sunday and Monday
 DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pentecost
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
+DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 

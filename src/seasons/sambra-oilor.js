@@ -1144,10 +1144,10 @@ async function play(run, ctx) {
 defineSeason({
   id: "sambra-oilor",
   name: "Sâmbra oilor",
-  // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze.
-  // When Easter falls on it (2027, 2032, 2040, 2043) the real gathering
-  // moves a week; here it takes turns with Paște that day.
-  date: DATE.nthWeekday(5, 0, 1),
+  // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
+  // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering
+  // moves to the Sunday after, as the real one does.
+  date: DATE.nthWeekday(5, 0, 1, 1, 7),
   region: ["Maramureș", "Țara Oașului"],
   // Two days to build the fold and gather the ewes; two after: the climb and
   // the high pasture.

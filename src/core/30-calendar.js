@@ -65,14 +65,16 @@ const DATE = {
   westernEaster(offset = 0, days = 1) {
     return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["westernEaster", offset, days]);
   },
-  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
-  nthWeekday(m, weekday, n, days = 1) {
-    return rule(`weekday ${weekday} #${n} of ${m}`, (y) => {
+  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one. On
+  // Orthodox Easter Sunday it moves onOrthodoxEaster days (0: it stays).
+  nthWeekday(m, weekday, n, days = 1, onOrthodoxEaster = 0) {
+    return rule(`weekday ${weekday} #${n} of ${m}${onOrthodoxEaster ? `, Orthodox Easter ${onOrthodoxEaster > 0 ? "+" : ""}${onOrthodoxEaster}` : ""}`, (y) => {
       let s;
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
+      if (onOrthodoxEaster && s === orthodoxEaster(y)) s += onOrthodoxEaster;
       return [{ start: s, end: s + days - 1 }];
-    }, ["nthWeekday", m, weekday, n, days]);
+    }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
   },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {

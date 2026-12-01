@@ -1,5 +1,5 @@
 // Sâmbra oilor (the measuring of the milk): the five-day window around the
-// first Sunday of May, the story's choices per part, phase and weather, and
+// first Sunday of May (the Sunday after when that is Orthodox Easter), the story's choices per part, phase and weather, and
 // the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const BEATS = [["lead", 0], ["lead", 1], ["day", 0], ["after", 0], ["after", 1]]
 const wx = (family, extra = {}) => ({ family, condition: FAMILIES[family], ...extra });
 const P = (part, i, extra, s) => I.plan(ctx(part, i, extra), s);
 
-describe("Sâmbra oilor on the calendar: the first Sunday of May", () => {
+describe("Sâmbra oilor on the calendar: the first Sunday of May, the Sunday after when it is Orthodox Easter", () => {
   test("2028: lead 5–6 May, the day Sunday 7 May, afterglow 8–9 May", () => {
     assert.equal(beat(2028, 5, 4), null);
     assert.deepEqual(beat(2028, 5, 5), ["sambra-oilor", "lead", 0]);
@@ -27,28 +27,37 @@ describe("Sâmbra oilor on the calendar: the first Sunday of May", () => {
     assert.deepEqual(beat(2028, 5, 9), ["sambra-oilor", "after", 1]);
     assert.equal(beat(2028, 5, 10), null);
   });
-  test("2027 (2 May), 2029 (6 May), 2030 (5 May), 2031 (4 May); lead-ups may start in April", () => {
-    assert.deepEqual(beat(2027, 5, 2), ["sambra-oilor", "day", 0]);
-    assert.deepEqual(beat(2027, 4, 30), ["sambra-oilor", "lead", 0]);
+  test("2029 (6 May), 2030 (5 May), 2031 (4 May), 2033 (1 May); lead-ups may start in April", () => {
+    assert.deepEqual(beat(2033, 5, 1), ["sambra-oilor", "day", 0]);
+    assert.deepEqual(beat(2033, 4, 29), ["sambra-oilor", "lead", 0]);
     assert.deepEqual(beat(2029, 5, 6), ["sambra-oilor", "day", 0]);
     assert.deepEqual(beat(2030, 5, 5), ["sambra-oilor", "day", 0]);
     assert.deepEqual(beat(2031, 5, 4), ["sambra-oilor", "day", 0]);
     assert.deepEqual(beat(2031, 5, 6), ["sambra-oilor", "after", 1]);
   });
-  test("the day is always a Sunday between 1 and 7 May, 1950–2100", () => {
+  test("Orthodox Easter years (2027, 2032, 2040, 2043): the Sunday after Easter, the window a week later", () => {
+    assert.deepEqual(beat(2027, 5, 2), null, "Easter Sunday 2027 is not its day");
+    assert.deepEqual(beat(2027, 5, 7), ["sambra-oilor", "lead", 0]);
+    assert.deepEqual(beat(2027, 5, 9), ["sambra-oilor", "day", 0]);
+    assert.deepEqual(beat(2027, 5, 11), ["sambra-oilor", "after", 1]);
+    for (const [y, d] of [[2032, 9], [2040, 13], [2043, 10]]) assert.deepEqual(beat(y, 5, d), ["sambra-oilor", "day", 0], `${y}`);
+  });
+  test("the day is always a Sunday between 1 and 14 May, never Orthodox Easter Sunday, 1950–2100", () => {
     for (let y = 1950; y <= 2100; y++) {
       let n = null;
-      for (let d = 1; d <= 7 && n == null; d++) { const b = T.resolveDate(T.DAY.num(y, 5, d), [S]); if (b && b.part === "day") n = d; }
+      for (let d = 1; d <= 14 && n == null; d++) { const b = T.resolveDate(T.DAY.num(y, 5, d), [S]); if (b && b.part === "day") n = d; }
       assert.ok(n != null, `${y}`);
       assert.equal(T.DAY.date(T.DAY.num(y, 5, n)).getDay(), 0, `${y}`);
+      assert.notEqual(T.DAY.num(y, 5, n), T.CALENDAR.orthodoxEaster(y), `${y}`);
+      if (n > 7) assert.equal(T.DAY.num(y, 5, n) - 7, T.CALENDAR.orthodoxEaster(y), `${y}: a week late only after Easter`);
     }
   });
-  test("on Easter Sunday (2027) it takes turns with a show of that day; the lead-up yields to its main days", () => {
+  test("in an Easter year its lead-up meets Paște's afterglow and its day takes turns with Junii Brașovului's", () => {
     const easter = T.makeSeason({ id: "stand-in-easter", date: T.DATE.orthodoxEaster(0, 3), play: async () => {} });
-    const on = (m, d) => T.resolveAll(T.DAY.num(2027, m, d), [easter, S]).map((b) => [b.id, b.part]);
-    assert.deepEqual(on(5, 2), [["sambra-oilor", "day"], ["stand-in-easter", "day"]]);
-    assert.deepEqual(on(4, 30), [["sambra-oilor", "lead"], ["stand-in-easter", "lead"]], "both lead-ups two days out: they take turns");
-    assert.deepEqual(on(5, 3), [["stand-in-easter", "day"]], "the afterglow yields to the other's main day");
+    const junii = T.makeSeason({ id: "stand-in-junii", date: T.DATE.orthodoxEaster(7), play: async () => {} });
+    const on = (m, d) => T.resolveAll(T.DAY.num(2027, m, d), [easter, junii, S]).map((b) => [b.id, b.part]);
+    assert.deepEqual(on(5, 2), [["stand-in-easter", "day"]]);
+    assert.deepEqual(on(5, 9), [["sambra-oilor", "day"], ["stand-in-junii", "day"]], "the Sunday after Easter: they take turns");
   });
   test("seasonal_preview picks each beat; the facts", () => {
     const pick = (pv) => { const b = T.seasonFor(card({ seasonal_preview: pv, preview: { date: "2026-12-01" } })); return b && [b.part, b.dayIndex]; };

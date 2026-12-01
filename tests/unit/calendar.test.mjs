@@ -103,6 +103,19 @@ describe("date rules", () => {
     assert.deepEqual(DATE.nthWeekday(5, 0, 1).how, ["nthWeekday", 5, 0, 1, 1]);
     assert.deepEqual(o(DATE.nthWeekday(5, 0, 1, 2), 2027), [["2027-05-02", "2027-05-03"]], "an optional day count");
   });
+  test("DATE.nthWeekday(…, onOrthodoxEaster): on Orthodox Easter Sunday the day moves; other years it stays", () => {
+    // Sâmbra oilor: the first Sunday of May, the Sunday after when it is Orthodox Easter
+    const r = DATE.nthWeekday(5, 0, 1, 1, 7);
+    for (const [y, d] of [[2027, "05-09"], [2032, "05-09"], [2040, "05-13"], [2043, "05-10"]]) {
+      assert.equal(iso(orthodoxEaster(y) + 7), `${y}-${d}`, `${y}: Orthodox Easter is the first Sunday of May`);
+      assert.deepEqual(o(r, y), [[`${y}-${d}`, `${y}-${d}`]], `${y}: the Sunday after`);
+    }
+    for (const [y, d] of [[2026, "05-03"], [2028, "05-07"], [2029, "05-06"], [2030, "05-05"], [2031, "05-04"], [2033, "05-01"]]) assert.deepEqual(o(r, y), [[`${y}-${d}`, `${y}-${d}`]], `${y}: the first Sunday`);
+    for (let y = 1950; y <= 2100; y++) assert.notEqual(r.occ(y)[0].start, orthodoxEaster(y), `${y}: never Orthodox Easter Sunday`);
+    assert.deepEqual(r.how, ["nthWeekday", 5, 0, 1, 1, 7]);
+    assert.deepEqual(DATE[r.how[0]](...r.how.slice(1)).occ(2027), r.occ(2027), "made again from its data");
+    assert.deepEqual(DATE.nthWeekday(5, 0, 2, 1, 0).how, ["nthWeekday", 5, 0, 2, 1], "0: no move, and nothing more recorded");
+  });
 });
 
 describe("beats and the resolver", () => {
@@ -267,6 +280,21 @@ describe("beats and the resolver", () => {
       "05-02 armindeni:after:0+caloianul:after:0+paparuda:after:0", "05-03 armindeni:after:1+caloianul:after:1", "05-04 -",
     ]);
     assert.deepEqual(windows(DAY.num(2031, 5, 1), list, 6), ["armindeni", "caloianul", "paparuda", "armindeni", "caloianul", "paparuda"], "window by window, none starved");
+  });
+  test("Sâmbra oilor in Orthodox Easter years: the Sunday after Easter, with Junii Brașovului and Tânjaua; they take turns", () => {
+    const sambra = fake("sambra-oilor", DATE.nthWeekday(5, 0, 1, 1, 7), { lead: 2, after: 2 });
+    const junii = fake("junii-brasovului", DATE.orthodoxEaster(7), { lead: 2, after: 0 });
+    const tanjaua = fake("tanjaua", DATE.nthWeekday(5, 0, 2), { lead: 2, after: 1 });
+    const list = [sambra, junii, tanjaua];
+    for (const y of [2027, 2032, 2040, 2043]) {
+      const e = orthodoxEaster(y), on = (k) => resolveAll(e + k, list).map((b) => `${b.id}:${b.part}`).join("+");
+      assert.equal(on(0), "", `${y}: nothing of theirs on Easter Sunday`);
+      assert.equal(on(7), "junii-brasovului:day+sambra-oilor:day+tanjaua:day", `${y}: the Sunday after Easter`);
+      assert.deepEqual(windows(e + 7, list, 3), ["junii-brasovului", "sambra-oilor", "tanjaua"], `${y}: window by window`);
+    }
+    const e30 = orthodoxEaster(2030);
+    assert.equal(iso(e30 + 7), "2030-05-05", "an ordinary year can meet Junii too");
+    assert.equal(resolveAll(e30 + 7, [sambra, junii]).map((b) => `${b.id}:${b.part}`).join("+"), "junii-brasovului:day+sambra-oilor:day");
   });
   test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate; whatsOn tells what is on", () => {
     const at0 = T.TURN.at;
