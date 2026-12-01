@@ -25,8 +25,8 @@ const count = (p, sel) => p.evaluate((s) => document.querySelectorAll(s).length,
 
 describe("Lăzărelul", () => {
   h.test("lead-up at dawn: the girls arrive out of order and end with the heights stepping down behind the tallest; the clothes line airs", async (p) => {
-    assert.deepEqual(await part(p), ["lead", 0]);
     await seen(p, GIRLS, 3, 40000);
+    assert.deepEqual(await part(p), ["lead", 0]);
     await until(p, (sel) => {
       const vis = [...document.querySelectorAll(sel)].filter((a) => +getComputedStyle(a).opacity > 0.5);
       if (vis.length < 3) return false;
@@ -94,8 +94,8 @@ describe("Lăzărelul", () => {
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "snowy", phase: "afternoon" }), timeout: 60000 });
 
   h.test("the quiet day after: the leader and the smallest in everyday dress, the dress on the line, the basket empty on the home cloth", async (p) => {
-    assert.deepEqual(await part(p), ["after", 0]);
     await seen(p, '#skyfolk-show [data-sf-actor="buianciu"]');
+    assert.deepEqual(await part(p), ["after", 0]);
     await until(p, () => T.decor("home").some((b) => b.dataset.frame === "3"), null, 20000);
     await until(p, () => T.decor("dress-line").some((b) => b.dataset.frame === "2"), null, 20000);
     assert.equal(await count(p, GIRLS), 2);
