@@ -16,7 +16,8 @@ now take turns.
   and wish a neighbour health with a soft tap on the shoulder or a
   handshake.
 - New show: Lăzărelul (#21), Dobrogea: the girls' chain dance from yard to
-  yard on the Saturday before Florii, with a five-day rehearsal week.
+  yard on the Saturday before Florii, with a rehearsal day before and a
+  quiet day after (the dress drying, the basket empty).
 - New show: Junii Brașovului (#22): the riders of Brașov trot the cards
   behind their banner, one of seven groups at a time, then the hora and the
   mace by the rocks; Friday's blanket toss and Saturday's meadow before it.
@@ -31,7 +32,8 @@ now take turns.
   on the eve, raised on the day with a fiddler and a cloth of wormwood
   wine, left to wait for the wheat. Rain on the day gets its own moment.
 - New show: Sâmbra oilor (#26), the measuring of the milk on the first
-  Sunday of May (Maramureș and Țara Oașului): the fold goes up, the ewes
+  Sunday of May, or the Sunday after when that is Orthodox Easter
+  (Maramureș and Țara Oașului): the fold goes up, the ewes
   are milked at the gate and the milk measured and tallied, a meal with a
   fiddler, then the flock climbs to the mountain.
 - New show: Tânjaua de pe Mara (#27), Maramureș, the second Sunday of May:
@@ -48,7 +50,9 @@ now take turns.
   no part in which show plays.
 - For show authors: a group walking a route with stops (`groupPass`) and
   its route helpers (`legDir`, `onLeg`, `trailSpot`, `stretchLeg`,
-  `cardLeg`, `edgeLeg`, `routeStops`); wind as a shared look (`windOf`,
+  `cardLeg`, `edgeLeg`, `routeStops`); a date rule that moves when it
+  falls on Orthodox Easter Sunday (`DATE.nthWeekday`'s fifth argument);
+  wind as a shared look (`windOf`,
   `sway`); tiled strips along a card edge (`edgeStrip`); a directed puff.
   See `dev/SEASONS.md`.
 - A particle that grows as it animates (a firework's flash) is held clear

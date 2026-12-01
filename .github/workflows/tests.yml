@@ -29,9 +29,9 @@
 # skyfolk-test-artifacts-shard-<n>. To repeat one shard locally:
 # npm run test:shard -- 3/10
 #
-# EXPECTED TIME: ~16 min from push to result (unit ~1 min, then each
-# shard ~2 min of setup and ~12-13 min of tests: every part of every show
-# plays in every weather); ~160 runner minutes per run.
+# EXPECTED TIME: ~17 min from push to result (unit ~1 min, then each
+# shard ~2 min of setup and ~13-14 min of tests: every part of every show
+# plays in every weather; 27 shows); ~175 runner minutes per run.
 name: Skyfolk tests
 
 on:

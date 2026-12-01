@@ -19,16 +19,13 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 ## Open questions for the maintainer
 
-Each is built one way today, recorded in `DECISIONS.md`, "Calendar", as awaiting confirmation.
+Each is built one way today and waits for a yes or a change.
 
-- **Sâmbra oilor on Easter Sunday** (2027, 2032, 2040, 2043): the real gathering moves a week later in those years. Today it takes turns with Paște; a date rule that can say "unless it is Easter" would be truer. (#26)
-- **Armindeni in Holy Week** (2027, 2043, 2054): its eve and day fall on Good Friday and Holy Saturday and beat Paște's lead-up. Today it plays normally; the alternatives are a quiet variant (the pole and branches, no feast) or letting Paște's lead-up have those dates. (#25)
-- **Lead-ups of 5 and 6 days** (Lăzărelul, Maslenița) follow the customs but hide more of their neighbours than any other show. Kept today; the alternative is a cap at 3. (#19, #21)
-- **Cucii and Lăzărelul on by default,** although each hides a neighbour's part while both are on (Maslenița's afterglow, Florii's lead-up). On today, like every show. (#20, #21)
 - **Smaller choices in the regional shows,** built as the designs recommended: Paparuda throws nothing in exceptional weather, visits not every house on each pass, and its raft leaves after the group; Caloianul has one banner and one doll on screen at a time; Armindeni's lying pole is the upright one turned down, its sway stays inside its box and the wind's leaves are particles.
 
 ## Technical debt
 
+- **Core size:** the core keeps growing for now (no stripping, no budget change decided). Once the shared helpers settle, analyse and then either split the shared rules into their own rules file that the shows call (preferred), or move code back into the shows that use it.
 - **At most 80 cards are measured.** The core keeps the first 80 cards it finds in page order (`perches` in `core/40-cards.js`; it also stops after 6000 nodes), so on a big screen with more cards in view (a 4K or 6K dashboard of many small tiles, a tall portrait screen) the cards after the 80th, the last columns, get no snow caps and no decorations and are never platforms. Seen at 4K (424 cards in view) and 6K (1008). Choose them by place (the cards in view, spread over the width) rather than by page order, or raise the limit and measure the cost. `tests/browser/screens.test.mjs` keeps the expectation as a `todo` test until it is fixed.
 
 - **Heading badges at dusk are hard to read.** At dusk the card sets the heading subtitle colour (`--ha-heading-card-subtitle-color`, `#d5dbe2`) for the night sky, but the dusk sky is still light near the top of the page, so the badges of a section heading (the demo's "21.6 °C" and "46 %", a real dashboard's badges and subtitles) almost vanish (seen on the demo's storm-at-dusk picture). Check the contrast of the title and subtitle colours against the sky behind the headings for each phase, and lift the dusk subtitle colour or switch it later in the evening. The demo keeps HA's tokens and only reads the variable. (#18)
