@@ -3811,7 +3811,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity });
 
 const EDITOR = {
   base: import.meta.url,

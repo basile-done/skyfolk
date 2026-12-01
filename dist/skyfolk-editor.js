@@ -3,7 +3,7 @@
 export const version = "0.1.4";
 export default function (K) {
 "use strict";
-const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity } = K;
+const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -96,6 +96,12 @@ const TEXT = {
   "phase.any": "at {phase}",
   "condition.any": "while the weather is {condition}",
   whenever: "whenever the weather fits",
+  or: "{list} or {last}",
+  // weather states in words (Home Assistant's own names otherwise, "-" as a blank)
+  "state.clear-night": "clear",
+  "state.partlycloudy": "partly cloudy",
+  "state.lightning-rainy": "stormy with rain",
+  "state.snowy-rainy": "sleet",
   // the preview
   pending: "{name}, {part}, plays on the dashboard when you close this dialog.",
   cancel: "Cancel",
@@ -375,10 +381,17 @@ function holidayRows(cfg, n, locale, phase = null) {
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
   const w = when || {}, out = [];
-  for (const f of w.family || []) out.push(tr(`family.${f}`));
-  for (const c of w.condition || []) out.push(tr("condition.any", { condition: c }));
-  for (const b of w.band || []) out.push(tr("band.any", { band: b }));
-  for (const p of w.phase || []) out.push(tr("phase.any", { phase: p }));
+  // one phrase per kind, its values joined with "or" ("clear, sunny or partly cloudy")
+  const list = (xs) => {
+    const v = [...new Set(xs)];
+    return v.length < 2 ? v.join("") : tr("or", { list: v.slice(0, -1).join(", "), last: v[v.length - 1] });
+  };
+  const state = (c) => (TEXT[`state.${c}`] ? tr(`state.${c}`) : String(c).replace(/-/g, " "));
+  const fams = w.family || [], conds = w.condition || [], bands = w.band || [], phases = w.phase || [];
+  if (fams.length) out.push(list(fams.map((f) => tr(`family.${f}`))));
+  if (conds.length) out.push(tr("condition.any", { condition: list(conds.map(state)) }));
+  if (bands.length) out.push(tr("band.any", { band: list(bands) }));
+  if (phases.length) out.push(tr("phase.any", { phase: list(phases) }));
   return tr("everydayWhen", { when: out.length ? out.join(", ") : tr("whenever") });
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {

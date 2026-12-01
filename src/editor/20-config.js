@@ -263,10 +263,17 @@ function holidayRows(cfg, n, locale, phase = null) {
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
   const w = when || {}, out = [];
-  for (const f of w.family || []) out.push(tr(`family.${f}`));
-  for (const c of w.condition || []) out.push(tr("condition.any", { condition: c }));
-  for (const b of w.band || []) out.push(tr("band.any", { band: b }));
-  for (const p of w.phase || []) out.push(tr("phase.any", { phase: p }));
+  // one phrase per kind, its values joined with "or" ("clear, sunny or partly cloudy")
+  const list = (xs) => {
+    const v = [...new Set(xs)];
+    return v.length < 2 ? v.join("") : tr("or", { list: v.slice(0, -1).join(", "), last: v[v.length - 1] });
+  };
+  const state = (c) => (TEXT[`state.${c}`] ? tr(`state.${c}`) : String(c).replace(/-/g, " "));
+  const fams = w.family || [], conds = w.condition || [], bands = w.band || [], phases = w.phase || [];
+  if (fams.length) out.push(list(fams.map((f) => tr(`family.${f}`))));
+  if (conds.length) out.push(tr("condition.any", { condition: list(conds.map(state)) }));
+  if (bands.length) out.push(tr("band.any", { band: list(bands) }));
+  if (phases.length) out.push(tr("phase.any", { phase: list(phases) }));
   return tr("everydayWhen", { when: out.length ? out.join(", ") : tr("whenever") });
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {

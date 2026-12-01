@@ -88,6 +88,12 @@ const TEXT = {
   "phase.any": "at {phase}",
   "condition.any": "while the weather is {condition}",
   whenever: "whenever the weather fits",
+  or: "{list} or {last}",
+  // weather states in words (Home Assistant's own names otherwise, "-" as a blank)
+  "state.clear-night": "clear",
+  "state.partlycloudy": "partly cloudy",
+  "state.lightning-rainy": "stormy with rain",
+  "state.snowy-rainy": "sleet",
   // the preview
   pending: "{name}, {part}, plays on the dashboard when you close this dialog.",
   cancel: "Cancel",
