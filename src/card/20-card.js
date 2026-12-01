@@ -117,10 +117,12 @@ class SkyfolkCard extends HTMLElement {
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
+    // Where the phase came from: the sun (its entity, or a forced phase), or a guess from the weather.
+    const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

@@ -3,11 +3,11 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 18 small pixel-art shows
+temperature and the time of day. Around holidays, 19 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
 from card to card and leave things behind. Today there are 17 Romanian
-holidays and a snowman for snowy days without a holiday; calendars for other
-cultures are planned.
+holidays, a snowman for snowy days and fireflies for clear, mild nights
+without a holiday; calendars for other cultures are planned.
 
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
@@ -170,6 +170,7 @@ id goes under `seasons:`.
 | `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
 | `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 | `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
+| `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
 
 ## The host stays idle
 

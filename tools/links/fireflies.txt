@@ -1,0 +1,12 @@
+Clear mild night: the fireflies come out, the cat climbs up, watches, swipes, gets one on its nose | fireflies,clear-night,night,mild,18
+Partly cloudy night: fewer fireflies | fireflies,partlycloudy,night,mild,18
+Warm night: more fireflies | fireflies,clear-night,night,warm,26
+Hot night: the cat sprawls, no swipe | fireflies,clear-night,night,hot,32
+"sunny" reported at night: plays as a clear night | fireflies,sunny,night,mild,18
+Cool night (should not play) | fireflies,clear-night,night,cool,12
+Windy night (should not play) | fireflies,windy,night,mild,18
+Overcast night (should not play) | fireflies,cloudy,night,mild,18
+Dusk (should not play: night only) | fireflies,clear-night,dusk,mild,18
+By day (should not play) | fireflies,sunny,afternoon,warm,26
+Through the calendar, a plain July night: fireflies | clear-night,night,mild,18,2026-07-10
+Through the calendar, Sânziene's night: Sânziene plays, not this show | clear-night,night,mild,18,2027-06-24

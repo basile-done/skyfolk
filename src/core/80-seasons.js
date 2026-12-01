@@ -6,7 +6,9 @@
 //   date        a DATE rule for the day(s) of a dated season, or
 //   weather     the condition of a weather moment (no date; plays only when
 //               no dated season is active on the date), as data:
-//               { family, condition, band, phase }, each a value or a list,
+//               { family, condition, band, phase, phaseBy }, each a value or
+//               a list (phaseBy: "sun" when the phase comes from the sun
+//               entity or is forced, "weather" when there is no sun entity),
 //               all given must hold (the snowman: { family: "snow" }); the
 //               core knows it without the show file. (A function of ctx
 //               works for tests, not in a show file.)
@@ -28,7 +30,9 @@
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
 const PARTS = ["lead", "day", "after"];
-const WHEN_KEYS = ["family", "condition", "band", "phase"];
+const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
+// A key a context may leave out, and what that means (a test's context).
+const WHEN_DEFAULT = { phaseBy: "sun" };
 // The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
 const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The season object with its defaults filled in (not registered).
@@ -45,7 +49,7 @@ function makeSeason(spec) {
       when[k] = [].concat(v).map(String);
     }
     Object.defineProperty(s, "when", { value: when, configurable: true }); // the condition as data (factsOf)
-    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k]));
+    s.weather = (ctx) => Object.entries(when).every(([k, v]) => v.includes(ctx[k] == null && k in WHEN_DEFAULT ? WHEN_DEFAULT[k] : ctx[k]));
   }
   const p = s.parts || {}, part = (v, def) => (typeof v === "number" ? { days: v } : { days: def, ...(v || {}) });
   s.parts = { lead: part(p.lead, 2), day: { ...(p.day || {}) }, after: part(p.after, 2) };
@@ -141,7 +145,7 @@ function beatNow(o, id) {
 function seasonCtx(o) {
   const sc = o._sc || {};
   return {
-    date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase,
+    date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
     rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
 }

@@ -4,7 +4,7 @@
 // weather changes. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -102,6 +102,29 @@ describe("sanziene", () => {
     const n = await count(p, actors("firefly"));
     assert.ok(n > 0 && n <= 3, `${n} fireflies`);
   }, { mode: "window", cfg: cfg("after:1", "clear-night", "night"), timeout: 60000 });
+
+  h.test("the night of the day: the shared swarm, at most 10 fireflies; the window ends with every one faded out", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 10, actors("firefly"), 15000);
+    const r = await p.evaluate(async (s) => {
+      const last = new Map();
+      let most = 0;
+      while (T.stage()) {
+        const all = document.querySelectorAll(s);
+        most = Math.max(most, all.length);
+        for (const e of all) last.set(e, +getComputedStyle(e).opacity);
+        await T.sleep(50);
+      }
+      return { most, last: [...last.values()] };
+    }, actors("firefly"));
+    assert.equal(r.most, 10, "capped at 10");
+    assert.ok(r.last.length >= 10 && r.last.every((o) => o <= 0.1), `never removed lit: ${r.last.map((o) => o.toFixed(2))}`);
+  }, { mode: "window", cfg: { ...cfg("day", "clear-night", "night"), seasonal_run: 0.25 }, timeout: 90000 });
+
+  h.test("a phone: at most 6 fireflies", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 6, actors("firefly"), 15000);
+    await p.waitForTimeout(3000);
+    assert.equal(await count(p, actors("firefly")), 6);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("day", "clear-night", "night"), timeout: 60000 });
 
   h.test("on its real dates (24 Jun is the day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);

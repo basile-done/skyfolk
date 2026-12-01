@@ -15,6 +15,15 @@
   `puddles: false` or a hidden tab). Previews: `preview: { puddles: 0…4 }`, the address
   token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
 
+- A new everyday show, **fireflies** (#16): on a clear or partly cloudy
+  night that feels warmer than 16 °C, on a date without a holiday,
+  fireflies drift over the dashboard and a cat on a card top watches them.
+  Their lamps come up and die away slowly; nothing blinks. Switch it off
+  with `seasons: { fireflies: false }`.
+- Fireflies in Sânziene now read on white cards too (the same shared
+  firefly), their light is slow, at most ten fly at once (six on a phone)
+  and they fade out before a window ends.
+
 ## 0.1.4
 
 **Manual installs: copy every `.js` file of this release** and bump `?v=`.
