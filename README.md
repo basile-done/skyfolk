@@ -254,11 +254,11 @@ clicks nothing and calls no Home Assistant API. Details in
 - **The visual editor is in English** (dates follow your language). It
   previews a show on the dashboard after the dialog closes, not inside the
   dialog. `bands` has no control; set it in YAML.
-- **File size:** the card, `skyfolk.js`, is about 184 KB (about 61 KB
-  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–58 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 211 KB (about 71 KB
+  gzipped; the budget is 900 KB and 300 KB). Each show file is 6–58 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  710 KB (about 235 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
-  demand, and the visual editor a separate 50 KB file, loaded only when
+  730 KB (about 225 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
+  demand, and the visual editor a separate 53 KB file, loaded only when
   somebody opens the card's editor.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.

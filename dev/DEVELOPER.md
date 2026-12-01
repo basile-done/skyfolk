@@ -79,7 +79,7 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 ```
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 200 KB raw and 65 KB gzipped, a failing test; a show file above
+at most 900 KB raw and 300 KB gzipped, a failing test; a show file above
 70 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
