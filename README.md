@@ -255,7 +255,7 @@ clicks nothing and calls no Home Assistant API. Details in
   previews a show on the dashboard after the dialog closes, not inside the
   dialog. `bands` has no control; set it in YAML.
 - **File size:** the card, `skyfolk.js`, is about 211 KB (about 71 KB
-  gzipped; the budget is 900 KB and 300 KB). Each show file is 6–58 KB, all its pixel art inside, and is
+  gzipped; the budget is 900 KB). Each show file is 6–58 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
   730 KB (about 225 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
   demand, and the visual editor a separate 53 KB file, loaded only when
