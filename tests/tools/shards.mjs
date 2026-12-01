@@ -39,24 +39,29 @@ export const FILE_SECONDS = {
   "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
-  "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,
+  "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/caloianul.test.mjs": 103,
+  "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
   "seasons/dragobete.test.mjs": 70, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
-  "seasons/martisor.test.mjs": 103, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
-  "seasons/paste.test.mjs": 58, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
+  "seasons/junii-brasovului.test.mjs": 105, "seasons/lazarelul.test.mjs": 92,
+  "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
+  "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
-  "seasons/snowman.test.mjs": 49, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
+  "seasons/snowman.test.mjs": 49, "seasons/tanjaua.test.mjs": 97, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
 };
 // [conformance-parts, conformance-rules] seconds for one season. Since every
 // part plays in every condition family and temperature band (8 runs a part,
 // lib/matrix.mjs) conformance-parts takes about four times what it did: the
 // parts of christmas, ignat, rusalii, sanziene, sf-ilie, sf-maria, snowman,
 // unu-iunie, ziua-nationala and test-hello measured (November 2026, one file at a time),
-// the others scaled by that factor.
+// the others scaled by that factor. The nine regional shows' parts measured
+// in December 2026 (both files at once); Tânjaua's estimated from its neighbours.
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], boboteaza: [275, 11], christmas: [495, 9], dragobete: [415, 7], florii: [425, 7],
-  ignat: [465, 9], martisor: [290, 7], "mos-nicolae": [360, 7], "opt-martie": [450, 7], paste: [360, 7],
-  rusalii: [460, 6], sanziene: [360, 7], "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6],
-  snowman: [105, 7], "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
+  "anul-nou": [375, 7], armindeni: [420, 7], boboteaza: [275, 11], caloianul: [545, 7], christmas: [495, 9],
+  cucii: [400, 7], dragobete: [415, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 7],
+  lazarelul: [315, 7], martisor: [290, 7], maslenita: [725, 7], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
+  paparuda: [395, 7], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 7], sanziene: [360, 7],
+  "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [450, 7],
+  "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
 const START = 2; // per file: browser launch and test build
