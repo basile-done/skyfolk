@@ -13,6 +13,14 @@ const h = harness();
 const ID = "sambra-oilor";
 const SUNNY = { condition: "sunny", phase: "morning", temperature: 14 };
 const cfg = (pv, wx = SUNNY) => ({ ...only(ID), seasonal_preview: pv, preview: { date: "2026-12-01", temperature: 14, ...wx } });
+// Before the card starts: the day's scene forced to the meal (the show's
+// test switch, internals.FORCE), so the test does not wait on chance.
+const FORCE_MEAL = () => {
+  const t = setInterval(() => {
+    const s = window.sfTest && sfTest.season && sfTest.season("sambra-oilor");
+    if (s && s.internals) { s.internals.FORCE.scene = "meal"; clearInterval(t); }
+  }, 5);
+};
 // Painted widths (art px + the outline, at scale 2).
 const W = { strunga: 72, fire: 26, pail: 18, raboj: 12 };
 // Page helpers: the actors that can be seen (shown, on the screen); the frame
@@ -96,10 +104,10 @@ describe("Sâmbra oilor", () => {
     assert.ok(r.hood > 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "dawn" }), timeout: 90000 });
 
-  h.test("the day at dusk: the meal comes (four times in five): the fiddler on a card, the towel laid", async (p) => {
+  h.test("the day's meal (forced): the fiddler on a card, the towel laid", async (p) => {
     await install(p);
-    await until(p, () => T.decor("ceteras").length === 1 && T.decor("stana")[0] && T.decor("stana")[0].querySelector(".sd"), null, 140000);
-  }, { mode: "window", cfg: { ...cfg(`${ID}:day`, { condition: "sunny", phase: "dusk" }), seasonal_run: 5 }, timeout: 180000 });
+    await until(p, () => T.decor("ceteras").length === 1 && T.decor("stana")[0] && T.decor("stana")[0].querySelector(".sd"), null, 20000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dusk" }), init: FORCE_MEAL, timeout: 60000 });
 
   h.test("the day in a storm: no meal, no fiddler", async (p) => {
     await install(p);

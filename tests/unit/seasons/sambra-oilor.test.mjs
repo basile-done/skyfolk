@@ -124,6 +124,13 @@ describe("the story, part by part", () => {
     }
     for (const r of [0, 0.5, 0.99]) assert.equal(P("day", 0, wx("storm", { phase: "afternoon" }), { r }).scene, "measure");
   });
+  test("the test switch forces the day's scene; a storm, exceptional weather and no cards still measure", () => {
+    assert.deepEqual(I.FORCE, { scene: null });
+    assert.equal(P("day", 0, { phase: "dawn" }, { scene: "meal" }).scene, "meal");
+    assert.equal(P("day", 0, { phase: "dusk" }, { r: 0.99, scene: "measure" }).scene, "measure");
+    for (const f of ["storm", "exceptional"]) assert.equal(P("day", 0, wx(f), { scene: "meal" }).scene, "measure", f);
+    assert.equal(P("day", 0, {}, { scene: "meal", bare: true }).scene, "measure");
+  });
   test("the measuring: two or three ewes milked; one in a storm; a tally that starts at 0–4", () => {
     assert.equal(P("day", 0, {}, { r: 0.1, r2: 0.9 }).milk, 2);
     assert.equal(P("day", 0, {}, { r: 0.1, r2: 0.1 }).milk, 3);

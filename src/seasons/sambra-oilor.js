@@ -318,6 +318,9 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
+// Test switch (read only by the browser tests): force the day's scene,
+// "measure" or "meal" (a storm, exceptional weather and no cards still measure).
+const FORCE = { scene: null };
 const WET = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 // What the baci wears: the cloak pulled up as a hood in rain and storms
 // (never an umbrella), the cloak in the cold, in a frost and in snow, dark
@@ -353,7 +356,7 @@ function flockOf(n, ram, lamb, late) {
   return list;
 }
 // One sequence: what it shows. s: r, r2, r3 (chances), bare (no card to put
-// the fold on: everything is told by the walk) →
+// the fold on: everything is told by the walk), scene (the day's scene, forced) →
 // { scene ("build" | "eve" | "measure" | "meal" | "climb" | "pasture"),
 //   pass (null, or { who: "baci" | "dog", carry, flock }), flock (the
 //   followers' kinds), carry, fence, fire, glow, dress, gap, and per scene:
@@ -392,7 +395,7 @@ function plan(ctx, s = {}) {
     if (bare || r3 < 1 / 3) p.pass = walk("baci", "faggot", flockOf(2 + Math.floor(r2 * 2), false, true, late));
     p.dogRound = !bare && !kept;
   } else if (part === "day") {
-    const measure = kept || bare || fam === "storm" || r < (MEASURE[ph] != null ? MEASURE[ph] : 0.5);
+    const measure = kept || bare || fam === "storm" || (s.scene === "measure" || s.scene === "meal" ? s.scene === "measure" : r < (MEASURE[ph] != null ? MEASURE[ph] : 0.5));
     p.fence = 2; p.tally = Math.min(4, Math.floor(r * 5));
     if (measure) {
       p.scene = "measure"; p.carry = "pail";
@@ -1119,7 +1122,7 @@ async function play(run, ctx) {
   const st = run.so || (run.so = { step: 0 });
   const step = st.step++, side = step % 2 ? -1 : 1;
   const bare = DECOR.forDecor(run.owner).length === 0;
-  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), bare });
+  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), bare, scene: FORCE.scene });
   if (P.fence != null && !st.stana) st.stana = stageDecor(run, st, S, ctx);
   if (st.stana) setStage(st.stana, S, P, ctx);
   if (P.scene === "pasture" && !st.pasune) st.pasune = pastureDecor(run, st, S, ctx);
@@ -1161,6 +1164,6 @@ defineSeason({
   },
   internals: {
     SO_PAL, DARK_PAL, BACI, BF, HEAD_Y, EWE, EF, RAM, LAMB, DOG, DF, WOMAN, CETERAS, STRUNGA, PAIL, CARAMB, RABOJ, FIRE, CEAUN, SPREAD, CAS, TRAMBITA, CALL, LANTERN, TUFT, RAIL, FAGGOT, ART, sprites,
-    dressOf, gapOf, fireOf, flockOf, plan, layout, spotX,
+    dressOf, gapOf, fireOf, flockOf, plan, layout, spotX, FORCE,
   },
 });
