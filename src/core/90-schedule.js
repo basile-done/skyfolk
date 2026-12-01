@@ -89,11 +89,13 @@ const SHOW = {
     const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
-    // Shows that take turns: all their files are loaded; the turn passes
-    // over one whose file is not here (it is tried again at later looks).
+    // Shows that take turns: all their files are loaded, the pick's waited
+    // for (the others too when it fails); the turn passes over one whose
+    // file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      await Promise.all((pick.turns || [pick.id]).map((x) => LOADER.load(x)));
+      const others = (pick.turns || []).filter((x) => x !== pick.id).map((x) => LOADER.load(x));
+      if (!(await LOADER.load(pick.id))) await Promise.all(others);
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
@@ -140,12 +142,14 @@ const SHOW = {
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, solar midnight)?
-  // Keeps the beat up to date (a new day of the story), and what the window
-  // plays (seen).
+  // still due and may it play now (a weather moment whose weather went,
+  // solar midnight, a phase gate)? Among shows taking turns it is enough to
+  // be one of them, whoever's turn it is (one whose file is missing, a turn
+  // left from another day). Keeps the beat up to date (a new day of the
+  // story), and what the window plays (seen).
   still(run) {
-    const b = beatNow(run.owner);
-    if (!b || b.id !== run.pick.id) return false;
+    const b = dueOwn(run.owner, run.pick.id);
+    if (!b || !phaseOk(b, seasonCtx(run.owner))) return false;
     run.pick = b;
     run.day = DAY.of(run.owner._date());
     this.seen = this.due(run.owner, b);

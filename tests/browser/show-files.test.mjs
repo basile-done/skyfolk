@@ -14,7 +14,9 @@
 //     never requested again;
 //   - nothing with reduced motion or seasonal: false;
 //   - a forced show (sf_preview, playSeasonal(id)) and the live self-test
-//     load the show they name.
+//     load the show they name;
+//   - shows that take turns (8 March): both files requested once before the
+//     first window; with one of them missing the other plays whole windows.
 // Playwright's fake clock runs through the looks and pauses.
 import { describe, before } from "node:test";
 import assert from "node:assert/strict";
@@ -33,6 +35,9 @@ const h = harness({
     "/__missing/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
     "/__oldver/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
     "/__oldver/skyfolk-show-christmas.js": OLD_SHOW,
+    // an install whose Mărțișor file is missing (8 Martie's is there)
+    "/__nomartisor/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
+    "/__nomartisor/skyfolk-show-opt-martie.js": path.join(TEST_BUILD, "skyfolk-show-opt-martie.js"),
   },
 });
 before(() => { // after the harness has built tests/.build/
@@ -118,7 +123,7 @@ describe("show files: an open page", () => {
   h.test("Ignat's window ends on 20 Dec: Christmas's file (due after midnight) is preloaded before midnight", async (p) => {
     const cal = await p.evaluate(() => {
       const on = sfTest.SEASONS.filter((s) => sfTest.seasonOn(s, wb._config));
-      const at = (d) => { const b = sfTest.resolveDate(sfTest.DAY.of(new Date(2026, 11, d, 12)), on); return b ? `${b.id}:${b.part}` : null; };
+      const at = (d) => { const b = sfTest.resolveAll(sfTest.DAY.of(new Date(2026, 11, d, 12)), on)[0]; return b ? `${b.id}:${b.part}` : null; };
       return { 20: at(20), 21: at(21) };
     });
     assert.deepEqual(cal, { 20: "ignat:day", 21: "christmas:lead" }, "the calendar this test relies on");
@@ -133,6 +138,43 @@ describe("show files: an open page", () => {
     assert.equal(await p.evaluate(() => new Date().getDate()), 20, "still 20 Dec");
     assert.equal(await run(p), null, "Christmas does not play before its date");
   }, base({ clock: "2026-12-20T12:00:00", cfg: only("christmas", "ignat") }));
+});
+
+describe("show files: shows that take turns", () => {
+  const MARCH8 = { clock: "2027-03-08T12:00:00", cfg: { ...only("martisor", "opt-martie"), seasonal_run: 1 } };
+  h.test("8 March: both files requested once before the first window; it plays one of them", async (p) => {
+    assert.deepEqual(ids(p), [], "nothing before the first look");
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()), null, 30000);
+    assert.deepEqual(ids(p).slice().sort(), ["martisor", "opt-martie"], "each once");
+    const r = await run(p);
+    assert.ok(["martisor", "opt-martie"].includes(r.id), r.id);
+    assert.deepEqual(await p.evaluate(() => sfTest.SHOW.run.pick.turns), ["martisor", "opt-martie"]);
+  }, base(MARCH8));
+
+  h.test("8 March with Mărțișor's file missing: 8 Martie plays whole windows (several sequences), the sky stays, one console line", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()), null, 30000);
+    assert.deepEqual(await run(p), { id: "opt-martie", part: "day", stage: true });
+    // count the sequences from now on: a window that ends after its first one fails here
+    await p.evaluate(() => { const s = sfTest.season("opt-martie"), f = s.play; window.__seqs = 0; window.__run = sfTest.SHOW.run; s.play = function (...a) { window.__seqs++; return f.apply(this, a); }; });
+    // a sequence runs on real animation time; the sleep between sequences on the fake clock
+    let seqs = 0;
+    for (let i = 0; i < 150 && !seqs; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      await p.clock.runFor(1000);
+      const st = await p.evaluate(() => ({ n: window.__seqs, same: sfTest.SHOW.run === window.__run && !!sfTest.SHOW.run }));
+      if (st.n) { seqs = st.n; break; }
+      assert.ok(st.same, `the window ended after one sequence (${i + 1} s)`);
+    }
+    assert.ok(seqs >= 1, "a second sequence in the same window");
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run === window.__run), true);
+    assert.equal(await skyStays(p), true);
+    assert.deepEqual(otherErrors(p), []);
+    const lines = cardLines(p);
+    assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
+    assert.match(lines[0].text, /could not load skyfolk-show-martisor\.js/);
+  }, { ...base({ ...MARCH8, cfg: { ...MARCH8.cfg, seasonal_run: 5 }, query: { src: "/__nomartisor/skyfolk.js?v=test" } }), allowErrors: true, timeout: 180000 });
 });
 
 describe("show files: failures keep the sky", () => {

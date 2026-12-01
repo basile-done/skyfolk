@@ -60,21 +60,10 @@ function makeSeason(spec) {
       throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
     }
   }
-  if (s.region !== undefined) s.region = regionOf(s);
+  if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
-}
-// A season's region as a list of names (see the fields above), checked.
-const REGION_MAX = 6;
-function regionOf(s) {
-  const list = [].concat(s.region), bad = (why) => new Error(`${NAMES.log}: season ${s.id}: region: ${why}`);
-  if (s.weather) throw bad("an everyday show has none (it plays wherever the weather holds)");
-  if (!list.length || list.length > REGION_MAX) throw bad(`"nationwide", or 1 to ${REGION_MAX} region names`);
-  for (const r of list) if (typeof r !== "string" || r !== r.trim() || !r || r.length > 40) throw bad(`a name of 1 to 40 characters without spaces around it, not ${JSON.stringify(r)}`);
-  if (new Set(list).size !== list.length) throw bad("a name given twice");
-  if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
-  return list;
 }
 // The calendar facts of a season: what the core knows of a show without its
 // code (id, name, date rule as data, parts, default, snow caps, region).
@@ -138,16 +127,19 @@ function dueBeats(o) {
 }
 // Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
 // page-wide and in memory only (nothing stored): the first id at or after
-// TURN.at, round to the start; null (a page just opened): the first id. The
-// scheduler moves it on after each window that played one of them.
+// TURN.at, round to the start. Null (a page just opened): the turn of the
+// run window the clock is in (a run and a pause long), so short visits at
+// different times see each show. The scheduler moves it on after each
+// window that played one of them.
 const TURN = { at: null };
+const firstTurn = (list, cfg) => list[Math.floor(Date.now() / (SHOW.runMs(cfg) + SHOW.pauseMs(cfg))) % list.length].id;
 // The beat whose turn it is among `list` (dueBeats), for card o: from
 // TURN.at on, the first that may play now (its phase gate open; ok(season):
 // the scheduler's "its file is here"), else the first whose file is here,
 // else the turn itself. With several, the beat carries `turns`: their ids.
 function takeTurn(list, o, ok = () => true) {
   if (list.length < 2) return list[0] || null;
-  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  const first = list.indexOf(turnOf(list, TURN.at == null ? firstTurn(list, o._config || {}) : TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
   const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
   b.turns = list.map((x) => x.id);
   return b;
@@ -165,20 +157,6 @@ function seasonFor(o, id, ok) {
   }
   return takeTurn(dueBeats(o), o, ok);
 }
-// What is on today for a card, in plain data (for people: the "what's on
-// today" card, #29, will read it; nothing else does): the effective date,
-// every show due on it (dueBeats: one, several taking turns, or none),
-// each with its part of the story, and the one whose turn it is now.
-// Forced previews are left out: this is the calendar's answer.
-function whatsOn(o) {
-  const list = dueBeats(o), now = takeTurn(list, o);
-  return {
-    date: DAY.iso(DAY.of(o._date())),
-    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region ? [...b.season.region] : null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
-    takingTurns: list.length > 1,
-    now: now ? now.id : null,
-  };
-}
 // May this beat play now? A part limited to some phases of the day
 // (parts.<part>.phases) plays only while the sun is in one of them. The rule
 // for a phase that may never come (polar day, polar night, a day without a
@@ -187,6 +165,13 @@ function whatsOn(o) {
 // usual. The phase is read from the sun as always; there is no solar
 // calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The window's own show among those due for card o now, also when it is not
+// its turn (then with `turns`, as takeTurn gives it), or null.
+function dueOwn(o, id) {
+  const list = dueBeats(o), b = list.find((x) => x.id === id);
+  if (b && list.length > 1) b.turns = list.map((x) => x.id);
+  return b || null;
+}
 // The beat that may play now for a card (id: as for seasonFor), or null.
 function beatNow(o, id) {
   const b = seasonFor(o, id);

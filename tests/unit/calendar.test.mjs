@@ -253,8 +253,9 @@ describe("beats and the resolver", () => {
       assert.deepEqual(windows(DAY.num(y, 3, 8), [opt, mar], 3), ["martisor", "opt-martie", "martisor"], `${y}: window by window`);
     }
   });
-  // The regional shows' calendar facts as designed (the shows are not built
-  // yet): Caloianul Orthodox Easter +16 for 3 days (lead 1, after 2),
+  // Stand-ins with the regional shows' calendar facts (kept as plain fakes so
+  // these rules are tested apart from the show files; facts.test.mjs checks
+  // the shows' own): Caloianul Orthodox Easter +16 for 3 days (lead 1, after 2),
   // Paparuda Easter +18 (lead 1, after 1), Armindeni 1 May (lead 1, after 2).
   const caloianul = fake("caloianul", DATE.orthodoxEaster(16, 3), { lead: 1, after: 2 });
   const paparuda = fake("paparuda", DATE.orthodoxEaster(18), { lead: 1, after: 1 });
@@ -296,35 +297,81 @@ describe("beats and the resolver", () => {
     assert.equal(iso(e30 + 7), "2030-05-05", "an ordinary year can meet Junii too");
     assert.equal(resolveAll(e30 + 7, [sambra, junii]).map((b) => `${b.id}:${b.part}`).join("+"), "junii-brasovului:day+sambra-oilor:day");
   });
-  test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate; whatsOn tells what is on", () => {
+  // Date.now() in the k-th run window of the default rhythm (1 min run + 3 min pause)
+  const inSlot = (k, fn) => { const now0 = Date.now; Date.now = () => k * 240000 + 5000; try { return fn(); } finally { Date.now = now0; } };
+  test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate", () => {
     const at0 = T.TURN.at;
     try {
       const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
       el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
-      T.TURN.at = null;
+      T.TURN.at = "martisor";
       const b = T.seasonFor(el);
-      assert.deepEqual([b.id, b.turns], ["martisor", ["martisor", "opt-martie"]], "a page just opened: the first id");
+      assert.deepEqual([b.id, b.turns], ["martisor", ["martisor", "opt-martie"]]);
       T.TURN.at = "opt-martie";
       assert.equal(T.seasonFor(el).id, "opt-martie");
       assert.equal(T.seasonFor(el, undefined, (s) => s.id !== "opt-martie").id, "martisor", "a show whose file is not here is passed over");
-      assert.deepEqual(T.whatsOn(el), {
-        date: "2027-03-08",
-        shows: [
-          { id: "martisor", name: T.season("martisor").name, region: T.season("martisor").region || null, kind: "date", part: "day", dayIndex: 7, partDays: 9, phases: null },
-          { id: "opt-martie", name: T.season("opt-martie").name, region: T.season("opt-martie").region || null, kind: "date", part: "day", dayIndex: 0, partDays: 1, phases: null },
-        ],
-        takingTurns: true,
-        now: "opt-martie",
-      });
       // a phase gate: the gated show is passed over while its phase has not come
       const dusk = fake("a-dusk", DATE.fixed(8, 1), { day: { phases: ["dusk"] } }), any = fake("b-any", DATE.fixed(8, 1));
       const n = DAY.num(2026, 8, 1), ctx = (phase) => ({ _config: {}, _date: () => DAY.date(n), _sc: { condition: "cloudy", band: "cool", phase } });
-      T.TURN.at = null;
+      T.TURN.at = "a-dusk";
       assert.equal(T.takeTurn(resolveAll(n, [dusk, any]), ctx("afternoon")).id, "b-any", "a-dusk's turn, but not its phase");
       assert.equal(T.takeTurn(resolveAll(n, [dusk, any]), ctx("dusk")).id, "a-dusk");
-      const quiet = card({ ...only("christmas"), preview: { date: "2027-07-01" } });
-      quiet._sc = { condition: "sunny", band: "warm", phase: "afternoon" };
-      assert.deepEqual(T.whatsOn(quiet), { date: "2027-07-01", shows: [], takingTurns: false, now: null });
+    } finally {
+      T.TURN.at = at0;
+    }
+  });
+  test("a page just opened (no turn yet): the turn of the run window the clock is in, so visits at different times see each show", () => {
+    const at0 = T.TURN.at;
+    try {
+      T.TURN.at = null;
+      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
+      assert.deepEqual([0, 1, 2, 3].map((k) => inSlot(k, () => T.seasonFor(el).id)), ["martisor", "opt-martie", "martisor", "opt-martie"]);
+      const slow = card({ ...only("martisor", "opt-martie"), seasonal_run: 2, seasonal_pause: 6, preview: { date: "2027-03-08" } });
+      slow._sc = el._sc;
+      assert.deepEqual([0, 1, 2].map((k) => inSlot(k, () => T.seasonFor(slow).id)), ["martisor", "martisor", "opt-martie"], "a window of the card's own rhythm (8 min)");
+      const three = card({ ...only("armindeni", "caloianul", "paparuda"), preview: { date: "2031-05-01" } });
+      three._sc = el._sc;
+      assert.deepEqual([0, 1, 2, 3].map((k) => inSlot(k, () => T.seasonFor(three).id)), ["armindeni", "caloianul", "paparuda", "armindeni"]);
+      T.TURN.at = "paparuda";
+      assert.equal(inSlot(0, () => T.seasonFor(three).id), "paparuda", "once a window played, the turn goes on from there");
+    } finally {
+      T.TURN.at = at0;
+    }
+  });
+  test("a window of one of the shows taking turns stays due whoever's turn it is: its turn-mate's file missing, a turn left from another day", () => {
+    const at0 = T.TURN.at;
+    try {
+      // 8 March: Mărțișor's file is missing, so 8 Martie plays although the turn is Mărțișor's
+      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
+      T.TURN.at = "martisor";
+      const pick = T.seasonFor(el, undefined, (s) => s.id !== "martisor");
+      assert.equal(pick.id, "opt-martie");
+      const run = { owner: el, pick, day: DAY.of(el._date()) };
+      assert.equal(T.SHOW.still(run), true, "the window goes on (it used to end after one sequence)");
+      assert.deepEqual(run.pick.turns, ["martisor", "opt-martie"], "the turn still passes on after it");
+      const r = new T.ShowRun(el, pick);
+      r.day = -1; // as after solar midnight: due() asks the calendar again
+      assert.equal(r.due(), true);
+      // a turn left from 8 March on a page open for weeks: Caloianul's window crosses into Thursday, shared with Paparuda
+      T.TURN.at = "opt-martie";
+      const cal = card({ ...only("caloianul", "paparuda"), preview: { date: "2031-04-30" } });
+      cal._sc = el._sc;
+      const b = T.seasonFor(cal);
+      assert.equal(b.id, "caloianul", "Wednesday: Caloianul alone");
+      const w = new T.ShowRun(cal, b);
+      w.day = DAY.of(cal._date());
+      cal._config = { ...cal._config, preview: { ...cal._config.preview, date: "2031-05-01" } };
+      assert.equal(T.seasonFor(cal).id, "paparuda", "the stale turn points at Paparuda");
+      assert.equal(w.due(), true, "Caloianul is still due on Thursday: its window and decorations stay");
+      assert.equal(T.SHOW.still({ owner: cal, pick: b, day: w.day }), true);
+      // not due any more: the window ends
+      cal._config = { ...cal._config, preview: { ...cal._config.preview, date: "2031-05-04" } };
+      const x = new T.ShowRun(cal, b);
+      x.day = -1;
+      assert.equal(x.due(), false);
+      assert.equal(T.SHOW.still({ owner: cal, pick: b, day: -1 }), false);
     } finally {
       T.TURN.at = at0;
     }

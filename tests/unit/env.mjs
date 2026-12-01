@@ -80,7 +80,9 @@ const builds = writeTestBuilds();
 export const FILE = process.env.SF_MODULE ? path.resolve(process.env.SF_MODULE) : builds.main;
 export const BUILDS = builds;
 const mod = await import(pathToFileURL(FILE).href);
-export const T = mod.__test;
+// resolveDate (tests only): the one dated season due on day n whose turn it
+// is (at: as for turnOf; the first id by default), or null.
+export const T = Object.freeze({ ...mod.__test, resolveDate: (n, seasons, at = null) => mod.__test.CALENDAR.turnOf(mod.__test.resolveAll(n, seasons), at) });
 // Every show file of the build, loaded from next to the module (as the card
 // does when a show is due), so the suites can reach each season's code.
 // SF_LAZY=1: none (the loader's own tests).

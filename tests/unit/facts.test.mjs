@@ -4,7 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "./env.mjs";
-import { build, seasonFiles, seasonFacts } from "../../dev/build.mjs";
+import { build, seasonFiles, seasonFacts, regionOf } from "../../dev/build.mjs";
 
 const { DATE, DAY } = T;
 const FACTS = JSON.parse(`[${(/\nconst SHOW_FACTS = \[\n([\s\S]*?)\];\n/.exec(build()) || [])[1].trim().replace(/,$/, "")}]`);
@@ -47,10 +47,12 @@ describe("calendar facts", () => {
     assert.deepEqual(T.factsOf(mk(["Muntenia", "Dobrogea"])).region, ["Muntenia", "Dobrogea"], "kept in the facts, in order");
     assert.equal("region" in T.factsOf(mk(undefined)), false, "none given: none in the facts");
     assert.deepEqual(T.fromFacts(T.factsOf(mk(["Maramureș", "Țara Oașului"]))).region, ["Maramureș", "Țara Oașului"], "the core makes it again from its facts");
+    // checked by the build, not the core
+    assert.deepEqual(regionOf({ id: "r", region: "Muntenia" }), ["Muntenia"]);
     for (const bad of [[], "", " Muntenia", 7, [null], ["Banat", "Banat"], ["nationwide", "Banat"], "x".repeat(41), ["a", "b", "c", "d", "e", "f", "g"]]) {
-      assert.throws(() => mk(bad), /region:/, JSON.stringify(bad));
+      assert.throws(() => regionOf({ id: "r", region: bad }), /region:/, JSON.stringify(bad));
     }
-    assert.throws(() => T.makeSeason({ id: "w", weather: { family: "snow" }, region: "nationwide", play }), /an everyday show has none/);
+    assert.throws(() => regionOf({ id: "w", weather: { family: "snow" }, region: "nationwide" }), /an everyday show has none/);
   });
   test("snow caps follow the weather for every show: none sets them from its date", () => {
     // docs/DECISIONS.md, "Snow caps follow the weather": the default is on for

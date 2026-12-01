@@ -46,7 +46,7 @@
  */
 
 export const API = 6; // must equal SELFTEST_API in skyfolk.js
-export const VERSION = "5.0.0";
+export const VERSION = "6.0.0";
 
 // The page names of the card under test, set by run() from __test (the
 // release names when a card passes none).
@@ -76,7 +76,7 @@ export function chooseSeason(api, card, requested) {
 // first main day; for a weather moment a date without any dated season
 // (from today on).
 export function seasonDate(api, season, cfg, today = new Date()) {
-  const { DAY, resolveDate, resolveAll } = api.CALENDAR;
+  const { DAY, resolveAll } = api.CALENDAR;
   const n0 = DAY.of(today);
   const on = api.SEASONS.filter((s) => s === season || api.seasonOn(s, cfg));
   if (season.kind === "date") {
@@ -89,7 +89,7 @@ export function seasonDate(api, season, cfg, today = new Date()) {
     }
     return DAY.iso(shared != null ? shared : occ.start);
   }
-  for (let n = n0; n < n0 + 400; n++) if (!resolveDate(n, on)) return DAY.iso(n);
+  for (let n = n0; n < n0 + 400; n++) if (!resolveAll(n, on).length) return DAY.iso(n);
   return DAY.iso(n0);
 }
 

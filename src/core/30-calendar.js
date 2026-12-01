@@ -140,9 +140,6 @@ function turnOf(list, at = null) {
 }
 // The id after `id` in a turn order (a list of ids by id), round to the start.
 const nextTurn = (ids, id) => ids[(ids.indexOf(id) + 1) % ids.length];
-// One dated season due on day n (or null): the one whose turn it is when
-// several take turns (at: as for turnOf; the first id by default).
-const resolveDate = (n, seasons, at = null) => turnOf(resolveAll(n, seasons), at);
 // The occurrence of s whose day is nearest to n (for a forced part).
 function nearestOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -170,4 +167,4 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };

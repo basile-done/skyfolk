@@ -287,8 +287,9 @@ describe("an idle card reacts at once (fake clock)", () => {
 
 describe("shows that share a day take turns (fake clock)", () => {
   // 8 March: Mărțișor's eighth day and 8 Martie's only main day. Windows of
-  // 15 s, pauses of 30 s: each window plays the other show, first by id,
-  // whatever the lengths of their main days; both files are loaded.
+  // 15 s, pauses of 30 s: each window plays the other show, whatever the
+  // lengths of their main days; the first comes from the clock. (Lazily
+  // loaded files: show-files.test.mjs.)
   h.test("8 March: Mărțișor and 8 Martie alternate window by window, after the pause each time", async (p) => {
     const played = [];
     for (let i = 0; i < 4; i++) {
@@ -301,9 +302,8 @@ describe("shows that share a day take turns (fake clock)", () => {
       assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() > 20000), "the turn passing on keeps the pause");
       await p.clock.fastForward(29000);
     }
-    assert.deepEqual(played.map((r) => r.id), ["martisor", "opt-martie", "martisor", "opt-martie"]);
-    assert.deepEqual(await p.evaluate(() => ["martisor", "opt-martie"].map((id) => sfTest.season(id).loaded)), [true, true], "both show files are loaded");
-    const on = await p.evaluate(() => sfTest.whatsOn([...sfTest.SkyfolkCard._live][0]));
-    assert.deepEqual([on.date, on.shows.map((s) => `${s.id}:${s.part}`), on.takingTurns], ["2027-03-08", ["martisor:day", "opt-martie:day"], true]);
+    const ids = played.map((r) => r.id);
+    assert.deepEqual([...new Set(ids)].sort(), ["martisor", "opt-martie"], ids.join());
+    assert.deepEqual([ids[2], ids[3]], [ids[0], ids[1]], "window by window, in turn");
   }, { clock: "2027-03-08T12:00:00", mode: "window", cfg: { ...only("martisor", "opt-martie"), seasonal_run: 0.25, seasonal_pause: 0.5 }, timeout: 240000 });
 });

@@ -189,7 +189,8 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still due on the effective date? Only a move of
+  // Is this window's show still due on the effective date (one of the shows
+  // due, whoever's turn it is)? Only a move of
   // the date (solar midnight, a new preview date) to one where the show is
   // not due makes it false; a change of weather or of the seasons: switches
   // does not (the sequence in progress finishes, then the window ends:
@@ -201,9 +202,8 @@ class ShowRun {
     const n = DAY.of(this.owner._date());
     if (n === this.day) return true;
     if (this._dueOn !== n) {
-      const b = seasonFor(this.owner);
       this._dueOn = n;
-      this._dueOk = !!b && b.id === this.pick.id;
+      this._dueOk = !!dueOwn(this.owner, this.pick.id);
     }
     return this._dueOk;
   }
