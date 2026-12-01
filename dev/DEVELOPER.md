@@ -157,13 +157,16 @@ preview:                      # force any subset of the inputs
   hour.
 - **Shows that take turns.** When several shows are due on a date (main
   days on the same date, or lead-ups or afterglows as near to their main
-  days), each window plays one of them, in turn by id: the first id in the
-  first window after the page opens, then the next after the one the last
-  window played (`TURN.at` in core/80-seasons.js; in memory, never stored;
-  a window cut short passes the turn on too). A show whose phase gate is
-  closed, or whose file is not here, is passed over for that window. The
-  turn passing on is not a change of what is due: the next show comes after
-  the pause. All their files are loaded.
+  days), each window plays one of them, in turn by id: in the first window
+  after the page opens the one the clock gives (the run window, a run and
+  a pause long, that the time falls in), then the next after the one the
+  last window played (`TURN.at` in core/80-seasons.js; in memory, never
+  stored; a window cut short passes the turn on too). A show whose phase
+  gate is closed, or whose file is not here, is passed over for that
+  window; a running window goes on while its show is among those due
+  (`dueOwn`), whoever's turn it is. The turn passing on is not a change of
+  what is due: the next show comes after the pause. All their files are
+  loaded; a look waits only for the file of the show it picks.
 - Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
   decoration stays on screen during the pause (the snow caps). Then the next
   window starts, and so on while the card stays on screen. When nothing is
@@ -580,8 +583,8 @@ for experiments in the console. Shows never run with
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 10 parallel shards,
-~15 min) when a branch `test/<name>` is pushed, on a pull request to `main`
+runs on GitHub Actions (`.github/workflows/tests.yml`, 15 parallel shards,
+~17 min) when a branch `test/<name>` is pushed, on a pull request to `main`
 or by hand, and that run is the gate before a release or a merge to `main`:
 `main` changes only through a pull request whose "Skyfolk tests" check
 passed, and a release tag is refused unless a successful run tested its files.

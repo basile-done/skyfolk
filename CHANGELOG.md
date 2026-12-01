@@ -26,8 +26,9 @@ now take turns.
   day before and the feast after).
 - New show: Paparuda (#24), the rain-calling dance: a leaf-clad child,
   clapping friends and buckets of water on the third Thursday after
-  Orthodox Easter, with leaves cut the day before and buckets drying the
-  day after.
+  Orthodox Easter, with buckets drying the day after. Its lead-up (leaves
+  cut the day before) falls on Caloianul's second main day, so it shows
+  only with Caloianul switched off.
 - New show: Armindeni (#25, 1 May), the May pole at the gate: carried home
   on the eve, raised on the day with a fiddler and a cloth of wormwood
   wine, left to wait for the wheat. Rain on the day gets its own moment.
@@ -44,7 +45,8 @@ now take turns.
 - Shows whose main days fall on the same date take turns, one run window
   each, instead of one always winning (8 Martie and Mărțișor on 8 March,
   Caloianul and Paparuda every year, Rusalii and 1 Iunie when they meet).
-  Whose turn it is lives in the page's memory only.
+  The first window after the page opens plays the show the clock gives, so
+  short visits see each; whose turn it is lives in the page's memory only.
 - Every holiday names where it is kept (`region`): "nationwide", or its
   regions by name. It is for people (the future editor's tags) and plays
   no part in which show plays.

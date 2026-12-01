@@ -139,9 +139,13 @@ decides, in this order:
 4. Shows still level **take turns**: two or more main days on one date
    (whatever the number of main days each has: Mărțișor's nine and
    8 Martie's one), or two lead-ups or two afterglows as near to their main
-   days. They alternate run windows: the first id alphabetically in the
-   first window after the page opens, then the next one, round and round
-   (the scheduler keeps whose turn it is in memory; nothing is stored).
+   days. They alternate run windows, round and round by id. The first
+   window after the page opens plays the one whose turn the clock gives
+   (which run window, a run and a pause long, the time falls in), so short
+   visits at different times see each show; then the next one (the
+   scheduler keeps whose turn it is in memory; nothing is stored). A window
+   of one of them stays due while its show is among those due, whoever's
+   turn it is.
    A show whose part may not play in the phase of the day now (its
    `phases`) is passed over for that window; so is one whose file could
    not be loaded. Every show taking turns has its file loaded.
@@ -154,12 +158,10 @@ to a neighbour's main day or nearer part; the part is kept and plays for
 anyone who switches the other show off (docs/DECISIONS.md).
 
 `resolveAll(n, seasons)` (core/30-calendar.js) returns every beat due on day
-number `n`, by id: one, several that take turns, or none. `resolveDate(n,
-seasons, at)` returns the one whose turn it is (the first id at or after
-`at`, round to the start; the first id when `at` is left out).
-`whatsOn(card)` (core/80-seasons.js) says the same for a card in plain
-data: the effective date, every show due with its part, whether they take
-turns and whose turn it is now (for a future "what's on today" card).
+number `n`, by id: one, several that take turns, or none; `turnOf(list,
+at)` the one whose turn it is (the first id at or after `at`, round to the
+start). `seasonFor(card)` (core/80-seasons.js) gives the beat to play for a
+card, its `turns` the ids of the shows taking turns.
 
 Real examples: 8 Martie and Mărțișor take turns on 8 March (Mărțișor's
 eighth day); 6–7 and 9–10 March are Mărțișor's (main days, then its nearer
@@ -506,13 +508,13 @@ await castPass(run, { side, legs, speed, cycle }, async (C) => {
 | --- | --- |
 | `stops` | `[{ leg, x, action(m, s), who(m, i), ends, end, cue, spots }]`, in any order (`routeStops` puts them in route order). `ends`: the leg ends at the stop (the group leaves from there); `end`: the walk ends there (`true`, or `end(m, s)` per member, its result the member's); `cue`: the leader walks through it and the action starts as it walks on (the others pass it); `who`: only these members stop; `spots`: each member's `{ leg, x }` (or `{ leg, path: [{ x }, …] }`) given |
 | `formation` | `"trail"` (default): member i stands `i × gap` px behind the stop along the route, onto the legs before it (`trailSpot`); `"line"`: on the stop's leg, never before its start. `o.spot(s, m, i)` for a shape of your own |
-| `beat` | `"all"` (default for a trail): the leader waits for all (at most `o.wait` ms, 12000), `o.ready(s)` (default: everyone in `stand`), then plays the action once and they go on; `"lead"` (default for a line): the leader plays at once, the others wait at their places until it is done; `"each"`: every member plays the action itself at its own place |
+| `beat` | `"all"` (default for a trail): the leader waits for all the stop admits (at most `o.wait` ms, 12000), `o.ready(s)` (default: everyone in `stand`), then plays the action once and they go on; `"lead"` (default for a line): the leader plays at once, the others wait at their places until it is done (at most `o.wait` ms, or until the leader has left); `"each"`: every member plays the action itself at its own place, also at a stop whose `who` leaves the leader out |
 | `gap`, `lag` | px between members (26); ms between their starts: a number per member (default `gap` at the leader's speed) or `lag(i, m)` |
 | `stand`, `arrive(m, s, L)`, `via(m, w)` | the frame (or `stand(m)`) on arriving; or your own arrival; before each point of a path |
 | `act(s, m)`, `end(s, m)` | call the stops' actions and ends your way (default `s.action(m, s)`, `s.end(m, s)`) |
 | `land(m, L)`, `legStart(m, g, L)`, `legEnd(m, g, L)` | after each landing; when a member starts leg `g`; at its end, before the jump (a promise: `false` stops the member) |
 | `slip` | the one slip on ice of the pass: `{ leg, who(m, g), min, at, by, ms, rest, frame, wobble, fx(m, d) }`: on its first walk on leg `leg` (any leg when left out) at least `min` px long, a member `who` allows walks `at` of the way (0.35), poses `frame`, slides `by` px (34) in `ms` (650) with a wobble (`wobble: false`: none), `fx` for more, rests `rest` ms (200) |
-| `side`, `edge`, `maxMs` | the bottom edge's side and how far past the screen it starts (24 px); a walk along it never takes longer than `maxMs` |
+| `side`, `edge`, `maxMs` | the bottom edge's side and how far past the screen it starts (24 px); a walk along it never takes longer than `maxMs` (16000 ms) |
 
 Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 

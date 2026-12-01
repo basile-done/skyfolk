@@ -15,7 +15,7 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 - **Live self-test on the Marketplace install:** 0.1.0 installs from the Marketplace by link; run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install) and confirm the validation workflow passes on GitHub.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. (#10)
 - **Visual editor** for the card (today YAML only). (#9) Show selection as decided in `DECISIONS.md`, "Choosing shows": a searchable checkbox list of all holidays with "check all", a second list of everyday shows, and a culture field that preselects its holidays. The stored shape (`shows:` with `cultures`, `holidays`, `everyday`) is decided too.
-- **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows.
+- **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows. (A `whatsOn(card)` helper giving that day's shows as plain data was drafted in the core and taken out again to save size; build it with the card.)
 
 ## Open questions for the maintainer
 
