@@ -1,8 +1,9 @@
-// Lăzărelul on the mock dashboard: the rehearsal week (two girls, the line
-// sorting itself by height, the clothes line, the leader's kerchief), the day
+// Lăzărelul on the mock dashboard: the rehearsal day (the line sorting
+// itself by height, the clothes line, the leader's kerchief), the day
 // (the gates, the host and a gift into the basket; the home cloth and the
-// share-out by one lantern; umbrellas for every second girl; snow), its real
-// dates, and the stroll along the bottom edge without cards. Scrolling,
+// share-out by one lantern; umbrellas for every second girl; snow), the
+// quiet day after (two girls, the dress on the line, the basket empty), its
+// real dates, and the stroll along the bottom edge without cards. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -23,15 +24,8 @@ const part = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [
 const count = (p, sel) => p.evaluate((s) => document.querySelectorAll(s).length, sel);
 
 describe("Lăzărelul", () => {
-  h.test("lead-up, Monday: two girls, no gate, no host", async (p) => {
-    await seen(p, '#skyfolk-show [data-sf-actor="buianciu"]');
+  h.test("lead-up at dawn: the girls arrive out of order and end with the heights stepping down behind the tallest; the clothes line airs", async (p) => {
     assert.deepEqual(await part(p), ["lead", 0]);
-    assert.equal(await count(p, GIRLS), 2);
-    assert.equal(await count(p, '#skyfolk-show [data-sf-actor="host"]'), 0);
-    assert.equal(await p.evaluate(() => T.decor("yards").length), 0);
-  }, { mode: "window", cfg: cfg(`${ID}:lead`), timeout: 60000 });
-
-  h.test("lead-up, Tuesday: three girls arrive out of order and end with the heights stepping down behind the tallest", async (p) => {
     await seen(p, GIRLS, 3, 40000);
     await until(p, (sel) => {
       const vis = [...document.querySelectorAll(sel)].filter((a) => +getComputedStyle(a).opacity > 0.5);
@@ -43,19 +37,19 @@ describe("Lăzărelul", () => {
       pts.sort((a, b) => d * (b.x - a.x)); // front first
       return pts.every((q, i) => i === 0 || q.h < pts[i - 1].h);
     }, GIRLS, 45000);
-  }, { mode: "window", cfg: cfg(`${ID}:lead:1`), timeout: 90000 });
-
-  h.test("lead-up, Wednesday: the clothes line airs on a card", async (p) => {
+    assert.equal(await count(p, '#skyfolk-show [data-sf-actor="host"]'), 0, "no host before the day");
+    assert.equal(await p.evaluate(() => T.decor("yards").length), 0);
     await until(p, () => T.decor("dress-line").length >= 1, null, 20000);
-    assert.equal(await p.evaluate(() => T.decor("dress-line")[0].dataset.frame), "0");
-  }, { mode: "window", cfg: cfg(`${ID}:lead:2`), timeout: 60000 });
+    assert.equal(await p.evaluate(() => T.decor("dress-line")[0].dataset.frame), "1");
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "dawn" }), timeout: 90000 });
 
-  h.test("lead-up, Friday: the leader puts on her kerchief; beads on every girl", async (p) => {
+  h.test("lead-up at dusk: the leader puts on her kerchief; beads on every girl; the line full of dress", async (p) => {
     await seen(p, '#skyfolk-show [data-sf-actor="buianciu"]');
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="buianciu"] [data-look="kerchief"]')));
     await until(p, () => { const k = document.querySelector('#skyfolk-show [data-sf-actor="buianciu"] [data-look="kerchief"]'); return k && +getComputedStyle(k).opacity > 0.9; }, null, 45000);
     assert.equal(await count(p, '#skyfolk-show [data-look="beads"]'), await count(p, GIRLS));
-  }, { mode: "window", cfg: cfg(`${ID}:lead:4`), timeout: 90000 });
+    await until(p, () => T.decor("dress-line").some((b) => b.dataset.frame === "2"), null, 20000);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
   h.test("the day, afternoon: gates on the cards, the host, a chain of six behind the leader; a gift flies and the basket fills", async (p) => {
     await until(p, () => T.decor("yards").length >= 1, null, 20000);
@@ -99,14 +93,26 @@ describe("Lăzărelul", () => {
     assert.equal(r, true);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "snowy", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("on its real dates (this show alone): 19 April 2027 is the lead-up, 24 April the day, 25 April nothing", async (p) => {
+  h.test("the quiet day after: the leader and the smallest in everyday dress, the dress on the line, the basket empty on the home cloth", async (p) => {
+    assert.deepEqual(await part(p), ["after", 0]);
+    await seen(p, '#skyfolk-show [data-sf-actor="buianciu"]');
+    await until(p, () => T.decor("home").some((b) => b.dataset.frame === "3"), null, 20000);
+    await until(p, () => T.decor("dress-line").some((b) => b.dataset.frame === "2"), null, 20000);
+    assert.equal(await count(p, GIRLS), 2);
+    assert.equal(await count(p, '#skyfolk-show [data-look="basket"]'), 0, "the basket is on the cloth, not carried");
+    assert.equal(await count(p, '#skyfolk-show [data-sf-actor="host"]'), 0);
+  }, { mode: "window", cfg: cfg(`${ID}:after`), timeout: 60000 });
+
+  h.test("on its real dates (this show alone): 23 April 2027 is the lead-up, 24 April the day, 25 April the afterglow, 26 April nothing", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "lead", 0]);
     await p.evaluate(() => wb.setPreview({ date: "2027-04-24", condition: "cloudy", phase: "morning" }));
     await until(p, () => { const b = sfTest.seasonFor(wb); return b && b.part === "day"; }, null, 10000);
     await p.evaluate(() => wb.setPreview({ date: "2027-04-25", condition: "cloudy", phase: "morning" }));
+    await until(p, () => { const b = sfTest.seasonFor(wb); return b && b.part === "after"; }, null, 10000);
+    await p.evaluate(() => wb.setPreview({ date: "2027-04-26", condition: "cloudy", phase: "morning" }));
     await until(p, () => !sfTest.seasonFor(wb), null, 10000);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-04-19", condition: "cloudy", phase: "morning" } }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-04-23", condition: "cloudy", phase: "morning" } }, timeout: 60000 });
 
   h.test("on a phone with no cards: the chain and the host along the bottom edge", async (p) => {
     await seen(p, '#skyfolk-show [data-sf-actor="buianciu"]');
