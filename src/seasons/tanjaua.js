@@ -653,7 +653,7 @@ const offOf = (i) => (i ? GAPS.lead + (i - 1) * GAPS.pair : 0);
 // The point s px along a route's legs: { j (the leg), x }.
 function along(legs, s) {
   for (let j = 0; j < legs.length; j++) {
-    const g = legs[j], len = Math.abs(g.x1 - g.x0), d = Math.sign(g.x1 - g.x0) || 1;
+    const g = legs[j], len = Math.abs(g.x1 - g.x0), d = legDir(g);
     if (s <= len || j === legs.length - 1) return { j, x: g.x0 + d * Math.max(0, Math.min(len, s)) };
     s -= len + JUMP_S;
   }
@@ -667,7 +667,7 @@ function stops(legs, ks, n) {
   const span = offOf(n - 1), total = wayTo(legs, legs.length - 1, legs[legs.length - 1].x1);
   let lead = total;
   if (ks >= 0) {
-    const g = legs[ks], len = Math.abs(g.x1 - g.x0), d = Math.sign(g.x1 - g.x0) || 1;
+    const g = legs[ks], len = Math.abs(g.x1 - g.x0), d = legDir(g);
     lead = Math.min(total, wayTo(legs, ks, g.x0 + d * Math.max(Math.min(70, len), len * 0.65)) + span);
   }
   return Array.from({ length: n }, (_, i) => along(legs, Math.max(0, lead - offOf(i))));
@@ -759,7 +759,7 @@ async function dayScene(run, S, ctx, P, st, side) {
       C.pose(line[0], FR.up);
       if (ctx.band === "cold") line.slice(1, -1).forEach((a) => C.cycle(a, 0, 2, 500));
       if (!(await C.wait(600))) return;
-      const cg = legs[at[at.length - 1].j], d = Math.sign(cg.x1 - cg.x0) || 1, c = cg.c;
+      const cg = legs[at[at.length - 1].j], d = legDir(cg), c = cg.c;
       const clampX = (x) => Math.max(c.l + 16, Math.min(c.r - 16, x));
       const xp = clampX(cart.x - d * 34), xf = clampX(xp - d * 32), xg = clampX(xf - d * 28);
       // he steps down from the cart
