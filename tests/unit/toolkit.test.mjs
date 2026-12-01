@@ -305,6 +305,20 @@ describe("toolkit: a group on a route", () => {
     assert.deepEqual(s2.of("b"), ["drop 100", "walk 240", "jump 300", "walk 420", "exit 1"], "only the leader slips; the others pass the cue");
     assert.deepEqual(cued, ["a"]);
   });
+  test("who: the leader waits only for the members a stop admits; a stop that leaves the leader out is played by each, also on the bottom edge", { timeout: 10000 }, async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1), s1.actor("c", 2)], seen = [];
+    assert.equal(await K.groupPass(s1.C, two, M, { gap: 30, wait: 60000, stops: [{ leg: 1, x: 400, who: (m) => m.i < 2, action: (m, s) => { seen.push([m.a.name, s.n]); return true; } }] }), true);
+    assert.deepEqual(seen, [["a", 2]], "two admitted, both there: no wait for c");
+    const s2 = stage({ tied: false }), N = [s2.actor("a", 0), s2.actor("b", 1)], got = [];
+    assert.equal(await K.groupPass(s2.C, null, N, { formation: "line", beat: "lead", wait: 60000, stops: [{ leg: 0, x: 640, who: (m) => m.i === 1, action: (m) => { got.push(m.a.name); return true; } }] }), true);
+    assert.deepEqual(got, ["b"], "b plays it itself, nobody waits for the leader");
+  });
+  test("followers never wait for ever: when the leader's walk ends before a stop, they go on", { timeout: 10000 }, async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1)];
+    const r = await K.groupPass(s1.C, two, M, { formation: "line", beat: "lead", gap: 20, wait: 60000, legEnd: async (m, g) => !(m.i === 0 && g === 0), stops: [{ leg: 1, x: 400, action: () => true }] });
+    assert.equal(r, false, "the leader stopped");
+    assert.deepEqual(s1.of("b").slice(-2), ["walk 420", "exit 1"], "b walked on and left");
+  });
   test("no cards: along the bottom edge, placed (no drop) and gone off the far side (no exit); a halt ends it", async () => {
     const s1 = stage({ tied: false }), M = [s1.actor("a", 0)];
     assert.equal(await K.groupPass(s1.C, null, M, { side: -1 }), true);

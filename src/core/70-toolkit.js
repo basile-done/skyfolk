@@ -123,7 +123,7 @@ const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800
 // (the angle times k), origin (a CSS transform-origin to set), base (a
 // transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
 function sway(el, wind, o = {}) {
-  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
+  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, wind == null ? 1 : Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
   if (o.origin) el.style.transformOrigin = o.origin;
   return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
     { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
@@ -652,7 +652,9 @@ async function groupPass(C, legs, list, o = {}) {
   };
   // where the leader leaves each leg
   const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
-  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, o.maxMs ? (Math.abs(L.x1 - L.x0) * 1000) / o.maxMs : 0)) : Promise.resolve(ok()));
+  const maxMs = o.maxMs || 16000, hold = o.wait || 12000;
+  let gone = false; // the leader's walk is over (followers stop waiting for it)
+  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, (Math.abs(L.x1 - L.x0) * 1000) / maxMs)) : Promise.resolve(ok()));
   const stepTo = async (m, L, g, x) => {
     const a = m.a;
     if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
@@ -684,22 +686,22 @@ async function groupPass(C, legs, list, o = {}) {
           Promise.resolve().then(() => act(s, m)).catch(() => {});
           continue;
         }
-        if ((beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
+        if ((s.beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
         const sp = spotOf(s, m, i);
         if (sp.leg !== g) continue;
         for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
         m.moving = false;
         if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
-        if (beat === "each") { if (!(await act(s, m))) return false; } else {
+        if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
           s.n++;
+          const until = performance.now() + hold;
           if (m === lead) {
-            const until = performance.now() + (o.wait || 12000);
-            while (beat === "all" && s.n < list.length && performance.now() < until) if (!(await C.wait(60))) return false;
-            if (beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
+            while (s.beat === "all" && s.n < s.need && performance.now() < until) if (!(await C.wait(60))) return false;
+            if (s.beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
             s.ok = await act(s, m);
             s.done = true;
-          } else while (!s.done) if (!(await C.wait(60))) return false;
-          if (!s.ok) return false;
+          } else while (!s.done && !gone && performance.now() < until) if (!(await C.wait(60))) return false;
+          if (s.done && !s.ok) return false;
         }
         if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
         m.moving = true;
@@ -710,8 +712,9 @@ async function groupPass(C, legs, list, o = {}) {
     m.moving = false;
     return fixed || C.exit(a, legDir(legs[legs.length - 1]));
   };
-  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; });
-  return (await Promise.all(list.map(walker))).every(Boolean);
+  // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
 }
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
