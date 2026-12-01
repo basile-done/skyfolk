@@ -6,24 +6,19 @@ export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, NAMES, PAL, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, puff, rise, route, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
 { // the show's own code
-// lazarelul: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Mon–Fri, the rehearsal week in everyday dress: the chain grows by one girl a day, sorts itself by height, holds on at the belts, tries the coil and tangles, and on Friday has its beads and the leader her kerchief, while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; no afterglow: Florii is the next day)
+// lazarelul: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //
-// A small story over six days (the folk custom of Izvoarele only: no saint,
+// A small story over three days (the folk custom of Izvoarele only: no saint,
 // no folk hero of the songs, no bride, no church, no candles or willow; the
 // songs are plain music notes):
-//   lead 0 (Mon)  the first step: the tallest girl and the smallest; one slow
-//                 coil, the small one overshoots and steps back.
-//   lead 1 (Tue)  three girls arrive out of order and hop past each other
-//                 until the heights step down, then walk on.
-//   lead 2 (Wed)  four girls, hands on belts, a wave down the line at every
-//                 jump; a clothes line with one festive skirt airing on a
-//                 card, the smallest waves at it.
-//   lead 3 (Thu)  five girls try the coil: one tangles (the last turns the
-//                 wrong way, two hop), the leader looks back; the next try
-//                 works and a note rises.
-//   lead 4 (Fri)  the whole chain in beads, the line full of dress; the coil
-//                 is clean, the leader puts on her kerchief, the others hop.
-//                 At night the lead-up is a slow practice by one lantern.
+//   lead   (Fri)  the rehearsal in everyday dress, by phase. Dawn: the girls
+//                 arrive out of order and hop past each other until the
+//                 heights step down. Morning, afternoon: they try the coil,
+//                 one tangles (the last turns the wrong way, two hop), the
+//                 leader looks back; the next try works and a note rises.
+//                 Dusk: the whole chain in beads, the clothes line full of
+//                 dress; the coil is clean, the leader puts on her kerchief,
+//                 the others hop. Night: a slow practice by one lantern.
 //   day    (Sat)  festive dress: the chain winds to a yard gate, coils in
 //                 front of the host, sings (notes rise, a bead twinkles) and
 //                 the gift goes in a low arc into the leader's basket (a
@@ -34,6 +29,10 @@ const { DATE, DECOR, LOOKS, NAMES, PAL, blank, boxesOf, breath, cardLeg, cardSpo
 //                 basket goes down, the first egg to the smallest. Night: by
 //                 one lantern, one egg (and one coin) to each girl in turn,
 //                 bread and a jug on the cloth, home one at a time.
+//   after  (Sun)  Florii itself: the festive dress drying on the line, the
+//                 empty basket on the home cloth; the leader and the smallest
+//                 in everyday dress stop at the line, the small one reaches up
+//                 to the dress. Quiet: no song.
 // Weather: umbrellas for every second girl in rain (wider gaps, a covered
 // basket, the host under the gate roof); a storm runs on without a coil or a
 // song; snow on the heads and a winding trail through the caps; fog brings
@@ -186,10 +185,10 @@ function clothesLine(n) {
   return dots(blank(30, 14), pts);
 }
 // The home cloth on a card, 20 × 8: 0 empty, 1 the basket set down on it, 2 a
-// round loaf and a jug.
+// round loaf and a jug, 3 the basket empty (the next day).
 function homeCloth(n) {
   let rows = dots(blank(20, 8), [...Array.from({ length: 18 }, (_, k) => [k + 1, 6, "n"]), ...Array.from({ length: 20 }, (_, k) => [k, 7, "r"]), [0, 6, "r"], [19, 6, "r"]]);
-  if (n === 1) rows = stamp(rows, BASKET[3], 6, 0);
+  if (n === 1 || n === 3) rows = stamp(rows, BASKET[n === 1 ? 3 : 0], 6, 0);
   if (n === 2) rows = stamp(rows, [".....uu.", "....uuuu", "..ll.uvuuu", ".llll.uuuu", "lllllluuuu", "bbbbbbuuuu"].map((r) => r.padEnd(10, ".")), 4, 0);
   return rows;
 }
@@ -219,12 +218,15 @@ const ART = {
   noteBig: { frames: [NOTE_BIG], pal: LZ_PAL },
   spark: { frames: [SPARK], ring: false, pal: LZ_PAL },
   line: { frames: [0, 1, 2].map(clothesLine), pal: LZ_PAL },
-  home: { frames: [0, 1, 2].map(homeCloth), pal: LZ_PAL },
+  home: { frames: [0, 1, 2, 3].map(homeCloth), pal: LZ_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const LESSONS = ["step", "sort", "belts", "coil-try", "ready"];
+// The rehearsal day by phase: the girls sort by height at dawn, try the coil
+// (it tangles, then works) by day, and at dusk and night the dress is made
+// ready: beads, the leader's kerchief, the line full of dress.
+const LESSONS = { dawn: "sort", morning: "coil-try", afternoon: "coil-try", dusk: "ready", night: "ready" };
 const DAY_BEATS = { night: "share", dawn: "gather", morning: "yards", afternoon: "yards", dusk: "home" };
 // The chain: 4 girls on a narrow screen, 6 on a wide one, else 5.
 const chainSize = (width) => (width < 500 ? 4 : width >= 900 ? 6 : 5);
@@ -248,55 +250,53 @@ function arrival(girls, rnd = Math.random) {
   return a;
 }
 // One sequence's plan. rnd: chance; width: the screen's (the chain's size). → {
-//   beat (lead: step | sort | belts | coil-try | ready; the day: gather |
-//   yards | home | share, stand in exceptional weather), girls (in line
+//   beat (lead: sort | coil-try | ready; the day: gather | yards | home |
+//   share, stand in exceptional weather; after: rest), girls (in line
 //   order: 0 the tallest), arrive (the order they arrive in), folds, gap,
 //   festive, kerchief, beads, basket (its frame at the start), gift, napkin,
 //   lantern (the leader's), umbrellas (line positions), notes, sing, twinkle,
 //   bigNotes, shawl, breath, slip, speed, bob, underRoof (the host in the
 //   gateway), cover (the basket), hostKind, coins (at the share-out), line
-//   (the clothes line's frame) and lineCards, tangle, overshoot, oneCard }
+//   (the clothes line's frame) and lineCards, tangle, oneCard }
 function plan(ctx, rnd = Math.random, width = 1280) {
   if (typeof rnd !== "function") rnd = Math.random;
   if (!(width > 0)) width = 1280;
-  const lead = ctx.part === "lead", idx = lead ? Math.max(0, Math.min(4, ctx.dayIndex || 0)) : 0;
+  const lead = ctx.part === "lead", after = ctx.part === "after", day = !lead && !after;
   const ph = ctx.phase, fam = ctx.family, band = ctx.band, night = ph === "night", n = chainSize(width);
   const storm = fam === "storm", exc = fam === "exceptional", wet = fam === "rain" || storm, hot = band === "hot";
-  let beat = lead ? LESSONS[idx] : DAY_BEATS[ph] || "yards";
-  if (!lead && exc && !night) beat = "stand";
-  let size = Math.min(lead ? [2, 3, 4, 5, n][idx] : n, n);
-  if (lead && night) size = Math.min(size, 2);
-  const girls = lead && idx === 0 ? [0, 5] : Array.from({ length: size }, (_, i) => i);
+  let beat = lead ? LESSONS[ph] || "coil-try" : after ? "rest" : DAY_BEATS[ph] || "yards";
+  if (day && exc && !night) beat = "stand";
+  const ready = beat === "ready", size = lead && night ? 2 : n;
+  const girls = after ? [0, 5] : Array.from({ length: size }, (_, i) => i);
   const r = [rnd(), rnd(), rnd(), rnd(), rnd()];
   const warmth = band === "mild" || band === "warm" ? 1 : 0;
-  const notes = storm ? 0 : lead ? (night ? 0 : { step: 0, sort: 0, belts: 0, "coil-try": 1, ready: r[3] < 0.5 ? 1 : 2 }[beat] + (ph === "afternoon" ? 1 : 0)) : 3 + warmth;
+  const notes = storm || after ? 0 : lead ? (night ? 0 : { sort: 0, "coil-try": 1, ready: r[3] < 0.5 ? 1 : 2 }[beat] + (ph === "afternoon" ? 1 : 0)) : 3 + warmth;
   return {
     beat, girls, size: girls.length,
     arrive: beat === "sort" || beat === "gather" ? arrival(girls, rnd) : girls.slice(),
     folds: foldsOf(ctx),
     gap: wet ? 26 : 22,
-    festive: !lead,
-    kerchief: !lead || idx === 4,
-    beads: lead && idx === 4,
-    basket: lead ? null : { night: 3, dawn: 0, morning: 0, afternoon: 1, dusk: 2 }[ph] ?? 0,
+    festive: day,
+    kerchief: day || ready,
+    beads: lead && ready,
+    basket: day ? { night: 3, dawn: 0, morning: 0, afternoon: 1, dusk: 2 }[ph] ?? 0 : null,
     gift: ph === "dawn" ? "egg" : r[0] < 0.5 ? "egg" : r[0] < 0.75 ? "flour" : "coin",
-    napkin: !lead && r[1] < 1 / 3,
+    napkin: day && r[1] < 1 / 3,
     lantern: night || fam === "fog",
     umbrellas: wet ? [0, 2, 4].filter((p) => p < girls.length) : [],
-    notes, sing: !storm, twinkle: fam === "clear" && !night && !lead, bigNotes: fam === "fog",
+    notes, sing: !storm && !after, twinkle: fam === "clear" && !night && day, bigNotes: fam === "fog",
     shawl: band === "freezing" || band === "cold",
     breath: band === "freezing",
     slip: band === "freezing" && fam !== "snow",
-    speed: (hot ? 0.85 : band === "warm" ? 0.9 : 1) * (lead && night ? 0.8 : 1),
+    speed: (hot ? 0.85 : band === "warm" ? 0.9 : 1) * ((lead && night) || after ? 0.8 : 1),
     bob: !hot,
     underRoof: wet || hot,
     cover: wet,
     hostKind: r[2] < 0.5 ? "host" : "hostB",
     coins: r[3] < 0.5,
-    line: lead && idx >= 2 ? idx - 2 : null,
-    lineCards: idx === 4 ? 2 : 1,
+    line: lead ? (ready ? 2 : 1) : after ? 2 : null,
+    lineCards: ready || after ? 2 : 1,
     tangle: { who: r[4] < 0.5 ? "last" : "second", first: r[1] >= 0.25 },
-    overshoot: r[2] < 0.5,
     gates: width >= 900 ? 3 : 2,
     oneCard: exc,
   };
@@ -656,37 +656,16 @@ function strollStop(P, side, extra) {
   return { ...stopOn([L], 0, hx - side * GAP_FRONT, P.size, P.gap, 0, extra), host: hx };
 }
 
-// The rehearsal week.
+// The rehearsal day.
 async function lesson(run, S, ctx, P, st, side) {
   let legs = planLegs(run, side, { max: P.beat === "sort" ? 3 : 4 });
   const n = P.size, gap = P.gap, stops = [], dusk = ctx.phase === "dusk";
-  const acts = {
-    step: async (X) => {
-      const L = line(X.M), m = L[L.length - 1];
-      if (m === L[0] || !P.overshoot) return X.C.wait(500);
-      const x = m.a.x, leg = X.legs[X.s.leg];
-      if (!(await X.C.walk(m.a, leg, x + X.s.d * 8))) return false; // a few px too far, then back
-      if (!(await X.C.walk(m.a, leg, x))) return false;
-      X.C.pose(m.a, FR.stand, X.s.d);
-      return X.C.wait(300);
-    },
-    sort: sortAct,
-    belts: async (X) => { const L = line(X.M), m = L[L.length - 1]; X.C.pose(m.a, FR.get, X.s.d); const ok = await X.C.wait(700); X.C.pose(m.a, FR.stand, X.s.d); return ok; },
-    ready: readyAct,
-  };
+  const acts = { sort: sortAct, ready: readyAct };
   if (legs) {
     if (P.line != null) ensureLine(run, S, st, P, legs);
     if (P.beat === "sort") {
       if (P.oneCard) legs = [oneLeg(legs[0])];
       stops.push(stopOn(legs, 0, legs[0].x0 + legDir(legs[0]) * ((n - 1) * gap + 24), n, gap, 0, { action: acts.sort }));
-    } else if (P.beat === "belts") {
-      const lineEls = st.line && !st.line.dead ? st.line.data.spots : [];
-      let k = legs.findIndex((L) => lineEls.some((s) => s.el === L.c.el && s.cx != null));
-      if (P.oneCard) { legs = [oneLeg(legs[Math.max(0, k)])]; k = lineEls.some((s) => s.el === legs[0].c.el && s.cx != null) ? 0 : -1; }
-      if (k >= 0) {
-        const s = lineEls.find((q) => q.el === legs[k].c.el), d = legDir(legs[k]);
-        stops.push(stopOn(legs, k, s.cx + d * ((n - 1) * gap), n, gap, 0, { action: acts.belts }));
-      }
     } else {
       let k = widest(legs, 1);
       if (P.oneCard) { legs = [oneLeg(legs[k])]; k = 0; }
@@ -697,20 +676,39 @@ async function lesson(run, S, ctx, P, st, side) {
         const tryB = (X) => (t.first ? sing(X, Math.max(1, P.notes)) : tangleAct(X, t.who));
         stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, folds, { action: legs[k + 1] ? tryA : (X) => tangleAct(X, t.who) }));
         if (legs[k + 1]) stops.push(stopOn(legs, k + 1, lessonX(legs[k + 1], n, gap), n, gap, folds, { action: tryB }));
-      } else {
-        const folds = P.beat === "step" ? Math.min(1, P.folds) : P.folds;
-        stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, folds, { action: acts[P.beat] }));
-      }
+      } else stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, P.folds, { action: acts[P.beat] }));
     }
     if (dusk && stops.length) stops[stops.length - 1].end = leaveOne; // at dusk the girls go home one at a time
   } else {
     const L = edgeLeg(side), act = P.beat === "coil-try" ? (X) => tangleAct(X, P.tangle.who) : acts[P.beat];
-    stops.push(stopOn([L], 0, innerWidth * (side > 0 ? 0.6 : 0.4), n, gap, P.beat === "step" ? Math.min(1, P.folds) : 0, { action: act }));
+    stops.push(stopOn([L], 0, innerWidth * (side > 0 ? 0.6 : 0.4), n, gap, 0, { action: act }));
   }
   return chain(run, S, ctx, P, {
     st, side, legs, stops, girls: P.beat === "sort" ? P.arrive : P.girls,
-    lag: P.beat === "sort" ? 1100 : 0, lagK: P.beat === "step" ? [1, 2] : null, kerchiefIn: P.beat === "ready",
+    lag: P.beat === "sort" ? 1100 : 0, kerchiefIn: P.beat === "ready",
   });
+}
+// The afterglow (Florii, the next day): the festive dress drying on the line,
+// the empty basket on the home cloth; the leader and the smallest, in
+// everyday dress, walk by and stop at the line, the small one reaching up to
+// the dress. No song.
+async function rest(run, S, ctx, P, st, side) {
+  ensureHome(run, S, st);
+  homeFrame(st, 3);
+  let legs = planLegs(run, side, { max: 3 });
+  const n = P.size, gap = P.gap, stops = [];
+  const touch = async (X) => { const L = line(X.M), m = L[L.length - 1]; X.C.pose(m.a, FR.get, X.s.d); const ok = await X.C.wait(1200); X.C.pose(m.a, FR.stand, X.s.d); return ok && X.C.wait(600); };
+  if (legs) {
+    ensureLine(run, S, st, P, legs);
+    const spots = st.line && !st.line.dead ? st.line.data.spots : [], has = (L) => spots.some((q) => q.el === L.c.el && q.cx != null);
+    let k = legs.findIndex(has);
+    if (P.oneCard) { legs = [oneLeg(legs[Math.max(0, k)])]; k = has(legs[0]) ? 0 : -1; }
+    if (k >= 0) {
+      const q = spots.find((v) => v.el === legs[k].c.el), d = legDir(legs[k]);
+      stops.push(stopOn(legs, k, q.cx + d * ((n - 1) * gap), n, gap, 0, { action: touch }));
+    }
+  } else stops.push(stopOn([edgeLeg(side)], 0, innerWidth * (side > 0 ? 0.6 : 0.4), n, gap, 0, { action: touch }));
+  return chain(run, S, ctx, P, { st, side, legs, stops, girls: P.girls });
 }
 
 // The day: a visit to a yard (and its variants per phase).
@@ -793,6 +791,7 @@ async function play(run, ctx) {
   const side = st.step % 2 ? -1 : 1;
   st.step++;
   if (ctx.part === "lead") await lesson(run, S, ctx, P, st, side);
+  else if (ctx.part === "after") await rest(run, S, ctx, P, st, side);
   else if (P.beat === "gather") await gather(run, S, ctx, P, st, side);
   else if (P.beat === "home") await homeward(run, S, ctx, P, st, side);
   else if (P.beat === "share") await shareOut(run, S, ctx, P, st, side);
@@ -805,12 +804,12 @@ defineSeason({
   name: "Lăzărelul",
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",
-  // Lead-up: the rehearsal week, Monday to Friday (one girl more each day).
-  // No afterglow: the share-out and the meal are the same evening, and Florii
-  // is the next day. Florii's lead-up (Easter −9 and −8) falls on this show's
-  // nearer Friday and its day, so with both on Florii starts on its Sunday;
-  // its lead-up is kept for anyone who switches this show off.
-  parts: { lead: { days: 5 }, after: { days: 0 } },
+  // Lead-up: one rehearsal day (Friday). Afterglow: one quiet day (Sunday),
+  // the dress drying and the basket empty. That Sunday is Florii's main day,
+  // so with both on it plays only for anyone who switches Florii off; and
+  // Florii's lead-up (Easter −9 and −8) yields to this show's nearer Friday
+  // and its day, kept for anyone who switches this show off.
+  parts: { lead: { days: 1 }, after: { days: 1 } },
   snowCaps: true,
   play,
   art: ART,
