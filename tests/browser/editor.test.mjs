@@ -80,11 +80,11 @@ for (const haform of [true, false]) {
       }));
       assert.equal(got.chips, true, "no show has a region fact: no chips");
       assert.deepEqual(got.sections, ["weather", "shows", "sky", "adv", "note"]);
-      assert.equal(got.label, "Romania · 17 of 17 holidays · 1 everyday show");
+      assert.equal(got.label, "Romania · 17 of 17 holidays · 2 everyday shows");
       assert.equal(got.changes, 0, "opening writes nothing");
       assert.equal(got.form, haform ? "ha-form" : "sf-form");
       assert.equal(got.rows, 17);
-      assert.deepEqual(got.everyday, ["snowman"]);
+      assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
       assert.equal(got.also, true);
       assert.equal(got.note, true, "no reduced-motion note on this device");
       assert.equal(got.bad, true);
@@ -128,7 +128,7 @@ for (const haform of [true, false]) {
         // calendars: none
         await p.evaluate(() => haForm("cultures").fire({ cultures: [] }));
         await helpers(p);
-        assert.deepEqual(await p.evaluate(() => [$last().config.shows, $ed(".lbl").textContent]), [{ cultures: [] }, "custom · 0 of 17 holidays · 1 everyday show"]);
+        assert.deepEqual(await p.evaluate(() => [$last().config.shows, $ed(".lbl").textContent]), [{ cultures: [] }, "custom · 0 of 17 holidays · 2 everyday shows"]);
       }, { haform, cfg: { type: "custom:skyfolk-card", seasonal_run: 0.8, intensity: 0.8 } });
     } else {
       edTest("the editor's own form: entity list, switch, slider and calendars work and write the canonical config", async (p) => {
@@ -167,7 +167,7 @@ for (const haform of [true, false]) {
           { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.7, feels_like: false, shows: { cultures: [] } },
         ]);
         assert.deepEqual(await p.evaluate(() => window.leaks), []);
-        assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), "custom · 0 of 17 holidays · 1 everyday show");
+        assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), "custom · 0 of 17 holidays · 2 everyday shows");
       }, { haform });
     }
 
@@ -184,7 +184,7 @@ for (const haform of [true, false]) {
       await p.getByRole("button", { name: "Uncheck all 3" }).click();
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { holidays: { "sf-andrei": false, "sf-ilie": false, "sf-maria": false } } });
       await p.evaluate(() => window.ed.setConfig($last().config));
-      assert.equal(await p.evaluate(() => $ed(".lbl").textContent), "Romania (custom) · 14 of 17 holidays · 1 everyday show");
+      assert.equal(await p.evaluate(() => $ed(".lbl").textContent), "Romania (custom) · 14 of 17 holidays · 2 everyday shows");
       assert.equal(await p.evaluate(() => $list(0).querySelectorAll("li:not([hidden]) .chg:not([hidden])").length), 3, "changed rows say so");
       await p.getByRole("button", { name: "Back to Romania" }).click();
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" });
@@ -288,7 +288,7 @@ for (const haform of [true, false]) {
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
       assert.match(got.text, /reduced motion: shows and previews do not play here/);
-      assert.ok(got.pv.length === 18 && got.pv.every(Boolean));
+      assert.ok(got.pv.length === 19 && got.pv.every(Boolean));
     }, { haform, reduced: true });
   });
 }
@@ -382,7 +382,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(1).length === 1);
+    await until(p, () => $rows(1).length === 2);
     await p.evaluate(() => $list(1).querySelector('li[data-id="snowman"] .pv').click()); // an everyday show: no menu
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "snowman");
     await p.evaluate(() => $ed(".pend button").click());
