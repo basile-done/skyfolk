@@ -685,9 +685,6 @@ function turnOf(list, at = null) {
 }
 // The id after `id` in a turn order (a list of ids by id), round to the start.
 const nextTurn = (ids, id) => ids[(ids.indexOf(id) + 1) % ids.length];
-// One dated season due on day n (or null): the one whose turn it is when
-// several take turns (at: as for turnOf; the first id by default).
-const resolveDate = (n, seasons, at = null) => turnOf(resolveAll(n, seasons), at);
 // The occurrence of s whose day is nearest to n (for a forced part).
 function nearestOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -715,7 +712,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -1637,7 +1634,8 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still due on the effective date? Only a move of
+  // Is this window's show still due on the effective date (one of the shows
+  // due, whoever's turn it is)? Only a move of
   // the date (solar midnight, a new preview date) to one where the show is
   // not due makes it false; a change of weather or of the seasons: switches
   // does not (the sequence in progress finishes, then the window ends:
@@ -1649,9 +1647,8 @@ class ShowRun {
     const n = DAY.of(this.owner._date());
     if (n === this.day) return true;
     if (this._dueOn !== n) {
-      const b = seasonFor(this.owner);
       this._dueOn = n;
-      this._dueOk = !!b && b.id === this.pick.id;
+      this._dueOk = !!dueOwn(this.owner, this.pick.id);
     }
     return this._dueOk;
   }
@@ -1819,7 +1816,7 @@ const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800
 // (the angle times k), origin (a CSS transform-origin to set), base (a
 // transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
 function sway(el, wind, o = {}) {
-  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
+  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, wind == null ? 1 : Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
   if (o.origin) el.style.transformOrigin = o.origin;
   return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
     { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
@@ -2348,7 +2345,9 @@ async function groupPass(C, legs, list, o = {}) {
   };
   // where the leader leaves each leg
   const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
-  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, o.maxMs ? (Math.abs(L.x1 - L.x0) * 1000) / o.maxMs : 0)) : Promise.resolve(ok()));
+  const maxMs = o.maxMs || 16000, hold = o.wait || 12000;
+  let gone = false; // the leader's walk is over (followers stop waiting for it)
+  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, (Math.abs(L.x1 - L.x0) * 1000) / maxMs)) : Promise.resolve(ok()));
   const stepTo = async (m, L, g, x) => {
     const a = m.a;
     if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
@@ -2380,22 +2379,22 @@ async function groupPass(C, legs, list, o = {}) {
           Promise.resolve().then(() => act(s, m)).catch(() => {});
           continue;
         }
-        if ((beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
+        if ((s.beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
         const sp = spotOf(s, m, i);
         if (sp.leg !== g) continue;
         for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
         m.moving = false;
         if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
-        if (beat === "each") { if (!(await act(s, m))) return false; } else {
+        if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
           s.n++;
+          const until = performance.now() + hold;
           if (m === lead) {
-            const until = performance.now() + (o.wait || 12000);
-            while (beat === "all" && s.n < list.length && performance.now() < until) if (!(await C.wait(60))) return false;
-            if (beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
+            while (s.beat === "all" && s.n < s.need && performance.now() < until) if (!(await C.wait(60))) return false;
+            if (s.beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
             s.ok = await act(s, m);
             s.done = true;
-          } else while (!s.done) if (!(await C.wait(60))) return false;
-          if (!s.ok) return false;
+          } else while (!s.done && !gone && performance.now() < until) if (!(await C.wait(60))) return false;
+          if (s.done && !s.ok) return false;
         }
         if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
         m.moving = true;
@@ -2406,8 +2405,9 @@ async function groupPass(C, legs, list, o = {}) {
     m.moving = false;
     return fixed || C.exit(a, legDir(legs[legs.length - 1]));
   };
-  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; });
-  return (await Promise.all(list.map(walker))).every(Boolean);
+  // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
 }
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
@@ -2580,21 +2580,10 @@ function makeSeason(spec) {
       throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
     }
   }
-  if (s.region !== undefined) s.region = regionOf(s);
+  if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
-}
-// A season's region as a list of names (see the fields above), checked.
-const REGION_MAX = 6;
-function regionOf(s) {
-  const list = [].concat(s.region), bad = (why) => new Error(`${NAMES.log}: season ${s.id}: region: ${why}`);
-  if (s.weather) throw bad("an everyday show has none (it plays wherever the weather holds)");
-  if (!list.length || list.length > REGION_MAX) throw bad(`"nationwide", or 1 to ${REGION_MAX} region names`);
-  for (const r of list) if (typeof r !== "string" || r !== r.trim() || !r || r.length > 40) throw bad(`a name of 1 to 40 characters without spaces around it, not ${JSON.stringify(r)}`);
-  if (new Set(list).size !== list.length) throw bad("a name given twice");
-  if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
-  return list;
 }
 // The calendar facts of a season: what the core knows of a show without its
 // code (id, name, date rule as data, parts, default, snow caps, region).
@@ -2686,16 +2675,19 @@ function dueBeats(o) {
 }
 // Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
 // page-wide and in memory only (nothing stored): the first id at or after
-// TURN.at, round to the start; null (a page just opened): the first id. The
-// scheduler moves it on after each window that played one of them.
+// TURN.at, round to the start. Null (a page just opened): the turn of the
+// run window the clock is in (a run and a pause long), so short visits at
+// different times see each show. The scheduler moves it on after each
+// window that played one of them.
 const TURN = { at: null };
+const firstTurn = (list, cfg) => list[Math.floor(Date.now() / (SHOW.runMs(cfg) + SHOW.pauseMs(cfg))) % list.length].id;
 // The beat whose turn it is among `list` (dueBeats), for card o: from
 // TURN.at on, the first that may play now (its phase gate open; ok(season):
 // the scheduler's "its file is here"), else the first whose file is here,
 // else the turn itself. With several, the beat carries `turns`: their ids.
 function takeTurn(list, o, ok = () => true) {
   if (list.length < 2) return list[0] || null;
-  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  const first = list.indexOf(turnOf(list, TURN.at == null ? firstTurn(list, o._config || {}) : TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
   const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
   b.turns = list.map((x) => x.id);
   return b;
@@ -2713,20 +2705,6 @@ function seasonFor(o, id, ok) {
   }
   return takeTurn(dueBeats(o), o, ok);
 }
-// What is on today for a card, in plain data (for people: the "what's on
-// today" card, #29, will read it; nothing else does): the effective date,
-// every show due on it (dueBeats: one, several taking turns, or none),
-// each with its part of the story, and the one whose turn it is now.
-// Forced previews are left out: this is the calendar's answer.
-function whatsOn(o) {
-  const list = dueBeats(o), now = takeTurn(list, o);
-  return {
-    date: DAY.iso(DAY.of(o._date())),
-    shows: list.map((b) => ({ id: b.id, name: b.season.name, region: b.season.region ? [...b.season.region] : null, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, phases: b.phases ? [...b.phases] : null })),
-    takingTurns: list.length > 1,
-    now: now ? now.id : null,
-  };
-}
 // May this beat play now? A part limited to some phases of the day
 // (parts.<part>.phases) plays only while the sun is in one of them. The rule
 // for a phase that may never come (polar day, polar night, a day without a
@@ -2735,6 +2713,13 @@ function whatsOn(o) {
 // usual. The phase is read from the sun as always; there is no solar
 // calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The window's own show among those due for card o now, also when it is not
+// its turn (then with `turns`, as takeTurn gives it), or null.
+function dueOwn(o, id) {
+  const list = dueBeats(o), b = list.find((x) => x.id === id);
+  if (b && list.length > 1) b.turns = list.map((x) => x.id);
+  return b || null;
+}
 // The beat that may play now for a card (id: as for seasonFor), or null.
 function beatNow(o, id) {
   const b = seasonFor(o, id);
@@ -2984,11 +2969,13 @@ const SHOW = {
     const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
-    // Shows that take turns: all their files are loaded; the turn passes
-    // over one whose file is not here (it is tried again at later looks).
+    // Shows that take turns: all their files are loaded, the pick's waited
+    // for (the others too when it fails); the turn passes over one whose
+    // file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      await Promise.all((pick.turns || [pick.id]).map((x) => LOADER.load(x)));
+      const others = (pick.turns || []).filter((x) => x !== pick.id).map((x) => LOADER.load(x));
+      if (!(await LOADER.load(pick.id))) await Promise.all(others);
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
@@ -3035,12 +3022,14 @@ const SHOW = {
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, solar midnight)?
-  // Keeps the beat up to date (a new day of the story), and what the window
-  // plays (seen).
+  // still due and may it play now (a weather moment whose weather went,
+  // solar midnight, a phase gate)? Among shows taking turns it is enough to
+  // be one of them, whoever's turn it is (one whose file is missing, a turn
+  // left from another day). Keeps the beat up to date (a new day of the
+  // story), and what the window plays (seen).
   still(run) {
-    const b = beatNow(run.owner);
-    if (!b || b.id !== run.pick.id) return false;
+    const b = dueOwn(run.owner, run.pick.id);
+    if (!b || !phaseOk(b, seasonCtx(run.owner))) return false;
     run.pick = b;
     run.day = DAY.of(run.owner._date());
     this.seen = this.due(run.owner, b);
@@ -3550,8 +3539,8 @@ export const __test = Object.freeze({
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, solarDate, resolveDate, resolveAll, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, whatsOn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
+  CALENDAR, DAY, DATE, solarDate, resolveAll, forcedBeat, parsePick,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
 });

@@ -614,7 +614,7 @@ defineSeason({
   date: DATE.fixed(3, 8),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  // Inside Mărțișor's days (1–9 March): its one main day wins the 8th.
+  // Inside Mărțișor's days (1–9 March): on the 8th the two take turns.
   snowCaps: true,
   play,
   art: ART,
