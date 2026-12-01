@@ -237,7 +237,7 @@ describe("screen sizes", () => {
     }, open(s, { cfg: XMAS, timeout: 150000 }));
   }
 
-  // A known gap (docs/BACKLOG.md, "Tests"): the core measures at most 80 cards,
+  // A known gap (docs/BACKLOG.md, "Technical debt"): the core measures at most 80 cards,
   // the first in page order (core/40-cards.js, perches), so on a screen with
   // more cards in view the last columns get no snow caps and are never
   // platforms. Kept as an expectation that fails today (todo), not skipped.
@@ -251,6 +251,8 @@ describe("screen sizes", () => {
   }
 
   test("a walk keeps its speed at every size; a flyby its crossing time", () => {
+    // a filtered run (--test-name-pattern) may run fewer sizes; a full run must have measured all of them
+    if (!process.execArgv.some((a) => a.startsWith("--test-name-pattern") || a.startsWith("--test-only"))) assert.equal(seen.length, SCREENS.length, `sizes measured: ${seen.map((x) => x.name).join(", ")}`);
     if (seen.length < 2) return;
     const walks = seen.map((x) => x.walk), crosses = seen.map((x) => x.cross);
     const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
