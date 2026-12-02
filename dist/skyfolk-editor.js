@@ -1,6 +1,6 @@
-// Skyfolk 0.2.1-beta.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export default function (K) {
 "use strict";
 const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;

@@ -1,9 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.2.2-beta.1
 
-Nine regional Romanian shows (28 shows in all), and shows that share a day
-now take turns.
+**Manual installs: copy every `.js` file of the release, now including the
+nine new show files (`skyfolk-show-armindeni.js`, `-caloianul.js`,
+`-cucii.js`, `-junii-brasovului.js`, `-lazarelul.js`, `-maslenita.js`,
+`-paparuda.js`, `-sambra-oilor.js` and `-tanjaua.js`),** and bump `?v=`.
+The show files of this release need its core. Marketplace installs need
+nothing.
+
+A beta of 0.2.2, for trying nine regional Romanian shows (28 shows in all)
+and shows that share a day taking turns before the stable release. The
+Marketplace offers it only to those who switch on pre-releases for Skyfolk.
 
 - New show: Maslenița (#19), Cheese Week and Forgiveness Sunday of the
   Lipovan Russians of Dobrogea: a household fries blini and the stack grows
@@ -48,9 +56,12 @@ now take turns.
   The first window after the page opens plays the show the clock gives, so
   short visits see each; whose turn it is lives in the page's memory only.
 - Every holiday names where it is kept (`region`): "nationwide", or its
-  regions by name. It is for people (the editor's region tags) and
-  plays no part in which show plays. Like the other holidays, the nine new
-  ones belong to the Romanian calendar (`cultures`).
+  regions by name. It is for people only: the visual editor shows it as a
+  tag and filters the holiday list by it (Nationwide, Dobrogea,
+  Maramureș, …); it plays no part in which show plays. Like the other
+  holidays, the nine new ones belong to the Romanian calendar and are on
+  by default.
+- The visual editor marks ON NOW every show that takes its turn that day.
 - For show authors: a group walking a route with stops (`groupPass`) and
   its route helpers (`legDir`, `onLeg`, `trailSpot`, `stretchLeg`,
   `cardLeg`, `edgeLeg`, `routeStops`); a date rule that moves when it

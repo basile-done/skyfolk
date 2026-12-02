@@ -1,6 +1,6 @@
-// Skyfolk 0.2.1-beta.1, show file "cucii": built from src/seasons/cucii.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "cucii": built from src/seasons/cucii.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "cucii";
 export default function (K) {
 "use strict";
