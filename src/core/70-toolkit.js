@@ -809,7 +809,7 @@ async function flyby(run, o) {
   el.dataset.sfFixed = "";
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   if (o.glow) run.glow(el.fl, o.glow.size, o.glow.x, o.glow.y != null ? o.glow.y : h / 2);
-  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames) : null;
+  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames, o.frameFrom) : null;
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));

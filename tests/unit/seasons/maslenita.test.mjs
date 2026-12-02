@@ -97,6 +97,7 @@ describe("the story", () => {
     assert.deepEqual(P(ctx("lead", 0, { phase: "morning" })).tosses, [0, 0]);
     assert.deepEqual(P(ctx("after", 0)).tosses, []);
     assert.deepEqual(P(ctx("lead", 2, { family: "rain", condition: "rainy" })).tosses, [0, 0, 0], "low only in the rain");
+    assert.deepEqual(P(ctx("lead", 2, { family: "snow", condition: "snowy" })).tosses, [0, 0, 0], "and in snow (the cloth lifted)");
   });
   test("weather: no toss in a storm or the exceptional weather, no flybys in a storm, no pelicans at night, in snow or fog", () => {
     for (const fam of ["storm", "exceptional"]) for (const part of ["lead", "day"]) for (let i = 0; i < (part === "lead" ? 6 : 1); i++) {
@@ -201,6 +202,30 @@ describe("the story", () => {
 });
 
 describe("where a group stands at a stop", () => {
+  test("the wind's drift keeps the cook on her leg and 22 px short of the plate; on the screen without cards", () => {
+    const leg = { x0: 300, x1: 420, y: 0, c: { l: 274, r: 446 } }, tgt = { x: 400, leg };
+    const a = { x: 376 }; // 24 px before the plate, walking right
+    assert.equal(I.driftTo(a, tgt, 18), 2, "towards the plate: stops 22 px short of it");
+    assert.equal(I.driftTo({ x: 378 }, tgt, 18), 0);
+    assert.equal(I.driftTo({ x: 310 }, tgt, -18), -10, "away: not past the leg's start");
+    assert.equal(I.driftTo(a, tgt, -18), -18);
+    assert.equal(I.driftTo(a, tgt, 0), 0);
+    assert.equal(I.driftTo({ x: 10 }, null, -18), 14, "no plate: kept on the screen");
+    // three drifts towards the plate in a row add up to no more than the first
+    let x = 376;
+    for (let i = 0; i < 3; i++) x += I.driftTo({ x }, tgt, 18);
+    assert.equal(x, 378);
+  });
+  test("meetX: the pair meets nearest the wanted x, 30 px clear of the plate and the house on the card", () => {
+    const L = { x0: 100, x1: 500 };
+    assert.equal(I.meetX(L, 300, []), 300);
+    const x = I.meetX(L, 300, [{ x: 290, w: 22 }]);
+    assert.ok(x + 30 <= 290 || x - 30 >= 312, String(x));
+    assert.ok(Math.abs(x - 300) <= 44, String(x));
+    const y = I.meetX(L, 460, [{ x: 400, w: 52 }]);
+    assert.ok(y + 30 <= 400, String(y));
+    assert.equal(I.meetX({ x0: 100, x1: 170 }, 135, [{ x: 120, w: 30 }]), 135, "no clear spot: the wanted one, on the leg");
+  });
   test("reach: a leg on the plate's card reaches it and goes past it, inside the card", () => {
     const L = I.reach({ x0: 300, x1: 330, y: 0, c: { l: 274, r: 600 } }, 450);
     assert.ok(L.x0 <= 410 && L.x1 >= 480 && L.x1 <= 574, JSON.stringify(L));
@@ -210,14 +235,20 @@ describe("where a group stands at a stop", () => {
 describe("sprite data", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
   test("every villager: one size, a walk cycle, a jump and a slip, and the poses", () => {
-    for (const [k, n] of [["COOK", 11], ["BROOM", 8], ["ELDER", 10], ["LAD", 9], ["LAD_PLATE", 7], ["DANCER", 9]]) {
+    for (const [k, n] of [["COOK", 12], ["BROOM", 8], ["ELDER", 11], ["LAD", 10], ["LAD_PLATE", 7], ["DANCER", 10]]) {
       assert.deepEqual(size(I[k]), [16, 20], k);
       assert.equal(I[k].length, n, k);
       assert.ok(I[k].length >= 6);
       for (const f of I[k]) assert.deepEqual(size([f]), [16, 20], k);
     }
     for (const [kind, K] of Object.entries(I.KINDS)) for (const f of ["stand", "jump", "slip"]) assert.ok(Number.isInteger(K[f]), `${kind}.${f}`);
-    for (const k of ["cook", "elder", "lad", "dancer"]) for (const f of ["half", "bow", "raise"]) assert.ok(Number.isInteger(I.KINDS[k][f]), `${k}.${f}`);
+    for (const k of ["cook", "elder", "lad", "dancer"]) for (const f of ["half", "bow", "raise", "clasp"]) assert.ok(Number.isInteger(I.KINDS[k][f]), `${k}.${f}`);
+    // the clasp holds a hand out in front, not behind the back (the walk frames)
+    for (const [k, F] of [["cook", I.COOK], ["elder", I.ELDER], ["lad", I.LAD], ["dancer", I.DANCER]]) {
+      const f = F[I.KINDS[k].clasp];
+      assert.equal(f[7][12], "s", `${k}: a hand at the front`);
+      assert.notDeepEqual(f, F[0], k);
+    }
   });
   test("every body strip has as many frames as its body, on the outlined grid", () => {
     for (const body of ["cook", "broom", "elder", "lad", "ladPlate", "dancerRed"]) {

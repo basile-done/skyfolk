@@ -89,6 +89,7 @@ function arms(g, mode, C, o = {}) {
     case "panHigh": back(); S([[10, 6], [11, 5], [11, 4]]); H(11, 3); K([[11, 2], [12, 1], [13, 1], [14, 1], [15, 1], [12, 0], [15, 0]]); break;
     case "fan": back(); K([[3, 11], [1, 12], [2, 12], [3, 12]]); S([[10, 7], [11, 6]]); H(11, 5); pts(g, [[12, 4], [13, 4], [12, 5], [13, 5]], "n"); break;
     case "out": S([[4, 7], [3, 7]]); H(2, 7); S([[10, 7], [11, 7]]); H(12, 7); break;
+    case "reach": back(); S([[10, 7], [11, 7]]); H(12, 7); break;
     case "behind": S([[4, 7], [4, 8], [3, 9]]); H(3, 10); break;
     case "down": back(); S([[10, 7], [10, 8], [10, 9]]); H(10, 10); break;
     case "cap": back(); S([[10, 7], [10, 8], [10, 9]]); H(10, 10); pts(g, [[9, 11], [10, 11], [11, 11]], "a"); break;
@@ -164,11 +165,11 @@ const fig = (kind) => (list) => list.map((o) => figure(kind, o));
 // The cook: 0–3 walk holding the pan level, 4 jump, 5 slip (pan up), 6 toss
 // low (pan tipped up), 7 toss high (pan above the head), 8 fan (hot: the
 // kerchief at her face, the pan hanging from the other hand), 9 half bow,
-// 10 bow.
+// 10 bow, 11 a hand held out (the clasp).
 const COOK = fig("cook")([
   { arms: "pan", legs: "a" }, { arms: "pan", legs: "b", hem: 1 }, { arms: "pan", legs: "a" }, { arms: "pan", legs: "b", hem: -1 },
   { arms: "pan", legs: "tuck" }, { arms: "slipPan", legs: "splay" }, { arms: "panUp" }, { arms: "panHigh" }, { arms: "fan" },
-  { arms: "down", bend: 20 }, { arms: "down", bend: 40 },
+  { arms: "down", bend: 20 }, { arms: "down", bend: 40 }, { arms: "reach" },
 ]);
 // The cook on the quiet Monday, a reed broom instead of the pan: 0–3 walk,
 // 4 jump, 5 slip, 6–7 the sweep (the broom forward, back).
@@ -178,15 +179,16 @@ const BROOM = fig("cook")([
 ]);
 // The elder: 0–3 walk with his hands behind his back, 4 jump, 5 slip, 6 half
 // bow, 7 bow from the waist (cap in hand), 8 pat (a hand on his belly), 9 an
-// arm raised (the chain).
+// arm raised (the chain), 10 a hand held out (the clasp).
 const ELDER = fig("elder")([
   { arms: "behind", legs: "a" }, { arms: "behind", legs: "b" }, { arms: "behind", legs: "a" }, { arms: "behind", legs: "b" },
-  { arms: "behind", legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "down", bend: 20 }, { arms: "cap", capOff: true, bend: 40 }, { arms: "pat" }, { arms: "raise" },
+  { arms: "behind", legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "down", bend: 20 }, { arms: "cap", capOff: true, bend: 40 }, { arms: "pat" }, { arms: "raise" }, { arms: "reach" },
 ]);
-// The lad: 0–3 walk, 4 jump, 5 slip, 6 half bow, 7 bow, 8 an arm raised.
+// The lad: 0–3 walk, 4 jump, 5 slip, 6 half bow, 7 bow, 8 an arm raised, 9 a
+// hand held out.
 const LAD = fig("lad")([
   { arms: "swingF", legs: "a" }, { arms: "swingB", legs: "b" }, { arms: "swingB", legs: "a" }, { arms: "swingF", legs: "b" },
-  { arms: "out", legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "down", bend: 20 }, { arms: "down", bend: 40 }, { arms: "raise" },
+  { arms: "out", legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "down", bend: 20 }, { arms: "down", bend: 40 }, { arms: "raise" }, { arms: "reach" },
 ]);
 // The lad carrying a plate of three blini (Friday): 0–3 walk, 4 jump, 5 slip, 6 half bow.
 const LAD_PLATE = fig("lad")([
@@ -194,10 +196,11 @@ const LAD_PLATE = fig("lad")([
   { arms: "plate", legs: "tuck" }, { arms: "plate", legs: "splay" }, { arms: "plate", bend: 20 },
 ]);
 // A dancer: 0–3 the dance walk (the kerchief swinging forward and back), 4
-// jump, 5 slip, 6 the kerchief raised and waving, 7 bow, 8 half bow.
+// jump, 5 slip, 6 the kerchief raised and waving, 7 bow, 8 half bow, 9 a hand
+// held out.
 const DANCER = fig("dancer")([
   { arms: "kerF", legs: "a" }, { arms: "kerB", legs: "b", hem: 1 }, { arms: "kerF", legs: "a" }, { arms: "kerB", legs: "b", hem: -1 },
-  { arms: "raise", kerchief: true, legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "raise", kerchief: true }, { arms: "down", bend: 40 }, { arms: "down", bend: 20 },
+  { arms: "raise", kerchief: true, legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "raise", kerchief: true }, { arms: "down", bend: 40 }, { arms: "down", bend: 20 }, { arms: "reach" },
 ]);
 
 // Dark glasses where the eye is (upright frames only).
@@ -401,7 +404,7 @@ function plan(ctx, rnd = Math.random, o = {}) {
   let tosses = { meeting: [0], fun: [0], delicious: [0, 1, 1], visit: [0], gathering: [1], forgiveness: [1] }[beat] || [];
   if (tosses.length && ph === "morning") tosses = [0, ...tosses];
   if (storm || exc) tosses = [];
-  if (fam === "rain") tosses = tosses.map(() => 0);
+  if (fam === "rain" || snow) tosses = tosses.map(() => 0); // the cloth lifted: low ones
   // the sky
   const ice = band === "freezing" || snow;
   const lotca = storm || exc || night ? null : {
@@ -461,12 +464,12 @@ const reach = (L, x) => stretchLeg(L, x - legDir(L) * 40, x + legDir(L) * 30);
 // frames of each kind; mouth (breath) and umbrella (its top-left, the shaft
 // in the back hand) in px; sing: notes rise from it
 const KINDS = {
-  cook: { sp: "cook", name: "cook", stand: 1, jump: 4, slip: 5, low: 6, high: 7, fan: 8, raise: 6, half: 9, bow: 10, umbrella: [-10, -16], mouth: [8, 8] },
+  cook: { sp: "cook", name: "cook", stand: 1, jump: 4, slip: 5, low: 6, high: 7, fan: 8, raise: 6, half: 9, bow: 10, clasp: 11, umbrella: [-10, -16], mouth: [8, 8] },
   broom: { sp: "broom", name: "cook", stand: 1, jump: 4, slip: 5, sweep: 6, umbrella: [-10, -16], mouth: [8, 8] },
-  elder: { sp: "elder", name: "elder", stand: 1, jump: 4, slip: 5, half: 6, bow: 7, pat: 8, raise: 9, umbrella: [-10, -16], mouth: [8, 12] },
-  lad: { sp: "lad", name: "lad", stand: 1, jump: 4, slip: 5, half: 6, bow: 7, raise: 8, umbrella: [-10, -16], mouth: [8, 10] },
+  elder: { sp: "elder", name: "elder", stand: 1, jump: 4, slip: 5, half: 6, bow: 7, pat: 8, raise: 9, clasp: 10, umbrella: [-10, -16], mouth: [8, 12] },
+  lad: { sp: "lad", name: "lad", stand: 1, jump: 4, slip: 5, half: 6, bow: 7, raise: 8, clasp: 9, umbrella: [-10, -16], mouth: [8, 10] },
   ladPlate: { sp: "ladPlate", name: "lad", stand: 1, jump: 4, slip: 5, half: 6, bow: 6, raise: 1, umbrella: [-10, -16], mouth: [8, 10] },
-  dancer: { sp: "dancer", name: "dancer", stand: 1, jump: 4, slip: 5, raise: 6, half: 8, bow: 7, sing: true, umbrella: [-10, -16], mouth: [8, 8] },
+  dancer: { sp: "dancer", name: "dancer", stand: 1, jump: 4, slip: 5, raise: 6, half: 8, bow: 7, clasp: 9, sing: true, umbrella: [-10, -16], mouth: [8, 8] },
 };
 const ROOM = 64; // px a card needs above it (the tallest, an umbrella included)
 const GAP = 30, LINKED = 24; // px between walkers; hand in hand
@@ -534,18 +537,19 @@ async function hop(C, a, x, y, lift, ms, o = {}) {
 // the last onto the stack on Wednesday and Sunday; she lifts the cloth in
 // rain and snow, warms her hands in the frost, fans herself in the warmth.
 async function tosses(run, S, P, st, C, m, tgt) {
-  const a = m.a;
+  const a = m.a, el = tgt && tgt.card.el;
   if (P.warmHands && tgt) { C.pose(a, m.K.stand, Math.sign(tgt.x - a.x) || a.d); if (!(await C.wait(1000))) return false; }
-  if (P.cloth && tgt) setStack(st, P.open);
+  if (P.cloth && tgt) setStack(st, P.open, el);
   try {
     for (let i = 0; i < P.tosses.length; i++) {
       const high = P.tosses[i] === 1, last = i === P.tosses.length - 1, d = a.d;
       C.pose(a, high ? m.K.high : m.K.low, d);
       const x = a.x + d * (high ? 11 : 13), y = a.y - (high ? 40 : 30), onto = last && P.toStack && tgt;
-      const drift = onto ? 0 : P.drift;
+      const drift = onto ? 0 : driftTo(a, tgt, FORCE.drift != null ? d * FORCE.drift : P.drift);
       const lands = hop(C, a, x, y, high ? 40 : 20, high ? 820 : 640, { pause: high && last ? P.pause : 0, drift, x1: onto ? tgt.x : x + drift, y1: onto ? tgt.top : y });
-      if (drift) run.later(260, () => { if (!C.halted) C.walk(a, null, a.x + drift); });
-      if (!(await lands)) return false;
+      // she steps after it, on her card and short of the plate
+      const steps = drift ? C.wait(260).then((go) => go && C.walk(a, tgt ? tgt.leg : null, a.x + drift)) : true;
+      if (!(await lands) || !(await steps)) return false;
       C.pose(a, m.K.stand, d);
       if (onto) puff(run, tgt.x, tgt.top, { n: 4, spread: 12, colour: STEAM, ms: 600 });
       if (P.fan === "every" || (P.fan === "once" && i === 0)) { C.pose(a, m.K.fan, d); if (!(await C.wait(900))) return false; C.pose(a, m.K.stand, d); }
@@ -553,18 +557,33 @@ async function tosses(run, S, P, st, C, m, tgt) {
     }
     return true;
   } finally {
-    if (P.cloth && tgt) setStack(st, P.stack);
+    if (P.cloth && tgt) setStack(st, P.stack, el);
   }
+}
+// The px the wind carries a pancake (and the cook after it): kept on her leg
+// and 22 px short of the plate's centre (tgt), on the screen in the stroll.
+function driftTo(a, tgt, drift) {
+  if (!drift) return 0;
+  let x = a.x + drift;
+  if (tgt && tgt.leg) {
+    const side = Math.sign(a.x - tgt.x) || -legDir(tgt.leg);
+    x = onLeg(tgt.leg, x);
+    if ((x - tgt.x) * side < 22) x = tgt.x + side * 22;
+  } else x = Math.max(24, Math.min(innerWidth - 24, x));
+  return Math.round(x - a.x);
 }
 
 // ---- decorations: the houses and the plates
-// The plate's state for this window (redrawn by DECOR.redraw).
-function setStack(st, f) {
+// The plates' frame for this window (redrawn by DECOR.redraw): every plate,
+// or only the plate on card element el (data.own keeps its own frame).
+function setStack(st, f, el) {
   const d = st.blini;
-  if (!d || d.dead || d.data.frame === f) return;
-  d.data.frame = f;
+  if (!d || d.dead) return;
+  const own = d.data.own;
+  if (el) { if (stackOf(d.data, el) === f) return; own.set(el, f); } else { if (d.data.frame === f && !own.size) return; d.data.frame = f; own.clear(); }
   DECOR.redraw(d);
 }
+const stackOf = (data, el) => (data.own.has(el) ? data.own.get(el) : data.frame);
 // The stack on a card a villager can walk on: { card, x (the plate's
 // centre), top (y of the stack's top) } or null.
 function stackTarget(run, S, st) {
@@ -572,10 +591,10 @@ function stackTarget(run, S, st) {
   if (!box) return null;
   const card = DECOR.forPass(run.owner).find((c) => c.el === box.card.el && c.room >= ROOM);
   if (!card) return null;
-  const sp = S.blini, n = pancakesIn(st.blini.data.frame);
+  const sp = S.blini, n = pancakesIn(stackOf(st.blini.data, card.el));
   return { card, x: box.x + box.w / 2, top: box.y + box.h - sp.h + (11 - Math.max(n, 1)) * 2, box };
 }
-// The houses (top-left of the first usable card, and a second from 1000 px
+// The houses (top-right of the first usable card, and a second from 1000 px
 // width) and the blini (one plate; up to three on the main day), kept for the
 // window; steam rises from the plates and smoke from the chimneys.
 function decorate(run, S, ctx, P, st) {
@@ -583,7 +602,7 @@ function decorate(run, S, ctx, P, st) {
   if (!st.houses || st.houses.dead) {
     const sp = S.house, chosen = new Set();
     st.houses = run.decorate({
-      id: "houses", zone: "top-left", w: sp.w, h: sp.h, inset: 10, sink: 0,
+      id: "houses", zone: "top-right", w: sp.w, h: sp.h, inset: 10, sink: 0,
       data: { frame: P.house },
       pick: (cards) => keepChoice(cards, chosen, innerWidth >= 1000 ? 2 : 1, (c) => c.width >= sp.w + 60),
       draw: (box) => {
@@ -596,10 +615,10 @@ function decorate(run, S, ctx, P, st) {
   if (!st.blini || st.blini.dead) {
     const sp = S.blini, chosen = new Set(), max = ctx.part === "day" ? 3 : 1;
     st.blini = run.decorate({
-      id: "blini", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h, inset: 10, sink: 0,
-      data: { frame: P.stack },
+      id: "blini", zone: "centre-top", at: 0.4, w: sp.w, h: sp.h, inset: 10, sink: 0,
+      data: { frame: P.stack, own: new Map() },
       pick: (cards) => keepChoice(cards, chosen, max, (c) => c.width >= 150 && !(c.room < ROOM)),
-      draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.frame, 0, box.h - sp.h); box.el.dataset.frame = box.data.frame; },
+      draw: (box) => { box.el.innerHTML = frameHtml(sp, stackOf(box.data, box.card.el), 0, box.h - sp.h); },
       grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
     });
   } else setStack(st, P.stack);
@@ -611,7 +630,7 @@ function decorate(run, S, ctx, P, st) {
       const Q = st.P, now = ++k * 400;
       if (DECOR.state === "shown") {
         if (Q.steam && now % Q.steam < 400 && st.blini && !st.blini.dead) for (const box of st.blini.boxes.values()) {
-          const n = pancakesIn(box.data.frame) || (Q.cloth ? 4 : 0);
+          const n = pancakesIn(stackOf(box.data, box.card.el)) || (Q.cloth ? 4 : 0);
           if (n) puff(run, box.x + box.w / 2, box.y + box.h - S.blini.h + (11 - n) * 2, { parent: st.blini.g, n: Q.steam <= 1200 ? 3 : 2, spread: 6, colour: STEAM, ms: Q.steam <= 1200 ? 1100 : 800, dy: Q.steam <= 1200 ? -10 : -4 });
         }
         if (Q.smoke && now % 3000 < 400 && st.houses && !st.houses.dead) for (const box of st.houses.boxes.values()) {
@@ -632,7 +651,7 @@ function viaPlate(run, S, st, side, action, o = {}) {
   const tgt = stackTarget(run, S, st), legs = routeVia(run, { side, room: ROOM, start: tgt && tgt.card.el, max: o.max });
   const k = tgt ? legOnCard(legs, tgt.card.el) : -1, stops = [];
   if (k >= 0) {
-    reach(legs[k], tgt.x);
+    tgt.leg = reach(legs[k], tgt.x);
     stops.push({ leg: k, x: tgt.x - legDir(legs[k]) * (o.before || 24), action: (C, M) => action(C, M, tgt) });
   }
   return { legs, stops, tgt };
@@ -650,10 +669,9 @@ async function cookBeat(run, S, ctx, P, st) {
 async function elderBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st);
-  const pat = async (C, M) => {
-    const m = M[0];
-    const f = st.blini && !st.blini.dead ? st.blini.data.frame : P.stack;
-    if (!P.cloth) { setStack(st, oneLess(f)); run.later(2000, () => setStack(st, st.P.stack)); }
+  const pat = async (C, M, tgt) => {
+    const m = M[0], el = tgt && tgt.card.el;
+    if (!P.cloth && el) { setStack(st, oneLess(stackOf(st.blini.data, el)), el); run.later(2000, () => setStack(st, st.P.stack, el)); }
     C.pose(m.a, m.K.pat);
     const ok = await C.wait(1400);
     C.pose(m.a, m.K.stand);
@@ -771,8 +789,8 @@ async function meetBeat(run, S, ctx, P, st) {
   return castPass(run, { side: 1, legs, speed: 70 * k, cycle: 480 / k }, async (C) => {
     const young = member(run, S, C, look, P, pair[0], 0, { colour: st.step }), old = member(run, S, C, look, P, pair[1], 1, { colour: st.step + 1 });
     const L = legs ? legs[0] : edgeLeg(1);
-    const near = hb && legs ? Math.max(hb.x + hb.w + 40, (L.x0 + L.x1) / 2) : (L.x0 + L.x1) / 2;
-    const mid = Math.min(L.x1 - 30, Math.max(L.x0 + 30, near)), from = Math.random() < 0.5 ? 1 : -1;
+    const near = hb && legs ? (hb.x + hb.w / 2 < (L.x0 + L.x1) / 2 ? hb.x + hb.w + 40 : hb.x - 40) : (L.x0 + L.x1) / 2;
+    const mid = meetX(L, near, legs ? [...boxesOf(st.blini), ...boxesOf(st.houses)].filter((b) => b.card.el === L.c.el) : []), from = Math.random() < 0.5 ? 1 : -1;
     const A = from > 0 ? young : old, B = from > 0 ? old : young; // A enters from the left
     if (legs) {
       if (!(await C.drop(A.a, L, L.x0, 1))) return;
@@ -792,7 +810,7 @@ async function meetBeat(run, S, ctx, P, st) {
     }
     const s = await Promise.all([C.walk(A.a, L, mid - 8), C.walk(B.a, L, mid + 8)]);
     if (!s.every(Boolean)) return;
-    C.pose(A.a, 0, 1); C.pose(B.a, 0, -1);
+    C.pose(A.a, A.K.clasp, 1); C.pose(B.a, B.K.clasp, -1);
     const wrap = document.createElement("div");
     wrap.style.cssText = "position:absolute;left:0;top:0;opacity:0";
     A.a.el.insertBefore(wrap, A.a.el.firstChild);
@@ -813,6 +831,16 @@ async function meetBeat(run, S, ctx, P, st) {
     }
   });
 }
+// Where the two meet on leg L: the x nearest `near` whose 30 px either side
+// keep clear of the boxes on the card (the plate, the house).
+function meetX(L, near, boxes) {
+  const lo = Math.min(L.x0, L.x1) + 30, hi = Math.max(L.x0, L.x1) - 30, clear = (x) => boxes.every((b) => x + 30 <= b.x || x - 30 >= b.x + b.w);
+  let best = Math.min(hi, Math.max(lo, near));
+  if (clear(best)) return best;
+  best = null;
+  for (let x = lo; x <= hi; x += 4) if (clear(x) && (best == null || Math.abs(x - near) < Math.abs(best - near))) best = x;
+  return best != null ? best : Math.min(hi, Math.max(lo, near));
+}
 // After: the cook sweeps the empty plate clean (slowly); or the elder strolls alone.
 async function sweepBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
@@ -821,7 +849,7 @@ async function sweepBeat(run, S, ctx, P, st) {
     const m = M[0];
     C.cycle(m.a, m.K.sweep, 2, 420);
     if (!(await C.wait(1700))) return false;
-    if (tgt) { setStack(st, 0); puff(run, tgt.x, tgt.top + 4, { n: 3, spread: 12, colour: "#d9c9a8", dx: m.a.d * 6 }); }
+    if (tgt) { setStack(st, 0, tgt.card.el); puff(run, tgt.x, tgt.top + 4, { n: 3, spread: 12, colour: "#d9c9a8", dx: m.a.d * 6 }); }
     C.pose(m.a, m.K.stand);
     return C.wait(300);
   };
@@ -839,7 +867,8 @@ async function walkBeat(run, S, ctx, P, st, kind, pace = 0.7) {
 function flight(run, S, ctx, P, kind) {
   if (kind === "lotca") {
     const L = P.lotca, sp = S.lotca, yv = 100 - ((sp.h / 2 + 1) / Math.max(1, innerHeight)) * 100;
-    return flyby(run, { sprite: sp, name: "lotca", dir: L.dir, ms: L.ms, path: (t) => ({ u: L.dir > 0 ? t : 1 - t, yv }), slope: () => 0 }); // its frames: lotcaBeat
+    // its own frames (rowing, the sail, the runners) step while it crosses
+    return flyby(run, { sprite: sp, name: "lotca", dir: L.dir, ms: L.ms, path: (t) => ({ u: L.dir > 0 ? t : 1 - t, yv }), slope: () => 0, frames: L.frames[1], frameFrom: L.frames[0], frameMs: 900 });
   }
   if (kind === "pelicans") return flyby(run, { sprite: S.pelicans, name: "pelicans", dir: Math.random() < 0.5 ? 1 : -1, ms: 6000, frames: 2, frameMs: 420 });
   const glow = P.strela && P.strela.glow;
@@ -849,18 +878,18 @@ function flight(run, S, ctx, P, kind) {
     ...(glow ? { glow: { size: 40, x: 24 }, trail: { colour: "#fff3c4", rear: 4 } } : {}),
   });
 }
-// The lotca's own frames (rowing, the sail, the runners) step while it crosses.
 async function lotcaBeat(run, S, ctx, P) {
-  if (!P.lotca) return true;
-  const p = flight(run, S, ctx, P, "lotca"), el = actorNamed(run, "lotca");
-  if (el) { const img = el.querySelector("img.st"), [from, n] = P.lotca.frames; img.style.transform = `translateX(${-from * S.lotca.w}px)`; run.fx(img, [{ transform: `translateX(${-from * S.lotca.w}px)` }, { transform: `translateX(${-(from + n) * S.lotca.w}px)` }], { duration: 900, easing: `steps(${n})`, iterations: Infinity }); }
-  return p;
+  return P.lotca ? flight(run, S, ctx, P, "lotca") : true;
 }
 
 // ---- one sequence
+// For the tests only: the beats to play (a list), the wind's drift (px the
+// way the cook faces).
+const FORCE = { beats: null, drift: null };
 async function play(run, ctx) {
   const S = sprites(), st = run.ma || (run.ma = { step: 0, met: false });
   const P = plan(ctx, Math.random, { first: !st.met, wide: innerWidth >= 1000 });
+  if (FORCE.beats) P.beats = FORCE.beats.slice();
   decorate(run, S, ctx, P, st);
   if (!(await run.sleep(900))) return;
   const fallback = () => DECOR.forPass(run.owner).filter((c) => c.room >= ROOM).length < 2;
@@ -906,6 +935,6 @@ defineSeason({
   },
   internals: {
     MA_PAL, DANCER_PAL, COOK, BROOM, ELDER, LAD, LAD_PLATE, DANCER, STACK, BLIN, HOUSE, NOTE, LOTCA, PELICANS, STRELA, KINDS, ART, sprites,
-    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach,
+    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach, driftTo, meetX, FORCE,
   },
 });

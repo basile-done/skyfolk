@@ -120,8 +120,8 @@ class ShowRun {
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
   }
-  loop(img, w, ms, n = 2) {
-    const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
+  loop(img, w, ms, n = 2, from = 0) {
+    const a = img.animate([{ transform: `translateX(${-from * w}px)` }, { transform: `translateX(${-(from + n) * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
     a.oncancel = () => this._a.delete(a);
     return a;
