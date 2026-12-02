@@ -124,21 +124,43 @@ describe("the story, part by part", () => {
     assert.equal(P("day", 0).glow, false, "a day fire has no glow");
     assert.equal(P("day", 0, wx("fog")).glow, true);
   });
-  test("the day: only the measuring at dawn (opened by the horn); both scenes reachable in every other phase; no meal in a storm", () => {
-    for (const r of [0, 0.25, 0.5, 0.75, 0.99]) assert.equal(P("day", 0, { phase: "dawn" }, { r }).scene, "measure");
+  test("the day: only the measuring at dawn (opened by the horn); else the two take turns, whatever the chances; no meal in a storm", () => {
+    const scenes = (phase, o = {}) => [0, 1, 2, 3].map((step) => P("day", 0, { phase, ...o }, { r: 0.5, step }).scene);
+    for (const r of [0, 0.25, 0.5, 0.75, 0.99]) for (const step of [0, 1]) assert.equal(P("day", 0, { phase: "dawn" }, { r, step }).scene, "measure");
     assert.equal(P("day", 0, { phase: "dawn" }).horn, true);
-    for (const phase of ["night", "morning", "afternoon", "dusk"]) {
-      const seen = new Set([0, 0.1, 0.19, 0.29, 0.49, 0.51, 0.79, 0.81, 0.99].map((r) => P("day", 0, { phase }, { r }).scene));
-      assert.deepEqual([...seen].sort(), ["meal", "measure"], phase);
-    }
-    for (const r of [0, 0.5, 0.99]) assert.equal(P("day", 0, wx("storm", { phase: "afternoon" }), { r }).scene, "measure");
+    for (const phase of ["night", "morning"]) assert.deepEqual(scenes(phase), ["measure", "meal", "measure", "meal"], phase);
+    for (const phase of ["afternoon", "dusk"]) assert.deepEqual(scenes(phase), ["meal", "measure", "meal", "measure"], phase);
+    for (const r of [0, 0.5, 0.99]) for (const step of [0, 1]) assert.equal(P("day", 0, wx("storm", { phase: "afternoon" }), { r, step }).scene, "measure");
   });
-  test("the test switch forces the day's scene; a storm, exceptional weather and no cards still measure", () => {
-    assert.deepEqual(I.FORCE, { scene: null });
-    assert.equal(P("day", 0, { phase: "dawn" }, { scene: "meal" }).scene, "meal");
-    assert.equal(P("day", 0, { phase: "dusk" }, { r: 0.99, scene: "measure" }).scene, "measure");
-    for (const f of ["storm", "exceptional"]) assert.equal(P("day", 0, wx(f), { scene: "meal" }).scene, "measure", f);
-    assert.equal(P("day", 0, {}, { scene: "meal", bare: true }).scene, "measure");
+  test("exceptional weather and no cards for the fold still measure; the fold needs a card 280 px wide", () => {
+    for (const f of ["storm", "exceptional"]) assert.equal(P("day", 0, wx(f, { phase: "afternoon" })).scene, "measure", f);
+    assert.equal(P("day", 0, { phase: "afternoon" }, { bare: true }).scene, "measure");
+    assert.equal(I.FOLD_W, 280);
+    assert.equal(I.bareOf([]), true);
+    assert.equal(I.bareOf([{ width: 170 }, { width: 172 }]), true, "a phone of half-width tiles: no fold, the walk tells it");
+    assert.equal(I.bareOf([{ width: 170 }, { width: 358 }]), false);
+  });
+  test("the fold's spots: nothing on the fire, the dog clear of it, the queue clear of both, the pen right of the fence, from 268 px on", () => {
+    // painted widths (art px and the outline, at scale 2), as sprites() gives them
+    const S = Object.fromEntries(Object.entries(I.ART).map(([k, v]) => [k, { w: (v.frames[0][0].length + (v.ring === false ? 0 : 2)) * (v.scale || 2) }]));
+    const r = (x, sp) => [x, x + sp.w];
+    const apart = (a, b) => a[1] <= b[0] || b[1] <= a[0];
+    for (const W of [268, 330, 372, 520, 900]) {
+      const L = I.layout(W, S), x = (at, k) => I.spotX(L, S, at, k);
+      const fire = [L.fireC - S.fire.w / 2, L.fireC + S.fire.w / 2], dog = r(x("dog"), S.dog), fence = [L.fence, L.fenceR];
+      assert.ok(apart(dog, fire), `${W}: the dog beside the fire`);
+      for (const k of [0, 1, 2]) {
+        const e = r(x("wait", k), S.ewe);
+        assert.ok(apart(e, fire) && apart(e, dog) && e[1] <= L.fence, `${W}: waiting ewe ${k} ${e}`);
+        assert.ok(x("pen", k) >= L.fenceR - 4 && x("pen", k) + S.ewe.w <= W, `${W}: pen ${k}`);
+      }
+      assert.ok(x("wait", 0) > x("wait", 1) && x("wait", 1) > x("wait", 2), `${W}: the queue in order`);
+      for (const at of ["spread", "woman", "dance"]) assert.ok(apart(r(x(at), at === "spread" ? S.spread : S.baci), fire) && x(at) + S.baci.w <= L.fence + 20, `${W}: ${at} (before the gap)`);
+      assert.ok(apart(r(x("spread"), S.spread), r(x("woman"), S.woman)) && apart(r(x("woman"), S.woman), [x("dance"), x("dance") + S.baci.w]), `${W}: the meal side by side`);
+      assert.ok(x("lamb") >= L.fenceR && x("lamb") + S.lamb.w <= W, `${W}: the lamb inside`);
+      assert.ok(Number.isFinite(x("pet", 0)) && x("pet", 0) > x("wait", 0), `${W}: he kneels beside the ewe`);
+      assert.ok(apart(fence, fire) && fence[1] <= W, `${W}: the fence`);
+    }
   });
   test("the measuring: two or three ewes milked; one in a storm; a tally that starts at 0–4", () => {
     assert.equal(P("day", 0, {}, { r: 0.1, r2: 0.9 }).milk, 2);
@@ -150,9 +172,9 @@ describe("the story, part by part", () => {
     const m = P("day", 0, { phase: "afternoon" }, { r: 0.9, r3: 0.2 });
     assert.deepEqual([m.woman, m.dance, m.fiddle, m.small], [true, true, 320, "dog"]);
     assert.equal(P("day", 0, { phase: "afternoon" }, { r: 0.9, r3: 0.8 }).small, "lamb");
-    const q = P("day", 0, { phase: "night" }, { r: 0.9, r3: 0.2 });
+    const q = P("day", 0, { phase: "night" }, { r: 0.9, r3: 0.2, step: 1 });
     assert.deepEqual([q.quiet, q.woman, q.dance, q.fiddle], [true, false, false, 600]);
-    assert.equal(P("day", 0, { phase: "night" }, { r: 0.9, r3: 0.8 }).fiddle, 0);
+    assert.equal(P("day", 0, { phase: "night" }, { r: 0.9, r3: 0.8, step: 1 }).fiddle, 0);
   });
   test("the eve: the fire lit at dusk, fed at night, the gate tried by day; the dog's round; the firewood walk one time in three", () => {
     assert.equal(P("lead", 1, { phase: "dusk" }).eve, "light");
@@ -242,7 +264,7 @@ describe("weather and temperature", () => {
     assert.equal(P("day", 0, { band: "cold" }).breath, "baci");
     assert.equal(P("day", 0).breath, null);
     assert.equal(P("day", 0, { band: "warm" }).pant, true);
-    const hot = P("day", 0, { band: "hot", phase: "afternoon" }, { r: 0.1 });
+    const hot = P("day", 0, { band: "hot", phase: "afternoon" }, { r: 0.1, step: 1 });
     assert.deepEqual([hot.rest, hot.milk], [true, 1]);
     const meal = P("day", 0, { band: "hot", phase: "afternoon" }, { r: 0.9 });
     assert.deepEqual([meal.dance, meal.branch], [false, true]);
