@@ -24,7 +24,8 @@
 //   after 0 / 1      the dish shows short sprouts / tall wheat; a last ghost
 //                    peeks over a card edge (shy of the garlic still up on
 //                    the first day; waving goodbye on the second) and leaves.
-//                    1 Dec is National Day, so usually only 2 Dec plays here
+//                    1 Dec is National Day: with 1 Decembrie on, neither 1 nor 2 Dec
+//                    plays Sf. Andrei (the afterglow plays for anyone who switches it off)
 // Weather: fog → more, fainter ghosts; rain → the ghosts shelter under card
 // bottoms, the girl has an umbrella; snow → snow caps with wolf tracks, snow
 // on her scarf; freezing → breath puffs from the wolves and the girl (and the
