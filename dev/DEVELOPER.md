@@ -364,11 +364,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | a number | the temperature in the weather entity's unit (`-5`, `21.5`, `7°`) |
 | `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
+| `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a

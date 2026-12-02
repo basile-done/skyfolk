@@ -3319,7 +3319,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, label }. Never throws.
@@ -3333,6 +3333,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
     const kind = (t) => {
       if (t === "force") return ["force", true];
+      if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
       if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
         const [y, m, d] = t.split("-").map(Number), dt = new Date(y, m - 1, d, 12);
@@ -3348,7 +3349,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : want === "rising" && /^[01]$/.test(t) ? ["rising", t === "1"] : kind(t);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -3360,7 +3361,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;

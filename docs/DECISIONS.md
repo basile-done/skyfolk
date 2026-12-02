@@ -270,6 +270,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 
 - Card options are listed in `README.md`, "Configuration"; developer options and preview tokens in `dev/DEVELOPER.md`.
 - **No user-facing replay gesture.** Testing uses developer options (the `preview:` block, `setPreview()` / `clearPreview()` / `playSeasonal()` on the element, the address switch `?sf_preview=`). Precedence: address > `setPreview()` > YAML. The strip shows a PREVIEW tag with what is forced.
+- **The small hours can be previewed from the address:** the token `rising` (or `rising:1`) forces the sun rising, `rising:0` setting, and `sf_rising=1|0` does the same; with `night` it gives the small hours (without it the evening), and the beats that tell the two apart play. The visual editor's preview link only carries a season and beat, so it needs nothing.
 - **Puddles can be forced** for testing: `puddles: 0…4` in `preview:` / `setPreview()`, the address token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
 - **Default weather entity:** `entity` is optional. Without it the card follows the first `weather.*` entity in `hass.states` in alphabetical order (stable whatever order the states arrive in). With none, the strip says "No weather entity", the sky stays neutral (the cloudy family, the cool band, the time of day from the sun), nothing is thrown, and tapping the strip opens nothing. `sun` keeps its default `sun.sun`. Examples use the neutral id `weather.home`.
 

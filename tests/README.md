@@ -317,12 +317,13 @@ hash form; Home Assistant sometimes rewrites the query.
    - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste:day:1,snowy,night,-5`
    - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=sf-andrei:lead:1,dusk,force`
      (`force`: plays even with animations switched off on the device, for example a desktop with animations turned off)
+   - `http://<your-home-assistant>/<dashboard>/<view>#sf_preview=night,rising,clear-night` (the small hours; `rising:0` is the evening)
 3. The strip shows `PREVIEW` and the spec, so you know what is forced. The
    show starts ~2 s after the card appears and repeats every few minutes.
    Switching views keeps the preview; open `#sf_preview=off` or reload the
    plain address to return to normal.
 
-Tests: `tests/unit/url-preview.test.mjs` (parser, memory, precedence) and
+Tests: `tests/unit/url-preview.test.mjs` (parser, the `rising` token, memory, precedence) and
 `tests/browser/url-preview.test.mjs` (on the mock).
 
 ## Live self-test on the real dashboard
