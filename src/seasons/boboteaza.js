@@ -254,6 +254,9 @@ function iceLevel(ctx) {
   if (ctx.part === "after") return f ? 3 : ctx.daysFromDay <= 1 ? 2 : 1;
   return 2 + f;
 }
+// How far a villager's knock may tighten the frost: one level over the day's,
+// none on the first lead-up day, so 4 Jan never reaches 5 Jan's thicker ice.
+const iceTop = (ctx) => Math.min(4, iceLevel(ctx) + (ctx.part === "lead" && ctx.dayIndex === 0 ? 0 : 1));
 // Ribbons in the groomed horse's mane at the start: none two days before, one on the eve.
 const ribbonsAt = (ctx) => (ctx.daysToDay <= 1 ? 1 : 0);
 // How many basil sprigs on the cards in the afterglow.
@@ -493,7 +496,8 @@ async function checkIce(run, ctx, S, look, side, st) {
     }
     C.pose(v, VF.stand);
     if (c >= 1) {
-      if (st.ice && st.ice.ice && !st.ice.ice.dead && st.ice.ice.data.level < 4) setIce(run, st.ice, st.ice.ice.data.level + 1, 1); // the frost tightens
+      // the frost tightens (up to iceTop)
+      if (st.ice && st.ice.ice && !st.ice.ice.dead && st.ice.ice.data.level < iceTop(ctx)) setIce(run, st.ice, st.ice.ice.data.level + 1, 1);
       if (c === 2) breath(run, v.x + d * 14, v.y - 26);
       if (!(await C.jump(v, v.x, v.y, 10, VF.jump, 300))) return; // a satisfied little hop: it holds
     } else {
@@ -848,6 +852,6 @@ defineSeason({
   },
   internals: {
     ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
-    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
+    chill, sceneFor, SCENES, iceLevel, iceTop, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
   },
 });

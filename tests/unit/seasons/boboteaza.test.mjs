@@ -64,6 +64,10 @@ describe("Boboteaza: the story's beats", () => {
     assert.deepEqual([ice("after", "cold", { daysFromDay: 1 }), ice("after", "cold", { daysFromDay: 2 })], [2, 1]);
     assert.equal(ice("after", "freezing", { daysFromDay: 2 }), 3, "still freezing: the ice holds");
     for (const band of ["cool", "mild", "warm", "hot"]) for (const part of ["lead", "day", "after"]) assert.equal(ice(part, band), 0, `${part} ${band}`);
+    // the knock tightens the frost only from 5 Jan, so 4 and 5 Jan never look the same
+    const top = (o) => I.iceTop({ part: "lead", band: "freezing", daysFromDay: 0, ...o });
+    assert.ok(top({ dayIndex: 0 }) < ice("lead", "freezing", { dayIndex: 1 }) + 1 && top({ dayIndex: 0 }) === ice("lead", "freezing"));
+    assert.equal(top({ dayIndex: 1 }), 4);
   });
   test("ribbons in the mane: none two days before, one on the eve; more basil on the second day after", () => {
     assert.deepEqual([I.ribbonsAt({ daysToDay: 2 }), I.ribbonsAt({ daysToDay: 1 })], [0, 1]);
