@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "ziua-nationala": built from src/seasons/ziua-nationala.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "ziua-nationala";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, sharedArt, shown, snowTop, sweat, windOf } = K;

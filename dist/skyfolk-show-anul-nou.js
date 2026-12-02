@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "anul-nou": built from src/seasons/anul-nou.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "anul-nou";
+export const helpers = ["spots","trail"];
 export default function (K) {
 "use strict";
 const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, followTrail, fr, lazyArt, out, particle, puff, px, shown, spotFrame, upperCards } = K;

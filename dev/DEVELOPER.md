@@ -3,10 +3,13 @@
 The card ships as a set of ES modules in one folder: the core
 `dist/skyfolk.js` (no imports, no external assets) and one show file per
 show, `dist/skyfolk-show-<id>.js`, which the core loads from its own folder
-when the show is due (see "Show files" below), the visual editor
-`dist/skyfolk-editor.js`, loaded only when somebody opens the card's editor
-(dev/EDITOR.md), plus the hand-written `dist/skyfolk-selftest.js`. The core,
-the editor and the show files are **built** from
+when the show is due (see "Show files" below), one helper file per family
+of shared helpers that only some shows use, `dist/skyfolk-helpers-<family>.js`,
+loaded once with the first show that names it (see "Helper files"), the
+visual editor `dist/skyfolk-editor.js`, loaded only when somebody opens the
+card's editor (dev/EDITOR.md), plus the hand-written
+`dist/skyfolk-selftest.js`. The core, the editor, the show files and the
+helper files are **built** from
 `src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
 hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
 the season contract, the toolkit, the parallel-development rules). This page
@@ -26,8 +29,8 @@ deterministic) writes the shipped files into `dist/`:
   show ids. Three lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
   "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
-  files use, and `editorKit()` (`card/30-editor.js`), the core names the
-  editor uses.
+  and helper files use, and `editorKit()` (`card/30-editor.js`), the core
+  names the editor uses.
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
@@ -35,6 +38,11 @@ deterministic) writes the shipped files into `dist/`:
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.
+- `dist/skyfolk-helpers-<family>.js` for every `src/helpers/<family>.js`
+  (sorted; first line `// <family>: <summary>`), after the show files;
+  left-over helper files are deleted the same way. The build fails when a
+  helper name is also a core name or another family's, when a family uses
+  another family's name, or when a helper file declares a top-level `let`.
 - `dist/skyfolk-selftest.js` is hand-written and not touched by the build.
 
 The calendar facts come from each season file itself: the build runs it in a
@@ -44,16 +52,20 @@ nothing and `defineSeason` records the spec instead of registering it. A
 season file whose top level needs the page fails the build.
 
 A show file is a module of its own: `export const version` (the version it
-was built with), `export const id` and a default function of one argument,
-the core's toolkit `K`. The function unpacks the core names the show's source
+was built with), `export const id`, `export const helpers` (the helper
+families whose names its code uses: a name in a line that is only a comment,
+or one the show declares at its top level, does not count) and a default
+function of one argument, the toolkit `K` (the core's names and those of
+its helper families). The function unpacks the names the show's source
 uses from `K` and runs the show's own code as a block, so its top-level names
 stay local (and may shadow a core name):
 
 ```js
 // Skyfolk 0.1.2, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.1.2";
 export const id = "snowman";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { CAPS, DATE, DECOR, LOOKS, … } = K;
@@ -66,16 +78,20 @@ const { CAPS, DATE, DECOR, LOOKS, … } = K;
 Only top-level `const`, `function` and `class` names of the core are handed
 over (a `let` can change after a show file has read it).
 
+A helper file is built the same way: `export const version`, `export const
+family` and a default function of the core's toolkit whose code is a block
+that ends `return { <the family's names> };`.
+
 ```sh
-npm run build                 # dist/skyfolk.js + dist/skyfolk-show-<id>.js; prints every size
+npm run build                 # dist/skyfolk.js + the editor, show and helper files; prints every size
 npm run build:check           # node dev/build.mjs --check: exit 1 when any file of dist/ is stale,
-                              #   missing or left over from a show that no longer exists
+                              #   missing or left over from a show or helper family that no longer exists
 npm run build:dev             # the dev build into dist-dev/ (see "Dev build")
 npm run build:test            # the test builds into tests/.build/ (see "Tests")
 node dev/build.mjs --single --out x.js   # ONE file with every show inside (each a block), for
                               #   dev/build-preview.py only; never shipped (without --out: to stdout)
 node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build with extra season
-                              #   folders, its show files next to x/skyfolk.js
+                              #   folders, its show and helper files next to x/skyfolk.js
 ```
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
@@ -269,7 +285,8 @@ preview:                      # force any subset of the inputs
   import), throws while it runs, or defines another show or none is off for
   the page's life, silently, like any show error.
 - **The toolkit:** the default function gets `kit()` (the core names the
-  shows of this build use, written by the build) plus a `defineSeason` that
+  shows and helper files of this build use, written by the build), the
+  names of the helper families the file names, and a `defineSeason` that
   accepts only that file's show.
 
 Console lines (`console.warn`, once each per page; the dev build's prefix is
@@ -280,9 +297,36 @@ skyfolk: could not load skyfolk-show-christmas.js (next to the card); that show 
 skyfolk: skyfolk-show-christmas.js is from version 0.1.0, this card is 0.1.2: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)
 ```
 
-Test hook: `__test.LOADER`, `__test.showUrl`, `__test.loadShow(id)`
-(a Promise of `true` once the show's code is here), `__test.kit`,
-`__test.SHOW_FACTS`, `__test.factsOf`, `__test.fromFacts`.
+Test hook: `__test.LOADER`, `__test.showUrl`, `__test.helperUrl`,
+`__test.loadShow(id)` (a Promise of `true` once the show's code, and its
+helper files, are here), `__test.kit`, `__test.SHOW_FACTS`,
+`__test.factsOf`, `__test.fromFacts`, `__test.TOOLKIT` (the core's toolkit
+plus every helper family loaded so far).
+
+## Helper files
+
+`LOADER.helper(family)` (`src/core/85-loader.js`) loads the helper files;
+the rules are in `docs/DECISIONS.md`, "Helper files".
+
+- **Which:** a show file's `helpers` (written by the build). After the
+  show file is imported and its version checked, each family that is not
+  here yet is loaded, then the show's code runs with them. A family is
+  loaded once per page (`LOADER.helpers`: family → its names) and shared
+  by every later show; calls while it loads share one `import()`.
+- **Where:** `helperUrl(import.meta.url, family)`:
+  `skyfolk-helpers-<family>.js` (`NAMES.helperFile`; the dev build's
+  `skyfolk-dev-helpers-<family>.js`) next to the core, with its query
+  string, as a show file.
+- **Retries, version, broken files:** a show file's rules, kept per family
+  (`LOADER.state` key `helpers:<family>`). While a family's file is
+  missing, the show waits (not ready, not off; its imported module is kept,
+  so only the helper file is asked for again); a family refused for its
+  version or broken turns every show that needs it off the same way.
+- Console lines, as for show files:
+
+```
+skyfolk: could not load skyfolk-helpers-route.js (next to the card); the shows that need it are skipped and tried again later
+```
 
 ## Methods on the card element
 
@@ -581,12 +625,14 @@ frames, bigger files. But a season must never add load on Home Assistant:
 - only what `hass.states` already delivers for the configured weather and sun
   entities (through the season context);
 - the only thing the card fetches is its own show files, as static files
-  from its own folder: a show's file when it is due, once per page load (a
+  from its own folder: a show's file when it is due, with the helper files
+  it names (each once per page), once per page load (a
   file that failed is tried again a few times a day), none with reduced
   motion, `seasonal: false` or a hidden tab, and none while a show plays
   (the conformance suite checks this);
 - everything in one release and one folder: the core, one file per show
-  (all of a show's pixel art inside it) and the self-test; no external
+  (all of a show's pixel art inside it), one file per helper family and
+  the self-test; no external
   assets, no other hosts.
 
 ## Adding a seasonal show
@@ -646,7 +692,8 @@ The core module ends with one export, `export const __test = Object.freeze({...}
 computed. A season's own internals (Christmas's sprites, the snowman's
 frames) are `__test.season(id).internals`, once its show file is loaded: a
 show's code is a block in its own file. Show files export only `version`,
-`id` and their default function.
+`id`, `helpers` and their default function; helper files `version`,
+`family` and theirs.
 
 Why one frozen object rather than many named exports: a single, clearly
 marked name keeps the module's surface obvious ("not an API"), and the
@@ -661,16 +708,16 @@ on `export` and `import.meta`, and could not load the show files).
 The tests never load `dist/`: they build `src/` into `tests/.build/`
 (git-ignored) first (`writeTestBuilds()` in dev/build.mjs, `npm run
 build:test`). Each test build is a folder like an install, the core with its
-show files and a copy of the self-test: `tests/.build/` (the shipped set),
+show and helper files and a copy of the self-test: `tests/.build/` (the shipped set),
 `tests/.build/fixtures/` (plus `tests/fixtures/seasons/`) and
 `tests/.build/dev/` (the dev build). `tests/unit/build.test.mjs` checks that
-the committed files of `dist/` equal the build, the core and every show file
-(`SF_SKIP_BUILT_CHECK=1` skips that one test in holiday branches).
+the committed files of `dist/` equal the build, the core and every show and
+helper file (`SF_SKIP_BUILT_CHECK=1` skips that one test in holiday branches).
 
 The unit tests import the module in plain Node: `tests/unit/env.mjs` installs a
 tiny stand-in for the globals it touches (`window`/`document` listeners,
 `HTMLElement`, `customElements`, the layer element, `<html>` style), then
-loads every show file of the build through the card's own loader, so the
+loads every show file of the build (and so every helper file) through the card's own loader, so the
 suites can reach each season's code (`SF_LAZY=1`: none). The
 production file has no Node guards. Two behaviour-neutral edits were made for
 testing: `route()` takes an optional random source as a sixth parameter
@@ -775,10 +822,11 @@ pre-release.
 ## Dev build
 
 `npm run build:dev` writes `dist-dev/skyfolk-dev.js`, its show files
-`dist-dev/skyfolk-dev-show-<id>.js`, its editor `dist-dev/skyfolk-dev-editor.js`
-and `dist-dev/skyfolk-dev-selftest.js`
+`dist-dev/skyfolk-dev-show-<id>.js`, its helper files
+`dist-dev/skyfolk-dev-helpers-<family>.js`, its editor
+`dist-dev/skyfolk-dev-editor.js` and `dist-dev/skyfolk-dev-selftest.js`
 for the test channel (`DECISIONS.md`, "Release and test channels"), and
-removes dev show files it no longer builds. `dist-dev/` is git-ignored: it
+removes dev show and helper files it no longer builds. `dist-dev/` is git-ignored: it
 is never committed and never part of a release (the release workflow
 attaches only the files in `dist/`, and the Marketplace looks only at
 releases and `dist/`).
@@ -857,8 +905,8 @@ Each deployment:
 3. Empty the folder `www/skyfolk-dev-prev/` (create it the first time) and
    move every file of `www/skyfolk-dev/` into it, then copy every
    `skyfolk-dev*.js` file of `dist-dev/` (the core, the editor, every show
-   file and the self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
-   core refuses show files of another commit.
+   and helper file and the self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
+   core refuses show and helper files of another commit.
 4. Compare checksums of every copied file with `dist-dev/`
    (`Get-FileHash` on Windows, `sha256sum` elsewhere); they must match.
 5. Bump the resource's number (`?v=2`, `?v=3`, …) under **Settings →

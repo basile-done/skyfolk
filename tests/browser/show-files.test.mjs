@@ -16,7 +16,11 @@
 //   - a forced show (sf_preview, playSeasonal(id)) and the live self-test
 //     load the show they name;
 //   - shows that take turns (8 March): both files requested once before the
-//     first window; with one of them missing the other plays whole windows.
+//     first window; with one of them missing the other plays whole windows;
+//   - helper files (docs/DECISIONS.md, "Helper files"): a show's helper file
+//     is requested once, after its show file and next to the card, and the
+//     show plays; with the helper file missing the show does not play, the
+//     sky stays and one console line names the helper file.
 // Playwright's fake clock runs through the looks and pauses.
 import { describe, before } from "node:test";
 import assert from "node:assert/strict";
@@ -38,6 +42,9 @@ const h = harness({
     // an install whose Mărțișor file is missing (8 Martie's is there)
     "/__nomartisor/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
     "/__nomartisor/skyfolk-show-opt-martie.js": path.join(TEST_BUILD, "skyfolk-show-opt-martie.js"),
+    // an install whose helper files are missing (Moș Nicolae's show file is there)
+    "/__nohelpers/skyfolk.js": path.join(TEST_BUILD, "skyfolk.js"),
+    "/__nohelpers/skyfolk-show-mos-nicolae.js": path.join(TEST_BUILD, "skyfolk-show-mos-nicolae.js"),
   },
 });
 before(() => { // after the harness has built tests/.build/
@@ -50,6 +57,7 @@ before(() => { // after the harness has built tests/.build/
 
 const CLOUDY = { state: "cloudy", attributes: { temperature: 3 } };
 const SHOW_FILE = /skyfolk-show-([a-z0-9-]+)\.js/;
+const HELPER_FILE = /skyfolk-helpers-([a-z0-9-]+)\.js/;
 const MIN = 60000;
 // Every request and console message of the page, from before it loads.
 const record = (p) => {
@@ -62,6 +70,8 @@ const base = (o = {}) => ({ mode: "window", wx: CLOUDY, ...o, query: { lazy: "1"
 // The show files requested so far: [{ id, url }], in order.
 const shows = (p) => p.reqs.map((u) => ({ m: SHOW_FILE.exec(u), url: u })).filter((x) => x.m).map((x) => ({ id: x.m[1], url: x.url }));
 const ids = (p) => shows(p).map((x) => x.id);
+// Every file of the card's folder requested so far, in order: "show:<id>" or "helpers:<family>".
+const files = (p) => p.reqs.flatMap((u) => { const s = SHOW_FILE.exec(u), f = HELPER_FILE.exec(u); return s ? [`show:${s[1]}`] : f ? [`helpers:${f[1]}`] : []; });
 const run = (p) => p.evaluate(() => (sfTest.SHOW.run ? { id: sfTest.SHOW.run.pick.id, part: sfTest.SHOW.run.pick.part, stage: !!T.stage() } : null));
 const skyStays = (p) => p.evaluate(() => { const l = document.getElementById(sfTest.ids.LAYER_ID); return !!(l && l.isConnected && l.dataset.key); });
 // The browser's own console error for a 404 is expected, and the card's
@@ -175,6 +185,37 @@ describe("show files: shows that take turns", () => {
     assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
     assert.match(lines[0].text, /could not load skyfolk-show-martisor\.js/);
   }, { ...base({ ...MARCH8, cfg: { ...MARCH8.cfg, seasonal_run: 5 }, query: { src: "/__nomartisor/skyfolk.js?v=test" } }), allowErrors: true, timeout: 180000 });
+});
+
+describe("helper files", () => {
+  const NICOLAE = { clock: "2026-12-06T12:00:00", cfg: only("mos-nicolae") };
+  h.test("6 Dec: Moș Nicolae's file, then the helper file it names, each once and next to the card; the show plays", async (p) => {
+    assert.deepEqual(files(p), [], "nothing before the first look");
+    await p.clock.runFor(2500);
+    await until(p, () => !!(sfTest.SHOW.run && T.stage()), null, 30000);
+    assert.deepEqual(await run(p), { id: "mos-nicolae", part: "day", stage: true });
+    assert.deepEqual(files(p), ["show:mos-nicolae", "helpers:spots"]);
+    assert.match(p.reqs.find((u) => HELPER_FILE.test(u)), /\/tests\/\.build\/skyfolk-helpers-spots\.js\?v=test$/, "next to the card, with its query string");
+    assert.equal(await p.evaluate(() => typeof sfTest.TOOLKIT.cardSpots), "function");
+    await p.clock.fastForward(65000);
+    await until(p, () => !sfTest.SHOW.run, null, 30000);
+    await p.clock.runFor(2000);
+    assert.deepEqual(files(p), ["show:mos-nicolae", "helpers:spots"], "not requested again");
+    assert.deepEqual(otherErrors(p), []);
+  }, base(NICOLAE));
+
+  h.test("6 Dec with the helper file missing: no show, the sky stays, one console line naming the helper file", async (p) => {
+    await p.clock.runFor(2500);
+    await until(p, () => { const s = sfTest.LOADER.state.get("helpers:spots"); return !!(s && s.fails === 1 && !s.p); });
+    assert.deepEqual(files(p), ["show:mos-nicolae", "helpers:spots"]);
+    assert.equal(await run(p), null, "no show");
+    assert.equal(await p.evaluate(() => sfTest.season("mos-nicolae").loaded), false);
+    assert.equal(await skyStays(p), true);
+    assert.deepEqual(otherErrors(p), []);
+    const lines = cardLines(p);
+    assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
+    assert.match(lines[0].text, /could not load skyfolk-helpers-spots\.js/);
+  }, { ...base({ ...NICOLAE, query: { src: "/__nohelpers/skyfolk.js?v=test" } }), allowErrors: true });
 });
 
 describe("show files: failures keep the sky", () => {

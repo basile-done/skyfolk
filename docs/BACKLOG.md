@@ -22,7 +22,7 @@ Chosen scope, built in this order (the items stay in their own entries below; ea
 
 Added by the maintainer on 2 December 2026:
 
-- **Early, before the rest: split the shared helpers out of the core** into their own files, loaded only by the shows that need them (all files in the release, loaded from next to the core, no other requests). Reason: about 200 countries with roughly 20 national, 20 regional and 20 generic shows each; the later the split, the harder. Grouping (per helper or per family) is planned first and recorded in `DECISIONS.md`. Built by an Opus agent.
+- **Early, before the rest: split the shared helpers out of the core:** built. Six helper families (route, fireflies, tiles, wind, spots, trail) are files of their own, loaded once with the shows that name them; the grouping and the rules are in `DECISIONS.md`, "Helper files".
 - Review fixes #4 (readable headline moments), #5 (weather variants that deliver) and #6 (placement glitches).
 - #7 (second-row characters overlapping the first row): a Fable agent judges it and the decision is written into #7's entry; built here only if trivial.
 - Pictures still drawn by hand: the duplicated frame code moves to `frameHtml` (see Technical debt).

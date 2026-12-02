@@ -31,7 +31,8 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - no new entities, helpers or automations;
 - no extra requests to Home Assistant's API (no forecast, history or
   polling). The only thing the card ever fetches is its own files: a show's
-  file when that show is due, once per page load (a file that failed is
+  file when that show is due, with the helper files it names (each once per
+  page), once per page load (a file that failed is
   tried again a few times a day), as a static file from the card's own
   folder; *proposed, awaiting confirmation:* the visual editor's file is
   fetched the same way, only when somebody opens the card's editor (see
@@ -39,9 +40,11 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   One exception, for puddles: once per page load the card asks Home Assistant for the history of its weather entity over the last 4 hours (`history/history_during_period` through `hass.callWS`: that one entity, state changes only, no attributes). It is one request, never repeated, retried or polled, and it is not made with reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab hidden at load asks when it is first shown). It never blocks: everything else starts without waiting, and an answer that is slow (over 10 seconds), failed, empty or missing only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
-  (`skyfolk.js`) and one file per show (`skyfolk-show-<id>.js`). No
-  external assets, no other hosts, no CDN. All pixel art is embedded in
-  the show's file.
+  (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`) and one file
+  per family of shared helpers that only some shows use
+  (`skyfolk-helpers-<family>.js`, see "Helper files"). No external
+  assets, no other hosts, no CDN. All pixel art is embedded in the show's
+  file.
 
 ## Show files
 
@@ -76,6 +79,61 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   and 71 KB), then to 900 KB with the gzipped limit dropped (December 2026, the
   maintainer's choice): a bigger core costs the browser a
   little, never the host.
+
+### Helper files
+
+Decided December 2026 (the maintainer's choice, built in 2.2.3): shared
+helpers that only some shows use leave the core for files of their own,
+loaded with the shows that need them. Reason: about 200 countries with
+roughly 20 national, 20 regional and 20 generic shows each; the later the
+split, the harder it gets.
+
+- **Measured before the split** (each toolkit name grepped in every show):
+  the core was 240 KB; six families were used by a minority of the 28
+  shows: the group on a route (`groupPass` and its legs, about 8 KB, 8
+  shows), the shared firefly and swarm (about 10 KB, 3), tiled strips
+  along a card edge (about 3 KB, 5), wind and sway (about 1.6 KB, 8),
+  little pictures on cards (`cardSpots`, about 1.4 KB, 5) and followers on
+  a trail (`followTrail`, about 2.8 KB, 3). The core is now 211 KB.
+- **One file per family, not per helper.** The helpers of a family call
+  each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
+  `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file
+  per name would mean dozens of tiny requests and a dependency graph. A
+  family uses only core names, never another family's (the build checks),
+  so there is no order between helper files.
+- **What stays in the core:** what the core itself uses (puffs, `LOOKS`,
+  the pictures the puddles draw, following an actor, `cardPass`, `flyby`
+  and `dropOnCards`, footsteps) and what most shows use (`castPass` and
+  its `C.lob`, `C.hold` and arcs: 16 of 28; picking cards; drawing on a
+  grid and dark glasses, `core/20-art.js`, a few hundred bytes the show's
+  art needs at once). A family moves out when a minority of shows uses it.
+  The window's end fading a swarm out moved with the fireflies (an
+  `atEnd` step the swarm registers), so the core names no helper; a unit
+  test keeps it so.
+- **A show declares nothing by hand.** The build reads which family names
+  a show's code uses (a name only in a comment line, or one the show
+  declares itself, does not count) and writes them into the show file
+  (`export const helpers = ["route", "wind"]`). A builder still writes
+  the show as if every name were in scope; a show stays three files.
+- **Loaded once, shared, before the show runs.** The loader imports the
+  show file, then each family it names that is not here yet (same folder
+  and query string as the core, like a show file), then runs the show with
+  the core's names and the families'. A family's file is loaded once per
+  page and shared by every show that names it. Its retries (growing gaps,
+  `sf_retry`, then not until the next day), version check and console
+  lines are a show file's: while a family's file is missing the show waits
+  and both are tried again at later looks; a family of another version or
+  one that throws keeps every show that needs it off for the page's life.
+  Nothing is requested where no show file would be.
+- **Built and shipped like show files:** `src/helpers/<family>.js` (first
+  line `// <family>: <summary>`) becomes `dist/skyfolk-helpers-<family>.js`
+  (the dev build `skyfolk-dev-helpers-<family>.js`, the test builds under
+  `tests/.build/`), stating the version; `--check`, the release's file list
+  and the Marketplace take them like every other file of `dist/`.
+  `--single` (the preview page) puts the helpers inside the one file. The
+  live self-test counts errors from helper files as the card's and its
+  version check names them; `__test.TOOLKIT` gains a family's names once
+  its file is loaded.
 
 ## Rules for every show
 
@@ -203,7 +261,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
 - **Decorations** (snow caps, puddles, bunting, gifts, flowers) share one overlay layer; the snow caps and the puddles are the weather's two clients of it, drawn by the core.
@@ -247,7 +305,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 - **Self-test location:** the card derives the self-test's URL from its own module URL (`import.meta.url`): same folder, same query string, hash dropped. So it works from `/local/…`, from a Marketplace install (`/local/community/skyfolk/skyfolk.js?v=…`, or an older `/hacsfiles/…?hacstag=…`) and in the test server, with the install's cache tag carried over.
 - **Cache tag:** the Marketplace adds its own; a manual install is a folder (every `.js` file of the release in `config/www/skyfolk/`) and the resource is `/local/skyfolk/skyfolk.js?v=N`, bumped after every update.
 - **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release verified; see "The sky"). No `filename`: the Marketplace uses the repository name as the install folder, and `dist/skyfolk.js` carries it.
-- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file, the editor and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
+- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file, every helper file, the editor and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
 - **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`.
 
 ## Release and test channels

@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "junii-brasovului": built from src/seasons/junii-brasovului.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "junii-brasovului";
+export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, breath, breather, byTop, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;

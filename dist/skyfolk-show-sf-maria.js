@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "sf-maria": built from src/seasons/sf-maria.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "sf-maria";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, out, px, route, sharedArt, shown, snowTop, sweat, windOf } = K;

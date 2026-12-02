@@ -1,10 +1,11 @@
 // Skyfolk 0.2.2-beta.1, show file "martisor": built from src/seasons/martisor.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "martisor";
+export const helpers = ["trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, imgHtml, lazyArt, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, stamp, sway, upperCards, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, imgHtml, lazyArt, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //

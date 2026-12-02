@@ -1,4 +1,4 @@
-// The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js):
+// The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
 // directed puff, the shared firefly. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";

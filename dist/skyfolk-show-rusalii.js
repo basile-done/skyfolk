@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "rusalii";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, PAL, breath, breather, castPass, defineSeason, follow, fr, imgHtml, keepChoice, lazyArt, orthodoxEaster, out, puff, px, rise, route, rule, shown, snowTop, sway, sweat, windOf } = K;

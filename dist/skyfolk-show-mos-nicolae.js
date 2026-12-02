@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "mos-nicolae": built from src/seasons/mos-nicolae.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "mos-nicolae";
+export const helpers = ["spots"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;

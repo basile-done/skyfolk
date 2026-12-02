@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "boboteaza": built from src/seasons/boboteaza.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "boboteaza";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, grid, keepClear, lazyArt, out, ownCard, pickCard, puff, px, route, sharedArt, snowTop, sweat } = K;

@@ -335,10 +335,10 @@ describe("art", () => {
 });
 
 describe("the host stays idle", () => {
-  test("the core and the card call Home Assistant exactly once: callWS in core/55-puddles.js", () => {
+  test("the core, the card and the helper files call Home Assistant exactly once: callWS in core/55-puddles.js", () => {
     const re = /callWS|callApi|callService|fetchWithAuth|subscribeMessage|sendMessage|subscribeEvents|sendWS|hassUrl|\.connection\b|\.auth\b|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/g;
     const hits = [];
-    for (const dir of ["core", "card"]) {
+    for (const dir of ["core", "card", "helpers"]) {
       const d = path.join(import.meta.dirname, "..", "..", "src", dir);
       for (const f of fs.readdirSync(d).filter((f) => f.endsWith(".js"))) {
         const code = fs.readFileSync(path.join(d, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");

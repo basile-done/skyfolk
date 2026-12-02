@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "dragobete": built from src/seasons/dragobete.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "dragobete";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;

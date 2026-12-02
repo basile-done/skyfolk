@@ -119,7 +119,7 @@ function lazyArt(defs) {
   return art;
 }
 // A firefly, 5 × 2, facing right: wings, abdomen (unlit), thorax, head. Every
-// show's fireflies are this one picture (core/70-toolkit.js, firefly()).
+// show's fireflies are this one picture (helpers/fireflies.js, firefly()).
 const FIREFLY_PAL = { ...PAL, m: "#7d8f2e", f: "#d9ff6a", h: "#c4e85a" }; // m: abdomen unlit, f: lamp, h: the outline lit by it
 const FIREFLY = [
   ".ww..",

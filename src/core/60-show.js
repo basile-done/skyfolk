@@ -236,12 +236,10 @@ class ShowRun {
     (this._end || (this._end = [])).push(fn);
   }
   // The window ends normally: decorations leave (those already leaving
-  // finish their leave: DECOR.retire waits for it), a firefly swarm fades out
-  // (never removed lit, those already fading too) and the atEnd() steps run,
-  // all at once, before kill().
+  // finish their leave: DECOR.retire waits for it) and the atEnd() steps run
+  // (a firefly swarm fades out: helpers/fireflies.js), all at once, before kill().
   async finish() {
     const wait = DECOR.ofRun(this).map((d) => DECOR.retire(d));
-    if (fireflyLit(this)) wait.push(fireflySwarmOut(this));
     for (const fn of this._end || []) wait.push(Promise.resolve(safely(fn)));
     this._end = [];
     if (wait.length) await Promise.all(wait.map((p) => Promise.resolve(p).catch(() => {})));

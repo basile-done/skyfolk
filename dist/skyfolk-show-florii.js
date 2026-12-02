@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "florii": built from src/seasons/florii.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "florii";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, orthodoxEaster, out, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;

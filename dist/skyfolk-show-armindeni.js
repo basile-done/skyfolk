@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "armindeni": built from src/seasons/armindeni.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "armindeni";
+export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;

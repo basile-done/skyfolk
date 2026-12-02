@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "snowman";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { DECOR, PAL, defineSeason, fr, lazyArt, out, pickCard, puff, px } = K;

@@ -1,7 +1,8 @@
 // Skyfolk 0.2.2-beta.1, show file "sambra-oilor": built from src/seasons/sambra-oilor.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.2-beta.1";
 export const id = "sambra-oilor";
+export const helpers = ["tiles","trail"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame } = K;

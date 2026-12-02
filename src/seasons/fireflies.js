@@ -1,7 +1,7 @@
 // fireflies: weather moment, on a clear or partly cloudy night that feels warmer than 16 °C and has no holiday: fireflies drift over the dashboard, their lamps coming up and dying away slowly, and a ginger cat on a card top watches them, swipes at one and misses, and gets it on its nose
 //
 // Stateless: nothing is remembered between windows. The swarm is the shared
-// firefly (core/70-toolkit.js, fireflySwarm), fixed to the screen: it drifts
+// firefly (helpers/fireflies.js, fireflySwarm), fixed to the screen: it drifts
 // over cards and sky alike and ignores scrolling. The cat is one card
 // decoration (DECOR via run.decorate) for the whole window, the firefly that
 // visits it inside the same box: both fade while the page scrolls and come

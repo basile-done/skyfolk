@@ -9,8 +9,9 @@
 //     checked in tests/unit/conformance.test.mjs; a test per part), through
 //     seasonal_preview syntax, with no
 //     page or console errors, no storage access, no request except the
-//     page, the card and show files from the card's own folder (the mock
-//     preloads them) and none at all while a show plays, no call to Home
+//     page, the card and show and helper files from the card's own folder
+//     (the mock preloads them; the season's own helper files among them)
+//     and none at all while a show plays, no call to Home
 //     Assistant but the one history request for puddles (the mock records
 //     every call: mock.ws, mock.api) and none while the shows play, taps
 //     passing through whatever it shows, and everything it added (elements,
@@ -27,6 +28,9 @@
 // The scrolling, dialog and teardown rules: conformance-rules.test.mjs.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { TEST_BUILD } from "../../dev/build.mjs";
 import { harness } from "./lib/browser.mjs";
 import { SRC, IDS, FACTS, CONCURRENCY, setup, partsOf } from "./lib/conformance.mjs";
 import { weatherRuns } from "./lib/matrix.mjs";
@@ -124,10 +128,13 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         const origin = new URL(p.url()).origin;
         const extra = requests.filter((u) => !u.startsWith("data:") && new URL(u).origin !== origin);
         assert.deepEqual(extra, [], "no request to anywhere else");
-        const own = (u) => { const x = new URL(u); return x.origin === origin && /^\/tests\/(browser\/mock\/index\.html|\.build\/fixtures\/(skyfolk|skyfolk-show-[a-z0-9-]+)\.js)$/.test(x.pathname); };
+        const own = (u) => { const x = new URL(u); return x.origin === origin && /^\/tests\/(browser\/mock\/index\.html|\.build\/fixtures\/(skyfolk|skyfolk-(show|helpers)-[a-z0-9-]+)\.js)$/.test(x.pathname); };
         const other = requests.filter((u) => !u.startsWith("data:") && !own(u));
-        assert.deepEqual(other, [], "no request beyond the page, the card and show files from the card's folder (none to the API)");
-        assert.ok(requests.some((u) => !u.startsWith("data:") && new URL(u).pathname === `/tests/.build/fixtures/skyfolk-show-${id}.js`), `${id}'s show file came from the card's folder`);
+        assert.deepEqual(other, [], "no request beyond the page, the card and show and helper files from the card's folder (none to the API)");
+        const got = (file) => requests.some((u) => !u.startsWith("data:") && new URL(u).pathname === `/tests/.build/fixtures/${file}`);
+        assert.ok(got(`skyfolk-show-${id}.js`), `${id}'s show file came from the card's folder`);
+        const fams = JSON.parse(/^export const helpers = (.*);$/m.exec(fs.readFileSync(path.join(TEST_BUILD, "fixtures", `skyfolk-show-${id}.js`), "utf8"))[1]);
+        for (const f of fams) assert.ok(got(`skyfolk-helpers-${f}.js`), `the helper file ${f} that ${id} names came from the card's folder`);
         assert.deepEqual(requests.slice(loaded).filter((u) => !u.startsWith("data:")), [], "no request while the shows played");
         const c1 = await calls();
         assert.deepEqual([c1.ws.length, c1.api], [1, 0], "no call to Home Assistant while the shows played");
