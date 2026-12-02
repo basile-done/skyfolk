@@ -1150,6 +1150,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sambra-oilor",
   name: "Sâmbra oilor",
+  cultures: ["romania"],
   // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
   // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering
   // moves to the Sunday after, as the real one does.

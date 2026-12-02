@@ -56,7 +56,8 @@ function checkRuns(f, part, at, extra = 0) {
   const runs = weatherRuns(f, part), when = f.weather || {};
   assert.deepEqual(weatherRuns(JSON.parse(JSON.stringify(f)), part), runs, `${at}: deterministic`);
   const allowed = f.parts[part].phases;
-  const fams = FAMILIES.filter((x) => !when.family || when.family.includes(x));
+  // a moment that names weather states meets only their families (the card's own mapping)
+  const fams = FAMILIES.filter((x) => (!when.family || when.family.includes(x)) && (!when.condition || when.condition.some((c) => SF.FAMILY[c] === x)));
   const bands = BANDS.filter((x) => !when.band || when.band.includes(x));
   const phases = ALL_PHASES.filter((x) => (!when.phase || when.phase.includes(x)) && (!allowed || allowed.includes(x)));
   assert.deepEqual([...new Set(runs.map((r) => r.family))].sort(), [...fams].sort(), `${at}: every family`);
@@ -65,6 +66,7 @@ function checkRuns(f, part, at, extra = 0) {
   if (runs.length >= phases.length) assert.deepEqual([...new Set(runs.map((r) => r.phase))].sort(), [...phases].sort(), `${at}: every phase it may play in`);
   for (const r of runs) {
     assert.equal(SF.FAMILY[r.condition], r.family, `${at}: ${r.condition} is ${r.family}`);
+    if (when.condition) assert.ok(when.condition.includes(r.condition), `${at}: ${r.condition} is a state the moment names`);
     assert.equal(SF.band(r.temperature), r.band, `${at}: ${r.temperature} °C is ${r.band}`);
     assert.ok(phases.includes(r.phase), `${at}: ${r.phase} is a phase the part plays in`);
   }
@@ -92,6 +94,9 @@ test("the browser suite's weather runs: every part meets every family once, ever
   // one more run: the one dry family, fog, meets the day and the night
   checkRuns({ id: "w", weather: { family: ["fog", "rain"], band: ["freezing", "cold"] }, parts: parts({}) }, "day", "fog or rain, freezing or cold", 1);
   checkRuns({ id: "w", weather: { family: ["clear", "snow"], phase: ["night"] }, parts: parts({}) }, "day", "clear or snow at night");
+  // a moment that names weather states: only their families, each run in one of them
+  const named = checkRuns({ id: "w", weather: { condition: ["clear-night", "sunny", "partlycloudy"], band: ["mild", "warm", "hot"], phase: ["night"] }, parts: parts({}) }, "day", "named conditions");
+  assert.deepEqual([...new Set(named.map((r) => r.condition))].sort(), ["clear-night", "partlycloudy"], "clear-night at night; partlycloudy, never windy");
 });
 
 // Shows that take turns: on every date of 2026–2035 where several shows are
@@ -153,7 +158,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     }
     if (s.kind === "date") assert.ok(Array.isArray(s.region) && s.region.length, `a region for the editor's tags: region: "nationwide", or the regions where it is kept`);
     else assert.equal(s.region, undefined, "an everyday show has no region");
-    const known = new Set(["id", "name", "date", "weather", "region", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 

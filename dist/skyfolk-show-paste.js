@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "paste": built from src/seasons/paste.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "paste": built from src/seasons/paste.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "paste";
 export default function (K) {
 "use strict";
@@ -909,6 +909,7 @@ async function paste(run, ctx) {
 defineSeason({
   id: "paste",
   name: "Paște",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } }, // Good Friday, Holy Saturday; Wednesday, Thursday

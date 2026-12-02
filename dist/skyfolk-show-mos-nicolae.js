@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "mos-nicolae": built from src/seasons/mos-nicolae.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "mos-nicolae": built from src/seasons/mos-nicolae.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "mos-nicolae";
 export default function (K) {
 "use strict";
@@ -332,6 +332,7 @@ async function mosNicolae(run, ctx) {
 defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
+  cultures: ["romania"],
   date: DATE.fixed(12, 6),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },

@@ -19,7 +19,7 @@ test("registers skyfolk-card, the old name as an alias, and one card picker entr
   assert.equal(old._sc.condition, "rainy", "the alias renders like the card");
   assert.equal(old.shadowRoot.querySelector(".t").textContent, "Rainy");
   assert.deepEqual(Alias.getStubConfig(), {});
-  assert.deepEqual(window.customCards, [{ type: "skyfolk-card", name: "Skyfolk", description: window.customCards[0].description, preview: false }]);
+  assert.deepEqual(window.customCards, [{ type: "skyfolk-card", name: "Skyfolk", description: window.customCards[0].description, preview: false, documentationURL: "https://github.com/basile-done/skyfolk#configuration" }]);
   assert.ok(window.customCards[0].description.length > 20 && !/\n/.test(window.customCards[0].description), "a one-line description");
 });
 

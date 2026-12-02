@@ -615,6 +615,7 @@ async function florii(run, ctx) {
 defineSeason({
   id: "florii",
   name: "Florii",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-7),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },

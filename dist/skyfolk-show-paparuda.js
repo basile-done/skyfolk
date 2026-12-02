@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "paparuda";
 export default function (K) {
 "use strict";
@@ -795,6 +795,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "paparuda",
   name: "Paparuda",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],
   // One eve (the leaves are cut fresh, the buckets filled) and one day of

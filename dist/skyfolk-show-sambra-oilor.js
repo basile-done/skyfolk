@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "sambra-oilor": built from src/seasons/sambra-oilor.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "sambra-oilor": built from src/seasons/sambra-oilor.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "sambra-oilor";
 export default function (K) {
 "use strict";
@@ -1158,6 +1158,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sambra-oilor",
   name: "Sâmbra oilor",
+  cultures: ["romania"],
   // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
   // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering
   // moves to the Sunday after, as the real one does.

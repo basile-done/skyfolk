@@ -797,6 +797,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "lazarelul",
   name: "Lăzărelul",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",
   // Lead-up: one rehearsal day (Friday). Afterglow: one quiet day (Sunday),

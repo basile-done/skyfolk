@@ -670,6 +670,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-ilie",
   name: "Sfântul Ilie",
+  cultures: ["romania"],
   date: DATE.fixed(7, 20),
   region: "nationwide",
   // Snow in July (a southern winter, the mountains): caps, wrapped hives.

@@ -229,11 +229,22 @@ class ShowRun {
     }
     return true;
   }
-  // The window ends normally: decorations leave; those already leaving
-  // finish their leave (DECOR.retire waits for it) before kill().
+  // Something to do when the window ends normally, before kill(): fn()
+  // may return a Promise, which finish() waits for (a figure fixed to the
+  // screen climbing down).
+  atEnd(fn) {
+    (this._end || (this._end = [])).push(fn);
+  }
+  // The window ends normally: decorations leave (those already leaving
+  // finish their leave: DECOR.retire waits for it), a firefly swarm fades out
+  // (never removed lit, those already fading too) and the atEnd() steps run,
+  // all at once, before kill().
   async finish() {
-    const list = DECOR.ofRun(this);
-    if (list.length) await Promise.all(list.map((d) => DECOR.retire(d)));
+    const wait = DECOR.ofRun(this).map((d) => DECOR.retire(d));
+    if (fireflyLit(this)) wait.push(fireflySwarmOut(this));
+    for (const fn of this._end || []) wait.push(Promise.resolve(safely(fn)));
+    this._end = [];
+    if (wait.length) await Promise.all(wait.map((p) => Promise.resolve(p).catch(() => {})));
   }
   kill() {
     if (this.dead) return;

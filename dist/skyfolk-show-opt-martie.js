@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "opt-martie";
 export default function (K) {
 "use strict";
@@ -611,6 +611,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
+  cultures: ["romania"],
   date: DATE.fixed(3, 8),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },

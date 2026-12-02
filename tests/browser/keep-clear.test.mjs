@@ -286,7 +286,7 @@ describe("the keep-clear zone", () => {
           if ("sfTied" in a.dataset) out.tied.add(a.dataset.sfActor);
         }
         for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name}`);
-        out.decor = Math.max(out.decor, document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-decor="snow-caps"]) .db').length);
+        out.decor = Math.max(out.decor, document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db').length);
         out.standIn = out.standIn || !!sfTest.DECOR.cards.standIn;
         await T.sleep(100);
       }

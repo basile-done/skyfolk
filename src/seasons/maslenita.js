@@ -916,6 +916,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "maslenita",
   name: "Maslenița",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-49), // Forgiveness Sunday, the last day before Lent
   region: "Dobrogea",
   // Lead-up: Cheese Week, Monday to Saturday, one named day each. Afterglow:

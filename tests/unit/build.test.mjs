@@ -59,8 +59,9 @@ describe("build", () => {
     for (const line of list.split("\n")) assert.ok(line.length <= 79, `show list line too long: ${line}`);
   });
   test("each show file is a module of its own, its code a block: two shows may use the same top-level names", () => {
-    const [core, ...shows] = buildFiles();
+    const [core, editor, ...shows] = buildFiles();
     assert.equal(core.name, "skyfolk.js");
+    assert.equal(editor.name, "skyfolk-editor.js", "the editor file comes after the core (editor.test.mjs)");
     assert.doesNotMatch(core.text, /^\{ \/\/ (the show's own code|a block)/m, "no show code in the core");
     assert.deepEqual(shows.map((f) => f.name), seasonFiles().map((s) => `skyfolk-show-${s.id}.js`));
     for (const f of shows) {

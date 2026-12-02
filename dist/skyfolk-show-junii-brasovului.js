@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "junii-brasovului": built from src/seasons/junii-brasovului.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "junii-brasovului": built from src/seasons/junii-brasovului.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "junii-brasovului";
 export default function (K) {
 "use strict";
@@ -993,6 +993,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "junii-brasovului",
   name: "Junii Brașovului",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
   region: "Transilvania", // the region's Romanian name, as the other shows name theirs
   // Friday's blanket toss and Saturday's cleaning of the meadow are the

@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "lazarelul";
 export default function (K) {
 "use strict";
@@ -805,6 +805,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "lazarelul",
   name: "Lăzărelul",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",
   // Lead-up: one rehearsal day (Friday). Afterglow: one quiet day (Sunday),

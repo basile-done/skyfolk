@@ -1,0 +1,146 @@
+<!doctype html>
+<!--
+  Mock of Home Assistant's card editor for the Skyfolk browser tests
+  (tests/browser/editor.test.mjs). It makes the editor element the way Home
+  Assistant does: the card class's getConfigElement(), then hass, then
+  setConfig(config), then into the page, here inside an element with an open
+  shadow root (like hui-card-element-editor). Every config-changed that
+  reaches window is kept in window.changes.
+
+  Query parameters (all optional):
+    src=/tests/.build/skyfolk.js?v=test   the card module (dev build:
+                        /tests/.build/dev/skyfolk-dev.js?v=test with tag=skyfolk-card-dev)
+    tag=skyfolk-card    the card's element name
+    cfg={...}           the configuration handed to setConfig (default: type only)
+    haform=1            define a stand-in ha-form first that behaves like Home
+                        Assistant's (see below); window.haForm(slotName) is the
+                        form of a slot, .fire(value) fires value-changed
+    later=1             do not open the editor; window.openEditor() does
+  Served from the repo root by tests/browser/lib/server.mjs.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock HA card editor</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;font-family:system-ui,sans-serif;background:#fafafa}</style>
+</head><body>
+<script type="module">
+const Q = new URLSearchParams(location.search);
+const SRC = Q.get("src") || "/tests/.build/skyfolk.js?v=test";
+const TAG = Q.get("tag") || "skyfolk-card";
+const CFG = JSON.parse(Q.get("cfg") || '{"type":"custom:skyfolk-card"}');
+
+if (Q.get("haform") === "1") {
+  // A stand-in for Home Assistant's form (ha-form.ts and its selectors, for
+  // the four selectors the editor uses): real inputs; a change of a field is
+  // merged into the form's own data and fired as value-changed { value:
+  // data }; a number box fires on every keystroke (undefined when empty) and
+  // takes over a value it is handed only when that value changed and differs
+  // from the number typed (ha-selector-number's willUpdate); `disabled` turns
+  // every input off; computeLabel(schema, data). It records every schema.
+  window.haForms = [];
+  const flat = (schema) => (schema || []).flatMap((f) => (f.type === "grid" || f.type === "expandable" ? flat(f.schema) : [f]));
+  class StandInForm extends HTMLElement {
+    constructor() { super(); window.haForms.push(this); this.schemas = []; this._data = {}; this._shown = {}; this.attachShadow({ mode: "open" }); }
+    set schema(s) { this._schema = s; this.schemas.push(s); this.build(); }
+    get schema() { return this._schema; }
+    set data(d) { this._data = d || {}; this.sync(); }
+    get data() { return this._data; }
+    set disabled(v) { this._disabled = !!v; this.sync(); }
+    get disabled() { return !!this._disabled; }
+    set hass(h) { this._hass = h; }
+    get hass() { return this._hass; }
+    change(name, v) {
+      this._data = { ...this._data, [name]: v };
+      this._shown[name] = v;
+      this.fire(this._data);
+    }
+    fire(value) { this.dispatchEvent(new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true })); }
+    build() {
+      const r = this.shadowRoot;
+      r.replaceChildren();
+      this._shown = {};
+      for (const f of flat(this._schema)) {
+        const sel = f.selector || {}, label = document.createElement("label");
+        label.append(this.computeLabel ? this.computeLabel(f, this._data) : f.name, " ");
+        let input;
+        if (sel.boolean) {
+          input = Object.assign(document.createElement("input"), { type: "checkbox" });
+          input.addEventListener("change", () => this.change(f.name, input.checked));
+        } else if (sel.number && sel.number.mode === "box") {
+          input = Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal" });
+          input.addEventListener("input", () => this.change(f.name, input.value === "" ? undefined : Number(input.value)));
+        } else if (sel.number) {
+          input = Object.assign(document.createElement("input"), { type: "range", min: sel.number.min, max: sel.number.max, step: sel.number.step });
+          input.addEventListener("change", () => this.change(f.name, Number(input.value)));
+        } else if (sel.entity) {
+          input = document.createElement("select");
+          input.append(new Option("", ""), ...Object.keys((this._hass && this._hass.states) || {}).filter((id) => id.startsWith(`${sel.entity.domain}.`)).sort().map((id) => new Option(id, id)));
+          input.addEventListener("change", () => this.change(f.name, input.value || undefined));
+        } else if (sel.select) {
+          input = document.createElement("span");
+          for (const o of sel.select.options) {
+            const c = Object.assign(document.createElement("input"), { type: "checkbox", value: o.value });
+            c.addEventListener("change", () => this.change(f.name, [...input.querySelectorAll("input:checked")].map((x) => x.value)));
+            input.append(c, o.label);
+          }
+        }
+        input.dataset.name = f.name;
+        label.append(input);
+        r.append(label);
+      }
+      this.sync();
+    }
+    sync() {
+      const r = this.shadowRoot;
+      for (const f of flat(this._schema)) {
+        const el = r.querySelector(`[data-name="${f.name}"]`), v = this._data[f.name], sel = f.selector || {};
+        if (!el) continue;
+        for (const i of el.matches("input,select") ? [el] : el.querySelectorAll("input")) i.disabled = this.disabled;
+        if (sel.boolean) el.checked = !!v;
+        else if (sel.number && sel.number.mode === "box") {
+          if (v !== this._shown[f.name]) {
+            this._shown[f.name] = v;
+            if (el.value === "" || v !== Number(el.value)) el.value = v == null || Number.isNaN(v) ? "" : String(v);
+          }
+        } else if (sel.select) for (const c of el.querySelectorAll("input")) c.checked = Array.isArray(v) && v.includes(c.value);
+        else el.value = v == null ? "" : String(v);
+      }
+    }
+  }
+  customElements.define("ha-form", StandInForm);
+  window.haForm = (slot) => window.ed.shadowRoot.querySelector(`[data-slot="${slot}"] > ha-form`);
+}
+
+window.sfTest = (await import(SRC)).__test;
+
+window.hass = {
+  states: {
+    "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12, friendly_name: "Home" } },
+    "weather.backyard": { entity_id: "weather.backyard", state: "rainy", attributes: { temperature: 9, friendly_name: "Backyard" } },
+    "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } },
+    "sensor.temperature": { entity_id: "sensor.temperature", state: "12", attributes: {} },
+  },
+  locale: { language: "en-GB" }, language: "en", config: { country: "RO" }, themes: { darkMode: false },
+};
+window.changes = [];
+window.leaks = [];
+window.addEventListener("config-changed", (e) => window.changes.push({ config: e.detail.config, bubbles: e.bubbles, composed: e.composed }));
+window.addEventListener("value-changed", (e) => window.leaks.push(e.type));
+
+// Like hui-card-element-editor: the element lives in a shadow root.
+const host = document.createElement("div");
+host.attachShadow({ mode: "open" });
+document.body.appendChild(host);
+window.host = host;
+window.openEditor = (cfg = CFG) => {
+  const Card = customElements.get(TAG);
+  const el = Card.getConfigElement();
+  el.hass = window.hass;
+  el.setConfig(cfg);
+  host.shadowRoot.appendChild(el);
+  window.ed = el;
+  return el;
+};
+if (Q.get("later") !== "1") window.openEditor();
+window.mockReady = true;
+</script>
+</body></html>

@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "unu-iunie": built from src/seasons/unu-iunie.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "unu-iunie": built from src/seasons/unu-iunie.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "unu-iunie";
 export default function (K) {
 "use strict";
@@ -899,6 +899,7 @@ async function ziuaCopilului(run, ctx) {
 defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
+  cultures: ["romania"],
   date: DATE.fixed(6, 1),
   region: "nationwide",
   // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in

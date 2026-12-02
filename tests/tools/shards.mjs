@@ -34,14 +34,14 @@ export const DEFAULT_COUNT = 15;
 // Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
 // balance the shards. Refresh them when a file changes a lot.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 10, "demo.test.mjs": 12, "dev-build.test.mjs": 46, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
+  "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
   "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 240,
   "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 80, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
-  "seasons/dragobete.test.mjs": 70, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
+  "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
   "seasons/junii-brasovului.test.mjs": 105, "seasons/lazarelul.test.mjs": 92,
   "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
   "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
@@ -57,7 +57,7 @@ export const FILE_SECONDS = {
 // in December 2026 (both files at once).
 export const SEASON_SECONDS = {
   "anul-nou": [375, 7], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
-  cucii: [400, 18], dragobete: [415, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
+  cucii: [400, 18], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
   lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
   paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
   "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],

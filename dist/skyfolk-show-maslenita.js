@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "maslenita";
 export default function (K) {
 "use strict";
@@ -924,6 +924,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "maslenita",
   name: "Maslenița",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(-49), // Forgiveness Sunday, the last day before Lent
   region: "Dobrogea",
   // Lead-up: Cheese Week, Monday to Saturday, one named day each. Afterglow:

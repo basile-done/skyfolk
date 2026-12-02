@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "caloianul": built from src/seasons/caloianul.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "caloianul": built from src/seasons/caloianul.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "caloianul";
 export default function (K) {
 "use strict";
@@ -747,6 +747,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "caloianul",
   name: "Caloianul",
+  cultures: ["romania"],
   // The third Tuesday after Orthodox Easter (day 16), the Wednesday, and the
   // Thursday the doll goes down the water. Paparuda's day is the same
   // Thursday every year: the two take turns on it, so the afterglow also

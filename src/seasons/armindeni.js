@@ -718,6 +718,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "armindeni",
   name: "Armindeni",
+  cultures: ["romania"],
   date: DATE.fixed(5, 1),
   region: "nationwide",
   // The pole is cut and carried home on the eve only (one lead-up day); it

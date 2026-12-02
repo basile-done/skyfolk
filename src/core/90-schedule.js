@@ -117,7 +117,7 @@ const SHOW = {
     } catch (e) {
       // a show must never break the dashboard
     }
-    if (!run.dead && DECOR.ofRun(run).length) await run.finish();
+    if (!run.dead) await run.finish();
     run.kill();
     // Shows that take turns: the next window is the next one's (also after
     // a window cut short), whatever the lengths of their main days.

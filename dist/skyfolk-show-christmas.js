@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "christmas": built from src/seasons/christmas.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "christmas": built from src/seasons/christmas.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "christmas";
 export default function (K) {
 "use strict";
@@ -776,6 +776,7 @@ async function christmas(run, ctx) {
 defineSeason({
   id: "christmas",
   name: "Christmas",
+  cultures: ["romania"],
   date: DATE.fixed(12, 25),
   region: "nationwide",
   parts: { lead: { days: 4 }, after: { days: 3 } },

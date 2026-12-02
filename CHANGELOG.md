@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nine regional Romanian shows (27 shows in all), and shows that share a day
+Nine regional Romanian shows (28 shows in all), and shows that share a day
 now take turns.
 
 - New show: Maslenița (#19), Cheese Week and Forgiveness Sunday of the
@@ -48,8 +48,9 @@ now take turns.
   The first window after the page opens plays the show the clock gives, so
   short visits see each; whose turn it is lives in the page's memory only.
 - Every holiday names where it is kept (`region`): "nationwide", or its
-  regions by name. It is for people (the future editor's tags) and plays
-  no part in which show plays.
+  regions by name. It is for people (the editor's region tags) and
+  plays no part in which show plays. Like the other holidays, the nine new
+  ones belong to the Romanian calendar (`cultures`).
 - For show authors: a group walking a route with stops (`groupPass`) and
   its route helpers (`legDir`, `onLeg`, `trailSpot`, `stretchLeg`,
   `cardLeg`, `edgeLeg`, `routeStops`); a date rule that moves when it
@@ -57,11 +58,84 @@ now take turns.
   wind as a shared look (`windOf`,
   `sway`); tiled strips along a card edge (`edgeStrip`); a directed puff.
   See `dev/SEASONS.md`.
-- A particle that grows as it animates (a firework's flash) is held clear
-  of the weather strip at its largest.
 - Tests: a browser suite at screen sizes from a phone to 6K. On a big
   screen with more than 80 cards in view, the cards after the 80th get no
   caps or shows yet (a known gap in the backlog).
+
+## 0.2.1-beta.1
+
+**Manual installs: copy every `.js` file of the release, now including
+`skyfolk-editor.js` and `skyfolk-show-fireflies.js`,** and bump `?v=`.
+Without the editor file the card works as before, and its editor says that
+it could not be loaded. Marketplace installs need nothing.
+
+A beta of 0.2.1, for trying puddles, the fireflies and the visual editor
+before the stable release. The Marketplace offers it only to those who
+switch on pre-releases for Skyfolk.
+
+- Puddles after rain (#17): when it rained in the last 4 hours, small
+  puddles stand on the card tops and dry as the rain gets older. They fill
+  while it rains (full after about 20 minutes, 10 in pouring rain), ripple
+  softly under the drops, turn to ice in the freezing band, take the tint of
+  dawn, dusk and night, and shrink one size an hour once it stops (faster
+  when warm or windy). Characters splash through them. New option
+  `puddles: false`. To know about rain from before the page was opened, the
+  card asks Home Assistant once per page load for the weather entity's last
+  4 hours of history (one request, state changes only, no attributes; never
+  repeated or waited for, not made with reduced motion, `seasonal: false`,
+  `puddles: false` or a hidden tab). Previews: `preview: { puddles: 0…4 }`, the address
+  token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
+- A new everyday show, **fireflies** (#16): on a clear or partly cloudy
+  night that feels warmer than 16 °C, on a date without a holiday,
+  fireflies drift over the dashboard and a cat on a card top watches them.
+  Their lamps come up and die away slowly; nothing blinks. Switch it off
+  with `seasons: { fireflies: false }`.
+- Fireflies in Sânziene now read on white cards too (the same shared
+  firefly), their light is slow, at most ten fly at once (six on a phone)
+  and they fade out before a window ends.
+- A visual editor (#9): add the card from the card picker and set it up
+  without YAML. The weather entity, the shows (a switch for all of them, the
+  calendars, a searchable list of every holiday with its next date and its
+  lead-up and afterglow days, the everyday shows), the show rhythm, the
+  sky's sliders and the sun entity. A holiday's ▶ button plays it on the
+  dashboard once the dialog is closed. The editor is a file of its own,
+  loaded only when somebody opens the card's editor: dashboards do not
+  download it. It makes no request to Home Assistant and stores nothing.
+- New option `shows:` (`cultures`, `holidays`, `everyday`), which the editor
+  writes: the calendars whose holidays play, and only the changes to them.
+  A card without it plays what it played before (the Romanian calendar).
+  `seasons:` keeps working; the editor moves it into `shows:` when it saves.
+  A malformed `shows:` now gives a clear error instead of being ignored.
+- The card picker entry links the documentation.
+
+## 0.1.4
+
+**Manual installs: copy every `.js` file of this release** and bump `?v=`.
+The show files of 0.1.4 need its core: a show file from an earlier release
+is refused until the page is reloaded with matching files. Marketplace
+installs need nothing. (There is no 0.1.3.)
+
+- Every show plays in every weather: snow on the shows follows the real
+  weather whatever the date, characters sweat in the heat, show their
+  breath in the frost and hurry in exceptional weather.
+- The time of day comes only from the sun. Santa arrives on Christmas Eve
+  by the sun, and the day changes at the sun's lowest point (solar
+  midnight) instead of at the clock's midnight.
+- A part of a show tied to a time of day that never comes (polar day or
+  polar night) is skipped instead of holding the show up.
+- Shows keep clear of the weather strip more reliably: sparks, glows and
+  turning figures count, and a firework flash that grows as it bursts no
+  longer reaches into the strip. With the weather card lower on the
+  dashboard, shows play above it; with a single row of cards, decorations
+  show and characters keep off those cards.
+- Followers (Mărțișor's sheep, the boy with the whip on New Year's Eve)
+  fade in with their leader instead of appearing under the strip.
+- An idle card reacts at once when the date, the weather or the time of day
+  changes what is due, instead of waiting out its pause.
+- Fixed: a wait that a scroll did not end, blurry pictures in decorations,
+  and decorations that stayed after the date changed.
+- Shared drawing and movement code now lives once in the core: the core
+  grew to about 174 KB and the show files together shrank by about 70 KB.
 
 ## 0.1.2
 

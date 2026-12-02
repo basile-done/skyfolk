@@ -787,6 +787,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "paparuda",
   name: "Paparuda",
+  cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],
   // One eve (the leaves are cut fresh, the buckets filled) and one day of

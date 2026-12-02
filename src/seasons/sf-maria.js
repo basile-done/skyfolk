@@ -822,6 +822,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
+  cultures: ["romania"],
   date: DATE.fixed(8, 15),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },

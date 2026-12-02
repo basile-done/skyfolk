@@ -833,6 +833,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "boboteaza",
   name: "Boboteaza",
+  cultures: ["romania"],
   date: DATE.fixed(1, 6, 1, 7),
   region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },

@@ -108,7 +108,7 @@ describe("snow caps", () => {
     await capsSettled(p);
   }, { mode: "window", cfg: XMAS });
 
-  h.test("weather away from snow: caps fade out, element and listeners removed; snow again: back", async (p) => {
+  h.test("weather away from snow: caps fade out, element and listeners removed; rain: no caps (puddles instead); snow again: back", async (p) => {
     await capsSettled(p);
     const on = await p.evaluate(() => __count_by("caps"));
     assert.ok(on >= 4, `caps listen on the card's ancestors + window (${on})`);
@@ -118,7 +118,8 @@ describe("snow caps", () => {
     await p.evaluate(() => wb.setPreview({ condition: "rainy" }));
     await until(p, () => wb._sc && wb._sc.condition === "rainy");
     await frames(p);
-    assert.equal(await p.evaluate(() => !!T.capsEl()), false, "no caps in rain");
+    assert.equal(await p.evaluate(() => T.caps().length), 0, "no caps in rain");
+    await until(p, () => T.puddles().length > 0, null, SOON); // forced rain: full puddles instead
     await p.evaluate(() => wb.clearPreview());
     await capsSettled(p);
     assert.equal(await p.evaluate(() => __count_by("caps")), on);

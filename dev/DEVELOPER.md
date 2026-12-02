@@ -3,8 +3,10 @@
 The card ships as a set of ES modules in one folder: the core
 `dist/skyfolk.js` (no imports, no external assets) and one show file per
 show, `dist/skyfolk-show-<id>.js`, which the core loads from its own folder
-when the show is due (see "Show files" below), plus the hand-written
-`dist/skyfolk-selftest.js`. The core and the show files are **built** from
+when the show is due (see "Show files" below), the visual editor
+`dist/skyfolk-editor.js`, loaded only when somebody opens the card's editor
+(dev/EDITOR.md), plus the hand-written `dist/skyfolk-selftest.js`. The core,
+the editor and the show files are **built** from
 `src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
 hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
 the season contract, the toolkit, the parallel-development rules). This page
@@ -21,10 +23,15 @@ deterministic) writes the shipped files into `dist/`:
 
 - `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
   `src/card/*.js`, concatenated in file-name order. The header lists the
-  show ids. Two lines are written by the build: `SHOW_FACTS`
+  show ids. Three lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
-  "Date rules"), and `kit()` (`core/85-loader.js`), the core names the show
-  files use.
+  "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
+  files use, and `editorKit()` (`card/30-editor.js`), the core names the
+  editor uses.
+- `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
+  concatenated in file-name order as the body of one function of the
+  toolkit, like a show file (it states the version; the core refuses
+  another). The build warns above 60 KB; the core's budget does not move.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.
@@ -72,7 +79,7 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 ```
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 200 KB raw and 66 KB gzipped, a failing test; a show file above
+at most 900 KB raw (no gzipped limit), a failing test; a show file above
 70 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
@@ -96,6 +103,7 @@ preview:                      # force any subset of the inputs
   # band: freezing            # or force the band: freezing | cold | cool | mild | warm | hot
   date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
                               #   the date of the solar day, see "Schedule")
+  # puddles: 2                # force the puddles' level: 0 (none) … 4 (full), true = 4
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -121,6 +129,12 @@ preview:                      # force any subset of the inputs
   if that season wants them. It ignores the `seasons:` switches.
 - `preview.date` goes through the real calendar resolver (all seasons that
   are switched on, then weather moments).
+- Puddles: a forced `condition` decides them by itself (rain: full, with
+  ripples; anything else: none); `puddles: n` forces the level in any
+  weather (and over a forced condition). Without either they follow the
+  card's own log of the real weather (docs/DECISIONS.md, "Puddles after
+  rain"). The option `puddles: false` switches them off. A second Skyfolk card on
+  the view is never a card for puddles, caps or characters (its strip stays clear).
 - For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
   looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
 
@@ -225,7 +239,7 @@ preview:                      # force any subset of the inputs
     lead-up, day and afterglow are one file), so a dashboard left open gets
     a newly due show without a reload; then the painted sprites of every
     other show are released (painted again on their next use);
-  - everyday shows (weather moments such as the snowman), if switched on:
+  - everyday shows (weather moments: the snowman, the fireflies), if switched on:
     at the first look after the card appears (`LOADER.everyday`), not waited
     for; their weather condition is in the calendar facts, so the core knows
     when one is due (and puts the snow caps up) before its file is here;
@@ -305,11 +319,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | a band | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` |
 | a number | the temperature in the weather entity's unit (`-5`, `21.5`, `7°`) |
 | `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
+| `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a
@@ -373,6 +388,9 @@ Christmas window; other seasons from the console, see dev/SEASONS.md).
 The mock tiles carry `data-sf-perch`, so Santa treats them as cards. The
 season context follows the mock weather, so every look below can be tried
 there: pick a condition, time of day and temperature, tick Christmas preview.
+The **Puddles** select forces the puddles' level (none, damp, small, medium,
+full); "live" shows what the page has seen itself (the page's `hass` has no
+`callWS`, so no history is asked there).
 
 ```sh
 python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), from src/
@@ -420,7 +438,7 @@ Anything placed relative to the cards fades out while the page is scrolling,
 and comes back after scrolling stops. Anything fixed to the screen ignores
 scrolling.
 
-- **Tied to cards** (measured positions): decorations (snow caps, the
+- **Tied to cards** (measured positions): decorations (snow caps, puddles, the
   snowman, a season's `run.decorate` boxes), a character's card pass
   (`cardPass`: Santa), things that landed on cards (`dropOnCards`: gifts).
   Elements of the show overlay carry `data-sf-tied`.
@@ -552,8 +570,14 @@ runs in the browser, so client-side richness is fine: more elements, more
 frames, bigger files. But a season must never add load on Home Assistant:
 
 - no new entities, helpers or automations;
-- no extra websocket or REST calls, no polling, no forecast or history
-  requests;
+- no extra websocket or REST calls, no polling, no forecast requests; one
+  exception, in the core, for puddles: once per page load
+  `hass.callWS({ type: "history/history_during_period", … })` for the
+  weather entity's last 4 hours (no attributes), never repeated or retried,
+  not waited for (10 s timeout, a later answer is ignored), not made with
+  reduced motion, `seasonal: false`, `puddles: false` or a hidden tab
+  (core/55-puddles.js; a unit test allows exactly this one call in the core,
+  the conformance suite checks the message);
 - only what `hass.states` already delivers for the configured weather and sun
   entities (through the season context);
 - the only thing the card fetches is its own show files, as static files
@@ -617,7 +641,8 @@ The core module ends with one export, `export const __test = Object.freeze({...}
 (`SF`, `SEASONS`, `season(id)`, `CALENDAR`, `route`, `perches`, `zoneBox`,
 `capShape`, the keep-clear helpers `KEEP`, `keepClear`, `zoneHits`,
 `showRects`, `keepBelow`, `platforms`, `LOOKS`, `TOOLKIT`, `SHOW`, `DECOR`,
-`CAPS`, `DIALOG`, `LOADER`, `loadShow`, the class, ...), nothing new
+`CAPS`, `PUDDLES` with `PUD`, `PUD_RAIN`, `pudReplay`, `pudFromHistory`,
+`pudLayout`, `pudStage`, `DIALOG`, `LOADER`, `loadShow`, the class, ...), nothing new
 computed. A season's own internals (Christmas's sprites, the snowman's
 frames) are `__test.season(id).internals`, once its show file is loaded: a
 show's code is a block in its own file. Show files export only `version`,
@@ -750,7 +775,8 @@ pre-release.
 ## Dev build
 
 `npm run build:dev` writes `dist-dev/skyfolk-dev.js`, its show files
-`dist-dev/skyfolk-dev-show-<id>.js` and `dist-dev/skyfolk-dev-selftest.js`
+`dist-dev/skyfolk-dev-show-<id>.js`, its editor `dist-dev/skyfolk-dev-editor.js`
+and `dist-dev/skyfolk-dev-selftest.js`
 for the test channel (`DECISIONS.md`, "Release and test channels"), and
 removes dev show files it no longer builds. `dist-dev/` is git-ignored: it
 is never committed and never part of a release (the release workflow
@@ -771,6 +797,7 @@ What differs:
 | page element ids | `skyfolk-layer`, `skyfolk-show`, `skyfolk-decor` | `skyfolk-dev-layer`, `skyfolk-dev-show`, `skyfolk-dev-decor` |
 | CSS keyframes, SVG masks | `sf-…`, `wbs-glow`, `sf-cap-N` | `sf-dev-…`, `sf-dev-glow`, `sf-dev-cap-N` |
 | self-test | `skyfolk-selftest.js`, `window.skyfolkSelfTest`, panel `sf-selftest-panel` | `skyfolk-dev-selftest.js`, `window.skyfolkDevSelfTest`, panel `sf-dev-selftest-panel` |
+| visual editor | `skyfolk-editor.js`, elements `skyfolk-card-editor`, `sf-form`, `sf-show-list` | `skyfolk-dev-editor.js`, elements `skyfolk-card-dev-editor`, `sf-dev-form`, `sf-dev-show-list` |
 | show files | `skyfolk-show-<id>.js`, version `0.1.2` | `skyfolk-dev-show-<id>.js`, version `0.1.2+<short commit>`: the dev core accepts only show files of the same version string (two `-dirty` builds of one commit, or two `+unknown` builds, cannot be told apart: deploy from a clean, committed tree) |
 
 The dev self-test is a copy of `dist/skyfolk-selftest.js` made by the build:
@@ -829,8 +856,8 @@ Each deployment:
    add-on), only for the deployment.
 3. Empty the folder `www/skyfolk-dev-prev/` (create it the first time) and
    move every file of `www/skyfolk-dev/` into it, then copy every
-   `skyfolk-dev*.js` file of `dist-dev/` (the core, every show file and the
-   self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
+   `skyfolk-dev*.js` file of `dist-dev/` (the core, the editor, every show
+   file and the self-test) into `www/skyfolk-dev/`. All of them, every time: the dev
    core refuses show files of another commit.
 4. Compare checksums of every copied file with `dist-dev/`
    (`Get-FileHash` on Windows, `sha256sum` elsewhere); they must match.

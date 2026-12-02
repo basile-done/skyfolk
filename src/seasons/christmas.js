@@ -768,6 +768,7 @@ async function christmas(run, ctx) {
 defineSeason({
   id: "christmas",
   name: "Christmas",
+  cultures: ["romania"],
   date: DATE.fixed(12, 25),
   region: "nationwide",
   parts: { lead: { days: 4 }, after: { days: 3 } },

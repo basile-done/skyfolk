@@ -5,7 +5,8 @@
   wind, time of day, dark mode and the card options, and to play the
   seasonal show (the mock tiles carry data-sf-perch so Santa finds them).
   The show's looks follow the mock weather: e.g. Snowy + Christmas preview
-  gives snow caps and footprints; "Play show now" starts a 1-minute window.
+  gives snow caps and footprints; "Play show now" starts a 1-minute window;
+  "Puddles" forces the puddles' level (live: the rain the page has seen).
 
   Build (inlines the card so the page is self-contained):
       python3 dev/build-preview.py  ->  dev/preview.build.html
@@ -155,6 +156,12 @@
           <option value="dawn">Dawn</option><option value="morning">Morning</option><option value="afternoon" selected>Afternoon</option><option value="dusk">Dusk</option><option value="night">Night</option>
         </select>
       </label>
+      <label class="ctl">Puddles <span class="v"></span>
+        <select id="puddles">
+          <option value="live" selected>Live (what this page has seen)</option><option value="0">None</option><option value="1">Damp</option>
+          <option value="2">Small</option><option value="3">Medium</option><option value="4">Full</option>
+        </select>
+      </label>
       <label class="ctl">Temperature <span class="v" id="tempV"></span><input id="temp" type="range" min="-15" max="40" step="0.5" value="10"></label>
       <label class="ctl">Humidity <span class="v" id="humV"></span><input id="hum" type="range" min="10" max="100" step="5" value="80"></label>
       <label class="ctl">Wind <span class="v" id="windV"></span><input id="wind" type="range" min="0" max="60" step="1" value="12"></label>
@@ -227,6 +234,7 @@
     if (p.wind !== undefined) $("wind").value = p.wind;
   }
 
+  let pudShown = "live"; // the Puddles select: set only when it changes
   function apply() {
     const cond = $("condition").value, phase = $("phase").value;
     const temp = Number($("temp").value), hum = Number($("hum").value), wind = Number($("wind").value);
@@ -246,6 +254,9 @@
       },
       themes: { darkMode: dark },
     };
+    // Puddles: forced to a level, or live (only the rain this page has seen: it asks no history).
+    const pud = $("puddles").value;
+    if (pud !== pudShown) { pudShown = pud; if (pud === "live") card.clearPreview(); else card.setPreview({ puddles: Number(pud) }); }
     $("tempV").textContent = `${temp} °C`; $("humV").textContent = `${hum} %`; $("windV").textContent = `${wind} km/h`;
     $("intV").textContent = $("int").value; $("bsV").textContent = $("bs").value; $("psV").textContent = $("ps").value;
     const SF = customElements.get("skyfolk-card").SF;
@@ -255,7 +266,7 @@
     $("key").textContent = layer ? layer.dataset.key.replace(/\|(true|false)\|/, " · ").replace(/\|/g, " · ") : "—";
   }
 
-  for (const id of ["condition", "phase", "temp", "hum", "wind", "int", "bs", "ps", "feels", "dark", "xmas"]) $(id).addEventListener("input", apply);
+  for (const id of ["condition", "phase", "puddles", "temp", "hum", "wind", "int", "bs", "ps", "feels", "dark", "xmas"]) $(id).addEventListener("input", apply);
   $("toggle").addEventListener("click", () => {
     const s = $("sheet"); const c = s.dataset.collapsed !== "true";
     s.dataset.collapsed = String(c); $("toggle").textContent = c ? "Show" : "Hide"; $("toggle").setAttribute("aria-expanded", String(!c));

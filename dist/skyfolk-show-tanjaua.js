@@ -1,6 +1,6 @@
-// Skyfolk 0.1.2, show file "tanjaua": built from src/seasons/tanjaua.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.1-beta.1, show file "tanjaua": built from src/seasons/tanjaua.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.1.2";
+export const version = "0.2.1-beta.1";
 export const id = "tanjaua";
 export default function (K) {
 "use strict";
@@ -915,6 +915,7 @@ function peek(run, st, S) {
 defineSeason({
   id: "tanjaua",
   name: "Tânjaua de pe Mara",
+  cultures: ["romania"],
   // The second Sunday of May, as the organisers at Hoteni state it (the older
   // rules, Easter Monday and Sânjorz, would sit on Paște and on a saint's day).
   date: DATE.nthWeekday(5, 0, 2),

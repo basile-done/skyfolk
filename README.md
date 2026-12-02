@@ -3,15 +3,22 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 27 small pixel-art shows
+temperature and the time of day. Around holidays, 28 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
 from card to card and leave things behind. Today there are 26 Romanian
 holidays (eight of them regional customs, such as the Cucii of Muntenia or the
-Tânjaua of Maramureș) and a snowman for snowy days without a holiday;
-calendars for other cultures are planned.
+Tânjaua of Maramureș), a snowman for snowy days and fireflies for clear, mild
+nights without a holiday; calendars for other cultures are planned.
 
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
+
+After rain, small puddles stand on the card tops for up to four hours and
+dry as the rain gets older: they fill while it rains (with tiny ripples),
+freeze in the cold, and shrink one size an hour once it stops. To know about
+rain from before the page was opened, the card asks Home Assistant once per
+page load for the weather entity's last 4 hours of history; nothing else is
+ever asked.
 
 ![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
 
@@ -41,8 +48,9 @@ The screenshots come from the project's demo dashboard: an invented home with dr
 Skyfolk is a set of JavaScript files that live together in one folder: the
 card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
 `skyfolk-show-<id>.js`, which the card loads from its own folder when that
-show is due; and `skyfolk-selftest.js`, loaded only when you run the live
-self-test. Install every `.js` file of a release, always all of them
+show is due; `skyfolk-editor.js`, the visual editor, loaded only when you
+open the card's editor; and `skyfolk-selftest.js`, loaded only when you run
+the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
 
 ### From the Marketplace (custom repository)
@@ -70,8 +78,8 @@ new release and changes the version tag itself.
 ### Manual
 
 1. Download every `.js` file of the release (from the release's assets, or
-   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js` and
-   `skyfolk-selftest.js`.
+   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`,
+   `skyfolk-editor.js` and `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
    `/local/`, so the folder is `/local/skyfolk/`).
@@ -103,6 +111,20 @@ alphabetical order. If there is none, the strip says "No weather entity" and
 the sky stays neutral. Dashboards written for the card's old name,
 `custom:weather-background`, keep working (an alias).
 
+**Without YAML:** add the card from the card picker ("Skyfolk") and open
+its editor. It has the weather entity, the shows (a switch for all of them,
+the calendars, a searchable list of every holiday with its next date, the
+everyday shows), the show rhythm, the sky's sliders and the sun entity. A
+holiday's ▶ button plays it on the dashboard once you close the dialog (not
+on a device that asks for reduced motion). The editor writes only what
+differs from the defaults; options it has no control for (`bands`,
+`preview`) are kept and listed under "Advanced".
+
+**About the Calendars.** Holidays are grouped into Calendars, and into
+national and regional ones, only to make picking easier. The grouping says
+nothing about whose holidays these are, or who should see them. Anyone,
+anywhere, can turn on any show.
+
 A fuller example:
 
 ```yaml
@@ -110,11 +132,12 @@ type: custom:skyfolk-card
 entity: weather.home
 sun: sun.sun
 intensity: 0.8
-seasons:
-  snowman: false
+shows:
+  holidays: { rusalii: false }
+  everyday: { snowman: false }
 ```
 
-All options (YAML only; there is no visual editor yet):
+All options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -126,11 +149,13 @@ All options (YAML only; there is no visual editor yet):
 | `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `seasons` | every show on | Turn single shows on or off by id, e.g. `seasons: { snowman: false, christmas: true }`. |
+| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`[romania]`, the only one so far; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
 | `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
+| `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
-| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`. |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
 
 While a preview is active the strip shows a small PREVIEW tag. The developer
 options and the card's methods are described in
@@ -143,8 +168,9 @@ When two windows meet, the day itself beats a lead-up, which beats an
 afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Caloianul and Paparuda share
 a Thursday every year). A regional custom names its region; every show is on
-by default, so switch off any you do not want. In the YAML a show's id goes
-under `seasons:`.
+by default, so switch off any you do not want. In the YAML a holiday's id
+goes under `shows: holidays:`, the snowman's and the fireflies' under
+`shows: everyday:`.
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -175,27 +201,34 @@ under `seasons:`.
 | `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
 | `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 | `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
+| `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
 
 ## The host stays idle
 
 Everything runs in the browser. Skyfolk adds no entities, helpers or
 automations, makes no extra requests to Home Assistant's API (no forecast,
-no history, no polling) and stores nothing (no browser storage, no memory of
-earlier days). It reads only what the dashboard already receives for the
-weather and sun entities.
+no polling) and stores nothing (no browser storage, no memory of earlier
+days). It reads what the dashboard already receives for the weather and sun
+entities, plus one history request per page load for the weather entity's
+last 4 hours (state changes only, no attributes), for the puddles. It is
+never repeated or retried, nothing waits for it, and it is not made with
+reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab
+hidden at load asks when it is first shown).
 
 The only thing the card fetches is its own show files, as static files from
 its own folder: a show's file when that show is due, once per page load (a
 dashboard left open fetches the next one shortly before it is due; a file
-that failed to load is tried again a few times a day).
-Nothing is fetched with reduced motion or `seasonal: false`. The files have
+that failed to load is tried again a few times a day). The visual editor's
+file comes from the same folder, only when somebody opens the card's editor;
+the editor reads only what the dashboard already has and stores nothing.
+No show file is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.
 
 ## Accessibility and behaviour
 
-- **Reduced motion:** when the device asks for reduced motion, no show plays
-  and no show file is fetched.
+- **Reduced motion:** when the device asks for reduced motion, no show plays,
+  no snow caps or puddles are drawn, and no show file or history is fetched.
 - **Taps pass through:** the sky and the shows never take pointer events.
 - **Hidden tab:** a hidden tab or leaving the view stops everything and
   removes the overlays; the normal theme comes back on other pages.
@@ -237,12 +270,15 @@ clicks nothing and calls no Home Assistant API. Details in
 
 ## Known limits
 
-- **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 197 KB (about 66 KB
-  gzipped; the budget is 200 KB and 66 KB). Each show file is 6–66 KB, all its pixel art inside, and is
+- **The visual editor is in English** (dates follow your language). It
+  previews a show on the dashboard after the dialog closes, not inside the
+  dialog. `bands` has no control; set it in YAML.
+- **File size:** the card, `skyfolk.js`, is about 234 KB (about 78 KB
+  gzipped; the budget is 900 KB). Each show file is 6–68 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  1180 KB (about 390 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
-  demand.
+  1210 KB (about 400 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
+  demand, and the visual editor a separate 54 KB file, loaded only when
+  somebody opens the card's editor.
 - **Snow means "snowing now":** only the weather entity's current state is
   read, so snow lying on the ground without falling snow is not known.
 - **Far north and south:** a part of a show tied to a time of day (Santa
