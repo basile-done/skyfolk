@@ -2652,7 +2652,8 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //               on unless it says otherwise; a key of CULTURES. Everyday
 //               shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
-//               names no culture) is on when the card says nothing of it
+//               names no culture) is on when the card says nothing of it; a
+//               holiday that names cultures may not set it false
 //   region      where a holiday is kept, for people (the editor's tags; it
 //               plays no part in the overlap rule): "nationwide", or the
 //               regions by name, broadest first ("Muntenia" or ["Muntenia",
@@ -2684,6 +2685,7 @@ function makeSeason(spec) {
   if (s.cultures !== undefined) {
     if (s.kind === "weather") throw new Error(`${NAMES.log}: season ${s.id}: an everyday show belongs to no culture (cultures)`);
     if (!(Array.isArray(s.cultures) && s.cultures.length && s.cultures.every((c) => typeof c === "string" && /^[a-z][a-z0-9-]*$/.test(c)))) throw new Error(`${NAMES.log}: season ${s.id}: cultures: a list of calendar ids, e.g. ["romania"]`);
+    if (spec.defaultOn === false) throw new Error(`${NAMES.log}: season ${s.id}: a holiday that names cultures is on wherever one of them is in force, so defaultOn: false would be ignored; remove defaultOn (or cultures)`);
   }
   if (s.weather && typeof s.weather === "object") {
     const when = {};
