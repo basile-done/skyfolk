@@ -36,7 +36,8 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   tried again a few times a day), as a static file from the card's own
   folder; *proposed, awaiting confirmation:* the visual editor's file is
   fetched the same way, only when somebody opens the card's editor (see
-  "Visual editor");
+  "Visual editor"), and the "what's on today" card's file only where that
+  card is placed (see "The 'what's on today' card");
   One exception, for puddles: once per page load the card asks Home Assistant for the history of its weather entity over the last 4 hours (`history/history_during_period` through `hass.callWS`: that one entity, state changes only, no attributes). It is one request, never repeated, retried or polled, and it is not made with reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab hidden at load asks when it is first shown). It never blocks: everything else starts without waiting, and an answer that is slow (over 10 seconds), failed, empty or missing only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - everything ships in one release and one folder: a core file
@@ -253,7 +254,19 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 - **The picker entry links the README** (`documentationURL`), a help link in Home Assistant's editor.
 - **The user-facing word is "Calendars"** (question 14); the YAML key stays `cultures`.
 - **"They take turns" on a row** (built): a row whose next main day another ticked show shares says so ("shares its day with Mărțișor: they take turns"), worked out as if the row were ticked.
-- **"Coming up"** (built, collapsed, read-only, never stored): the next 30 days for the shows ticked now, from the core's `agenda(fromDay, days, shows)`, which the "what's on today" card (#29) will reuse: runs of days with the same shows ("Fri 4 Dec – Sat 5 Dec  Moș Nicolae (lead-up)"), "… take turns" where shows share a day, and "behind it: …" for a ticked show due that day but beaten by the overlap rule. Free days are left out; everyday shows are not listed (a line says they play on the days left free, when their weather comes). The hand checklist for a real Home Assistant is in `tests/README.md`.
+- **"Coming up"** (built, collapsed, read-only, never stored): the next 30 days for the shows ticked now, from the core's `agenda(fromDay, days, shows)`, which the "what's on today" card (#29) reuses: runs of days with the same shows ("Fri 4 Dec – Sat 5 Dec  Moș Nicolae (lead-up)"), "… take turns" where shows share a day, and "behind it: …" for a ticked show due that day but beaten by the overlap rule. Free days are left out; everyday shows are not listed (a line says they play on the days left free, when their weather comes). The hand checklist for a real Home Assistant is in `tests/README.md`.
+
+### The 'what's on today' card
+
+**Proposed (awaiting the maintainer's confirmation),** built in 2.2.3 (#29):
+
+- **A second, optional card** (`custom:skyfolk-today-card`, dev `custom:skyfolk-today-card-dev`), listed in the card picker as "Skyfolk: what's on today" with a one-line description, the stub config `{}` and no live preview. It has no sky of its own and needs no options.
+- **Its code is a file of its own,** `skyfolk-today.js`, next to the core like the editor's: the core carries only the shell element, the picker entry and the loader it shares with the editor (same folder and query string, once per page, the version checked, a failed load tried again at another address when the card is next attached or tapped). It is fetched only when the card is placed on a dashboard, never for a dashboard without it. About 12 KB; the build warns above 20 KB.
+- **It reads only what the Skyfolk card already knows:** the first Skyfolk card drawing on the page (its config, its date from solar midnight, its weather and phase now), else a stand-in made from its own config (the same keys: `entity`, `sun`, `shows`, `seasonal`) and `hass`, which draws nothing. Today's shows come from the core's `agenda`, the same resolver as the editor's "Coming up". No entity, no request to Home Assistant, nothing stored.
+- **Tapped, it explains the day phase by phase** (dawn, morning, afternoon, dusk, night; the phase now marked): the show, or the shows taking turns; the day itself (day i of n), a lead-up or an afterglow (days before or after the day); a part limited to some phases says it plays only then and that everyday shows stay away all day; a show hidden by the overlap rule is named once at the top; on a day without a holiday, the everyday shows switched on whose condition allows that phase, in words from their weather facts, and whether the weather now brings one.
+- **The weather is named only as it is known:** the phase now gets the weather family and the feels-like band ("Weather now: snow, feels freezing."); later phases say nothing of their weather (no forecast is read). The shows have no weather variant labels as data, so none are invented.
+- **A plain-text dialog in Home Assistant's dialog styling:** a native modal `<dialog>` in the card's shadow root, coloured by Home Assistant's theme variables (surface, text, primary colour, the dialog's radius and scrim). While it is open the card counts it as a dialog (`DIALOG.own`, `ownDialog`): card-tied things hide and a running show halts, as for Home Assistant's own dialogs. Close, Escape or leaving the view closes it. With reduced motion it says that no shows play on this device. No animation.
+- **English only,** one text table (`TODAY_TEXT`), original text.
 
 ## Schedule
 
@@ -263,7 +276,7 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
 - **Decorations** (snow caps, puddles, bunting, gifts, flowers) share one overlay layer; the snow caps and the puddles are the weather's two clients of it, drawn by the core.
@@ -301,14 +314,14 @@ Proposed working answers to the open questions of `dev/EDITOR.md` (the build fol
 ## Names, files and release
 
 - **Card type `custom:skyfolk-card`** (element `skyfolk-card`, class `SkyfolkCard`). **`custom:weather-background` stays registered as an alias** (a trivial subclass, because one class can be defined only once), so dashboards written for the old name keep working. Only the new name is listed in the card picker.
-- **Card picker:** one `window.customCards` entry (type `skyfolk-card`, name "Skyfolk", a one-line description, `preview: false`: a live preview would start the sky and shows inside the picker). `getStubConfig()` returns `{}`: no entity is needed.
+- **Card picker:** one `window.customCards` entry for the sky card, and one for the optional "what's on today" card (type `skyfolk-today-card`, see "The 'what's on today' card"). The sky card's: (type `skyfolk-card`, name "Skyfolk", a one-line description, `preview: false`: a live preview would start the sky and shows inside the picker). `getStubConfig()` returns `{}`: no entity is needed.
 - **Address switches use the `sf_` prefix** (listed in `dev/DEVELOPER.md`). The old prefix has no alias: these are developer switches, not configuration.
 - **Page and console names:** element ids `skyfolk-layer`, `skyfolk-decor`, `skyfolk-show`; attributes `data-sf-*` (`data-sf-perch`, `data-sf-reach`, …); `window.skyfolkSelfTest`; the console helper `skyfolkFind`. Internal prefixes follow: CSS classes, keyframes and variables `sf-…` (one legacy exception, the keyframe `wbs-glow`), the sky object `SF`, environment variables `SF_…`.
 - **Version** `0.2.1-beta.1`, written once (`src/core/00-version.js`), printed in one console line ("Skyfolk 0.2.1-beta.1"), stated in every show file by the build, exposed as `SkyfolkCard.version`; `package.json` carries the same number (a unit test checks it).
 - **Self-test location:** the card derives the self-test's URL from its own module URL (`import.meta.url`): same folder, same query string, hash dropped. So it works from `/local/…`, from a Marketplace install (`/local/community/skyfolk/skyfolk.js?v=…`, or an older `/hacsfiles/…?hacstag=…`) and in the test server, with the install's cache tag carried over.
 - **Cache tag:** the Marketplace adds its own; a manual install is a folder (every `.js` file of the release in `config/www/skyfolk/`) and the resource is `/local/skyfolk/skyfolk.js?v=N`, bumped after every update.
 - **Manifest:** `hacs.json` with `name` and `homeassistant: 2026.11.0` (the oldest release verified; see "The sky"). No `filename`: the Marketplace uses the repository name as the install folder, and `dist/skyfolk.js` carries it.
-- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file, every helper file, the editor and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
+- **Release:** pushing a tag `vX.Y.Z` publishes the release (`.github/workflows/release.yml`, which checks it first), with that version's `CHANGELOG.md` section as notes. Every release carries all `dist/*.js` files (the core, every show file, every helper file, the editor, the "what's on today" card and the self-test): the Marketplace takes the latest release's assets first (before the repository root and `dist/`) with the files next to the card, and shows the tag as the version.
 - **Validation:** the catalog's official action (`hacs/action`, category `plugin`, pinned to its release tag `22.5.0`) on pushes to `main`, pull requests and by hand. The tag fixes the action, not the checks: it runs the validator image from the action's `main`.
 
 ## Release and test channels

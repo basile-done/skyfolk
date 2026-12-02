@@ -51,7 +51,8 @@ card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
 show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
 only some shows use, loaded once with the first show that needs one;
 `skyfolk-editor.js`, the visual editor, loaded only when you
-open the card's editor; and `skyfolk-selftest.js`, loaded only when you run
+open the card's editor; `skyfolk-today.js`, the optional "what's on today"
+card, loaded only where that card is placed; and `skyfolk-selftest.js`, loaded only when you run
 the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
 
@@ -81,7 +82,7 @@ new release and changes the version tag itself.
 
 1. Download every `.js` file of the release (from the release's assets, or
    from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`, every
-   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js` and
+   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js` and
    `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
@@ -122,6 +123,20 @@ holiday's ▶ button plays it on the dashboard once you close the dialog (not
 on a device that asks for reduced motion). The editor writes only what
 differs from the defaults; options it has no control for (`bands`,
 `preview`) are kept and listed under "Advanced".
+
+**The cards.** The release has two cards, both in the card picker:
+
+- **Skyfolk** (`custom:skyfolk-card`): the sky and the shows, as above.
+- **Skyfolk: what's on today** (`custom:skyfolk-today-card`, optional): a
+  small card with no sky of its own. Its line names today's show; tapped,
+  it explains what plays on the dashboard today, phase by phase (dawn,
+  morning, afternoon, dusk, night): the show or the shows taking turns,
+  whether it is the day itself, a lead-up or an afterglow, the everyday
+  shows on a day without a holiday, and the weather now. It reads the
+  Skyfolk card on the same page (its shows, its date, its weather); on a
+  page without one it takes the same keys from its own configuration
+  (`entity`, `sun`, `shows`, `seasonal`). It needs no options:
+  `type: custom:skyfolk-today-card`.
 
 **About the Calendars.** Holidays are grouped into Calendars, and into
 national and regional ones, only to make picking easier. The grouping says
@@ -224,7 +239,8 @@ it needs (each once per page), once per page load (a
 dashboard left open fetches the next one shortly before it is due; a file
 that failed to load is tried again a few times a day). The visual editor's
 file comes from the same folder, only when somebody opens the card's editor;
-the editor reads only what the dashboard already has and stores nothing.
+the editor reads only what the dashboard already has and stores nothing. So
+does the "what's on today" card's file, only where that card is placed.
 No show file is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.

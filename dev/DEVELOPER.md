@@ -29,12 +29,20 @@ deterministic) writes the shipped files into `dist/`:
   show ids. Three lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
   "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
-  and helper files use, and `editorKit()` (`card/30-editor.js`), the core
-  names the editor uses.
+  and helper files use, `editorKit()` (`card/30-editor.js`), the core
+  names the editor uses, and `todayKit()` (`card/40-today.js`), the core
+  names the "what's on today" card uses.
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
   another). The build warns above 60 KB; the core's budget does not move.
+- `dist/skyfolk-today.js`, the "what's on today" card (`docs/DECISIONS.md`):
+  `src/today/*.js`, built the same way (its code defines `TODAY_API`,
+  `{ mount, pure }`). The core keeps only the card's shell element
+  (`card/40-today.js`, `skyfolk-today-card`, dev `skyfolk-today-card-dev`),
+  its picker entry and the loader it shares with the editor
+  (`lazyModule`), which fetches the file next to the card once per page when
+  the card is first placed. The build warns above 20 KB.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.

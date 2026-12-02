@@ -18,7 +18,7 @@ Chosen scope, built in this order (the items stay in their own entries below; ea
 4. The Christmas tree stays up on 25 December with the gifts under it: built.
 5. A `sf_preview` token for the small hours (`rising`): built.
 6. Finishing the visual editor's remaining steps (#9), including shows that share a day taking turns ("Coming up" and the note on a row): built (the parts needing no decision; what is left is in the #9 entry).
-7. The "what's on today" card (#29).
+7. The "what's on today" card (#29): built (`DECISIONS.md`, "The 'what's on today' card").
 
 Added by the maintainer on 2 December 2026:
 
@@ -42,7 +42,6 @@ Not in 2.2.3: minifying (deferred). Paște's night lantern hunt was dropped.
   4. Rhythm (#10) in the editor, with the option.
   7. **Built on branch `2.2.3-beta-basefunction`, not yet merged: the ▶ preview plays with motion forced** (#39): the preview a viewer asks for in the editor plays even when the device asks for reduced motion (as the developer preview's `force`), and the editor says plainly, next to the button, when animations are turned off on the device it is viewed from. Change the "Preview plays on the dashboard" rule in `DECISIONS.md` with it.
   5. When a second calendar ships: `getStubConfig(hass)` picks the calendar of `hass.config.country`; the region chips (Nationwide, then each region named by a holiday's `region` fact) then list that calendar's regions too.
-- **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows. (A `whatsOn(card)` helper giving that day's shows as plain data was drafted in the core and taken out again to save size; build it with the card, on the core's `agenda`, which the editor's "Coming up" already uses: each day's shows with their part, the shows taking turns and what is hidden behind.)
 
 ## Open questions for the maintainer
 
