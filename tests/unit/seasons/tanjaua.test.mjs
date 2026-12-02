@@ -129,10 +129,11 @@ describe("phases", () => {
     assert.equal(P("day", 0, { phase: "night" }).sparks, false);
     assert.equal(P("day", 0).sparks, true);
   });
-  test("the day's shape per phase: the dawn gathering and a short dance, the dusk feast, the longer night dance", () => {
-    assert.deepEqual([P("day", 0, { phase: "dawn" }).procession.gather, P("day", 0, { phase: "dawn" }).dance.ms], [true, 4000]);
-    assert.equal(P("day", 0, { phase: "dusk" }).dance.ms, 10000);
+  test("the day's shape per phase: the dawn gathering and a short dance, the dusk feast, the longer night dance; never more than 6.5 s of dance", () => {
+    assert.deepEqual([P("day", 0, { phase: "dawn" }).procession.gather, P("day", 0, { phase: "dawn" }).dance.ms], [true, 3000]);
+    assert.equal(P("day", 0, { phase: "dusk" }).dance.ms, 6500);
     assert.ok(P("day", 0, { phase: "night" }).dance.ms > P("day", 0).dance.ms);
+    for (const phase of PHASES) for (const band of BANDS) assert.ok(P("day", 0, { phase, band }).dance.ms <= 6500, `${phase} ${band}`);
     assert.ok(P("day", 0, { phase: "dusk" }).procession.legs < P("day", 0).procession.legs);
   });
   test("no part waits for a phase", () => {
@@ -198,8 +199,10 @@ describe("weather and temperature", () => {
     assert.equal(P("lead", 0, { band: "freezing" }).trail, "#ddd3c6", "a frost: pale clods behind the plough");
   });
   test("every family, band and phase gives a plan for every day", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; // the same draws every run
     for (const [part, i] of BEATS) for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const phase of PHASES) {
-      const p = I.plan(ctx(part, i, { family, condition, band, phase }), { r: Math.random(), r2: Math.random(), r3: Math.random(), vw: 390 + Math.random() * 1500 });
+      const p = I.plan(ctx(part, i, { family, condition, band, phase }), { r: rnd(), r2: rnd(), r3: rnd(), vw: 390 + rnd() * 1500 });
       const at = `${part}:${i} ${family} ${band} ${phase}`;
       if (part === "day") assert.ok(p.water && p.dance && p.gate, at);
       else assert.ok(p.steps.length >= 1, at);
@@ -222,6 +225,12 @@ describe("the procession's stops", () => {
     assert.ok(at[0].x <= 640);
     const none = I.stops(legs, -1, 4);
     assert.deepEqual(none[0], { j: 2, x: 640 }, "no stream on the route: the leader to its end");
+  });
+  test("the others stand behind the leader on the route, gap by gap, onto the legs before when a leg is short", () => {
+    const short = [{ x0: 100, x1: 160 }, { x0: 200, x1: 300 }];
+    const at = I.stops(short, 1, 4);
+    assert.deepEqual(at.map((q) => q.j), [1, 1, 1, 0]);
+    assert.ok(Math.abs(at[0].x - at[1].x - 36) < 1e-9, "36 px behind the leader");
   });
   test("a leftward route works the same", () => {
     const back = [{ x0: 600, x1: 440 }, { x0: 400, x1: 240 }];
@@ -272,6 +281,16 @@ describe("sprite data", () => {
       assert.ok(rows.length >= 3 && rows.every((n) => n >= 3), `a round rosette, no thin bars: ${rows}`);
       assert.ok(rows.filter((n) => n === 5).length >= 2);
     }
+  });
+  test("the yoke poles read as no cross: no wooden bar crossing a shaft with wood above and below it, stood or carried", () => {
+    // a plus: a wood pixel with wood left and right of it and wood above and below it
+    const plus = (f, wood) => f.some((r, y) => [...r].some((ch, x) => wood.includes(ch) && wood.includes(r[x - 1]) && wood.includes(r[x + 1]) && wood.includes((f[y - 1] || "")[x]) && wood.includes((f[y + 1] || "")[x])));
+    I.POLE.forEach((f, k) => {
+      assert.equal(plus(f, "ab"), false, `stood pole, stage ${k}`);
+      const bars = f.filter((r) => /[ab]{3,}/.test(r)).length;
+      assert.equal(bars, 0, `stage ${k}: no bar across the shaft at all`);
+    });
+    for (const l of I.TANJA_LOOKS) assert.equal(plus(I.TANJA[l][0], "ab"), false, `carried, ${l}`);
   });
   test("the furrow and the stream tile along an edge; the stream's last frame is the ice", () => {
     assert.deepEqual(size(I.FURROW), [12, 4]);
