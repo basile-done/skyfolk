@@ -79,7 +79,7 @@ describe("the story", () => {
     assert.equal(I.plan(ctx("lead", 0, { phase: "morning" }), Math.random, 600).girls.length, 5);
   });
   test("the clothes line all day, full of dress and on two cards when the dress is made ready", () => {
-    assert.deepEqual(PHASES.map((phase) => I.plan(ctx("lead", 0, { phase })).line), [2, 1, 1, 1, 2]);
+    assert.deepEqual(PHASES.map((phase) => I.plan(ctx("lead", 0, { phase })).line), [1, 0, 0, 0, 1]);
     assert.equal(I.plan(ctx("lead", 0, { phase: "dusk" })).lineCards, 2);
     assert.equal(I.plan(ctx("lead", 0, { phase: "morning" })).lineCards, 1);
   });
@@ -98,7 +98,7 @@ describe("the story", () => {
       assert.equal(p.festive, false);
       assert.equal(p.kerchief, false);
       assert.equal(p.basket, null);
-      assert.deepEqual([p.line, p.lineCards], [2, 2]);
+      assert.deepEqual([p.line, p.lineCards], [1, 2]);
       assert.deepEqual([p.notes, p.sing, p.twinkle, p.napkin], [0, false, false, false]);
       assert.ok(p.speed < 1);
     }
@@ -256,7 +256,9 @@ describe("sprite data", () => {
     assert.deepEqual(size(I.HOST), [13, 19]); assert.equal(I.HOST.length, 3);
     assert.deepEqual(size(I.ART.gate.frames), [22, 20]);
     assert.deepEqual(size(I.BASKET), [7, 6]); assert.equal(I.BASKET.length, 4);
-    assert.deepEqual(size(I.ART.line.frames), [30, 14]); assert.equal(I.ART.line.frames.length, 3);
+    assert.deepEqual(size(I.ART.line.frames), [30, 14]); assert.equal(I.ART.line.frames.length, 2);
+    assert.ok(I.ART.line.frames[1].join("").includes("e") && !I.ART.line.frames[0].join("").includes("e"), "full: the green skirt too");
+    assert.ok(I.GAP_FRONT >= 32, "a body's width between the leader and the host");
     assert.deepEqual(size(I.ART.home.frames), [20, 8]); assert.equal(I.ART.home.frames.length, 4);
     assert.notDeepEqual(I.ART.home.frames[3], I.ART.home.frames[1], "the basket empty the next day");
     for (const k of ["egg", "coin", "note", "napkin", "spark"]) { const [w, h] = size(I.ART[k].frames); assert.ok(w <= 7 && h <= 8, k); }
