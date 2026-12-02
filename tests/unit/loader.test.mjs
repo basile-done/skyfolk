@@ -193,6 +193,25 @@ describe("when show files are asked for", () => {
     await LOADER.ahead(owner({ ...on, seasonal: false }, NOON(2026, 9, 6)));
     assert.equal(calls.length, 1);
   });
+  test("shows that take turns: both files preloaded, and neither's art released while one plays", async () => {
+    const TWIN = "zz-twin";
+    SEASONS.push(T.fromFacts({ ...FACTS, id: TWIN, name: "ZZ twin" }));
+    try {
+      fakeImport(async (url) => { const id = /skyfolk-show-([a-z-]+)\.js/.exec(url)[1]; return { version: WANT, id, default: (K) => { K.defineSeason({ ...SPEC(K), id, name: id === ID ? "ZZ" : "ZZ twin" }); } }; });
+      const on = { seasons: Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID || s.id === TWIN])) };
+      await LOADER.ahead(owner(on, NOON(2026, 9, 6)));
+      assert.deepEqual(calls.map((u) => /skyfolk-show-([a-z-]+)\.js/.exec(u)[1]).sort(), [ID, TWIN], "both, for their shared lead-up after midnight");
+      const released = [];
+      for (const id of [ID, TWIN]) Object.defineProperty(SEASONS.find((s) => s.id === id), "arts", { value: [{ release: () => released.push(id) }], configurable: true });
+      await LOADER.ahead(owner(on, NOON(2026, 9, 9)));
+      assert.deepEqual(released, [], "the day they share: both kept");
+      await LOADER.ahead(owner(on, NOON(2026, 10, 9)));
+      assert.deepEqual(released.sort(), [ID, TWIN], "a month later: both let go");
+    } finally {
+      SEASONS.splice(SEASONS.findIndex((s) => s.id === TWIN), 1);
+      LOADER.state.delete(TWIN);
+    }
+  });
   test("the painted art of a show that is not current is released", () => {
     const released = [];
     const s = zz();

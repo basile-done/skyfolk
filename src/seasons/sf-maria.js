@@ -259,14 +259,8 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// Wind for the sails and the flags: 0 still (rain), 1 a breeze, 2 windy, 3 a storm.
-function windOf(ctx) {
-  if (!ctx) return 1;
-  if (ctx.family === "storm") return 3;
-  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
-  if (ctx.family === "rain") return 0;
-  return 1;
-}
+// Wind for the sails and the flags: the toolkit's windOf (0 still in rain,
+// 1 a breeze, 2 windy, 3 a storm).
 // The ship's sails: reefed in a storm, full in the wind, slack in calm heat
 // (then a rowing boat tows it), else normal.
 function sailsOf(ctx) {
@@ -830,6 +824,7 @@ defineSeason({
   name: "Sfânta Maria",
   cultures: ["romania"],
   date: DATE.fixed(8, 15),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // snow in August: the southern hemisphere's winter
   play,
@@ -847,6 +842,6 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
-    windOf, sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
+    sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });

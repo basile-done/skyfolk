@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "dragobete": built from src/seasons/dragobete.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "dragobete": built from src/seasons/dragobete.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "dragobete";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, mirror, padTo, perches, platforms, puff, rise, setFrame, sharedArt, snowTop, stamp, sweat, upperCards, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -729,6 +729,7 @@ defineSeason({
   name: "Dragobete",
   cultures: ["romania"],
   date: DATE.fixed(2, 24),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: dragobete,

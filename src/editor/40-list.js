@@ -87,7 +87,7 @@ class SfShowList extends HTMLElement {
   // The rows the search and the chip leave, sorted.
   _visible() {
     const q = fold(this.q.trim());
-    const rows = this._rows.filter((x) => (!q || x.hay.includes(q)) && (!this.region || x.region === this.region));
+    const rows = this._rows.filter((x) => (!q || x.hay.includes(q)) && (!this.region || x.regions.includes(this.region)));
     const byName = (a, b) => a.name.localeCompare(b.name);
     return rows.sort(this.sort === "name" || !this._dated ? byName : (a, b) => (a.next == null) - (b.next == null) || a.next - b.next || byName(a, b));
   }
@@ -106,7 +106,7 @@ class SfShowList extends HTMLElement {
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.r = g;
-        b.textContent = g || tr("regionAll");
+        b.textContent = g ? regionName(g) : tr("regionAll");
         b.addEventListener("click", () => { this.region = g; this._draw(true); });
         return b;
       }));

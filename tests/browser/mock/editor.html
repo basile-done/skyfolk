@@ -15,8 +15,6 @@
     haform=1            define a stand-in ha-form first that behaves like Home
                         Assistant's (see below); window.haForm(slotName) is the
                         form of a slot, .fire(value) fires value-changed
-    regions=1           give two holidays a region fact before the editor opens
-                        (the chips read it; the real facts have none yet)
     later=1             do not open the editor; window.openEditor() does
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
@@ -113,10 +111,6 @@ if (Q.get("haform") === "1") {
 }
 
 window.sfTest = (await import(SRC)).__test;
-if (Q.get("regions") === "1") {
-  sfTest.SHOW_FACTS.find((f) => f.id === "ignat").region = "Muntenia";
-  sfTest.SHOW_FACTS.find((f) => f.id === "sanziene").region = "Maramureș";
-}
 
 window.hass = {
   states: {

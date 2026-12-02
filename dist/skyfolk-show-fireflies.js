@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "fireflies": built from src/seasons/fireflies.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "fireflies": built from src/seasons/fireflies.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "fireflies";
 export default function (K) {
 "use strict";
-const { DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, ownCard, pickCard, rise, setFrame } = K;
+const { DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, out, ownCard, pickCard, px, rise, setFrame } = K;
 { // the show's own code
 // fireflies: weather moment, on a clear or partly cloudy night that feels warmer than 16 °C and has no holiday: fireflies drift over the dashboard, their lamps coming up and dying away slowly, and a ginger cat on a card top watches them, swipes at one and misses, and gets it on its nose
 //

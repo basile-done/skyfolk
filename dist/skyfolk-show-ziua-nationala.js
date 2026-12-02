@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "ziua-nationala": built from src/seasons/ziua-nationala.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "ziua-nationala": built from src/seasons/ziua-nationala.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "ziua-nationala";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, puff, rise, sharedArt, snowTop, sweat } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, sharedArt, shown, snowTop, sweat, windOf } = K;
 { // the show's own code
 // ziua-nationala: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -182,15 +182,8 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// How hard the wind blows for the bunting and the flag: 0 still, 1 a breeze,
-// 2 windy, 3 a storm; rain makes wet pennants hang limp.
-function windOf(ctx) {
-  if (!ctx) return 1;
-  if (ctx.family === "storm") return 3;
-  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
-  if (ctx.family === "rain") return 0;
-  return 1;
-}
+// How hard the wind blows for the bunting and the flag: the toolkit's windOf
+// (0 still, 1 a breeze, 2 windy, 3 a storm); rain makes wet pennants hang limp.
 const FLAP = [{ deg: 3, ms: 2200 }, { deg: 6, ms: 1600 }, { deg: 15, ms: 650 }, { deg: 22, ms: 420 }];
 // The bunting for a beat: which cards, how it hangs, which pennants are left.
 //   auto: fill the top cards up to max (else only the cards the child strung)
@@ -515,6 +508,7 @@ defineSeason({
   name: "1 Decembrie",
   cultures: ["romania"],
   date: DATE.fixed(12, 1),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,
@@ -529,7 +523,7 @@ defineSeason({
   },
   internals: {
     ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
-    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, windOf, FLAP, buntingPlan, skyShow, steams, frosty, pennants,
+    PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, FLAP, buntingPlan, skyShow, steams, frosty, pennants,
   },
 });
 } // end of the show's own code

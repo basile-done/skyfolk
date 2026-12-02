@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "anul-nou": built from src/seasons/anul-nou.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "anul-nou": built from src/seasons/anul-nou.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "anul-nou";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, followTrail, fr, lazyArt, particle, puff, spotFrame, upperCards } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, defineSeason, dots, flyby, follow, followTrail, fr, lazyArt, out, particle, puff, px, shown, spotFrame, upperCards } = K;
 { // the show's own code
 // anul-nou: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full with wheat tossed for luck, from dusk rockets stand ready in bottles and a clock nears twelve, at night a child with a sparkler lights them and they burst as slow fireworks; 1 Jan: the sorcova taps every card into flower among confetti, a late rocket or two at night; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a spent rocket stick, a child sweeps)
 //
@@ -788,6 +788,7 @@ defineSeason({
   name: "Anul Nou",
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: anulNou,

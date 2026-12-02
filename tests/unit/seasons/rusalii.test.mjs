@@ -40,14 +40,14 @@ describe("Rusalii on the calendar: lead-up Fri–Sat, the days Sun–Mon, afterg
         [["lead", 5], ["lead", 6], ["day", 0], ["day", 1], ["after", 2], ["after", 3]], `${y}`);
     }
   });
-  test("a one-day holiday on Pentecost Monday (1 June, Children's Day) takes that day: the one with more main days yields; Rusalii keeps its Sunday", () => {
+  test("a one-day holiday on Pentecost Monday (1 June, Children's Day) takes turns with it; Rusalii keeps its Sunday", () => {
     const june1 = T.makeSeason({ id: "stand-in-1-june", date: T.DATE.fixed(6, 1), play: async () => {} });
-    const on = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S, june1]); return b && [b.id, b.part, b.dayIndex]; };
-    assert.deepEqual(on(2026, 5, 31), ["rusalii", "day", 0], "2026: Pentecost Sunday stays with Rusalii");
-    assert.deepEqual(on(2026, 6, 1), ["stand-in-1-june", "day", 0], "2026: Pentecost Monday is 1 June");
-    assert.deepEqual(on(2027, 6, 1), ["stand-in-1-june", "day", 0], "2027: no collision");
-    assert.deepEqual(on(2027, 6, 20), ["rusalii", "day", 0]);
-    assert.deepEqual(on(2027, 6, 21), ["rusalii", "day", 1]);
+    const on = (y, m, d) => T.resolveAll(T.DAY.num(y, m, d), [june1, S]).map((b) => [b.id, b.part, b.dayIndex]);
+    assert.deepEqual(on(2026, 5, 31), [["rusalii", "day", 0]], "2026: Pentecost Sunday is Rusalii's alone");
+    assert.deepEqual(on(2026, 6, 1), [["rusalii", "day", 1], ["stand-in-1-june", "day", 0]], "2026: Pentecost Monday is 1 June: they take turns");
+    assert.deepEqual(on(2027, 6, 1), [["stand-in-1-june", "day", 0]], "2027: no collision");
+    assert.deepEqual(on(2027, 6, 20), [["rusalii", "day", 0]]);
+    assert.deepEqual(on(2027, 6, 21), [["rusalii", "day", 1]]);
   });
   test("the countdown and the count from the day", () => {
     const l = T.resolveDate(T.DAY.num(2027, 6, 18), [S]), a = T.resolveDate(T.DAY.num(2027, 6, 23), [S]);
@@ -114,7 +114,8 @@ describe("the story", () => {
     assert.equal(I.ribbons({ family: "clear", condition: "sunny" }), "hang");
     assert.equal(I.ribbons({ family: "partly", condition: "windy" }), "stream");
     assert.equal(I.ribbons({ family: "storm", condition: "lightning-rainy" }), "stream");
-    for (let i = 1; i < I.SWAY.length; i++) assert.ok(I.SWAY[i].deg > I.SWAY[i - 1].deg && I.SWAY[i].ms < I.SWAY[i - 1].ms);
+    const { WIND_SWAY } = T.TOOLKIT; // the branches sway with the toolkit's wind (sway, windOf)
+    for (let i = 1; i < WIND_SWAY.length; i++) assert.ok(WIND_SWAY[i].deg > WIND_SWAY[i - 1].deg && WIND_SWAY[i].ms < WIND_SWAY[i - 1].ms);
     assert.deepEqual(["morning", "afternoon", "dusk", "night"].map((phase) => I.lanterns({ phase })), [false, false, true, true]);
   });
 });

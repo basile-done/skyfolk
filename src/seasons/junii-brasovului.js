@@ -1,0 +1,1008 @@
+// junii-brasovului: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
+//
+// A small story over three days (the folk custom only: no clergy, no church,
+// no cross, no banner pictures, nobody real; the seven groups are generic
+// riders told apart by their caps):
+//   lead 0 (Fri)   a plain banner planted on a card. Three young men walk on
+//                  with a rolled woollen blanket; two hold it, the third hops
+//                  in and is tossed three times, each higher; at the top he
+//                  claps, three times on the last toss. He climbs out and
+//                  bows; by chance one throws the mace once. Night and dusk:
+//                  lanterns at the blanket's ends.
+//   lead 1 (Sat)   the rocks and the long table on the cards. A young man
+//                  sweeps his way along the card tops; another spreads the
+//                  cloth on the table; a third grooms a horse and ties a red
+//                  tassel to its bridle (it nods). At dusk, and by chance, the
+//                  banner is planted by the rocks.
+//   day (Sun)      dawn and morning: a town gate on a card, the ride passes in
+//                  front of it. Afternoon to night: the rocks and the table
+//                  (laid, or after the feast at night, covered in rain). Each
+//                  sequence one group rides (by chance, all seven alike): the
+//                  leader with a red sash and the mace upright, the banner
+//                  bearer, a rider, on wide screens the piper; notes drift
+//                  ahead of them. Then one closing beat, the phase's own three
+//                  times in five: saddling (dawn), a second group later in
+//                  the parade (morning), the open hora danced to the left and
+//                  the mace thrown and caught (afternoon), the feast with the
+//                  mace passed on (dusk), horses dozing by the lantern (night).
+// Weather: the cloak in rain, storm, snow and frost for all but the Tineri,
+// who ride in shirt and waistcoat whatever the weather (the custom's own
+// weather fact). The banner flutters, streams in wind, hangs wet in rain and
+// is furled in a storm. Storm: nothing is thrown, everyone shelters by the
+// covered table, a horse under its blanket. Exceptional weather: the riders
+// lead their horses on foot. Snow on the caps and the horses' backs; breath
+// in the cold; a skid on ice; splashes in rain; in the heat the horses
+// drink, the ride is slower and the hora short.
+
+// ---- art
+const JB_PAL = {
+  ...PAL,
+  p: "#3b3470", // blue-violet waistcoat
+  c: "#8a4b2a", // bay horse
+  G: "#8a8f98", // grey: rocks, the grey horse, the Dorobanți cap
+  h: "#c3c7cf", // light grey: rock edges, dapples
+  z: "#5d626b", // dark stone
+  f: "#e9dfc4", // fleece: the cloak, the Albiori cap, the blanket
+  t: "#c8603a", // roof tile, blanket stripe
+  m: "#d9a520", // gilt: sequins, embroidery, fringe, the mace head
+  L: "#fff2b0", // lantern light
+};
+const B22 = ".".repeat(22);
+const rowsOf = (rows) => rows.map((r) => r.split(""));
+const join = (g) => g.map((r) => r.join(""));
+// On the outlined grid of a sprite (one clear pixel more each side), for
+// overlays painted with ring: false.
+const outlined = (rows) => [".".repeat(rows[0].length + 2), ...rows.map((r) => `.${r}.`), ".".repeat(rows[0].length + 2)];
+
+// The horse (22 × 22, facing right): rows 0–4 are the rider's, the head and
+// neck rise at the right, the tail at the left, a red tassel at the bridle,
+// the saddle cloth (S) at columns 8–11. X coat, M mane and tail, H hooves.
+const H_BODY = [
+  B22, B22, B22, B22, B22,
+  "...................MX.",
+  "..................MXXX",
+  ".................MXXkX",
+  "................MXXXXX",
+  "...............MXXXrXa",
+  "..MMXXXXSSSSXXXMXX.r..",
+  ".MM.XXXXSSSSXXXXXX....",
+  ".M..XXXXSSSSXXXXXX....",
+  ".M..XXXXXXXXXXXXXX....",
+  ".M..XXXXXXXXXXXXXX....",
+  "....XXXXXXXXXXXXX.....",
+];
+const H_LEGS = {
+  stand: [".....XX........XX.....", ".....XX........XX.....", ".....X.X.......X.X....", ".....X.X.......X.X....", ".....X.X.......X.X....", ".....H.H.......H.H...."],
+  a: [".....XX........XX.....", "....X..X........X.X...", "....X..X........X..X..", "...X...X.......X...X..", "...X...X.......X....X.", "..H....H......H.....H."],
+  b: [".....XX........XX.....", ".....X.X.......XX.....", "....X..X......X.X.....", "....X...X.....X..X....", "...X....X....X...X....", "..H.....H...H....H...."],
+  tuck: [".....XX........XXXX...", "....X..X.........XX...", "...X...X..............", "..X....X..............", ".X......X.............", "H.......H............."],
+  brace: [".....XX........XX.....", "......XX........XX....", ".......XX........XX...", "........XX........XX..", "........X.X.......X.X.", "........H.H.......H.H."],
+};
+// The head (columns 16–21, rows 4–10) moved dy rows (a nod, grazing, head up).
+function headMoved(rows, dy) {
+  const g = rowsOf(rows), src = rowsOf(rows);
+  for (let y = 4; y <= 10; y++) for (let x = 16; x < 22; x++) g[y][x] = ".";
+  for (let y = 4; y <= 10; y++) for (let x = 16; x < 22; x++) if (src[y][x] !== "." && g[y + dy]) g[y + dy][x] = src[y][x];
+  return join(g);
+}
+const tailSwing = (rows) => rows.map((r, y) => (y >= 11 && y <= 14 && r[1] === "M" && r[0] === "." ? `M.${r.slice(2)}` : r));
+// Frames: 0–3 trot (the head nods and the tail swings on 1 and 3), 4 a jump,
+// 5 a skid on ice (all four legs braced, head up, never down).
+function horseRows(f) {
+  const legs = [H_LEGS.a, H_LEGS.stand, H_LEGS.b, H_LEGS.stand, H_LEGS.tuck, H_LEGS.brace][f];
+  let rows = headMoved([...H_BODY, ...legs], f === 1 || f === 3 ? 1 : f === 5 ? -1 : 0);
+  if (f === 1 || f === 3) rows = tailSwing(rows);
+  return rows;
+}
+const COATS = {
+  bay: { X: "c", M: "a", H: "k", D: "c" },
+  grey: { X: "G", M: "z", H: "a", D: "h", dapples: [[6, 12], [13, 13], [10, 14], [15, 11], [7, 15]] },
+  black: { X: "k", M: "k", H: "a", D: "z", back: true },
+};
+const COAT_IDS = ["bay", "grey", "black"];
+// Colour a horse: the coat, and the saddle cloth (S) in the group's colour
+// (cloth[0]) with an edge (cloth[1]) on its lowest row; unsaddled: the coat.
+function coated(rows, coat, cloth) {
+  const C = COATS[coat];
+  let g = rowsOf(rows);
+  if (C.dapples) for (const [x, y] of C.dapples) if (g[y][x] === "X") g[y][x] = "D";
+  if (C.back) for (let x = 0; x < 22; x++) if (g[10][x] === "X") g[10][x] = "D";
+  g = g.map((r, y) => r.map((ch) => (ch === "S" ? (!cloth ? "X" : y === 12 && cloth[1] ? cloth[1] : cloth[0]) : ch)));
+  if (coat === "black") g = g.map((r) => r.map((ch) => (ch === "k" ? "z" : ch))); // the eye
+  return join(g).map((r) => r.replace(/[XMHD]/g, (ch) => C[ch]));
+}
+
+// The riders (overlays on the horse's grid, 22 × 22): the cap or hat rows
+// 0–2, the face, the torso rows 6–10, one leg and a black boot over the
+// flank, a hand on the reins at column 16. Each group's head has its own
+// silhouette (colour alone is lost at this size).
+const R_FACE = ["..........ssss........", "..........ssks........", "...........sa........."];
+const R_SHIRT = [".........nppppn.......", ".........npmppnn......", ".........npppp.ns.....", ".........npmpp........", ".........nnnnn........", "..........nnn.........", "...........ww.........", "...........kk.........", "...........kk........."];
+const HEADS = {
+  hat: ["..........kkk.........", "..........kkkk........", "........kkkkkkkk......"],
+  feather: [".......wa.............", ".........akkkk........", "..........kkkk........"],
+  featherGrey: [".......wa..GG.........", ".........aGGGG........", "..........GGGG........"],
+  lamb: ["........kk............", ".........kkkk.........", "..........kkkk........"],
+  pompon: ["...........rr.........", "...........rr.........", "..........kkkk........"],
+  fur: ["..........ffff........", "..........ffff........", "..........ffff........"],
+};
+// The groups in parade order: the Tineri first, the Albiori close it.
+const GROUPS = ["tineri", "batrani", "curcani", "dorobanti", "brasovecheni", "rosiori", "albiori"];
+const GROUP = {
+  tineri: { head: "hat", body: "waistcoat", cloth: ["r"], banner: ["r", "u"] },
+  batrani: { head: "hat", body: "waistcoat", cloth: ["u"], banner: ["u", "y"] },
+  curcani: { head: "feather", body: "tunic", cloth: ["e"], banner: ["e", "y"], strap: true },
+  dorobanti: { head: "featherGrey", body: "tunic", cloth: ["G"], banner: ["G", "n"], strap: true },
+  brasovecheni: { head: "lamb", body: "waistcoat", cloth: ["a"], banner: ["a", "y"] },
+  rosiori: { head: "pompon", body: "sequins", cloth: ["r", "m"], banner: ["r", "m"] },
+  albiori: { head: "fur", body: "long", cloth: ["w", "m"], banner: ["w", "m"] },
+};
+function riderBase(group) {
+  const G = GROUP[group];
+  let body = R_SHIRT.slice();
+  if (G.body === "tunic") body = body.map((r, i) => (i < 6 ? r.replace(/[npm]/g, "u") : r));
+  if (G.body === "sequins") body = body.map((r, i) => (i < 5 ? [...r].map((ch, x) => (ch === "p" || ch === "m" ? ((x + i) % 2 ? "n" : "m") : ch)).join("") : r));
+  if (G.body === "long") body = fr(body.map((r, i) => (i < 5 ? r.replace(/p/g, "n") : r)), { 6: "..........mmm........." });
+  let face = R_FACE.slice();
+  if (G.strap) face = fr(face, { 2: "...........sak........" });
+  return [...HEADS[G.head], ...face, ...body, ...Array(8).fill(B22)];
+}
+// Frame f of an overlay drawn for the rider: up 1 px on 1 and 3 (the trot),
+// leaning back on 4 (the jump), forward on 5 (the skid); the leg stays.
+function riderAt(rows, f) {
+  const up = rows.slice(0, 11), low = rows.slice(11), dy = f === 1 || f === 3 ? -1 : 0, dx = f === 4 ? -1 : f === 5 ? 1 : 0;
+  return stamp(stamp(blank(22, 22), up, dx, dy), low, 0, 11 + dy);
+}
+const RIDER = Object.fromEntries(GROUPS.map((g) => [g, [0, 1, 2, 3, 4, 5].map((f) => riderAt(riderBase(g), f))]));
+const mount = (group, coat) => [0, 1, 2, 3, 4, 5].map((f) => stamp(coated(horseRows(f), coat, GROUP[group].cloth), RIDER[group][f]));
+// The horse alone (led by the bridle), and standing (22 × 16): 0 stands,
+// 1 head down (grazing, drinking), 2 dozing (head low, a hind hoof tipped),
+// 3 under a blanket.
+const horseAlone = (coat) => [0, 1, 2, 3, 4, 5].map((f) => coated(horseRows(f), coat, null));
+function horseIdle(coat) {
+  const base = H_BODY.concat(H_LEGS.stand);
+  const crop = (rows) => coated(rows, coat, null).slice(6);
+  const doze = dots(headMoved(base, 3), [[7, 21, "."], [7, 20, "H"]]);
+  const rug = dots(headMoved(base, 1), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].flatMap((x) => [[x, 10, x % 3 ? "f" : "t"], [x, 11, "f"], [x, 12, "f"], [x, 13, x % 2 ? "f" : "t"]]));
+  return [crop(headMoved(base, 1)), crop(headMoved(base, 4)), crop(doze), crop(rug)];
+}
+// Overlays on the outlined horse grid (24 × 24, ring: false), each frame
+// following the rider: the cloak, the Tineri's ribbons, the leader's sash
+// and mace, the piper's pipe.
+const overlay = (rows) => [0, 1, 2, 3, 4, 5].map((f) => outlined(riderAt(rows, f)));
+const onRows = (pts) => join(pts.reduce((g, [x, y, ch]) => { g[y][x] = ch; return g; }, rowsOf(blank(22, 22))));
+const CLOAK = onRows([...[6, 7, 8, 9, 10].flatMap((y) => [9, 10, 11, 12, 13, 14].map((x) => [x, y, (x * 3 + y) % 7 ? "f" : "l"])), [9, 11, "f"], [11, 11, "f"], [12, 11, "f"], [14, 11, "f"], [10, 12, "f"], [13, 12, "f"]]);
+const RIBBONS = {
+  hang: onRows([3, 4, 5].flatMap((y) => [[7, y, "r"], [8, y, "y"], [9, y, "u"]])),
+  stream: onRows([5, 6, 7].flatMap((x) => [[x, 1, "r"], [x, 2, "y"], [x, 3, "u"]])),
+  wet: onRows([3, 4, 5].flatMap((y) => [[8, y, "d"], [9, y, "a"]])),
+};
+const LEADER = onRows([[13, 6, "r"], [12, 7, "r"], [11, 8, "r"], [10, 9, "r"], [9, 10, "r"], [17, 5, "b"], [17, 6, "b"], [17, 7, "b"], [16, 2, "m"], [17, 2, "m"], [18, 2, "m"], [16, 3, "m"], [17, 3, "a"], [18, 3, "m"], [16, 4, "m"], [17, 4, "m"], [18, 4, "m"]]);
+const PIPE = onRows([[13, 5, "b"], [14, 5, "b"], [15, 5, "b"], [16, 4, "l"], [16, 5, "l"], [16, 6, "l"]]);
+
+// The banner (11 × 18): one plain field with a border and a gilt fringe on a
+// wooden staff with a spear tip, the cloth behind the staff (C cloth,
+// B border). Frames: 0, 1 flutter; 2 streaming flat (wind); 3 hanging wet;
+// 4 furled round the staff (storm, exceptional weather). Never two or three
+// bands: it cannot be read as any country's flag.
+const STAFF = ".........b.";
+const BANNER_T = [
+  [".........G.", ".........G.", ".BBBBBBBBb.", ".BCCCCCCBb.", ".BCCCCCCBb.", "BCCCCCCCBb.", "BCCCCCCCBb.", ".BCCCCCCBb.", ".BBBBBBBBb.", ".m.m.m.m.b.", ...Array(8).fill(STAFF)],
+  [".........G.", ".........G.", ".BBBBBBBBb.", "BCCCCCCCBb.", "BCCCCCCCBb.", ".BCCCCCCBb.", ".BCCCCCCBb.", "BCCCCCCCBb.", ".BBBBBBBBb.", "m.m.m.m..b.", ...Array(8).fill(STAFF)],
+  [".........G.", ".........G.", "BBBBBBBBBb.", "BCCCCCCCBb.", "BCCCCCCCBb.", "BBBBBBBBBb.", "m.m.m.m.mb.", ...Array(11).fill(STAFF)],
+  [".........G.", ".........G.", "......BBBb.", ...Array(8).fill("......BCBb."), "......BBBb.", "......m.mb.", ...Array(5).fill(STAFF)],
+  [".........G.", ".........G.", "........BbB", ...Array(6).fill("........CbC"), "........mbm", ...Array(8).fill(STAFF)],
+];
+const bannerOf = (group) => BANNER_T.map((f) => f.map((r) => r.replace(/C/g, GROUP[group].banner[0]).replace(/B/g, GROUP[group].banner[1])));
+
+// A young man on foot (14 × 20): a round black hat, white shirt to the knee,
+// the waistcoat, white trousers, boots. Frames: 0–3 walk, 4 jump, 5 slip,
+// 6 one arm up (the throw, a hat tipped), 7 both arms up (the catch, the
+// blanket held high), 8 arms low and forward (the blanket held low, the
+// brush, the broom), 9 a bow.
+const J_HEAD = ["....kkkk......", "....kkkk......", "..kkkkkkkk....", "....ssss......", "....ssks......", "....ssas......", ".....ss......."];
+const J_BODY = ["...npppn......", "..nnpmpnn.....", "..n.ppp.n.....", "..s.pmp.s.....", "...nnnnn......", "...nnnnn......", "...nnnnn......"];
+const J_LEGS = {
+  stand: ["....ww.ww.....", "....ww.ww.....", "....ww.ww.....", "....kk.kk.....", "....kk.kk.....", "....kkk.kkk..."],
+  stride: ["....wwwww.....", "...ww...ww....", "..ww.....ww...", "..kk.....kk...", ".kk.......kk..", ".kkk......kkk."],
+  tuck: ["....wwwww.....", "...ww...ww....", "...kk...kk....", "..kkk...kkk...", "..............", ".............."],
+  splay: ["....wwwww.....", "...ww...ww....", "..ww.....ww...", ".ww.......ww..", ".kk.......kk..", "kkk.......kkk."],
+};
+const J_NOARMS = ["...npppn......", "...npmpn......", "...npppn......", "...npmpn......"];
+const armsUp = (top) => dots(top, [[1, 2, "s"], [10, 2, "s"], [1, 3, "n"], [1, 4, "n"], [1, 5, "n"], [1, 6, "n"], [10, 3, "n"], [10, 4, "n"], [10, 5, "n"], [10, 6, "n"], [2, 7, "n"], [9, 7, "n"]]);
+const J_STAND = [...J_HEAD, ...J_BODY, ...J_LEGS.stand];
+const JUNE = [
+  J_STAND,
+  [...J_HEAD, ...J_BODY, ...J_LEGS.stride],
+  J_STAND,
+  [...J_HEAD, ...fr(J_BODY, { 1: "..nnpmpnn.....", 2: "...nppp.n.....", 3: "...spmp.s....." }), ...J_LEGS.stride],
+  armsUp([...J_HEAD, ...J_NOARMS, ...J_BODY.slice(4), ...J_LEGS.tuck]),
+  [...J_HEAD, "...npppn......", "snnnpmpnnns...", "...nppp.n.....", "...npmpn......", ...J_BODY.slice(4), ...J_LEGS.splay],
+  dots([...J_HEAD, ...fr(J_BODY, { 2: "..n.pppn......", 3: "..s.pmpn......" }), ...J_LEGS.stand], [[10, 2, "s"], [10, 3, "n"], [10, 4, "n"], [10, 5, "n"], [10, 6, "n"], [9, 7, "n"], [8, 8, "."]]),
+  armsUp([...J_HEAD, ...J_NOARMS, ...J_BODY.slice(4), ...J_LEGS.stand]),
+  [...J_HEAD, "...npppn......", "..nnpmpnn.....", "..n.pppnnn....", "..s.pmpn..s...", ...J_BODY.slice(4), ...J_LEGS.stand],
+  stamp(blank(14, 20), [...J_HEAD, ...J_NOARMS, ...J_BODY.slice(4), ...J_LEGS.stand].slice(0, 9), 1, 1).map((r, y) => (y >= 10 ? [...J_HEAD, ...J_BODY, ...J_LEGS.stand][y] : r)),
+];
+// The tossed young man in the air (14 × 14): 0 tucked, 1 spread, 2 clapping
+// above his head.
+const JUNE_AIR = [
+  ["..............", "..............", "....kkkk......", "..kkkkkkkk....", "....ssks......", "....ssas......", "..s.npn.s.....", "..nnpmpnn.....", "...npppn......", "...wwwww......", "..ww...ww.....", "..kk...kk.....", "..............", ".............."],
+  ["s...........s.", ".n..kkkk...n..", "..nkkkkkkkkn..", "....ssks......", "....ssas......", "...npppn......", "...npmpn......", "...nnnnn......", "...w...w......", "..ww...ww.....", ".kk.....kk....", "kk.......kk...", "..............", ".............."],
+  ["......ss......", ".....n..n.....", ".....n..n.....", "...nkkkkn.....", "..kkkkkkkk....", "....ssks......", "....ssas......", "...npppn......", "...npmpn......", "...nnnnn......", "....ww.ww.....", "....ww.ww.....", "....kk.kk.....", "...kkk.kkk...."],
+];
+// A dancer of the hora, from the front (12 × 20): arms out at the shoulders
+// so neighbours' hands meet. Frames: 0, 1 the step (weight left, right), 2 a bow.
+const D_TOP = ["....kkkk....", "....kkkk....", "..kkkkkkkk..", "....ssss....", "....kssk....", "....saas....", ".....ss.....", "snnnnppnnnns", "....nppn....", "....nmmn....", "....nppn....", "....nnnn....", "...nnnnnn...", "...nnnnnn..."];
+const DANCER = [
+  [...D_TOP, "....ww.ww...", "....ww.ww...", "....ww..kk..", "....kk..kk..", "....kk......", "...kkk......"],
+  [...D_TOP, "...ww.ww....", "...ww.ww....", "..kk..ww....", "..kk..kk....", "......kk....", "......kkk..."],
+  [...stamp(blank(12, 7), D_TOP.slice(0, 6), 0, 1), ...D_TOP.slice(7), "....ww.ww...", "....ww.ww...", "....ww.ww...", "....kk.kk...", "....kk.kk...", "...kkk.kkk.."],
+];
+// The woollen blanket (26 × 6): 0 slack, 1 taut, 2 rolled up.
+function blanketRows(depth) {
+  const g = rowsOf(blank(26, 6));
+  for (let x = 0; x < 26; x++) {
+    const y = Math.round(depth * Math.sin((Math.PI * x) / 25)), ch = x === 0 || x === 25 ? "l" : x === 13 ? "k" : x % 6 === 3 ? "t" : "f";
+    g[y][x] = ch;
+    if (g[y + 1]) g[y + 1][x] = ch === "k" ? "f" : ch;
+  }
+  return join(g);
+}
+const BLANKET = [blanketRows(4), blanketRows(1), stamp(blank(26, 6), ["lfftfkftffl", "lfftfkftffl", "lfftfkftffl"], 8, 2)];
+// The mace (5 × 9): a gilt knobbed head with a dark centre, a brown shaft
+// with a yellow grip band. Thrown up and caught, never swung at anything.
+const MACE = ["..m..", ".mmm.", "mmamm", ".mmm.", "..m..", "..b..", "..y..", "..b..", "..b.."];
+const BROOM = [[..."..b.\n..b.\n..b.\n..b.\n..b.\n..b.\n..b.\n.yb.".split("\n"), "llll", "llll", "l.ll", "l..l"], [..."..b.\n..b.\n..b.\n..b.\n..b.\n..b.\n..b.\n.yb.".split("\n"), "llll", "llll", "ll.l", "l..l"]];
+
+// Scenery. The rocks (28 × 18): two leaning crags with a notch between them;
+// 0 bare, 1 grass and two flowers, 2 snow on top.
+function rocksRows() {
+  const g = rowsOf(blank(28, 18));
+  const crag = (px, py, lw, rw) => {
+    for (let y = py; y < 18; y++) {
+      const t = (y - py) / (17 - py), a = Math.round(px - lw * t), b = Math.round(px + rw * t);
+      for (let x = Math.max(0, a); x <= Math.min(27, b); x++) g[y][x] = x === a ? "h" : x === b ? "z" : "G";
+    }
+  };
+  crag(5, 4, 5, 6);
+  crag(18, 0, 7, 9);
+  for (const [x, y] of [[18, 3], [17, 5], [18, 7], [19, 9], [18, 11], [20, 13], [5, 8], [6, 10], [4, 13], [24, 15]]) g[y][x] = "z";
+  for (const [x, y] of [[17, 2], [16, 4], [3, 7]]) g[y][x] = "h";
+  for (let x = 0; x < 28; x++) if (g[17][x] !== ".") g[17][x] = "z";
+  return join(g);
+}
+const ROCKS0 = rocksRows();
+const ROCKS = [
+  ROCKS0,
+  dots(ROCKS0, [[10, 17, "e"], [11, 16, "e"], [12, 17, "e"], [11, 15, "y"], [13, 16, "e"], [26, 16, "e"], [27, 17, "e"], [26, 15, "r"]]),
+  (() => { const g = rowsOf(ROCKS0); for (let x = 0; x < 28; x++) { const y = g.findIndex((r) => r[x] !== "."); if (y >= 0 && y < 16) { g[y][x] = "n"; if (y + 1 < 12 && g[y + 1][x] !== ".") g[y + 1][x] = "n"; } } return join(g); })(),
+];
+// The long table seen from the side (30 × 14): 0 trestles and boards;
+// 1 a white cloth with a red woven stripe; 2 laid (a loaf, two pies, a jug);
+// 3 after the feast (crumbs, one pie, the cloth askew); 4 under a canvas
+// cover on two poles.
+const T_LEGS = ["....aa..................aa....", "....aa..................aa....", "...a..a................a..a...", "...a..a................a..a...", "..a....a..............a....a..", "..a....a..............a....a..", ".aa....aa............aa....aa."];
+const T_BOARD = ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"];
+const TABLE0 = [...blank(30, 5), ...T_BOARD, ...T_LEGS];
+const CLOTH_T = ["nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "nrrrrrrrrrrrrrrrrrrrrrrrrrrrrn", "n............................n"];
+const TABLE1 = stamp(TABLE0, CLOTH_T, 0, 4);
+const FOOD = [["..lll....................cc...", ".lbllb....yyyy..yyyy....ccc..", ".lllll....llll..llll....ccc.."]];
+const TABLE = [
+  TABLE0,
+  TABLE1,
+  stamp(TABLE1, FOOD[0], 0, 1),
+  stamp(stamp(TABLE0, CLOTH_T.map((r) => `.${r.slice(0, 29)}`), 0, 4), ["...l..l..........yyyy...l..l..", ".l...l....l......llll........."], 0, 2),
+  stamp(TABLE0, ["llllllllllllllllllllllllllllll", "bllllllllllllllllllllllllllllb", "b............................b", "b............................b", "b............................b"], 0, 0),
+];
+// A stone town gate (20 × 20): a tiled roof, one dark arch, a small one each side.
+const GATE = [
+  "......tttttttt......", "....tttttttttttt....", "..tttttttttttttttt..", "tttttttttttttttttttt",
+  "hhhhhhhhhhhhhhhhhhhh", "hhzhhhhhhhhhhhhhhzhh", "hhhhhhhhhhhhhhhhhhhh", "hhhhhhhhhhhhhhhhhhhh",
+  "hhhhhhhkkkkkkhhhhhhh", "hhhhhhkkkkkkkkhhhhhh", "hhhhhhkkkkkkkkhhhhhh", "hhzhhhkkkkkkkkhhhzhh",
+  ...Array(7).fill("hzzzhhkkkkkkkkhhzzzh"), "zzzzzzkkkkkkkkzzzzzz",
+];
+const LANTERN = ["..k..", ".kkk.", "kLLLk", "kLyLk", "kLLLk", ".kkk.", "..k.."];
+const BUCKET = ["l....l", ".llll.", "bvvvvb", "bbbbbb", "blbblb", ".bbbb."];
+const NOTE = ["..kk.", "..k.k", "..k..", "kkk..", "kk..."];
+
+const ART = {
+  june: { frames: JUNE, pal: JB_PAL },
+  juneSnow: { frames: snowTop(JUNE, { rel: true, maxRow: 2 }), ring: false, pal: JB_PAL },
+  juneAir: { frames: JUNE_AIR, pal: JB_PAL },
+  dancer: { frames: DANCER, pal: JB_PAL },
+  blanket: { frames: BLANKET, pal: JB_PAL },
+  mace: { frames: [MACE], pal: JB_PAL },
+  broom: { frames: BROOM, ring: false, pal: JB_PAL },
+  cloak: { frames: overlay(CLOAK), ring: false, pal: JB_PAL },
+  ribbonsHang: { frames: overlay(RIBBONS.hang), ring: false, pal: JB_PAL },
+  ribbonsStream: { frames: overlay(RIBBONS.stream), ring: false, pal: JB_PAL },
+  ribbonsWet: { frames: overlay(RIBBONS.wet), ring: false, pal: JB_PAL },
+  leader: { frames: overlay(LEADER), ring: false, pal: JB_PAL },
+  pipe: { frames: overlay(PIPE), ring: false, pal: JB_PAL },
+  rocks: { frames: ROCKS, pal: JB_PAL },
+  table: { frames: TABLE, pal: JB_PAL },
+  gate: { frames: [GATE], pal: JB_PAL },
+  lantern: { frames: [LANTERN], pal: JB_PAL },
+  bucket: { frames: [BUCKET], pal: JB_PAL },
+  note: { frames: [NOTE], pal: JB_PAL },
+};
+for (const g of GROUPS) {
+  for (const c of COAT_IDS) ART[`m_${g}_${c}`] = { frames: mount(g, c), pal: JB_PAL };
+  ART[`snow_${g}`] = { frames: snowTop(mount(g, "bay"), { maxRow: 10 }), ring: false, pal: JB_PAL };
+  ART[`banner_${g}`] = { frames: bannerOf(g), pal: JB_PAL };
+}
+for (const c of COAT_IDS) {
+  ART[`horse_${c}`] = { frames: horseAlone(c), pal: JB_PAL };
+  ART[`idle_${c}`] = { frames: horseIdle(c), pal: JB_PAL };
+}
+const sprites = lazyArt(ART);
+const FR = { stand: 0, jump: 4, slip: 5, throw: 6, high: 7, low: 8, bow: 9 };
+const IDLE = { stand: 0, graze: 1, doze: 2, rug: 3 };
+
+// ---- the story's choices (pure; unit-tested)
+const clamp01 = (r) => Math.min(0.999, Math.max(0, Number.isFinite(+r) ? +r : 0));
+// One of the seven groups, all alike; a horse's coat.
+const groupOf = (rand = Math.random()) => GROUPS[Math.floor(clamp01(rand) * GROUPS.length)];
+const coatOf = (rand = Math.random()) => COAT_IDS[Math.floor(clamp01(rand) * COAT_IDS.length)];
+// A group that rides later in the parade than `first` (null after the Albiori).
+function laterGroup(first, rand = Math.random()) {
+  const i = GROUPS.indexOf(first);
+  if (i < 0 || i >= GROUPS.length - 1) return null;
+  return GROUPS[i + 1 + Math.floor(clamp01(rand) * (GROUPS.length - 1 - i))];
+}
+// In rain, storm, snow or a frost everyone rides in a shaggy cloak, except
+// the Tineri, who ride in the waistcoat alone whatever the weather.
+const cloaked = (group, ctx) => group !== "tineri" && (["rain", "storm", "snow"].includes(ctx.family) || ctx.band === "freezing");
+// The Tineri's ribbons: streaming in wind, limp when wet, else hanging.
+const ribbonsOf = (ctx) => { const w = windOf(ctx); return w === 0 ? "Wet" : w >= 2 ? "Stream" : "Hang"; };
+// The banner: [0, 2] flutters, 2 streams (wind), 3 hangs wet, 4 furled
+// (storm, exceptional weather).
+function bannerFrame(ctx) {
+  if (ctx.family === "storm" || ctx.family === "exceptional") return 4;
+  const w = windOf(ctx);
+  return w === 0 ? 3 : w >= 2 ? 2 : [0, 2];
+}
+// The closing beat after the ride: the phase's own three times in five,
+// else one of the others; at dawn and in the morning (the gate, no rocks and
+// no table yet) only the saddling and the second group; always the shelter
+// in a storm or exceptional weather (nothing is held up then).
+const BEATS = ["rest", "saddle", "second", "hora", "feast"];
+const FAVOURED = { night: "rest", dawn: "saddle", morning: "second", afternoon: "hora", dusk: "feast" };
+const EARLY = ["saddle", "second"];
+function beatFor(ctx, rand = Math.random()) {
+  if (ctx.family === "storm" || ctx.family === "exceptional") return "shelter";
+  const r = clamp01(rand), fav = FAVOURED[ctx.phase] || "hora";
+  if (r < 0.6) return fav;
+  const early = ctx.phase === "dawn" || ctx.phase === "morning";
+  const others = (early ? EARLY : BEATS).filter((b) => b !== fav);
+  return others[Math.min(others.length - 1, Math.floor(((r - 0.6) / 0.4) * others.length))];
+}
+// The blanket toss: heights in px (each higher), claps at each top (three on
+// the last), the blanket over their heads at the end (storm), stamping in a
+// frost, a fan of the hat in the heat, lanterns at dusk and night.
+function tossPlan(ctx) {
+  let heights = [18, 30, 44];
+  if (ctx.phase === "night") heights = [18, 30, 30];
+  if (ctx.family === "rain") heights = heights.map((h) => (h === 44 ? 30 : h === 30 ? 18 : 12));
+  if (ctx.family === "storm") heights = [12, 18];
+  if (ctx.family === "exceptional") heights = [18];
+  const claps = heights.map((h, i) => (i === heights.length - 1 ? 3 : 1));
+  return { heights, claps, cover: ctx.family === "storm", stamp: ctx.band === "freezing", fan: ctx.band === "hot", lanterns: ctx.phase === "night" || ctx.phase === "dusk", coda: ctx.family !== "storm" && ctx.family !== "exceptional" };
+}
+// The mace: no throw in a storm or exceptional weather; lower in fog (it
+// stays in sight); a single throw in the heat; usually two, the second
+// higher; downwind 6 px in wind; once in four throws in a frost it lands by
+// his boots. → { throws: [{ h, turns, drop }], dx, both (caught with both hands) }
+function throwPlan(ctx, rand = Math.random()) {
+  const none = { throws: [], dx: 0, both: false };
+  if (ctx.family === "storm" || ctx.family === "exceptional") return none;
+  const r = clamp01(rand), list = ctx.family === "fog" ? [30, 46] : [30, 46, 60];
+  let i = Math.floor(r * list.length);
+  if (i >= list.length - 1) i = list.length - 2;
+  const turns = (k) => (Math.floor(r * 10 + k) % 2 ? 2 : 1); // whole turns: it comes down head up, as it went
+
+  const hs = ctx.band === "hot" ? [list[i]] : [list[i], list[i + 1]];
+  const drop = ctx.band === "freezing" && Math.floor(r * 40) % 4 === 0;
+  return { throws: hs.map((h, k) => ({ h, turns: turns(k), drop: drop && k === hs.length - 1 })), dx: windOf(ctx) === 2 ? 6 : 0, both: ctx.band === "freezing" };
+}
+// The decorations of a beat: the banner (Friday), the rocks (0 bare, 1 grass
+// and flowers, 2 snow) and the table (its stage), the gate at dawn and in
+// the morning of the day, a lantern on the table, a bucket in the heat.
+function decorPlan(ctx) {
+  const fam = ctx.family, ph = ctx.phase, wet = fam === "rain" || fam === "storm";
+  const rocks = fam === "snow" ? 2 : fam === "clear" || fam === "partly" || (ctx.band === "mild" && !wet && fam !== "exceptional") ? 1 : 0;
+  const p = { banner: false, gate: false, rocks: null, table: null, lantern: false, bucket: false, cloth: false, plant: null };
+  if (ctx.part === "lead" && ctx.dayIndex === 0) return { ...p, banner: true };
+  if (ctx.part === "lead") return { ...p, rocks, table: 0, lantern: ph === "night" || fam === "fog", bucket: ctx.band === "hot", cloth: !wet, plant: ph === "dusk" ? true : null };
+  if (ph === "dawn" || ph === "morning") return { ...p, gate: true };
+  const table = wet || fam === "exceptional" ? 4 : ph === "night" ? 3 : 2;
+  return { ...p, rocks, table, lantern: ph === "night" || ph === "dusk" || fam === "fog", bucket: ctx.band === "hot" };
+}
+// How many ride: the leader and the banner bearer on a phone, a rider more
+// on wider screens, the piper too on wide ones.
+const riderCount = (vw) => (vw < 600 ? 2 : vw >= 1000 ? 4 : 3);
+// Test switches (the browser tests force a group, a beat, Friday's mace coda, Saturday's planting).
+const FORCE = { group: null, beat: null, coda: null, plant: null };
+
+// ---- decorations
+const PAD = 26;
+const cardOf = (d) => { const b = firstBox(d); return b ? b.card.el : null; };
+// One thing standing on a card: o.at, o.minW, o.ok(card), o.draw(box), o.keep.
+function standDecor(run, id, w, h, o) {
+  return run.decorate({
+    id, zone: "centre-top", at: o.at, w, h, inset: 8, sink: o.sink != null ? o.sink : 2,
+    data: { cards: new Set(), ...o.data },
+    pick: o.pick || ((cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= (o.minW || w + 60) && (!o.ok || o.ok(c)))),
+    draw: o.draw,
+    grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    ...(o.keep ? { keep: o.keep } : {}),
+  });
+}
+function bannerDecor(run, S, group, o = {}) {
+  const sp = S[`banner_${group}`];
+  return standDecor(run, "banner", sp.w, sp.h, {
+    at: o.at || 0.8, sink: 2, ...o,
+    draw: (box) => {
+      const f = bannerFrame(box.ctx || {});
+      box.el.innerHTML = frameHtml(sp, Array.isArray(f) ? 0 : f, 0, 0);
+      if (Array.isArray(f)) cycleTiles(box.el, sp, 0, 2, 900);
+    },
+  });
+}
+function rocksDecor(run, S, keep) {
+  const sp = S.rocks, bk = S.bucket;
+  return standDecor(run, "rocks", sp.w + bk.w + 4, sp.h, {
+    at: 0.3, minW: 160, keep,
+    draw: (box) => {
+      const D = decorPlan(box.ctx || {});
+      box.el.innerHTML = frameHtml(sp, D.rocks || 0, 0, 0) + (D.bucket ? frameHtml(bk, 0, sp.w + 4, sp.h - bk.h) : "");
+    },
+  });
+}
+function tableDecor(run, S, st, keep, stage) {
+  const sp = S.table, L = S.lantern;
+  return standDecor(run, "table", sp.w, sp.h, {
+    at: 0.72, keep, data: { stage },
+    pick: (cards, d) => {
+      const kept = cards.filter((c) => d.data.cards.has(c.el));
+      if (kept.length) return kept.slice(0, 1);
+      const re = cardOf(st.rocks), rc = cards.find((c) => c.el === re);
+      const c = rc && rc.width >= 340 ? rc : byTop(cards, (k) => k.el !== re && k.width >= sp.w + 60)[0] || rc;
+      if (c) d.data.cards.add(c.el);
+      return c ? [c] : [];
+    },
+    draw: (box) => {
+      const D = decorPlan(box.ctx || {}), stage = box.data.stage != null ? box.data.stage : D.table || 0;
+      box.el.innerHTML = (D.lantern ? glowHtml(56, sp.w / 2, 6) : "") + frameHtml(sp, stage, 0, 0) + (D.lantern ? frameHtml(L, 0, sp.w / 2 - L.w / 2, stage === 4 ? 4 : -2) : "");
+    },
+  });
+}
+function gateDecor(run, S, keep) {
+  const sp = S.gate;
+  return standDecor(run, "gate", sp.w, sp.h, { at: 0.5, minW: 200, keep, draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); } });
+}
+// The window's decorations for this beat (made once; a phase change retires
+// what no longer belongs and the next sequence adds what does). With fewer
+// than two platforms nothing is decorated.
+function decorate(run, st, S, ctx) {
+  const D = decorPlan(ctx);
+  if (DECOR.forPass(run.owner).length < 2) return D;
+  const live = (d) => d && !d.dead && !d.leaving;
+  const dayGate = () => { const c = run.ctx(); return c.part === "day" && (c.phase === "dawn" || c.phase === "morning"); };
+  const keepRocks = ctx.part === "day" ? () => !dayGate() : null;
+  if (D.banner && !live(st.banner)) st.banner = bannerDecor(run, S, "tineri");
+  if (D.gate && !live(st.gate)) st.gate = gateDecor(run, S, dayGate);
+  if (D.rocks != null && !live(st.rocks)) st.rocks = rocksDecor(run, S, keepRocks);
+  if (D.table != null && !live(st.table)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
+  return D;
+}
+// The platform card a decoration stands on, else one for a scene `need` px
+// wide (o: room above it, avoid); null without platforms.
+// Never the gate's card (st.gate) when it is not the one asked for.
+function sceneCard(run, d, need, o = {}) {
+  const cards = DECOR.forPass(run.owner);
+  if (cards.length < 2) return null;
+  const el = cardOf(d), on = el && cards.find((c) => c.el === el && c.width >= need);
+  if (on) return on;
+  const gate = o.st && o.st.gate && !o.st.gate.dead ? cardOf(o.st.gate) : null;
+  return pickCard(cards, need, { room: o.room, avoid: [...(o.avoid || []), gate].filter(Boolean), own: ownCard(run) });
+}
+const centreOf = (d, c) => { const b = firstBox(d); return b && c && b.card.el === c.el ? b.x + b.w / 2 : null; };
+
+// ---- people and horses
+// A young man on foot: snow on the hat, a glow at night and in fog, breath
+// in a frost, a lantern by the blanket at dusk and night (o.lantern).
+function juneDress(run, S, look, o = {}) {
+  return (el) => {
+    if (o.carry) wearFrame(el, S.blanket, -12, 6, "blanket", 2);
+    if (o.broom) run.loop(wearFrame(el, S.broom, 18, 16, "broom", 0).querySelector("img"), S.broom.w, 600, 2);
+    if (o.lantern) { run.wear(el, S.lantern, o.lantern > 0 ? 24 : -6, 20, "lantern"); run.glow(el, 60, o.lantern > 0 ? 30 : 0, 26); }
+    LOOKS.dress(run, el, look, { strips: { snow: S.juneSnow }, glow: o.lantern ? 0 : 70, mouth: [5, 10] });
+  };
+}
+// A horse standing (or led): a breath in the cold and a frost.
+function horseDress(run, ctx, mouth) {
+  return (el) => { if (ctx.band === "cold" || ctx.band === "freezing") follow(run, el, breather(run, mouth, { every: 1600 }), 150); };
+}
+const idleFrame = (ctx, want) => (ctx.band === "cold" || ctx.band === "freezing" ? IDLE.rug : want);
+
+// A scene on one card (c, a platform from DECOR.forPass), or, without one,
+// at the bottom of the screen, centred and fixed to it. list: [{ key, sp,
+// name, x (px from the scene's centre cx), d (facing), walk (walks in from
+// `side`; else it fades in at its spot), stand (a frame), delay, dress, n,
+// speed, cycle }]. act(C, A, g) plays once everyone is at a spot (g: { c,
+// cx, y, side }); then the walkers walk on and leave, the rest fade out. A
+// scroll, resize or dialog ends it with everyone hopping out.
+async function scene(run, ctx, c, side, list, act, o = {}) {
+  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, vw = innerWidth;
+  const legs = c ? [cardLeg(c, side, PAD)] : null;
+  const lo = c ? c.l + PAD : 30, hi = c ? c.r - PAD : vw - 30;
+  const cx = Math.min(hi - 20, Math.max(lo + 20, o.cx != null ? o.cx : c ? (c.l + c.r) / 2 : vw / 2));
+  return castPass(run, { side, legs, speed: 60 * k, cycle: 480 / k, halt: (C) => C.actors.forEach((a) => a.m && !a.idle && a.sp.n > FR.jump && C.pose(a, FR.jump)) }, async (C) => {
+    const g = { c, cx, y: legs ? legs[0].y : innerHeight - 2, side, lo, hi };
+    const A = {};
+    for (const m of list) {
+      const a = C.actor(m.sp, m.name, { dress: m.dress, n: m.n || 4, speed: (m.speed || 60) * k, cycle: (m.cycle || 480) / k });
+      a.el.style.opacity = "0";
+      a.m = m;
+      if (m.idle) a.idle = 1;
+      A[m.key] = a;
+    }
+    const spot = (m) => Math.min(hi, Math.max(lo, cx + (m.x || 0)));
+    const arrive = async (m) => {
+      const a = A[m.key], x = spot(m), d = m.d || side;
+      if (!legs || !m.walk) {
+        C.place(a, x, g.y, d);
+        C.pose(a, m.stand || 0, d);
+        const tr = a.el.style.transform;
+        return C.move(a.el, [{ transform: tr, opacity: 0 }, { transform: tr, opacity: 1 }], 500, "ease-out", m.delay || 0);
+      }
+      if (!(await C.wait(m.delay || 0))) return false;
+      if (!(await C.drop(a, legs[0], legs[0].x0, side))) return false;
+      if (!(await C.walk(a, legs[0], x))) return false;
+      C.pose(a, m.stand || 0, d);
+      return true;
+    };
+    if (!(await Promise.all(list.map(arrive))).every(Boolean)) return;
+    if (!(await act(C, A, g))) return;
+    await Promise.all(list.map(async (m) => {
+      const a = A[m.key];
+      if (!a.el.isConnected || a.gone) return true;
+      if (legs && m.walk) return (await C.walk(a, legs[0], legs[0].x1)) && C.exit(a, side);
+      const tr = a.el.style.transform;
+      return C.move(a.el, [{ transform: tr, opacity: +a.el.style.opacity || 1 }, { transform: tr, opacity: 0 }], 500, "ease-in");
+    }));
+  });
+}
+// A small hop in place (a stamp in the frost, a bow's bob).
+const bob = (C, a, up = 3, ms = 260) => C.move(a.el, [C.at(a, a.x, a.y), C.at(a, a.x, a.y - up), C.at(a, a.x, a.y)], ms, "ease-in-out");
+const fadeOut = (C, a, ms = 300) => { a.gone = true; const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: +a.el.style.opacity || 1 }, { transform: tr, opacity: 0 }], ms); };
+const fadeIn = (C, a, ms = 200) => { a.gone = false; const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: 0 }, { transform: tr, opacity: 1 }], ms); };
+
+// The mace thrown straight up and caught (T: throwPlan). It turns in the air
+// (an inner layer, so the core declares its reach); its rise is kept under
+// the weather strip, and capped by the room above the card.
+async function throwMace(run, C, S, ctx, a, T, o = {}) {
+  if (!T.throws.length) return true;
+  const mc = C.actor(S.mace, "mace");
+  mc.el.style.opacity = "0";
+  mc.el.fr.style.transformOrigin = "50% 50%";
+  for (const t of T.throws) {
+    const hx = a.x + a.d * 10, hy = a.y - 22;
+    C.place(mc, hx, hy, 1);
+    C.pose(a, FR.throw);
+    if (!(await fadeIn(C, mc, 120))) return false;
+    const h = Math.max(8, Math.min(o.low ? 30 : t.h, hy - mc.h - (Math.max(0, KEEP.y) + 6)));
+    const up = 300 + h * 6, down = 240 + h * 5, dx = T.dx;
+    run.fx(mc.el.fr, [{ transform: "rotate(0deg)" }, { transform: `rotate(${t.turns * 360 * a.d}deg)` }], { duration: up + down, easing: "linear" });
+    // at the top he raises his hands (and in wind slides a step downwind under it, keeping the pose)
+    const top = () => {
+      C.pose(a, T.both || o.both ? FR.high : FR.throw);
+      if (dx) { const x0 = a.x; a.x += dx; C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 280, "ease-out"); }
+      return true;
+    };
+    if (t.drop) {
+      // it slips past his hands and lands by his boots: he picks it up and bows
+      if (!(await C.lob(mc, hx + dx + (Math.sign(dx) || a.d) * 6, a.y, h, { up, down: down + 120, at: hx + dx / 2, top }))) return false;
+      puff(run, hx + dx + a.d * 6, a.y, { n: 4, spread: 12, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a" });
+      if (!(await C.hold([[a, FR.low]], 600))) return false;
+      fadeOut(C, mc, 150);
+      if (!(await C.hold([[a, FR.bow]], 600))) return false;
+    } else {
+      if (!(await C.lob(mc, hx + dx, hy, h, { up, down, at: hx + dx / 2, top }))) return false;
+      run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.08,.9)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 220, easing: "ease-out" });
+      if (!(await C.wait(260))) return false;
+      fadeOut(C, mc, 150);
+    }
+    C.pose(a, FR.stand);
+    if (!(await C.wait(380))) return false;
+  }
+  if (ctx.band === "warm" || ctx.band === "hot") return C.hold([[a, FR.throw]], 500); // the hat pushed back
+  return true;
+}
+
+// ---- Friday: the blanket toss
+async function toss(run, st, S, ctx, side) {
+  const P = tossPlan(ctx), look = LOOKS.of(ctx), T = throwPlan(ctx);
+  const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 200 && c.top < innerHeight * 0.85 && c.el !== ownCard(run));
+  const roomy = cards.filter((c) => c.room >= 110), pool = roomy.length ? roomy : cards;
+  const c = DECOR.forPass(run.owner).length >= 2 ? pool.slice().sort((a, b) => b.width - a.width)[0] || null : null;
+  const lantern = P.lanterns ? 1 : 0;
+  const list = [
+    { key: "left", sp: S.june, name: "june", x: -40, d: 1, walk: true, delay: 0, stand: FR.low, dress: juneDress(run, S, look, { carry: true, lantern: lantern && -1 }) },
+    { key: "right", sp: S.june, name: "june", x: 40, d: -1, walk: true, delay: 700, stand: FR.low, dress: juneDress(run, S, look, { lantern }) },
+    { key: "mid", sp: S.june, name: "june", x: side * -70, d: side, walk: true, delay: 1400, dress: juneDress(run, S, look) },
+  ];
+  if (side > 0) { list[0].delay = 700; list[1].delay = 0; } // the farther one first
+  return scene(run, ctx, c, side, list, async (C, A, g) => {
+    const L = A.left, R = A.right, M = A.mid, bl = C.actor(S.blanket, "blanket"), air = C.actor(S.juneAir, "june-air");
+    bl.el.style.opacity = air.el.style.opacity = "0";
+    const roll = L.el.querySelector('[data-look="blanket"]');
+    if (roll) roll.style.opacity = "0";
+    const bx = (L.x + R.x) / 2, by = g.y - 6, clear = (x) => Math.min(g.hi, Math.max(g.lo, x));
+    C.place(bl, bx, by, 1);
+    C.pose(bl, 0);
+    if (!(await fadeIn(C, bl, 250))) return false;
+    // he hops in
+    if (!(await C.walk(M, null, clear(bx - side * 64)))) return false;
+    if (!(await C.jump(M, bx, by - 6, 18, FR.jump, 520))) return false;
+    M.el.style.opacity = "0";
+    C.place(air, bx, by - 2, side);
+    C.pose(air, 0);
+    air.el.style.opacity = "1";
+    const room = Math.max(8, by - 2 - air.h - (Math.max(0, KEEP.y) + 6));
+    for (let i = 0; i < P.heights.length; i++) {
+      const h = Math.min(room, P.heights[i]), y0 = by - 2;
+      C.pose(bl, 1);
+      C.pose(L, FR.high);
+      C.pose(R, FR.high);
+      C.pose(air, 1);
+      if (ctx.family === "snow") puff(run, bx, by - 4, { n: 6, spread: 40 });
+      if (!(await C.move(air.el, [C.at(air, bx, y0), C.at(air, bx, y0 - h)], 260 + h * 6, "ease-out"))) return false;
+      for (let k = 0; k < P.claps[i]; k++) {
+        C.pose(air, 2);
+        puff(run, air.x, y0 - h - air.h + 4, { n: 3, spread: 10, colour: "#ffffff", ms: 300 });
+        if (!(await C.wait(130))) return false;
+        C.pose(air, 1);
+        if (!(await C.wait(90))) return false;
+      }
+      C.pose(air, 0);
+      if (!(await C.move(air.el, [C.at(air, bx, y0 - h), C.at(air, bx, y0)], 220 + h * 5, "ease-in"))) return false;
+      C.pose(bl, 0);
+      C.pose(L, FR.low);
+      C.pose(R, FR.low);
+      run.fx(bl.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.04,1.5)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 320, easing: "ease-out" });
+      if (ctx.family === "rain" || ctx.family === "storm") puff(run, bx, by, { n: 6, spread: 34, colour: "#a8d4ff" });
+      if (P.stamp && !(await Promise.all([bob(C, L), bob(C, R)])).every(Boolean)) return false;
+      if (!(await C.wait(420))) return false;
+    }
+    // he climbs out and bows
+    air.el.style.opacity = "0";
+    C.place(M, clear(bx + side * 64), g.y, -side);
+    M.el.style.opacity = "1";
+    if (P.cover) {
+      // a storm: the blanket over all three heads, and they run off
+      C.place(M, bx, g.y, side);
+      C.pose(bl, 1);
+      if (!(await C.move(bl.el, [C.at(bl, bx, by), C.at(bl, bx, g.y - 40)], 300, "ease-out"))) return false;
+      C.pose(L, FR.high);
+      C.pose(R, FR.high);
+      C.pose(M, FR.high);
+      if (!(await C.wait(700))) return false;
+      // the blanket goes off over their heads as they run (fading as it goes)
+      bl.gone = true;
+      C.move(bl.el, [{ ...C.at(bl, bx, g.y - 40), opacity: 1 }, { ...C.at(bl, bx + side * 90, g.y - 40), opacity: 0 }], 1400, "ease-in");
+      return true;
+    }
+    if (!(await C.hold([[M, FR.bow]], 700))) return false;
+    if (P.fan && !(await C.hold([[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
+    // the blanket rolled up and back on his shoulder
+    C.pose(bl, 2);
+    if (!(await C.wait(500))) return false;
+    await fadeOut(C, bl, 200);
+    if (roll) roll.style.opacity = "1";
+    C.pose(L, FR.stand);
+    C.pose(R, FR.stand);
+    C.pose(M, FR.stand);
+    if (P.coda && (FORCE.coda != null ? FORCE.coda : Math.random() < 0.5)) return throwMace(run, C, S, ctx, R, { ...T, throws: T.throws.slice(0, 1) });
+    return C.wait(400);
+  });
+}
+
+// ---- Saturday: the meadow made ready
+// A young man sweeps his way along the card tops (dust, or snow, flies).
+async function sweep(run, S, ctx, side) {
+  const look = LOOKS.of(ctx);
+  const p = cardPass(run, { sprite: S.june, name: "june", side, look, speed: 46, cycle: 600, dress: juneDress(run, S, look, { broom: true }) });
+  const el = actorNamed(run, "june");
+  let k = 0;
+  if (el) follow(run, el, (pos) => { if (k++ % 2 || !shown(el)) return; puff(run, pos.x + pos.d * 12, pos.y - 2, { n: 3, spread: 14, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a", ms: 500 }); }, 480);
+  return p;
+}
+// The cloth spread on the table (in rain it stays folded under the boards);
+// at dusk, or by chance, the banner planted by the rocks.
+function clothScene(run, st, S, ctx, side, D) {
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 120);
+  const cx = centreOf(st.table, c);
+  return scene(run, ctx, c, side, [{ key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, dress: juneDress(run, S, look) }], async (C, A) => {
+    const j = A.j;
+    if (!(await C.hold([[j, FR.low]], 600))) return false;
+    if (D.cloth && st.table && !st.table.dead && st.table.data.stage === 0) {
+      C.pose(j, FR.high);
+      st.table.data.stage = 1;
+      DECOR.redraw(st.table);
+      const b = firstBox(st.table);
+      if (b) b.el.animate([{ transform: "scaleX(.6)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
+      if (!(await C.wait(700))) return false;
+    } else if (!(await C.hold([[j, FR.low]], 900))) return false;
+    if ((D.plant || (D.plant == null && (FORCE.plant != null ? FORCE.plant : Math.random() < 0.5))) && !st.planted && DECOR.forPass(run.owner).length >= 2) {
+      st.planted = true;
+      const re = cardOf(st.rocks);
+      bannerDecor(run, S, "tineri", { at: 0.08, minW: 120, pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (k) => k.el === (re || k.el)) });
+      C.pose(j, FR.stand);
+      if (!(await C.walk(j, null, j.x - side * 10))) return false;
+      C.pose(j, FR.stand, side);
+      return C.wait(900);
+    }
+    return true;
+  }, { cx: cx != null ? cx : undefined });
+}
+// A horse stands on a card; he walks up, brushes it (dust flies), ties the red
+// tassel and it nods. At night it dozes and he leaves it be.
+function groomScene(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), coat = coatOf(), avoid = [cardOf(st.table)].filter(Boolean);
+  const c = sceneCard(run, null, 160, { avoid });
+  const night = ctx.phase === "night", f0 = idleFrame(ctx, night ? IDLE.doze : IDLE.stand);
+  return scene(run, ctx, c, side, [
+    { key: "h", sp: S[`idle_${coat}`], name: "horse", x: side * 20, d: -side, stand: f0, idle: true, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, delay: 300, dress: juneDress(run, S, look) },
+  ], async (C, A) => {
+    const h = A.h, j = A.j;
+    if (night) return C.hold([[j, FR.stand]], 1400);
+    if (f0 !== IDLE.rug) for (let k = 0; k < 3; k++) {
+      C.pose(j, FR.low);
+      puff(run, h.x - side * 4, h.y - 18, { n: 3, spread: 12, colour: "#c9b08a", ms: 500 });
+      if (!(await C.wait(380))) return false;
+      C.pose(j, FR.stand);
+      if (!(await C.wait(260))) return false;
+    }
+    C.pose(j, FR.high);
+    if (!(await C.wait(600))) return false;
+    C.pose(j, FR.stand);
+    if (!(await C.hold([[h, f0 === IDLE.rug ? IDLE.rug : [IDLE.graze, IDLE.stand]]], 900, 300))) return false;
+    if (ctx.band === "hot") return C.hold([[h, IDLE.graze]], 800);
+    return C.wait(400);
+  });
+}
+async function meadow(run, st, S, ctx, side, D) {
+  if (await run.settle(1500)) await sweep(run, S, ctx, side);
+  const groomFirst = ctx.phase === "dawn" || Math.random() < 0.5;
+  const beats = groomFirst ? [groomScene, clothScene] : [clothScene, groomScene];
+  for (const [i, f] of beats.entries()) {
+    if (!(await run.settle(1500))) return;
+    await f(run, st, S, ctx, i % 2 ? side : -side, D);
+  }
+}
+
+// ---- the day: the ride
+// One group rides the card tops in order: the leader (the red sash, the mace
+// upright), the banner bearer, a rider, on wide screens the piper (a note
+// every other leg). Coats by chance; the cloak in bad weather (not the
+// Tineri); snow on caps and backs; breath in the cold; a skid on ice; a
+// splash in the rain. Exceptional weather: they lead their horses on foot.
+// o: side, n, start (a card element to start on), longNotes.
+async function ride(run, S, ctx, group, o) {
+  const look = LOOKS.of(ctx), afoot = ctx.family === "exceptional", k = look.hurry && !afoot ? LOOKS.HURRY : 1;
+  const speed = (afoot ? 46 : ctx.band === "hot" ? 80 : 95) * k, cycle = (afoot ? 560 : 400) / k;
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 64);
+  const legs0 = cards.length >= 2 ? route(cards, 30, innerWidth, innerHeight, o.side, Math.random, o.start ? (c) => c.el === o.start : null) : null;
+  const legs = legs0 && legs0.slice(0, 3);
+  const bf = bannerFrame(ctx), cloak = cloaked(group, ctx), rib = ribbonsOf(ctx), wet = windOf(ctx) === 0 || ctx.family === "storm";
+  const roles = ["leader", "banner", "plain", "piper"].slice(0, o.n);
+  // who passes: a rider per role, or on foot a young man and his horse
+  const M = [];
+  roles.forEach((role, i) => {
+    const coat = coatOf();
+    if (afoot) {
+      M.push({ role, kind: "june", sp: S.june, name: "june", gap: i ? 64 : 0 });
+      M.push({ role: "led", kind: "horse", sp: S[`horse_${coat}`], name: "horse", gap: 38 });
+    } else M.push({ role, kind: "rider", sp: S[`m_${group}_${coat}`], name: "rider", gap: i ? 58 : 0 });
+  });
+  let lag = 0;
+  for (const m of M) { lag += (m.gap / speed) * 1000; m.lag = lag; }
+  const piper = M.find((m) => m.role === "piper"); // no piper riding (narrow screens): only the call before they come
+  const notesFrom = (x, y, n) => { y = Math.min(KEEP.floor - 4, Math.max(KEEP.y + 40, y)); for (let i = 0; i < n; i++) rise(run, run.stage, S.note, x + (Math.random() - 0.5) * 14, y, { delay: i * 450, up: 26, ms: 1700 }); };
+  let done = false;
+  const ok = await castPass(run, { side: o.side, legs, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C) => {
+    for (const m of M) {
+      m.a = C.actor(m.sp, m.name, {
+        n: 4, cycle: m.kind === "horse" ? cycle * 1.4 : cycle,
+        dress: (el) => {
+          el.style.opacity = "0";
+          if (m.kind === "rider") {
+            if (cloak) run.wear(el, S.cloak, null, null, "cloak");
+            if (group === "tineri") run.wear(el, S[`ribbons${rib}`], null, null, "ribbons");
+            if (ctx.family === "snow") run.wear(el, S[`snow_${group}`], null, null, "snow");
+            if (m.role === "leader") run.wear(el, S.leader, null, null, "leader");
+            if (m.role === "piper") run.wear(el, S.pipe, null, null, "pipe");
+            LOOKS.dress(run, el, look, { glow: m.role === "leader" || ctx.phase === "night" ? 80 : 0, brow: [2, 8] });
+            const mouths = ctx.band === "freezing" ? [[20, 20], [3, 10]] : ctx.band === "cold" ? [[20, 20]] : null;
+            if (mouths) follow(run, el, breather(run, mouths, { every: 1300 }), 150);
+          } else if (m.kind === "june") LOOKS.dress(run, el, look, { strips: { snow: S.juneSnow }, glow: 70, mouth: [5, 10] });
+          if (m.role === "banner") {
+            const sp = S[`banner_${group}`], b = wearFrame(el, sp, m.kind === "june" ? 4 : 8, m.kind === "june" ? -16 : -18, "banner", Array.isArray(bf) ? 0 : afoot ? 4 : bf);
+            if (Array.isArray(bf) && !afoot) run.loop(b.querySelector("img"), sp.w, 520, 2);
+          }
+        },
+      });
+    }
+    // the pipe calls before they come (in fog well before)
+    if (!legs) notesFrom(o.side > 0 ? 40 : innerWidth - 40, innerHeight - 60, 2);
+    else {
+      notesFrom(o.side > 0 ? legs[0].c.l + 20 : legs[0].c.r - 20, legs[0].y - 40, 3);
+      if (ctx.family === "fog" && !(await C.wait(1500))) return;
+    }
+    const long = legs ? legs.map((L, i) => (Math.abs(L.x1 - L.x0) >= 110 ? i : -1)).filter((i) => i >= 0) : [];
+    done = await groupPass(C, legs, M, {
+      side: o.side, lag: (i, m) => m.lag, maxMs: 16000, edge: Math.ceil(Math.max(...M.map((m) => m.sp.w)) / 2),
+      land: (m) => { if (wet) puff(run, m.a.x, m.a.y, { n: 4, spread: 18, colour: "#a8d4ff" }); },
+      legStart: (m, g) => { if (legs && piper && m === piper && (g % 2 === 0 || o.longNotes)) notesFrom(m.a.x + m.a.d * 14, m.a.y - m.a.h + 10, o.longNotes ? 4 : 2); },
+      // a skid on ice (the riders)
+      slip: look.slip && long.length && { leg: long[0], frame: FR.slip, who: (m) => m.kind === "rider", by: 26, ms: 560, rest: 0, wobble: false },
+    });
+  });
+  return ok && (done || !legs);
+}
+
+// ---- the day: the closing beats (on the rocks' or the table's card)
+// saddle: a horse stands; a young man leads another one in by the bridle,
+// ties its tassel, both nod, he leaves on foot.
+function saddleBeat(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), c1 = coatOf(), c2 = coatOf(), c = sceneCard(run, st.rocks, 220, { st });
+  return scene(run, ctx, c, side, [
+    { key: "h", sp: S[`idle_${c1}`], name: "horse", x: side * 60, d: -side, stand: idleFrame(ctx, IDLE.stand), idle: true, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "j", sp: S.june, name: "june", x: side * 14, d: side, walk: true, dress: juneDress(run, S, look) },
+    { key: "l", sp: S[`horse_${c2}`], name: "horse", x: -side * 30, d: side, walk: true, delay: 520, cycle: 640, stand: 0, dress: horseDress(run, ctx, [20, 20]) },
+  ], async (C, A) => {
+    if (!(await C.hold([[A.j, FR.high]], 700))) return false;
+    C.pose(A.j, FR.stand, -side);
+    if (!(await C.hold([[A.l, [1, 0]], [A.h, [IDLE.graze, A.h.m.stand]]], 900, 300))) return false;
+    return C.wait(300);
+  });
+}
+// hora: the open line on the rocks' card steps to the left in time, bows;
+// then a young man throws the mace.
+function horaBeat(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), gap = 24, c = sceneCard(run, st.rocks, (innerWidth >= 700 ? 4 : 3) * gap + 120, { room: 90, st });
+  // four dancers on wide screens, three on others, fewer when that is what fits beside the rocks
+  const fit = (k) => besideRocks(st, c, ((k - 1) / 2) * gap + S.dancer.w / 2, ((k - 1) / 2) * gap + 40 + S.june.w / 2, true);
+  let n = innerWidth >= 700 ? 4 : 3;
+  while (n > 2 && fit(n) === null) n--;
+  const list = Array.from({ length: n }, (_, i) => ({ key: `d${i}`, sp: S.dancer, name: "dancer", x: (i - (n - 1) / 2) * gap, d: 1, delay: i * 120, dress: (el) => LOOKS.dress(run, el, look, { glow: 60 }) }));
+  list.push({ key: "j", sp: S.june, name: "june", x: ((n - 1) / 2) * gap + 40, d: -1, delay: 400, dress: juneDress(run, S, look) });
+  return scene(run, ctx, c, side, list, async (C, A) => {
+    const D = list.slice(0, n).map((m) => A[m.key]), steps = ctx.band === "hot" ? 4 : ctx.band === "warm" ? 9 : 10;
+    for (let k = 0; k < steps; k++) {
+      D.forEach((a) => C.pose(a, k % 2));
+      const moves = D.map((a) => { const x0 = a.x; a.x -= 2; return C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 200, "ease-out"); });
+      if (!(await Promise.all(moves)).every(Boolean) || !(await C.wait(280))) return false;
+    }
+    if (!(await C.hold(D.map((a) => [a, 2]), 800))) return false;
+    D.forEach((a) => C.pose(a, 0));
+    return throwMace(run, C, S, ctx, A.j, throwPlan(ctx));
+  }, { cx: besideRocks(st, c, ((n - 1) / 2) * gap + S.dancer.w / 2, ((n - 1) / 2) * gap + 40 + S.june.w / 2) });
+}
+// A scene's centre beside the rocks, not on them: `left` px of it reaching
+// left of the centre start 12 px right of the rocks, if its `right` px still
+// fit on the card; else the card's centre (strict: null). Undefined: the
+// rocks are on another card.
+function besideRocks(st, c, left, right, strict) {
+  const b = firstBox(st.rocks);
+  if (!c || !b || b.card.el !== c.el) return undefined;
+  const cx = b.x + b.w + 12 + left;
+  return cx + right <= c.r - PAD ? cx : strict ? null : (c.l + c.r) / 2;
+}
+// feast: two young men at the table's ends; one throws, passes the mace over,
+// the other throws lower and catches it with both hands; a horse grazes.
+function feastBeat(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 200, { room: 90, st }), cx = centreOf(st.table, c), coat = coatOf();
+  const list = [
+    { key: "a", sp: S.june, name: "june", x: -44, d: 1, delay: 0, dress: juneDress(run, S, look) },
+    { key: "b", sp: S.june, name: "june", x: 44, d: -1, delay: 200, dress: juneDress(run, S, look) },
+  ];
+  if (c && c.width >= 320 && horseClear(st, c, cx, -side * 110)) list.push({ key: "h", sp: S[`idle_${coat}`], name: "horse", x: -side * 110, d: side, stand: idleFrame(ctx, IDLE.graze), idle: true, delay: 300, dress: horseDress(run, ctx, [20, 8]) });
+  return scene(run, ctx, c, side, list, async (C, A) => {
+    const T = throwPlan(ctx);
+    if (!(await throwMace(run, C, S, ctx, A.a, { ...T, throws: T.throws.slice(0, 1) }))) return false;
+    // handed over the table: an arc from one to the other
+    const mc = C.actor(S.mace, "mace"), y = A.a.y - 22;
+    C.place(mc, A.a.x + 10, y, 1);
+    const arc = arcFrames({ x: A.a.x + 10, y }, { x: A.b.x - 10, y }, 14, (x, yy) => C.at(mc, x, yy), 6);
+    if (!(await C.move(mc.el, arc, 700, "ease-in-out"))) return false;
+    mc.el.remove();
+    return throwMace(run, C, S, ctx, A.b, { ...T, throws: [{ h: 30, turns: 1.5, drop: false }] }, { low: true, both: true });
+  }, { cx: cx != null ? cx : undefined });
+}
+// Does a horse at dx from the scene's centre (as scene() clamps it) stay 40 px
+// clear of the two men (±44) and of the rocks?
+function horseClear(st, c, cx, dx) {
+  const lo = c.l + PAD, hi = c.r - PAD, at = (x) => Math.min(hi, Math.max(lo, x));
+  const mid = Math.min(hi - 20, Math.max(lo + 20, cx != null ? cx : (c.l + c.r) / 2)), h = at(mid + dx);
+  if ([-44, 44].some((x) => Math.abs(h - at(mid + x)) < 40)) return false;
+  const r = firstBox(st.rocks);
+  return !(r && r.card.el === c.el && h > r.x - 40 && h < r.x + r.w + 40);
+}
+// rest: two horses doze beside the rocks (graze by day); one young man makes a
+// single low throw, tips his hat and stands still.
+function restBeat(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.rocks, 220, { st }), f = idleFrame(ctx, ctx.phase === "night" ? IDLE.doze : IDLE.graze);
+  return scene(run, ctx, c, side, [
+    { key: "h1", sp: S[`idle_${coatOf()}`], name: "horse", x: -30, d: 1, stand: f, idle: true, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "h2", sp: S[`idle_${coatOf()}`], name: "horse", x: 30, d: -1, stand: f, idle: true, delay: 250, dress: horseDress(run, ctx, [20, 8]) },
+    { key: "j", sp: S.june, name: "june", x: side * 80, d: -side, walk: true, dress: juneDress(run, S, look) },
+  ], async (C, A) => {
+    const T = throwPlan(ctx);
+    if (!(await throwMace(run, C, S, ctx, A.j, { ...T, throws: T.throws.slice(0, 1) }, { low: true }))) return false;
+    if (!(await C.hold([[A.j, FR.throw]], 900))) return false;
+    return C.hold([[A.j, FR.stand]], 1600);
+  }, { cx: besideRocks(st, c, 30 + S.idle_bay.w / 2, Math.max(30 + S.idle_bay.w / 2, 80 + S.june.w / 2)) });
+}
+// shelter (storm, exceptional weather): two young men stand by the covered
+// table, a horse under its blanket; nothing is held up.
+function shelterBeat(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 180, { st }), cx = centreOf(st.table, c);
+  const list = [
+    { key: "a", sp: S.june, name: "june", x: -(S.table.w / 2 + 8), d: 1, dress: juneDress(run, S, look) }, // at the table's ends, under the canvas
+    { key: "b", sp: S.june, name: "june", x: S.table.w / 2 + 8, d: -1, delay: 200, dress: juneDress(run, S, look) },
+  ];
+  if (!c || c.width >= 300) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: side * 84, d: -side, stand: IDLE.rug, idle: true, delay: 300 });
+  return scene(run, ctx, c, side, list, (C, A) => C.hold([[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
+}
+const BEAT_FN = { saddle: saddleBeat, hora: horaBeat, feast: feastBeat, rest: restBeat, shelter: shelterBeat };
+
+// ---- one sequence
+async function play(run, ctx) {
+  const S = sprites();
+  const st = run.jb || (run.jb = { step: 0 });
+  const step = st.step++, side = step % 2 ? -1 : 1;
+  const D = decorate(run, st, S, ctx);
+  if (ctx.part === "lead" && ctx.dayIndex === 0) {
+    if (await run.settle(1500)) await toss(run, st, S, ctx, side);
+  } else if (ctx.part === "lead") await meadow(run, st, S, ctx, side, D);
+  else {
+    if (!(await run.settle(1500))) return;
+    const group = FORCE.group || groupOf(), beat = FORCE.beat || beatFor(ctx);
+    const second = beat === "second" ? laterGroup(group) : null, n = riderCount(innerWidth);
+    const start = D.gate ? cardOf(st.gate) : null;
+    if (!(await ride(run, S, ctx, group, { side, n, start, longNotes: beat === "second" && !second }))) return;
+    if (beat === "second") {
+      if (second && (await run.settle(1500))) await ride(run, S, ctx, second, { side: -side, n, start });
+    } else if (await run.settle(1500)) await BEAT_FN[beat](run, st, S, ctx, -side);
+  }
+  await run.sleep(1200);
+}
+
+defineSeason({
+  id: "junii-brasovului",
+  name: "Junii Brașovului",
+  cultures: ["romania"],
+  date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
+  region: "Transilvania", // the region's Romanian name, as the other shows name theirs
+  // Friday's blanket toss and Saturday's cleaning of the meadow are the
+  // lead-up; the feast ends the same evening, so there is no afterglow.
+  parts: { lead: { days: 2 }, after: { days: 0 } },
+  snowCaps: true,
+  play,
+  art: ART,
+  selftest: {
+    part: "day",
+    weather: { condition: "snowy", phase: "afternoon" },
+    caps: true,
+    actor: { name: "the riders", select: '[data-sf-actor="rider"]' },
+    decor: { name: "the rocks", id: "rocks", min: 1 },
+  },
+  internals: {
+    JB_PAL, ART, sprites, GROUPS, GROUP, COAT_IDS, RIDER, HEADS, JUNE, JUNE_AIR, DANCER, BLANKET, MACE, ROCKS, TABLE, GATE, BANNER_T, FR, IDLE, FORCE,
+    groupOf, coatOf, laterGroup, cloaked, ribbonsOf, bannerFrame, beatFor, tossPlan, throwPlan, decorPlan, riderCount, BEATS, FAVOURED, EARLY, horseClear,
+  },
+});

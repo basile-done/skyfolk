@@ -46,12 +46,12 @@ describe("Sfânta Maria on the calendar: lead-up 13–14 Aug, the day 15 Aug, af
 describe("the story", () => {
   const ctx = (o) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "afternoon", ...o });
   test("wind: still in rain, a breeze, windy, storm", () => {
-    assert.equal(I.windOf(ctx({ family: "rain", condition: "rainy" })), 0);
-    assert.equal(I.windOf(ctx()), 1);
-    assert.equal(I.windOf(ctx({ family: "partly", condition: "windy" })), 2);
-    assert.equal(I.windOf(ctx({ family: "partly", condition: "windy-variant" })), 2);
-    assert.equal(I.windOf(ctx({ family: "storm", condition: "lightning-rainy" })), 3);
-    assert.equal(I.windOf(null), 1);
+    assert.equal(T.TOOLKIT.windOf(ctx({ family: "rain", condition: "rainy" })), 0);
+    assert.equal(T.TOOLKIT.windOf(ctx()), 1);
+    assert.equal(T.TOOLKIT.windOf(ctx({ family: "partly", condition: "windy" })), 2);
+    assert.equal(T.TOOLKIT.windOf(ctx({ family: "partly", condition: "windy-variant" })), 2);
+    assert.equal(T.TOOLKIT.windOf(ctx({ family: "storm", condition: "lightning-rainy" })), 3);
+    assert.equal(T.TOOLKIT.windOf(null), 1);
   });
   test("sails: reefed in a storm, full in the wind, slack in calm heat (towed), else normal; the ship's speed follows", () => {
     assert.equal(I.sailsOf(ctx({ family: "storm", condition: "lightning-rainy", band: "hot" })), "reef");

@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "opt-martie";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, imgHtml, lazyArt, mirror, puff, rise, rule, setFrame, sharedArt, snowTop, stamp, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -16,9 +16,8 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, 
 // never with kitchen or housework things; the one heart comes with the hug.
 //
 // The date sits inside Mărțișor's days (1–9 March): on 8 March both are on
-// their main day, and by the overlap rule the holiday with more main days
-// (Mărțișor, nine) yields the date, so 8 Martie keeps its only day. 6–7 and
-// 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
+// their main day, and by the overlap rule they take turns, window by window.
+// 6–7 and 9–10 March are Mărțișor's, so the lead-up and the afterglow show only in
 // preview; they are kept light but real.
 //
 // Card-tied (run.decorate): the flowers on the cards, the drawing, the hidden
@@ -614,8 +613,9 @@ defineSeason({
   name: "8 Martie",
   cultures: ["romania"],
   date: DATE.fixed(3, 8),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
-  // Inside Mărțișor's days (1–9 March): its one main day wins the 8th.
+  // Inside Mărțișor's days (1–9 March): on the 8th the two take turns.
   snowCaps: true,
   play,
   art: ART,

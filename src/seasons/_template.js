@@ -78,6 +78,7 @@ defineSeason({
   name: "My holiday",
   cultures: ["romania"], // the calendars that preselect it (keys of CULTURES in core/80-seasons.js)
   date: DATE.fixed(6, 15), // or DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.nthWeekday(5, 0, 2), …
+  region: "nationwide", // where it is kept: "nationwide", or the regions by name, broadest first: ["Muntenia", "Dobrogea"]
   parts: { lead: { days: 2 }, after: { days: 2 } }, // defaults; { day: { phases: ["dusk", "night"] } } limits a part to those phases
   // defaultOn: true,      // only for a holiday that names no culture: on unless the card says shows: { holidays: { my-holiday: false } }
   // snowCaps: false,      // caps on the cards while it snows (default: true, whatever the date; off only if your own scene covers the card tops)

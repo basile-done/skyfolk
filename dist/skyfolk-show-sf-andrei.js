@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "sf-andrei": built from src/seasons/sf-andrei.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "sf-andrei": built from src/seasons/sf-andrei.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "sf-andrei";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, grid, keepClear, lazyArt, out, puff, px, shown } = K;
 { // the show's own code
 // sf-andrei: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
@@ -582,6 +582,7 @@ defineSeason({
   name: "Sfântul Andrei",
   cultures: ["romania"],
   date: DATE.fixed(11, 30),
+  region: "nationwide",
   snowCaps: true, // wolf tracks in the snow
   play,
   art: ART,

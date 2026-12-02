@@ -16,7 +16,7 @@ import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weathe
 
 process.env.SF_MODULE = writeTestBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
-const { DAY, resolveDate, SF } = T;
+const { DAY, resolveDate, resolveAll, SF } = T;
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));
 // the same selection as the browser suites: an unknown id is an error, so a
 // typo cannot pass by checking nothing
@@ -99,10 +99,48 @@ test("the browser suite's weather runs: every part meets every family once, ever
   assert.deepEqual([...new Set(named.map((r) => r.condition))].sort(), ["clear-night", "partlycloudy"], "clear-night at night; partlycloudy, never windy");
 });
 
+// Shows that take turns: on every date of 2026–2035 where several shows are
+// due (the shows on by default, and every pair of them alone), in every
+// phase of the day, window after window as the scheduler passes the turn
+// on, every one of them that may play in that phase gets a window: none is
+// starved, whatever the lengths of their main days, the alphabet or their
+// phase gates.
+test("shows that take turns: none is starved, in any phase of the day (2026–2035)", () => {
+  const on = T.SEASONS.filter((x) => x.kind === "date" && T.seasonOn(x, {}) && picked.includes(x.id));
+  const pairs = on.flatMap((a, i) => on.slice(i + 1).map((b) => [a, b]));
+  const at0 = T.TURN.at, met = new Set();
+  try {
+    for (const list of [on, ...pairs]) {
+      const ids = new Set(list.map((x) => x.id)), cfg = { seasons: Object.fromEntries(T.SEASONS.map((x) => [x.id, ids.has(x.id)])) };
+      for (let n = DAY.num(YEARS[0], 1, 1); n <= DAY.num(YEARS[YEARS.length - 1], 12, 31); n++) {
+        const due = resolveAll(n, list);
+        if (due.length < 2) continue;
+        met.add(due.map((b) => b.id).join("+"));
+        for (const phase of ALL_PHASES) {
+          const el = card({ ...cfg, preview: { date: DAY.iso(n) } });
+          el._sc = { condition: "cloudy", band: "cool", phase };
+          const may = due.filter((b) => T.phaseOk(b, { phase })).map((b) => b.id), played = new Set();
+          T.TURN.at = null;
+          for (let w = 0; w < 2 * due.length; w++) {
+            const b = T.seasonFor(el);
+            assert.deepEqual(b.turns, due.map((x) => x.id), `${DAY.iso(n)}: the beat names the shows taking turns`);
+            if (T.phaseOk(b, { phase })) played.add(b.id);
+            T.TURN.at = T.CALENDAR.nextTurn(b.turns, b.id);
+          }
+          assert.deepEqual([...played].sort(), may, `${DAY.iso(n)} at ${phase}: every show that may play gets a window`);
+        }
+      }
+    }
+  } finally {
+    T.TURN.at = at0;
+  }
+  if (!process.env.SF_SEASON) assert.ok(met.has("martisor+opt-martie") && met.has("rusalii+unu-iunie"), "the shipped shows that meet are seen");
+});
+
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
   const src = fs.readFileSync(files.get(s.id).file, "utf8");
 
-  test("shape: id = file name, kind, parts, defaultOn, snowCaps, play (no priority)", () => {
+  test("shape: id = file name, kind, region, parts, defaultOn, snowCaps, play (no priority)", () => {
     assert.match(s.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
     assert.equal(typeof s.name, "string", "a name for people");
@@ -118,7 +156,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
       if (p !== "day") assert.ok(Number.isInteger(part.days) && part.days >= 0 && part.days <= 14, `${p}.days ${part.days} (0–14)`);
       if (part.phases) for (const ph of part.phases) assert.ok(PHASES.has(ph), `${p}.phases: ${ph}`);
     }
-    const known = new Set(["id", "name", "date", "weather", "cultures", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    if (s.kind === "date") assert.ok(Array.isArray(s.region) && s.region.length, `a region for the editor's tags: region: "nationwide", or the regions where it is kept`);
+    else assert.equal(s.region, undefined, "an everyday show has no region");
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 
@@ -133,22 +173,21 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
         }
       }
     });
-    // The overlap rule: a holiday never loses its only main day (when two main
-    // days meet, the one with more main days yields), so every occurrence
-    // keeps at least one of its main days.
-    test("the resolver returns it on its day (2026–2035), and its whole window resolves to it or to a higher-ranked beat", () => {
+    // The overlap rule: a main day is never lost; shows whose main days meet
+    // take turns (resolveAll lists them all), so every main day of every
+    // occurrence plays. A lead-up or afterglow day yields to another show's
+    // main day, or to a nearer one, or takes turns with one as near.
+    test("the resolver returns it on every main day (2026–2035), alone or taking turns, and its whole window resolves to it, to a show it takes turns with, or to a higher-ranked beat", () => {
       const all = T.SEASONS.filter((x) => T.seasonOn(x, {}));
       for (const y of YEARS) for (const o of s.date.occ(y)) {
-        let won = 0;
         for (let n = o.start; n <= o.end; n++) {
-          const b = resolveDate(n, all);
-          assert.equal(b && b.part, "day", `${DAY.iso(n)}: a day, never less`);
-          if (b.id === s.id) won++;
+          const due = resolveAll(n, all);
+          assert.ok(due.length && due.every((b) => b.part === "day"), `${DAY.iso(n)}: a day, never less`);
+          assert.ok(due.some((b) => b.id === s.id), `${DAY.iso(n)}: ${s.id} loses its main day to ${due.map((b) => b.id).join(", ")}: the overlap rule says shows whose main days meet take turns`);
         }
-        assert.ok(won > 0, `${s.id} loses every main day from ${DAY.iso(o.start)} (to ${resolveDate(o.start, all).id}): the overlap rule says a holiday never loses its only main day, and the one with more main days yields; here the dates cannot go round, so move a date`);
         for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) {
-          const b = resolveDate(n, all), mine = T.CALENDAR.beatOn(s, n);
-          assert.ok(b && (b.id === s.id || T.CALENDAR.better(b, mine)), `${DAY.iso(n)}: resolved ${b && b.id}`);
+          const due = resolveAll(n, all), mine = T.CALENDAR.beatOn(s, n);
+          assert.ok(due.length && (due.some((b) => b.id === s.id) || T.CALENDAR.better(due[0], mine)), `${DAY.iso(n)}: resolved ${due.map((b) => b.id).join(", ")}`);
         }
       }
     });

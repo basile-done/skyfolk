@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "paste": built from src/seasons/paste.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "paste": built from src/seasons/paste.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "paste";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, castPass, defineSeason, dots, firstBox, follow, fr, frameEl, frameHtml, imgHtml, lazyArt, orthodoxEaster, paint, puff, rise, rule, setFrame, sharedArt, snowTop, stamp, upperCards, wearFrame, zoneBox } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, castPass, defineSeason, dots, firstBox, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards, wearFrame, zoneBox } = K;
 { // the show's own code
 // paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
@@ -911,6 +911,7 @@ defineSeason({
   name: "Paște",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } }, // Good Friday, Holy Saturday; Wednesday, Thursday
   snowCaps: true, // a late snow in April shows the eggs in the caps
   play: paste,

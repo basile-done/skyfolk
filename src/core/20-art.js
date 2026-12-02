@@ -33,6 +33,20 @@ function dots(rows, list, ox = 0, oy = 0) {
 }
 const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// Drawing on a grid changed in place: grid(w, h) of clear cells, out(g) its
+// rows; px a pixel, hl a row from x0 to x1 (outside the grid ignored).
+const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
+const out = (g) => g.map((r) => r.join(""));
+const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
+const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// Dark glasses on a character (the hot look): per frame an overlay on its
+// outlined grid (paint it with ring: false), a dark line on row y from x0 to
+// x1 of the frame; at(f, i) → [y, x0, x1], or null: none on that frame.
+const shadesOn = (frames, at) => frames.map((f, i) => {
+  const g = grid(f[0].length + 2, f.length + 2), s = at(f, i);
+  if (s) hl(g, s[1] + 1, s[2] + 1, s[0] + 1, "k");
+  return out(g);
+});
 // Snow resting on a character: per frame an overlay on its outlined grid (one
 // more pixel each side; paint it with ring: false), "n" on the top pixel of
 // every column whose top pixel is in rows 0…maxRow. o: maxRow (3); thick: 2

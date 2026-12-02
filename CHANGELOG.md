@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.2.2-beta.1
+
+**Manual installs: copy every `.js` file of the release, now including the
+nine new show files (`skyfolk-show-armindeni.js`, `-caloianul.js`,
+`-cucii.js`, `-junii-brasovului.js`, `-lazarelul.js`, `-maslenita.js`,
+`-paparuda.js`, `-sambra-oilor.js` and `-tanjaua.js`),** and bump `?v=`.
+The show files of this release need its core. Marketplace installs need
+nothing.
+
+A beta of 0.2.2, for trying nine regional Romanian shows (28 shows in all)
+and shows that share a day taking turns before the stable release. The
+Marketplace offers it only to those who switch on pre-releases for Skyfolk.
+
+- New show: Maslenița (#19), Cheese Week and Forgiveness Sunday of the
+  Lipovan Russians of Dobrogea: a household fries blini and the stack grows
+  day by day while neighbours dance in a chain; on Forgiveness Sunday young
+  and old meet on a card and bow (Orthodox Easter − 49, a six-day lead-up,
+  one quiet day after).
+- New show: Cucii (#20), Muntenia, the Monday that opens Lent: a tall
+  paper-flower mask is made on the cards, then masked runners with bell
+  belts scatter the last grey wisps of winter (snow drifts when it snows)
+  and wish a neighbour health with a soft tap on the shoulder or a
+  handshake.
+- New show: Lăzărelul (#21), Dobrogea: the girls' chain dance from yard to
+  yard on the Saturday before Florii, with a rehearsal day before and a
+  quiet day after (the dress drying, the basket empty).
+- New show: Junii Brașovului (#22): the riders of Brașov trot the cards
+  behind their banner, one of seven groups at a time, then the hora and the
+  mace by the rocks; Friday's blanket toss and Saturday's meadow before it.
+- New show: Caloianul (#23), the clay rain-doll (Muntenia and Dobrogea;
+  the third Tuesday after Orthodox Easter to the Thursday, with a making
+  day before and the feast after).
+- New show: Paparuda (#24), the rain-calling dance: a leaf-clad child,
+  clapping friends and buckets of water on the third Thursday after
+  Orthodox Easter, with buckets drying the day after. Its lead-up (leaves
+  cut the day before) falls on Caloianul's second main day, so it shows
+  only with Caloianul switched off.
+- New show: Armindeni (#25, 1 May), the May pole at the gate: carried home
+  on the eve, raised on the day with a fiddler and a cloth of wormwood
+  wine, left to wait for the wheat. Rain on the day gets its own moment.
+- New show: Sâmbra oilor (#26), the measuring of the milk on the first
+  Sunday of May, or the Sunday after when that is Orthodox Easter
+  (Maramureș and Țara Oașului): the fold goes up, the ewes
+  are milked at the gate and the milk measured and tallied, a meal with a
+  fiddler, then the flock climbs to the mountain.
+- New show: Tânjaua de pe Mara (#27), Maramureș, the second Sunday of May:
+  the plough team cuts the first furrow, the yoke poles are dressed by a
+  carved gate, pairs of lads pull the ploughman on his cart to the stream
+  where a pail splashes him (in real rain the sky does it), and the village
+  dances; on Monday shoots stand in the furrow.
+- Shows whose main days fall on the same date take turns, one run window
+  each, instead of one always winning (8 Martie and Mărțișor on 8 March,
+  Caloianul and Paparuda every year, Rusalii and 1 Iunie when they meet).
+  The first window after the page opens plays the show the clock gives, so
+  short visits see each; whose turn it is lives in the page's memory only.
+- Every holiday names where it is kept (`region`): "nationwide", or its
+  regions by name. It is for people only: the visual editor shows it as a
+  tag and filters the holiday list by it (Nationwide, Dobrogea,
+  Maramureș, …); it plays no part in which show plays. Like the other
+  holidays, the nine new ones belong to the Romanian calendar and are on
+  by default.
+- The visual editor marks ON NOW every show that takes its turn that day.
+- For show authors: a group walking a route with stops (`groupPass`) and
+  its route helpers (`legDir`, `onLeg`, `trailSpot`, `stretchLeg`,
+  `cardLeg`, `edgeLeg`, `routeStops`); a date rule that moves when it
+  falls on Orthodox Easter Sunday (`DATE.nthWeekday`'s fifth argument);
+  wind as a shared look (`windOf`,
+  `sway`); tiled strips along a card edge (`edgeStrip`); a directed puff.
+  See `dev/SEASONS.md`.
+- Tests: a browser suite at screen sizes from a phone to 6K. On a big
+  screen with more than 80 cards in view, the cards after the 80th get no
+  caps or shows yet (a known gap in the backlog).
+
 ## 0.2.1-beta.1
 
 **Manual installs: copy every `.js` file of the release, now including

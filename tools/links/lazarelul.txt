@@ -1,0 +1,18 @@
+Friday, dawn: sorting by height, the clothes line | lazarelul:lead,sunny,dawn,cool,9
+Friday: the coil tangles, then works | lazarelul:lead,sunny,afternoon,mild,17
+Friday, dusk: beads, the leader's kerchief, the line full of dress | lazarelul:lead,sunny,dusk,mild,14
+Friday night: a practice by one lantern | lazarelul:lead,clear-night,night,cold,5
+The day, dawn: gathering at the home cloth | lazarelul:day,sunny,dawn,cool,9
+The day, morning: the coil at a yard gate | lazarelul:day,sunny,morning,mild,18
+The day, afternoon: a fuller basket | lazarelul:day,partlycloudy,afternoon,mild,19
+The day, dusk: the last yard and home | lazarelul:day,cloudy,dusk,cool,11
+The day, night: the share-out by lantern | lazarelul:day,clear-night,night,cold,6
+The day, rain: umbrellas for every second girl | lazarelul:day,rainy,morning
+The day, storm: no coil, no song | lazarelul:day,lightning-rainy,morning
+The day, snow: a winding trail through the caps | lazarelul:day,snowy,afternoon,freezing,-2
+The day, fog: the lantern by day | lazarelul:day,fog,morning
+The day, frost: shawls, breath, a slip | lazarelul:day,sunny,morning,freezing,-4
+The day, heat: shades, in the gate's shade | lazarelul:day,sunny,afternoon,hot,33
+The day, exceptional: the line stays at one gate | lazarelul:day,exceptional,morning
+Sunday (Florii): the dress drying, the basket empty | lazarelul:after,sunny,morning,mild,15
+Sunday night: two girls by lantern | lazarelul:after,clear-night,night,cool,8

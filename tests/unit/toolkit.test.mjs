@@ -1,6 +1,6 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js):
-// building frames, snow on a sprite, card picking, the shared firefly. dev/SEASONS.md ("The
-// toolkit") documents each contract.
+// building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
+// directed puff, the shared firefly. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -104,6 +104,325 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.firstBox(d), "x");
     assert.deepEqual(K.boxesOf({ ...d, dead: true }), []);
     assert.equal(K.firstBox(null), null);
+  });
+});
+
+describe("toolkit: wind, a shared look", () => {
+  test("windOf: 0 wet in the rain family, 1 a breeze, 2 windy (in any family), 3 a storm; 1 without a context", () => {
+    assert.equal(K.windOf({ family: "rain", condition: "rainy" }), 0);
+    assert.equal(K.windOf({ family: "rain", condition: "pouring" }), 0);
+    assert.equal(K.windOf({ family: "clear", condition: "sunny" }), 1);
+    assert.equal(K.windOf({ family: "snow", condition: "snowy" }), 1);
+    assert.equal(K.windOf({ family: "fog", condition: "fog" }), 1);
+    assert.equal(K.windOf({ family: "partly", condition: "windy" }), 2);
+    assert.equal(K.windOf({ family: "cloudy", condition: "windy-variant" }), 2);
+    assert.equal(K.windOf({ family: "storm", condition: "lightning-rainy" }), 3);
+    assert.equal(K.windOf({ family: "storm", condition: "windy" }), 3, "a storm stays a storm");
+    assert.equal(K.windOf(undefined), 1);
+    for (const c of Object.keys(T.SF.FAMILY)) assert.ok([0, 1, 2, 3].includes(K.windOf({ family: T.SF.FAMILY[c], condition: c })), c);
+  });
+  test("WIND_SWAY: wider and faster with each level", () => {
+    assert.equal(K.WIND_SWAY.length, 4);
+    for (let i = 1; i < 4; i++) assert.ok(K.WIND_SWAY[i].deg > K.WIND_SWAY[i - 1].deg && K.WIND_SWAY[i].ms < K.WIND_SWAY[i - 1].ms, `${i}`);
+  });
+  test("sway: an endless alternating turn at the level's angle and pace, out of step; k, origin and base", () => {
+    const calls = [], el = { style: {}, animate: (kf, o) => { calls.push({ kf, o }); return "anim"; } };
+    assert.equal(K.sway(el, 2), "anim");
+    const { kf, o } = calls[0], { deg, ms } = K.WIND_SWAY[2];
+    assert.deepEqual(kf, [{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }]);
+    assert.equal(o.iterations, Infinity);
+    assert.equal(o.direction, "alternate");
+    assert.ok(o.duration >= ms * 0.85 && o.duration <= ms * 1.15 && o.delay <= 0 && o.delay >= -ms);
+    assert.equal(el.style.transformOrigin, undefined, "the origin is left alone");
+    K.sway(el, 9, { k: 0.5, origin: "50% 100%", base: "scaleX(-1)" });
+    assert.deepEqual(calls[1].kf, [{ transform: `scaleX(-1) rotate(${-K.WIND_SWAY[3].deg / 2}deg)` }, { transform: `scaleX(-1) rotate(${K.WIND_SWAY[3].deg / 2}deg)` }], "clamped to a storm, half the angle, after the base");
+    assert.equal(el.style.transformOrigin, "50% 100%");
+    K.sway(el, -1);
+    assert.match(calls[2].kf[1].transform, new RegExp(`rotate\\(${K.WIND_SWAY[0].deg}deg\\)`), "below 0: wet");
+  });
+});
+
+describe("toolkit: a strip of tiles along a card edge", () => {
+  const sp = { url: "data:t", w: 16, h: 5, n: 2 };
+  test("tilesHtml: whole tiles of one frame from the left, the last cut by the strip, pixelated", () => {
+    const h = K.tilesHtml(sp, 1, 40, 2.4, 3.6, { cls: "water", attrs: 'data-k="2"' });
+    assert.match(h, /^<div class="water" data-k="2" style="position:absolute;left:2px;top:4px;width:40px;height:5px;overflow:hidden;">/);
+    assert.equal((h.match(/<img /g) || []).length, 3, "40 px: 3 tiles of 16, the last cut");
+    assert.deepEqual([...h.matchAll(/left:(\d+)px;top:0;width:16px/g)].map((m) => +m[1]), [0, 16, 32]);
+    assert.equal((h.match(/width="32" height="5"/g) || []).length, 3, "each tile a window on the whole sheet");
+    assert.equal((h.match(/image-rendering:pixelated;transform:translateX\(-16px\)/g) || []).length, 3, "frame 1 on every tile");
+    assert.equal((K.tilesHtml(sp, 0, 4).match(/<img /g) || []).length, 1, "narrower than a tile: one, cut");
+  });
+  const fakeStrip = (n) => {
+    const imgs = Array.from({ length: n }, () => ({ style: {}, anims: [], animate(kf, o) { this.anims.push({ kf, o }); return this.anims.length; } }));
+    return { imgs, querySelectorAll: (q) => (q === "img" ? imgs : []) };
+  };
+  test("setTiles and cycleTiles: every tile shows the frame, or steps through the frames together", () => {
+    const el = fakeStrip(3);
+    K.setTiles(el, sp, 1);
+    assert.deepEqual(el.imgs.map((i) => i.style.transform), ["translateX(-16px)", "translateX(-16px)", "translateX(-16px)"]);
+    assert.deepEqual(K.cycleTiles(el, sp, 0, 1, 900), [], "one frame: nothing to step");
+    assert.equal(K.cycleTiles(el, sp, 2, 2, 800).length, 3);
+    for (const img of el.imgs) {
+      assert.deepEqual(img.anims[0].kf, [{ transform: "translateX(-32px)" }, { transform: "translateX(-64px)" }]);
+      assert.deepEqual(img.anims[0].o, { duration: 800, easing: "steps(2)", iterations: Infinity }, "the same timing on every tile: in step");
+    }
+    K.setTiles(null, sp, 0); // nothing there: no error
+  });
+  test("edgeStrip: one decoration along the top (or bottom) edge, the card's width less the inset; a look and frames per box", () => {
+    let spec = null;
+    const run = { decorate: (s) => { spec = s; return "d"; } };
+    const looks = { calm: sp, full: { ...sp, h: 7 } };
+    assert.equal(K.edgeStrip(run, "stream", { h: 7, sprite: (box) => (box.ctx.family === "rain" ? looks.full : looks.calm), frames: () => [0, 2], ms: 700 }), "d");
+    assert.deepEqual([spec.id, spec.zone, spec.h, spec.inset, spec.sink], ["stream", "top", 7, 0, 3]);
+    const card = (el, top, width) => ({ el, top, left: 0, width, l: 0, r: width });
+    assert.deepEqual(spec.pick([card("b", 300, 200), card("a", 100, 300)]).map((c) => c.el), ["a"], "default: the top card");
+    assert.deepEqual(spec.pick([card("c", 50, 300), card("a", 100, 300)]).map((c) => c.el), ["a"], "kept across redraws");
+    const strip = fakeStrip(0), box = { w: 40, h: 7, i: 0, ctx: { family: "rain" }, el: { set innerHTML(v) { this.html = v; }, get firstChild() { return strip; } } };
+    spec.draw(box);
+    assert.match(box.el.html, /^<div style="position:absolute;left:0px;top:0px;width:40px;height:7px;/, "the full look fills the box");
+    box.ctx = { family: "clear" };
+    spec.draw(box);
+    assert.match(box.el.html, /top:2px;width:40px;height:5px;/, "a lower look sits on the box's floor");
+    K.edgeStrip(run, "furrow", { h: 5, edge: "bottom", inset: 6, sink: 1, max: 2, minW: 250, sprite: () => sp });
+    assert.deepEqual([spec.zone, spec.inset, spec.sink], ["bottom", 6, 1]);
+    assert.deepEqual(spec.pick([card("a", 100, 200), card("b", 200, 300), card("c", 300, 260)]).map((c) => c.el), ["b", "c"], "max 2, at least minW wide");
+  });
+});
+
+describe("toolkit: puff", () => {
+  const fakeRun = () => {
+    const made = [], stage = { appendChild: (p) => made.push(p) };
+    return { made, stage, fx: (el, kf) => { el.kf = kf; return { finished: new Promise(() => {}) }; } };
+  };
+  const ends = (p) => /translate\(([-\d.]+)px,([-\d.]+)px\) scale\(\.5\)/.exec(p.kf[1].transform).slice(1).map(Number);
+  test("a directed puff: dx, dy drift every particle; the start is held away from the zone by the drift up", () => {
+    const run = fakeRun(), y0 = T.KEEP.y + 200;
+    K.puff(run, 300, y0, { n: 20, spread: 4, dx: 30, dy: -12 });
+    assert.equal(run.made.length, 20);
+    for (const p of run.made) {
+      const [dx, dy] = ends(p);
+      assert.ok(dx >= 28 && dx <= 32, `dx ${dx}`);
+      assert.ok(dy >= -25 && dy <= -15, `dy ${dy}`);
+    }
+    const high = fakeRun();
+    K.puff(high, 300, T.KEEP.y, { n: 1, dy: -12 });
+    const base = /translate\(([-\d.]+)px,([-\d.]+)px\)/.exec(high.made[0].kf[0].transform).slice(1).map(Number);
+    assert.ok(base[1] >= T.KEEP.y + 16 + 12 - 2, `held ${base[1] - T.KEEP.y} px under the line`);
+  });
+});
+
+describe("toolkit: a group on a route", () => {
+  const card = (l, r, top = 300) => ({ l, r, top });
+  const legs = [{ x0: 100, x1: 240, y: 300, c: { l: 74, r: 400 } }, { x0: 300, x1: 420, y: 260, c: { l: 274, r: 500 } }, { x0: 600, x1: 480, y: 320, c: { l: 454, r: 700 } }];
+  test("legDir, onLeg: the way a leg is walked; a point kept on it", () => {
+    assert.equal(K.legDir(legs[0]), 1);
+    assert.equal(K.legDir(legs[2]), -1);
+    assert.equal(K.legDir({ x0: 5, x1: 5 }), 1, "no length: to the right");
+    assert.deepEqual([K.onLeg(legs[2], 400), K.onLeg(legs[2], 650), K.onLeg(legs[2], 500)], [480, 600, 500]);
+  });
+  test("trailSpot: behind a point on the same leg, else on the legs before, never before the start", () => {
+    assert.deepEqual(K.trailSpot(legs, 1, 400, 26), { leg: 1, x: 374 });
+    assert.deepEqual(K.trailSpot(legs, 1, 340, 60), { leg: 0, x: 220 });
+    assert.deepEqual(K.trailSpot(legs, 1, 340, 1000), { leg: 0, x: 100 });
+    assert.deepEqual(K.trailSpot(legs, 2, 520, 26), { leg: 2, x: 546 }, "walking left: behind is to the right");
+  });
+  test("stretchLeg: only ever longer, inside the card", () => {
+    const ends = (L) => [L.x0, L.x1];
+    assert.deepEqual(ends(K.stretchLeg({ x0: 300, x1: 330, c: { l: 274, r: 600 } }, 410, 480)), [300, 480], "the start is already before 410");
+    assert.deepEqual(ends(K.stretchLeg({ x0: 300, x1: 330, c: { l: 274, r: 600 } }, 200, 900)), [300, 574], "held 26 px in from the card's ends");
+    assert.deepEqual(ends(K.stretchLeg({ x0: 500, x1: 400, c: { l: 274, r: 600 } }, 560, 300)), [560, 300], "walking left");
+    const edge = { x0: -24, x1: 1304, c: null };
+    assert.equal(K.stretchLeg(edge, -100, 2000), edge, "the bottom edge is left as it is");
+    assert.deepEqual(ends(edge), [-24, 1304]);
+  });
+  test("cardLeg, edgeLeg: one card from either side; the bottom edge past both sides", () => {
+    const c = { l: 100, r: 400, top: 300, cap: true };
+    assert.deepEqual(K.cardLeg(c, 1), { c, x0: 126, x1: 374, y: 298 });
+    assert.deepEqual(K.cardLeg(c, -1, 30), { c, x0: 370, x1: 130, y: 298 });
+    assert.deepEqual(K.edgeLeg(1), { c: null, x0: -24, x1: 1304, y: 798 });
+    assert.deepEqual(K.edgeLeg(-1, 40), { c: null, x0: 1320, x1: -40, y: 798 });
+  });
+  test("routeStops: in route order; none after the stop that ends a leg, none off the route", () => {
+    const s = [{ leg: 1, x: 400, k: "b" }, { leg: 0, x: 200, ends: true, k: "a2" }, { leg: 0, x: 150, k: "a1" }, { leg: 0, x: 230, k: "cut" }, { leg: 2, x: 590, k: "c2" }, { leg: 2, x: 500, k: "c3" }, { leg: 5, x: 1, k: "off" }];
+    assert.deepEqual(K.routeStops(legs, s).map((q) => q.k), ["a1", "a2", "b", "c2", "c3"]);
+  });
+
+  // a stand-in stage manager: every move done at once and logged
+  const stage = (o = {}) => {
+    const log = [];
+    const C = {
+      run: { dead: false, fx: () => {} }, halted: false, tied: o.tied !== false,
+      at: (a, x, y) => ({ transform: `${x},${y}` }),
+      pose: (a, f, d = a.d) => { a.d = d; a.f = f; },
+      place: (a, x, y, d = a.d) => { Object.assign(a, { x, y, d }); log.push(`${a.name} place ${x}`); },
+      drop: async (a, g, x, d) => { Object.assign(a, { x, y: g.y, d }); log.push(`${a.name} drop ${x}`); return !C.halted; },
+      walk: async (a, g, x) => { a.d = Math.sign(x - a.x) || a.d; a.x = x; log.push(`${a.name} walk ${Math.round(x)}`); return !C.halted; },
+      jump: async (a, x, y) => { Object.assign(a, { x, y }); log.push(`${a.name} jump ${x}`); return !C.halted; },
+      land: () => {},
+      exit: async (a, d) => { log.push(`${a.name} exit ${d}`); return !C.halted; },
+      move: async () => !C.halted,
+      wait: async () => !C.halted,
+    };
+    const actor = (name, i) => ({ i, a: { name, x: -999, y: -999, d: 1, speed: 70, el: { style: {}, sq: {} } } });
+    return { C, actor, of: (name) => log.filter((l) => l.startsWith(`${name} `)).map((l) => l.slice(name.length + 1)) };
+  };
+  const two = [{ x0: 100, x1: 240, y: 300, c: card(74, 400) }, { x0: 300, x1: 420, y: 260, c: card(274, 500) }];
+
+  test("trail: each walks to its spot gap px behind the leader; the leader waits for all, plays once, then on together", async () => {
+    const { C, actor, of } = stage(), M = [actor("a", 0), actor("b", 1), actor("c", 2)], seen = [];
+    const action = (m, s) => { seen.push([m.a.name, s.n, M.map((q) => q.a.x)]); return true; };
+    assert.equal(await K.groupPass(C, two, M, { gap: 30, stops: [{ leg: 1, x: 340, action }] }), true);
+    assert.deepEqual(seen, [["a", 3, [340, 310, 220]]], "once, by the leader, everyone at their spot (c on the leg before)");
+    assert.deepEqual(of("a"), ["drop 100", "walk 240", "jump 300", "walk 340", "walk 420", "exit 1"]);
+    assert.deepEqual(of("c"), ["drop 100", "walk 220", "walk 240", "jump 300", "walk 420", "exit 1"]);
+  });
+  test("line, lead: the leader plays at once; the others stand gap px behind on the leg (never before its start), then leave from where it ended", async () => {
+    const { C, actor, of } = stage(), M = [actor("a", 0), actor("b", 1), actor("c", 2)];
+    let at = null;
+    assert.equal(await K.groupPass(C, two, M, { formation: "line", gap: 50, stops: [{ leg: 0, x: 180, ends: true, action: () => { at = M[0].a.x; return true; } }] }), true);
+    assert.equal(at, 180);
+    assert.deepEqual(of("a"), ["drop 100", "walk 180", "jump 300", "walk 420", "exit 1"], "the stop ends the leg");
+    assert.deepEqual(of("b"), ["drop 100", "walk 130", "walk 180", "jump 300", "walk 420", "exit 1"]);
+    assert.deepEqual(of("c"), ["drop 100", "walk 180", "jump 300", "walk 420", "exit 1"], "its place (80) is before the start: it waits where it landed");
+  });
+  test("each: every member holds its own beat at its place; who leaves some out", async () => {
+    const { C, actor } = stage(), M = [actor("a", 0), actor("b", 1)], got = [];
+    await K.groupPass(C, two, M, { formation: "line", beat: "each", gap: 24, stops: [
+      { leg: 0, x: 200, action: (m) => { got.push(`${m.a.name}@${m.a.x}`); return true; } },
+      { leg: 1, x: 420, who: (m) => m.i === 0, action: (m) => { got.push(`${m.a.name} joy`); return true; } },
+    ] });
+    assert.deepEqual(got.sort(), ["a joy", "a@200", "b@176"]);
+  });
+  test("a stop that ends the walk; the one slip on ice; a cue the leader walks through", async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1)];
+    await K.groupPass(s1.C, two, M, { stops: [{ leg: 1, x: 400, end: true, action: () => true }] });
+    assert.deepEqual(s1.of("a").slice(-1), ["walk 400"], "no exit after an end");
+    assert.deepEqual(s1.of("b").slice(-1), ["walk 374"]);
+    const s2 = stage(), N = [s2.actor("a", 0), s2.actor("b", 1)], cued = [];
+    await K.groupPass(s2.C, two, N, { slip: { leg: 0, who: (m) => m.i === 0 }, stops: [{ leg: 1, x: 360, cue: true, action: (m) => { cued.push(m.a.name); return true; } }] });
+    assert.deepEqual(s2.of("a"), ["drop 100", "walk 149", "walk 240", "jump 300", "walk 360", "walk 420", "exit 1"], "35 % of the way, a slide, on; the cue walked through");
+    assert.deepEqual(s2.of("b"), ["drop 100", "walk 240", "jump 300", "walk 420", "exit 1"], "only the leader slips; the others pass the cue");
+    assert.deepEqual(cued, ["a"]);
+  });
+  test("who: the leader waits only for the members a stop admits; a stop that leaves the leader out is played by each, also on the bottom edge", { timeout: 10000 }, async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1), s1.actor("c", 2)], seen = [];
+    assert.equal(await K.groupPass(s1.C, two, M, { gap: 30, wait: 60000, stops: [{ leg: 1, x: 400, who: (m) => m.i < 2, action: (m, s) => { seen.push([m.a.name, s.n]); return true; } }] }), true);
+    assert.deepEqual(seen, [["a", 2]], "two admitted, both there: no wait for c");
+    const s2 = stage({ tied: false }), N = [s2.actor("a", 0), s2.actor("b", 1)], got = [];
+    assert.equal(await K.groupPass(s2.C, null, N, { formation: "line", beat: "lead", wait: 60000, stops: [{ leg: 0, x: 640, who: (m) => m.i === 1, action: (m) => { got.push(m.a.name); return true; } }] }), true);
+    assert.deepEqual(got, ["b"], "b plays it itself, nobody waits for the leader");
+  });
+  test("followers never wait for ever: when the leader's walk ends before a stop, they go on", { timeout: 10000 }, async () => {
+    const s1 = stage(), M = [s1.actor("a", 0), s1.actor("b", 1)];
+    const r = await K.groupPass(s1.C, two, M, { formation: "line", beat: "lead", gap: 20, wait: 60000, legEnd: async (m, g) => !(m.i === 0 && g === 0), stops: [{ leg: 1, x: 400, action: () => true }] });
+    assert.equal(r, false, "the leader stopped");
+    assert.deepEqual(s1.of("b").slice(-2), ["walk 420", "exit 1"], "b walked on and left");
+  });
+  test("no cards: along the bottom edge, placed (no drop) and gone off the far side (no exit); a halt ends it", async () => {
+    const s1 = stage({ tied: false }), M = [s1.actor("a", 0)];
+    assert.equal(await K.groupPass(s1.C, null, M, { side: -1 }), true);
+    assert.deepEqual(s1.of("a"), ["place 1304", "walk -24"]);
+    const s2 = stage(), H = [s2.actor("a", 0), s2.actor("b", 1)];
+    assert.equal(await K.groupPass(s2.C, two, H, { stops: [{ leg: 0, x: 200, action: () => { s2.C.halted = true; return true; } }] }), false);
+    assert.equal(s2.of("a").includes("exit 1"), false);
+  });
+});
+
+describe("toolkit: drawing on a grid, dark glasses", () => {
+  test("grid, px, hl, out: changed in place, outside the grid ignored", () => {
+    const g = K.grid(4, 2);
+    K.px(g, 0, 0, "a");
+    K.px(g, 9, 0, "z");
+    K.px(g, 0, 5, "z");
+    K.hl(g, 1, 5, 1, "b");
+    assert.deepEqual(K.out(g), ["a...", ".bbb"]);
+  });
+  test("shadesOn: a dark line per frame on the outlined grid; null: none on that frame", () => {
+    const F = ["....", "...."];
+    const [a, b] = K.shadesOn([F, F], (f, i) => (i ? null : [1, 1, 2]));
+    assert.deepEqual(a, ["......", "......", "..kk..", "......"]);
+    assert.deepEqual(b, ["......", "......", "......", "......"]);
+    assert.deepEqual(K.shadesOn([F], () => [0, 2, 9])[0][1], "...kkk", "cut at the grid's edge");
+  });
+});
+
+describe("toolkit: arcs, throws and holds", () => {
+  test("arcFrames: n + 1 points, lift px above the line at the middle", () => {
+    assert.deepEqual(K.arcFrames({ x: 0, y: 0 }, { x: 80, y: 0 }, 10, (x, y) => [x, y], 4), [[0, 0], [20, -7.5], [40, -10], [60, -7.5], [80, 0]]);
+    assert.equal(K.arcFrames({ x: 0, y: 0 }, { x: 8, y: 8 }, 0, (x, y) => [x, y]).length, 9, "8 steps by default");
+    assert.deepEqual(K.arcFrames({ x: 0, y: 0 }, { x: 8, y: 8 }, 0, (x, y) => [x, y])[4], [4, 4], "no lift: the straight line");
+  });
+  // a cast on a stand-in run: every animation finishes at once and is logged
+  const castOf = () => {
+    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { moves.push({ kf: kf.map((k) => k.transform), ms: o.duration, easing: o.easing }); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
+    const C = K.cast(run, true);
+    const a = { el: { style: {}, fl: { style: {} } }, walk: [], strips: [], w: 10, h: 10, x: 100, y: 200, d: 1 };
+    return { C, a, moves };
+  };
+  test("C.lob: up easing out to the top (halfway, or o.at), o.top there, down easing in; false when o.top says so", async () => {
+    const { C, a, moves } = castOf(), tops = [];
+    assert.equal(await C.lob(a, 140, 180, 30, { up: 300, down: 200, top: () => { tops.push(a.x); return true; } }), true);
+    assert.deepEqual(moves.map((m) => [m.ms, m.easing]), [[300, "ease-out"], [200, "ease-in"]]);
+    assert.deepEqual(moves.map((m) => m.kf), [["translate(95px,192px)", "translate(115px,162px)"], ["translate(115px,162px)", "translate(135px,172px)"]]);
+    assert.deepEqual([tops, a.x, a.y], [[100], 140, 180], "o.top before the fall; where it landed");
+    const s2 = castOf();
+    assert.equal(await s2.C.lob(s2.a, 100, 200, 20, { up: 100, at: 90, top: async () => false }), false);
+    assert.deepEqual(s2.moves.map((m) => [m.kf[1], m.ms]), [["translate(85px,172px)", 100]], "o.at: the top's x; no fall after a false top");
+  });
+  test("C.hold: poses (frames stepped, a facing each), true when the time is up, false once halted", async () => {
+    const { C, a } = castOf(), b = { ...castOf().a, d: -1 };
+    assert.equal(await C.hold([[a, [3, 4], -1], [b, 5]], 0), true);
+    assert.deepEqual([a.d, a.el.fl.style.transform, b.d, b.el.fl.style.transform], [-1, "scaleX(-1)", -1, "scaleX(-1)"]);
+    C.halted = true;
+    assert.equal(await C.hold([[a, 3]], 1000), false);
+  });
+  test("shown: on the page at opacity 0.5 or more", () => {
+    const keep = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (el) => ({ opacity: el.op });
+    try {
+      assert.deepEqual([{ isConnected: true, op: "0.5" }, { isConnected: true, op: "0.4" }, { isConnected: false, op: "1" }, null].map(K.shown), [true, false, false, false]);
+    } finally { globalThis.getComputedStyle = keep; }
+  });
+});
+
+describe("toolkit: a route through given cards", () => {
+  const card = (id, l, top, w = 300) => ({ el: { id }, l, r: l + w, left: l, width: w, top, room: 200 });
+  const cards = [card("a", 20, 300), card("b", 360, 300), card("c", 700, 300), card("d", 20, 520), card("e", 360, 520)];
+  const ids = (legs) => legs && legs.map((L) => L.c.el.id);
+  const withRandom = (r, fn) => { const keep = Math.random; Math.random = () => r; try { return fn(); } finally { Math.random = keep; } };
+  test("legOnCard: the leg on a card element, -1 for none or no legs", () => {
+    const legs = [{ c: cards[0] }, { c: cards[1] }];
+    assert.deepEqual([K.legOnCard(legs, cards[1].el), K.legOnCard(legs, cards[4].el), K.legOnCard(null, cards[1].el)], [1, -1, -1]);
+  });
+  test("routeVia: the start card, at most o.max legs (never under 2); null under two cards or with no room", () => {
+    const legs = withRandom(0, () => K.routeVia(null, { cards, side: 1, start: cards[1].el }));
+    assert.equal(ids(legs)[0], "b");
+    assert.equal(withRandom(0.99, () => K.routeVia(null, { cards, side: 1, max: 1 })).length, 2);
+    assert.equal(K.routeVia(null, { cards: cards.slice(0, 1) }), null);
+    assert.equal(K.routeVia(null, { cards, room: 300 }), null, "no card with 300 px above it");
+    assert.equal(ids(withRandom(0, () => K.routeVia(null, { cards, side: 1, start: (c) => c.el.id === "c" })))[0], "c", "a test for the first card");
+  });
+  test("routeVia: with o.want the route over the most of them; o.score and o.enough your own", () => {
+    const want = new Set([cards[2].el, cards[1].el]);
+    const legs = withRandom(0, () => K.routeVia(null, { cards, side: 1, want }));
+    assert.equal(ids(legs).filter((id) => id === "b" || id === "c").length, 2);
+    let n = 0;
+    withRandom(0, () => K.routeVia(null, { cards, side: 1, tries: 6, score: () => ++n, enough: 3 }));
+    assert.equal(n, 3, "stops at the first route that scores enough");
+  });
+});
+
+describe("toolkit: groupPass's jump height", () => {
+  test("lift: the height of each jump between legs (30 + 0.15 × the gap by default)", async () => {
+    const lifts = [];
+    const C = { run: { dead: false }, halted: false, tied: true, at: () => ({}), pose: () => {}, land: () => {}, move: async () => true, wait: async () => true,
+      drop: async (a, g, x) => { a.x = x; return true; }, walk: async (a, g, x) => { a.x = x; return true; }, exit: async () => true,
+      jump: async (a, x, y, lift) => { lifts.push(lift); a.x = x; return true; } };
+    const legs = [{ x0: 100, x1: 240, y: 300, c: {} }, { x0: 300, x1: 420, y: 260, c: {} }];
+    await K.groupPass(C, legs, [{ a: { x: 0, d: 1, speed: 70 } }]);
+    await K.groupPass(C, legs, [{ a: { x: 0, d: 1, speed: 70 } }], { lift: 26 });
+    assert.deepEqual(lifts, [39, 35]);
   });
 });
 

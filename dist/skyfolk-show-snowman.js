@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "snowman";
 export default function (K) {
 "use strict";
-const { DECOR, PAL, defineSeason, fr, lazyArt, pickCard, puff } = K;
+const { DECOR, PAL, defineSeason, fr, lazyArt, out, pickCard, puff, px } = K;
 { // the show's own code
 // snowman: weather moment, while it snows and no holiday is on: a snowman is built up step by step on a card (a second on another card if the window is long), with snow caps; it melts when the snow stops or the window ends
 //

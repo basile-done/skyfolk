@@ -2,10 +2,12 @@
 // Every show ships as its own file next to this one (skyfolk-show-<id>.js,
 // NAMES.showFile), loaded with import() only when it is needed
 // (docs/DECISIONS.md, "Show files"):
-//   - before a window: the scheduler waits for the due show's file;
+//   - before a window: the scheduler waits for the due show's file (for
+//     shows that take turns on a day: all of their files);
 //   - at the end of a window: the show due at the next look and the one due
 //     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
-//     file), so a dashboard left open gets a newly due show without a reload;
+//     file), every one of them when shows take turns, so a dashboard left
+//     open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
@@ -115,15 +117,16 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight (the effective date's: solar midnight, card _date()).
+  // next midnight (the effective date's: solar midnight, card _date()),
+  // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
-    const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
+    const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
     const cur = seasonFor(o);
-    this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
+    this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
   // Release the painted sprites of every show not in keep.

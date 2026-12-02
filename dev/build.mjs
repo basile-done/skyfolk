@@ -122,6 +122,20 @@ export const editorBody = (src, names) => `"use strict";\nconst { ${names.join("
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
 const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+// A season's region (docs/DECISIONS.md, "A region for every holiday"),
+// checked here so the core need not: "nationwide" alone, or 1 to 6 names of
+// 1 to 40 characters, none twice; none for an everyday show. → the list
+export function regionOf(spec) {
+  const bad = (why) => new Error(`season ${spec.id}: region: ${why}`);
+  if (spec.region === undefined) return undefined;
+  const list = [].concat(spec.region);
+  if (spec.weather) throw bad("an everyday show has none (it plays wherever the weather holds)");
+  if (!list.length || list.length > 6) throw bad('"nationwide", or 1 to 6 region names');
+  for (const r of list) if (typeof r !== "string" || r !== r.trim() || !r || r.length > 40) throw bad(`a name of 1 to 40 characters without spaces around it, not ${JSON.stringify(r)}`);
+  if (new Set(list).size !== list.length) throw bad("a name given twice");
+  if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
+  return list;
+}
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
   const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
@@ -135,6 +149,7 @@ export function seasonFacts(seasons) {
     const K = new Proxy({}, { get: (t, k) => (k === "defineSeason" ? (spec) => got.push(spec) : Object.prototype.hasOwnProperty.call(real, k) ? real[k] : nothing) });
     vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, core))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
+    regionOf(got[0]);
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm

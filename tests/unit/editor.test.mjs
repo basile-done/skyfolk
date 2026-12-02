@@ -419,7 +419,15 @@ describe("the rows", () => {
     assert.equal(P.partOff(dusk, "day", "night"), null);
     assert.equal(P.partOff(dusk, "lead", "morning"), null);
     assert.equal(P.partOff(dusk, "day", null), null, "no card on the page: not known, not off");
-    assert.deepEqual(P.regionsOf(), [...new Set(T.SHOW_FACTS.map((f) => f.region).filter(Boolean))].sort(), "the chips read the region fact, none today");
+    const named = [...new Set(T.SHOW_FACTS.flatMap((f) => f.region || []))].filter((r) => r !== "nationwide").sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(P.regionsOf(), ["nationwide", ...named], "the chips read the region fact: nationwide first, then the regions");
+    assert.ok(named.includes("Maramureș") && named.includes("Dobrogea"));
+    assert.deepEqual(P.regionOf("caloianul"), ["Muntenia", "Dobrogea"]);
+    assert.deepEqual(row("caloianul", 2026, 12, 1).tags, ["Romania", "Muntenia", "Dobrogea"], "a region is a tag");
+    assert.deepEqual(row("ignat", 2026, 12, 1).tags, ["Romania"], "nationwide is no tag, only a chip");
+    assert.ok(row("ignat", 2026, 12, 1).hay.includes("nationwide"), "searchable by its chip's name");
+    assert.equal(P.regionName("nationwide"), "Nationwide");
+    assert.deepEqual(P.playingOn({}, DAY.num(2027, 3, 8)), ["martisor", "opt-martie"], "ON NOW marks every show that takes turns that day");
   });
   test("everyday shows: when they play, in words from their weather facts", () => {
     const rows = P.everydayRows({});
@@ -467,7 +475,7 @@ describe("the editor file", () => {
   });
   test("the toolkit handed to the editor has every core name it uses", () => {
     const kit = T.editorKit();
-    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveDate", "SkyfolkCard"]) assert.ok(n in kit, n);
+    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard"]) assert.ok(n in kit, n);
   });
 });
 

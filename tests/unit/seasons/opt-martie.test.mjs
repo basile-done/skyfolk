@@ -1,6 +1,6 @@
 // 8 Martie (id opt-martie): the window on the calendar (lead-up 6–7 Mar,
-// the day 8 Mar, afterglow 9–10 Mar), winning 8 March inside Mărțișor's
-// days by the overlap rule (its only main day), the beat each part plays, what the weather and
+// the day 8 Mar, afterglow 9–10 Mar), taking turns with Mărțișor on 8 March
+// by the overlap rule (both main days), the beat each part plays, what the weather and
 // the daylight change, and the sprite rules (the child, the three women, the
 // hug, the card, the flowers).
 import { test, describe } from "node:test";
@@ -38,17 +38,16 @@ describe("8 Martie on the calendar", () => {
     const a = T.resolveDate(T.DAY.num(2027, 3, 10), [S]);
     assert.deepEqual([a.partDays, a.daysFromDay], [2, 2]);
   });
-  test("inside Mărțișor's days (a stand-in for 1–9 Mar): its only main day wins the 8th; the 6th, 7th, 9th and 10th stay Mărțișor's", () => {
+  test("inside Mărțișor's days (a stand-in for 1–9 Mar): they take turns on the 8th; the 6th, 7th, 9th and 10th stay Mărțișor's", () => {
     const martisor = T.makeSeason({ id: "martisor", name: "stand-in", date: T.DATE.fixed(3, 1, 3, 9), play: async () => {}, art: {}, selftest: {} });
+    const due = (list, y, m, d) => T.resolveAll(T.DAY.num(y, m, d), list).map((b) => [b.id, b.part, b.dayIndex]);
     for (let y = 2026; y <= 2040; y++) {
       const list = [martisor, S];
-      assert.deepEqual(beatIn(list, y, 3, 8), [ID, "day", 0], `${y}-03-08`);
+      assert.deepEqual(due(list, y, 3, 8), [["martisor", "day", 7], [ID, "day", 0]], `${y}-03-08: both main days, taking turns`);
       for (const d of [1, 6, 7, 9]) assert.deepEqual(beatIn(list, y, 3, d).slice(0, 2), ["martisor", "day"], `${y}-03-0${d}`);
       assert.deepEqual(beatIn(list, y, 3, 10).slice(0, 2), ["martisor", "after"], `${y}-03-10: its afterglow is nearer`);
       assert.deepEqual(beatIn(list, y, 3, 11).slice(0, 2), ["martisor", "after"]);
     }
-    // Not the id: by id alone the date would go to Mărțișor.
-    assert.ok("martisor" < ID);
   });
   test("through the card with the others switched off; seasons: { opt-martie: false } turns it off", () => {
     const at = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };

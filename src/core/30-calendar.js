@@ -65,14 +65,16 @@ const DATE = {
   westernEaster(offset = 0, days = 1) {
     return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["westernEaster", offset, days]);
   },
-  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
-  nthWeekday(m, weekday, n, days = 1) {
-    return rule(`weekday ${weekday} #${n} of ${m}`, (y) => {
+  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one. On
+  // Orthodox Easter Sunday it moves onOrthodoxEaster days (0: it stays).
+  nthWeekday(m, weekday, n, days = 1, onOrthodoxEaster = 0) {
+    return rule(`weekday ${weekday} #${n} of ${m}${onOrthodoxEaster ? `, Orthodox Easter ${onOrthodoxEaster > 0 ? "+" : ""}${onOrthodoxEaster}` : ""}`, (y) => {
       let s;
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
+      if (onOrthodoxEaster && s === orthodoxEaster(y)) s += onOrthodoxEaster;
       return [{ start: s, end: s + days - 1 }];
-    }, ["nthWeekday", m, weekday, n, days]);
+    }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
   },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
@@ -99,16 +101,15 @@ function beatIn(s, o, n) {
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
-// afterglow. Two main days on one date: the occurrence with fewer main days
-// keeps it, so a holiday never loses its only main day to a longer one. Then
-// the nearer main day; then the id, alphabetically.
+// afterglow; between two lead-ups or two afterglows, the nearer main day.
+// Neither better than the other (two main days on one date, whatever their
+// lengths; two lead-ups or two afterglows as near): they take turns
+// (resolveAll). No show wins by its id.
 function better(a, b) {
   if (!b) return true;
   if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
-  if (a.part === "day" && a.partDays !== b.partDays) return a.partDays < b.partDays;
-  const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
-  if (da !== db) return da < db;
-  return a.id < b.id;
+  if (a.part === "day") return false;
+  return a.daysToDay + a.daysFromDay < b.daysToDay + b.daysFromDay;
 }
 // The occurrences of a season around day n (they start in the year before,
 // the year of, or the year after n), best beat first.
@@ -118,12 +119,27 @@ function beatOn(s, n) {
   for (const yy of [y - 1, y, y + 1]) for (const o of s.date.occ(yy)) { const b = beatIn(s, o, n); if (b && better(b, best)) best = b; }
   return best;
 }
-// The one dated season active on day n among `seasons` (or null).
-function resolveDate(n, seasons) {
-  let best = null;
-  for (const s of seasons) if (s.kind === "date") { const b = beatOn(s, n); if (b && better(b, best)) best = b; }
-  return best;
+// Every dated season due on day n among `seasons`, as beats, by id: the
+// ones no other beats (one, or several that take turns), or [] for none.
+function resolveAll(n, seasons) {
+  let top = [];
+  for (const s of seasons) if (s.kind === "date") {
+    const b = beatOn(s, n);
+    if (!b) continue;
+    if (!top.length || better(b, top[0])) top = [b];
+    else if (!better(top[0], b)) top.push(b);
+  }
+  return top.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+// The turn among beats that take turns (resolveAll's list): the first whose
+// id is `at` or comes after it, round to the start (at null: the first).
+function turnOf(list, at = null) {
+  if (!list.length) return null;
+  const i = at == null ? 0 : list.findIndex((b) => b.id >= at);
+  return list[i < 0 ? 0 : i];
+}
+// The id after `id` in a turn order (a list of ids by id), round to the start.
+const nextTurn = (ids, id) => ids[(ids.indexOf(id) + 1) % ids.length];
 // The occurrence of s whose day is nearest to n (for a forced part).
 function nearestOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -151,4 +167,4 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };

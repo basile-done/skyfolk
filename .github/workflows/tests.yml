@@ -20,18 +20,21 @@
 # release workflow refuses a tag whose files no successful run has tested.
 #
 # JOBS: "unit" runs once (npm ci, dist/skyfolk.js is what src/ builds, unit
-# tests). "browser" then runs 10 shards in parallel, each with two browsers
+# tests). "browser" then runs 15 shards in parallel, each with two browsers
 # at a time (Playwright's Chromium). The split comes from
 # tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
 # balanced by their measured duration, the two conformance files split by
 # season (SF_SEASON=<list>). Every shard reports (fail-fast off); a failing
 # shard uploads its screenshots (tests/artifacts/) as
 # skyfolk-test-artifacts-shard-<n>. To repeat one shard locally:
-# npm run test:shard -- 3/10
+# npm run test:shard -- 3/15
 #
-# EXPECTED TIME: ~16 min from push to result (unit ~1 min, then each
-# shard ~2 min of setup and ~12-13 min of tests: every part of every show
-# plays in every weather); ~160 runner minutes per run.
+# EXPECTED TIME: ~17 min from push to result (unit ~1 min, then each
+# shard ~2 min of setup and up to ~13.5 min of tests, as the plan
+# estimates them: every part of every show plays in every weather; 28
+# shows); ~300 runner minutes per run (~272 of tests, ~30 of setup).
+# Keep the longest shard well under timeout-minutes (25) below: add
+# shards when the plan grows.
 name: Skyfolk tests
 
 on:
@@ -74,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         # the shard count is the number of entries (strategy.job-total below)
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     name: browser (shard ${{ matrix.shard }})
     env:
       SF_BROWSER: chromium   # Playwright's bundled Chromium, installed below

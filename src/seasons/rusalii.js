@@ -219,17 +219,10 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// Wind for ribbons, cloth and leaves: 0 wet and limp (rain), 1 a breeze, 2 windy, 3 a storm.
-function windOf(ctx) {
-  if (!ctx) return 1;
-  if (ctx.family === "storm") return 3;
-  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
-  if (ctx.family === "rain") return 0;
-  return 1;
-}
-// The ribbon (and cloth) style: streaming in wind, wet in rain, else hanging.
+// Wind for ribbons, cloth and leaves: the toolkit's windOf (0 wet and limp,
+// 1 a breeze, 2 windy, 3 a storm). The ribbon (and cloth) style: streaming
+// in wind, wet in rain, else hanging.
 const ribbons = (ctx) => { const w = windOf(ctx); return w >= 2 ? "stream" : w === 0 ? "wet" : "hang"; };
-const SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800 }, { deg: 12, ms: 520 }];
 const lanterns = (ctx) => ctx.phase === "night" || ctx.phase === "dusk";
 // The branches per beat: how many cards, how wilted (0 fresh, 1 wilting, 2 dry).
 function leafPlan(ctx) {
@@ -364,7 +357,7 @@ function leavesDecor(run, S, plan) {
     data: { plan, cards: new Set() },
     pick: (cards, d) => keepChoice(cards.filter((c) => c.width >= 2 * sp.w + 40), d.data.cards, d.data.plan.n),
     draw: (box) => {
-      const sw = SWAY[windOf(box.ctx)], st = box.data.plan.stage;
+      const wind = windOf(box.ctx), st = box.data.plan.stage;
       box.el.innerHTML = "";
       for (const side of [0, 1]) {
         if (st === 2 && (box.i + side) % 2) continue; // dry: some sprigs are gone
@@ -372,8 +365,7 @@ function leavesDecor(run, S, plan) {
         wrap.style.cssText = `position:absolute;left:${side ? box.w - sp.w : 0}px;top:0;width:${sp.w}px;height:${sp.h}px;transform:${side ? "scaleX(-1)" : "none"}`;
         wrap.innerHTML = imgHtml(sp, 0, 0, { style: "transform-origin:12% 92%" });
         box.el.appendChild(wrap);
-        wrap.firstChild.animate([{ transform: `rotate(${-sw.deg}deg)` }, { transform: `rotate(${sw.deg}deg)` }],
-          { duration: sw.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * sw.ms });
+        sway(wrap.firstChild, wind);
       }
     },
     grow: (box) => box.el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 700, delay: box.i * 160, easing: "ease-out", fill: "backwards" }),
@@ -611,9 +603,10 @@ defineSeason({
   name: "Rusalii",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
+  region: "nationwide",
   // 1 June (Children's Day, one main day) falls on Pentecost Monday in some
-  // years, e.g. 2026: by the overlap rule the holiday with more main days
-  // yields, so 1 Iunie takes that Monday and Rusalii keeps its Sunday.
+  // years, e.g. 2026: by the overlap rule the two take turns on that Monday,
+  // and Rusalii has its Sunday to itself.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,
@@ -627,6 +620,6 @@ defineSeason({
   },
   internals: {
     RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
-    windOf, ribbons, SWAY, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, FLAG_TOP_H,
+    ribbons, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, FLAG_TOP_H,
   },
 });

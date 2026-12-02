@@ -5,7 +5,9 @@
 // A burst of particles at x, y (viewport px), held where its rise (up to
 // PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
 // fixed to the screen (the bottom-edge stroll): the particles are too
-// (data-sf-fixed), not held above a lower strip's floor.
+// (data-sf-fixed), not held above a lower strip's floor. o.dx, o.dy: a
+// drift every particle adds to its own (px; a splash thrown to one side,
+// drops flung up), the start held further from the zone and the floor by it.
 const PUFF_RISE = 16;
 // A particle on the stage: data-sf-fixed when its source is fixed to the screen.
 function particle(fixed) {
@@ -15,14 +17,14 @@ function particle(fixed) {
   return p;
 }
 function puff(run, x, y, o = {}) {
-  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
-  y = Math.max(y, KEEP.y + PUFF_RISE);
-  if (!o.fixed) y = Math.min(y, KEEP.floor);
+  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420, ox = o.dx || 0, oy = o.dy || 0;
+  y = Math.max(y, KEEP.y + PUFF_RISE + Math.max(0, -oy));
+  if (!o.fixed) y = Math.min(y, KEEP.floor - Math.max(0, oy));
   for (let i = 0; i < n; i++) {
     const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
-    const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
+    const dx = (Math.random() - 0.5) * spread + ox, dy = -3 - Math.random() * 10 + oy, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
     run.fx(p, [{ transform: `${base} translate(0,0) scale(1)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 }],
       { duration: ms + Math.random() * 220, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
   }
@@ -41,7 +43,7 @@ function breather(run, mouths, o = {}) {
   let next = 0, i = 0;
   return (pos, el) => {
     const now = performance.now();
-    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
+    if (now < next || (el && !shown(el))) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
     fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
@@ -101,6 +103,31 @@ const LOOKS = {
     if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
   },
 };
+
+// ---- wind, a shared look: how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+// How far (± deg) and how fast (ms each way) a thing sways at each wind
+// level: a slow nod when wet, a gentle sway, a hard one, a storm's.
+const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800 }, { deg: 12, ms: 520 }];
+// el sways about its transform origin at wind level `wind` (windOf), for as
+// long as it is on the page, each thing out of step with the others. o: k
+// (the angle times k), origin (a CSS transform-origin to set), base (a
+// transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
+function sway(el, wind, o = {}) {
+  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, wind == null ? 1 : Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
+  if (o.origin) el.style.transformOrigin = o.origin;
+  return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
+    { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
+}
 
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
@@ -183,6 +210,53 @@ function rise(run, parent, sp, x, y, o = {}) {
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
+// ---- a strip of tiles along a card edge (water, a furrow, a hedge)
+// HTML of a strip w px wide and sp.h tall at (x, y): frame f of sp side by
+// side from the left, the last tile cut at the strip's end. o: cls, attrs, style.
+function tilesHtml(sp, f = 0, w = sp.w, x = 0, y = 0, o = {}) {
+  const n = Math.max(1, Math.ceil(w / sp.w));
+  let h = `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${sp.h}px;overflow:hidden;${o.style || ""}">`;
+  for (let i = 0; i < n; i++) h += `<div style="position:absolute;left:${i * sp.w}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div>`;
+  return `${h}</div>`;
+}
+// Show frame f on every tile of a tilesHtml strip.
+function setTiles(el, sp, f) {
+  if (el) for (const img of el.querySelectorAll("img")) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// Step every tile of a strip through frames [from, from + n) together, ms
+// a round, for as long as it is on the page. → the Animations.
+function cycleTiles(el, sp, from, n, ms) {
+  if (!el || n < 2) return [];
+  const kf = [{ transform: `translateX(${-from * sp.w}px)` }, { transform: `translateX(${-(from + n) * sp.w}px)` }], opts = { duration: ms, easing: `steps(${n})`, iterations: Infinity };
+  return [...el.querySelectorAll("img")].map((img) => img.animate(kf, opts));
+}
+// One decoration: a strip of tiles along the top (or bottom) edge of chosen
+// cards, as wide as each card less o.inset (0) on both sides, sunk o.sink
+// (3) px into it. o: h (the strip's height: the tallest look's), sprite(box)
+// → the sprite (a look per weather: box.ctx), frames(box) → a frame, or
+// [from, n] to step through n frames every o.ms (900) ms a round; edge
+// "top" | "bottom"; pick (run.decorate's; default the first o.max (1) cards
+// by top at least o.minW (0) px wide, kept across redraws); data; grow
+// (default: a fade); keep, leave (run.decorate's); drawn(box, strip) after
+// each draw. → the decoration.
+function edgeStrip(run, id, o) {
+  const chosen = new Set();
+  return run.decorate({
+    id, zone: o.edge === "bottom" ? "bottom" : "top", h: o.h, inset: o.inset != null ? o.inset : 0, sink: o.sink != null ? o.sink : 3, data: o.data,
+    pick: o.pick || ((cards) => keepChoice(cards, chosen, o.max || 1, (c) => c.width >= (o.minW || 0))),
+    draw(box) {
+      const sp = o.sprite(box), fr = o.frames ? o.frames(box) : 0, [from, n] = Array.isArray(fr) ? fr : [fr, 1];
+      box.el.innerHTML = tilesHtml(sp, from, box.w, 0, box.h - sp.h);
+      const strip = box.el.firstChild;
+      cycleTiles(strip, sp, from, n, o.ms || 900);
+      if (o.drawn) o.drawn(box, strip);
+    },
+    grow: o.grow || ((box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: box.i * 160, easing: "ease-out", fill: "backwards" })),
+    ...(o.keep ? { keep: o.keep } : {}),
+    ...(o.leave ? { leave: o.leave } : {}),
+  });
+}
+
 // Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
 // sprite(box), sink, drawn. Each draw notes cx, top, x0, y0 on its spot.
 function cardSpots(run, id, list, o) {
@@ -193,18 +267,18 @@ function cardSpots(run, id, list, o) {
     draw(box) {
       const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
       const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot" });
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
       { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
   });
 }
 // Frame f for one spot (kept for redraws). → its box or null.
 function spotFrame(d, s, f) {
   s.frame = f;
-  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.querySelector("[data-spot]");
   if (!el) return null;
   setFrame(el, { w: parseFloat(el.style.width) }, f);
   return el;
@@ -219,6 +293,14 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// Is el on the page and shown (opacity 0.5 or more, as it is now)?
+const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
+// The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
+// the straight line at its middle, in n steps; at(x, y) → one keyframe.
+const arcFrames = (from, to, lift, at, n = 8) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  return at(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t));
+});
 // The newest actor of that name on the run's stage (the one a cardPass just
 // made: call it right after starting the pass), or null.
 function actorNamed(run, name) {
@@ -314,10 +396,7 @@ async function cardPass(run, o) {
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
   const at = (x, y) => ({ transform: `translate(${Math.round(x - w / 2)}px,${Math.round(y - h + 2)}px)` });
-  const arc = (x0, y0, x1, y1, lift) => Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8;
-    return at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t));
-  });
+  const arc = (x0, y0, x1, y1, lift) => arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, at);
   let walk = [], d = 1, x = 0, y = 0;
   // frame: -1 = walk cycle, else that frame
   const pose = (frame, dir) => {
@@ -416,7 +495,7 @@ async function cardPass(run, o) {
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
+  const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
     const el = run.actor(sp, name);
@@ -482,10 +561,30 @@ function cast(run, tied, o = {}) {
   C.jump = (a, x1, y1, lift, frame = JUMP, ms) => {
     const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
     C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
+    const kf = arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, (x, y) => C.at(a, x, y));
     a.x = x1;
     a.y = y1;
     return C.move(a.el, kf, ms || Math.min(o.jumpMax || 1400, 420 + dist * 0.7) * a.jumpK);
+  };
+  // Thrown up from where it is, lift px, to (x1, y1): up to the top (o.at
+  // its x; halfway) in o.up ms easing out, o.top() there (a pose, a pause;
+  // false stops), down in o.down ms (o.up) easing in. → true when landed.
+  C.lob = async (a, x1, y1, lift, o = {}) => {
+    const x0 = a.x, y0 = a.y, xt = o.at != null ? o.at : (x0 + x1) / 2;
+    if (!(await C.move(a.el, [C.at(a, x0, y0), C.at(a, xt, y0 - lift)], o.up, "ease-out")) || (o.top && !(await o.top()))) return false;
+    a.x = x1;
+    a.y = y1;
+    return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
+  };
+  // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
+  C.hold = async (list, ms, every = 420) => {
+    const t0 = performance.now();
+    for (let k = 0; ; k++) {
+      for (const [a, f, dir] of list) C.pose(a, Array.isArray(f) ? f[k % f.length] : f, dir != null ? dir : a.d);
+      const left = ms - (performance.now() - t0);
+      if (left <= 0) return true;
+      if (!(await C.wait(Math.min(every, left)))) return false;
+    }
   };
   C.land = (a, g) => {
     run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
@@ -550,6 +649,138 @@ async function castPass(run, o, script) {
   return !C.halted && !run.dead;
 }
 
+// ---- a group on a route (legs { c, x0, x1, y }; dev/SEASONS.md, "A group on a route")
+const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
+const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
+// back px behind x on leg k, onto the legs before (never before the start) → { leg, x }
+function trailSpot(legs, k, x, back) {
+  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
+  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
+  return { leg: g, x: pos - legDir(L) * Math.min(back, room) };
+}
+// L made to reach from back to ahead (only longer), pad px inside its card
+function stretchLeg(L, back, ahead, pad = 26) {
+  if (!L.c) return L;
+  const d = legDir(L), cl = (v) => Math.min(L.c.r - pad, Math.max(L.c.l + pad, v)), b = cl(back), a = cl(ahead);
+  if ((L.x0 - b) * d > 0) L.x0 = b;
+  if ((a - L.x1) * d > 0) L.x1 = a;
+  return L;
+}
+const cardLeg = (c, side = 1, pad = 26) => ({ c, x0: side > 0 ? c.l + pad : c.r - pad, x1: side > 0 ? c.r - pad : c.l + pad, y: c.top - (c.cap ? 2 : 0) });
+const edgeLeg = (side = 1, pad = 24) => ({ c: null, x0: side > 0 ? -pad : innerWidth + pad, x1: side > 0 ? innerWidth + pad : -pad, y: innerHeight - 2 });
+// The index of the leg on card element el (-1: none; legs null too).
+const legOnCard = (legs, el) => (legs ? legs.findIndex((L) => L.c && L.c.el === el) : -1);
+// A route through given cards: route() over the platforms with o.room px
+// above them (or o.cards), from o.side, o.pad px in (26), at most o.max legs
+// (2 or more). o.start: the first card's element, or a test (c) → bool.
+// With o.want (a Set of card elements: the most legs on them) or
+// o.score(legs), the best of o.tries routes (8; o.start, or else o.want,
+// for the first o.startTries, 5), stopping at o.enough (o.want's size).
+// → legs, or null without two cards.
+function routeVia(run, o = {}) {
+  const want = o.want, s = o.start;
+  let cards = o.cards || DECOR.forPass(run.owner), best = null, top = -1;
+  if (o.room) cards = cards.filter((c) => c.room >= o.room);
+  if (cards.length < 2) return null;
+  const start = typeof s === "function" ? s : s ? (c) => c.el === s : want && want.size ? (c) => want.has(c.el) : null;
+  const score = o.score || (want && ((legs) => legs.filter((g) => want.has(g.c.el)).length));
+  const tries = o.tries || (score ? 8 : 1), enough = o.enough != null ? o.enough : want ? want.size : 0;
+  for (let k = 0; k < tries && top < enough; k++) {
+    let legs = route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1, Math.random, k < (o.startTries || 5) ? start : null);
+    if (!legs) continue;
+    if (o.max) legs = legs.slice(0, Math.max(2, o.max));
+    const n = score ? score(legs) : 0;
+    if (n > top) { best = legs; top = n; }
+  }
+  return best;
+}
+// the stops in route order, none on a leg after the one that ends it
+function routeStops(legs, stops) {
+  const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
+  return stops.filter((s) => legs[s.leg]).sort((p, q) => p.leg - q.leg || at(p) - at(q)).filter((s) => !ended.has(s.leg) && (!s.ends || ended.add(s.leg)));
+}
+// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
+async function groupPass(C, legs, list, o = {}) {
+  const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
+  if (!legs) legs = [edgeLeg(o.side, o.edge)];
+  const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
+  const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
+  const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
+  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+  const spotOf = (s, m, i) => {
+    if (s.spots) return s.spots[i];
+    if (o.spot) return o.spot(s, m, i);
+    if (!line) return trailSpot(legs, s.leg, s.x, i * gap);
+    const L = legs[s.leg], d = legDir(L), x = s.x - d * gap * i;
+    return { leg: s.leg, x: (x - L.x0) * d < 0 ? L.x0 : x };
+  };
+  // where the leader leaves each leg
+  const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
+  const maxMs = o.maxMs || 16000, hold = o.wait || 12000;
+  let gone = false; // the leader's walk is over (followers stop waiting for it)
+  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, (Math.abs(L.x1 - L.x0) * 1000) / maxMs)) : Promise.resolve(ok()));
+  const stepTo = async (m, L, g, x) => {
+    const a = m.a;
+    if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
+      slipped.add(m);
+      const d = Math.sign(x - a.x), rest = SL.rest != null ? SL.rest : 200;
+      if (!(await walk(m, L, a.x + (x - a.x) * (SL.at || 0.35)))) return false;
+      C.pose(a, val(SL.frame, m), d);
+      if (SL.wobble !== false) run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
+      if (SL.fx) SL.fx(m, d);
+      const x0 = a.x;
+      a.x += d * Math.min(SL.by || 34, Math.abs(x - x0));
+      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], SL.ms || 650, "cubic-bezier(.2,.7,.3,1)")) || (rest && !(await C.wait(rest)))) return false;
+    }
+    return walk(m, L, x);
+  };
+  const walker = async (m, i) => {
+    const a = m.a, wait = typeof o.lag === "function" ? o.lag(i, m) : i * (o.lag != null ? o.lag : (gap / lead.a.speed) * 1000);
+    if (wait > 0 && !(await C.wait(wait))) return false;
+    for (let g = 0; g < legs.length; g++) {
+      const L = legs[g], d = legDir(L);
+      if (g) { if (!(await C.jump(a, L.x0, L.y, (o.lift != null ? o.lift : 30) + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
+      if (o.land && (g || !fixed)) o.land(m, L);
+      m.moving = true;
+      if (o.legStart) o.legStart(m, g, L);
+      for (const s of stops) {
+        if (s.cue) { // the leader walks through; the action starts as it walks on
+          if (m !== lead || s.leg !== g) continue;
+          if (!(await stepTo(m, L, g, s.x))) return false;
+          Promise.resolve().then(() => act(s, m)).catch(() => {});
+          continue;
+        }
+        if ((s.beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
+        const sp = spotOf(s, m, i);
+        if (sp.leg !== g) continue;
+        for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
+        m.moving = false;
+        if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
+        if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
+          s.n++;
+          const until = performance.now() + hold;
+          if (m === lead) {
+            while (s.beat === "all" && s.n < s.need && performance.now() < until) if (!(await C.wait(60))) return false;
+            if (s.beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
+            s.ok = await act(s, m);
+            s.done = true;
+          } else while (!s.done && !gone && performance.now() < until) if (!(await C.wait(60))) return false;
+          if (s.done && !s.ok) return false;
+        }
+        if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
+        m.moving = true;
+        if (s.ends) break;
+      }
+      if (!(await stepTo(m, L, g, ends[g])) || (o.legEnd && !(await o.legEnd(m, g, L)))) return false;
+    }
+    m.moving = false;
+    return fixed || C.exit(a, legDir(legs[legs.length - 1]));
+  };
+  // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
+}
+
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
@@ -591,7 +822,7 @@ async function flyby(run, o) {
   el.dataset.sfFixed = "";
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   if (o.glow) run.glow(el.fl, o.glow.size, o.glow.x, o.glow.y != null ? o.glow.y : h / 2);
-  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames) : null;
+  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames, o.frameFrom) : null;
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
@@ -821,4 +1052,4 @@ function fireflySwarmOut(run, ms = 2000) {
   run.swarmN = 0;
   return Promise.all([...all.map((el) => fireflyOut(run, el, ms)), ...(run.swarmOut || [])]).then(() => !run.dead);
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, shown, arcFrames, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard, routeVia, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };

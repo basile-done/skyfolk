@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "florii": built from src/seasons/florii.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "florii": built from src/seasons/florii.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "florii";
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, lazyArt, orthodoxEaster, rise, rule, setFrame, sharedArt, snowTop, stamp, sweat, upperCards } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, orthodoxEaster, out, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -625,6 +625,7 @@ defineSeason({
   name: "Florii",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-7),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true, // late snow happens in April: caps while it snows
   play: florii,

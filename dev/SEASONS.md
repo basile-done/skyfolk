@@ -125,50 +125,59 @@ day happened. `ctx.dayIndex` tells you which day of the part it is, so a
 three-day lead-up can build up (day 0: a few lights, day 1: more, day 2:
 all).
 
-**Overlap rule.** On any date exactly one season (or none) plays. There is
-no priority number; the rule decides, in this order:
+**Overlap rule.** On any date one season plays at a time, or several take
+turns. There is no priority number and no show wins by its id; the rule
+decides, in this order:
 
 1. Any holiday (a dated season, in any part) beats every weather moment.
 2. `day` > `lead` > `after`, so another holiday's lead-up cuts your
-   afterglow short, and your lead-up yields to another holiday's main day.
-3. Two main days on one date: the occurrence with **more main days yields
-   that date**, so a holiday never loses its only main day to a longer one.
-   "Main days" counts the days of that occurrence's `day` part (Rusalii: 2,
-   Mărțișor: 9, 8 Martie: 1).
-4. Then the nearer main day (lead-ups count the days to it, afterglows the
-   days since it).
-5. Then the season id, alphabetically.
+   afterglow short, and your lead-up or afterglow yields to another
+   holiday's main day.
+3. Between two lead-ups, or two afterglows: the nearer main day (lead-ups
+   count the days to it, afterglows the days since it). The lengths of the
+   parts do not count.
+4. Shows still level **take turns**: two or more main days on one date
+   (whatever the number of main days each has: Mărțișor's nine and
+   8 Martie's one), or two lead-ups or two afterglows as near to their main
+   days. They alternate run windows, round and round by id. The first
+   window after the page opens plays the one whose turn the clock gives
+   (which run window, a run and a pause long, the time falls in), so short
+   visits at different times see each show; then the next one (the
+   scheduler keeps whose turn it is in memory; nothing is stored). A window
+   of one of them stays due while its show is among those due, whoever's
+   turn it is.
+   A show whose part may not play in the phase of the day now (its
+   `phases`) is passed over for that window; so is one whose file could
+   not be loaded. Every show taking turns has its file loaded.
 
-The result does not depend on the order of the seasons. Step 3 is a
-comparison of two lengths, so it settles every meeting the same way:
+The result does not depend on the order of the seasons. A main day is never
+lost: on each of its main days a show plays, alone or taking turns (the
+conformance suite checks this for every show, and that no show taking turns
+is starved in any phase of the day). A lead-up or afterglow day can be lost
+to a neighbour's main day or nearer part; the part is kept and plays for
+anyone who switches the other show off (docs/DECISIONS.md).
 
-- **Both single-day** (or both the same length): nothing to yield, so it
-  falls to step 5 and one of them loses that date; for two one-day holidays
-  that is its whole day, which the conformance suite reports.
-- **Both multi-day:** the shorter keeps the shared dates; the longer always
-  has days the shorter does not cover.
-- **Three or more on one date:** the fewest main days wins; equal lengths go
-  by id.
-- **A multi-day holiday whose every main day meets a shorter holiday**
-  (Rusalii if one one-day holiday sat on its Sunday and another on its
-  Monday) yields them all: the dates cannot go round, and the rule protects
-  the ones with a single day. The conformance suite reports this too, so a
-  contributor sees it and moves a date.
+`resolveAll(n, seasons)` (core/30-calendar.js) returns every beat due on day
+number `n`, by id: one, several that take turns, or none; `turnOf(list,
+at)` the one whose turn it is (the first id at or after `at`, round to the
+start). `seasonFor(card)` (core/80-seasons.js) gives the beat to play for a
+card, its `turns` the ids of the shows taking turns.
 
-Real examples: 8 Martie takes 8 March from Mărțișor (1 against 9 main
-days), and 1 Iunie takes Pentecost Monday from Rusalii when it falls on
-1 June (2026: Orthodox Easter on 12 April, Pentecost Sunday 31 May), or
-Pentecost Sunday (2031); Rusalii keeps its other day. Sânziene (24 June)
-takes Pentecost Sunday from Rusalii in 2040, and Pentecost Monday in 2002,
-2013, 2024 and 2097; again Rusalii keeps its other day. Around such a date
-the lead-ups and afterglows of the two follow steps 4–5 (2–3 June 2026 are
-Rusalii's afterglow: both are a day from a main day, and `rusalii` comes
-first; 22–23 June 2040 are Rusalii's lead-up for the same reason, and 26 June
-2040 its afterglow, a day after Pentecost Monday). Example around Christmas (hypothetical seasons, Christmas with a
-4-day lead and 3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec
-Ignat day, 21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec
-Christmas, 26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan
-New Year, 2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
+Real examples: 8 Martie and Mărțișor take turns on 8 March (Mărțișor's
+eighth day); 6–7 and 9–10 March are Mărțișor's (main days, then its nearer
+afterglow), so 8 Martie's lead-up and afterglow play only in preview.
+Rusalii and 1 Iunie take turns on 1 June when Pentecost Monday (2026) or
+Pentecost Sunday (2031) falls on it; Rusalii has its other day to itself.
+Around such a date the lead-ups and afterglows follow steps 3–4: 2–3 June
+2026 are both shows' afterglows, as near to a main day, so they take turns
+too. Sânziene (24 June) and Rusalii take turns on Pentecost Sunday 2040,
+and on 22–23 June (both lead-ups as near); 26 June 2040 is Rusalii's
+afterglow (a day after Pentecost Monday, two after Sânziene). Example
+around Christmas (hypothetical seasons, Christmas with a 4-day lead and
+3-day after, the others 2/2): 18–19 Dec Ignat lead, 20 Dec Ignat day,
+21–24 Dec Christmas lead (it cuts Ignat's afterglow), 25 Dec Christmas,
+26–28 Dec Christmas after, 29–30 Dec New Year lead, 31 Dec–1 Jan New Year,
+2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
 has the whole sequence from 28 Nov to 9 Jan).
 
 **Weather moments** are a second kind of season: no date, active while a
@@ -246,6 +255,7 @@ condition holds; nothing is remembered.
 | `name` | yes | for people ("Christmas") |
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
+| `region` | dated (the conformance suite asks for it) | where the holiday is kept, for people: the visual editor's tags and region chips ("nationwide" is a chip, Nationwide, not a tag), nothing else (it plays no part in the overlap rule). `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card with one of them in force switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
 | `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead |
@@ -278,11 +288,12 @@ DATE.orthodoxEaster(0, 2)        // Easter Sunday and Monday
 DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pentecost
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
+DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
-an everyday show's `weather` condition), its `cultures`, `parts`,
+an everyday show's `weather` condition), its `cultures`, `region`, `parts`,
 `defaultOn` and `snowCaps` without loading the show: the build runs
 each season file's `defineSeason` in Node and writes those fields into the
 core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
@@ -389,6 +400,8 @@ of a season file, where the build reads its art):
 | `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
+| `shadesOn(frames, at)` | dark glasses (the hot look) on a character: per frame an overlay on its outlined grid (paint it with `ring: false`), a dark line on row `y` from `x0` to `x1` of the frame, `at(f, i)` → `[y, x0, x1]` (find the eyes in the frame), or `null`: none on that frame |
 | `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
 
 ### The run (`ShowRun`)
@@ -400,7 +413,7 @@ of a season file, where the build reads its art):
 | `run.glow(parent, size, x, y)` | a warm pulsing lantern glow |
 | `run.move(el, keyframes, ms, easing)` | animate transform/opacity; `false` if cancelled |
 | `run.fx(el, keyframes, opts)` | a one-off effect nobody waits for |
-| `run.loop(img, frameWidth, ms, n)` | an n-frame cycle |
+| `run.loop(img, frameWidth, ms, n, from = 0)` | an n-frame cycle, starting at frame `from` |
 | `run.sleep(ms)`, `run.later(ms, fn)` | wait; schedule (never `setTimeout`) |
 | `run.beats(fn, 1500, fn, …)` | steps in order: numbers sleep, functions are awaited; stops on `false` |
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
@@ -478,7 +491,55 @@ the air), then each one hops out.
 | `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
 | `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
+| `C.lob(a, x1, y1, lift, { up, down, at, top })` | a thing thrown up and caught (a pancake, a mace): from where `a` is, `lift` px up to the top (`at` its x; halfway) in `up` ms easing out, `top()` there (a pose, a pause, a step; `false` stops), down to (x1, y1) in `down` ms (`up`) easing in; a spin or a fade is yours |
+| `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
+
+### A group on a route: `groupPass(C, legs, list, o)`
+
+Inside a `castPass` script: a leader and its followers walk the route,
+stop where it has a stop, hold there until the stop's beat is over, and go
+on. `list` is `[{ a, … }]` (each `a` from `C.actor`; the rest is yours), and
+`list[0]` leads. Each member drops in at the first leg's start, walks every
+leg, jumps to the next card and off the screen; `legs` null (no cards):
+along the bottom edge (`edgeLeg(o.side, o.edge)`), placed rather than
+dropped, fixed to the screen, gone off the far side. A scroll ends a stop
+like any `C.wait`; every halt hops them out (`castPass`). Sets `m.moving`
+(false while stopped). → `true` if all walked to the end.
+
+```js
+await castPass(run, { side, legs, speed, cycle }, async (C) => {
+  const M = kinds.map((kind, i) => ({ kind, i, a: C.actor(S[kind], kind) }));
+  const stops = legs ? [{ leg: 1, x: 300, action: (m, s) => bow(C, M) }] : [{ leg: 0, x: innerWidth / 2, action: wave }];
+  return groupPass(C, legs, M, { side, gap: 26, stops, stand: 1, slip: look.slip && { leg: 0, frame: 5 } });
+});
+```
+
+| Option | Does |
+| --- | --- |
+| `stops` | `[{ leg, x, action(m, s), who(m, i), ends, end, cue, spots }]`, in any order (`routeStops` puts them in route order). `ends`: the leg ends at the stop (the group leaves from there); `end`: the walk ends there (`true`, or `end(m, s)` per member, its result the member's); `cue`: the leader walks through it and the action starts as it walks on (the others pass it); `who`: only these members stop; `spots`: each member's `{ leg, x }` (or `{ leg, path: [{ x }, …] }`) given |
+| `formation` | `"trail"` (default): member i stands `i × gap` px behind the stop along the route, onto the legs before it (`trailSpot`); `"line"`: on the stop's leg, never before its start. `o.spot(s, m, i)` for a shape of your own |
+| `beat` | `"all"` (default for a trail): the leader waits for all the stop admits (at most `o.wait` ms, 12000), `o.ready(s)` (default: everyone in `stand`), then plays the action once and they go on; `"lead"` (default for a line): the leader plays at once, the others wait at their places until it is done (at most `o.wait` ms, or until the leader has left); `"each"`: every member plays the action itself at its own place, also at a stop whose `who` leaves the leader out |
+| `gap`, `lag` | px between members (26); ms between their starts: a number per member (default `gap` at the leader's speed) or `lag(i, m)` |
+| `stand`, `arrive(m, s, L)`, `via(m, w)` | the frame (or `stand(m)`) on arriving; or your own arrival; before each point of a path |
+| `act(s, m)`, `end(s, m)` | call the stops' actions and ends your way (default `s.action(m, s)`, `s.end(m, s)`) |
+| `land(m, L)`, `legStart(m, g, L)`, `legEnd(m, g, L)` | after each landing; when a member starts leg `g`; at its end, before the jump (a promise: `false` stops the member) |
+| `slip` | the one slip on ice of the pass: `{ leg, who(m, g), min, at, by, ms, rest, frame, wobble, fx(m, d) }`: on its first walk on leg `leg` (any leg when left out) at least `min` px long, a member `who` allows walks `at` of the way (0.35), poses `frame`, slides `by` px (34) in `ms` (650) with a wobble (`wobble: false`: none), `fx` for more, rests `rest` ms (200) |
+| `lift` | the height of each jump between legs: `lift` (30) + 0.15 × the gap |
+| `side`, `edge`, `maxMs` | the bottom edge's side and how far past the screen it starts (24 px); a walk along it never takes longer than `maxMs` (16000 ms) |
+
+Route helpers (pure; a leg is `{ c, x0, x1, y }`):
+
+| Helper | Does |
+| --- | --- |
+| `legDir(L)`, `onLeg(L, x)` | the way the leg is walked (1 or -1); `x` kept on the leg |
+| `trailSpot(legs, k, x, back)` | `back` px behind `x` on leg `k` along the route, onto the legs before it when the leg is too short, never before the first leg's start → `{ leg, x }` |
+| `stretchLeg(L, back, ahead, pad)` | the leg made long enough to reach from `back` to `ahead`, only ever longer, `pad` px (26) inside its card |
+| `cardLeg(c, side, pad)`, `edgeLeg(side, pad)` | one leg across card `c` from `side`; the bottom edge of the screen from `pad` px past one side to `pad` px past the other |
+| `routeStops(legs, stops)` | the stops in route order, none off the route, none on a leg after the stop that ends it |
+| `legOnCard(legs, el)` | the index of the leg on card element `el` (-1: none, or no legs) |
+| `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
+| `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
 ### Following an actor
 
@@ -488,6 +549,7 @@ flower pinned where it stops, a prop that sparkles):
 | Helper | Does |
 | --- | --- |
 | `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `shown(el)` | on the page and shown now (opacity 0.5 or more): read it in a timer before putting something out from an actor |
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
@@ -514,7 +576,7 @@ await Promise.all([p, followTrail(run, actorNamed(run, "dochia"), sheep, { pose:
 await flyby(run, {
   sprite: S.balloon, name: "balloon", dir: -1,            // right to left; the sprite faces right
   path: (t) => ({ u: 1 - t, yv: 30 - 10 * t }),          // t 0…1 → u (0 off the left … 1 off the right), yv in vh; default: a gentle arc
-  ms: 3000, frames: 2, frameMs: 300,                      // an animation cycle while flying
+  ms: 3000, frames: 2, frameMs: 300,                      // an animation cycle while flying (frameFrom: its first frame, 0)
   glow: { size: 80, x: 18 }, trail: { colour: "#ffe6a0" },
   drop: { sprites: [S.flower], name: "flower" },          // dropOnCards while it flies (only when calm)
   // high: true,                                          // fly the path as given (see "The keep-clear zone")
@@ -676,8 +738,12 @@ All of them draw at whole pixels, pixelated.
 | `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
 | `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
 | `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
-| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`) |
+| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
 | `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+| `tilesHtml(sp, f, w, x, y, o)` | HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
+| `setTiles(el, sp, f)` | show frame `f` on every tile of a `tilesHtml` strip |
+| `cycleTiles(el, sp, from, n, ms)` | step every tile of a strip through frames `from` … `from + n - 1` together (in step), `ms` a round, for as long as it is on the page; → the Animations (none for `n` < 2) |
+| `edgeStrip(run, id, o)` | one decoration: a `tilesHtml` strip along the top edge of chosen cards (water along a card, a furrow), as wide as the card less `o.inset` (0) on each side, sunk `o.sink` (3) px into it. `o`: `h` (the strip's height: the tallest look's; a lower look sits on the box's floor), `sprite(box)` (the sprite for this box: a look per weather from `box.ctx`), `frames(box)` (a frame, or `[from, n]` stepped through every `o.ms` (900) ms a round), `edge: "bottom"` (along the bottom edge instead), `pick` (as `run.decorate`'s; default the first `o.max` (1) cards by top at least `o.minW` (0) px wide, kept across redraws), `data`, `grow` (default a fade), `keep`, `leave`, `drawn(box, strip)` (after each draw: things on the water as the strip's siblings in `box.el`). → the decoration |
 
 Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
 `scaleX(-1)` in the keyframes when it is flipped), and the image only to step
@@ -726,6 +792,26 @@ Christmas are normal inputs: give each character the shared looks, and
 check your own scenes (decorations, flybys, particles) in the whole matrix:
 nothing may assume the weather from the calendar.
 
+### Wind: `windOf(ctx)`, `sway(el, wind, o)`
+
+The wind is a shared look too, for whatever cloth, ribbons, leaves, banners
+or poles a show has. `windOf(ctx)` → `0` wet and limp (the rain family), `1`
+a breeze (any other weather), `2` windy (`windy`, `windy-variant`, whatever
+their family), `3` a storm (the storm family); `1` without a context. Use it
+for frames (a flag hangs, flutters, streams or clings) and for sway.
+
+`WIND_SWAY[wind]` is `{ deg, ms }`: how far (± degrees) and how fast (ms
+each way) a thing sways at that level (1° and 2.6 s wet, 3° and 2 s, 8° and
+0.8 s windy, 12° and 0.52 s in a storm). `sway(el, wind, o)` turns `el` to
+and fro about its transform origin at that level for as long as it is on the
+page, each thing out of step with the others; `o`: `k` (the angle times
+`k`: a stiff pole sways less), `origin` (sets the transform origin, e.g.
+`"50% 100%"` for a pole standing on the card), `base` (a transform kept
+before the turn, `"scaleX(-1)"` for a mirrored one). → the Animation.
+Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read their cloth from `windOf`. A decoration has no declared reach: keep
+what sways inside its box, or small enough that its tip stays under the
+keep-clear line at the widest angle.
+
 ### Fireflies
 
 Every show's fireflies are one shared picture (`FIREFLY`, `FIREFLY_LAMP` and
@@ -745,10 +831,13 @@ for every show"). Never draw a firefly of your own.
 | `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
 | `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
 
-### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed })`
+### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 
 A little burst (snow by default) at viewport px; `parent: d.g` puts it in a
-decoration's group; `fixed`: from something fixed to the screen.
+decoration's group; `fixed`: from something fixed to the screen; `dx`, `dy`:
+a drift every particle adds to its own (px), for a splash thrown to one
+side or drops flung up (the start is held further from the strip by a drift
+up, and from a lower strip's floor by a drift down).
 `sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).
@@ -796,10 +885,11 @@ They run against every season of the fixtures build (shipped seasons plus
 `tests/fixtures/seasons/`), with no per-season code:
 
 - **unit** (`tests/unit/conformance.test.mjs`): shape and field types; the
-  date rule for 1950–2100; the resolver returns it on its day in 2026–2035
-  and its window resolves to it or to a higher-ranked beat (if other holidays
-  take every main day of yours, it says so, naming the overlap rule: move a
-  date or rethink; `priority` no longer exists and `defineSeason` rejects it); each
+  date rule for 1950–2100; the resolver returns it on every main day in
+  2026–2035, alone or taking turns, and its window resolves to it, to a show
+  it takes turns with, or to a higher-ranked beat; shows that take turns are
+  never starved, in any phase of the day (`priority` no longer exists and
+  `defineSeason` rejects it); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; every function in your `internals`
   whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every

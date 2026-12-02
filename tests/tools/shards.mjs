@@ -1,9 +1,9 @@
 // Splits the browser suite into shards for the CI workflow
 // (.github/workflows/tests.yml), balanced by expected duration.
 //
-//   node tests/tools/shards.mjs              # print the plan (10 shards)
+//   node tests/tools/shards.mjs              # print the plan (15 shards)
 //   node tests/tools/shards.mjs --count 8    # the plan for another count
-//   node tests/tools/shards.mjs --run 3/10   # run shard 3 of 10 (npm run test:shard -- 3/10)
+//   node tests/tools/shards.mjs --run 3/15   # run shard 3 of 15 (npm run test:shard -- 3/15)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the two
 // conformance files, which loop over every season, are split by season: a
@@ -28,35 +28,40 @@ import { seasonFiles, FIXTURE_SEASONS } from "../../dev/build.mjs";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const DEFAULT_COUNT = 10;
+export const DEFAULT_COUNT = 15;
 
 // Seconds per file and per season, from a full local run (Node 24, system
 // Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
 // balance the shards. Refresh them when a file changes a lot.
 export const FILE_SECONDS = {
   "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 38,
-  "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 113,
-  "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
-  "show-files.test.mjs": 54, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
+  "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 240,
+  "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
+  "show-files.test.mjs": 80, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
-  "seasons/anul-nou.test.mjs": 52, "seasons/boboteaza.test.mjs": 96, "seasons/christmas.test.mjs": 113,
+  "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/caloianul.test.mjs": 103,
+  "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
   "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
-  "seasons/martisor.test.mjs": 103, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
-  "seasons/paste.test.mjs": 58, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
+  "seasons/junii-brasovului.test.mjs": 105, "seasons/lazarelul.test.mjs": 92,
+  "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
+  "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
-  "seasons/snowman.test.mjs": 49, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
+  "seasons/snowman.test.mjs": 49, "seasons/tanjaua.test.mjs": 97, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
 };
 // [conformance-parts, conformance-rules] seconds for one season. Since every
 // part plays in every condition family and temperature band (8 runs a part,
 // lib/matrix.mjs) conformance-parts takes about four times what it did: the
 // parts of christmas, ignat, rusalii, sanziene, sf-ilie, sf-maria, snowman,
 // unu-iunie, ziua-nationala and test-hello measured (November 2026, one file at a time),
-// the others scaled by that factor.
+// the others scaled by that factor. The nine regional shows' parts measured
+// in December 2026 (both files at once).
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], boboteaza: [275, 11], christmas: [495, 9], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7],
-  ignat: [465, 9], martisor: [290, 7], "mos-nicolae": [360, 7], "opt-martie": [450, 7], paste: [360, 7],
-  rusalii: [460, 6], sanziene: [360, 7], "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6],
-  snowman: [105, 7], "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
+  "anul-nou": [375, 7], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
+  cucii: [400, 18], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
+  lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
+  paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
+  "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
+  "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
 const START = 2; // per file: browser launch and test build

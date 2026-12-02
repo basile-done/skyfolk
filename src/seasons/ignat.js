@@ -758,6 +758,7 @@ defineSeason({
   name: "Ignat",
   cultures: ["romania"],
   date: DATE.fixed(12, 20),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,

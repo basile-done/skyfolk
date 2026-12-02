@@ -721,6 +721,7 @@ defineSeason({
   name: "Dragobete",
   cultures: ["romania"],
   date: DATE.fixed(2, 24),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: dragobete,

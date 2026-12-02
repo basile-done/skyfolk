@@ -53,6 +53,7 @@ const TEXT = {
   sortName: "name",
   regions: "Region",
   regionAll: "All",
+  regionNationwide: "Nationwide",
   checkAll: "Check all {n}",
   uncheckAll: "Uncheck all {n}",
   checkAllHint: "Ticks the holidays of this release.",

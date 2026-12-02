@@ -70,9 +70,11 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   anul-nou, boboteaza, christmas, dragobete, fireflies, florii, ignat,
- *   martisor, mos-nicolae, opt-martie, paste, rusalii, sanziene, sf-andrei,
- *   sf-ilie, sf-maria, snowman, unu-iunie, ziua-nationala
+ *   anul-nou, armindeni, boboteaza, caloianul, christmas, cucii, dragobete,
+ *   fireflies, florii, ignat, junii-brasovului, lazarelul, martisor,
+ *   maslenita, mos-nicolae, opt-martie, paparuda, paste, rusalii,
+ *   sambra-oilor, sanziene, sf-andrei, sf-ilie, sf-maria, snowman, tanjaua,
+ *   unu-iunie, ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -97,8 +99,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.2.1-beta.1") and exposes it as SkyfolkCard.version.
-const VERSION = "0.2.1-beta.1";
+// ("Skyfolk 0.2.2-beta.1") and exposes it as SkyfolkCard.version.
+const VERSION = "0.2.2-beta.1";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -473,6 +475,20 @@ function dots(rows, list, ox = 0, oy = 0) {
 }
 const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// Drawing on a grid changed in place: grid(w, h) of clear cells, out(g) its
+// rows; px a pixel, hl a row from x0 to x1 (outside the grid ignored).
+const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
+const out = (g) => g.map((r) => r.join(""));
+const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
+const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// Dark glasses on a character (the hot look): per frame an overlay on its
+// outlined grid (paint it with ring: false), a dark line on row y from x0 to
+// x1 of the frame; at(f, i) → [y, x0, x1], or null: none on that frame.
+const shadesOn = (frames, at) => frames.map((f, i) => {
+  const g = grid(f[0].length + 2, f.length + 2), s = at(f, i);
+  if (s) hl(g, s[1] + 1, s[2] + 1, s[0] + 1, "k");
+  return out(g);
+});
 // Snow resting on a character: per frame an overlay on its outlined grid (one
 // more pixel each side; paint it with ring: false), "n" on the top pixel of
 // every column whose top pixel is in rows 0…maxRow. o: maxRow (3); thick: 2
@@ -654,14 +670,16 @@ const DATE = {
   westernEaster(offset = 0, days = 1) {
     return rule(`Western Easter${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => { const s = westernEaster(y) + offset; return [{ start: s, end: s + days - 1 }]; }, ["westernEaster", offset, days]);
   },
-  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one.
-  nthWeekday(m, weekday, n, days = 1) {
-    return rule(`weekday ${weekday} #${n} of ${m}`, (y) => {
+  // The n-th weekday (0 = Sunday) of a month; n = -1 is the last one. On
+  // Orthodox Easter Sunday it moves onOrthodoxEaster days (0: it stays).
+  nthWeekday(m, weekday, n, days = 1, onOrthodoxEaster = 0) {
+    return rule(`weekday ${weekday} #${n} of ${m}${onOrthodoxEaster ? `, Orthodox Easter ${onOrthodoxEaster > 0 ? "+" : ""}${onOrthodoxEaster}` : ""}`, (y) => {
       let s;
       if (n > 0) { const first = DAY.num(y, m, 1); s = first + ((weekday - DAY.weekday(first) + 7) % 7) + 7 * (n - 1); }
       else { const last = DAY.num(y, m + 1, 0); s = last - ((DAY.weekday(last) - weekday + 7) % 7); }
+      if (onOrthodoxEaster && s === orthodoxEaster(y)) s += onOrthodoxEaster;
       return [{ start: s, end: s + days - 1 }];
-    }, ["nthWeekday", m, weekday, n, days]);
+    }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
   },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
@@ -688,16 +706,15 @@ function beatIn(s, o, n) {
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
-// afterglow. Two main days on one date: the occurrence with fewer main days
-// keeps it, so a holiday never loses its only main day to a longer one. Then
-// the nearer main day; then the id, alphabetically.
+// afterglow; between two lead-ups or two afterglows, the nearer main day.
+// Neither better than the other (two main days on one date, whatever their
+// lengths; two lead-ups or two afterglows as near): they take turns
+// (resolveAll). No show wins by its id.
 function better(a, b) {
   if (!b) return true;
   if (RANK[a.part] !== RANK[b.part]) return RANK[a.part] > RANK[b.part];
-  if (a.part === "day" && a.partDays !== b.partDays) return a.partDays < b.partDays;
-  const da = a.daysToDay + a.daysFromDay, db = b.daysToDay + b.daysFromDay;
-  if (da !== db) return da < db;
-  return a.id < b.id;
+  if (a.part === "day") return false;
+  return a.daysToDay + a.daysFromDay < b.daysToDay + b.daysFromDay;
 }
 // The occurrences of a season around day n (they start in the year before,
 // the year of, or the year after n), best beat first.
@@ -707,12 +724,27 @@ function beatOn(s, n) {
   for (const yy of [y - 1, y, y + 1]) for (const o of s.date.occ(yy)) { const b = beatIn(s, o, n); if (b && better(b, best)) best = b; }
   return best;
 }
-// The one dated season active on day n among `seasons` (or null).
-function resolveDate(n, seasons) {
-  let best = null;
-  for (const s of seasons) if (s.kind === "date") { const b = beatOn(s, n); if (b && better(b, best)) best = b; }
-  return best;
+// Every dated season due on day n among `seasons`, as beats, by id: the
+// ones no other beats (one, or several that take turns), or [] for none.
+function resolveAll(n, seasons) {
+  let top = [];
+  for (const s of seasons) if (s.kind === "date") {
+    const b = beatOn(s, n);
+    if (!b) continue;
+    if (!top.length || better(b, top[0])) top = [b];
+    else if (!better(top[0], b)) top.push(b);
+  }
+  return top.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+// The turn among beats that take turns (resolveAll's list): the first whose
+// id is `at` or comes after it, round to the start (at null: the first).
+function turnOf(list, at = null) {
+  if (!list.length) return null;
+  const i = at == null ? 0 : list.findIndex((b) => b.id >= at);
+  return list[i < 0 ? 0 : i];
+}
+// The id after `id` in a turn order (a list of ids by id), round to the start.
+const nextTurn = (ids, id) => ids[(ids.indexOf(id) + 1) % ids.length];
 // The occurrence of s whose day is nearest to n (for a forced part).
 function nearestOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -740,7 +772,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveDate, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -1834,8 +1866,8 @@ class ShowRun {
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
   }
-  loop(img, w, ms, n = 2) {
-    const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
+  loop(img, w, ms, n = 2, from = 0) {
+    const a = img.animate([{ transform: `translateX(${-from * w}px)` }, { transform: `translateX(${-(from + n) * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
     a.oncancel = () => this._a.delete(a);
     return a;
@@ -1903,7 +1935,8 @@ class ShowRun {
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
   }
-  // Is this window's show still due on the effective date? Only a move of
+  // Is this window's show still due on the effective date (one of the shows
+  // due, whoever's turn it is)? Only a move of
   // the date (solar midnight, a new preview date) to one where the show is
   // not due makes it false; a change of weather or of the seasons: switches
   // does not (the sequence in progress finishes, then the window ends:
@@ -1915,9 +1948,8 @@ class ShowRun {
     const n = DAY.of(this.owner._date());
     if (n === this.day) return true;
     if (this._dueOn !== n) {
-      const b = seasonFor(this.owner);
       this._dueOn = n;
-      this._dueOk = !!b && b.id === this.pick.id;
+      this._dueOk = !!dueOwn(this.owner, this.pick.id);
     }
     return this._dueOk;
   }
@@ -1978,7 +2010,9 @@ class ShowRun {
 // A burst of particles at x, y (viewport px), held where its rise (up to
 // PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
 // fixed to the screen (the bottom-edge stroll): the particles are too
-// (data-sf-fixed), not held above a lower strip's floor.
+// (data-sf-fixed), not held above a lower strip's floor. o.dx, o.dy: a
+// drift every particle adds to its own (px; a splash thrown to one side,
+// drops flung up), the start held further from the zone and the floor by it.
 const PUFF_RISE = 16;
 // A particle on the stage: data-sf-fixed when its source is fixed to the screen.
 function particle(fixed) {
@@ -1988,14 +2022,14 @@ function particle(fixed) {
   return p;
 }
 function puff(run, x, y, o = {}) {
-  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420;
-  y = Math.max(y, KEEP.y + PUFF_RISE);
-  if (!o.fixed) y = Math.min(y, KEEP.floor);
+  const parent = o.parent || run.stage, n = o.n || 7, spread = o.spread || 32, ms = o.ms || 420, ox = o.dx || 0, oy = o.dy || 0;
+  y = Math.max(y, KEEP.y + PUFF_RISE + Math.max(0, -oy));
+  if (!o.fixed) y = Math.min(y, KEEP.floor - Math.max(0, oy));
   for (let i = 0; i < n; i++) {
     const p = particle(o.fixed);
     if (o.colour) p.style.background = o.colour;
     parent.appendChild(p);
-    const dx = (Math.random() - 0.5) * spread, dy = -3 - Math.random() * 10, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
+    const dx = (Math.random() - 0.5) * spread + ox, dy = -3 - Math.random() * 10 + oy, base = `translate(${Math.round(x - 1)}px,${Math.round(y - 2)}px)`;
     run.fx(p, [{ transform: `${base} translate(0,0) scale(1)`, opacity: 0.95 }, { transform: `${base} translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 }],
       { duration: ms + Math.random() * 220, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
   }
@@ -2014,7 +2048,7 @@ function breather(run, mouths, o = {}) {
   let next = 0, i = 0;
   return (pos, el) => {
     const now = performance.now();
-    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
+    if (now < next || (el && !shown(el))) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
     fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
@@ -2074,6 +2108,31 @@ const LOOKS = {
     if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
   },
 };
+
+// ---- wind, a shared look: how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+// How far (± deg) and how fast (ms each way) a thing sways at each wind
+// level: a slow nod when wet, a gentle sway, a hard one, a storm's.
+const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800 }, { deg: 12, ms: 520 }];
+// el sways about its transform origin at wind level `wind` (windOf), for as
+// long as it is on the page, each thing out of step with the others. o: k
+// (the angle times k), origin (a CSS transform-origin to set), base (a
+// transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
+function sway(el, wind, o = {}) {
+  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, wind == null ? 1 : Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
+  if (o.origin) el.style.transformOrigin = o.origin;
+  return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
+    { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
+}
 
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
@@ -2156,6 +2215,53 @@ function rise(run, parent, sp, x, y, o = {}) {
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
+// ---- a strip of tiles along a card edge (water, a furrow, a hedge)
+// HTML of a strip w px wide and sp.h tall at (x, y): frame f of sp side by
+// side from the left, the last tile cut at the strip's end. o: cls, attrs, style.
+function tilesHtml(sp, f = 0, w = sp.w, x = 0, y = 0, o = {}) {
+  const n = Math.max(1, Math.ceil(w / sp.w));
+  let h = `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${sp.h}px;overflow:hidden;${o.style || ""}">`;
+  for (let i = 0; i < n; i++) h += `<div style="position:absolute;left:${i * sp.w}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div>`;
+  return `${h}</div>`;
+}
+// Show frame f on every tile of a tilesHtml strip.
+function setTiles(el, sp, f) {
+  if (el) for (const img of el.querySelectorAll("img")) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// Step every tile of a strip through frames [from, from + n) together, ms
+// a round, for as long as it is on the page. → the Animations.
+function cycleTiles(el, sp, from, n, ms) {
+  if (!el || n < 2) return [];
+  const kf = [{ transform: `translateX(${-from * sp.w}px)` }, { transform: `translateX(${-(from + n) * sp.w}px)` }], opts = { duration: ms, easing: `steps(${n})`, iterations: Infinity };
+  return [...el.querySelectorAll("img")].map((img) => img.animate(kf, opts));
+}
+// One decoration: a strip of tiles along the top (or bottom) edge of chosen
+// cards, as wide as each card less o.inset (0) on both sides, sunk o.sink
+// (3) px into it. o: h (the strip's height: the tallest look's), sprite(box)
+// → the sprite (a look per weather: box.ctx), frames(box) → a frame, or
+// [from, n] to step through n frames every o.ms (900) ms a round; edge
+// "top" | "bottom"; pick (run.decorate's; default the first o.max (1) cards
+// by top at least o.minW (0) px wide, kept across redraws); data; grow
+// (default: a fade); keep, leave (run.decorate's); drawn(box, strip) after
+// each draw. → the decoration.
+function edgeStrip(run, id, o) {
+  const chosen = new Set();
+  return run.decorate({
+    id, zone: o.edge === "bottom" ? "bottom" : "top", h: o.h, inset: o.inset != null ? o.inset : 0, sink: o.sink != null ? o.sink : 3, data: o.data,
+    pick: o.pick || ((cards) => keepChoice(cards, chosen, o.max || 1, (c) => c.width >= (o.minW || 0))),
+    draw(box) {
+      const sp = o.sprite(box), fr = o.frames ? o.frames(box) : 0, [from, n] = Array.isArray(fr) ? fr : [fr, 1];
+      box.el.innerHTML = tilesHtml(sp, from, box.w, 0, box.h - sp.h);
+      const strip = box.el.firstChild;
+      cycleTiles(strip, sp, from, n, o.ms || 900);
+      if (o.drawn) o.drawn(box, strip);
+    },
+    grow: o.grow || ((box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: box.i * 160, easing: "ease-out", fill: "backwards" })),
+    ...(o.keep ? { keep: o.keep } : {}),
+    ...(o.leave ? { leave: o.leave } : {}),
+  });
+}
+
 // Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
 // sprite(box), sink, drawn. Each draw notes cx, top, x0, y0 on its spot.
 function cardSpots(run, id, list, o) {
@@ -2166,18 +2272,18 @@ function cardSpots(run, id, list, o) {
     draw(box) {
       const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
       const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot" });
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
       { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
   });
 }
 // Frame f for one spot (kept for redraws). → its box or null.
 function spotFrame(d, s, f) {
   s.frame = f;
-  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.querySelector("[data-spot]");
   if (!el) return null;
   setFrame(el, { w: parseFloat(el.style.width) }, f);
   return el;
@@ -2192,6 +2298,14 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// Is el on the page and shown (opacity 0.5 or more, as it is now)?
+const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
+// The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
+// the straight line at its middle, in n steps; at(x, y) → one keyframe.
+const arcFrames = (from, to, lift, at, n = 8) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  return at(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t));
+});
 // The newest actor of that name on the run's stage (the one a cardPass just
 // made: call it right after starting the pass), or null.
 function actorNamed(run, name) {
@@ -2287,10 +2401,7 @@ async function cardPass(run, o) {
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
   const at = (x, y) => ({ transform: `translate(${Math.round(x - w / 2)}px,${Math.round(y - h + 2)}px)` });
-  const arc = (x0, y0, x1, y1, lift) => Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8;
-    return at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t));
-  });
+  const arc = (x0, y0, x1, y1, lift) => arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, at);
   let walk = [], d = 1, x = 0, y = 0;
   // frame: -1 = walk cycle, else that frame
   const pose = (frame, dir) => {
@@ -2389,7 +2500,7 @@ async function cardPass(run, o) {
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
   const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
-  const C = { halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
+  const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
     const el = run.actor(sp, name);
@@ -2455,10 +2566,30 @@ function cast(run, tied, o = {}) {
   C.jump = (a, x1, y1, lift, frame = JUMP, ms) => {
     const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
     C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
+    const kf = arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, (x, y) => C.at(a, x, y));
     a.x = x1;
     a.y = y1;
     return C.move(a.el, kf, ms || Math.min(o.jumpMax || 1400, 420 + dist * 0.7) * a.jumpK);
+  };
+  // Thrown up from where it is, lift px, to (x1, y1): up to the top (o.at
+  // its x; halfway) in o.up ms easing out, o.top() there (a pose, a pause;
+  // false stops), down in o.down ms (o.up) easing in. → true when landed.
+  C.lob = async (a, x1, y1, lift, o = {}) => {
+    const x0 = a.x, y0 = a.y, xt = o.at != null ? o.at : (x0 + x1) / 2;
+    if (!(await C.move(a.el, [C.at(a, x0, y0), C.at(a, xt, y0 - lift)], o.up, "ease-out")) || (o.top && !(await o.top()))) return false;
+    a.x = x1;
+    a.y = y1;
+    return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
+  };
+  // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
+  C.hold = async (list, ms, every = 420) => {
+    const t0 = performance.now();
+    for (let k = 0; ; k++) {
+      for (const [a, f, dir] of list) C.pose(a, Array.isArray(f) ? f[k % f.length] : f, dir != null ? dir : a.d);
+      const left = ms - (performance.now() - t0);
+      if (left <= 0) return true;
+      if (!(await C.wait(Math.min(every, left)))) return false;
+    }
   };
   C.land = (a, g) => {
     run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
@@ -2523,6 +2654,138 @@ async function castPass(run, o, script) {
   return !C.halted && !run.dead;
 }
 
+// ---- a group on a route (legs { c, x0, x1, y }; dev/SEASONS.md, "A group on a route")
+const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
+const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
+// back px behind x on leg k, onto the legs before (never before the start) → { leg, x }
+function trailSpot(legs, k, x, back) {
+  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
+  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
+  return { leg: g, x: pos - legDir(L) * Math.min(back, room) };
+}
+// L made to reach from back to ahead (only longer), pad px inside its card
+function stretchLeg(L, back, ahead, pad = 26) {
+  if (!L.c) return L;
+  const d = legDir(L), cl = (v) => Math.min(L.c.r - pad, Math.max(L.c.l + pad, v)), b = cl(back), a = cl(ahead);
+  if ((L.x0 - b) * d > 0) L.x0 = b;
+  if ((a - L.x1) * d > 0) L.x1 = a;
+  return L;
+}
+const cardLeg = (c, side = 1, pad = 26) => ({ c, x0: side > 0 ? c.l + pad : c.r - pad, x1: side > 0 ? c.r - pad : c.l + pad, y: c.top - (c.cap ? 2 : 0) });
+const edgeLeg = (side = 1, pad = 24) => ({ c: null, x0: side > 0 ? -pad : innerWidth + pad, x1: side > 0 ? innerWidth + pad : -pad, y: innerHeight - 2 });
+// The index of the leg on card element el (-1: none; legs null too).
+const legOnCard = (legs, el) => (legs ? legs.findIndex((L) => L.c && L.c.el === el) : -1);
+// A route through given cards: route() over the platforms with o.room px
+// above them (or o.cards), from o.side, o.pad px in (26), at most o.max legs
+// (2 or more). o.start: the first card's element, or a test (c) → bool.
+// With o.want (a Set of card elements: the most legs on them) or
+// o.score(legs), the best of o.tries routes (8; o.start, or else o.want,
+// for the first o.startTries, 5), stopping at o.enough (o.want's size).
+// → legs, or null without two cards.
+function routeVia(run, o = {}) {
+  const want = o.want, s = o.start;
+  let cards = o.cards || DECOR.forPass(run.owner), best = null, top = -1;
+  if (o.room) cards = cards.filter((c) => c.room >= o.room);
+  if (cards.length < 2) return null;
+  const start = typeof s === "function" ? s : s ? (c) => c.el === s : want && want.size ? (c) => want.has(c.el) : null;
+  const score = o.score || (want && ((legs) => legs.filter((g) => want.has(g.c.el)).length));
+  const tries = o.tries || (score ? 8 : 1), enough = o.enough != null ? o.enough : want ? want.size : 0;
+  for (let k = 0; k < tries && top < enough; k++) {
+    let legs = route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1, Math.random, k < (o.startTries || 5) ? start : null);
+    if (!legs) continue;
+    if (o.max) legs = legs.slice(0, Math.max(2, o.max));
+    const n = score ? score(legs) : 0;
+    if (n > top) { best = legs; top = n; }
+  }
+  return best;
+}
+// the stops in route order, none on a leg after the one that ends it
+function routeStops(legs, stops) {
+  const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
+  return stops.filter((s) => legs[s.leg]).sort((p, q) => p.leg - q.leg || at(p) - at(q)).filter((s) => !ended.has(s.leg) && (!s.ends || ended.add(s.leg)));
+}
+// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
+async function groupPass(C, legs, list, o = {}) {
+  const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
+  if (!legs) legs = [edgeLeg(o.side, o.edge)];
+  const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
+  const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
+  const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
+  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+  const spotOf = (s, m, i) => {
+    if (s.spots) return s.spots[i];
+    if (o.spot) return o.spot(s, m, i);
+    if (!line) return trailSpot(legs, s.leg, s.x, i * gap);
+    const L = legs[s.leg], d = legDir(L), x = s.x - d * gap * i;
+    return { leg: s.leg, x: (x - L.x0) * d < 0 ? L.x0 : x };
+  };
+  // where the leader leaves each leg
+  const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
+  const maxMs = o.maxMs || 16000, hold = o.wait || 12000;
+  let gone = false; // the leader's walk is over (followers stop waiting for it)
+  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, (Math.abs(L.x1 - L.x0) * 1000) / maxMs)) : Promise.resolve(ok()));
+  const stepTo = async (m, L, g, x) => {
+    const a = m.a;
+    if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
+      slipped.add(m);
+      const d = Math.sign(x - a.x), rest = SL.rest != null ? SL.rest : 200;
+      if (!(await walk(m, L, a.x + (x - a.x) * (SL.at || 0.35)))) return false;
+      C.pose(a, val(SL.frame, m), d);
+      if (SL.wobble !== false) run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
+      if (SL.fx) SL.fx(m, d);
+      const x0 = a.x;
+      a.x += d * Math.min(SL.by || 34, Math.abs(x - x0));
+      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], SL.ms || 650, "cubic-bezier(.2,.7,.3,1)")) || (rest && !(await C.wait(rest)))) return false;
+    }
+    return walk(m, L, x);
+  };
+  const walker = async (m, i) => {
+    const a = m.a, wait = typeof o.lag === "function" ? o.lag(i, m) : i * (o.lag != null ? o.lag : (gap / lead.a.speed) * 1000);
+    if (wait > 0 && !(await C.wait(wait))) return false;
+    for (let g = 0; g < legs.length; g++) {
+      const L = legs[g], d = legDir(L);
+      if (g) { if (!(await C.jump(a, L.x0, L.y, (o.lift != null ? o.lift : 30) + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
+      if (o.land && (g || !fixed)) o.land(m, L);
+      m.moving = true;
+      if (o.legStart) o.legStart(m, g, L);
+      for (const s of stops) {
+        if (s.cue) { // the leader walks through; the action starts as it walks on
+          if (m !== lead || s.leg !== g) continue;
+          if (!(await stepTo(m, L, g, s.x))) return false;
+          Promise.resolve().then(() => act(s, m)).catch(() => {});
+          continue;
+        }
+        if ((s.beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
+        const sp = spotOf(s, m, i);
+        if (sp.leg !== g) continue;
+        for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
+        m.moving = false;
+        if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
+        if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
+          s.n++;
+          const until = performance.now() + hold;
+          if (m === lead) {
+            while (s.beat === "all" && s.n < s.need && performance.now() < until) if (!(await C.wait(60))) return false;
+            if (s.beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
+            s.ok = await act(s, m);
+            s.done = true;
+          } else while (!s.done && !gone && performance.now() < until) if (!(await C.wait(60))) return false;
+          if (s.done && !s.ok) return false;
+        }
+        if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
+        m.moving = true;
+        if (s.ends) break;
+      }
+      if (!(await stepTo(m, L, g, ends[g])) || (o.legEnd && !(await o.legEnd(m, g, L)))) return false;
+    }
+    m.moving = false;
+    return fixed || C.exit(a, legDir(legs[legs.length - 1]));
+  };
+  // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
+}
+
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
@@ -2564,7 +2827,7 @@ async function flyby(run, o) {
   el.dataset.sfFixed = "";
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   if (o.glow) run.glow(el.fl, o.glow.size, o.glow.x, o.glow.y != null ? o.glow.y : h / 2);
-  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames) : null;
+  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames, o.frameFrom) : null;
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
@@ -2794,7 +3057,7 @@ function fireflySwarmOut(run, ms = 2000) {
   run.swarmN = 0;
   return Promise.all([...all.map((el) => fireflyOut(run, el, ms)), ...(run.swarmOut || [])]).then(() => !run.dead);
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, puff, breath, breather, LOOKS, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, shown, arcFrames, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard, routeVia, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2822,6 +3085,10 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //               shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
 //               names no culture) is on when the card says nothing of it
+//   region      where a holiday is kept, for people (the editor's tags; it
+//               plays no part in the overlap rule): "nationwide", or the
+//               regions by name, broadest first ("Muntenia" or ["Muntenia",
+//               "Dobrogea"]); kept as a list. An everyday show has none.
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -2868,12 +3135,14 @@ function makeSeason(spec) {
       throw new Error(`${NAMES.log}: season ${s.id}: parts.${k}.phases: a list of ${DAY_PHASES.join(", ")}`);
     }
   }
+  if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
 // The calendar facts of a season: what the core knows of a show without its
-// code (id, name, date rule as data, parts, default, snow caps). Plain JSON.
+// code (id, name, date rule as data, parts, default, snow caps, region).
+// Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
   if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
@@ -2885,7 +3154,7 @@ function factsOf(s) {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: s.snowCaps,
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -2912,25 +3181,34 @@ function defineSeason(spec) {
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
-  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true},
-  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"]},
+  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"]},
+  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"]},
+  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
+  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
+  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"]},
+  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"]},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
-  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true},
+  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"]},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -2973,23 +3251,50 @@ function showsProblem(cfg) {
   return null;
 }
 
+// The beats due for a card on its effective date, by id, among the seasons
+// switched on: what the calendar resolves (several when they take turns),
+// else a weather moment whose condition holds, else [].
+function dueBeats(o) {
+  const cfg = o._config || {}, n = DAY.of(o._date());
+  const on = SEASONS.filter((s) => seasonOn(s, cfg));
+  const list = resolveAll(n, on);
+  if (list.length) return list;
+  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (!moments.length) return [];
+  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
+  return s ? [forcedBeat(s, n)] : [];
+}
+// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
+// page-wide and in memory only (nothing stored): the first id at or after
+// TURN.at, round to the start. Null (a page just opened): the turn of the
+// run window the clock is in (a run and a pause long), so short visits at
+// different times see each show. The scheduler moves it on after each
+// window that played one of them.
+const TURN = { at: null };
+const firstTurn = (list, cfg) => list[Math.floor(Date.now() / (SHOW.runMs(cfg) + SHOW.pauseMs(cfg))) % list.length].id;
+// The beat whose turn it is among `list` (dueBeats), for card o: from
+// TURN.at on, the first that may play now (its phase gate open; ok(season):
+// the scheduler's "its file is here"), else the first whose file is here,
+// else the turn itself. With several, the beat carries `turns`: their ids.
+function takeTurn(list, o, ok = () => true) {
+  if (list.length < 2) return list[0] || null;
+  const first = list.indexOf(turnOf(list, TURN.at == null ? firstTurn(list, o._config || {}) : TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
+  b.turns = list.map((x) => x.id);
+  return b;
+}
 // The beat to play for a card: the given id (playSeasonal), else the season
-// from the page address (sf_preview), else its seasonal_preview, else what the calendar resolves on its effective date
-// among the seasons switched on, else a weather moment whose condition holds.
+// from the page address (sf_preview), else its seasonal_preview, else what
+// is due on its effective date (dueBeats), the one whose turn it is when
+// several take turns (takeTurn; ok as there).
 // id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
-function seasonFor(o, id) {
-  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview, n = DAY.of(o._date());
+function seasonFor(o, id, ok) {
+  const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
     const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
-    return s && p.part !== "?" ? forcedBeat(s, n, p.part, p.index) : null;
+    return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
-  const on = SEASONS.filter((s) => seasonOn(s, cfg));
-  const b = resolveDate(n, on);
-  if (b) return b;
-  const moments = on.filter((s) => s.kind === "weather").sort((a, b) => (a.id < b.id ? -1 : 1));
-  if (!moments.length) return null;
-  const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
-  return s ? forcedBeat(s, n) : null;
+  return takeTurn(dueBeats(o), o, ok);
 }
 // May this beat play now? A part limited to some phases of the day
 // (parts.<part>.phases) plays only while the sun is in one of them. The rule
@@ -2999,6 +3304,13 @@ function seasonFor(o, id) {
 // usual. The phase is read from the sun as always; there is no solar
 // calculation and no stand-in phase (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
+// The window's own show among those due for card o now, also when it is not
+// its turn (then with `turns`, as takeTurn gives it), or null.
+function dueOwn(o, id) {
+  const list = dueBeats(o), b = list.find((x) => x.id === id);
+  if (b && list.length > 1) b.turns = list.map((x) => x.id);
+  return b || null;
+}
 // The beat that may play now for a card (id: as for seasonFor), or null.
 function beatNow(o, id) {
   const b = seasonFor(o, id);
@@ -3024,10 +3336,12 @@ function beatCtx(o, b) {
 // Every show ships as its own file next to this one (skyfolk-show-<id>.js,
 // NAMES.showFile), loaded with import() only when it is needed
 // (docs/DECISIONS.md, "Show files"):
-//   - before a window: the scheduler waits for the due show's file;
+//   - before a window: the scheduler waits for the due show's file (for
+//     shows that take turns on a day: all of their files);
 //   - at the end of a window: the show due at the next look and the one due
 //     after the next (solar) midnight (a holiday's lead-up, day and afterglow are one
-//     file), so a dashboard left open gets a newly due show without a reload;
+//     file), every one of them when shows take turns, so a dashboard left
+//     open gets a newly due show without a reload;
 //   - everyday shows (weather moments): once, at the first look after the
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
@@ -3061,7 +3375,7 @@ function showUrl(moduleUrl, id, attempt = 0, file = `${NAMES.showFile}${id}.js`)
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, PAL, SF, SHOW, ShowRun, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardPass, cardSpots, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firefly, fireflySwarm, fireflySwarmOut, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, headroom, imgHtml, keepChoice, keepClear, lampGlow, lazyArt, mirror, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, NAMES, PAL, PARTS, SF, SHOW, ShowRun, WIND_SWAY, actorAt, actorNamed, arcFrames, blank, bodyOf, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firefly, fireflySwarm, fireflySwarmOut, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, groupPass, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lampGlow, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, routeStops, routeVia, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -3137,15 +3451,16 @@ const LOADER = {
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
   // At the end of a window: the shows due at the next look and after the
-  // next midnight (the effective date's: solar midnight, card _date()).
+  // next midnight (the effective date's: solar midnight, card _date()),
+  // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
     if (!this.wanted(o)) return Promise.resolve();
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
-    const due = [...new Set([resolveDate(next, on), resolveDate(midnight, on)].filter(Boolean).map((b) => b.id))];
+    const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
     const cur = seasonFor(o);
-    this.release(new Set([...due, ...(cur ? [cur.id] : [])]));
+    this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
   // Release the painted sprites of every show not in keep.
@@ -3246,13 +3561,17 @@ const SHOW = {
     const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
+    // Shows that take turns: all their files are loaded, the pick's waited
+    // for (the others too when it fails); the turn passes over one whose
+    // file is not here (it is tried again at later looks).
     let pick = seasonFor(owner, id);
     for (let i = 0; i < 3 && pick && !LOADER.ready(pick.season) && LOADER.wanted(owner); i++) {
-      await LOADER.load(pick.id);
+      const others = (pick.turns || []).filter((x) => x !== pick.id).map((x) => LOADER.load(x));
+      if (!(await LOADER.load(pick.id))) await Promise.all(others);
       if (!fresh()) return false; // stopped, or a newer play() (which arms if it does not start)
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
-      pick = seasonFor(owner, id);
+      pick = seasonFor(owner, id, (s) => LOADER.ready(s));
     }
     const cfg = owner._config;
     this.seen = this.due(owner);
@@ -3272,24 +3591,37 @@ const SHOW = {
     }
     if (!run.dead) await run.finish();
     run.kill();
-    if (this.run !== run) return true; // stopped, or replaced by another window
+    // Shows that take turns: the next window is the next one's (also after
+    // a window cut short), whatever the lengths of their main days.
+    const turn = !forced && run.pick.turns ? nextTurn(run.pick.turns, run.pick.id) : null;
+    if (this.run !== run) { // stopped, or replaced by another window
+      if (turn) TURN.at = turn;
+      return true;
+    }
     this.run = null;
     this.last = Date.now();
     // Something else due now than what the window played (the date rolled
     // into a holiday, a phase began): a fresh look after the cool-down, not
-    // after the whole pause.
-    const now = this.due(owner);
-    this.arm(now !== this.seen && this.playable(now) ? this.soon() : this.pauseMs(cfg));
+    // after the whole pause. The turn passing on is not such a change: the
+    // next show of a shared day comes after the pause, like any next window.
+    const now = this.due(owner), changed = now !== this.seen && this.playable(now);
+    if (turn) {
+      TURN.at = turn;
+      if (!changed) this.seen = this.due(owner);
+    }
+    this.arm(changed ? this.soon() : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
-  // still the one for now (a weather moment whose weather went, solar midnight)?
-  // Keeps the beat up to date (a new day of the story), and what the window
-  // plays (seen).
+  // still due and may it play now (a weather moment whose weather went,
+  // solar midnight, a phase gate)? Among shows taking turns it is enough to
+  // be one of them, whoever's turn it is (one whose file is missing, a turn
+  // left from another day). Keeps the beat up to date (a new day of the
+  // story), and what the window plays (seen).
   still(run) {
-    const b = beatNow(run.owner);
-    if (!b || b.id !== run.pick.id) return false;
+    const b = dueOwn(run.owner, run.pick.id);
+    if (!b || !phaseOk(b, seasonCtx(run.owner))) return false;
     run.pick = b;
     run.day = DAY.of(run.owner._date());
     this.seen = this.due(run.owner, b);
@@ -3316,7 +3648,7 @@ document.addEventListener("visibilitychange", () => {
 // page names it looks for through __test.names. The Promise is also kept as
 // window.skyfolkSelfTest. (The dev build: skyfolk-dev-selftest.js and
 // window.skyfolkDevSelfTest, from NAMES.)
-const SELFTEST_API = 5; // 5: a show may be listed but not loaded (the self-test loads the one it checks)
+const SELFTEST_API = 6; // 6: CALENDAR.resolveAll (shows that take turns); 5: a show may be listed but not loaded
 let selfTestAuto = false;
 
 // Pure: the self-test's URL from this module's own URL (import.meta.url):
@@ -3811,7 +4143,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
 
 const EDITOR = {
   base: import.meta.url,
@@ -3917,8 +4249,8 @@ export const __test = Object.freeze({
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, solarDate, resolveDate, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
+  CALENDAR, DAY, DATE, solarDate, resolveAll, forcedBeat, parsePick,
+  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,

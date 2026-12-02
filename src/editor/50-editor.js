@@ -256,6 +256,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
+    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
   },
 };

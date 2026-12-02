@@ -1,9 +1,9 @@
-// Skyfolk 0.2.1-beta.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export default function (K) {
 "use strict";
-const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, isEveryday, isPlainMap, preselected, resolveDate, seasonOn, showsProblem, weatherEntity } = K;
+const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -61,6 +61,7 @@ const TEXT = {
   sortName: "name",
   regions: "Region",
   regionAll: "All",
+  regionNationwide: "Nationwide",
   checkAll: "Check all {n}",
   uncheckAll: "Uncheck all {n}",
   checkAllHint: "Ticks the holidays of this release.",
@@ -307,13 +308,21 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-// A show's region (a calendar fact some shows have), or null.
+// A holiday's regions (the calendar fact `region`: "nationwide", or the
+// regions by name; a name or a list), or [] for a show without one.
+const NATIONWIDE = "nationwide";
 const regionOf = (id) => {
   const f = SHOW_FACTS.find((x) => x.id === id);
-  return f && typeof f.region === "string" && f.region ? f.region : null;
+  return f ? [].concat(f.region || []).filter((r) => typeof r === "string" && r) : [];
 };
-// The regions named by the shows of this build, sorted; [] hides the chips.
-const regionsOf = () => [...new Set(holidaysOf().map((s) => regionOf(s.id)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+// A region for people: "nationwide" in the editor's words, else its name.
+const regionName = (r) => (r === NATIONWIDE ? tr("regionNationwide") : r);
+// The regions named by the holidays of this build: "nationwide" first, the
+// others sorted; [] hides the chips.
+const regionsOf = () => {
+  const all = new Set(holidaysOf().flatMap((s) => regionOf(s.id)));
+  return [...(all.has(NATIONWIDE) ? [NATIONWIDE] : []), ...[...all].filter((r) => r !== NATIONWIDE).sort((a, b) => a.localeCompare(b))];
+};
 // The occurrence of a holiday whose main day(s) end on day n or later, the nearest.
 function nextOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -349,29 +358,28 @@ function phasesText(part, phases) {
 }
 // The parts a show has (a part of no days has no preview).
 const partsOf = (s) => (isEveryday(s) ? ["day"] : ["lead", "day", "after"].filter((p) => p === "day" || s.parts[p].days > 0));
-// The holiday that plays on day n for this card: the core's resolver over
-// the holidays switched on (none with seasonal: false). When shows that share
-// a day take turns (BACKLOG.md), this becomes the core's list of them.
+// The holidays that play on day n for this card: the core's resolver over
+// the holidays switched on (none with seasonal: false); several when they
+// take turns that day.
 function playingOn(cfg, n) {
   if (cfg.seasonal === false) return [];
-  const b = resolveDate(n, holidaysOf().filter((s) => seasonOn(s, cfg)));
-  return b ? [b.id] : [];
+  return resolveAll(n, holidaysOf().filter((s) => seasonOn(s, cfg))).map((b) => b.id);
 }
 // Why a part cannot play now (it is limited to phases of the day that are
 // not now), or null. phase: the card's phase now, if known.
 const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s.parts[p].phases.includes(phase) ? phasesText(p, s.parts[p].phases) : null);
 // What a holiday's row shows on day n.
 function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null) {
-  const on = seasonOn(s, cfg), o = nextOcc(s, n), region = regionOf(s.id);
+  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id);
   const bits = [];
   if (o) bits.push(dateText(o, locale, fmt));
   if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
-  const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...(region ? [region] : [])];
+  const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...regions.filter((r) => r !== NATIONWIDE)];
   return {
-    id: s.id, name: s.name || s.id, tags, region, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
+    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
     next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags].join(" ")),
+    hay: fold([s.name, s.id, ...tags, ...regions.map(regionName)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
@@ -396,7 +404,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, cfg);
-  return { id: s.id, name: s.name || s.id, tags: [], region: null, on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, tags: [], regions: [], on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // Today's day number: the effective date of a Skyfolk card on the page
@@ -682,7 +690,7 @@ class SfShowList extends HTMLElement {
   // The rows the search and the chip leave, sorted.
   _visible() {
     const q = fold(this.q.trim());
-    const rows = this._rows.filter((x) => (!q || x.hay.includes(q)) && (!this.region || x.region === this.region));
+    const rows = this._rows.filter((x) => (!q || x.hay.includes(q)) && (!this.region || x.regions.includes(this.region)));
     const byName = (a, b) => a.name.localeCompare(b.name);
     return rows.sort(this.sort === "name" || !this._dated ? byName : (a, b) => (a.next == null) - (b.next == null) || a.next - b.next || byName(a, b));
   }
@@ -701,7 +709,7 @@ class SfShowList extends HTMLElement {
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.r = g;
-        b.textContent = g || tr("regionAll");
+        b.textContent = g ? regionName(g) : tr("regionAll");
         b.addEventListener("click", () => { this.region = g; this._draw(true); });
         return b;
       }));
@@ -1049,7 +1057,7 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
+    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "martisor": built from src/seasons/martisor.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "martisor": built from src/seasons/martisor.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "martisor";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, headroom, imgHtml, lazyArt, mirror, puff, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, imgHtml, lazyArt, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, stamp, sway, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //
@@ -18,9 +18,9 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeas
 // proverbially capricious. This season is built on that: Baba Dochia, an
 // affectionate, stubborn grandmother (headscarf, grey fringe, rosy cheeks,
 // a crooked staff), comments on the REAL weather of each day while she
-// sheds the day's coat. 8 March belongs to another season (Women's Day, its
-// only main day, so Mărțișor yields it); the story counts days by the date,
-// so a skipped day only means one coat was hung while she was away.
+// sheds the day's coat. On 8 March she takes turns with another show (Women's
+// Day, on its main day); the story counts days by the date, so a window
+// skipped only means one coat was hung while she was away.
 //
 // The child, the cord, the snowdrops, the charms, the coats, the scene of
 // the day, the stork's nest and the grazing sheep are card decorations
@@ -984,6 +984,7 @@ defineSeason({
   name: "Mărțișor",
   cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play: martisor,

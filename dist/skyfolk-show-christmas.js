@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "christmas": built from src/seasons/christmas.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "christmas": built from src/seasons/christmas.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "christmas";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, castPass, defineSeason, dots, dropOnCards, flyby, follow, fr, frameHtml, lazyArt, puff, rise, route, seasonFor, stamp, sweat, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, castPass, defineSeason, dots, dropOnCards, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, rise, route, seasonFor, stamp, sweat, upperCards } = K;
 { // the show's own code
 // christmas: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //
@@ -778,6 +778,7 @@ defineSeason({
   name: "Christmas",
   cultures: ["romania"],
   date: DATE.fixed(12, 25),
+  region: "nationwide",
   parts: { lead: { days: 4 }, after: { days: 3 } },
   snowCaps: true,
   play: christmas,

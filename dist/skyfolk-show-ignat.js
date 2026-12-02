@@ -1,10 +1,10 @@
-// Skyfolk 0.2.1-beta.1, show file "ignat": built from src/seasons/ignat.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.2-beta.1, show file "ignat": built from src/seasons/ignat.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.1-beta.1";
+export const version = "0.2.2-beta.1";
 export const id = "ignat";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop, stamp, sweat } = K;
+const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, out, ownCard, pickCard, puff, px, route, sharedArt, shown, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -766,6 +766,7 @@ defineSeason({
   name: "Ignat",
   cultures: ["romania"],
   date: DATE.fixed(12, 20),
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } },
   snowCaps: true,
   play,

@@ -903,6 +903,7 @@ defineSeason({
   name: "Paște",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
+  region: "nationwide",
   parts: { lead: { days: 2 }, after: { days: 2 } }, // Good Friday, Holy Saturday; Wednesday, Thursday
   snowCaps: true, // a late snow in April shows the eggs in the caps
   play: paste,

@@ -893,9 +893,10 @@ defineSeason({
   name: "1 Iunie",
   cultures: ["romania"],
   date: DATE.fixed(6, 1),
+  region: "nationwide",
   // Pentecost Monday (Rusalii, two main days) can fall on 1 June, e.g. in
-  // 2026: by the overlap rule this one-day holiday keeps its day, Rusalii its
-  // Sunday.
+  // 2026, or Pentecost Sunday (2031): by the overlap rule the two take turns
+  // on that day.
   parts: { lead: { days: 2 }, after: { days: 2 } },
   play: ziuaCopilului,
   art: ART,
