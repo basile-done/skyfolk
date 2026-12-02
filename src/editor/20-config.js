@@ -249,23 +249,56 @@ function playingOn(cfg, n) {
 // Why a part cannot play now (it is limited to phases of the day that are
 // not now), or null. phase: the card's phase now, if known.
 const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s.parts[p].phases.includes(phase) ? phasesText(p, s.parts[p].phases) : null);
+// "a, b and c"
+const andList = (xs) => (xs.length < 2 ? xs.join("") : tr("and", { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
+const nameOf = (id) => (byId(id) && byId(id).name) || id;
+// The holidays switched on for this card (none with seasonal: false).
+const onHolidays = (cfg) => (cfg.seasonal === false ? [] : holidaysOf().filter((s) => seasonOn(s, cfg)));
+// The ids of the shows switched on that take turns with s on the main
+// day(s) of occurrence o (as if s were on too).
+function turnMates(s, o, on) {
+  const list = on.includes(s) ? on : [...on, s], mates = new Set();
+  if (o) for (let d = o.start; d <= o.end; d++) {
+    const top = resolveAll(d, list);
+    if (top.length > 1 && top.some((b) => b.id === s.id)) for (const b of top) if (b.id !== s.id) mates.add(b.id);
+  }
+  return [...mates];
+}
 // What a holiday's row shows on day n.
-function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null) {
-  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id);
+function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg)) {
+  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id), turns = turnMates(s, o, onList);
   const bits = [];
   if (o) bits.push(dateText(o, locale, fmt));
   if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
+  if (turns.length) bits.push(tr("turns", { names: andList(turns.map(nameOf)) }));
   const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...regions.filter((r) => r !== NATIONWIDE)];
   return {
-    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
+    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id), turns,
     next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
     hay: fold([s.name, s.id, ...tags, ...regions.map(regionName)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
-  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg);
-  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase));
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg), on = onHolidays(cfg);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase, on));
+}
+// "Coming up": the next `days` days from day n for this card, from the
+// core's agenda: runs of days with the same shows, [{ start, end, when,
+// text }] ("Sat 5 – Sun 6 Dec", "Moș Nicolae (lead-up)"); free days left out.
+const UPCOMING = 30;
+function comingUp(cfg, n, locale, days = UPCOMING) {
+  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }), out = [];
+  const what = (x) => (x.part === "day" ? nameOf(x.id) : `${nameOf(x.id)} (${tr(`up.${x.part}`)})`);
+  for (const d of agenda(n, days, onHolidays(cfg))) {
+    if (!d.shows.length) continue;
+    let text = d.turns ? tr("upTurns", { list: andList(d.shows.map(what)) }) : what(d.shows[0]);
+    if (d.hidden.length) text += ` · ${tr("upHidden", { list: andList(d.hidden.map(what)) })}`;
+    const last = out[out.length - 1];
+    if (last && last.text === text && last.end === d.day - 1) last.end = d.day;
+    else out.push({ start: d.day, end: d.day, text });
+  }
+  return out.map((x) => ({ ...x, when: dateText(x, locale, f) }));
 }
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {

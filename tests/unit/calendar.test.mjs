@@ -443,3 +443,27 @@ describe("beats and the resolver", () => {
     assert.throws(() => makeSeason({ id: "old", date: DATE.fixed(1, 1), priority: 0, play() {} }), /priority/, "even 0");
   });
 });
+
+describe("agenda (what plays on each day, shared by the editor's Coming up and #29)", () => {
+  const { agenda } = T.CALENDAR;
+  const a = fake("a", DATE.fixed(3, 8)), b = fake("b", DATE.fixed(3, 8)), c = fake("c", DATE.fixed(3, 10), { lead: 1, after: 1 });
+  const snow = makeSeason({ id: "snowy", weather: { family: "snow" }, play: async () => {} });
+  test("one entry per day, in order, with the day's shows and parts; nothing on a free day", () => {
+    const from = DAY.num(2026, 3, 5), list = agenda(from, 7, [a, c, snow]);
+    assert.deepEqual(list.map((x) => x.day), [0, 1, 2, 3, 4, 5, 6].map((k) => from + k));
+    const txt = list.map((x) => x.shows.map((s) => `${s.id}:${s.part}`).join("+") || "-");
+    assert.deepEqual(txt, ["-", "a:lead", "a:lead", "a:day", "c:lead", "c:day", "c:after"], "everyday shows are not in it");
+    assert.deepEqual(list[4].hidden, [{ id: "a", part: "after" }], "a's afterglow on 9 Mar is beaten by c's lead-up");
+    assert.equal(list[3].turns, false);
+  });
+  test("shows that share a main day take turns, listed by id", () => {
+    const [d] = agenda(DAY.num(2026, 3, 8), 1, [b, a]);
+    assert.deepEqual(d.shows, [{ id: "a", part: "day" }, { id: "b", part: "day" }]);
+    assert.equal(d.turns, true);
+    assert.deepEqual(d.hidden, []);
+  });
+  test("it is the resolver in a loop: the same as resolveAll on every day of a year", () => {
+    const list = [a, b, c], from = DAY.num(2026, 1, 1);
+    for (const x of agenda(from, 365, list)) assert.deepEqual(x.shows.map((s) => s.id), resolveAll(x.day, list).map((s) => s.id));
+  });
+});

@@ -76,6 +76,16 @@ const TEXT = {
   "partWord.day": "the day",
   "partWord.after": "the afterglow",
   everydayWhen: "{when}, on days without a holiday",
+  turns: "shares its day with {names}: they take turns",
+  and: "{list} and {last}",
+  // "Coming up": the next days, from the core's agenda
+  comingUp: "Coming up (the next {n} days)",
+  upNone: "No holiday in the next {n} days.",
+  upHint: "Everyday shows play on the days left free, when their weather comes.",
+  "up.lead": "lead-up",
+  "up.after": "afterglow",
+  upTurns: "{list} take turns",
+  upHidden: "behind it: {list}",
   // the conditions of an everyday show, in words (its weather facts)
   "family.clear": "under a clear sky",
   "family.partly": "under a partly cloudy sky",

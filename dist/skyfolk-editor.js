@@ -3,7 +3,7 @@
 export const version = "0.2.2-beta.1";
 export default function (K) {
 "use strict";
-const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;
+const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -84,6 +84,16 @@ const TEXT = {
   "partWord.day": "the day",
   "partWord.after": "the afterglow",
   everydayWhen: "{when}, on days without a holiday",
+  turns: "shares its day with {names}: they take turns",
+  and: "{list} and {last}",
+  // "Coming up": the next days, from the core's agenda
+  comingUp: "Coming up (the next {n} days)",
+  upNone: "No holiday in the next {n} days.",
+  upHint: "Everyday shows play on the days left free, when their weather comes.",
+  "up.lead": "lead-up",
+  "up.after": "afterglow",
+  upTurns: "{list} take turns",
+  upHidden: "behind it: {list}",
   // the conditions of an everyday show, in words (its weather facts)
   "family.clear": "under a clear sky",
   "family.partly": "under a partly cloudy sky",
@@ -368,23 +378,56 @@ function playingOn(cfg, n) {
 // Why a part cannot play now (it is limited to phases of the day that are
 // not now), or null. phase: the card's phase now, if known.
 const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s.parts[p].phases.includes(phase) ? phasesText(p, s.parts[p].phases) : null);
+// "a, b and c"
+const andList = (xs) => (xs.length < 2 ? xs.join("") : tr("and", { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
+const nameOf = (id) => (byId(id) && byId(id).name) || id;
+// The holidays switched on for this card (none with seasonal: false).
+const onHolidays = (cfg) => (cfg.seasonal === false ? [] : holidaysOf().filter((s) => seasonOn(s, cfg)));
+// The ids of the shows switched on that take turns with s on the main
+// day(s) of occurrence o (as if s were on too).
+function turnMates(s, o, on) {
+  const list = on.includes(s) ? on : [...on, s], mates = new Set();
+  if (o) for (let d = o.start; d <= o.end; d++) {
+    const top = resolveAll(d, list);
+    if (top.length > 1 && top.some((b) => b.id === s.id)) for (const b of top) if (b.id !== s.id) mates.add(b.id);
+  }
+  return [...mates];
+}
 // What a holiday's row shows on day n.
-function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null) {
-  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id);
+function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg)) {
+  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id), turns = turnMates(s, o, onList);
   const bits = [];
   if (o) bits.push(dateText(o, locale, fmt));
   if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
+  if (turns.length) bits.push(tr("turns", { names: andList(turns.map(nameOf)) }));
   const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...regions.filter((r) => r !== NATIONWIDE)];
   return {
-    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id),
+    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id), turns,
     next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
     hay: fold([s.name, s.id, ...tags, ...regions.map(regionName)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
-  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg);
-  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase));
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg), on = onHolidays(cfg);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase, on));
+}
+// "Coming up": the next `days` days from day n for this card, from the
+// core's agenda: runs of days with the same shows, [{ start, end, when,
+// text }] ("Sat 5 – Sun 6 Dec", "Moș Nicolae (lead-up)"); free days left out.
+const UPCOMING = 30;
+function comingUp(cfg, n, locale, days = UPCOMING) {
+  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }), out = [];
+  const what = (x) => (x.part === "day" ? nameOf(x.id) : `${nameOf(x.id)} (${tr(`up.${x.part}`)})`);
+  for (const d of agenda(n, days, onHolidays(cfg))) {
+    if (!d.shows.length) continue;
+    let text = d.turns ? tr("upTurns", { list: andList(d.shows.map(what)) }) : what(d.shows[0]);
+    if (d.hidden.length) text += ` · ${tr("upHidden", { list: andList(d.hidden.map(what)) })}`;
+    const last = out[out.length - 1];
+    if (last && last.text === text && last.end === d.day - 1) last.end = d.day;
+    else out.push({ start: d.day, end: d.day, text });
+  }
+  return out.map((x) => ({ ...x, when: dateText(x, locale, f) }));
 }
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
@@ -860,7 +903,10 @@ section{border-bottom:1px solid var(--divider-color,GrayText);padding-bottom:12p
 h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500}
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
-.lbl,.also,.note,.bad,.pend{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
+.agenda{list-style:none;margin:0 0 6px;padding:0}
+.agenda li{padding:2px 0}
+.agenda b{font-weight:500;margin-right:8px}
+.lbl,.also,.note,.bad,.pend,.upn{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
 .pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
 details>summary{cursor:pointer;font-weight:500;padding:6px 0}
@@ -881,7 +927,8 @@ class Editor {
       <section class="weather"><h3></h3><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
-        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p></div>
+        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
+          <details class="up"><summary></summary><ul class="agenda"></ul><p class="upn"></p></details></div>
         <details class="rh"><summary></summary><div data-slot="rhythm"></div></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
@@ -894,6 +941,7 @@ class Editor {
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
     $(".rh summary").textContent = tr("rhythm");
+    $(".up summary").textContent = tr("comingUp", { n: UPCOMING });
     $(".sky summary").textContent = tr("sky");
     $(".adv summary").textContent = tr("advanced");
     $(".bad").textContent = tr("unreadable");
@@ -1034,6 +1082,15 @@ class Editor {
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
+      // "Coming up": read-only, recomputed on every change
+      const up = comingUp(cfg, n, localeOf(h));
+      $(".agenda").replaceChildren(...up.map((x) => {
+        const li = document.createElement("li"), b = document.createElement("b");
+        b.textContent = x.when;
+        li.append(b, x.text);
+        return li;
+      }));
+      $(".upn").textContent = off ? tr("showsOff") : up.length ? tr("upHint") : tr("upNone", { n: UPCOMING });
     }
     const pend = $(".pend"), text = this.status || (this.pending ? tr("pending", { name: this.pending.name, part: tr(`partWord.${this.pending.part}`) }) : "");
     pend.hidden = !text;
@@ -1056,7 +1113,7 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
+    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

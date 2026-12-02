@@ -432,6 +432,36 @@ describe("the rows", () => {
     assert.equal(P.regionName("nationwide"), "Nationwide");
     assert.deepEqual(P.playingOn({}, DAY.num(2027, 3, 8)), ["martisor", "opt-martie"], "ON NOW marks every show that takes turns that day");
   });
+  test("the \"they take turns\" note: a row whose next main day another ticked show shares", () => {
+    const r = row("opt-martie", 2027, 1, 1);
+    assert.deepEqual(r.turns, ["martisor"]);
+    assert.match(r.line, / · shares its day with Mărțișor: they take turns$/);
+    assert.deepEqual(row("martisor", 2027, 1, 1).turns, ["opt-martie"], "both rows say it");
+    assert.deepEqual(row("junii-brasovului", 2027, 1, 1).turns.sort(), ["sambra-oilor", "tanjaua"], "three on one day (Sunday after Easter 2027)");
+    assert.match(row("junii-brasovului", 2027, 1, 1).line, /with Sâmbra oilor and Tânjaua de pe Mara: they take turns/);
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { shows: { holidays: { martisor: false } } }).turns, [], "only with a ticked show");
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { shows: { holidays: { "opt-martie": false } } }).turns, ["martisor"], "an unticked row still says what ticking it would share");
+    assert.deepEqual(row("mos-nicolae", 2026, 12, 1).turns, []);
+    assert.doesNotMatch(row("mos-nicolae", 2026, 12, 1).line, /turns/);
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { seasonal: false }).turns, [], "shows off: no ticked show to share with");
+  });
+  test("Coming up: the next 30 days from the core's agenda, runs of days, turns and what hides behind", () => {
+    const up = P.comingUp({}, DAY.num(2026, 12, 2), "en-GB");
+    assert.equal(P.UPCOMING, 30);
+    assert.deepEqual(up.slice(2, 5).map((x) => [x.when.replace(/,/g, "").replace(/\s+/g, " "), x.text]), [
+      ["Fri 4 Dec – Sat 5 Dec", "Moș Nicolae (lead-up)"], ["Sun 6 Dec", "Moș Nicolae"], ["Mon 7 Dec – Tue 8 Dec", "Moș Nicolae (afterglow)"],
+    ]);
+    assert.equal(up[0].text, "1 Decembrie (afterglow) · behind it: Sfântul Andrei (afterglow)");
+    assert.ok(up.every((x) => x.start <= x.end && x.end < DAY.num(2026, 12, 2) + 30), "within the 30 days");
+    assert.ok(up.some((x) => x.text === "Christmas"));
+    const march = P.comingUp({}, DAY.num(2027, 3, 1), "en");
+    assert.ok(march.some((x) => x.start === DAY.num(2027, 3, 8) && /^Mărțișor and 8 Martie take turns/.test(x.text)), "shows that share a day take turns");
+    const may = P.comingUp({}, DAY.num(2031, 5, 1), "en", 1);
+    assert.deepEqual(may.map((x) => x.text), ["Armindeni, Caloianul and Paparuda take turns"]);
+    assert.ok(!P.comingUp({ shows: { holidays: { "mos-nicolae": false } } }, DAY.num(2026, 12, 2), "en").some((x) => /Moș Nicolae/.test(x.text)), "only the ticked shows");
+    assert.deepEqual(P.comingUp({ seasonal: false }, DAY.num(2026, 12, 2), "en"), [], "shows off: nothing");
+    assert.deepEqual(P.comingUp({ shows: { cultures: [] } }, DAY.num(2026, 12, 2), "en"), [], "no calendar: no holiday");
+  });
   test("everyday shows: when they play, in words from their weather facts", () => {
     const rows = P.everydayRows({});
     assert.deepEqual(rows.map((r) => r.id), EVERYDAY);

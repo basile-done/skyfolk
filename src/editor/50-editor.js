@@ -59,7 +59,10 @@ section{border-bottom:1px solid var(--divider-color,GrayText);padding-bottom:12p
 h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500}
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
-.lbl,.also,.note,.bad,.pend{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
+.agenda{list-style:none;margin:0 0 6px;padding:0}
+.agenda li{padding:2px 0}
+.agenda b{font-weight:500;margin-right:8px}
+.lbl,.also,.note,.bad,.pend,.upn{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
 .pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
 details>summary{cursor:pointer;font-weight:500;padding:6px 0}
@@ -80,7 +83,8 @@ class Editor {
       <section class="weather"><h3></h3><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
-        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p></div>
+        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
+          <details class="up"><summary></summary><ul class="agenda"></ul><p class="upn"></p></details></div>
         <details class="rh"><summary></summary><div data-slot="rhythm"></div></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
@@ -93,6 +97,7 @@ class Editor {
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
     $(".rh summary").textContent = tr("rhythm");
+    $(".up summary").textContent = tr("comingUp", { n: UPCOMING });
     $(".sky summary").textContent = tr("sky");
     $(".adv summary").textContent = tr("advanced");
     $(".bad").textContent = tr("unreadable");
@@ -233,6 +238,15 @@ class Editor {
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
+      // "Coming up": read-only, recomputed on every change
+      const up = comingUp(cfg, n, localeOf(h));
+      $(".agenda").replaceChildren(...up.map((x) => {
+        const li = document.createElement("li"), b = document.createElement("b");
+        b.textContent = x.when;
+        li.append(b, x.text);
+        return li;
+      }));
+      $(".upn").textContent = off ? tr("showsOff") : up.length ? tr("upHint") : tr("upNone", { n: UPCOMING });
     }
     const pend = $(".pend"), text = this.status || (this.pending ? tr("pending", { name: this.pending.name, part: tr(`partWord.${this.pending.part}`) }) : "");
     pend.hidden = !text;
@@ -255,6 +269,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, conditionWords, today, phaseNow, previewLink,
+    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

@@ -752,6 +752,21 @@ function resolveAll(n, seasons) {
   }
   return top.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+// What plays on each of `days` days from day `from` among `seasons` (the
+// shows switched on): the overlap rule in a loop, as plain data, shared by
+// the editor's "Coming up" and the "what's on today" card (#29). One entry
+// per day: { day, shows: [{ id, part }] (by id; several take turns),
+// turns, hidden: [{ id, part }] (due that day but beaten by another) }.
+// Everyday shows are not in it: they follow the weather, on days left free.
+function agenda(from, days, seasons) {
+  const out = [];
+  for (let n = from; n < from + days; n++) {
+    const top = resolveAll(n, seasons), won = new Set(top.map((b) => b.id)), hidden = [];
+    for (const s of seasons) if (s.kind === "date" && !won.has(s.id)) { const b = beatOn(s, n); if (b) hidden.push({ id: b.id, part: b.part }); }
+    out.push({ day: n, shows: top.map((b) => ({ id: b.id, part: b.part })), turns: top.length > 1, hidden: hidden.sort((a, b) => (a.id < b.id ? -1 : 1)) });
+  }
+  return out;
+}
 // The turn among beats that take turns (resolveAll's list): the first whose
 // id is `at` or comes after it, round to the start (at null: the first).
 function turnOf(list, at = null) {
@@ -788,7 +803,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -3792,7 +3807,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
 
 const EDITOR = {
   base: import.meta.url,
