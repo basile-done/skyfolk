@@ -99,26 +99,27 @@ describe("Tânjaua de pe Mara", () => {
   for (const [where, viewport] of [["on a phone", PHONE], ["on a desktop", undefined]]) {
     h.test(`the day ${where}, morning (the escape forced): he runs off and is brought back; no pair walks off its card`, async (p) => {
       await install(p);
+      // every frame until the lad with the pail comes (the escape is over by then): where the ploughman was
       const r = await p.evaluate(async () => {
-        let off = 0, far = 0, man = false;
+        let off = 0, xs = [], end = null;
         const t0 = performance.now();
-        while (performance.now() - t0 < 45000) {
-          const cart = __seen("cart")[0], m = __seen("plugar")[0];
-          if (m) man = true;
-          if (m && cart) far = Math.max(far, Math.abs(__x(m) - __x(cart)));
+        while (performance.now() - t0 < 60000) {
+          const m = __seen("plugar")[0];
+          if (m && __onCard(m)) xs.push(__x(m));
           // a pair in a walk frame with its feet at a card top's height stands over that card (no glide across a gap)
           for (const a of __seen("yoke")) {
             const q = __rect(a), x = q.left + q.width / 2, level = T.cards().filter((c) => Math.abs(q.bottom - c.t) <= 3);
             if (__body(a) <= 3 && level.length && !level.some((c) => x >= c.l && x <= c.r)) off++;
           }
-          if (man && !m && far) break;
+          if (m && __seen("fecior").some((a) => a.querySelector('[data-look="pail"]'))) { end = __x(m); break; }
           await new Promise((res) => requestAnimationFrame(res));
         }
-        return { off, far, man };
+        // how far he got from the spot he is brought back to (where he stepped down)
+        return { off, man: xs.length > 0, end, far: end == null ? 0 : Math.max(0, ...xs.map((x) => Math.abs(x - end))) };
       });
-      assert.ok(r.man, "he stepped down");
+      assert.ok(r.man && r.end != null, "he stepped down, then the lad with the pail came");
       assert.equal(r.off, 0, "a pair glided off its card");
-      assert.ok(r.far > 70, `he ran off (${Math.round(r.far)} px from the cart)`);
+      assert.ok(r.far >= 50, `he ran off (${Math.round(r.far)} px from where he stepped down) and was brought back`);
     }, { mode: "window", viewport, cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", temperature: 16 }), ...forced({ r: 0.1 }), timeout: 90000 });
   }
 

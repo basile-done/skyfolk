@@ -735,12 +735,14 @@ async function dayScene(run, S, ctx, P, st, side) {
       if (Q.escape) {
         // the escape: he runs off, the last pair runs after him and catches him; he shrugs; back.
         // A pair standing on another card than the cart's jumps across to his and back (never a walk over the gap).
-        const tail = line[line.length - 2], tl = legs[at[at.length - 2].j], home = tail.x, xr = clampX(xp - d * 90), xc = clampX(xr + d * 26);
+        // He runs (up to 90 px) the way the card has more room, back past the cart or on ahead.
+        const e = Math.abs(clampX(xp - d * 90) - xp) >= Math.abs(clampX(xp + d * 90) - xp) ? -d : d;
+        const tail = line[line.length - 2], tl = legs[at[at.length - 2].j], home = tail.x, xr = clampX(xp + e * 90), xc = clampX(xr - e * 26);
         const go = (x, L) => (L === tl && tl === cg ? C.walk(tail, cg, x, speed * 1.5) : C.jump(tail, x, L.y, 28).then((ok) => { if (ok) C.land(tail, L); return ok; }));
         await Promise.all([C.walk(man, cg, xr, speed * 1.5), C.wait(300).then((ok) => ok && go(xc, cg))]);
         if (C.halted || run.dead) return;
-        C.pose(man, FR.spread, d);
-        C.pose(tail, 0, -d);
+        C.pose(man, FR.spread, -e);
+        C.pose(tail, 0, e);
         if (!(await C.wait(800))) return;
         await Promise.all([C.walk(man, cg, xp), go(home, tl)]);
         if (C.halted || run.dead) return;
