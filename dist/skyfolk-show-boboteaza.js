@@ -351,7 +351,7 @@ function iceOn(run, level) {
     draw(box) {
       const c = box.card, row = icicleRow(box.w, Math.round(c.left) * 7919 + Math.round(c.width) * 104729, box.data.level);
       box.el.innerHTML = `<div class="bb-ice" style="position:absolute;inset:0;transform-origin:50% 0;transform:scaleY(${box.data.k})">`
-        + row.map((ic) => `<img alt="" src="${sp[ic.k].url}" width="${sp[ic.k].w}" height="${sp[ic.k].h}" style="position:absolute;top:0;left:${ic.x}px;max-width:none;image-rendering:pixelated">`).join("") + "</div>";
+        + row.map((ic) => frameHtml(sp[ic.k], 0, ic.x, 0)).join("") + "</div>";
     },
     grow: (box) => wrap(box).animate([{ transform: "scaleY(0)", opacity: 0.4 }, { transform: `scaleY(${box.data.k})`, opacity: 1 }], { duration: 2200, delay: 150 + (box.i % 6) * 160, easing: "ease-out", fill: "backwards" }),
     leave: (g) => Promise.all([...g.querySelectorAll(".bb-ice")].map((el) => run.fx(el, [{ opacity: 1 }, { transform: "scaleY(.2)", opacity: 0 }], { duration: 1200, easing: "ease-in", fill: "forwards" }).finished)),
@@ -463,7 +463,7 @@ function riverOn(run, ctx) {
     const L = document.createElement("div");
     L.style.cssText = `position:absolute;left:calc(${u * 100}vw - ${S.lantern.w / 2}px);bottom:${H - 4}px;width:${S.lantern.w}px;height:${S.lantern.h}px`;
     L.dataset.sfFixed = "";
-    L.innerHTML = `<img alt="" src="${S.lantern.url}" width="${S.lantern.w}" height="${S.lantern.h}">`;
+    L.innerHTML = frameHtml(S.lantern);
     run.glow(L, 110, S.lantern.w / 2, S.lantern.h / 2);
     el.after(L);
     run.fx(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: "both" });
