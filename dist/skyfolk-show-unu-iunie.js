@@ -389,7 +389,7 @@ function chalkFor(run, spots, p) {
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const sp = S[`chalk-${s.kind}`], left = Math.round(Math.max(16, Math.min(box.w - sp.w - 16, s.frac * box.w - sp.w / 2)));
         s.x = box.x + left; // viewport px of its left edge (the hopscotch visit needs it)
-        return `<div data-chalk="${s.kind}" style="position:absolute;left:${left}px;top:0;width:${sp.w}px;height:${sp.h}px;opacity:${box.data.fade};transform-origin:0 50%"><img alt="" src="${sp.url}" width="${sp.w}" height="${sp.h}" style="position:absolute;left:0;top:0"></div>`;
+        return frameHtml(sp, 0, left, 0, { attrs: `data-chalk="${s.kind}"`, style: `opacity:${box.data.fade};transform-origin:0 50%` });
       }).join("");
     },
     // today's drawings are drawn stroke by stroke (they grow from the left)
@@ -466,10 +466,10 @@ function stuckFor(run, el, w) {
     data: { el, taken: false },
     pick: (cards, d) => (d.data.taken ? [] : cards.filter((c) => c.el === d.data.el)),
     draw(box) {
-      box.el.innerHTML = `<div class="tl" style="position:absolute;left:${box.w - 2}px;top:${box.h - 8}px;width:${t.w}px;height:${t.h}px;overflow:hidden;transform-origin:50% 0"><img alt="" src="${t.url}" width="${t.w * t.n}" height="${t.h}" style="position:absolute;left:0;top:0"></div>`
-        + `<img class="kt" alt="" src="${k.url}" width="${k.w}" height="${k.h}" style="position:absolute;left:0;top:${over - 2}px;transform:rotate(-58deg);transform-origin:50% 60%">`;
+      box.el.innerHTML = frameHtml(t, 0, box.w - 2, box.h - 8, { cls: "tl", style: "transform-origin:50% 0" })
+        + frameHtml(k, 0, 0, over - 2, { cls: "kt", style: "transform:rotate(-58deg);transform-origin:50% 60%" });
       const tl = box.el.querySelector(".tl");
-      run.loop(tl.firstChild, t.w, w.wind ? 400 : 1600, 2);
+      run.loop(tl.querySelector("img"), t.w, w.wind ? 400 : 1600, 2);
       if (w.wind) run.fx(tl, [{ transform: "rotate(-18deg)" }, { transform: "rotate(-34deg)" }, { transform: "rotate(-18deg)" }], { duration: 700, iterations: Infinity });
     },
   });
@@ -635,7 +635,7 @@ function shelterFor(run, w) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const left = Math.round(Math.max(8, box.w * 0.3 - sp.w / 2));
-      box.el.innerHTML = `<img class="hd" alt="" src="${sp.url}" width="${sp.w}" height="${sp.h}" style="left:${left}px;transform-origin:50% 0">`;
+      box.el.innerHTML = frameHtml(sp, 0, left, 0, { cls: "hd", style: "transform-origin:50% 0" });
     },
     grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
   });
