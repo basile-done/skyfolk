@@ -312,8 +312,11 @@ describe("the editor, other cases", () => {
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);
-    const got = await p.evaluate(() => ({ off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: $list(0).querySelector(".pv").title, cultures: haForm("cultures").disabled, box: haForm("cultures").shadowRoot.querySelector("input").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length, up: [$ed(".agenda").childElementCount, $ed(".upn").textContent] }));
-    assert.deepEqual(got, { off: true, disabled: true, pv: "Shows are switched off.", cultures: true, box: true, now: 0, up: [0, "Shows are switched off."] });
+    const got = await p.evaluate(() => {
+      const li = $list(0).querySelector("li"), pv = li.querySelector(".pv"), why = li.querySelector(".why");
+      return { off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: pv.disabled, why: [why.hidden, why.textContent, why.getBoundingClientRect().width > 0, pv.getAttribute("aria-describedby") === why.id], cultures: haForm("cultures").disabled, box: haForm("cultures").shadowRoot.querySelector("input").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length, up: [$ed(".agenda").childElementCount, $ed(".upn").textContent] };
+    });
+    assert.deepEqual(got, { off: true, disabled: true, pv: true, why: [false, "Shows are switched off.", true, true], cultures: true, box: true, now: 0, up: [0, "Shows are switched off."] }, "a disabled ▶ says why in visible words beside it");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", seasonal: false } });
 
   edTest("shows that share a day: ON NOW on each, the \"they take turns\" note, and Coming up from the core's agenda", async (p) => {
@@ -324,6 +327,7 @@ describe("the editor, other cases", () => {
       return {
         now: [...$list(0).querySelectorAll("li")].filter((li) => !li.querySelector(".now").hidden).map((li) => li.dataset.id).sort(),
         note: row("opt-martie").querySelector(".line").textContent.split(" · ").pop(),
+        why: row("opt-martie").querySelector(".why").hidden,
         summary: $ed(".up summary").textContent,
         up: [...$ed(".agenda").children].map((li) => li.lastChild.textContent),
       };
@@ -331,6 +335,7 @@ describe("the editor, other cases", () => {
     const a = await look();
     assert.deepEqual(a.now, ["martisor", "opt-martie"], "ON NOW marks every show that takes turns today");
     assert.equal(a.note, "shares its day with Mărțișor: they take turns");
+    assert.equal(a.why, true, "an enabled ▶ has no reason beside it");
     assert.equal(a.summary, "Coming up (the next 30 days)");
     assert.equal(a.up[0], "Mărțișor and 8 Martie take turns · behind it: Maslenița (lead-up)");
     assert.ok(a.up.length > 2);

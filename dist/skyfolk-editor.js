@@ -676,6 +676,7 @@ input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;he
 .chg{font-size:var(--ha-font-size-s,12px);font-style:italic;color:var(--secondary-text-color,GrayText)}
 .now{font-size:var(--ha-font-size-xs,10px);font-weight:700;letter-spacing:.05em;color:var(--primary-color,Highlight);border:1px solid currentColor;border-radius:var(--ha-border-radius-sm,6px);padding:0 4px}
 .pv{min-width:32px;min-height:28px;padding:0 8px}
+.why{font-size:var(--ha-font-size-s,12px);color:var(--secondary-text-color,GrayText)}
 .line{color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px);margin:2px 0 0 26px}
 .menu{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 26px}
 .menu button{min-height:28px}
@@ -788,10 +789,11 @@ class SfShowList extends HTMLElement {
     if (!li) {
       li = document.createElement("li");
       li.dataset.id = row.id;
-      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-expanded="false">▶</button></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
+      li.innerHTML = `<div class="top"><label><input type="checkbox"><span class="nm"></span></label><span class="tags"></span><span class="chg"></span><span class="now"></span><button type="button" class="pv" aria-expanded="false">▶</button><span class="why" hidden></span></div><div class="line"></div><div class="menu" role="group" hidden></div>`;
       const box = li.querySelector("input"), line = li.querySelector(".line"), pv = li.querySelector(".pv");
       line.id = `sf-d-${row.id}`;
       box.setAttribute("aria-describedby", line.id);
+      li.querySelector(".why").id = `sf-w-${row.id}`;
       box.addEventListener("change", () => this._fire("sf-toggle", { id: row.id, on: box.checked }));
       pv.addEventListener("click", () => {
         const r = this._rows.find((x) => x.id === row.id);
@@ -812,8 +814,13 @@ class SfShowList extends HTMLElement {
     chg.hidden = !row.changed;
     now.textContent = row.now ? tr("onNow") : "";
     now.hidden = !row.now;
+    // a disabled ▶ says why in words beside it, not only in a tooltip
     pv.disabled = !!(this._pvOff || this._disabled);
-    pv.title = this._pvOff || "";
+    const why = li.querySelector(".why"), reason = pv.disabled ? this._pvOff || "" : "";
+    why.textContent = reason;
+    why.hidden = !reason;
+    if (reason) pv.setAttribute("aria-describedby", why.id);
+    else pv.removeAttribute("aria-describedby");
     pv.setAttribute("aria-label", tr("preview", { name: row.name }));
     li.querySelector(".menu").setAttribute("aria-label", tr("preview", { name: row.name }));
     li.querySelector(".line").textContent = row.line;
