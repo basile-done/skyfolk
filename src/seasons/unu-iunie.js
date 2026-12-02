@@ -576,12 +576,10 @@ function firefliesFor(run, cards) {
     draw(box) {
       box.el.innerHTML = "";
       for (let k = 0; k < 3; k++) {
-        const f = document.createElement("div"), x = 10 + Math.random() * (box.w - 20), y = 6 + Math.random() * 30;
-        f.className = "pt";
-        f.style.cssText = `background:#efff8a;box-shadow:0 0 5px 2px rgba(220,255,120,.65);transform:translate(${x}px,${y}px)`;
-        box.el.appendChild(f);
+        const f = firefly(run, { parent: box.el, name: null }), x = 10 + Math.random() * (box.w - 20), y = 6 + Math.random() * 30;
         const dx = (Math.random() - 0.5) * 40, dy = (Math.random() - 0.5) * 16;
-        run.fx(f, [{ transform: `translate(${x}px,${y}px)`, opacity: 0.2 }, { transform: `translate(${x + dx}px,${y + dy}px)`, opacity: 1, offset: 0.5 }, { transform: `translate(${x}px,${y}px)`, opacity: 0.2 }], { duration: 2600 + Math.random() * 2000, iterations: Infinity, easing: "ease-in-out" });
+        f.style.transform = `translate(${x}px,${y}px)`;
+        run.fx(f, [{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x + dx}px,${y + dy}px)`, offset: 0.5 }, { transform: `translate(${x}px,${y}px)` }], { duration: 2600 + Math.random() * 2000, iterations: Infinity, easing: "ease-in-out" });
       }
     },
   });

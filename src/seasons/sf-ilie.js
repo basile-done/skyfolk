@@ -385,10 +385,10 @@ function addBees(run, box, fan) {
 }
 function addFireflies(run, box) {
   for (let i = 0; i < 3; i++) {
-    box.el.insertAdjacentHTML("beforeend", '<div data-firefly style="position:absolute;left:0;top:0;width:3px;height:3px;border-radius:50%;background:#eaff8f;box-shadow:0 0 5px 2px rgba(220,255,120,.7)"></div>');
-    const f = box.el.lastElementChild, x0 = 8 + i * 26, y0 = 10 + (i % 2) * 14;
-    run.fx(f, [{ transform: `translate(${x0}px,${y0}px)`, opacity: 0.15 }, { transform: `translate(${x0 + 10}px,${y0 - 6}px)`, opacity: 0.9 }, { transform: `translate(${x0 + 4}px,${y0 + 8}px)`, opacity: 0.4 }, { transform: `translate(${x0 - 6}px,${y0 + 2}px)`, opacity: 0.85 }, { transform: `translate(${x0}px,${y0}px)`, opacity: 0.15 }],
-      { duration: 5200 + i * 900, iterations: Infinity, easing: "ease-in-out" });
+    const f = firefly(run, { parent: box.el, name: null }), x0 = 8 + i * 26, y0 = 10 + (i % 2) * 14;
+    const at = (dx, dy) => ({ transform: `translate(${x0 + dx}px,${y0 + dy}px)` });
+    f.style.transform = at(0, 0).transform;
+    run.fx(f, [at(0, 0), at(10, -6), at(4, 8), at(-6, 2), at(0, 0)], { duration: 5200 + i * 900, iterations: Infinity, easing: "ease-in-out" });
   }
 }
 // The bees go home (they fly into the entrance); out again later.
