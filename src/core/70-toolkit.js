@@ -254,18 +254,18 @@ function cardSpots(run, id, list, o) {
     draw(box) {
       const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
       const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot" });
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
       { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
   });
 }
 // Frame f for one spot (kept for redraws). → its box or null.
 function spotFrame(d, s, f) {
   s.frame = f;
-  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.querySelector("[data-spot]");
   if (!el) return null;
   setFrame(el, { w: parseFloat(el.style.width) }, f);
   return el;

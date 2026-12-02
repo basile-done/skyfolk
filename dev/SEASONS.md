@@ -731,7 +731,7 @@ All of them draw at whole pixels, pixelated.
 | `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
 | `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
 | `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
-| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`) |
+| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
 | `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
 | `tilesHtml(sp, f, w, x, y, o)` | HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
 | `setTiles(el, sp, f)` | show frame `f` on every tile of a `tilesHtml` strip |

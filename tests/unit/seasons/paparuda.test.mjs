@@ -57,13 +57,9 @@ describe("Paparuda on the calendar: Wednesday lead-up, the third Thursday after 
 });
 
 describe("the story", () => {
-  test("a beat for every part in every phase (the 15 cells)", () => {
-    const want = {
-      lead: ["lamp", "cut", "cut-fill", "fill", "ready"],
-      day: ["lantern", "dress", "houses", "village", "leaves-off"],
-      after: ["lamp", "share-raft", "share", "share", "raft-wave"],
-    };
-    for (const part of ["lead", "day", "after"]) assert.deepEqual(PHASES.map((phase) => I.plan(ctx(part, { phase })).beat), want[part], part);
+  test("a plan for every part in every phase; an unknown part or phase plays the day's afternoon", () => {
+    for (const part of ["lead", "day", "after"]) for (const phase of PHASES) assert.ok(I.plan(ctx(part, { phase })).members.length >= 1, `${part} ${phase}`);
+    assert.deepEqual(I.plan(ctx("other", { phase: "noon" })), I.plan(ctx("day", { phase: "afternoon" })));
   });
   test("the water by the weather: rain and storm none (it worked); snow; ice in a frost; a sprinkle when cold; a second bucket when hot", () => {
     for (const family of FAMILIES) for (const band of BANDS) {
@@ -72,12 +68,14 @@ describe("the story", () => {
       assert.equal(I.plan(ctx("day", { family, band })).throw, want, `${family} ${band}`);
     }
   });
-  test("the dancer gets no umbrella and no sunglasses; the friends carry both", () => {
-    const d = I.dressOpts("dancer"), f = I.dressOpts("girl"), b = I.dressOpts("boy");
+  test("the dancer gets no umbrella and no sunglasses; the friends carry both; the child of the eve and the day after an umbrella", () => {
+    const d = I.dressOpts("dancer"), f = I.dressOpts("girl"), b = I.dressOpts("boy"), c = I.dressOpts("child");
     assert.equal(d.umbrella, undefined);
     assert.equal(d.strips.shades, undefined);
-    assert.equal(d.sweat, false, "the crown is her shade (and she is about to be soaked)");
+    assert.ok(!d.sweat, "the crown is her shade (and she is about to be soaked)");
     for (const o of [f, b]) assert.ok(Array.isArray(o.umbrella) && "shades" in o.strips);
+    assert.ok(Array.isArray(c.umbrella), "only the dancer, on the day, goes without");
+    assert.equal(c.sweat, true);
     // so in rain she is the one without an umbrella: LOOKS gives everyone the umbrella look, only the friends hold one
     const look = T.TOOLKIT.LOOKS.of(ctx("day", { family: "rain", condition: "rainy" }));
     assert.equal(look.acc, "umbrella");
@@ -90,7 +88,7 @@ describe("the story", () => {
   });
   test("the day: dressed at dawn, undressed at dusk (with the raft), dripping from the afternoon or in rain; one dousing at night", () => {
     const p = (phase, extra) => I.plan(ctx("day", { phase, ...extra }));
-    assert.deepEqual([p("dawn").smock, p("morning").smock, p("afternoon").smock, p("dusk").smock, p("night").smock], ["dress", "on", "on", "undress", "on"]);
+    assert.deepEqual([p("dawn").smock, p("morning").smock, p("afternoon").smock, p("dusk").smock, p("night").smock], ["leaves-on", "on", "on", "leaves-off", "on"]);
     assert.deepEqual([p("dawn").drips, p("morning").drips, p("afternoon").drips], [false, false, true]);
     assert.equal(p("morning", { family: "rain", condition: "rainy" }).drips, true);
     assert.equal(p("dusk").raft, true);
@@ -108,7 +106,8 @@ describe("the story", () => {
     const rain = I.plan(ctx("day", { family: "rain", condition: "rainy" }));
     assert.deepEqual([rain.villager, rain.bucket], [I.VF.hat, I.BK.brim]);
     assert.equal(I.plan(ctx("day", { family: "storm", condition: "lightning-rainy" })).stops, false);
-    assert.equal(I.plan(ctx("day", { family: "exceptional", condition: "exceptional" })).stops, false);
+    const ex = I.plan(ctx("day", { family: "exceptional", condition: "exceptional" }));
+    assert.deepEqual([ex.stops, ex.villager], [false, I.VF.wait], "no stops; nobody laughs");
     assert.equal(I.plan(ctx("day", { family: "snow", condition: "snowy" })).bucket, I.BK.snow);
     assert.equal(I.plan(ctx("day", { band: "freezing" })).bucket, I.BK.ice);
     assert.equal(I.plan(ctx("day", { family: "partly", condition: "partlycloudy" })).lookUp, "once");
@@ -161,7 +160,7 @@ describe("sprite data", () => {
     const want = {
       child: [14, 18, 10], childLeaf: [14, 18, 10], smock: [16, 20, 10], drips: [16, 20, 10], childSnow: [16, 20, 10],
       girl: [12, 16, 8], boy: [12, 16, 8], girlSnow: [14, 18, 8], boySnow: [14, 18, 8], shades: [14, 18, 8],
-      pail: [6, 6, 3], armful: [7, 6, 1], lamp: [4, 6, 1], woman: [14, 20, 7], man: [14, 20, 7],
+      pail: [6, 6, 3], armful: [7, 6, 1], lamp: [4, 6, 1], woman: [14, 20, 8], man: [14, 20, 8],
       bucket: [7, 7, 6], boz: [9, 14, 4], leaf: [5, 3, 2], ice: [5, 4, 1], splash: [12, 10, 4], raft: [22, 8, 2],
     };
     for (const [k, [w, h, n]] of Object.entries(want)) {
@@ -200,10 +199,13 @@ describe("sprite data", () => {
   test("the afterglow child keeps one leaf in the hair", () => {
     for (let i = 0; i < 10; i++) assert.equal(I.CHILD_LEAF[i].join("").replace(/[^e]/g, "").length, 1);
   });
-  test("villagers: a bucket in every frame, upside down on the head in frame 4", () => {
+  test("villagers: a bucket in every frame, upside down on the head in frame 4 and still there with the gift (frame 7)", () => {
     for (const v of [I.WOMAN, I.MAN]) {
       for (const f of v) assert.match(f.join(""), /l/);
       assert.ok(v[I.VF.hat].slice(0, 4).join("").includes("l"));
+      assert.deepEqual(v[I.VF.hatGift].slice(0, 4), v[I.VF.hat].slice(0, 4), "the hat stays on");
+      assert.ok(!v[I.VF.hatGift].slice(16).join("").includes("l"), "no bucket at the feet");
+      assert.deepEqual(v[I.VF.hatGift].map((r) => r.slice(10)), v[I.VF.gift].map((r) => r.slice(10)), "the same hand and gift");
     }
     assert.match(I.MAN[0].join(""), /c/, "the straw hat");
     assert.match(I.WOMAN[0].join(""), /d/, "the apron");

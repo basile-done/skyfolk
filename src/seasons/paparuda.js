@@ -1,4 +1,4 @@
-// paparuda: Paparuda, the rain-calling dance (the third Thursday after Orthodox Easter; lead-up Wednesday: children cut green leaves and fill the buckets; the day: a child dressed in green leaves dances along the card tops with clapping friends and at every house a villager empties a bucket of water over the dancer, dressed at dawn, undressed at dusk with the leaves floating away, by lantern at night; afterglow Friday: buckets drying upside down, the gifts shared, the last leaves on the water; real rain: nothing is thrown, the buckets become rain hats and the dance a thank-you)
+// paparuda: Paparuda, the rain-calling dance (third Thursday after Orthodox Easter): leaves cut and buckets filled on the eve, a leaf-clad child doused at every house on the day, the gifts shared after.
 //
 // A small story over three days (Muntenia, Oltenia, Dobrogea; the folk
 // custom only: no deity, no song text, the dancer a plain village child):
@@ -13,7 +13,7 @@
 //                      of leaves over a white shirt, leads two or three
 //                      clapping friends; at each house the dancer whirls, the
 //                      villager swings and throws (a small slow splash), the
-//                      dancer shakes like a wet dog, the friends cheer, and
+//                      dancer shakes the water off, the friends cheer, and
 //                      now and then a gift goes into the friend's pail. Dawn:
 //                      the friends dress the dancer in leaves first. Dusk: the
 //                      leaves come off and float away along the bottom of the
@@ -172,7 +172,8 @@ const LAMP = [".kk.", "kkkk", "kLLk", "kLLk", "kkkk", ".kk."];
 // white shirt, dark trousers and a straw hat. Frames: 0 waiting, the bucket
 // at the hip; 1 swinging back; 2 the throw (the bucket tipped at arm's
 // length); 3 bucket down, laughing; 4 the bucket upside down on the head as
-// a rain hat; 5 a hand out with a gift; 6 tipping the bucket and looking in.
+// a rain hat; 5 a hand out with a gift; 6 tipping the bucket and looking in;
+// 7 the gift held out under the rain hat.
 const V_HEAD = {
   woman: [B14, "....bbb.......", "...bbbbbb.....", "...bbbbbbb....", "...bbssks.....", "....sssss.....", ".....sss......"],
   man: ["....cccc......", "..cccccccc....", "...bbbbbb.....", "...bbssks.....", "...bsssss.....", "....sssss.....", ".....sss......"],
@@ -195,10 +196,11 @@ function villager(kind) {
     stamp(arm(base, [[9, 8], [9, 9]], [9, 10]), HB.down, 4, 0),
     stamp(dots(arm(base, [[9, 8], [10, 9], [11, 9]], [12, 9]), [[12, 8, "l"], [13, 8, "a"]]), HB.up, 0, 16),
     stamp(look(arm(base, [[9, 8], [10, 9]], [11, 9])), HB.tip, 10, 8),
+    stamp(dots(arm(base, [[9, 8], [10, 9], [11, 9]], [12, 9]), [[12, 8, "l"], [13, 8, "a"]]), HB.down, 4, 0),
   ];
 }
 const WOMAN = villager("woman"), MAN = villager("man");
-const VF = { wait: 0, swing: 1, throw: 2, laugh: 3, hat: 4, gift: 5, peer: 6 };
+const VF = { wait: 0, swing: 1, throw: 2, laugh: 3, hat: 4, gift: 5, peer: 6, hatGift: 7 };
 
 // A wooden bucket, 7 × 7: 0 empty, 1 full (a blue surface, a glint), 2
 // brim-full with a drop on each side, 3 upside down, 4 heaped with snow, 5
@@ -262,12 +264,7 @@ function throwOf(ctx) {
   if (b === "hot") return "double";
   return "water";
 }
-// The beat of each part in each phase of the day.
-const BEATS = {
-  lead: { night: "lamp", dawn: "cut", morning: "cut-fill", afternoon: "fill", dusk: "ready" },
-  day: { night: "lantern", dawn: "dress", morning: "houses", afternoon: "village", dusk: "leaves-off" },
-  after: { night: "lamp", dawn: "share-raft", morning: "share", afternoon: "share", dusk: "raft-wave" },
-};
+const PARTS = ["lead", "day", "after"], PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const HOUSES = { night: (step) => 1 + (step % 2), dawn: () => 1, morning: () => 2, afternoon: () => 3, dusk: () => 1 };
 // The bucket standing on a card, by the weather (rain fills it; snow heaps it;
 // a frost ices it); `dry` is its frame otherwise.
@@ -279,20 +276,20 @@ function bucketOf(ctx, dry) {
   return dry;
 }
 // One sequence: step (0, 1, … in the window), wide (a screen 1100 px or more). → {
-//   beat, throw, houses (villagers), villager (their frame), bucket (the
+//   throw, houses (villagers), villager (their frame), bucket (the
 //   frame of the buckets on the cards), boz (0 tall, 1 cut), bundle, cut,
 //   fill, peek, share (the stops of the lead-up and afterglow), members
 //   (who walks: "child" | "dancer" | "girl" | "boy", the first leads),
-//   smock ("on" | "off" | "dress" | "undress"), drips, pail (the friend's
+//   smock ("on" | "off" | "leaves-on" | "leaves-off"), drips, pail (the friend's
 //   pail frame, or null), armful, lamp (the last member carries one),
 //   villagerLamp, speed, stops, raft, wave, gifts ("all" | "last" | "some"),
 //   throws (dousings at most), lookUp ("none" | "once" | "all"), rehearse }
 function plan(ctx, step = 0, wide = false) {
-  const f = ctx.family, ph = BEATS.day[ctx.phase] ? ctx.phase : "afternoon", part = BEATS[ctx.part] ? ctx.part : "day";
+  const f = ctx.family, ph = PHASES.includes(ctx.phase) ? ctx.phase : "afternoon", part = PARTS.includes(ctx.part) ? ctx.part : "day";
   const wet = f === "rain" || f === "storm", calm = f !== "storm" && f !== "exceptional", night = ph === "night", fog = f === "fog";
   const friends = wide ? ["girl", "boy", "girl"] : ["girl", "boy"];
   const p = {
-    beat: BEATS[part][ph], throw: throwOf(ctx), houses: 0, villager: VF.wait, bucket: BK.full, boz: 1, bundle: false,
+    throw: throwOf(ctx), houses: 0, villager: VF.wait, bucket: BK.full, boz: 1, bundle: false,
     cut: false, fill: false, peek: false, share: false, members: ["child", "girl"], smock: "off", drips: false, pail: 0, armful: false,
     lamp: night || fog, villagerLamp: night || fog, speed: night ? 55 : 70, stops: calm, raft: false, wave: false,
     gifts: "some", throws: Infinity, lookUp: "none", rehearse: false,
@@ -321,9 +318,9 @@ function plan(ctx, step = 0, wide = false) {
   // the day
   p.members = ["dancer", ...friends];
   p.houses = f === "storm" ? 0 : HOUSES[ph](step);
-  p.villager = wet ? VF.hat : f === "exceptional" ? VF.laugh : VF.wait;
+  p.villager = wet ? VF.hat : VF.wait;
   p.bucket = bucketOf(ctx, BK.full);
-  p.smock = ph === "dawn" ? "dress" : ph === "dusk" ? "undress" : "on";
+  p.smock = ph === "dawn" ? "leaves-on" : ph === "dusk" ? "leaves-off" : "on";
   p.drips = wet || ph === "afternoon" || ph === "dusk";
   p.pail = ph === "afternoon" || night || ph === "dusk" ? 1 : 0;
   p.armful = ph === "dawn";
@@ -335,9 +332,11 @@ function plan(ctx, step = 0, wide = false) {
 }
 // The looks each kind is dressed in (LOOKS.dress): the dancer takes no
 // umbrella in rain (she is meant to get wet) and no sunglasses (the leaf
-// crown is her shade); the friends carry the shared umbrella and shades.
+// crown is her shade); the child of the eve and the day after holds an
+// umbrella; the friends carry the shared umbrella and shades.
 function dressOpts(kind, S) {
-  if (kind === "dancer" || kind === "child") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12], sweat: kind !== "dancer" };
+  if (kind === "dancer") return { strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12] };
+  if (kind === "child") return { umbrella: [4, -18], strips: { snow: S && S.childSnow }, glow: 80, mouth: [6, 12], sweat: true };
   return { umbrella: [2, -20], strips: { snow: S && S[`${kind}Snow`], shades: S && S.shades }, glow: 70, mouth: [5, 9] };
 }
 // A stop beside a thing at cx on leg g: `off` px before it, or past it when
@@ -358,8 +357,12 @@ const giftAt = (P, k, n, step) => P.gifts === "all" || (P.gifts === "last" ? k =
 
 // ---- decorations
 // The cards for this window's things (platforms, kept by card element):
-// the widest enough, top rows first.
-const usable = (run) => byTop(DECOR.forPass(run.owner), (c) => c.width >= 110);
+// the widest enough, the cards of this pass's route (legs) first, then top
+// rows first.
+function usable(run, legs) {
+  const all = byTop(DECOR.forPass(run.owner), (c) => c.width >= 110), on = new Set((legs || []).map((g) => g.c.el));
+  return [...all.filter((c) => on.has(c.el)), ...all.filter((c) => !on.has(c.el))];
+}
 // A decoration of little pictures standing on cards (one spot per card).
 function spots(run, id, list, sp, drawn) {
   return cardSpots(run, id, list, { h: Math.max(...sp.map((s) => s.h)), sink: 2, sprite: (box) => { const s = box.data.spots.find((k) => k.el === box.card.el); return sp[(s && s.v) || 0]; }, drawn });
@@ -369,7 +372,7 @@ function spots(run, id, list, sp, drawn) {
 const HOUSES_ID = { id: "houses" }; // data-sf-decor (the self-test looks for it)
 function housesDecor(run, S, list, lamp) {
   return spots(run, HOUSES_ID.id, list, [S.woman, S.man], (box, s) => {
-    const win = box.el.firstChild && box.el.firstChild.firstChild;
+    const pic = box.el.querySelector("[data-spot]"), win = pic && pic.firstChild;
     if (win) win.style.transform = s.flip ? "scaleX(-1)" : "";
     if (!lamp) return;
     const L = S.lamp, x = s.x0 - box.x + (s.flip ? S.woman.w - 2 : -L.w + 2), y = box.h - L.h;
@@ -381,7 +384,7 @@ const vFrame = (st, s, f) => spotFrame(st.houses, s, f);
 // The villager turns to face x.
 function face(st, s, x) {
   s.flip = x < s.cx;
-  const box = st.houses && !st.houses.dead && st.houses.boxes.get(s.el), win = box && box.el.firstChild && box.el.firstChild.firstChild;
+  const box = st.houses && !st.houses.dead && st.houses.boxes.get(s.el), pic = box && box.el.querySelector("[data-spot]"), win = pic && pic.firstChild;
   if (win) win.style.transform = s.flip ? "scaleX(-1)" : "";
 }
 // Leaves lying on card tops (frame 0 fresh, 1 a day old), a few per card.
@@ -397,8 +400,8 @@ function leavesDecor(run, S, frame) {
 }
 // This window's things on the cards, made once and kept (more villagers or
 // buckets when the phase asks for more).
-function setScene(run, S, st, P, ctx) {
-  const cards = usable(run), els = cards.map((c) => c.el);
+function setScene(run, S, st, P, ctx, legs) {
+  const cards = usable(run, legs), els = cards.map((c) => c.el);
   if (ctx.part === "day") {
     const need = P.houses || (P.throw === "none" && ctx.family === "storm" ? 2 : 0);
     if (!st.buckets) st.buckets = spots(run, "buckets", [], [S.bucket]);
@@ -413,7 +416,7 @@ function setScene(run, S, st, P, ctx) {
     }
     DECOR.redraw(st.buckets);
     if (st.houses) DECOR.redraw(st.houses);
-    if (P.smock === "undress" && !st.leaves) st.leaves = leavesDecor(run, S, 0);
+    if (P.smock === "leaves-off" && !st.leaves) st.leaves = leavesDecor(run, S, 0);
     return;
   }
   if (ctx.part === "lead") {
@@ -437,7 +440,7 @@ function setScene(run, S, st, P, ctx) {
 }
 
 // ---- the group on the cards
-const LAG = 520, GAP = 24, PAD = 26;
+const LAG = 520, GAP = 24, GAP_WET = 36, PAD = 26;
 // data-sf-actor of each kind (the self-test looks for the dancer)
 const DANCER = { name: "paparuda" }, FRIEND = { name: "friend" };
 const ACTOR = { child: DANCER.name, dancer: DANCER.name, girl: FRIEND.name, boy: FRIEND.name };
@@ -466,16 +469,16 @@ function planStops(legs, P, st, nFollow) {
     if (P.houses) at((k) => (k < P.throws ? "douse" : "wave"), sp(st.houses));
   } else if (P.houses) at("pass", sp(st.houses));
   const g0 = legs[0], d0 = legDir(g0), L = legs.length - 1, gl = legs[L];
-  if (P.smock === "dress") {
+  if (P.smock === "leaves-on") {
     // before anything else on the first card (a house there comes after it)
     const first = Math.min(Infinity, ...out.filter((s) => s.leg === 0).map((s) => (s.x - g0.x0) * d0 - 12));
-    out.unshift({ leg: 0, x: g0.x0 + d0 * Math.max(0, Math.min(GAP * nFollow + 14, Math.abs(g0.x1 - g0.x0) * 0.6, first)), ends: false, kind: "dress" });
+    out.unshift({ leg: 0, x: g0.x0 + d0 * Math.max(0, Math.min(GAP * nFollow + 14, Math.abs(g0.x1 - g0.x0) * 0.6, first)), ends: false, kind: "leaves-on" });
   }
   const endStop = (kind) => {
     const last = out.filter((s) => s.leg === L && s.ends).pop();
     if (last) { last.ends = false; out.push({ leg: L, x: last.x, ends: true, kind }); } else out.push({ leg: L, x: gl.x1, ends: false, kind });
   };
-  if (P.smock === "undress") endStop("undress");
+  if (P.smock === "leaves-off") endStop("leaves-off");
   if (P.wave) endStop("wave-end");
   return out;
 }
@@ -484,11 +487,9 @@ function planStops(legs, P, st, nFollow) {
 // friends on its trail, stopping where it stops. A card pass on castPass
 // (a scroll, resize or dialog hops everyone out); without two usable cards
 // they stroll along the bottom edge.
-async function group(run, S, st, P, ctx, side, step) {
+async function group(run, S, st, P, ctx, side, step, legs) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, speed = P.speed * k, cycle = 480 / k;
   const sheet = (kind) => (kind === "dancer" ? S.child : kind === "child" ? (ctx.part === "after" ? S.childLeaf : S.child) : S[kind]);
-  const want = new Set([st.houses, st.boz, st.buckets].filter((d) => d && !d.dead).flatMap((d) => d.data.spots.map((s) => s.el)));
-  const legs = routeVia(run, { side, room: S.child.h + 26, want }); // over the cards carrying the things to stop at (all, else most)
   const lamp = P.lamp ? P.members.length - 1 : -1;
   let smockImg = null, dripsImg = null, pailBox = null, pailF = P.pail || 0, splashAn = null;
   const ok = await castPass(run, { side, legs, speed, cycle, stand: FRAME.stand }, async (C, lg) => {
@@ -498,7 +499,7 @@ async function group(run, S, st, P, ctx, side, step) {
         if (kind === "dancer") {
           smockImg = run.wear(el, S.smock, null, null, "smock");
           dripsImg = run.wear(el, S.drips, null, null, "drips");
-          smockImg.style.opacity = P.smock === "dress" ? "0" : "1";
+          smockImg.style.opacity = P.smock === "leaves-on" ? "0" : "1";
           dripsImg.style.opacity = P.drips ? "1" : "0";
         }
         LOOKS.dress(run, el, look, dressOpts(kind, S));
@@ -619,7 +620,7 @@ async function group(run, S, st, P, ctx, side, step) {
       return true;
     };
     const gift = async (s) => {
-      vFrame(st, s, VF.gift);
+      vFrame(st, s, P.villager === VF.hat ? VF.hatGift : VF.gift);
       if (!(await C.wait(500))) return false;
       pailTo(pailF + 1);
       if (!(await C.wait(300))) return false;
@@ -629,8 +630,8 @@ async function group(run, S, st, P, ctx, side, step) {
     const handlers = {
       douse,
       wave: async (s) => { face(st, s, lead.x); pose(lead, FRAME.walk, Math.sign(s.cx - lead.x) || lead.d); return gift(s); },
-      pass: async (s) => { face(st, s, lead.x); vFrame(st, s, VF.gift); run.later(1500, () => vFrame(st, s, P.villager)); return true; },
-      dress: async () => {
+      pass: async (s) => { face(st, s, lead.x); vFrame(st, s, P.villager === VF.hat ? VF.hatGift : VF.gift); run.later(1500, () => vFrame(st, s, P.villager)); return true; },
+      "leaves-on": async () => {
         friends.forEach((f) => pose(f, FRAME_F.cheer, Math.sign(lead.x - f.x) || f.d));
         pose(lead, FRAME.stand);
         if (!(await C.wait(500))) return false;
@@ -640,12 +641,12 @@ async function group(run, S, st, P, ctx, side, step) {
         fade(smockImg, 1);
         return C.wait(1500);
       },
-      undress: async () => {
+      "leaves-off": async () => {
         pose(lead, FRAME.whirl);
         leafPuff(lead.x, top(lead) + 14, 6);
         fade(smockImg, 0);
-        const card = lg[lg.length - 1].c;
-        if (st.leaves && !st.leaves.dead) { st.leaves.data.els.add(card.el); DECOR.redraw(st.leaves); }
+        const card = lg && lg[lg.length - 1].c;
+        if (card && st.leaves && !st.leaves.dead) { st.leaves.data.els.add(card.el); DECOR.redraw(st.leaves); }
         if (!(await C.wait(900))) return false;
         pose(lead, FRAME.stand);
         if (friends[0]) { pailTo(2); pose(friends[0], FRAME_F.cheer); }
@@ -662,7 +663,7 @@ async function group(run, S, st, P, ctx, side, step) {
       fill: async (s) => {
         const f = friends[0] || lead;
         if (f !== lead && !(await C.wait(LAG + 200))) return false; // the friend comes up behind
-        const d = Math.sign(s.cx - f.x) || f.d;
+        const d = Math.sign(s.cx - f.x) || f.d, back = f.x;
         if (f !== lead && !(await C.walk(f, null, s.cx - d * 16))) return false;
         pose(f, FRAME_F.tip, d);
         const m = { x: s.cx - d * 4, y: s.top - 16 };
@@ -674,7 +675,9 @@ async function group(run, S, st, P, ctx, side, step) {
         pose(sp, 3);
         spotFrame(st.buckets, s, BK.full);
         s.frame = BK.full;
-        return rehearse(1000);
+        if (!(await rehearse(1000))) return false;
+        // the friend goes back to its place behind the leader (the group's gap)
+        return f === lead || C.walk(f, null, back);
       },
       peek: async (s) => {
         pose(lead, FRAME.stand, Math.sign(s.cx - lead.x) || lead.d);
@@ -711,17 +714,22 @@ async function group(run, S, st, P, ctx, side, step) {
     // places behind it (groupPass). Without cards: along the bottom edge,
     // fixed to the screen, with two cues on the way.
     const edge = lg ? null : edgeLeg(side, Math.ceil(Math.max(...A.map((a) => a.w)) / 2));
-    const stops = lg ? planStops(lg, P, st, friends.length) : [0.35, 0.7].map((u) => ({ leg: 0, x: edge.x0 + (edge.x1 - edge.x0) * u, cue: true, action: cue }));
+    const at = (u) => edge.x0 + (edge.x1 - edge.x0) * u;
+    const stops = lg ? planStops(lg, P, st, friends.length) : [
+      ...(P.smock === "leaves-on" ? [{ leg: 0, x: at(0.12), kind: "leaves-on" }] : []),
+      ...[0.35, 0.7].map((u) => ({ leg: 0, x: at(u), cue: true, action: cue })),
+      ...(P.smock === "leaves-off" ? [{ leg: 0, x: at(0.85), kind: "leaves-off" }] : []),
+    ];
     if (lg) nDouse = routeStops(lg, stops).filter((s) => s.kind === "douse").length;
     await groupPass(C, lg || [edge], A.map((a, i) => ({ a, i })), {
-      side, formation: "line", gap: GAP, lag: LAG, stand: FRAME.stand, stops, maxMs: 16000,
+      side, formation: "line", gap: look.acc === "umbrella" ? GAP_WET : GAP, lag: LAG, stand: FRAME.stand, stops, maxMs: 16000,
       act: (s) => (s.cue ? s.action() : safeStop(s)),
       // one slip on the ice, on a long walk
       slip: look.slip && lg && { min: 100, by: 30, frame: FRAME.slip, who: (m) => m.i === 0 },
     });
     async function safeStop(stop) {
       const fn = handlers[stop.kind];
-      try { return fn ? (await fn(stop.s)) !== false && !C.halted : true; } catch (e) { return !C.halted; }
+      return fn ? (await fn(stop.s)) !== false && !C.halted : true;
     }
     // a cue in the bottom-edge walk: on the day the first friend tips the
     // pail over the dancer (or, in rain, the dancer whirls a thank-you)
@@ -753,13 +761,23 @@ async function group(run, S, st, P, ctx, side, step) {
 const raftBy = (run, S, dir) => flyby(run, { sprite: S.raft, name: "raft", dir, ms: 9000, frames: 2, frameMs: 600, path: (t) => ({ u: dir > 0 ? t : 1 - t, yv: 90 }) });
 
 // ---- one sequence
+// A test-only switch (browser tests): the villagers a day pass asks for.
+const FORCE = { houses: null };
+// The cards of this window's things.
+const wantOf = (st) => new Set([st.houses, st.boz, st.buckets].filter((d) => d && !d.dead).flatMap((d) => d.data.spots.map((s) => s.el)));
 async function play(run, ctx) {
   const S = sprites();
   const st = run.pp || (run.pp = { step: 0, v0: Math.floor(Math.random() * 2) });
   const step = st.step++, side = step % 2 ? -1 : 1;
   const P = plan(ctx, step, innerWidth >= 1100);
-  setScene(run, S, st, P, ctx);
-  if (await run.settle(1500)) await group(run, S, st, P, ctx, side, step);
+  if (FORCE.houses != null && P.houses) P.houses = FORCE.houses;
+  // The route first, over the cards carrying the things to stop at (all,
+  // else most); new villagers, boz and buckets go on its cards, so every
+  // pass meets its houses.
+  const calm = await run.settle(1500);
+  const legs = calm ? routeVia(run, { side, room: S.child.h + 26, want: wantOf(st) }) : null;
+  setScene(run, S, st, P, ctx, legs);
+  if (calm) await group(run, S, st, P, ctx, side, step, legs);
   // The leaves float away along the bottom once the group has left the cards
   // (a flyby during a card pass would be ended by the pass's scroll halt).
   if (P.raft && !(await raftBy(run, S, -side))) return;
@@ -786,6 +804,6 @@ defineSeason({
   },
   internals: {
     PP_PAL, CHILD, CHILD_LEAF, SMOCK, DRIPS, GIRL, BOY, SHADES, PAIL, ARMFUL, LAMP, WOMAN, MAN, BUCKET, BOZ, LEAF, ICE, SPLASH, RAFT,
-    FRAME, FRAME_F, VF, BK, BEATS, ART, sprites, throwOf, bucketOf, plan, dressOpts, stopX, planStops, giftAt,
+    FRAME, FRAME_F, VF, BK, ART, FORCE, sprites, throwOf, bucketOf, plan, dressOpts, stopX, planStops, giftAt,
   },
 });
