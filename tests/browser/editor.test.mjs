@@ -288,13 +288,13 @@ for (const haform of [true, false]) {
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
     }, { haform });
 
-    edTest("reduced motion: the note shows and the preview buttons are off", async (p) => {
+    edTest("reduced motion: the note says so and the preview buttons stay on (the preview forces motion)", async (p) => {
       await ready(p);
       await helpers(p);
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
-      assert.match(got.text, /reduced motion: shows and previews do not play here/);
-      assert.ok(got.pv.length === 28 && got.pv.every(Boolean));
+      assert.match(got.text, /Animations are turned off on this device \(reduced motion\).*preview still plays, with motion forced/);
+      assert.ok(got.pv.length === 28 && got.pv.every((d) => !d));
     }, { haform, reduced: true });
   });
 }
@@ -376,6 +376,29 @@ describe("a preview picked in the editor", () => {
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
   }, { cfg: { ...only(), seasonal_run: 0.25 } });
+
+  h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("show-dialog"));
+      const el = customElements.get("skyfolk-card").getConfigElement();
+      el.hass = mock.hass;
+      el.setConfig({ type: "custom:skyfolk-card", ...JSON.parse(new URLSearchParams(location.search).get("cfg")) });
+      mock.dialog().appendChild(el);
+      window.ed = el;
+    });
+    await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
+    await p.evaluate(LIST);
+    await until(p, () => $rows(0).length === 26);
+    assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
+    assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .menu button[data-part="day"]').click());
+    await p.evaluate(() => mock.closeDialog());
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), false, "forced while the preview runs");
+    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), true, "reduced motion rules again once it has played");
+  }, { cfg: { ...only(), seasonal_run: 0.25 }, reduced: true });
 
   h.test("Cancel forgets the pick", async (p) => {
     await p.evaluate(() => {

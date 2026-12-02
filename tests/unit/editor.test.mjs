@@ -144,7 +144,8 @@ describe("the editor preview (core)", () => {
   test("a pick waits while a dialog or an editor is open, plays once, is kept while it cannot play, and is forgotten after two minutes or a cancel", async () => {
     const played = [], play = T.SHOW.play, owner = T.SHOW.owner;
     let answer = true;
-    T.SHOW.play = (id, o) => { played.push([id, o]); return Promise.resolve(answer); };
+    const forcedAt = [];
+    T.SHOW.play = (id, o) => { played.push([id, o]); forcedAt.push([T.SHOW.force, T.SHOW.reduced()]); return Promise.resolve(answer); };
     const card = {};
     T.SHOW.owner = () => card;
     const tick = () => new Promise((r) => setTimeout(r, 450));
@@ -163,6 +164,8 @@ describe("the editor preview (core)", () => {
       assert.deepEqual(played, [["mos-nicolae:day", undefined]], "the owner is looked up when it plays (cards are rebuilt after Save)");
       await tick();
       assert.equal(played.length, 1, "once");
+      assert.deepEqual(forcedAt[0], [true, false], "the preview plays with motion forced, even where reduced would say yes");
+      assert.equal(T.SHOW.force, false, "forcing ends with the preview");
       assert.equal(T.EDITOR_PICK.timer, 0, "nothing left running");
       // a pick that cannot play now (a phase, a file not here) is kept and tried again later
       answer = false;

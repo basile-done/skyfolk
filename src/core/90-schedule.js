@@ -24,8 +24,11 @@ const SHOW = {
     for (const c of SkyfolkCard._live) if (c._config && c._config.seasonal !== false) return c;
     return null;
   },
-  // sf_preview=…,force in the page address plays anyway (this page only).
-  reduced: () => !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+  // sf_preview=…,force in the page address plays anyway (this page only),
+  // and so does the editor's ▶ preview while it runs (force, set by
+  // editorPreview in card/30-editor.js).
+  force: false,
+  reduced() { return !this.force && !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
   minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
   runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
   pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },

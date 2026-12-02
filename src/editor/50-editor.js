@@ -184,7 +184,6 @@ class Editor {
 
   // Why previews are off on this device or card, or null.
   previewOff() {
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return tr("reducedNote");
     if (this.cfg.seasonal === false) return tr("showsOff");
     return null;
   }

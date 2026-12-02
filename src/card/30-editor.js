@@ -86,16 +86,18 @@ const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGA
 function editorPreview(pick) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
+  SHOW.force = false;
   Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
   if (!id) return;
   P.timer = setInterval(() => {
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
     P.next = Infinity; // one try at a time
+    SHOW.force = true; // the viewer asked for it: plays even with reduced motion
     SHOW.play(id).then((ok) => {
       if (P.pick !== id) return;
       if (ok) editorPreview(null);
-      else P.next = Date.now() + P.AGAIN;
-    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
+      else { SHOW.force = false; P.next = Date.now() + P.AGAIN; }
+    }, () => { if (P.pick === id) { SHOW.force = false; P.next = Date.now() + P.AGAIN; } });
   }, 400);
 }
