@@ -3924,7 +3924,10 @@ if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag,
 
 // A preview picked in the editor ("mos-nicolae:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
-// has played, for at most two minutes, or until a cancel (null).
+// has played, for at most two minutes from the pick, or until a cancel
+// (null). Once a window has started nothing is looked at or expires until it
+// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null;
@@ -3932,17 +3935,25 @@ function editorPreview(pick) {
   SHOW.force = false;
   Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
   if (!id) return;
-  P.timer = setInterval(() => {
+  const until = P.until;
+  const look = () => {
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
-    P.next = Infinity; // one try at a time
+    clearInterval(P.timer); // one try at a time, and no expiry while it runs
+    Object.assign(P, { timer: 0, next: Infinity, until: Infinity });
     SHOW.force = true; // the viewer asked for it: plays even with reduced motion
+    const again = () => { // it could not play now: tried again later, until the pick's own deadline
+      if (P.pick !== id) return;
+      SHOW.force = false;
+      Object.assign(P, { next: Date.now() + P.AGAIN, until, timer: setInterval(look, 400) });
+    };
     SHOW.play(id).then((ok) => {
       if (P.pick !== id) return;
       if (ok) editorPreview(null);
-      else { SHOW.force = false; P.next = Date.now() + P.AGAIN; }
-    }, () => { if (P.pick === id) { SHOW.force = false; P.next = Date.now() + P.AGAIN; } });
-  }, 400);
+      else again();
+    }, again);
+  };
+  P.timer = setInterval(look, 400);
 }
 
 // ==== card/40-today.js ====

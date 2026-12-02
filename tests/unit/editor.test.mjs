@@ -141,6 +141,41 @@ describe("the card's editor and the picker", () => {
 });
 
 describe("the editor preview (core)", () => {
+  test("once the window has started, motion stays forced until it ends, whatever the pick's two minutes", async () => {
+    const play = T.SHOW.play, owner = T.SHOW.owner;
+    let done;
+    T.SHOW.play = () => new Promise((r) => { done = r; });
+    T.SHOW.owner = () => ({});
+    const tick = () => new Promise((r) => setTimeout(r, 450));
+    try {
+      T.editorPreview("mos-nicolae:day");
+      await tick();
+      assert.equal(typeof done, "function", "the window started");
+      assert.equal(T.EDITOR_PICK.timer, 0, "no more looks while it runs");
+      assert.equal(T.EDITOR_PICK.until, Infinity, "no expiry while it runs");
+      await tick();
+      await tick();
+      assert.equal(T.SHOW.force, true, "still forced in the middle of the window");
+      assert.equal(T.EDITOR_PICK.pick, "mos-nicolae:day");
+      done(true);
+      await tick();
+      assert.equal(T.SHOW.force, false, "the force goes when the window ends");
+      assert.equal(T.EDITOR_PICK.pick, null);
+      // a window that could not start: tried again, the pick's own deadline back
+      T.editorPreview("ignat:day");
+      const deadline = T.EDITOR_PICK.until;
+      await tick();
+      done(false);
+      await tick();
+      assert.equal(T.SHOW.force, false);
+      assert.equal(T.EDITOR_PICK.until, deadline, "the two minutes count from the pick again");
+      assert.notEqual(T.EDITOR_PICK.timer, 0, "looking again");
+    } finally {
+      T.SHOW.play = play;
+      T.SHOW.owner = owner;
+      T.editorPreview(null);
+    }
+  });
   test("a pick waits while a dialog or an editor is open, plays once, is kept while it cannot play, and is forgotten after two minutes or a cancel", async () => {
     const played = [], play = T.SHOW.play, owner = T.SHOW.owner;
     let answer = true;
