@@ -306,14 +306,17 @@ const SF = {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   },
   // Heading colours (title, subtitle) the card sets over the sky, or null to leave
-  // the theme's own. Night: light. Dusk: the sky's top is light in some weathers and
-  // dark in others, so take whichever of light or dark reads better on it (at least 4.5).
+  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
+  // dark is judged by its worst contrast over every stop of the sky; the better of
+  // the two when it reaches 4.5 everywhere, else the theme's own colours.
   headingText(sky) {
     const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
     if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
     if (sky.phase !== "dusk") return null;
-    const top = sky.stops[0];
-    return SF.contrast(LIGHT.subtitle, top) >= SF.contrast(DARK.subtitle, top) ? LIGHT : DARK;
+    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
+    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
+    if (Math.max(light, dark) < 4.5) return null;
+    return light >= dark ? LIGHT : DARK;
   },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {

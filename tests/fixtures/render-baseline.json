@@ -1,7 +1,7 @@
 {
  "generated": "2026-12-02",
  "source": "tests/.build/skyfolk.js",
- "sha1": "f1eaf1523f55371130d635772db66ce603996a66",
+ "sha1": "cbb6508f274ad944e9fe75ec988b6b7c30b81937",
  "count": 533,
  "html": [
   "<div class=\"l cloud\" style=\"--sf-drift:70s;opacity:.5;--sf-cloud:255,255,255\"></div><div class=\"l rain\" style=\"--sf-fall:1.92s;--sf-drop-a:0.17;--sf-drop-w:0.7px\"></div><div class=\"l rain b\" style=\"--sf-fall:1.92s;--sf-drop-a:0.17;--sf-drop-w:0.7px\"></div><div class=\"l snow sleet\"></div><div class=\"l frost\"></div><div class=\"l tint\" style=\"--sf-tint:rgba(255,255,255,.08)\"></div>",
@@ -219,7 +219,7 @@
    "s": "33 °C · feels 39°",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "preset Clear −8 °C morning": {
    "key": "sunny|morning|false|freezing",
@@ -373,7 +373,7 @@
    "s": "33 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "preset Clear −8 °C morning raw": {
    "key": "sunny|morning|false|freezing",
@@ -527,7 +527,7 @@
    "s": "33 °C · feels 39°",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "preset Clear −8 °C morning dark": {
    "key": "sunny|morning|true|freezing",
@@ -681,7 +681,7 @@
    "s": "33 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "preset Clear −8 °C morning dark raw": {
    "key": "sunny|morning|true|freezing",
@@ -1110,7 +1110,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-sunny",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #000000; --ha-heading-card-subtitle-color: #000000;"
   },
   "grid clear-night night freezing": {
    "key": "clear-night|night|false|freezing",
@@ -1440,7 +1440,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-night",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #000000; --ha-heading-card-subtitle-color: #000000;"
   },
   "grid partlycloudy night freezing": {
    "key": "partlycloudy|night|false|freezing",
@@ -2760,7 +2760,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid pouring night freezing": {
    "key": "pouring|night|false|freezing",
@@ -3090,7 +3090,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-pouring",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid snowy night freezing": {
    "key": "snowy|night|false|freezing",
@@ -3750,7 +3750,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-snowy-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid hail night freezing": {
    "key": "hail|night|false|freezing",
@@ -4080,7 +4080,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-hail",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning night freezing": {
    "key": "lightning|night|false|freezing",
@@ -4355,7 +4355,7 @@
    "s": "-5 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning dusk cold": {
    "key": "lightning|dusk|false|cold",
@@ -4366,7 +4366,7 @@
    "s": "5 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning dusk cool": {
    "key": "lightning|dusk|false|cool",
@@ -4377,7 +4377,7 @@
    "s": "12 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning dusk mild": {
    "key": "lightning|dusk|false|mild",
@@ -4388,7 +4388,7 @@
    "s": "20 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning dusk warm": {
    "key": "lightning|dusk|false|warm",
@@ -4399,7 +4399,7 @@
    "s": "27 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning dusk hot": {
    "key": "lightning|dusk|false|hot",
@@ -4410,7 +4410,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-lightning",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy night freezing": {
    "key": "lightning-rainy|night|false|freezing",
@@ -4685,7 +4685,7 @@
    "s": "-5 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy dusk cold": {
    "key": "lightning-rainy|dusk|false|cold",
@@ -4696,7 +4696,7 @@
    "s": "5 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy dusk cool": {
    "key": "lightning-rainy|dusk|false|cool",
@@ -4707,7 +4707,7 @@
    "s": "12 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy dusk mild": {
    "key": "lightning-rainy|dusk|false|mild",
@@ -4718,7 +4718,7 @@
    "s": "20 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy dusk warm": {
    "key": "lightning-rainy|dusk|false|warm",
@@ -4729,7 +4729,7 @@
    "s": "27 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid lightning-rainy dusk hot": {
    "key": "lightning-rainy|dusk|false|hot",
@@ -4740,7 +4740,7 @@
    "s": "35 °C",
    "icon": "mdi:weather-lightning-rainy",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "grid windy night freezing": {
    "key": "windy|night|false|freezing",
@@ -5730,7 +5730,7 @@
    "s": "35 °C",
    "icon": "mdi:alert-circle-outline",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "intensity 0.3": {
    "key": "rainy|afternoon|false|cold",
@@ -5862,7 +5862,7 @@
    "s": "12 °C",
    "icon": "mdi:weather-sunny",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "phase_strength 0.1": {
    "key": "sunny|dusk|false|cool",
@@ -5884,7 +5884,7 @@
    "s": "12 °C",
    "icon": "mdi:weather-sunny",
    "tag": false,
-   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent; --ha-heading-card-title-color: #ffffff; --ha-heading-card-subtitle-color: #ffffff;"
+   "rootStyle": "--lovelace-background: transparent; --ha-panel-background: transparent;"
   },
   "custom bands": {
    "key": "sunny|afternoon|false|warm",
