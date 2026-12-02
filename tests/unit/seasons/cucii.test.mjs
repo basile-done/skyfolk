@@ -152,11 +152,15 @@ describe("where the troupe stands at a stop", () => {
     const tap = I.stopSpots(legs, 1, 380, 4, 26, "tap"), hand = I.stopSpots(legs, 1, 380, 4, 26, "handshake");
     assert.ok(tap[0].x > 380 && tap[1].x < 380, JSON.stringify(tap));
     assert.ok(hand[0].x < 380, JSON.stringify(hand));
+    // a body's width from the neighbour (sprites 24–34 px wide): he can be seen between them
+    assert.ok(tap[0].x - 380 >= 30 && 380 - tap[1].x >= 28, JSON.stringify(tap));
+    assert.ok(380 - hand[0].x >= 30, JSON.stringify(hand));
+    assert.equal(380 - I.stopSpots(legs, 1, 380, 2, 26, "reach")[0].x, 16, "the mask and the drum: close");
     for (const sp of [tap, hand]) for (let i = 2; i < 4; i++) assert.ok(sp[i].leg < sp[i - 1].leg || sp[i].x < sp[i - 1].x, `${i} behind ${i - 1}`);
   });
   test("spanLeg: a leg on a figure's card reaches it and goes past it, inside the card", () => {
     const L = I.spanLeg({ x0: 300, x1: 330, y: 0, c: { l: 274, r: 600 } }, 450);
-    assert.ok(L.x0 <= 410 && L.x1 >= 480 && L.x1 <= 574, JSON.stringify(L));
+    assert.ok(L.x0 <= 404 && L.x1 >= 484 && L.x1 <= 574, JSON.stringify(L));
   });
 });
 
