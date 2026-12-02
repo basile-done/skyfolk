@@ -102,6 +102,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Paparuda: real rain is the answer to the rite.** When it rains nothing is thrown, the villagers wear their buckets as hats and the dancer alone has no umbrella. The card cannot know a drought, so the show keeps the calendar day (Orthodox Easter + 18).
 - **Caloianul's girls go without umbrellas in rain** (they throw their arms up: the rain is what the doll was for); in a storm they take the shared umbrella.
 - **Maslenița has no effigy and no bonfire;** the week is the blini, the visits, the chain dance and the bow of Forgiveness Sunday.
+- **Drink that belongs to a custom stays in it.** Jugs, cups and barrels are drawn as plain sprites, with no labels and no jokes about drunkenness (they could as well hold juice); Armindeni keeps its wine jug and cups. This replaces the earlier unwritten habit of leaving drink out. Decided 2 December 2026.
 
 ## Calendar
 
