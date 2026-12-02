@@ -215,7 +215,7 @@ describe("sprite data", () => {
     assert.deepEqual(size(I.WIFE), [14, 20]);
     assert.deepEqual(size(I.FIDDLER), [16, 20]);
     assert.equal(I.VILLAGER.length, 10, "walk, jump, slip, push, sit, stoop, look up");
-    assert.equal(I.WIFE.length, 9);
+    assert.equal(I.WIFE.length, 10, "and her hands up, empty (raising and holding the pole)");
     assert.equal(I.FIDDLER.length, 9);
     for (const [k, v] of Object.entries(I.FR)) for (const [name, fs] of [["villager", I.VILLAGER], ["wife", I.WIFE], ["fiddler", I.FIDDLER]]) {
       if (name !== "villager" && k === "look") continue;
@@ -251,6 +251,18 @@ describe("sprite data", () => {
     }
     assert.ok(I.ART.villagerSprig.frames[0].join("").includes("p"), "wormwood");
   });
+  test("her green branch on the eve: in her hand on every frame but the one that draws it (6) and the empty-handed lift (9)", () => {
+    const b = I.ART.wifeBranch;
+    assert.equal(b.ring, false);
+    assert.equal(b.frames.length, I.WIFE.length);
+    b.frames.forEach((f, i) => {
+      const leaves = /[eG]/.test(f.join(""));
+      assert.equal(leaves, i !== 6 && i !== I.WIFE_LIFT, `frame ${i}`);
+    });
+    assert.ok(/[eGb]/.test(I.WIFE[6].join("")), "frame 6 draws the branch itself");
+    assert.ok(!/[eGb]/.test(I.WIFE[I.WIFE_LIFT].join("")), "the lift: no branch");
+    assert.equal(I.WIFE[I.WIFE_LIFT][3][12], "s", "her hand raised at column 12");
+  });
   test("the pole: 11 × 28 (56 px tall, it fits a platform's room), seven frames; the trunk two columns brown with a light edge; ribbon and wreath on, but not on the eve", () => {
     assert.deepEqual(size(I.POLE), [11, 28]);
     assert.equal(I.POLE.length, 7);
@@ -276,6 +288,9 @@ describe("sprite data", () => {
     assert.deepEqual(size(I.OX), [20, 12]);
     assert.equal(I.OX.length, 3);
     assert.notDeepEqual(I.OX[0], I.OX[1], "it chews");
+    const top = I.OX[0].slice(0, 3).join("");
+    assert.ok((top.match(/H/g) || []).length >= 8 && (top.match(/k/g) || []).length === 2, "long pale horns with dark tips, two pixels thick");
+    assert.ok((I.OX[0].join("").match(/x/g) || []).length >= 20, "grey shading, not a white blob");
     assert.deepEqual(size(I.WHEAT), [9, 6]);
     assert.deepEqual(size([I.NOTE]), [4, 6]);
     assert.deepEqual(size([I.DEW]), [3, 3]);
