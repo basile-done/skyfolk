@@ -28,10 +28,10 @@ describe("Junii Brașovului on the calendar: Friday and Saturday after Easter, t
     assert.deepEqual([beat(2028, 4, 21), beat(2028, 4, 22), beat(2028, 4, 23), beat(2028, 4, 24)], [["junii-brasovului", "lead", 0], ["junii-brasovului", "lead", 1], ["junii-brasovului", "day", 0], null]);
     assert.deepEqual([beat(2033, 4, 29), beat(2033, 4, 30), beat(2033, 5, 1)], [["junii-brasovului", "lead", 0], ["junii-brasovului", "lead", 1], ["junii-brasovului", "day", 0]]);
   });
-  test("two lead-up days, no afterglow; snow caps; Transylvania; the preview picks each beat", () => {
+  test("two lead-up days, no afterglow; snow caps; Transilvania; the preview picks each beat", () => {
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [2, 0]);
     assert.equal(S.snowCaps, true);
-    assert.deepEqual(S.region, ["Transylvania"]);
+    assert.deepEqual(S.region, ["Transilvania"]);
     assert.equal(S.name, "Junii Brașovului");
     const pick = (pv) => { const b = T.seasonFor(card({ seasonal_preview: pv, preview: { date: "2026-12-01" } })); return b && [b.part, b.dayIndex]; };
     assert.deepEqual(pick("junii-brasovului:lead"), ["lead", 0]);
@@ -83,13 +83,14 @@ describe("weather, phase and temperature", () => {
     assert.equal(I.bannerFrame(ctx("day", 0, { family: "exceptional", condition: "exceptional" })), 4);
     assert.deepEqual([I.ribbonsOf(ctx("day", 0)), I.ribbonsOf(ctx("day", 0, { condition: "windy" })), I.ribbonsOf(ctx("day", 0, { family: "rain", condition: "rainy" }))], ["Hang", "Stream", "Wet"]);
   });
-  test("the closing beat: the phase's own below 0.6, every other one reachable above; the shelter in a storm and exceptional weather", () => {
+  test("the closing beat: the phase's own below 0.6, every other one reachable above (dawn and morning: only the saddling and the second group, there are no rocks or table yet); the shelter in a storm and exceptional weather", () => {
     for (const phase of PHASES) {
-      const c = ctx("day", 0, { phase });
+      const c = ctx("day", 0, { phase }), early = phase === "dawn" || phase === "morning";
       assert.equal(I.beatFor(c, 0), I.FAVOURED[phase], phase);
       assert.equal(I.beatFor(c, 0.59), I.FAVOURED[phase], phase);
       const above = new Set(RS.filter((r) => r >= 0.6).map((r) => I.beatFor(c, r)));
-      assert.deepEqual([...above].sort(), I.BEATS.filter((b) => b !== I.FAVOURED[phase]).sort(), phase);
+      assert.deepEqual([...above].sort(), (early ? I.EARLY : I.BEATS).filter((b) => b !== I.FAVOURED[phase]).sort(), phase);
+      if (early) for (const r of RS) assert.ok(I.EARLY.includes(I.beatFor(c, r)), `${phase} ${r}: no beat that needs the rocks or the table`);
       for (const f of ["storm", "exceptional"]) for (const r of RS) assert.equal(I.beatFor(ctx("day", 0, { phase, family: f, condition: FAMILIES[f] }), r), "shelter");
     }
     assert.deepEqual(I.FAVOURED, { night: "rest", dawn: "saddle", morning: "second", afternoon: "hora", dusk: "feast" });
@@ -113,7 +114,7 @@ describe("weather, phase and temperature", () => {
       const t = I.throwPlan(ctx("day", 0), r);
       assert.equal(t.throws.length, 2);
       assert.ok(t.throws[1].h > t.throws[0].h);
-      assert.ok(t.throws.every((x) => [1.5, 2.5].includes(x.turns) && !x.drop));
+      assert.ok(t.throws.every((x) => [1, 2].includes(x.turns) && !x.drop), "whole turns: it comes down head up");
       assert.ok(I.throwPlan(ctx("day", 0, { family: "fog", condition: "fog" }), r).throws.every((x) => x.h <= 46));
       assert.equal(I.throwPlan(ctx("day", 0, { band: "hot" }), r).throws.length, 1);
       for (const band of ["cold", "cool", "mild", "warm", "hot"]) assert.ok(!I.throwPlan(ctx("day", 0, { band }), r).throws.some((x) => x.drop), band);
@@ -155,13 +156,17 @@ describe("weather, phase and temperature", () => {
 });
 
 describe("days with only some phases (polar day and night, no dawn): nothing waits for a phase", () => {
-  test("no part waits for a phase; each phase has its own scene and favoured beat", () => {
+  test("no part waits for a phase; each phase has its own scene, and every beat it can draw has what it needs", () => {
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
+    const needs = { rest: "rocks", hora: "rocks", feast: "table", saddle: null, second: null, shelter: "table" };
     for (const list of [["night"], ["morning", "afternoon"], ["night", "dawn", "dusk", "night"], ["dawn", "morning", "afternoon", "dusk"]]) {
       for (const phase of list) {
         const d = I.decorPlan(ctx("day", 0, { phase }));
         assert.ok(d.gate || d.rocks != null, phase);
-        assert.ok(I.FAVOURED[phase], phase);
+        for (const r of RS) {
+          const b = I.beatFor(ctx("day", 0, { phase }), r), need = needs[b];
+          assert.ok(!need || d[need] != null, `${phase} ${r}: ${b} without the ${need}`);
+        }
       }
     }
   });
@@ -226,6 +231,12 @@ describe("sprite data", () => {
     assert.ok(I.TABLE[2].join("").includes("y") && I.TABLE[2].join("").includes("c"), "pies and a jug");
     assert.deepEqual(size([I.GATE]), [20, 20]);
     assert.ok(!I.GATE.join("").includes("y"), "no gilt, no arms");
+    // a cross: a pixel with the same colour above, below, left and right of it and nothing on its diagonals
+    const cross = (f) => f.some((r, y) => [...r].some((ch, x) => ch !== "." && y > 0 && y < f.length - 1 && [r[x - 1], r[x + 1], f[y - 1][x], f[y + 1][x]].every((q) => q === ch)
+      && [f[y - 1][x - 1], f[y - 1][x + 1], f[y + 1][x - 1], f[y + 1][x + 1]].every((q) => q === "." || q === undefined)));
+    for (const [name, frames] of [["gate", [I.GATE]], ["rocks", I.ROCKS], ["table", I.TABLE], ["mace", [I.MACE]], ...I.GROUPS.map((g) => [`banner_${g}`, I.ART[`banner_${g}`].frames])]) {
+      frames.forEach((f, k) => assert.equal(cross(f), false, `${name} ${k}`));
+    }
   });
 });
 

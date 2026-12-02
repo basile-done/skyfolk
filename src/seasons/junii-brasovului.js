@@ -363,15 +363,18 @@ function bannerFrame(ctx) {
   return w === 0 ? 3 : w >= 2 ? 2 : [0, 2];
 }
 // The closing beat after the ride: the phase's own three times in five,
-// else one of the other four; always the shelter in a storm or exceptional
-// weather (nothing is held up then).
+// else one of the others; at dawn and in the morning (the gate, no rocks and
+// no table yet) only the saddling and the second group; always the shelter
+// in a storm or exceptional weather (nothing is held up then).
 const BEATS = ["rest", "saddle", "second", "hora", "feast"];
 const FAVOURED = { night: "rest", dawn: "saddle", morning: "second", afternoon: "hora", dusk: "feast" };
+const EARLY = ["saddle", "second"];
 function beatFor(ctx, rand = Math.random()) {
   if (ctx.family === "storm" || ctx.family === "exceptional") return "shelter";
   const r = clamp01(rand), fav = FAVOURED[ctx.phase] || "hora";
   if (r < 0.6) return fav;
-  const others = BEATS.filter((b) => b !== fav);
+  const early = ctx.phase === "dawn" || ctx.phase === "morning";
+  const others = (early ? EARLY : BEATS).filter((b) => b !== fav);
   return others[Math.min(others.length - 1, Math.floor(((r - 0.6) / 0.4) * others.length))];
 }
 // The blanket toss: heights in px (each higher), claps at each top (three on
@@ -396,7 +399,8 @@ function throwPlan(ctx, rand = Math.random()) {
   const r = clamp01(rand), list = ctx.family === "fog" ? [30, 46] : [30, 46, 60];
   let i = Math.floor(r * list.length);
   if (i >= list.length - 1) i = list.length - 2;
-  const turns = (k) => (Math.floor(r * 10 + k) % 2 ? 2.5 : 1.5);
+  const turns = (k) => (Math.floor(r * 10 + k) % 2 ? 2 : 1); // whole turns: it comes down head up, as it went
+
   const hs = ctx.band === "hot" ? [list[i]] : [list[i], list[i + 1]];
   const drop = ctx.band === "freezing" && Math.floor(r * 40) % 4 === 0;
   return { throws: hs.map((h, k) => ({ h, turns: turns(k), drop: drop && k === hs.length - 1 })), dx: windOf(ctx) === 2 ? 6 : 0, both: ctx.band === "freezing" };
@@ -417,8 +421,8 @@ function decorPlan(ctx) {
 // How many ride: the leader and the banner bearer on a phone, a rider more
 // on wider screens, the piper too on wide ones.
 const riderCount = (vw) => (vw < 600 ? 2 : vw >= 1000 ? 4 : 3);
-// Test switches (the browser tests force a group or a beat).
-const FORCE = { group: null, beat: null };
+// Test switches (the browser tests force a group, a beat, Friday's mace coda, Saturday's planting).
+const FORCE = { group: null, beat: null, coda: null, plant: null };
 
 // ---- decorations
 const PAD = 26;
@@ -494,12 +498,14 @@ function decorate(run, st, S, ctx) {
 }
 // The platform card a decoration stands on, else one for a scene `need` px
 // wide (o: room above it, avoid); null without platforms.
+// Never the gate's card (st.gate) when it is not the one asked for.
 function sceneCard(run, d, need, o = {}) {
   const cards = DECOR.forPass(run.owner);
   if (cards.length < 2) return null;
   const el = cardOf(d), on = el && cards.find((c) => c.el === el && c.width >= need);
   if (on) return on;
-  return pickCard(cards, need, { room: o.room, avoid: o.avoid || [], own: ownCard(run) });
+  const gate = o.st && o.st.gate && !o.st.gate.dead ? cardOf(o.st.gate) : null;
+  return pickCard(cards, need, { room: o.room, avoid: [...(o.avoid || []), gate].filter(Boolean), own: ownCard(run) });
 }
 const centreOf = (d, c) => { const b = firstBox(d); return b && c && b.card.el === c.el ? b.x + b.w / 2 : null; };
 
@@ -589,8 +595,12 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
     const h = Math.max(8, Math.min(o.low ? 30 : t.h, hy - mc.h - (Math.max(0, KEEP.y) + 6)));
     const up = 300 + h * 6, down = 240 + h * 5, dx = T.dx;
     run.fx(mc.el.fr, [{ transform: "rotate(0deg)" }, { transform: `rotate(${t.turns * 360 * a.d}deg)` }], { duration: up + down, easing: "linear" });
-    // at the top he raises his hands (and steps with the wind: he then faces it)
-    const top = () => { C.pose(a, T.both || o.both ? FR.high : FR.throw); if (dx) C.walk(a, null, a.x + dx); return true; };
+    // at the top he raises his hands (and in wind slides a step downwind under it, keeping the pose)
+    const top = () => {
+      C.pose(a, T.both || o.both ? FR.high : FR.throw);
+      if (dx) { const x0 = a.x; a.x += dx; C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 280, "ease-out"); }
+      return true;
+    };
     if (t.drop) {
       // it slips past his hands and lands by his boots: he picks it up and bows
       if (!(await C.lob(mc, hx + dx + (Math.sign(dx) || a.d) * 6, a.y, h, { up, down: down + 120, at: hx + dx / 2, top }))) return false;
@@ -629,12 +639,12 @@ async function toss(run, st, S, ctx, side) {
     bl.el.style.opacity = air.el.style.opacity = "0";
     const roll = L.el.querySelector('[data-look="blanket"]');
     if (roll) roll.style.opacity = "0";
-    const bx = (L.x + R.x) / 2, by = g.y - 6;
+    const bx = (L.x + R.x) / 2, by = g.y - 6, clear = (x) => Math.min(g.hi, Math.max(g.lo, x));
     C.place(bl, bx, by, 1);
     C.pose(bl, 0);
     if (!(await fadeIn(C, bl, 250))) return false;
     // he hops in
-    if (!(await C.walk(M, null, bx - side * 34))) return false;
+    if (!(await C.walk(M, null, clear(bx - side * 64)))) return false;
     if (!(await C.jump(M, bx, by - 6, 18, FR.jump, 520))) return false;
     M.el.style.opacity = "0";
     C.place(air, bx, by - 2, side);
@@ -668,7 +678,7 @@ async function toss(run, st, S, ctx, side) {
     }
     // he climbs out and bows
     air.el.style.opacity = "0";
-    C.place(M, bx + side * 34, g.y, -side);
+    C.place(M, clear(bx + side * 64), g.y, -side);
     M.el.style.opacity = "1";
     if (P.cover) {
       // a storm: the blanket over all three heads, and they run off
@@ -679,7 +689,9 @@ async function toss(run, st, S, ctx, side) {
       C.pose(R, FR.high);
       C.pose(M, FR.high);
       if (!(await C.wait(700))) return false;
-      await fadeOut(C, bl, 200);
+      // the blanket goes off over their heads as they run (fading as it goes)
+      bl.gone = true;
+      C.move(bl.el, [{ ...C.at(bl, bx, g.y - 40), opacity: 1 }, { ...C.at(bl, bx + side * 90, g.y - 40), opacity: 0 }], 1400, "ease-in");
       return true;
     }
     if (!(await C.hold([[M, FR.bow]], 700))) return false;
@@ -692,7 +704,7 @@ async function toss(run, st, S, ctx, side) {
     C.pose(L, FR.stand);
     C.pose(R, FR.stand);
     C.pose(M, FR.stand);
-    if (P.coda && Math.random() < 0.5) return throwMace(run, C, S, ctx, R, { ...T, throws: T.throws.slice(0, 1) });
+    if (P.coda && (FORCE.coda != null ? FORCE.coda : Math.random() < 0.5)) return throwMace(run, C, S, ctx, R, { ...T, throws: T.throws.slice(0, 1) });
     return C.wait(400);
   });
 }
@@ -723,7 +735,7 @@ function clothScene(run, st, S, ctx, side, D) {
       if (b) b.el.animate([{ transform: "scaleX(.6)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
       if (!(await C.wait(700))) return false;
     } else if (!(await C.hold([[j, FR.low]], 900))) return false;
-    if ((D.plant || (D.plant == null && Math.random() < 0.5)) && !st.planted && DECOR.forPass(run.owner).length >= 2) {
+    if ((D.plant || (D.plant == null && (FORCE.plant != null ? FORCE.plant : Math.random() < 0.5))) && !st.planted && DECOR.forPass(run.owner).length >= 2) {
       st.planted = true;
       const re = cardOf(st.rocks);
       bannerDecor(run, S, "tineri", { at: 0.08, minW: 120, pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (k) => k.el === (re || k.el)) });
@@ -798,7 +810,7 @@ async function ride(run, S, ctx, group, o) {
   });
   let lag = 0;
   for (const m of M) { lag += (m.gap / speed) * 1000; m.lag = lag; }
-  const piper = M.find((m) => m.role === "piper") || M[M.length - 1];
+  const piper = M.find((m) => m.role === "piper"); // no piper riding (narrow screens): only the call before they come
   const notesFrom = (x, y, n) => { y = Math.min(KEEP.floor - 4, Math.max(KEEP.y + 40, y)); for (let i = 0; i < n; i++) rise(run, run.stage, S.note, x + (Math.random() - 0.5) * 14, y, { delay: i * 450, up: 26, ms: 1700 }); };
   let done = false;
   const ok = await castPass(run, { side: o.side, legs, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C) => {
@@ -834,7 +846,7 @@ async function ride(run, S, ctx, group, o) {
     done = await groupPass(C, legs, M, {
       side: o.side, lag: (i, m) => m.lag, maxMs: 16000, edge: Math.ceil(Math.max(...M.map((m) => m.sp.w)) / 2),
       land: (m) => { if (wet) puff(run, m.a.x, m.a.y, { n: 4, spread: 18, colour: "#a8d4ff" }); },
-      legStart: (m, g) => { if (legs && m === piper && (g % 2 === 0 || o.longNotes)) notesFrom(m.a.x + m.a.d * 14, m.a.y - m.a.h + 10, o.longNotes ? 4 : 2); },
+      legStart: (m, g) => { if (legs && piper && m === piper && (g % 2 === 0 || o.longNotes)) notesFrom(m.a.x + m.a.d * 14, m.a.y - m.a.h + 10, o.longNotes ? 4 : 2); },
       // a skid on ice (the riders)
       slip: look.slip && long.length && { leg: long[0], frame: FR.slip, who: (m) => m.kind === "rider", by: 26, ms: 560, rest: 0, wobble: false },
     });
@@ -846,7 +858,7 @@ async function ride(run, S, ctx, group, o) {
 // saddle: a horse stands; a young man leads another one in by the bridle,
 // ties its tassel, both nod, he leaves on foot.
 function saddleBeat(run, st, S, ctx, side) {
-  const look = LOOKS.of(ctx), c1 = coatOf(), c2 = coatOf(), c = sceneCard(run, st.rocks, 220);
+  const look = LOOKS.of(ctx), c1 = coatOf(), c2 = coatOf(), c = sceneCard(run, st.rocks, 220, { st });
   return scene(run, ctx, c, side, [
     { key: "h", sp: S[`idle_${c1}`], name: "horse", x: side * 60, d: -side, stand: idleFrame(ctx, IDLE.stand), idle: true, dress: horseDress(run, ctx, [20, 8]) },
     { key: "j", sp: S.june, name: "june", x: side * 14, d: side, walk: true, dress: juneDress(run, S, look) },
@@ -861,7 +873,11 @@ function saddleBeat(run, st, S, ctx, side) {
 // hora: the open line on the rocks' card steps to the left in time, bows;
 // then a young man throws the mace.
 function horaBeat(run, st, S, ctx, side) {
-  const look = LOOKS.of(ctx), n = innerWidth >= 700 ? 4 : 3, gap = 24, c = sceneCard(run, st.rocks, n * gap + 120, { room: 90 });
+  const look = LOOKS.of(ctx), gap = 24, c = sceneCard(run, st.rocks, (innerWidth >= 700 ? 4 : 3) * gap + 120, { room: 90, st });
+  // four dancers on wide screens, three on others, fewer when that is what fits beside the rocks
+  const fit = (k) => besideRocks(st, c, ((k - 1) / 2) * gap + S.dancer.w / 2, ((k - 1) / 2) * gap + 40 + S.june.w / 2, true);
+  let n = innerWidth >= 700 ? 4 : 3;
+  while (n > 2 && fit(n) === null) n--;
   const list = Array.from({ length: n }, (_, i) => ({ key: `d${i}`, sp: S.dancer, name: "dancer", x: (i - (n - 1) / 2) * gap, d: 1, delay: i * 120, dress: (el) => LOOKS.dress(run, el, look, { glow: 60 }) }));
   list.push({ key: "j", sp: S.june, name: "june", x: ((n - 1) / 2) * gap + 40, d: -1, delay: 400, dress: juneDress(run, S, look) });
   return scene(run, ctx, c, side, list, async (C, A) => {
@@ -874,17 +890,27 @@ function horaBeat(run, st, S, ctx, side) {
     if (!(await C.hold(D.map((a) => [a, 2]), 800))) return false;
     D.forEach((a) => C.pose(a, 0));
     return throwMace(run, C, S, ctx, A.j, throwPlan(ctx));
-  }, { cx: centreOf(st.rocks, c) != null ? centreOf(st.rocks, c) + 40 : undefined });
+  }, { cx: besideRocks(st, c, ((n - 1) / 2) * gap + S.dancer.w / 2, ((n - 1) / 2) * gap + 40 + S.june.w / 2) });
+}
+// A scene's centre beside the rocks, not on them: `left` px of it reaching
+// left of the centre start 12 px right of the rocks, if its `right` px still
+// fit on the card; else the card's centre (strict: null). Undefined: the
+// rocks are on another card.
+function besideRocks(st, c, left, right, strict) {
+  const b = firstBox(st.rocks);
+  if (!c || !b || b.card.el !== c.el) return undefined;
+  const cx = b.x + b.w + 12 + left;
+  return cx + right <= c.r - PAD ? cx : strict ? null : (c.l + c.r) / 2;
 }
 // feast: two young men at the table's ends; one throws, passes the mace over,
 // the other throws lower and catches it with both hands; a horse grazes.
 function feastBeat(run, st, S, ctx, side) {
-  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 200, { room: 90 }), cx = centreOf(st.table, c), coat = coatOf();
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 200, { room: 90, st }), cx = centreOf(st.table, c), coat = coatOf();
   const list = [
     { key: "a", sp: S.june, name: "june", x: -44, d: 1, delay: 0, dress: juneDress(run, S, look) },
     { key: "b", sp: S.june, name: "june", x: 44, d: -1, delay: 200, dress: juneDress(run, S, look) },
   ];
-  if (c && c.width >= 320) list.push({ key: "h", sp: S[`idle_${coat}`], name: "horse", x: -side * 110, d: side, stand: idleFrame(ctx, IDLE.graze), idle: true, delay: 300, dress: horseDress(run, ctx, [20, 8]) });
+  if (c && c.width >= 320 && horseClear(st, c, cx, -side * 110)) list.push({ key: "h", sp: S[`idle_${coat}`], name: "horse", x: -side * 110, d: side, stand: idleFrame(ctx, IDLE.graze), idle: true, delay: 300, dress: horseDress(run, ctx, [20, 8]) });
   return scene(run, ctx, c, side, list, async (C, A) => {
     const T = throwPlan(ctx);
     if (!(await throwMace(run, C, S, ctx, A.a, { ...T, throws: T.throws.slice(0, 1) }))) return false;
@@ -897,10 +923,19 @@ function feastBeat(run, st, S, ctx, side) {
     return throwMace(run, C, S, ctx, A.b, { ...T, throws: [{ h: 30, turns: 1.5, drop: false }] }, { low: true, both: true });
   }, { cx: cx != null ? cx : undefined });
 }
-// rest: two horses doze by the rocks (graze by day); one young man makes a
+// Does a horse at dx from the scene's centre (as scene() clamps it) stay 40 px
+// clear of the two men (±44) and of the rocks?
+function horseClear(st, c, cx, dx) {
+  const lo = c.l + PAD, hi = c.r - PAD, at = (x) => Math.min(hi, Math.max(lo, x));
+  const mid = Math.min(hi - 20, Math.max(lo + 20, cx != null ? cx : (c.l + c.r) / 2)), h = at(mid + dx);
+  if ([-44, 44].some((x) => Math.abs(h - at(mid + x)) < 40)) return false;
+  const r = firstBox(st.rocks);
+  return !(r && r.card.el === c.el && h > r.x - 40 && h < r.x + r.w + 40);
+}
+// rest: two horses doze beside the rocks (graze by day); one young man makes a
 // single low throw, tips his hat and stands still.
 function restBeat(run, st, S, ctx, side) {
-  const look = LOOKS.of(ctx), c = sceneCard(run, st.rocks, 220), f = idleFrame(ctx, ctx.phase === "night" ? IDLE.doze : IDLE.graze);
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.rocks, 220, { st }), f = idleFrame(ctx, ctx.phase === "night" ? IDLE.doze : IDLE.graze);
   return scene(run, ctx, c, side, [
     { key: "h1", sp: S[`idle_${coatOf()}`], name: "horse", x: -30, d: 1, stand: f, idle: true, dress: horseDress(run, ctx, [20, 8]) },
     { key: "h2", sp: S[`idle_${coatOf()}`], name: "horse", x: 30, d: -1, stand: f, idle: true, delay: 250, dress: horseDress(run, ctx, [20, 8]) },
@@ -910,15 +945,15 @@ function restBeat(run, st, S, ctx, side) {
     if (!(await throwMace(run, C, S, ctx, A.j, { ...T, throws: T.throws.slice(0, 1) }, { low: true }))) return false;
     if (!(await C.hold([[A.j, FR.throw]], 900))) return false;
     return C.hold([[A.j, FR.stand]], 1600);
-  }, { cx: centreOf(st.rocks, c) != null ? centreOf(st.rocks, c) : undefined });
+  }, { cx: besideRocks(st, c, 30 + S.idle_bay.w / 2, Math.max(30 + S.idle_bay.w / 2, 80 + S.june.w / 2)) });
 }
 // shelter (storm, exceptional weather): two young men stand by the covered
 // table, a horse under its blanket; nothing is held up.
 function shelterBeat(run, st, S, ctx, side) {
-  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 180), cx = centreOf(st.table, c);
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.table, 180, { st }), cx = centreOf(st.table, c);
   const list = [
-    { key: "a", sp: S.june, name: "june", x: -16, d: 1, dress: juneDress(run, S, look) },
-    { key: "b", sp: S.june, name: "june", x: 16, d: -1, delay: 200, dress: juneDress(run, S, look) },
+    { key: "a", sp: S.june, name: "june", x: -(S.table.w / 2 + 8), d: 1, dress: juneDress(run, S, look) }, // at the table's ends, under the canvas
+    { key: "b", sp: S.june, name: "june", x: S.table.w / 2 + 8, d: -1, delay: 200, dress: juneDress(run, S, look) },
   ];
   if (!c || c.width >= 300) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: side * 84, d: -side, stand: IDLE.rug, idle: true, delay: 300 });
   return scene(run, ctx, c, side, list, (C, A) => C.hold([[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
@@ -951,7 +986,7 @@ defineSeason({
   id: "junii-brasovului",
   name: "Junii Brașovului",
   date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
-  region: "Transylvania",
+  region: "Transilvania", // the region's Romanian name, as the other shows name theirs
   // Friday's blanket toss and Saturday's cleaning of the meadow are the
   // lead-up; the feast ends the same evening, so there is no afterglow.
   parts: { lead: { days: 2 }, after: { days: 0 } },
@@ -967,6 +1002,6 @@ defineSeason({
   },
   internals: {
     JB_PAL, ART, sprites, GROUPS, GROUP, COAT_IDS, RIDER, HEADS, JUNE, JUNE_AIR, DANCER, BLANKET, MACE, ROCKS, TABLE, GATE, BANNER_T, FR, IDLE, FORCE,
-    groupOf, coatOf, laterGroup, cloaked, ribbonsOf, bannerFrame, beatFor, tossPlan, throwPlan, decorPlan, riderCount, BEATS, FAVOURED,
+    groupOf, coatOf, laterGroup, cloaked, ribbonsOf, bannerFrame, beatFor, tossPlan, throwPlan, decorPlan, riderCount, BEATS, FAVOURED, EARLY, horseClear,
   },
 });
