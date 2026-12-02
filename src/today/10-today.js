@@ -169,10 +169,14 @@ function todayLocale(hass) {
 }
 
 // The card's state now: the data and its lines, from the Skyfolk card on
-// the page (or a stand-in, todaySource).
+// the page (or a stand-in, todaySource). Worked out again only when the day,
+// the config or the weather and phase change, not on every state update.
+let TODAY_LAST = { key: null, w: null };
 function todayNow(host) {
-  const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date());
-  return whatsOn(n, src._config || {}, seasonCtx(src));
+  const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date()), cfg = src._config || {}, ctx = seasonCtx(src);
+  const key = JSON.stringify([n, cfg, { ...ctx, date: null }]);
+  if (key !== TODAY_LAST.key) TODAY_LAST = { key, w: whatsOn(n, cfg, ctx) };
+  return TODAY_LAST.w;
 }
 
 function mount(host) {
@@ -187,7 +191,9 @@ function mount(host) {
     card.title = tt("tap");
     if (!dlg.open) return;
     root.querySelector(".date").textContent = new Intl.DateTimeFormat(todayLocale(host._hass), { weekday: "long", day: "numeric", month: "long" }).format(DAY.date(w.day));
-    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The core's own check (the address switch sf_preview=…,force counts),
+    // without the editor preview's force, which lasts one window only.
+    const reduced = SHOW.deviceReduced();
     const top = [...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
     root.querySelector(".body").innerHTML = top.map((l) => `<p>${esc(l)}</p>`).join("")
       + phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join("");

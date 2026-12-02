@@ -3967,7 +3967,7 @@ function editorPreview(pick) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ DAY, DAY_PHASES, LABELS, SEASONS, agenda, beatOn, isEveryday, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource });
+const todayKit = () => ({ DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, isEveryday, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
   failed: (e) => (e && e.sfVersion
