@@ -159,11 +159,13 @@ describe("the story: which show on which day (plan)", () => {
     for (let i = 0; i < 3; i++) assert.equal(I.plan(at("lead", i, "dusk")).show, "carols", `lead ${i} at dusk: carollers`);
     for (const rising of [true, false, null]) assert.equal(I.santaNight({ ...at("lead", 3, "night", rising), date: new Date(2026, 11, 24, rising ? 22 : 3) }), rising !== true, "the clock's hour plays no part");
   });
-  test("25 Dec: Santa and the sleigh at any time of day, no decorations of the story (the day as before)", () => {
+  test("25 Dec: Santa and the sleigh at any time of day; the finished tree at once, the unopened gifts beside it, no rewards or wrappings", () => {
     for (const phase of SF.PHASES) {
       const p = I.plan(at("day", 0, phase));
-      assert.deepEqual([p.show, p.tree, p.rewards, p.wraps, p.far], ["santa", null, 0, false, false], phase);
+      assert.deepEqual([p.show, p.tree, p.done, p.rewards, p.wraps, p.gifts, p.far], ["santa", 3, true, 0, false, true, false], phase);
     }
+    assert.ok(I.GIFTS.length === 9 && I.GIFTS.every((r) => r.length === 16), "the gift pile is 16 x 9");
+    for (const part of ["lead", "after"]) assert.equal(I.plan(at(part, 1)).gifts, false, part);
   });
   test("26–28 Dec: Capra 26–27, Ursul 27–28, the drummer every day; wrappings by the full tree; the sleigh seen far away on the 26th only", () => {
     const want = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"]];

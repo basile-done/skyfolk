@@ -15,7 +15,7 @@ Chosen scope, built in this order (the items stay in their own entries below; ea
 1. The ▶ preview plays with motion forced, and the editor says when animations are off (#39): built.
 2. Moș Nicolae's boots stay shiny (#8; his day is 6 December).
 3. Small fixes: Sf. Andrei's wrong header comment; one shared firefly for Sf. Ilie and 1 Iunie; dusk heading badges (#18); the shared looks test moves to `toolkit.test.mjs`.
-4. The Christmas tree stays up on 25 December with the gifts under it.
+4. The Christmas tree stays up on 25 December with the gifts under it: built.
 5. A `sf_preview` token for the small hours (`rising`): built.
 6. Finishing the visual editor's remaining steps (#9), including shows that share a day taking turns ("Coming up" and the note on a row).
 7. The "what's on today" card (#29).
@@ -70,7 +70,6 @@ Each is built one way today and waits for a yes or a change.
 3. **Placement glitches.** Dragobete's nest floating under a card in rain; 1 Iunie's stuck kite with a detached tail; Rusalii's troupe over card faces at phone width and a ghost figure in fog; Paște's hare overhanging a card corner; Boboteaza's swimmers in mid-air at night and lantern glows on a fog morning; items straddling card gaps (8 Martie's drawing, Anul Nou's clock, Mărțișor's nest); bunting across stacked inner cards at phone width. (#6)
 4. **Characters on second-row cards overlap the bottom of the first-row cards.** Judged 2 December 2026 (a Fable review of the code and docs, not yet seen on a real dashboard): by design, no change; see `DECISIONS.md`, "Characters stand on a card's top edge". Sprites keep their size. Reopen only if a real dashboard shows a first-row card whose bottom line stays unreadable for long; the fix then would be shorter stops on that row, not scaling. (#7)
 5. **Taste, small.** Ignat's dream bubble: the dark silhouette reads slightly ominous; soften.
-7. **Christmas tree on 25 Dec.** The finished tree stays on Christmas Day, with unopened gifts beside it; the wrappings of 26–28 Dec lie where the gifts stood. Today `plan()` gives the day no decorations and `keeper()` removes the lead-up's when the day starts. The shared Santa and snow-caps suites and the self-test must accept decorations on the day. The tree's lights keep their rule: a soft glow at dusk, at night and in fog.
 8. **Mismatched weather, small.** 1 Iunie's chalk drawings stay fully visible in snow. (The snowman at a hot feels-like temperature is not a problem: it cannot snow at 25 °C; the snowman is listed under lying snow instead.)
 
 ## Features

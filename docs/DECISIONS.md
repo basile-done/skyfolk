@@ -167,7 +167,7 @@ split, the harder it gets.
 - **Sf. Andrei's garlic hangs on the card.** The braids hang from the top-right corner down the card's face, as garlic hangs at a door. Accepted: they cover that corner on up to six cards for the five days of the show.
 - **A few main days dress every card,** the way snow caps do: confetti on 1 January, frost and icicles at Boboteaza, a flower on every card on 8 Martie. This is deliberate and stays; there is no limit on the number of cards and no density option.
 - **Easter nights:** on Monday and Tuesday night the hare hunts by lantern and then sleeps; nothing carries a light on Saturday or Sunday night.
-- **Christmas Day has the tree:** the finished tree and unopened gifts on 25 Dec, the wrappings from 26 Dec.
+- **Christmas Day has the tree:** the finished tree and unopened gifts on 25 Dec, the wrappings from 26 Dec. The tree is finished when the day's window opens (no sparkle step), its lights keep their rule (a soft glow at dusk, at night and in fog), and each part's decorations leave when the date leaves that part.
 - **Paparuda: real rain is the answer to the rite.** When it rains nothing is thrown, the villagers wear their buckets as hats and the dancer alone has no umbrella. The card cannot know a drought, so the show keeps the calendar day (Orthodox Easter + 18).
 - **Caloianul's girls go without umbrellas in rain** (they throw their arms up: the rain is what the doll was for); in a storm they take the shared umbrella.
 - **Maslenița has no effigy and no bonfire;** the week is the blini, the visits, the chain dance and the bow of Forgiveness Sunday.

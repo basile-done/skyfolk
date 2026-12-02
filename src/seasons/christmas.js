@@ -10,8 +10,9 @@
 //     lights → baubles → the star on top (a sparkle when today's step is
 //     added). On 24 Dec from dusk it is Santa's night: Santa and the sleigh,
 //     as on the day, by the finished tree.
-//   day 25 Dec: Santa on the cards, the sleigh dropping gifts (unchanged; no
-//     decorations, so the shared Santa / caps suites see the day as before).
+//   day 25 Dec: Santa on the cards, the sleigh dropping gifts; the finished
+//     tree stands on its card with the unopened gifts beside it (the
+//     wrappings of 26–28 Dec lie where they stood).
 //   after 26–28 Dec: the dancers who go from house to house until New Year,
 //     people in costume: Capra (a dancer under a ribboned cloth, a goat head
 //     with a clacking wooden jaw and bells; 26–27) and Ursul (a dancer in a
@@ -318,6 +319,18 @@ const REWARDS = [
   [".........", "...lbl...", "..lbabl..", ".lblblbl.", "lbalblabl", "lblb.blbl", ".bb...bb."],
 ];
 const REWARD_KINDS = ["covrig", "apple", "nuts"];
+// The presents not yet opened, a pile of three boxes, 16 × 9.
+const GIFTS = [
+  ".y.y....r.r.....",
+  "..y.....eree....",
+  "rrryrrr.eree....",
+  "rrryrrr.eree....",
+  "rrryrrruuunuuu..",
+  "yyyyyyyuuunuuu..",
+  "rrryrrrnnnnnnn..",
+  "rrryrrruuunuuu..",
+  "rrryrrruuunuuu..",
+];
 // Gift wrappings after the presents were opened, 16 × 5.
 const WRAPS = [
   "..y.........e...",
@@ -341,7 +354,7 @@ const ART = {
   drum: XM(tint(drummer(), KIDS.drum)), drumSnow: XM(tint(drummer({ snow: true }), KIDS.drum)),
   steaua: XM([STEAUA]), steauaWet: XM([STEAUA_WET]),
   capra: XM(CAPRA), capraSnow: XM(CAPRA_SNOW), ursul: XM(BEAR), ursulSnow: XM(BEAR_SNOW),
-  tree: XM(TREE), treeSnow: XM(TREE_SNOW), rewards: XM(REWARDS), wraps: XM([WRAPS]),
+  tree: XM(TREE), treeSnow: XM(TREE_SNOW), rewards: XM(REWARDS), wraps: XM([WRAPS]), gifts: XM([GIFTS]),
   note1: XM([NOTE1]), note2: XM([NOTE2]),
 };
 const sprites = lazyArt(ART);
@@ -356,15 +369,15 @@ const DANCERS = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"
 function plan(ctx) {
   if (ctx.part === "lead") {
     const i = Math.max(0, Math.min(3, ctx.dayIndex));
-    const base = { tree: i, rewards: i, wraps: false, far: false };
+    const base = { tree: i, rewards: i, wraps: false, gifts: false, far: false };
     if (santaNight(ctx)) return { show: "santa", ...base, tree: 3, rewards: 3 };
     return { show: "carols", ...base, team: CAROLLERS[i], stops: i === 0 ? 1 : 2 };
   }
   if (ctx.part === "after") {
     const i = Math.max(0, Math.min(2, (ctx.daysFromDay || 1) - 1));
-    return { show: "dancers", tree: 3, rewards: 0, wraps: true, far: i === 0, team: DANCERS[i], stops: 2 };
+    return { show: "dancers", tree: 3, rewards: 0, wraps: true, gifts: false, far: i === 0, team: DANCERS[i], stops: 2 };
   }
-  return { show: "santa", tree: null, rewards: 0, wraps: false, far: false };
+  return { show: "santa", tree: 3, done: true, rewards: 0, wraps: false, gifts: true, far: false };
 }
 // The look of one troupe member: its sprite key and accessories.
 function dressFor(who, look) {
@@ -420,12 +433,14 @@ function sleighHome(run, ctx) {
 
 // ---- decorations: the tree, the rewards, the wrappings
 // While the window plays the calendar's beat, the story's decorations leave
-// as soon as the date moves past the lead-up / afterglow (midnight, a preview
-// date), not only when the sequence in progress ends; a forced beat keeps them.
+// as soon as the date moves past their part (midnight, a preview date), not
+// only when the sequence in progress ends; a forced beat keeps them. The
+// lead-up's and the afterglow's leave when the day starts, the day's when it
+// ends.
 function keeper(run) {
   const now = () => { const b = seasonFor(run.owner); return b && b.id === "christmas" ? b : null; };
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
-  return () => { if (!real) return true; const b = now(); return !!b && b.part !== "day"; };
+  return () => { if (!real) return true; const b = now(); return !!b && (b.part === "day") === (b0.part === "day"); };
 }
 const TREE_INSET = 10;
 const lightsOn = (ctx) => !!ctx && (ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog");
@@ -512,17 +527,17 @@ function earlierRewards(run, n) {
   DECOR.redraw(d);
 }
 // The wrappings of the opened presents, next to the tree (or on a card of their own).
-function wrapsFor(run) {
+function wrapsFor(run, gifts) {
   if (run.xmWraps) return run.xmWraps.dead ? null : run.xmWraps;
-  const S = sprites(), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
+  const S = sprites(), sp = gifts ? S.gifts : S.wraps, t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   const onTree = t && !t.dead && cards.find((c) => c.el === t.data.el && c.width >= 190);
   const c = onTree || cards.find((k) => !(t && !t.dead && t.data.el === k.el));
   if (!c) return null;
   return (run.xmWraps = run.decorate({
-    id: "gift-wraps", keep: keeper(run), zone: onTree ? "top-right" : "top-left", w: S.wraps.w, h: S.wraps.h, inset: onTree ? TREE_INSET + S.tree.w + 2 : 14, sink: 2,
+    id: gifts ? "xmas-gifts" : "gift-wraps", keep: keeper(run), zone: onTree ? "top-right" : "top-left", w: sp.w, h: sp.h, inset: onTree ? TREE_INSET + S.tree.w + 2 : 14, sink: 2,
     data: { el: c.el },
     pick: (list, d) => list.filter((k) => k.el === d.data.el),
-    draw: (box) => { box.el.innerHTML = frameHtml(S.wraps); },
+    draw: (box) => { box.el.innerHTML = frameHtml(sp); },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
@@ -530,9 +545,9 @@ function wrapsFor(run) {
 // the tree added once, with a sparkle, a moment later).
 async function setTheScene(run, p) {
   if (p.tree == null) return;
-  const t = treeFor(run, p.tree > 0 && !run.xmTree ? p.tree - 1 : p.tree);
+  const t = treeFor(run, p.tree > 0 && !run.xmTree && !p.done ? p.tree - 1 : p.tree);
   earlierRewards(run, p.rewards);
-  if (p.wraps) wrapsFor(run);
+  if (p.wraps || p.gifts) wrapsFor(run, p.gifts);
   if (t && t.data.stage < p.tree && (await run.sleep(1600))) dressTree(run, t, p.tree);
 }
 
@@ -785,6 +800,6 @@ defineSeason({
   internals: {
     UPPER, UPPER_B, PASS, SANTA, SNOW_ON, SHADES, overlay, SLEIGH, GIFT, gift, ART, sprites, santaPass, sleighPass,
     XM_PAL, KID_UP, kid, KIDS, drummer, STEAUA, STEAUA_WET, STAR_FOOT, STAR_AT, CAPRA, CAPRA_SNOW, BEAR, BEAR_SNOW,
-    TREE, TREE_SNOW, TREE_STAGES, LIGHTS, REWARDS, REWARD_KINDS, WRAPS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
+    TREE, TREE_SNOW, TREE_STAGES, LIGHTS, REWARDS, REWARD_KINDS, WRAPS, GIFTS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
   },
 });
