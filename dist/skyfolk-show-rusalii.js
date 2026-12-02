@@ -5,7 +5,7 @@ export const id = "rusalii";
 export const helpers = ["wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, breath, breather, castPass, defineSeason, follow, fr, imgHtml, keepChoice, lazyArt, orthodoxEaster, out, puff, px, rise, route, rule, shown, snowTop, sway, sweat, windOf } = K;
+const { DATE, DECOR, PAL, breath, breather, castPass, defineSeason, follow, fr, frameHtml, imgHtml, keepChoice, lazyArt, orthodoxEaster, out, puff, px, rise, route, rule, shown, snowTop, sway, sweat, windOf } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -337,11 +337,9 @@ const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
 // A sprite strip in its own clipped window (appended to el), showing frames
 // [a, a + n) in a loop (or frame a alone).
 function stripIn(el, sp, a, n, ms) {
-  const win = document.createElement("div");
-  win.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  win.innerHTML = imgHtml(sp, 0, 0, { style: `transform:translateX(${-a * sp.w}px)` });
-  el.appendChild(win);
-  if (n > 1) win.firstChild.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
+  el.insertAdjacentHTML("beforeend", frameHtml(sp, a));
+  const win = el.lastElementChild, img = win.querySelector("img");
+  if (n > 1) img.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
   return win;
 }
 // A little picture rising and fading from x, y (in parent): notes, stars.
