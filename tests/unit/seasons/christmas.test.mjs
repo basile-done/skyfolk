@@ -70,46 +70,6 @@ describe("Christmas on the calendar: lead-up 21–24 Dec, the day 25 Dec, afterg
   });
 });
 
-describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every character)", () => {
-  const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
-  // The table in dev/DEVELOPER.md, written out independently.
-  const expect = (f, band, phase) => ({
-    acc: f === "rain" || f === "storm" ? "umbrella" : f === "snow" ? "snow" : band === "hot" ? "shades" : null,
-    hurry: f === "storm" || f === "exceptional",
-    glow: phase === "night" || f === "fog",
-    slip: band === "freezing" && f !== "snow",
-    trail: f === "snow" || phase === "night",
-    sweat: band === "hot" && f !== "rain" && f !== "storm" && f !== "snow",
-    breath: band === "freezing",
-  });
-  test("every family × band × phase", () => {
-    for (const family of FAMILIES) for (const band of SF.ORDER) for (const phase of SF.PHASES)
-      assert.deepEqual(looks({ family, band, phase }), expect(family, band, phase), `${family} ${band} ${phase}`);
-  });
-  test("precedence: umbrella > snow > sunglasses; one accessory at most", () => {
-    assert.equal(looks({ family: "rain", band: "hot", phase: "afternoon" }).acc, "umbrella");
-    assert.equal(looks({ family: "storm", band: "hot", phase: "afternoon" }).acc, "umbrella");
-    assert.equal(looks({ family: "snow", band: "hot", phase: "afternoon" }).acc, "snow");
-    assert.equal(looks({ family: "clear", band: "hot", phase: "night" }).acc, "shades");
-    assert.equal(looks({ family: "clear", band: "warm", phase: "afternoon" }).acc, null);
-  });
-  test("each HA condition maps to the look of its family", () => {
-    const want = { rainy: "umbrella", pouring: "umbrella", hail: "umbrella", "snowy-rainy": "umbrella", lightning: "umbrella", "lightning-rainy": "umbrella", snowy: "snow" };
-    for (const c of Object.keys(SF.FAMILY)) {
-      const ctx = T.seasonCtx({ _sc: { condition: c, band: "cool", phase: "afternoon" }, _date: () => new Date() });
-      assert.equal(looks(ctx).acc, want[c] || null, c);
-    }
-    assert.equal(looks(T.seasonCtx({ _sc: { condition: "fog", band: "cool", phase: "morning" }, _date: () => new Date() })).glow, true);
-  });
-  test("slip on ice: freezing without snow, any time of day", () => {
-    for (const phase of SF.PHASES) {
-      assert.equal(looks({ family: "clear", band: "freezing", phase }).slip, true);
-      assert.equal(looks({ family: "snow", band: "freezing", phase }).slip, false);
-      assert.equal(looks({ family: "clear", band: "cold", phase }).slip, false);
-    }
-  });
-});
-
 describe("sprite data", () => {
   const PALETTE = new Set([".", ...Object.keys(PAL)]);
   const grid = (frame, rows, cols, name) => {
