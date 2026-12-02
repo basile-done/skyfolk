@@ -5,7 +5,7 @@ export const id = "mos-nicolae";
 export const helpers = ["spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
 { // the show's own code
 // mos-nicolae: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -314,7 +314,7 @@ async function mosNicolae(run, ctx) {
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
-        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = `<img alt="" src="${S.twig.url}" width="${S.twig.w}" height="${S.twig.h}">`; },
+        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = frameHtml(S.twig); },
         grow: (box) => run.fx(box.el, [{ transform: "rotate(-30deg)", opacity: 0 }, { transform: "rotate(0)", opacity: 1 }], { duration: 700, easing: "ease-out" }),
       });
     }

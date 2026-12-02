@@ -305,7 +305,7 @@ async function mosNicolae(run, ctx) {
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
-        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = `<img alt="" src="${S.twig.url}" width="${S.twig.w}" height="${S.twig.h}">`; },
+        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = frameHtml(S.twig); },
         grow: (box) => run.fx(box.el, [{ transform: "rotate(-30deg)", opacity: 0 }, { transform: "rotate(0)", opacity: 1 }], { duration: 700, easing: "ease-out" }),
       });
     }
