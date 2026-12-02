@@ -31,9 +31,10 @@ describe("size budget", () => {
 });
 
 describe("the files of a build", () => {
-  test("names: the core, the editor, then skyfolk-show-<id>.js per show, then skyfolk-helpers-<family>.js per family; the dev build's own names and version", () => {
+  test("names: the core, the editor, the today card, then skyfolk-show-<id>.js per show, then skyfolk-helpers-<family>.js per family; the dev build's own names and version", () => {
     const rel = buildFiles(), dev = buildFiles({ dev: true, stamp: "+abc" });
     assert.deepEqual([rel[1].name, dev[1].name], ["skyfolk-editor.js", "skyfolk-dev-editor.js"]);
+    assert.deepEqual([rel[2].name, dev[2].name, rel[2].today, dev[2].today], ["skyfolk-today.js", "skyfolk-dev-today.js", true, true]);
     const fams = helperFiles().map((h) => h.family);
     assert.ok(fams.length > 0);
     assert.deepEqual(rel.filter((f) => f.family).map((f) => f.name), fams.map((f) => `${HELPER_PREFIX.release}${f}.js`), "after the show files");
@@ -43,8 +44,8 @@ describe("the files of a build", () => {
     for (const f of dev.filter((x) => x.family)) assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}\\+abc";$`, "m"));
     assert.ok([...rel, ...dev].filter((f) => f.family).every((f) => isHelperFile(f.name) && !isShowFile(f.name)) && !isHelperFile("skyfolk.js") && !isHelperFile("skyfolk-show-wind.js"));
     assert.deepEqual(rel.slice(-fams.length).map((f) => f.family), fams);
-    rel.splice(1, 1);
-    dev.splice(1, 1);
+    rel.splice(1, 2);
+    dev.splice(1, 2);
     rel.splice(-fams.length);
     dev.splice(-fams.length);
     assert.equal(rel[0].name, path.basename(OUT));
@@ -117,6 +118,7 @@ describe("the files of a build", () => {
     for (const h of helperFiles()) assert.ok(here.includes(`skyfolk-helpers-${h.family}.js`), h.family);
     assert.ok(here.includes("skyfolk-selftest.js"));
     assert.ok(here.includes("skyfolk-editor.js"));
+    assert.ok(here.includes("skyfolk-today.js"));
   });
 });
 
@@ -148,7 +150,7 @@ describe("helper files", () => {
   });
   test("the core uses no helper: what the core itself needs stays in the core", () => {
     const all = Object.values(helpers).flat();
-    for (const dir of ["core", "card", "editor"]) for (const f of fs.readdirSync(path.join(ROOT, "src", dir))) {
+    for (const dir of ["core", "card", "editor", "today"]) for (const f of fs.readdirSync(path.join(ROOT, "src", dir))) {
       const code = strip(fs.readFileSync(path.join(ROOT, "src", dir, f), "utf8"));
       const used = all.filter((n) => new RegExp(`(?<![.\\w$])${n.replace("$", "\\$")}\\b(?!\\s*:)`).test(code));
       assert.deepEqual(used, [], `${dir}/${f}`);

@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Assemble the shipped files from src/ (no dependencies, no transpiling:
 // plain concatenation in a fixed order): the core dist/skyfolk.js, the
-// visual editor dist/skyfolk-editor.js, one dist/skyfolk-show-<id>.js per
+// visual editor dist/skyfolk-editor.js, the "what's on today" card
+// dist/skyfolk-today.js, one dist/skyfolk-show-<id>.js per
 // show and one dist/skyfolk-helpers-<family>.js per helper family
 // (docs/DECISIONS.md, "Show files", "Helper files" and "Visual editor").
 //
-//   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-editor.js + dist/skyfolk-show-<id>.js + dist/skyfolk-helpers-<family>.js
+//   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-editor.js + dist/skyfolk-today.js
+//                                         #    + dist/skyfolk-show-<id>.js + dist/skyfolk-helpers-<family>.js
 //                                         #    (stale show and helper files removed)
 //   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
-//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-show-<id>.js,
+//   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-today.js, skyfolk-dev-show-<id>.js,
 //                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
@@ -22,7 +24,8 @@
 // (SHOW_FACTS, core/80-seasons.js), taken by running each season file's
 // defineSeason in a Node sandbox (seasonFacts), the toolkit handed to show
 // and helper files (kit, core/85-loader.js) and the one handed to the editor
-// file (editorKit, card/30-editor.js).
+// file (editorKit, card/30-editor.js), and the one handed to the "what's on
+// today" card's file (todayKit, card/40-today.js).
 // Helper files: helpers/*.js, one per family of shared helpers that only
 // some shows use. Each becomes a module like a show file (its version, its
 // family, a default function of the toolkit whose code is a block and which
@@ -34,7 +37,8 @@
 // The editor file: editor/*.js, sorted, as the body of one function of the
 // toolkit, like a show file (a module stating its version; the core names it
 // uses unpacked from the toolkit; its own code a block that defines EDITOR_API,
-// { mount, pure }, which the function returns). Season files: seasons/*.js (files
+// { mount, pure }, which the function returns). The today file: today/*.js,
+// the same way (its code defines TODAY_API). Season files: seasons/*.js (files
 // starting with "_" are skipped), then [--extra dirs]/*.js (test-only).
 // Each becomes a show file: a module stating its version and id, whose
 // default function unpacks the core names it uses from the toolkit and runs
@@ -69,9 +73,13 @@ export const DEV_OUT = path.join(DEV_DIR, "skyfolk-dev.js");
 export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 export const EDITOR_SRC = path.join(SRC, "editor");
 export const HELPERS_SRC = path.join(SRC, "helpers");
+export const TODAY_SRC = path.join(SRC, "today");
 export const EDITOR_WARN_KB = 60; // a warning above this, not a failure
+export const TODAY_WARN_KB = 20; // the same for the today file
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
+// The today file's name in each build (NAMES.todayFile).
+export const TODAY_FILE = { release: "skyfolk-today.js", dev: "skyfolk-dev-today.js" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
 const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
@@ -172,9 +180,12 @@ export const showBody = (src, names) => `"use strict";\nconst { ${names.join(", 
 // code a block that returns its names.
 export const helperBody = (src, names, own) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the helpers' own code\n${src}return { ${own.join(", ")} };\n} // end of the helpers' own code\n`;
 // The editor's sources, joined (editor/*.js, sorted, each under a marker line).
-export const editorSource = () => list(EDITOR_SRC).map((f) => `// ==== ${rel(f)} ====\n${read(f)}`).join("\n");
+export const editorSource = (dir = EDITOR_SRC) => list(dir).map((f) => `// ==== ${rel(f)} ====\n${read(f)}`).join("\n");
 // The editor's code as the body of a function of the toolkit K.
 export const editorBody = (src, names) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the editor's own code\n${src}return EDITOR_API;\n} // end of the editor's own code\n`;
+// The today card's sources (today/*.js) and its code as a function of K.
+export const todaySource = () => editorSource(TODAY_SRC);
+export const todayBody = (src, names) => `"use strict";\nconst { ${names.join(", ")} } = K;\n{ // the today card's own code\n${src}return TODAY_API;\n} // end of the today card's own code\n`;
 
 // The calendar facts of each season (factsOf in core/80-seasons.js), taken
 // from its own defineSeason({...}): the season file runs in Node, in a
@@ -255,8 +266,8 @@ export const isHelperFile = (name, prefix = "") => /^skyfolk(-dev)?-helpers-[a-z
 const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch])); };
 
 // The files of a build, as text: [{ name, text, channel?, id?, editor?,
-// family? }], the core first (its channel: "release" or "dev"), then the
-// editor file (editor: true), then one show file per season (sorted, with
+// today?, family? }], the core first (its channel: "release" or "dev"), then the
+// editor file (editor: true), the today file (today: true), then one show file per season (sorted, with
 // its id), then one helper file per family (sorted, with its family). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside (no show files; for dev/preview.html only).
@@ -283,11 +294,12 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
   const facts = seasonFacts(seasons), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
   const words = [...core, ...Object.values(helpers).flat()];
   const kitNames = core.filter((n) => [...seasons, ...hfiles].some((s) => namesUsed(read(s.file), [n]).length));
-  const edSrc = editorSource(), edNames = namesUsed(edSrc, core);
+  const edSrc = editorSource(), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
   const fill = {
     "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
+    "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],
   };
   const part = (f) => {
     let text = read(f);
@@ -332,7 +344,13 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
       + `// ${main.name} loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).\n`
       + `export const version = ${JSON.stringify(v)};\nexport default function (K) {\n${editorBody(edSrc, edNames)}}\n`,
   };
-  return [main, editor, ...seasons.map(show), ...hfiles.map(helper)];
+  const today = {
+    today: true, name: TODAY_FILE[dev ? "dev" : "release"],
+    text: `// Skyfolk ${dev ? "dev " : ""}${v}, the "what's on today" card: built from src/today/ by dev/build.mjs; do not edit.\n`
+      + `// ${main.name} loads it from its own folder when the card is first placed on a dashboard (docs/DECISIONS.md).\n`
+      + `export const version = ${JSON.stringify(v)};\nexport default function (K) {\n${todayBody(tdSrc, tdNames)}}\n`,
+  };
+  return [main, editor, today, ...seasons.map(show), ...hfiles.map(helper)];
 }
 
 // The core of a build as a string (the options of buildFiles).
@@ -367,10 +385,10 @@ export function staleFiles(dir, files) {
 }
 
 // The dev build and its self-test into dir (default dist-dev/), stamped
-// with stamp (default: from git) → { main, editor, selftest, shows, helpers, stamp }.
+// with stamp (default: from git) → { main, editor, today, selftest, shows, helpers, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
   const files = buildFiles({ dev: true, stamp }), paths = writeFiles(dir, files), of = (ok) => paths.filter((p, i) => ok(files[i]));
-  const out = { main: paths[0], editor: paths[1], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), stamp };
+  const out = { main: paths[0], editor: paths[1], today: paths[2], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), stamp };
   keep(out.selftest, read(SELFTEST));
   return out;
 }
@@ -409,7 +427,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${o.shows.length} show files, ${o.helpers.length} helper files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${path.relative(ROOT, o.today)}, ${o.shows.length} show files, ${o.helpers.length} helper files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show and helper files`);
@@ -421,8 +439,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra });
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
-    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), ed = files.find((f) => f.editor), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
-    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; and ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}`);
+    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
+    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; and ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}`);
     if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
+    if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
   }
 }

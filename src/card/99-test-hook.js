@@ -13,4 +13,5 @@ export const __test = Object.freeze({
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsProblem, isEveryday,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, ownDialog,
 });

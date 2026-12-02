@@ -5,24 +5,33 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
 
-const EDITOR = {
+// A file of the release fetched only when needed (the editor; the "what's
+// on today" card, card/40-today.js): next to the card, once per page, its
+// version checked (the core refuses another); a failed load is tried again
+// at the next call, at another address (sf_retry). kitOf: the core names
+// handed to its default function.
+const lazyModule = (file, kitOf) => ({
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  p: null, // the pending or loaded editor ({ mount, pure })
+  p: null, // the pending or loaded module's api
   tries: 0,
-  shells: new Set(), // the shells on the page now
   load() {
     if (this.p) return this.p;
-    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const want = VERSION + NAMES.stamp, get = () => this.importer(showUrl(this.base, null, this.tries++, file));
     const p = (this.p = Promise.resolve().then(get)
       .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
-        return m.default({ ...editorKit() });
+        if (!m || m.version !== want) throw Object.assign(new Error(`${file} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
+        return m.default({ ...kitOf() });
       }));
     p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
+});
+
+const EDITOR = {
+  ...lazyModule(NAMES.editorFile, () => editorKit()), // { mount, pure }
+  shells: new Set(), // the shells on the page now
   failed: (e) => (e && e.sfVersion
     ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),

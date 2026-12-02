@@ -159,7 +159,7 @@ class ShowRun {
     add(window, "scroll", moved);
     add(window, "resize", moved);
     const dialog = () => { if (DIALOG.open) moved(); }; // DIALOG's own listener runs first
-    for (const type of ["hass-more-info", "show-dialog", "popstate"]) add(window, type, type === "popstate" ? moved : dialog);
+    for (const type of ["hass-more-info", "show-dialog", "popstate", DIALOG.EVENT]) add(window, type, type === "popstate" ? moved : dialog);
   }
   calm() {
     return performance.now() >= this.quietAt && !DIALOG.open;

@@ -348,10 +348,20 @@ const CAPS = {
 // HA dialogs: hass-more-info (with an entity) and show-dialog open one;
 // dialog-closed, more-info without entity or popstate close it (HA 2026.11
 // closes more-info through history.back()).
-const DIALOG = { open: false };
+// The card's own dialog (the "what's on today" card's explanation) counts
+// too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
+const DIALOG = { open: false, ha: false, own: false, EVENT: `${NAMES.keyframes}dialog` };
+const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
 for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
   window.addEventListener(type, (e) => {
-    DIALOG.open = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
-    DECOR.onDialog(DIALOG.open);
+    DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
+    dialogSet();
   });
+}
+// The card's own dialog opened (true) or closed (false); a running show
+// halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
+function ownDialog(open) {
+  DIALOG.own = !!open;
+  dialogSet();
+  window.dispatchEvent(new Event(DIALOG.EVENT));
 }

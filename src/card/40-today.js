@@ -1,0 +1,79 @@
+// ---------------------------------------------------------------- "what's on today" card: the shell
+// A second card (docs/DECISIONS.md, "The \"what's on today\" card"): no sky
+// of its own; tapped, it explains what the Skyfolk card plays on the
+// dashboard today, phase by phase. The core carries only this shell and the
+// picker entry; the card's code is skyfolk-today.js next to the card,
+// fetched once per page when the card is first placed (as the editor's).
+// The core names the today file uses (written by the build, as kit).
+const todayKit = () => ({});
+const TODAY = {
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  failed: (e) => (e && e.sfVersion
+    ? "This card is from another version: reload the page."
+    : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
+};
+
+// Where the card reads what plays: the first Skyfolk card drawing on the
+// page (its config, its date, its weather and phase), else a stand-in made
+// from this card's own config (the same keys: entity, sun, shows, seasonal)
+// and hass, which draws nothing.
+function todaySource(cfg, hass) {
+  for (const c of SkyfolkCard._live) if (c._config && c._sc) return c;
+  const o = Object.create(SkyfolkCard.prototype);
+  o._config = { ...CONFIG_DEFAULTS, ...cfg };
+  o._hass = hass || { states: {} };
+  o._sc = o._scene(o._hass);
+  return o;
+}
+
+class SkyfolkTodayCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    config = config || {};
+    const bad = showsProblem(config);
+    if (bad) throw new Error(`${NAMES.log}: ${bad}`);
+    this._config = config;
+    if (this._ui) this._ui.update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._ui) this._ui.update();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  getCardSize() {
+    return 1;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this._ui || this._loading) return;
+    this._loading = true;
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:48px}</style>";
+    TODAY.load().then((api) => {
+      this._loading = false;
+      if (!this._ui) this._ui = api.mount(this);
+    }).catch((e) => {
+      this._loading = false;
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<ha-card style="display:block;padding:12px 16px;cursor:pointer">${TODAY.failed(e)}</ha-card>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this.connectedCallback(), { once: true });
+    });
+  }
+
+  disconnectedCallback() {
+    if (this._ui) this._ui.close();
+  }
+}
+if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
+  window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
+}

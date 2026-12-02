@@ -109,7 +109,8 @@ const VERSION = "0.2.2-beta.1";
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show and helper files'
-// prefixes, and the visual editor's file and elements (dev/EDITOR.md).
+// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -132,6 +133,8 @@ const CHANNELS = {
     selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
+    todayTag: "skyfolk-today-card", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
+    todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -142,6 +145,8 @@ const CHANNELS = {
     selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
+    todayTag: "skyfolk-today-card-dev", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
+    todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
 };
@@ -1574,12 +1579,22 @@ const CAPS = {
 // HA dialogs: hass-more-info (with an entity) and show-dialog open one;
 // dialog-closed, more-info without entity or popstate close it (HA 2026.11
 // closes more-info through history.back()).
-const DIALOG = { open: false };
+// The card's own dialog (the "what's on today" card's explanation) counts
+// too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
+const DIALOG = { open: false, ha: false, own: false, EVENT: `${NAMES.keyframes}dialog` };
+const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
 for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
   window.addEventListener(type, (e) => {
-    DIALOG.open = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
-    DECOR.onDialog(DIALOG.open);
+    DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
+    dialogSet();
   });
+}
+// The card's own dialog opened (true) or closed (false); a running show
+// halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
+function ownDialog(open) {
+  DIALOG.own = !!open;
+  dialogSet();
+  window.dispatchEvent(new Event(DIALOG.EVENT));
 }
 
 // ==== core/55-puddles.js ====
@@ -1936,7 +1951,7 @@ class ShowRun {
     add(window, "scroll", moved);
     add(window, "resize", moved);
     const dialog = () => { if (DIALOG.open) moved(); }; // DIALOG's own listener runs first
-    for (const type of ["hass-more-info", "show-dialog", "popstate"]) add(window, type, type === "popstate" ? moved : dialog);
+    for (const type of ["hass-more-info", "show-dialog", "popstate", DIALOG.EVENT]) add(window, type, type === "popstate" ? moved : dialog);
   }
   calm() {
     return performance.now() >= this.quietAt && !DIALOG.open;
@@ -3809,24 +3824,33 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
 
-const EDITOR = {
+// A file of the release fetched only when needed (the editor; the "what's
+// on today" card, card/40-today.js): next to the card, once per page, its
+// version checked (the core refuses another); a failed load is tried again
+// at the next call, at another address (sf_retry). kitOf: the core names
+// handed to its default function.
+const lazyModule = (file, kitOf) => ({
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  p: null, // the pending or loaded editor ({ mount, pure })
+  p: null, // the pending or loaded module's api
   tries: 0,
-  shells: new Set(), // the shells on the page now
   load() {
     if (this.p) return this.p;
-    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const want = VERSION + NAMES.stamp, get = () => this.importer(showUrl(this.base, null, this.tries++, file));
     const p = (this.p = Promise.resolve().then(get)
       .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
-        return m.default({ ...editorKit() });
+        if (!m || m.version !== want) throw Object.assign(new Error(`${file} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
+        return m.default({ ...kitOf() });
       }));
     p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
+});
+
+const EDITOR = {
+  ...lazyModule(NAMES.editorFile, () => editorKit()), // { mount, pure }
+  shells: new Set(), // the shells on the page now
   failed: (e) => (e && e.sfVersion
     ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
@@ -3906,6 +3930,87 @@ function editorPreview(pick) {
   }, 400);
 }
 
+// ==== card/40-today.js ====
+// ---------------------------------------------------------------- "what's on today" card: the shell
+// A second card (docs/DECISIONS.md, "The \"what's on today\" card"): no sky
+// of its own; tapped, it explains what the Skyfolk card plays on the
+// dashboard today, phase by phase. The core carries only this shell and the
+// picker entry; the card's code is skyfolk-today.js next to the card,
+// fetched once per page when the card is first placed (as the editor's).
+// The core names the today file uses (written by the build, as kit).
+const todayKit = () => ({ DAY, DAY_PHASES, LABELS, SEASONS, agenda, beatOn, isEveryday, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource });
+const TODAY = {
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  failed: (e) => (e && e.sfVersion
+    ? "This card is from another version: reload the page."
+    : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
+};
+
+// Where the card reads what plays: the first Skyfolk card drawing on the
+// page (its config, its date, its weather and phase), else a stand-in made
+// from this card's own config (the same keys: entity, sun, shows, seasonal)
+// and hass, which draws nothing.
+function todaySource(cfg, hass) {
+  for (const c of SkyfolkCard._live) if (c._config && c._sc) return c;
+  const o = Object.create(SkyfolkCard.prototype);
+  o._config = { ...CONFIG_DEFAULTS, ...cfg };
+  o._hass = hass || { states: {} };
+  o._sc = o._scene(o._hass);
+  return o;
+}
+
+class SkyfolkTodayCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    config = config || {};
+    const bad = showsProblem(config);
+    if (bad) throw new Error(`${NAMES.log}: ${bad}`);
+    this._config = config;
+    if (this._ui) this._ui.update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._ui) this._ui.update();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  getCardSize() {
+    return 1;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this._ui || this._loading) return;
+    this._loading = true;
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:48px}</style>";
+    TODAY.load().then((api) => {
+      this._loading = false;
+      if (!this._ui) this._ui = api.mount(this);
+    }).catch((e) => {
+      this._loading = false;
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<ha-card style="display:block;padding:12px 16px;cursor:pointer">${TODAY.failed(e)}</ha-card>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this.connectedCallback(), { once: true });
+    });
+  }
+
+  disconnectedCallback() {
+    if (this._ui) this._ui.close();
+  }
+}
+if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
+  window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
+}
+
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
 // For the tests and the self-test only (HA never imports it). Not an API.
@@ -3922,4 +4027,5 @@ export const __test = Object.freeze({
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsProblem, isEveryday,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, ownDialog,
 });

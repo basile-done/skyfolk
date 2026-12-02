@@ -4,7 +4,8 @@
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show and helper files'
-// prefixes, and the visual editor's file and elements (dev/EDITOR.md).
+// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -27,6 +28,8 @@ const CHANNELS = {
     selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
+    todayTag: "skyfolk-today-card", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
+    todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -37,6 +40,8 @@ const CHANNELS = {
     selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
+    todayTag: "skyfolk-today-card-dev", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
+    todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
 };
