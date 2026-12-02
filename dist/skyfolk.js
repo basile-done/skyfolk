@@ -467,6 +467,20 @@ function dots(rows, list, ox = 0, oy = 0) {
 }
 const mirror = (rows) => rows.map((r) => [...r].reverse().join(""));
 const padTo = (rows, w) => rows.map((r) => r + ".".repeat(Math.max(0, w - r.length)));
+// Drawing on a grid changed in place: grid(w, h) of clear cells, out(g) its
+// rows; px a pixel, hl a row from x0 to x1 (outside the grid ignored).
+const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
+const out = (g) => g.map((r) => r.join(""));
+const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
+const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// Dark glasses on a character (the hot look): per frame an overlay on its
+// outlined grid (paint it with ring: false), a dark line on row y from x0 to
+// x1 of the frame; at(f, i) → [y, x0, x1], or null: none on that frame.
+const shadesOn = (frames, at) => frames.map((f, i) => {
+  const g = grid(f[0].length + 2, f.length + 2), s = at(f, i);
+  if (s) hl(g, s[1] + 1, s[2] + 1, s[0] + 1, "k");
+  return out(g);
+});
 // Snow resting on a character: per frame an overlay on its outlined grid (one
 // more pixel each side; paint it with ring: false), "n" on the top pixel of
 // every column whose top pixel is in rows 0…maxRow. o: maxRow (3); thick: 2
@@ -1736,7 +1750,7 @@ function breather(run, mouths, o = {}) {
   let next = 0, i = 0;
   return (pos, el) => {
     const now = performance.now();
-    if (now < next || (el && +getComputedStyle(el).opacity < 0.5)) return;
+    if (now < next || (el && !shown(el))) return;
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
     fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
@@ -1973,6 +1987,14 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// Is el on the page and shown (opacity 0.5 or more, as it is now)?
+const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
+// The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
+// the straight line at its middle, in n steps; at(x, y) → one keyframe.
+const arcFrames = (from, to, lift, at, n = 8) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  return at(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - lift * 4 * t * (1 - t));
+});
 // The newest actor of that name on the run's stage (the one a cardPass just
 // made: call it right after starting the pass), or null.
 function actorNamed(run, name) {
@@ -2068,10 +2090,7 @@ async function cardPass(run, o) {
   if (o.dress) o.dress(el);
   const strips = el.querySelectorAll("img.st");
   const at = (x, y) => ({ transform: `translate(${Math.round(x - w / 2)}px,${Math.round(y - h + 2)}px)` });
-  const arc = (x0, y0, x1, y1, lift) => Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8;
-    return at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t));
-  });
+  const arc = (x0, y0, x1, y1, lift) => arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, at);
   let walk = [], d = 1, x = 0, y = 0;
   // frame: -1 = walk cycle, else that frame
   const pose = (frame, dir) => {
@@ -2236,10 +2255,30 @@ function cast(run, tied, o = {}) {
   C.jump = (a, x1, y1, lift, frame = JUMP, ms) => {
     const x0 = a.x, y0 = a.y, dist = Math.hypot(x1 - x0, y1 - y0);
     C.pose(a, frame, Math.sign(x1 - x0) || a.d);
-    const kf = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return C.at(a, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t)); });
+    const kf = arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, lift, (x, y) => C.at(a, x, y));
     a.x = x1;
     a.y = y1;
     return C.move(a.el, kf, ms || Math.min(o.jumpMax || 1400, 420 + dist * 0.7) * a.jumpK);
+  };
+  // Thrown up from where it is, lift px, to (x1, y1): up to the top (o.at
+  // its x; halfway) in o.up ms easing out, o.top() there (a pose, a pause;
+  // false stops), down in o.down ms (o.up) easing in. → true when landed.
+  C.lob = async (a, x1, y1, lift, o = {}) => {
+    const x0 = a.x, y0 = a.y, xt = o.at != null ? o.at : (x0 + x1) / 2;
+    if (!(await C.move(a.el, [C.at(a, x0, y0), C.at(a, xt, y0 - lift)], o.up, "ease-out")) || (o.top && !(await o.top()))) return false;
+    a.x = x1;
+    a.y = y1;
+    return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
+  };
+  // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
+  C.hold = async (list, ms, every = 420) => {
+    const t0 = performance.now();
+    for (let k = 0; ; k++) {
+      for (const [a, f, dir] of list) C.pose(a, Array.isArray(f) ? f[k % f.length] : f, dir != null ? dir : a.d);
+      const left = ms - (performance.now() - t0);
+      if (left <= 0) return true;
+      if (!(await C.wait(Math.min(every, left)))) return false;
+    }
   };
   C.land = (a, g) => {
     run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.16,.8)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 240, easing: "ease-out" });
@@ -2323,6 +2362,32 @@ function stretchLeg(L, back, ahead, pad = 26) {
 }
 const cardLeg = (c, side = 1, pad = 26) => ({ c, x0: side > 0 ? c.l + pad : c.r - pad, x1: side > 0 ? c.r - pad : c.l + pad, y: c.top - (c.cap ? 2 : 0) });
 const edgeLeg = (side = 1, pad = 24) => ({ c: null, x0: side > 0 ? -pad : innerWidth + pad, x1: side > 0 ? innerWidth + pad : -pad, y: innerHeight - 2 });
+// The index of the leg on card element el (-1: none; legs null too).
+const legOnCard = (legs, el) => (legs ? legs.findIndex((L) => L.c && L.c.el === el) : -1);
+// A route through given cards: route() over the platforms with o.room px
+// above them (or o.cards), from o.side, o.pad px in (26), at most o.max legs
+// (2 or more). o.start: the first card's element, or a test (c) → bool.
+// With o.want (a Set of card elements: the most legs on them) or
+// o.score(legs), the best of o.tries routes (8; o.start, or else o.want,
+// for the first o.startTries, 5), stopping at o.enough (o.want's size).
+// → legs, or null without two cards.
+function routeVia(run, o = {}) {
+  const want = o.want, s = o.start;
+  let cards = o.cards || DECOR.forPass(run.owner), best = null, top = -1;
+  if (o.room) cards = cards.filter((c) => c.room >= o.room);
+  if (cards.length < 2) return null;
+  const start = typeof s === "function" ? s : s ? (c) => c.el === s : want && want.size ? (c) => want.has(c.el) : null;
+  const score = o.score || (want && ((legs) => legs.filter((g) => want.has(g.c.el)).length));
+  const tries = o.tries || (score ? 8 : 1), enough = o.enough != null ? o.enough : want ? want.size : 0;
+  for (let k = 0; k < tries && top < enough; k++) {
+    let legs = route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1, Math.random, k < (o.startTries || 5) ? start : null);
+    if (!legs) continue;
+    if (o.max) legs = legs.slice(0, Math.max(2, o.max));
+    const n = score ? score(legs) : 0;
+    if (n > top) { best = legs; top = n; }
+  }
+  return best;
+}
 // the stops in route order, none on a leg after the one that ends it
 function routeStops(legs, stops) {
   const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
@@ -2368,7 +2433,7 @@ async function groupPass(C, legs, list, o = {}) {
     if (wait > 0 && !(await C.wait(wait))) return false;
     for (let g = 0; g < legs.length; g++) {
       const L = legs[g], d = legDir(L);
-      if (g) { if (!(await C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
+      if (g) { if (!(await C.jump(a, L.x0, L.y, (o.lift != null ? o.lift : 30) + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
       if (o.land && (g || !fixed)) o.land(m, L);
       m.moving = true;
       if (o.legStart) o.legStart(m, g, L);
@@ -2515,7 +2580,7 @@ function dropOnCards(run, o) {
     }, () => {});
   });
 }
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, snowTop, PAL, UMBRELLA, sharedArt };
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, shown, arcFrames, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard, routeVia, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -2783,7 +2848,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, SF, SHOW, WIND_SWAY, actorAt, actorNamed, blank, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, groupPass, headroom, hopOut, imgHtml, keepChoice, keepClear, lazyArt, legDir, mirror, onLeg, orthodoxEaster, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, rise, route, routeStops, rule, seasonFor, setFrame, sharedArt, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, SF, SHOW, WIND_SWAY, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, groupPass, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, routeStops, routeVia, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

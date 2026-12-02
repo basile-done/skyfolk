@@ -1,5 +1,5 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js):
-// building frames, snow on a sprite, card picking, wind, tiled strips, a
+// building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
 // directed puff. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -326,5 +326,102 @@ describe("toolkit: a group on a route", () => {
     const s2 = stage(), H = [s2.actor("a", 0), s2.actor("b", 1)];
     assert.equal(await K.groupPass(s2.C, two, H, { stops: [{ leg: 0, x: 200, action: () => { s2.C.halted = true; return true; } }] }), false);
     assert.equal(s2.of("a").includes("exit 1"), false);
+  });
+});
+
+describe("toolkit: drawing on a grid, dark glasses", () => {
+  test("grid, px, hl, out: changed in place, outside the grid ignored", () => {
+    const g = K.grid(4, 2);
+    K.px(g, 0, 0, "a");
+    K.px(g, 9, 0, "z");
+    K.px(g, 0, 5, "z");
+    K.hl(g, 1, 5, 1, "b");
+    assert.deepEqual(K.out(g), ["a...", ".bbb"]);
+  });
+  test("shadesOn: a dark line per frame on the outlined grid; null: none on that frame", () => {
+    const F = ["....", "...."];
+    const [a, b] = K.shadesOn([F, F], (f, i) => (i ? null : [1, 1, 2]));
+    assert.deepEqual(a, ["......", "......", "..kk..", "......"]);
+    assert.deepEqual(b, ["......", "......", "......", "......"]);
+    assert.deepEqual(K.shadesOn([F], () => [0, 2, 9])[0][1], "...kkk", "cut at the grid's edge");
+  });
+});
+
+describe("toolkit: arcs, throws and holds", () => {
+  test("arcFrames: n + 1 points, lift px above the line at the middle", () => {
+    assert.deepEqual(K.arcFrames({ x: 0, y: 0 }, { x: 80, y: 0 }, 10, (x, y) => [x, y], 4), [[0, 0], [20, -7.5], [40, -10], [60, -7.5], [80, 0]]);
+    assert.equal(K.arcFrames({ x: 0, y: 0 }, { x: 8, y: 8 }, 0, (x, y) => [x, y]).length, 9, "8 steps by default");
+    assert.deepEqual(K.arcFrames({ x: 0, y: 0 }, { x: 8, y: 8 }, 0, (x, y) => [x, y])[4], [4, 4], "no lift: the straight line");
+  });
+  // a cast on a stand-in run: every animation finishes at once and is logged
+  const castOf = () => {
+    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { moves.push({ kf: kf.map((k) => k.transform), ms: o.duration, easing: o.easing }); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
+    const C = K.cast(run, true);
+    const a = { el: { style: {}, fl: { style: {} } }, walk: [], strips: [], w: 10, h: 10, x: 100, y: 200, d: 1 };
+    return { C, a, moves };
+  };
+  test("C.lob: up easing out to the top (halfway, or o.at), o.top there, down easing in; false when o.top says so", async () => {
+    const { C, a, moves } = castOf(), tops = [];
+    assert.equal(await C.lob(a, 140, 180, 30, { up: 300, down: 200, top: () => { tops.push(a.x); return true; } }), true);
+    assert.deepEqual(moves.map((m) => [m.ms, m.easing]), [[300, "ease-out"], [200, "ease-in"]]);
+    assert.deepEqual(moves.map((m) => m.kf), [["translate(95px,192px)", "translate(115px,162px)"], ["translate(115px,162px)", "translate(135px,172px)"]]);
+    assert.deepEqual([tops, a.x, a.y], [[100], 140, 180], "o.top before the fall; where it landed");
+    const s2 = castOf();
+    assert.equal(await s2.C.lob(s2.a, 100, 200, 20, { up: 100, at: 90, top: async () => false }), false);
+    assert.deepEqual(s2.moves.map((m) => [m.kf[1], m.ms]), [["translate(85px,172px)", 100]], "o.at: the top's x; no fall after a false top");
+  });
+  test("C.hold: poses (frames stepped, a facing each), true when the time is up, false once halted", async () => {
+    const { C, a } = castOf(), b = { ...castOf().a, d: -1 };
+    assert.equal(await C.hold([[a, [3, 4], -1], [b, 5]], 0), true);
+    assert.deepEqual([a.d, a.el.fl.style.transform, b.d, b.el.fl.style.transform], [-1, "scaleX(-1)", -1, "scaleX(-1)"]);
+    C.halted = true;
+    assert.equal(await C.hold([[a, 3]], 1000), false);
+  });
+  test("shown: on the page at opacity 0.5 or more", () => {
+    const keep = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (el) => ({ opacity: el.op });
+    try {
+      assert.deepEqual([{ isConnected: true, op: "0.5" }, { isConnected: true, op: "0.4" }, { isConnected: false, op: "1" }, null].map(K.shown), [true, false, false, false]);
+    } finally { globalThis.getComputedStyle = keep; }
+  });
+});
+
+describe("toolkit: a route through given cards", () => {
+  const card = (id, l, top, w = 300) => ({ el: { id }, l, r: l + w, left: l, width: w, top, room: 200 });
+  const cards = [card("a", 20, 300), card("b", 360, 300), card("c", 700, 300), card("d", 20, 520), card("e", 360, 520)];
+  const ids = (legs) => legs && legs.map((L) => L.c.el.id);
+  const withRandom = (r, fn) => { const keep = Math.random; Math.random = () => r; try { return fn(); } finally { Math.random = keep; } };
+  test("legOnCard: the leg on a card element, -1 for none or no legs", () => {
+    const legs = [{ c: cards[0] }, { c: cards[1] }];
+    assert.deepEqual([K.legOnCard(legs, cards[1].el), K.legOnCard(legs, cards[4].el), K.legOnCard(null, cards[1].el)], [1, -1, -1]);
+  });
+  test("routeVia: the start card, at most o.max legs (never under 2); null under two cards or with no room", () => {
+    const legs = withRandom(0, () => K.routeVia(null, { cards, side: 1, start: cards[1].el }));
+    assert.equal(ids(legs)[0], "b");
+    assert.equal(withRandom(0.99, () => K.routeVia(null, { cards, side: 1, max: 1 })).length, 2);
+    assert.equal(K.routeVia(null, { cards: cards.slice(0, 1) }), null);
+    assert.equal(K.routeVia(null, { cards, room: 300 }), null, "no card with 300 px above it");
+    assert.equal(ids(withRandom(0, () => K.routeVia(null, { cards, side: 1, start: (c) => c.el.id === "c" })))[0], "c", "a test for the first card");
+  });
+  test("routeVia: with o.want the route over the most of them; o.score and o.enough your own", () => {
+    const want = new Set([cards[2].el, cards[1].el]);
+    const legs = withRandom(0, () => K.routeVia(null, { cards, side: 1, want }));
+    assert.equal(ids(legs).filter((id) => id === "b" || id === "c").length, 2);
+    let n = 0;
+    withRandom(0, () => K.routeVia(null, { cards, side: 1, tries: 6, score: () => ++n, enough: 3 }));
+    assert.equal(n, 3, "stops at the first route that scores enough");
+  });
+});
+
+describe("toolkit: groupPass's jump height", () => {
+  test("lift: the height of each jump between legs (30 + 0.15 × the gap by default)", async () => {
+    const lifts = [];
+    const C = { run: { dead: false }, halted: false, tied: true, at: () => ({}), pose: () => {}, land: () => {}, move: async () => true, wait: async () => true,
+      drop: async (a, g, x) => { a.x = x; return true; }, walk: async (a, g, x) => { a.x = x; return true; }, exit: async () => true,
+      jump: async (a, x, y, lift) => { lifts.push(lift); a.x = x; return true; } };
+    const legs = [{ x0: 100, x1: 240, y: 300, c: {} }, { x0: 300, x1: 420, y: 260, c: {} }];
+    await K.groupPass(C, legs, [{ a: { x: 0, d: 1, speed: 70 } }]);
+    await K.groupPass(C, legs, [{ a: { x: 0, d: 1, speed: 70 } }], { lift: 26 });
+    assert.deepEqual(lifts, [39, 35]);
   });
 });

@@ -394,6 +394,8 @@ of a season file, where the build reads its art):
 | `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
+| `shadesOn(frames, at)` | dark glasses (the hot look) on a character: per frame an overlay on its outlined grid (paint it with `ring: false`), a dark line on row `y` from `x0` to `x1` of the frame, `at(f, i)` → `[y, x0, x1]` (find the eyes in the frame), or `null`: none on that frame |
 | `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
 
 ### The run (`ShowRun`)
@@ -482,6 +484,8 @@ the air), then each one hops out.
 | `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
 | `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
+| `C.lob(a, x1, y1, lift, { up, down, at, top })` | a thing thrown up and caught (a pancake, a mace): from where `a` is, `lift` px up to the top (`at` its x; halfway) in `up` ms easing out, `top()` there (a pose, a pause, a step; `false` stops), down to (x1, y1) in `down` ms (`up`) easing in; a spin or a fade is yours |
+| `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
 ### A group on a route: `groupPass(C, legs, list, o)`
@@ -514,6 +518,7 @@ await castPass(run, { side, legs, speed, cycle }, async (C) => {
 | `act(s, m)`, `end(s, m)` | call the stops' actions and ends your way (default `s.action(m, s)`, `s.end(m, s)`) |
 | `land(m, L)`, `legStart(m, g, L)`, `legEnd(m, g, L)` | after each landing; when a member starts leg `g`; at its end, before the jump (a promise: `false` stops the member) |
 | `slip` | the one slip on ice of the pass: `{ leg, who(m, g), min, at, by, ms, rest, frame, wobble, fx(m, d) }`: on its first walk on leg `leg` (any leg when left out) at least `min` px long, a member `who` allows walks `at` of the way (0.35), poses `frame`, slides `by` px (34) in `ms` (650) with a wobble (`wobble: false`: none), `fx` for more, rests `rest` ms (200) |
+| `lift` | the height of each jump between legs: `lift` (30) + 0.15 × the gap |
 | `side`, `edge`, `maxMs` | the bottom edge's side and how far past the screen it starts (24 px); a walk along it never takes longer than `maxMs` (16000 ms) |
 
 Route helpers (pure; a leg is `{ c, x0, x1, y }`):
@@ -525,6 +530,9 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `stretchLeg(L, back, ahead, pad)` | the leg made long enough to reach from `back` to `ahead`, only ever longer, `pad` px (26) inside its card |
 | `cardLeg(c, side, pad)`, `edgeLeg(side, pad)` | one leg across card `c` from `side`; the bottom edge of the screen from `pad` px past one side to `pad` px past the other |
 | `routeStops(legs, stops)` | the stops in route order, none off the route, none on a leg after the stop that ends it |
+| `legOnCard(legs, el)` | the index of the leg on card element `el` (-1: none, or no legs) |
+| `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
+| `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
 ### Following an actor
 
@@ -534,6 +542,7 @@ flower pinned where it stops, a prop that sparkles):
 | Helper | Does |
 | --- | --- |
 | `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `shown(el)` | on the page and shown now (opacity 0.5 or more): read it in a timer before putting something out from an actor |
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sf-andrei";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, keepClear, lazyArt, puff } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, grid, keepClear, lazyArt, out, puff, px, shown } = K;
 { // the show's own code
 // sf-andrei: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //

@@ -64,8 +64,8 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Nothing is requested** with reduced motion, `seasonal: false` or a
   hidden tab; on such a card `playSeasonal(id)` plays only a show whose
   file is already loaded.
-- **Size budget:** core at most 200 KB raw and 65 KB gzipped (a unit
-  test); a warning for a show file above 70 KB. Raised from 150 KB and
+- **Size budget:** core at most 200 KB raw and 66 KB gzipped (a unit
+  test; 65 KB until the regional shows' shared helpers moved in); a warning for a show file above 70 KB. Raised from 150 KB and
   50 KB when the helpers the shows had copied moved into the core: a
   bigger core costs the browser a little, never the host.
 

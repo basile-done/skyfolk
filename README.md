@@ -238,8 +238,8 @@ clicks nothing and calls no Home Assistant API. Details in
 ## Known limits
 
 - **YAML only:** there is no visual editor yet.
-- **File size:** the card, `skyfolk.js`, is about 193 KB (about 65 KB
-  gzipped; the budget is 200 KB and 65 KB). Each show file is 6–66 KB, all its pixel art inside, and is
+- **File size:** the card, `skyfolk.js`, is about 197 KB (about 66 KB
+  gzipped; the budget is 200 KB and 66 KB). Each show file is 6–66 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
   1180 KB (about 390 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
   demand.

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "lazarelul";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, NAMES, PAL, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, puff, rise, route, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
+const { DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
 { // the show's own code
 // lazarelul: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //
@@ -340,12 +340,6 @@ const UMB = [-10, -20]; // the umbrella's top-left on a girl (the shaft in her b
 const BASKET_AT = [16, 22], LANTERN_AT = [-4, 22];
 const line = (M) => M.slice().sort((p, q) => p.pos - q.pos);
 
-function planLegs(run, side, o = {}) {
-  const cards = DECOR.forPass(run.owner);
-  if (cards.length < 2) return null;
-  const legs = route(cards, PAD, innerWidth, innerHeight, side, Math.random, o.start ? (c) => c.el === o.start : null);
-  return legs && o.max ? legs.slice(0, Math.max(2, o.max)) : legs;
-}
 // Leg L alone, from the card's entry edge (exceptional weather: one card).
 const oneLeg = (L) => cardLeg(L.c, legDir(L), PAD);
 // The widest leg from index `from` (never the card `avoid`). → its index
@@ -449,10 +443,7 @@ function toss(X, sp, from, to, ms = 560) {
   if (X.fixed) el.dataset.sfFixed = "";
   X.run.stage.appendChild(el);
   X.air.add(el);
-  const kf = Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8;
-    return { transform: `translate(${Math.round(from.x + (to.x - from.x) * t - sp.w / 2)}px,${Math.round(from.y + (to.y - from.y) * t - 56 * t * (1 - t) - sp.h)}px)` };
-  });
+  const kf = arcFrames(from, to, 14, (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` }));
   const an = X.run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" });
   return an.finished.then(() => !X.C.halted && !X.run.dead, () => false).finally(() => { el.remove(); X.air.delete(el); });
 }
@@ -658,7 +649,7 @@ function strollStop(P, side, extra) {
 
 // The rehearsal day.
 async function lesson(run, S, ctx, P, st, side) {
-  let legs = planLegs(run, side, { max: P.beat === "sort" ? 3 : 4 });
+  let legs = routeVia(run, { side, max: P.beat === "sort" ? 3 : 4 });
   const n = P.size, gap = P.gap, stops = [], dusk = ctx.phase === "dusk";
   const acts = { sort: sortAct, ready: readyAct };
   if (legs) {
@@ -695,7 +686,7 @@ async function lesson(run, S, ctx, P, st, side) {
 async function rest(run, S, ctx, P, st, side) {
   ensureHome(run, S, st);
   homeFrame(st, 3);
-  let legs = planLegs(run, side, { max: 3 });
+  let legs = routeVia(run, { side, max: 3 });
   const n = P.size, gap = P.gap, stops = [];
   const touch = async (X) => { const L = line(X.M), m = L[L.length - 1]; X.C.pose(m.a, FR.get, X.s.d); const ok = await X.C.wait(1200); X.C.pose(m.a, FR.stand, X.s.d); return ok && X.C.wait(600); };
   if (legs) {
@@ -713,7 +704,7 @@ async function rest(run, S, ctx, P, st, side) {
 
 // The day: a visit to a yard (and its variants per phase).
 async function visit(run, S, ctx, P, st, side, o = {}) {
-  let legs = planLegs(run, side);
+  let legs = routeVia(run, { side });
   const stops = [], act = (X) => visitAct(X, o.gift || P.gift, P.notes);
   if (legs) {
     let k = (() => { const g = gated(st), from = legs.length > 1 ? 1 : 0, j = legs.findIndex((L, i) => i >= from && g.has(L.c.el) && L.c.el !== o.avoid); return j >= 0 ? j : widest(legs, from, o.avoid); })();
@@ -727,7 +718,7 @@ async function visit(run, S, ctx, P, st, side, o = {}) {
 // height, then fetch the first egg at the nearest gate.
 async function gather(run, S, ctx, P, st, side) {
   const homeEl = ensureHome(run, S, st);
-  const legs = homeEl ? planLegs(run, side, { start: homeEl, max: 3 }) : null;
+  const legs = homeEl ? routeVia(run, { side, start: homeEl, max: 3 }) : null;
   const n = P.size, gap = P.gap, stops = [];
   const first = (X) => visitAct(X, "egg", 1);
   if (legs) {
@@ -745,7 +736,7 @@ async function homeward(run, S, ctx, P, st, side) {
   const homeEl = ensureHome(run, S, st);
   if (!(await visit(run, S, ctx, P, st, side, { folds: Math.min(1, P.folds), avoid: homeEl }))) return;
   if (!(await run.settle(1500))) return;
-  const legs = homeEl ? planLegs(run, -side, { start: homeEl }) : null;
+  const legs = homeEl ? routeVia(run, { side: -side, start: homeEl }) : null;
   const n = P.size, gap = P.gap;
   const setDown = async (X) => {
     const { C, M, S: SS } = X, L = line(M), lead = L[0], last = L[L.length - 1];
@@ -773,7 +764,7 @@ async function homeward(run, S, ctx, P, st, side) {
 // one at a time. The gates stay, with no host.
 async function shareOut(run, S, ctx, P, st, side) {
   const homeEl = ensureHome(run, S, st);
-  let legs = homeEl ? planLegs(run, side, { start: homeEl }) : null;
+  let legs = homeEl ? routeVia(run, { side, start: homeEl }) : null;
   if (legs && P.oneCard) legs = [oneLeg(legs[0])];
   const n = P.size, gap = P.gap;
   let stop;

@@ -18,9 +18,11 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
 describe("size budget", () => {
   const [core, ...shows] = buildFiles();
   const raw = Buffer.byteLength(core.text), gz = zlib.gzipSync(core.text).length;
-  test(`the core is at most 200 KB raw and 65 KB gzipped (now ${(raw / KB).toFixed(1)} KB, ${(gz / KB).toFixed(1)} KB)`, () => {
+  // 66 KB gzipped: raised from 65 KB for the shared helpers moved out of the
+  // regional shows (docs/BACKLOG.md, "Core size").
+  test(`the core is at most 200 KB raw and 66 KB gzipped (now ${(raw / KB).toFixed(1)} KB, ${(gz / KB).toFixed(1)} KB)`, () => {
     assert.ok(raw <= 200 * KB, `core ${raw} bytes`);
-    assert.ok(gz <= 65 * KB, `core gzipped ${gz} bytes`);
+    assert.ok(gz <= 66 * KB, `core gzipped ${gz} bytes`);
   });
   test("a show file above 70 KB is reported (a warning, not a failure)", (t) => {
     const big = shows.filter((f) => Buffer.byteLength(f.text) > 70 * KB);

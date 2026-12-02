@@ -568,16 +568,6 @@ async function scene(run, ctx, c, side, list, act, o = {}) {
     }));
   });
 }
-// Hold poses for ms: [[actor, frame or [a, b] stepped every `every` ms]].
-async function hold(C, list, ms, every = 420) {
-  const t0 = performance.now();
-  for (let k = 0; ; k++) {
-    for (const [a, f] of list) C.pose(a, Array.isArray(f) ? f[k % f.length] : f, a.d);
-    const left = ms - (performance.now() - t0);
-    if (left <= 0) return true;
-    if (!(await C.wait(Math.min(every, left)))) return false;
-  }
-}
 // A small hop in place (a stamp in the frost, a bow's bob).
 const bob = (C, a, up = 3, ms = 260) => C.move(a.el, [C.at(a, a.x, a.y), C.at(a, a.x, a.y - up), C.at(a, a.x, a.y)], ms, "ease-in-out");
 const fadeOut = (C, a, ms = 300) => { a.gone = true; const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: +a.el.style.opacity || 1 }, { transform: tr, opacity: 0 }], ms); };
@@ -599,18 +589,17 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
     const h = Math.max(8, Math.min(o.low ? 30 : t.h, hy - mc.h - (Math.max(0, KEEP.y) + 6)));
     const up = 300 + h * 6, down = 240 + h * 5, dx = T.dx;
     run.fx(mc.el.fr, [{ transform: "rotate(0deg)" }, { transform: `rotate(${t.turns * 360 * a.d}deg)` }], { duration: up + down, easing: "linear" });
-    if (!(await C.move(mc.el, [C.at(mc, hx, hy), C.at(mc, hx + dx / 2, hy - h)], up, "ease-out"))) return false;
-    C.pose(a, T.both || o.both ? FR.high : FR.throw);
-    if (dx) C.walk(a, null, a.x + dx);
+    // at the top he raises his hands (and steps with the wind: he then faces it)
+    const top = () => { C.pose(a, T.both || o.both ? FR.high : FR.throw); if (dx) C.walk(a, null, a.x + dx); return true; };
     if (t.drop) {
       // it slips past his hands and lands by his boots: he picks it up and bows
-      if (!(await C.move(mc.el, [C.at(mc, hx + dx / 2, hy - h), C.at(mc, hx + dx + a.d * 6, a.y)], down + 120, "ease-in"))) return false;
+      if (!(await C.lob(mc, hx + dx + (Math.sign(dx) || a.d) * 6, a.y, h, { up, down: down + 120, at: hx + dx / 2, top }))) return false;
       puff(run, hx + dx + a.d * 6, a.y, { n: 4, spread: 12, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a" });
-      if (!(await hold(C, [[a, FR.low]], 600))) return false;
+      if (!(await C.hold([[a, FR.low]], 600))) return false;
       fadeOut(C, mc, 150);
-      if (!(await hold(C, [[a, FR.bow]], 600))) return false;
+      if (!(await C.hold([[a, FR.bow]], 600))) return false;
     } else {
-      if (!(await C.move(mc.el, [C.at(mc, hx + dx / 2, hy - h), C.at(mc, hx + dx, hy)], down, "ease-in"))) return false;
+      if (!(await C.lob(mc, hx + dx, hy, h, { up, down, at: hx + dx / 2, top }))) return false;
       run.fx(a.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.08,.9)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 220, easing: "ease-out" });
       if (!(await C.wait(260))) return false;
       fadeOut(C, mc, 150);
@@ -618,7 +607,7 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
     C.pose(a, FR.stand);
     if (!(await C.wait(380))) return false;
   }
-  if (ctx.band === "warm" || ctx.band === "hot") return hold(C, [[a, FR.throw]], 500); // the hat pushed back
+  if (ctx.band === "warm" || ctx.band === "hot") return C.hold([[a, FR.throw]], 500); // the hat pushed back
   return true;
 }
 
@@ -693,8 +682,8 @@ async function toss(run, st, S, ctx, side) {
       await fadeOut(C, bl, 200);
       return true;
     }
-    if (!(await hold(C, [[M, FR.bow]], 700))) return false;
-    if (P.fan && !(await hold(C, [[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
+    if (!(await C.hold([[M, FR.bow]], 700))) return false;
+    if (P.fan && !(await C.hold([[M, [FR.throw, FR.stand]]], 1600, 260))) return false;
     // the blanket rolled up and back on his shoulder
     C.pose(bl, 2);
     if (!(await C.wait(500))) return false;
@@ -715,7 +704,7 @@ async function sweep(run, S, ctx, side) {
   const p = cardPass(run, { sprite: S.june, name: "june", side, look, speed: 46, cycle: 600, dress: juneDress(run, S, look, { broom: true }) });
   const el = actorNamed(run, "june");
   let k = 0;
-  if (el) follow(run, el, (pos) => { if (k++ % 2 || +getComputedStyle(el).opacity < 0.5) return; puff(run, pos.x + pos.d * 12, pos.y - 2, { n: 3, spread: 14, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a", ms: 500 }); }, 480);
+  if (el) follow(run, el, (pos) => { if (k++ % 2 || !shown(el)) return; puff(run, pos.x + pos.d * 12, pos.y - 2, { n: 3, spread: 14, colour: ctx.family === "snow" ? "#ffffff" : "#c9b08a", ms: 500 }); }, 480);
   return p;
 }
 // The cloth spread on the table (in rain it stays folded under the boards);
@@ -725,7 +714,7 @@ function clothScene(run, st, S, ctx, side, D) {
   const cx = centreOf(st.table, c);
   return scene(run, ctx, c, side, [{ key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, dress: juneDress(run, S, look) }], async (C, A) => {
     const j = A.j;
-    if (!(await hold(C, [[j, FR.low]], 600))) return false;
+    if (!(await C.hold([[j, FR.low]], 600))) return false;
     if (D.cloth && st.table && !st.table.dead && st.table.data.stage === 0) {
       C.pose(j, FR.high);
       st.table.data.stage = 1;
@@ -733,7 +722,7 @@ function clothScene(run, st, S, ctx, side, D) {
       const b = firstBox(st.table);
       if (b) b.el.animate([{ transform: "scaleX(.6)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
       if (!(await C.wait(700))) return false;
-    } else if (!(await hold(C, [[j, FR.low]], 900))) return false;
+    } else if (!(await C.hold([[j, FR.low]], 900))) return false;
     if ((D.plant || (D.plant == null && Math.random() < 0.5)) && !st.planted && DECOR.forPass(run.owner).length >= 2) {
       st.planted = true;
       const re = cardOf(st.rocks);
@@ -757,7 +746,7 @@ function groomScene(run, st, S, ctx, side) {
     { key: "j", sp: S.june, name: "june", x: -side * 30, d: side, walk: true, delay: 300, dress: juneDress(run, S, look) },
   ], async (C, A) => {
     const h = A.h, j = A.j;
-    if (night) return hold(C, [[j, FR.stand]], 1400);
+    if (night) return C.hold([[j, FR.stand]], 1400);
     if (f0 !== IDLE.rug) for (let k = 0; k < 3; k++) {
       C.pose(j, FR.low);
       puff(run, h.x - side * 4, h.y - 18, { n: 3, spread: 12, colour: "#c9b08a", ms: 500 });
@@ -768,8 +757,8 @@ function groomScene(run, st, S, ctx, side) {
     C.pose(j, FR.high);
     if (!(await C.wait(600))) return false;
     C.pose(j, FR.stand);
-    if (!(await hold(C, [[h, f0 === IDLE.rug ? IDLE.rug : [IDLE.graze, IDLE.stand]]], 900, 300))) return false;
-    if (ctx.band === "hot") return hold(C, [[h, IDLE.graze]], 800);
+    if (!(await C.hold([[h, f0 === IDLE.rug ? IDLE.rug : [IDLE.graze, IDLE.stand]]], 900, 300))) return false;
+    if (ctx.band === "hot") return C.hold([[h, IDLE.graze]], 800);
     return C.wait(400);
   });
 }
@@ -863,9 +852,9 @@ function saddleBeat(run, st, S, ctx, side) {
     { key: "j", sp: S.june, name: "june", x: side * 14, d: side, walk: true, dress: juneDress(run, S, look) },
     { key: "l", sp: S[`horse_${c2}`], name: "horse", x: -side * 30, d: side, walk: true, delay: 520, cycle: 640, stand: 0, dress: horseDress(run, ctx, [20, 20]) },
   ], async (C, A) => {
-    if (!(await hold(C, [[A.j, FR.high]], 700))) return false;
+    if (!(await C.hold([[A.j, FR.high]], 700))) return false;
     C.pose(A.j, FR.stand, -side);
-    if (!(await hold(C, [[A.l, [1, 0]], [A.h, [IDLE.graze, A.h.m.stand]]], 900, 300))) return false;
+    if (!(await C.hold([[A.l, [1, 0]], [A.h, [IDLE.graze, A.h.m.stand]]], 900, 300))) return false;
     return C.wait(300);
   });
 }
@@ -882,7 +871,7 @@ function horaBeat(run, st, S, ctx, side) {
       const moves = D.map((a) => { const x0 = a.x; a.x -= 2; return C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 200, "ease-out"); });
       if (!(await Promise.all(moves)).every(Boolean) || !(await C.wait(280))) return false;
     }
-    if (!(await hold(C, D.map((a) => [a, 2]), 800))) return false;
+    if (!(await C.hold(D.map((a) => [a, 2]), 800))) return false;
     D.forEach((a) => C.pose(a, 0));
     return throwMace(run, C, S, ctx, A.j, throwPlan(ctx));
   }, { cx: centreOf(st.rocks, c) != null ? centreOf(st.rocks, c) + 40 : undefined });
@@ -902,7 +891,7 @@ function feastBeat(run, st, S, ctx, side) {
     // handed over the table: an arc from one to the other
     const mc = C.actor(S.mace, "mace"), y = A.a.y - 22;
     C.place(mc, A.a.x + 10, y, 1);
-    const arc = Array.from({ length: 7 }, (_, i) => { const u = i / 6; return C.at(mc, A.a.x + 10 + (A.b.x - 10 - A.a.x - 10) * u, y - 14 * 4 * u * (1 - u)); });
+    const arc = arcFrames({ x: A.a.x + 10, y }, { x: A.b.x - 10, y }, 14, (x, yy) => C.at(mc, x, yy), 6);
     if (!(await C.move(mc.el, arc, 700, "ease-in-out"))) return false;
     mc.el.remove();
     return throwMace(run, C, S, ctx, A.b, { ...T, throws: [{ h: 30, turns: 1.5, drop: false }] }, { low: true, both: true });
@@ -919,8 +908,8 @@ function restBeat(run, st, S, ctx, side) {
   ], async (C, A) => {
     const T = throwPlan(ctx);
     if (!(await throwMace(run, C, S, ctx, A.j, { ...T, throws: T.throws.slice(0, 1) }, { low: true }))) return false;
-    if (!(await hold(C, [[A.j, FR.throw]], 900))) return false;
-    return hold(C, [[A.j, FR.stand]], 1600);
+    if (!(await C.hold([[A.j, FR.throw]], 900))) return false;
+    return C.hold([[A.j, FR.stand]], 1600);
   }, { cx: centreOf(st.rocks, c) != null ? centreOf(st.rocks, c) : undefined });
 }
 // shelter (storm, exceptional weather): two young men stand by the covered
@@ -932,7 +921,7 @@ function shelterBeat(run, st, S, ctx, side) {
     { key: "b", sp: S.june, name: "june", x: 16, d: -1, delay: 200, dress: juneDress(run, S, look) },
   ];
   if (!c || c.width >= 300) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: side * 84, d: -side, stand: IDLE.rug, idle: true, delay: 300 });
-  return scene(run, ctx, c, side, list, (C, A) => hold(C, [[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
+  return scene(run, ctx, c, side, list, (C, A) => C.hold([[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
 }
 const BEAT_FN = { saddle: saddleBeat, hora: horaBeat, feast: feastBeat, rest: restBeat, shelter: shelterBeat };
 

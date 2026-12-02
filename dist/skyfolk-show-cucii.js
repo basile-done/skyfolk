@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "cucii";
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, cardSpots, castPass, defineSeason, dots, firstBox, follow, frameEl, frameHtml, glowHtml, groupPass, imgHtml, lazyArt, legDir, mirror, onLeg, orthodoxEaster, pickCard, platforms, puff, rise, route, rule, setFrame, sharedArt, snowTop, spotFrame, stamp, stretchLeg, sway, trailSpot, wearFrame, windOf } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, cardSpots, castPass, defineSeason, dots, firstBox, follow, frameEl, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // cucii: Cucii (the Monday that opens Lent, Orthodox Easter −48; Muntenia, Brănești) with the masked bell-runners (lead-up Sat–Sun: a tall paper-flower mask is made flower by flower on a card and the bell belts are tried on; on the eve a rehearsal, and at dusk and night a small fire with two neighbours warming their hands; the day: the cuc in his tall flowered mask, cucoaice in headscarves and skirts and a sweeper with a willow broom run along the card tops with swinging bell belts, scatter the last grey wisps of winter and wish a neighbour health with a soft tap on the shoulder or a handshake; the mask goes on at dawn, a dance to a drum in the afternoon, a visit at dusk, the mask put away at night; no afterglow)
 //
@@ -58,11 +58,7 @@ const CU_PAL = {
 // the cucoaică's skirt colour (X) per palette
 const SKIRTS = { u: { ...CU_PAL, X: PAL.u }, e: { ...CU_PAL, X: PAL.e }, m: { ...CU_PAL, X: "#8e4bb8" } };
 
-// Building frames on a grid of characters (local to this show).
-const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
-const out = (g) => g.map((r) => r.join(""));
-const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
-const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// Building frames on a grid of characters (grid, out, px, hl: the core's).
 const vl = (g, x, y0, y1, ch) => { for (let y = y0; y <= y1; y++) px(g, x, y, ch); };
 
 // The chip: a dome of paper flowers 10 px wide on a cream ground, a tuft of
@@ -354,13 +350,8 @@ const WISP = [["..cc...", ".c..cc.", "c..C..c", ".cC.Cc.", "..ccC.."], ["...cc..
 const DRIFT = [["..nn...", ".nnnnn.", "nnngnnn", "ggnnngg"]];
 const FLOWER = FLOWERS.map((c) => [`.${c}.`, `${c}${c === "y" ? "n" : "y"}${c}`, `.${c}.`]);
 
-// Overlays on an outlined frame grid (one pixel more each side; painted
-// without an outline): dark glasses across the eyes.
-const shadeStrip = (frames, row, x0, x1) => frames.map((f, i) => {
-  const g = grid(f[0].length + 2, f.length + 2), r = typeof row === "function" ? row(i) : row;
-  if (r != null) hl(g, x0 + 1, x1 + 1, r + 1, "k");
-  return out(g);
-});
+// Dark glasses across the eyes: row (or row(i)), columns x0 to x1.
+const shadeStrip = (frames, row, x0, x1) => shadesOn(frames, (f, i) => { const r = typeof row === "function" ? row(i) : row; return r != null ? [r, x0, x1] : null; });
 
 const ART = {
   cuc: { frames: CUC.hang, pal: CU_PAL }, cucWind: { frames: CUC.stream, pal: CU_PAL }, cucWet: { frames: CUC.wet, pal: CU_PAL },
@@ -467,16 +458,6 @@ function bodyOf(S, P, kind, i, st) {
   return S[kind];
 }
 
-// The route for a pass (null without two platforms with room for the troupe):
-// o.start a card element to start on, o.max the most legs.
-function planLegs(run, side, o = {}) {
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM);
-  if (cards.length < 2) return null;
-  const legs = route(cards, 26, innerWidth, innerHeight, side, Math.random, o.start ? (c) => c.el === o.start : null);
-  return legs && o.max ? legs.slice(0, Math.max(2, o.max)) : legs;
-}
-const legOn = (legs, el) => (legs ? legs.findIndex((L) => L.c.el === el) : -1);
-
 // ---- the troupe on the cards
 // A pass of several members on one route (castPass and groupPass: a scroll,
 // resize or dialog hops them all out). Each walks the route gap px behind
@@ -508,7 +489,7 @@ async function troupe(run, S, ctx, P, o) {
     // ring marks from the belts while they run, and on every landing
     (async () => {
       while (!done && !C.halted && !run.dead) {
-        for (const m of M) if (m.moving && m.K.belt && m.a.el.isConnected && +getComputedStyle(m.a.el).opacity > 0.5) ring(run, S, m);
+        for (const m of M) if (m.moving && m.K.belt && shown(m.a.el)) ring(run, S, m);
         if (!(await run.sleep(700))) return;
       }
     })();
@@ -786,7 +767,7 @@ async function making(run, S, ctx, P, st) {
     if (!(await run.settle(1500))) return;
     const side = st.step % 2 ? -1 : 1;
     st.step++;
-    const legs = planLegs(run, side, { start: st.chip && !st.chip.dead ? st.chipCard : null });
+    const legs = routeVia(run, { side, room: ROOM, start: st.chip && !st.chip.dead ? st.chipCard : null });
     if (legs && (!st.chip || st.chip.dead)) {
       const L = legs[Math.min(1, legs.length - 1)];
       st.chipCard = L.c.el;
@@ -795,7 +776,7 @@ async function making(run, S, ctx, P, st) {
       const other = legs.filter((g) => g !== L).map((g) => g.c.el).slice(0, 2);
       if (!st.belts || st.belts.dead) st.belts = beltsDecor(run, S, ctx, other);
     } else if (legs && p === 0) { st.stage = P.chipStart; frameOf(st.chip, st.chip.data.spots[0], st.stage); } // each sequence makes the mask again
-    const k = st.chip && !st.chip.dead ? legOn(legs, st.chipCard) : -1, s = st.chip && st.chip.data.spots[0];
+    const k = st.chip && !st.chip.dead ? legOnCard(legs, st.chipCard) : -1, s = st.chip && st.chip.data.spots[0];
     const stops = [];
     if (k >= 0 && s && st.stage < 3) {
       const cx = s.cx != null ? s.cx : s.x;
@@ -831,7 +812,7 @@ async function rehearsal(run, S, ctx, P, st) {
     if (!(await run.settle(1500))) return;
     const side = st.step % 2 ? -1 : 1;
     st.step++;
-    const legs = planLegs(run, side, { start: st.chip && !st.chip.dead ? st.chipCard : null });
+    const legs = routeVia(run, { side, room: ROOM, start: st.chip && !st.chip.dead ? st.chipCard : null });
     if (legs && (!st.chip || st.chip.dead)) {
       const L = legs[Math.min(1, legs.length - 1)];
       st.chipCard = L.c.el;
@@ -839,7 +820,7 @@ async function rehearsal(run, S, ctx, P, st) {
       const other = legs.find((g) => g !== L);
       if (other && (!st.belts || st.belts.dead)) st.belts = beltsDecor(run, S, ctx, [other.c.el]);
     }
-    const k = st.chip && !st.chip.dead ? legOn(legs, st.chipCard) : -1, s = st.chip && st.chip.data.spots[0];
+    const k = st.chip && !st.chip.dead ? legOnCard(legs, st.chipCard) : -1, s = st.chip && st.chip.data.spots[0];
     const stops = [];
     if (k >= 0 && s) {
       const cx = s.cx != null ? s.cx : s.x;
@@ -887,7 +868,7 @@ async function theDay(run, S, ctx, P, st) {
   if (P.extra === "gather") start = await gather(run, S, ctx, P, side);
   if (start === false) return;
   if (!(await run.settle(1500))) return;
-  const legs = planLegs(run, side, { start, max: P.legs });
+  const legs = routeVia(run, { side, room: ROOM, start, max: P.legs });
   const stops = [];
   let nd = null, wd = null;
   if (legs) {
@@ -921,7 +902,7 @@ async function theDay(run, S, ctx, P, st) {
 // it); the run starts from that card. → the card's element, null (no cards)
 // or false (ended).
 async function gather(run, S, ctx, P, side) {
-  const legs = planLegs(run, side);
+  const legs = routeVia(run, { side, room: ROOM });
   if (!legs) return null;
   const L = legs[Math.min(1, legs.length - 1)], x = figureX(L);
   const chipD = chipDecor(run, S, ctx, L.c, x, 3);
@@ -961,8 +942,8 @@ async function dance(run, S, ctx, P, side) {
   const dx = c.left + c.width * (side > 0 ? 0.72 : 0.28);
   const drum = drummerDecor(run, S, c, dx);
   if (!(await run.sleep(1200))) return;
-  const legs = planLegs(run, side, { start: c.el });
-  const k = legOn(legs, c.el), stops = [];
+  const legs = routeVia(run, { side, room: ROOM, start: c.el });
+  const k = legOnCard(legs, c.el), stops = [];
   if (k >= 0) {
     spanLeg(legs[k], dx);
     stops.push({ leg: k, x: dx - legDir(legs[k]) * 20, greet: "dance", action: async (C, M) => {
@@ -988,8 +969,8 @@ async function dance(run, S, ctx, P, side) {
 async function visit(run, S, ctx, P, side, nd) {
   if (!(await run.settle(1500))) return;
   const s = nd.data.spots[0];
-  const legs = planLegs(run, side, { start: s.el });
-  const k = legOn(legs, s.el), stops = [];
+  const legs = routeVia(run, { side, room: ROOM, start: s.el });
+  const k = legOnCard(legs, s.el), stops = [];
   if (k >= 0) {
     spanLeg(legs[k], s.x);
     stops.push({ leg: k, x: s.x, greet: "handshake", action: async (C, M) => {

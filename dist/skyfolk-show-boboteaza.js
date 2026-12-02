@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "boboteaza";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, keepClear, lazyArt, ownCard, pickCard, puff, route, sharedArt, snowTop, sweat } = K;
+const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, grid, keepClear, lazyArt, out, ownCard, pickCard, puff, px, route, sharedArt, snowTop, sweat } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //

@@ -112,7 +112,7 @@ function cloakOf(frames, hood) {
     return dots(grid(f), pts, 1, 1);
   });
 }
-const shadesOf = (frames) => frames.map((f, k) => dots(grid(f), [5, 6, 7, 8].map((x) => [x, HEAD_Y[k] + 4, "k"]), 1, 1));
+const shadesOf = (frames) => shadesOn(frames, (f, k) => [HEAD_Y[k] + 4, 5, 8]);
 
 // The sheep, facing right. The ewe (13 × 10): long fleece in ragged points
 // almost to the feet, a dark face with a cream forelock. Frames: 0 stand,
@@ -718,7 +718,7 @@ async function flockPass(run, S, ctx, P, side) {
     pose: (a, m) => show(a, Math.abs(m.dy) > 1.5 ? FOL[a.k].jump : Math.abs(m.dx) > 0.3 ? -1 : 0),
     tick: (a, q) => {
       const now = performance.now();
-      if (now < a.next || +getComputedStyle(a.el).opacity < 0.5) return;
+      if (now < a.next || !shown(a.el)) return;
       if (a.k === "ram" && P.bell) { a.next = now + 2000; rise(run, run.stage, call, q.x + q.d * 14, q.top + 18, { dx: q.d * far, up: 20, ms: 1500 }); }
       else if (a.k === "dog" && P.bark) { a.next = now + 1600; rise(run, run.stage, call, q.x + q.d * 12, q.top + 6, { dx: q.d * far, up: 20, ms: 1300 }); }
       else if (P.breath === "all" && (a.k === "dog" || a === first)) { a.next = now + 1300 + Math.random() * 500; breath(run, q.x + q.d * 12, q.top + 8); }

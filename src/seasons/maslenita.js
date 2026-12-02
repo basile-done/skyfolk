@@ -53,11 +53,7 @@ const STEAM = "#f4f1ea";
 const DANCER_PAL = { Red: { ...MA_PAL, X: PAL.r, Y: PAL.n }, Blue: { ...MA_PAL, X: PAL.u, Y: PAL.y }, Green: { ...MA_PAL, X: PAL.e, Y: PAL.r } };
 const COLOURINGS = Object.keys(DANCER_PAL);
 
-// Building frames on a grid of characters (local to this show).
-const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
-const out = (g) => g.map((r) => r.join(""));
-const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
-const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// Building frames on a grid of characters (grid, out, px, hl: the core's).
 const pts = (g, list, ch) => list.forEach(([x, y]) => px(g, x, y, ch));
 
 // The four villagers, 16 × 20, in profile facing right. A layer that bends
@@ -204,13 +200,8 @@ const DANCER = fig("dancer")([
   { arms: "raise", kerchief: true, legs: "tuck" }, { arms: "out", legs: "splay" }, { arms: "raise", kerchief: true }, { arms: "down", bend: 40 }, { arms: "down", bend: 20 },
 ]);
 
-// Overlays on an outlined frame grid (one pixel more each side, painted
-// without an outline): dark glasses where the eye is (upright frames only).
-const shadeStrip = (frames) => frames.map((f) => {
-  const g = grid(f[0].length + 2, f.length + 2);
-  if (f[3][8] === "k") hl(g, 8, 10, 4, "k");
-  return out(g);
-});
+// Dark glasses where the eye is (upright frames only).
+const shadeStrip = (frames) => shadesOn(frames, (f) => (f[3][8] === "k" ? [3, 7, 9] : null));
 const snowStrip = (frames) => snowTop(frames, { maxRow: 2, thick: 2, rel: true, skip: "kn" });
 
 // The plate of blini, 11 × 12: 0 the empty plate; 1–7 a stack of 1–7
@@ -480,15 +471,6 @@ const KINDS = {
 const ROOM = 64; // px a card needs above it (the tallest, an umbrella included)
 const GAP = 30, LINKED = 24; // px between walkers; hand in hand
 
-function planLegs(run, side, o = {}) {
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM);
-  if (cards.length < 2) return null;
-  const legs = route(cards, 26, innerWidth, innerHeight, side, Math.random, o.start ? (c) => c.el === o.start : null);
-  return legs && o.max ? legs.slice(0, Math.max(2, o.max)) : legs;
-}
-const legOn = (legs, el) => (legs ? legs.findIndex((L) => L.c.el === el) : -1);
-const shown = (el) => el && el.isConnected && +getComputedStyle(el).opacity > 0.5;
-
 // One villager on a cast. i: its place (a dancer's colouring).
 function member(run, S, C, look, P, kind, i, o) {
   const K = KINDS[kind], key = kind === "dancer" ? `dancer${COLOURINGS[((o.colour || 0) + i) % 3]}` : K.sp;
@@ -542,9 +524,8 @@ async function hop(C, a, x, y, lift, ms, o = {}) {
   const x1 = o.x1 != null ? o.x1 : x, y1 = o.y1 != null ? o.y1 : y, xt = (x + x1) / 2 + (o.drift || 0) / 2;
   C.place(b, x, y, a.d);
   C.pose(b, { from: 0, n: 4, ms: 300 });
-  let ok = await C.move(b.el, [C.at(b, x, y), C.at(b, xt, y - lift)], ms / 2, "ease-out");
-  if (ok && o.pause) { C.pose(b, 0); ok = await C.wait(o.pause); C.pose(b, { from: 0, n: 4, ms: 300 }); }
-  if (ok) ok = await C.move(b.el, [C.at(b, xt, y - lift), C.at(b, x1, y1)], ms / 2, "ease-in");
+  const top = o.pause ? async () => { C.pose(b, 0); const ok = await C.wait(o.pause); C.pose(b, { from: 0, n: 4, ms: 300 }); return ok; } : null;
+  const ok = await C.lob(b, x1, y1, lift, { up: ms / 2, at: xt, top });
   b.el.remove();
   return ok;
 }
@@ -648,8 +629,8 @@ const nextSide = (st) => (st.step++ % 2 ? -1 : 1) * (Math.random() < 0.25 ? -1 :
 // The route through the plate's card, the stop by the plate (at the plate's
 // near side, facing it). → { legs, stops: [stop] | [], tgt }
 function viaPlate(run, S, st, side, action, o = {}) {
-  const tgt = stackTarget(run, S, st), legs = planLegs(run, side, { start: tgt && tgt.card.el, max: o.max });
-  const k = tgt ? legOn(legs, tgt.card.el) : -1, stops = [];
+  const tgt = stackTarget(run, S, st), legs = routeVia(run, { side, room: ROOM, start: tgt && tgt.card.el, max: o.max });
+  const k = tgt ? legOnCard(legs, tgt.card.el) : -1, stops = [];
   if (k >= 0) {
     reach(legs[k], tgt.x);
     stops.push({ leg: k, x: tgt.x - legDir(legs[k]) * (o.before || 24), action: (C, M) => action(C, M, tgt) });
@@ -661,7 +642,7 @@ function viaPlate(run, S, st, side, action, o = {}) {
 async function cookBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st), act = (C, M, tgt) => tosses(run, S, P, st, C, M[0], tgt);
-  const { legs, stops } = P.tosses.length ? viaPlate(run, S, st, side, act) : { legs: planLegs(run, side), stops: [] };
+  const { legs, stops } = P.tosses.length ? viaPlate(run, S, st, side, act) : { legs: routeVia(run, { side, room: ROOM }), stops: [] };
   return troupe(run, S, ctx, P, { kinds: ["cook"], side, legs, stops, stroll: P.tosses.length ? (C, M) => act(C, M, null) : null });
 }
 // Wednesday: the elder stops at the plate; the stack is one lower for two
@@ -694,7 +675,7 @@ async function dancersBeat(run, S, ctx, P, st) {
   };
   let legs, stops = [];
   if (P.dancers === 3) ({ legs, stops } = viaPlate(run, S, st, side, wave, { before: 30 }));
-  else legs = planLegs(run, side);
+  else legs = routeVia(run, { side, room: ROOM });
   if (legs && P.chain.extra) {
     const k = legs.findIndex((L, g) => g > 0 && !stops.some((s) => s.leg === g) && Math.abs(L.x1 - L.x0) >= 60);
     if (k > 0) stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + legDir(legs[k]) * 20, action: wave });
@@ -708,7 +689,7 @@ async function dancersBeat(run, S, ctx, P, st) {
 async function chainBeat(run, S, ctx, P, st, which) {
   if (!(await run.settle(1500))) return false;
   const G = which === "haravod" ? P.haravod : P.chain, side = nextSide(st);
-  const legs = planLegs(run, side, { max: G.legs });
+  const legs = routeVia(run, { side, room: ROOM, max: G.legs });
   const act = async (C, M) => {
     const pose = which === "haravod" ? "bow" : "raise";
     M.forEach((m) => { C.pose(m.a, m.K[pose]); if (P.notes && which !== "haravod") rise(run, m.a.el, S.note, m.a.w / 2, 4, { up: 14, ms: 1200 }); });
@@ -736,7 +717,7 @@ async function chainBeat(run, S, ctx, P, st, which) {
 async function visitBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
-  const tgt = stackTarget(run, S, st), legs = tgt && planLegs(run, side, { start: tgt.card.el });
+  const tgt = stackTarget(run, S, st), legs = tgt && routeVia(run, { side, room: ROOM, start: tgt.card.el });
   const give = async (C, cook, lad) => {
     C.pose(lad.a, lad.K.half, lad.a.d);
     if (!(await C.wait(500))) return false;
@@ -750,7 +731,7 @@ async function visitBeat(run, S, ctx, P, st) {
     C.pose(lad.a, lad.K.stand);
     return C.wait(400);
   };
-  if (!legs || legOn(legs, tgt.card.el) !== 0) {
+  if (!legs || legOnCard(legs, tgt.card.el) !== 0) {
     // no plate to stand by: the two meet in the middle of the bottom edge
     return troupe(run, S, ctx, P, { kinds: ["ladPlate"], side, legs: null, stroll: async (C, M) => {
       const lad = M[0], cook = member(run, S, C, look, P, "cook", 0, {});
@@ -850,7 +831,7 @@ async function sweepBeat(run, S, ctx, P, st) {
 async function walkBeat(run, S, ctx, P, st, kind, pace = 0.7) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st);
-  return troupe(run, S, ctx, P, { kinds: [kind], side, legs: planLegs(run, side), pace, colour: st.step });
+  return troupe(run, S, ctx, P, { kinds: [kind], side, legs: routeVia(run, { side, room: ROOM }), pace, colour: st.step });
 }
 // The flybys: the lotca along the bottom edge (out at dawn, home at dusk), the
 // pelicans high across the sky, the Thursday arrow on a high arc (a soft

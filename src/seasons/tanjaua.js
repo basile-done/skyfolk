@@ -273,7 +273,7 @@ const BIRCH = ["..EEE..", ".EEGEE.", "EEGEGEE", ".EGEGE.", "..EGE..", "...a...",
 const PAIL = [["......", ".CCCC.", "CkkkkC", "CCCCCC", "CkkkkC", ".CCCC."], ["..mm..", "CmmmmC", "CkkkkC", "CCCCCC", "CkkkkC", ".CCCC."], [".CCCC.", "CkkkkC", "CCCCCC", "CkkkkC", ".CCCC.", "......"]];
 const POLE_CARRY = ["b...............", "baaaaaaaaaaaaaaa", "b..............."].concat(["................", "................"]);
 // Snow on heads (the shared look) and sunglasses in the heat.
-const shades = (frames, row) => frames.map((f) => { const x0 = Math.max(0, f[row].indexOf("s")); return dots(blank(f[0].length + 2, f.length + 2), [0, 1, 2, 3].map((i) => [x0 + i, row, "k"]), 1, 1); });
+const shades = (frames, row) => shadesOn(frames, (f) => { const x0 = Math.max(0, f[row].indexOf("s")); return [row, x0, x0 + 3]; });
 
 const ART = {
   plugar: { frames: PLUGAR, pal: PLO_PAL },
@@ -545,33 +545,10 @@ function dressOf(run, S, ctx, P, who, o = {}) {
     if (ctx.band === "cold" && who !== "cart") follow(run, el, breather(run, [7, 12], { every: 1500 }), 150);
   };
 }
-// The route of a pass: route() over the platforms, tried a few times for one
-// over the most of the cards wanted.
-function routeVia(cards, side, want) {
-  let best = null, score = -1;
-  for (let k = 0; k < 8; k++) {
-    const legs = route(cards, 26, innerWidth, innerHeight, side, Math.random, want && want.size && k < 5 ? (c) => want.has(c.el) : null);
-    if (!legs) continue;
-    const n = want ? legs.filter((g) => want.has(g.c.el)).length : 0;
-    if (n > score) { best = legs; score = n; }
-    if (!want || n >= Math.min(2, want.size)) break;
-  }
-  return best;
-}
 const hop = (C, a) => (a.el.isConnected ? C.move(a.el, hopOut(a.el), 350, "ease-out") : Promise.resolve(true));
-// A slip on the ice: arms out, a wobbling slide, then on.
-async function slip(run, C, a, g, d) {
-  if (!(await C.walk(a, g, a.x + (g.x1 - a.x) * 0.35))) return false;
-  C.pose(a, FR.slip, d);
-  run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-  const x0 = a.x;
-  a.x = x0 + d * Math.min(30, Math.abs(g.x1 - x0));
-  return (await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) && C.wait(200);
-}
-// A stop on a leg: walk to its middle, hold a frame (bend: a look down at
-// the shoots; twice: the brow wiped again).
-async function pause(run, C, a, g, d, s) {
-  if (!(await C.walk(a, g, (g.x0 + g.x1) / 2))) return false;
+// A stop in the middle of a leg (groupPass walks there): hold a frame (bend:
+// a look down at the shoots; twice: the brow wiped again).
+async function pause(run, C, a, d, s) {
   C.pose(a, s.frame, d);
   if (s.bend) run.fx(a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(2px) rotate(4deg)", offset: 0.2 }, { transform: "translateY(2px) rotate(4deg)", offset: 0.8 }, { transform: "translateY(0)" }].map((k) => (d < 0 ? { transform: k.transform.replace("4deg", "-4deg"), offset: k.offset } : k)), { duration: s.ms });
   if (!(await C.wait(s.ms))) return false;
@@ -608,9 +585,9 @@ function walkPass(run, S, ctx, P, st, w, side) {
   const look = P.look, k = look.hurry ? LOOKS.HURRY : 1, speed = 66 * k, cycle = 480 / k, dir = side * (w.dir || 1);
   const names = [w.who, ...(w.follower ? [w.follower] : [])];
   const need = S.plugar.h + (look.acc === "umbrella" ? 16 : 0) + (w.carry === "birch" ? 20 : 0);
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
   const want = w.stop && w.stop.at === "furrow" ? (st.furrow && st.furrow.data.cards) : w.act ? (st.poles && st.poles.data.cards) : null;
-  const legs = cards.length >= 2 ? routeVia(cards, dir, want) : null;
+  // over the most of the cards wanted (two are enough)
+  const legs = routeVia(run, { side: dir, room: need, want, tries: 8, enough: want ? Math.min(2, want.size) : 0 });
   return castPass(run, { side: dir, legs, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C, lg) => {
     const A = names.map((name, i) => C.actor(S[name], name, { dress: dressOf(run, S, ctx, P, name, i ? {} : { carry: w.carry }) }));
     const held = w.stop ? w.stop.ms * (w.stop.twice ? 2 : 1) + 400 : 0, lag = (i) => i * (2600 + held);
@@ -623,23 +600,10 @@ function walkPass(run, S, ctx, P, st, w, side) {
     const longs = legs4.map((g, j) => (Math.abs(g.x1 - g.x0) >= 120 && j !== stopLeg ? j : -1)).filter((j) => j >= 0);
     const slipLeg = look.slip && longs.length ? longs[Math.floor(Math.random() * longs.length)] : -1;
     if (w.act) follow(run, A[0].el, toucher(run, st, S, w.act), 100);
-    const go = async (a, i) => {
-      if (i && !(await C.wait(lag(i)))) return false;
-      const g0 = legs4[0];
-      if (!(await C.drop(a, g0, g0.x0, Math.sign(g0.x1 - g0.x0) || dir))) return false;
-      for (let j = 0; j < legs4.length; j++) {
-        const g = legs4[j], d = Math.sign(g.x1 - g.x0) || a.d;
-        if (i === 0 && j === slipLeg && !(await slip(run, C, a, g, d))) return false;
-        if (i === 0 && j === stopLeg && !(await pause(run, C, a, g, d, w.stop))) return false;
-        if (!(await C.walk(a, g, g.x1))) return false;
-        const n = legs4[j + 1];
-        if (!n) break;
-        if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-        C.land(a, n);
-      }
-      return C.exit(a, a.d);
-    };
-    await Promise.all(A.map(go));
+    // the leader alone stops and slips (on a long leg of its own)
+    const lead = (m, i) => i === 0, g = legs4[stopLeg];
+    const stops = g ? [{ leg: stopLeg, x: (g.x0 + g.x1) / 2, who: lead, action: (m) => pause(run, C, m.a, legDir(g), w.stop) }] : [];
+    await groupPass(C, legs4, A.map((a) => ({ a })), { lag, stops, slip: slipLeg >= 0 && { leg: slipLeg, who: (m) => m.a === A[0], by: 30, frame: FR.slip } });
   });
 }
 // The plough team along the bottom of the screen, crumbs of earth behind.
@@ -674,18 +638,10 @@ function stops(legs, ks, n) {
 }
 // The procession's route: through the stream's card, not as its first card
 // when it can be, with room ahead of the cart for the line.
-function processionRoute(cards, side, streamEl, max) {
-  let best = null, score = -1;
-  for (let k = 0; k < 10; k++) {
-    let legs = route(cards, 26, innerWidth, innerHeight, side, Math.random, k < 6 ? (c) => c.el !== streamEl : null);
-    if (!legs) continue;
-    legs = legs.slice(0, Math.max(2, max));
-    const ks = legs.findIndex((g) => g.c.el === streamEl);
-    const sc = ks < 0 ? 0 : 10 + (ks >= 1 ? 5 : 0) + (ks < legs.length - 1 ? 3 : 0);
-    if (sc > score) { best = { legs, ks }; score = sc; }
-    if (score >= 18) break;
-  }
-  return best;
+function processionRoute(run, cards, side, streamEl, max) {
+  const score = (legs) => { const ks = legOnCard(legs, streamEl); return ks < 0 ? 0 : 10 + (ks >= 1 ? 5 : 0) + (ks < legs.length - 1 ? 3 : 0); };
+  const legs = routeVia(run, { cards, side, max, start: (c) => c.el !== streamEl, tries: 10, startTries: 6, score, enough: 18 });
+  return legs && { legs, ks: legOnCard(legs, streamEl) };
 }
 // One sequence of the day, on castPass: a scroll, resize or dialog hops
 // everyone out.
@@ -693,7 +649,7 @@ async function dayScene(run, S, ctx, P, st, side) {
   const look = P.look, k = look.hurry ? LOOKS.HURRY : 1, speed = 62 * k, cycle = 520 / k, Q = P.procession;
   const streamEl = (firstBox(st.stream) || { card: {} }).card.el;
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= S.cart.h + 12);
-  const way = Q && cards.length >= 2 ? processionRoute(cards, side, streamEl, Q.legs) : null;
+  const way = Q && cards.length >= 2 ? processionRoute(run, cards, side, streamEl, Q.legs) : null;
   const legsOrNull = Q ? (way ? way.legs : null) : cards.length >= 2 ? [] : null;
   let sparking = false;
   const ok = await castPass(run, { side, legs: legsOrNull, speed, cycle, halt: (C) => C.actors.forEach((a) => { if (a.sp !== S.cart && a.sp !== S.cartEmpty) C.pose(a, FR.jump); }) }, async (C, lg) => {
@@ -734,28 +690,19 @@ async function dayScene(run, S, ctx, P, st, side) {
       sparking = P.sparks;
       const spark = () => {
         if (!sparking || run.dead) return;
-        const vis = line.slice(1, -1).filter((a) => a.el.isConnected && +getComputedStyle(a.el).opacity > 0.5);
+        const vis = line.slice(1, -1).filter((a) => shown(a.el));
         const a = vis[Math.floor(Math.random() * vis.length)], q = a && actorAt(a.el);
         if (q) glint(run, S, q.d > 0 ? q.left + 18 : q.left + q.w - 18, q.top + 36);
         run.later(1500, spark);
       };
       run.later(1500, spark);
-      const walker = async (a, i) => {
-        if (i && !(await C.wait((offOf(i) / speed) * 1000))) return false;
-        const g0 = legs[0];
-        if (!(await C.drop(a, g0, g0.x0, Math.sign(g0.x1 - g0.x0) || side))) return false;
-        for (let j = 0; j < at[i].j; j++) {
-          if (!(await C.walk(a, legs[j], legs[j].x1))) return false;
-          if (!(await C.jump(a, legs[j + 1].x0, legs[j + 1].y, 26 + Math.abs(legs[j + 1].x0 - a.x) * 0.15))) return false;
-          C.land(a, legs[j + 1]);
-        }
-        if (!(await C.walk(a, legs[at[i].j], at[i].x))) return false;
-        C.pose(a, i > 0 ? 0 : FR.stand);
-        return true;
-      };
-      const arrived = await Promise.all(line.map(walker));
+      // each walks to its own spot (at, placed by the way counting each jump), lower jumps than groupPass's
+      const arrived = await groupPass(C, legs, line.map((a, i) => ({ a, i })), {
+        lift: 26, lag: (i) => (offOf(i) / speed) * 1000, wait: Infinity, stand: (m) => (m.i > 0 ? 0 : FR.stand),
+        stops: [{ leg: at[0].j, x: at[0].x, spots: at.map((p) => ({ leg: p.j, x: p.x })), end: true, action: () => true }],
+      });
       sparking = false;
-      if (arrived.includes(false)) return;
+      if (!arrived) return;
       C.pose(line[0], FR.up);
       if (ctx.band === "cold") line.slice(1, -1).forEach((a) => C.cycle(a, 0, 2, 500));
       if (!(await C.wait(600))) return;

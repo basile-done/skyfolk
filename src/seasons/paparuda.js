@@ -441,20 +441,6 @@ const LAG = 520, GAP = 24, PAD = 26;
 // data-sf-actor of each kind (the self-test looks for the dancer)
 const DANCER = { name: "paparuda" }, FRIEND = { name: "friend" };
 const ACTOR = { child: DANCER.name, dancer: DANCER.name, girl: FRIEND.name, boy: FRIEND.name };
-// The route of a pass: route() over the platforms, tried a few times for one
-// that walks the cards carrying the things to stop at (all, else most).
-function routeVia(run, want, side, need) {
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
-  let best = null, score = -1;
-  for (let k = 0; k < 8; k++) {
-    const legs = route(cards, PAD, innerWidth, innerHeight, side, Math.random, want.size && k < 5 ? (c) => want.has(c.el) : null);
-    if (!legs) continue;
-    const n = new Set(legs.filter((g) => want.has(g.c.el)).map((g) => g.c.el)).size;
-    if (n > score) { best = legs; score = n; }
-    if (n >= want.size) break;
-  }
-  return best;
-}
 // The stops of this sequence on the route: [{ leg, x, ends, kind, s }].
 function planStops(legs, P, st, nFollow) {
   const out = [], used = new Set();
@@ -502,7 +488,7 @@ async function group(run, S, st, P, ctx, side, step) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, speed = P.speed * k, cycle = 480 / k;
   const sheet = (kind) => (kind === "dancer" ? S.child : kind === "child" ? (ctx.part === "after" ? S.childLeaf : S.child) : S[kind]);
   const want = new Set([st.houses, st.boz, st.buckets].filter((d) => d && !d.dead).flatMap((d) => d.data.spots.map((s) => s.el)));
-  const legs = routeVia(run, want, side, S.child.h + 26);
+  const legs = routeVia(run, { side, room: S.child.h + 26, want }); // over the cards carrying the things to stop at (all, else most)
   const lamp = P.lamp ? P.members.length - 1 : -1;
   let smockImg = null, dripsImg = null, pailBox = null, pailF = P.pail || 0, splashAn = null;
   const ok = await castPass(run, { side, legs, speed, cycle, stand: FRAME.stand }, async (C, lg) => {
@@ -542,7 +528,7 @@ async function group(run, S, st, P, ctx, side, step) {
     const splashTo = async (x0, y0, a, short) => {
       const x1 = a.x, y1 = a.y - 8;
       if (splashAn) splashAn.cancel();
-      const pts = [0, 0.25, 0.5, 0.75, 1].map((t) => C.at(sp, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - 20 * 4 * t * (1 - t)));
+      const pts = arcFrames({ x: x0, y: y0 }, { x: x1, y: y1 }, 20, (x, y) => C.at(sp, x, y), 4);
       const T0 = 120, Tf = short ? 180 : 300, T = T0 + Tf + 400;
       const kf = [{ ...pts[0], opacity: 0 }, { ...pts[0], opacity: 0.9, offset: T0 / T }, ...pts.slice(1).map((p, i) => ({ ...p, opacity: 0.9, offset: (T0 + (Tf * (i + 1)) / 4) / T })), { ...C.at(sp, x1, y1 + 4), opacity: 0 }];
       C.place(sp, x0, y0);

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "sambra-oilor";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, imgHtml, keepChoice, lazyArt, mirror, puff, rise, sharedArt, snowTop, stamp, sweat, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame } = K;
 { // the show's own code
 // sambra-oilor: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat, never an umbrella)
 //
@@ -120,7 +120,7 @@ function cloakOf(frames, hood) {
     return dots(grid(f), pts, 1, 1);
   });
 }
-const shadesOf = (frames) => frames.map((f, k) => dots(grid(f), [5, 6, 7, 8].map((x) => [x, HEAD_Y[k] + 4, "k"]), 1, 1));
+const shadesOf = (frames) => shadesOn(frames, (f, k) => [HEAD_Y[k] + 4, 5, 8]);
 
 // The sheep, facing right. The ewe (13 × 10): long fleece in ragged points
 // almost to the feet, a dark face with a cream forelock. Frames: 0 stand,
@@ -726,7 +726,7 @@ async function flockPass(run, S, ctx, P, side) {
     pose: (a, m) => show(a, Math.abs(m.dy) > 1.5 ? FOL[a.k].jump : Math.abs(m.dx) > 0.3 ? -1 : 0),
     tick: (a, q) => {
       const now = performance.now();
-      if (now < a.next || +getComputedStyle(a.el).opacity < 0.5) return;
+      if (now < a.next || !shown(a.el)) return;
       if (a.k === "ram" && P.bell) { a.next = now + 2000; rise(run, run.stage, call, q.x + q.d * 14, q.top + 18, { dx: q.d * far, up: 20, ms: 1500 }); }
       else if (a.k === "dog" && P.bark) { a.next = now + 1600; rise(run, run.stage, call, q.x + q.d * 12, q.top + 6, { dx: q.d * far, up: 20, ms: 1300 }); }
       else if (P.breath === "all" && (a.k === "dog" || a === first)) { a.next = now + 1300 + Math.random() * 500; breath(run, q.x + q.d * 12, q.top + 8); }

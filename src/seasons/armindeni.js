@@ -126,14 +126,7 @@ function sprigOf(frames) {
     return y < 0 ? blank(f[0].length + 2, f.length + 2) : dots(blank(f[0].length + 2, f.length + 2), [[xe + 1, y, "p"], [xe + 1, y - 1, "p"], [xe + 2, y - 1, "e"], [xe + 2, y - 2, "p"], [xe + 1, y + 1, "p"]], 1, 1);
   });
 }
-function shadesOf(frames) {
-  return frames.map((f) => {
-    const g = blank(f[0].length + 2, f.length + 2), y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r));
-    if (y < 0) return g;
-    const a = f[y].indexOf("k"), b = f[y].lastIndexOf("k");
-    return dots(g, Array.from({ length: b - a + 1 }, (_, i) => [a + i, y, "k"]), 1, 1);
-  });
-}
+const shadesOf = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k"), f[y].lastIndexOf("k")]; });
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 
 // The May pole (11 × 28): a round leafy tuft, a little wreath of flowers with
@@ -414,45 +407,12 @@ async function polePass(run, st, ctx, side, who, beat, o = {}) {
     const stops = geo ? who.map((m) => Math.min(hi, Math.max(lo, m.stop(geo)))) : null;
     // farthest stop first, so nobody walks through another; a gap of ~44 px
     const order = list.map((a, i) => i).sort((i, j) => (stops ? Math.abs(stops[j] - route[0].x0) - Math.abs(stops[i] - route[0].x0) : i - j));
-    let arrived = 0, open, done = false;
-    const gate = new Promise((res) => { open = res; });
-    // a halt (or the window's end) before everyone is there lets the others go
-    const halted = (async () => { while (!done && (await C.wait(200))); return false; })();
-    const arrive = () => { if (++arrived === list.length) open(Promise.resolve(beat(C, A, geo)).then((ok) => ok !== false)); return Promise.race([gate, halted]); };
-    const go = async (i, delay) => {
-      const a = list[i], m = who[i];
-      if (!(await C.wait(delay))) return false;
-      const g0 = route[0];
-      if (!(await C.drop(a, g0, g0.x0, Math.sign(g0.x1 - g0.x0) || side))) return false;
-      if (m.stoop) { C.pose(a, FR.stoop); if (!(await C.wait(1500))) return false; }
-      for (let j = 0; j < route.length; j++) {
-        const g = route[j];
-        if (stops && j === 0) {
-          if (!(await C.walk(a, g, stops[i]))) return false;
-          C.pose(a, FR.stand);
-          if (!(await arrive())) return false;
-        }
-        if (!(await C.walk(a, g, g.x1))) return false;
-        const n = route[j + 1];
-        if (!n) break;
-        if (!(await C.jump(a, n.x0, n.y, 30 + Math.abs(n.x0 - a.x) * 0.15))) return false;
-        C.land(a, n);
-      }
-      return C.exit(a, a.d);
-    };
-    await Promise.all(order.map((i, n) => go(i, n * (46 / speed) * 1000 + n * 250)));
-    done = true;
+    const M = order.map((i) => ({ a: list[i], i, stoop: who[i].stoop }));
+    // one who stoops does it where it lands; at the pole the beat waits for all
+    const plan = [{ leg: 0, x: route[0].x0, who: (m) => m.stoop, action: (m) => { C.pose(m.a, FR.stoop); return C.wait(1500); } }];
+    if (stops) plan.push({ leg: 0, x: stops[order[0]], spots: M.map((m) => ({ leg: 0, x: stops[m.i] })), action: () => beat(C, A, geo) });
+    await groupPass(C, route, M, { stops: plan, stand: FR.stand, wait: Infinity, lag: (n) => n * (46 / speed) * 1000 + n * 250 });
   });
-}
-// Hold the people in poses for ms (a frame, or [a, b] stepped every `every` ms).
-async function hold(C, list, ms, every = 420) {
-  const t0 = performance.now();
-  for (let k = 0; ; k++) {
-    for (const [a, f, dir] of list) C.pose(a, Array.isArray(f) ? f[k % f.length] : f, dir != null ? dir : a.d);
-    const left = ms - (performance.now() - t0);
-    if (left <= 0) return true;
-    if (!(await C.wait(Math.min(every, left)))) return false;
-  }
 }
 
 // ---- the scenes
@@ -472,7 +432,7 @@ function carry(run, st, S, ctx, side, P) {
       if (pole) run.fx(pole, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
       showPole(st);
     }
-    return hold(C, [[v, FR.push], [w, branch ? FR.push : FR.stand]], lay ? 1600 : 1000);
+    return C.hold([[v, FR.push], [w, branch ? FR.push : FR.stand]], lay ? 1600 : 1000);
   }, { speed: lay ? 60 : 70, stroll: lay ? () => showPole(st) : null });
 }
 function showPole(st) {
@@ -508,7 +468,7 @@ function raise(run, st, S, ctx, side, P) {
     C.pose(v, FR.push, side);
     C.pose(w, FR.push, side);
     if (!(await raisePole(run, C, st, P))) return false;
-    if (P.overshoot > 5 && !(await hold(C, [[v, FR.push, side], [w, FR.push, side]], 1200))) return false;
+    if (P.overshoot > 5 && !(await C.hold([[v, FR.push, side], [w, FR.push, side]], 1200))) return false;
     // both step back and jump once, together
     C.pose(v, FR.stand, side);
     C.pose(w, FR.stand, side);
@@ -576,11 +536,11 @@ function feast(run, st, S, ctx, side, P) {
       C.pose(wi, FR.stand, dw);
       ok = ok && (await C.wait(2200));
     } else if (v === "rain") {
-      ok = await hold(C, [[vi, FR.look, dv]], 1500);
+      ok = await C.hold([[vi, FR.look, dv]], 1500);
       C.pose(vi, FR.stand, dv);
       ok = ok && (await C.wait(3600));
     } else if (v === "hold") {
-      ok = await hold(C, [[vi, FR.push, Math.sign(geoPole(st) - vi.x) || 1], [wi, FR.push, Math.sign(geoPole(st) - wi.x) || -1]], 4200);
+      ok = await C.hold([[vi, FR.push, Math.sign(geoPole(st) - vi.x) || 1], [wi, FR.push, Math.sign(geoPole(st) - wi.x) || -1]], 4200);
     } else ok = await C.wait(5000);
     playing = false;
     if (!(await music) || !ok) return false;
@@ -605,17 +565,17 @@ function visit(run, st, S, ctx, side, who) {
   ], async (C, A, geo) => {
     const a = A[who];
     if (wait) {
-      if (!(await hold(C, [[a, FR.look]], 1200))) return false;
+      if (!(await C.hold([[a, FR.look]], 1200))) return false;
       const b = firstBox(st.pole);
       if (b) puff(run, b.x + b.w / 2 + 6, b.y + 18, { n: 2, spread: 6, colour: "#8a8a3a", dy: 8, ms: 1600, parent: st.pole.g });
-      return hold(C, [[a, FR.stoop]], 1200);
+      return C.hold([[a, FR.stoop]], 1200);
     }
     if (who === "wife") {
       C.pose(a, 8);
       if (cloth && geo && geo.cloth) await DECOR.retire(st.cloth);
       return C.wait(1200);
     }
-    return hold(C, [[a, FR.push]], 1000);
+    return C.hold([[a, FR.push]], 1000);
   });
 }
 // The fiddler going home over the cards, bowing as he walks, notes behind him.
@@ -625,7 +585,7 @@ async function fiddlerHome(run, S, ctx, side) {
   const el = actorNamed(run, "fiddler");
   let next = performance.now() + 1500;
   if (el) follow(run, el, () => {
-    if (performance.now() < next || +getComputedStyle(el).opacity < 0.5) return;
+    if (performance.now() < next || !shown(el)) return;
     next = performance.now() + 2600;
     note(run, S, ctx, { el, w: parseFloat(el.style.width), d: 1 }, 18);
   }, 200);
