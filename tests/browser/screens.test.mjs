@@ -43,6 +43,14 @@ const BUNTING = new Set(["phone", "4K", "6K"]);
 // animation frames (headless Chrome paints at about 60 Hz; the bound only
 // catches a sky or show that stalls the page at a big size).
 const WALK = [20, 300], CROSS = [1.5, 20], FRAME_MEDIAN = 50;
+// What depends on the machine's speed (the frame cadence, how many frames of
+// the walk and of the sleigh are seen) is held to the bounds above only on a
+// developer machine at full speed. On CI (no GPU, a slower CPU) or under
+// SF_CPU_THROTTLE it is reported, and only a stalled page (STALL) or too few
+// frames to measure anything fail. The functional checks (cards, the zone,
+// sprites, reduced motion, speeds) hold everywhere.
+const TIMING = !process.env.CI && CPU_THROTTLE === 1;
+const STALL = 1000, FRAMES = TIMING ? { walk: 30, sleigh: 20 } : { walk: 5, sleigh: 3 };
 
 // The plain mock (sections of 300 px or more, 16 px gaps) with one section per
 // grid column. Tiles: enough to reach the bottom of the screen, but at most
@@ -57,7 +65,7 @@ const dashboard = (s, full = false) => {
 const open = (s, o = {}) => ({ mode: "window", viewport: { width: s.width, height: s.height }, scale: s.scale, query: dashboard(s), ...o });
 
 const h = harness();
-const seen = []; // { name, walk } for the comparison across sizes
+const seen = []; // { name, walk, cross } for the comparison across sizes (cross: 0 when not measured)
 
 // In the page: the card, the sky layer, the caps.
 const basics = () => {
@@ -134,17 +142,18 @@ const christmas = (p) => p.evaluate(async ({ spriteScalesSrc }) => {
   let dist = 0, time = 0;
   for (let i = 1; i < out.walk.length; i++) {
     const a = out.walk[i - 1], b = out.walk[i];
-    if (b.t - a.t < 100 && Math.abs(b.b - a.b) < 0.5) { dist += Math.abs(b.x - a.x); time += b.t - a.t; }
+    if (b.t - a.t < 500 && Math.abs(b.b - a.b) < 0.5) { dist += Math.abs(b.x - a.x); time += b.t - a.t; }
   }
   // the sleigh's speed: while wholly on screen
   const on = out.sleigh.filter((s) => s.l >= 0 && s.r <= vw);
+  const step = Math.max(0, ...out.sleigh.slice(1).map((s, i) => Math.abs(s.x - out.sleigh[i].x)));
   const sp = on.length > 1 ? Math.abs(on.at(-1).x - on[0].x) / ((on.at(-1).t - on[0].t) / 1000) : 0;
   const fr = out.frames.slice(1).sort((a, b) => a - b);
   return {
     cards: cards.length, walkFrames: out.walk.length, walk: time ? dist / (time / 1000) : 0, offCard: out.offCard.slice(0, 5), offCount: out.offCard.length,
     visited: out.visited.size, walkSpan: out.walk.length ? Math.max(...out.walk.map((w) => w.x)) - Math.min(...out.walk.map((w) => w.x)) : 0,
     outside: [...new Set(out.outside)].slice(0, 5),
-    sleighFrames: out.sleigh.length, sleighW: out.sleigh[0]?.w || 0, fly: sp, cross: sp ? (vw + (out.sleigh[0]?.w || 0)) / sp : 0,
+    sleighFrames: out.sleigh.length, sleighOn: on.length, sleighStep: step, sleighW: out.sleigh[0]?.w || 0, fly: sp, cross: sp ? (vw + (out.sleigh[0]?.w || 0)) / sp : 0,
     sleighSpan: out.sleigh.length ? [Math.min(...out.sleigh.map((s) => s.l)), Math.max(...out.sleigh.map((s) => s.r))] : null,
     sleighY: out.sleigh.length ? [Math.min(...out.sleigh.map((s) => s.top)), Math.max(...out.sleigh.map((s) => s.b))] : null,
     hits: [...out.hits.values()], scales: [...out.scales.values()],
@@ -199,25 +208,32 @@ describe("screen sizes", () => {
       await until(p, () => T.match().ok && T.capOpacity() > 0.99, null, 30000);
 
       const r = await christmas(p);
+      console.log(`# ${s.name}: ${b.columns} columns, ${b.cards} cards; walk ${r.walk.toFixed(0)} px/s over ${r.visited} cards (${Math.round(r.walkSpan)} px); flyby ${r.fly.toFixed(0)} px/s, ${r.sleighOn >= 2 ? r.cross.toFixed(2) : "?"} s across; ${r.sleighFrames} sleigh frames; frames median ${r.frameMedian.toFixed(1)} ms, p95 ${r.frameP95.toFixed(1)} ms`);
+      // the walk's speed first, so the comparison across sizes has every size
+      seen.push({ name: s.name, walk: r.walk, cross: 0 });
       // Santa on the cards
-      assert.ok(r.walkFrames > 30, `${r.walkFrames} walking frames`);
+      assert.ok(r.walkFrames >= FRAMES.walk, `${r.walkFrames} walking frames`);
       assert.equal(r.offCount, 0, `Santa's feet off the cards while walking: ${r.offCard}`);
       assert.ok(r.visited >= 2, `he walks over several cards (${r.visited})`);
       assert.deepEqual(r.outside, [], "card-tied actors inside the viewport");
       // the sleigh across the whole width, inside the viewport
-      assert.ok(r.sleighFrames > 20, `${r.sleighFrames} sleigh frames`);
-      assert.ok(r.sleighSpan[0] < 0 + r.sleighW && r.sleighSpan[1] > s.width - r.sleighW, `the sleigh crosses the whole width (${r.sleighSpan.map(Math.round)})`);
+      assert.ok(r.sleighFrames >= FRAMES.sleigh, `${r.sleighFrames} sleigh frames`);
+      // (within a sprite's width of each edge, or within two frames' travel when frames are sparse)
+      const edge = Math.max(r.sleighW, 2 * r.sleighStep);
+      assert.ok(r.sleighSpan[0] < edge && r.sleighSpan[1] > s.width - edge, `the sleigh crosses the whole width (${r.sleighSpan.map(Math.round)})`);
       assert.ok(r.sleighY[0] >= 0 && r.sleighY[1] <= s.height, `the sleigh inside the viewport (${r.sleighY.map(Math.round)})`);
       // speeds
       assert.ok(r.walk >= WALK[0] && r.walk <= WALK[1], `walk ${r.walk.toFixed(0)} px/s`);
-      assert.ok(r.cross >= CROSS[0] && r.cross <= CROSS[1], `the flyby crosses in ${r.cross.toFixed(2)} s (${r.fly.toFixed(0)} px/s)`);
-      seen.push({ name: s.name, walk: r.walk, cross: r.cross, fly: r.fly });
+      if (r.sleighOn >= 2) {
+        assert.ok(r.cross >= CROSS[0] && r.cross <= CROSS[1], `the flyby crosses in ${r.cross.toFixed(2)} s (${r.fly.toFixed(0)} px/s)`);
+        seen.at(-1).cross = r.cross;
+      } else assert.ok(!TIMING, `the sleigh wholly on screen in ${r.sleighOn} frames: too few to measure`);
       // the zone, the sprites
       assert.deepEqual(r.hits, [], "nothing in the keep-clear zone");
       assertScales(r.scales, "Christmas");
-      // frame cadence (skipped when the CPU is throttled on purpose)
-      if (CPU_THROTTLE === 1) assert.ok(r.frameMedian <= FRAME_MEDIAN, `median frame ${r.frameMedian.toFixed(1)} ms (p95 ${r.frameP95.toFixed(1)} ms, ${r.frameCount} frames)`);
-      console.log(`# ${s.name}: ${b.columns} columns, ${b.cards} cards; walk ${r.walk.toFixed(0)} px/s over ${r.visited} cards (${Math.round(r.walkSpan)} px); flyby ${r.fly.toFixed(0)} px/s, ${r.cross.toFixed(2)} s across; frames median ${r.frameMedian.toFixed(1)} ms, p95 ${r.frameP95.toFixed(1)} ms`);
+      // frame cadence: held to FRAME_MEDIAN at full speed on a developer machine, else only no stall
+      const cadence = `median frame ${r.frameMedian.toFixed(1)} ms (p95 ${r.frameP95.toFixed(1)} ms, ${r.frameCount} frames)`;
+      assert.ok(r.frameMedian <= (TIMING ? FRAME_MEDIAN : STALL), cadence);
 
       // the snowman: a decoration on a card
       const sn = await watchShow(p, "snowman:day", decorPlaced("snowman"), 30000);
@@ -252,14 +268,14 @@ describe("screen sizes", () => {
 
   test("a walk keeps its speed at every size; a flyby its crossing time", () => {
     // a filtered run (--test-name-pattern) may run fewer sizes; a full run must have measured all of them
+    // Every size's walk is needed; a flyby's crossing only where it could be measured.
     if (!process.execArgv.some((a) => a.startsWith("--test-name-pattern") || a.startsWith("--test-only"))) assert.equal(seen.length, SCREENS.length, `sizes measured: ${seen.map((x) => x.name).join(", ")}`);
     if (seen.length < 2) return;
-    const walks = seen.map((x) => x.walk), crosses = seen.map((x) => x.cross);
     const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
-    for (const x of seen) {
-      assert.ok(Math.abs(x.walk / mid(walks) - 1) < 0.25, `${x.name}: walk ${x.walk.toFixed(0)} px/s, typical ${mid(walks).toFixed(0)}`);
-      assert.ok(Math.abs(x.cross / mid(crosses) - 1) < 0.5, `${x.name}: flyby ${x.cross.toFixed(2)} s across, typical ${mid(crosses).toFixed(2)}`);
-    }
+    const walks = seen.map((x) => x.walk), crossed = seen.filter((x) => x.cross > 0), crosses = crossed.map((x) => x.cross);
+    for (const x of seen) assert.ok(Math.abs(x.walk / mid(walks) - 1) < 0.25, `${x.name}: walk ${x.walk.toFixed(0)} px/s, typical ${mid(walks).toFixed(0)}`);
+    if (TIMING) assert.equal(crossed.length, seen.length, "every flyby measured at full speed");
+    for (const x of crossed) assert.ok(Math.abs(x.cross / mid(crosses) - 1) < 0.5, `${x.name}: flyby ${x.cross.toFixed(2)} s across, typical ${mid(crosses).toFixed(2)}`);
   });
 
   // Reduced motion: at every size, nothing plays, nothing is added, nothing runs.
