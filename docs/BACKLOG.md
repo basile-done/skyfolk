@@ -17,7 +17,7 @@ Chosen scope, built in this order (the items stay in their own entries below; ea
 3. Small fixes: Sf. Andrei's wrong header comment; one shared firefly for Sf. Ilie and 1 Iunie; dusk heading badges (#18); the shared looks test moves to `toolkit.test.mjs`.
 4. The Christmas tree stays up on 25 December with the gifts under it: built.
 5. A `sf_preview` token for the small hours (`rising`): built.
-6. Finishing the visual editor's remaining steps (#9), including shows that share a day taking turns ("Coming up" and the note on a row).
+6. Finishing the visual editor's remaining steps (#9), including shows that share a day taking turns ("Coming up" and the note on a row): built (the parts needing no decision; what is left is in the #9 entry).
 7. The "what's on today" card (#29).
 
 Added by the maintainer on 2 December 2026:
@@ -35,15 +35,14 @@ Not in 2.2.3: minifying (deferred). Paște's night lantern hunt was dropped.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Live self-test on the Marketplace install:** 0.1.0 installs from the Marketplace by link; run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install) and confirm the validation workflow passes on GitHub.
 - **Show rhythm:** the loop runs continuously by default; a toggle turns pauses on, and then two timers (time on, time off) apply. Open: the option's name, the timers' defaults, how the editor shows them. Proposed in `dev/EDITOR.md`, "Show rhythm": `breaks: true`, `play_minutes: 1`, `break_minutes: 3`, the old `seasonal_run` and `seasonal_pause` still read; to be confirmed. The editor shows `seasonal_run` and `seasonal_pause` under "Rhythm" until then. (#10)
-- **Visual editor** (#9): built (steps 1–4 of `dev/EDITOR.md`, "Build order": `shows:` and `showsOn` in the core, the editor file in every build, the editor with its forms and lists, preview after the dialog closes; a hand checklist in `tests/README.md`). Left:
+- **Visual editor** (#9): built (steps 1–5 of `dev/EDITOR.md`, "Build order": `shows:` and `showsOn` in the core, the editor file in every build, the editor with its forms and lists, preview after the dialog closes, "Coming up" from the core's `agenda` and the "they take turns" note on a row; a hand checklist in `tests/README.md`). Left:
   1. **Confirm the proposals** in `DECISIONS.md`, "Visual editor" (the working answers to the design's open questions, the picker's documentation link; the weather-entity suggestion is not built, a few lines in the core once decided).
   2. **Try it on the test channel** with the hand checklist: whether Home Assistant 2026.11 and 2026.12 give a custom editor `ha-form` or the editor falls back to its own form; Save, preview after closing, switching to the code editor and back.
-  3. "Coming up" (the next 30 days) and the "they take turns" note on a row (shows that share a day take turns now, and "ON NOW" marks every show of the day that takes turns, from the core's `resolveAll` in `playingOn`); the function (`agenda`) is shared with #29.
-  6. Left from the review (taste): a pick can play under the open dialog after switching to the code editor once a nested dialog has closed; without `ha-form` the options appear after 2 seconds and move the lists; a disabled ▶ (Shows off) gives its reason only in a tooltip; a holiday that names `cultures` and sets `defaultOn: false` builds without complaint (the `defaultOn` is ignored).
+  6. Left from the review (taste): a pick can play under the open dialog after switching to the code editor once a nested dialog has closed; without `ha-form` the options appear after 2 seconds and move the lists.
   4. Rhythm (#10) in the editor, with the option.
   7. **Built on branch `2.2.3-beta-basefunction`, not yet merged: the ▶ preview plays with motion forced** (#39): the preview a viewer asks for in the editor plays even when the device asks for reduced motion (as the developer preview's `force`), and the editor says plainly, next to the button, when animations are turned off on the device it is viewed from. Change the "Preview plays on the dashboard" rule in `DECISIONS.md` with it.
   5. When a second calendar ships: `getStubConfig(hass)` picks the calendar of `hass.config.country`; the region chips (Nationwide, then each region named by a holiday's `region` fact) then list that calendar's regions too.
-- **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows. (A `whatsOn(card)` helper giving that day's shows as plain data was drafted in the core and taken out again to save size; build it with the card.)
+- **A "what's on today" card** (#29): an optional card that, when tapped, explains what plays on the dashboard that day, phase by phase (dawn, morning, afternoon, dusk, night): which show or shows taking turns, the day itself, a lead-up or an afterglow, and how today's weather changes it. It reads only what the card already knows. (A `whatsOn(card)` helper giving that day's shows as plain data was drafted in the core and taken out again to save size; build it with the card, on the core's `agenda`, which the editor's "Coming up" already uses: each day's shows with their part, the shows taking turns and what is hidden behind.)
 
 ## Open questions for the maintainer
 
