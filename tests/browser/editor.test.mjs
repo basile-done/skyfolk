@@ -294,7 +294,7 @@ for (const haform of [true, false]) {
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
       assert.match(got.text, /reduced motion: shows and previews do not play here/);
-      assert.ok(got.pv.length === 19 && got.pv.every(Boolean));
+      assert.ok(got.pv.length === 28 && got.pv.every(Boolean));
     }, { haform, reduced: true });
   });
 }
