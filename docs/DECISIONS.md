@@ -79,10 +79,9 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 
 ## Rules for every show
 
-
 - **No costumes or sprites for unusual weather.** A show's art follows the place and season of its holiday, not freak weather: no summer dresses redrawn for snow in July. Weather still changes what a show does, not what its figures wear. (2 December 2026)- **Nothing flashes** and there are no full-screen brightness changes. A lamp that goes dark and comes back, such as a firefly's (the shared firefly), comes up and dies away over at least two seconds each way and never blinks. A steady glow that only breathes (a lantern's) and a one-off burst (fireworks, a shooting star, a lighthouse's sweep) are not such lamps. Known exceptions: Sf. Ilie's and 1 Iunie's firefly dots still blink faster (`BACKLOG.md`, "Technical debt").
 - **Taps pass through.** Overlays never take pointer events.
-- **Reduced motion:** nothing plays when the device asks for reduced motion. That includes what the weather puts on the cards (snow caps, puddles): the card-top overlay does not exist then.
+- **Reduced motion:** nothing plays when the device asks for reduced motion, except the editor's ▶ preview, which the viewer asks for and which plays with motion forced for its one window (#39). That includes what the weather puts on the cards (snow caps, puddles): the card-top overlay does not exist then.
 - **Hidden tab or leaving the view** stops everything and removes the overlays.
 - **Scrolling rule:** anything tied to card positions fades when scrolling starts and comes back, re-measured, when it stops; nothing is measured while scrolling. Things fixed to the screen (flybys) ignore scrolling.
 - **Dialogs:** card-tied things hide while a Home Assistant dialog is open and return when it closes.
