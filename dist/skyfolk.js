@@ -3496,8 +3496,11 @@ const SHOW = {
     for (const c of SkyfolkCard._live) if (c._config && c._config.seasonal !== false) return c;
     return null;
   },
-  // sf_preview=…,force in the page address plays anyway (this page only).
-  reduced: () => !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+  // sf_preview=…,force in the page address plays anyway (this page only),
+  // and so does the editor's ▶ preview while it runs (force, set by
+  // editorPreview in card/30-editor.js).
+  force: false,
+  reduced() { return !this.force && !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
   minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
   runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
   pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },
@@ -4226,17 +4229,19 @@ const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGA
 function editorPreview(pick) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
+  SHOW.force = false;
   Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
   if (!id) return;
   P.timer = setInterval(() => {
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
     P.next = Infinity; // one try at a time
+    SHOW.force = true; // the viewer asked for it: plays even with reduced motion
     SHOW.play(id).then((ok) => {
       if (P.pick !== id) return;
       if (ok) editorPreview(null);
-      else P.next = Date.now() + P.AGAIN;
-    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
+      else { SHOW.force = false; P.next = Date.now() + P.AGAIN; }
+    }, () => { if (P.pick === id) { SHOW.force = false; P.next = Date.now() + P.AGAIN; } });
   }, 400);
 }
 

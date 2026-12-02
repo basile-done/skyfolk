@@ -8,6 +8,20 @@ This file is the ordered plan. Things users can see (bugs, show requests) also h
 
 - **When a collaborator is added:** change the "Gate main" ruleset to require 1 approval, and give the owner (repository admin) a bypass allowed only through pull requests. Collaborators then need the owner's review; the owner still merges their own work once "Skyfolk tests" passes. Today: 0 approvals and no bypass (`DECISIONS.md`, "Tests").
 
+## 2.2.3 (branch `2.2.3-beta-basefunction`, from `v0.2.2-beta.1`; a pre-release line, not a release)
+
+Chosen scope, built in this order (the items stay in their own entries below; each is struck there when built):
+
+1. The ▶ preview plays with motion forced, and the editor says when animations are off (#39): built.
+2. Moș Nicolae's boots stay shiny (#8; his day is 6 December).
+3. Small fixes: Sf. Andrei's wrong header comment; one shared firefly for Sf. Ilie and 1 Iunie; dusk heading badges (#18); the shared looks test moves to `toolkit.test.mjs`.
+4. The Christmas tree stays up on 25 December with the gifts under it.
+5. A `sf_preview` token for the small hours (`rising`).
+6. Finishing the visual editor's remaining steps (#9), including shows that share a day taking turns ("Coming up" and the note on a row).
+7. The "what's on today" card (#29).
+
+Not in 2.2.3: splitting the shared helpers into their own files (under discussion), minifying (deferred).
+
 ## Next
 
 - **README animations:** short animations of a few shows for the README.
@@ -56,7 +70,7 @@ Each is built one way today and waits for a yes or a change.
 6. **Moș Nicolae, 4 Dec:** after the polishing action the boots should look shiny and stay shiny. (#8)
 7. **Christmas tree on 25 Dec.** The finished tree stays on Christmas Day, with unopened gifts beside it; the wrappings of 26–28 Dec lie where the gifts stood. Today `plan()` gives the day no decorations and `keeper()` removes the lead-up's when the day starts. The shared Santa and snow-caps suites and the self-test must accept decorations on the day. The tree's lights keep their rule: a soft glow at dusk, at night and in fog.
 8. **Paște's night hunt by lantern.** At night on Easter Monday and Tuesday the hare hunts by lantern: slowly, one or two eggs a window, led by the eggs' glow; then he puts the lantern down and sleeps by his basket, as today, until the window ends. The hen and the lamb stay asleep. The lantern is the shared soft glow and never flickers. No lantern on Saturday or Sunday night (nothing that could be read as the night service's light). On a day of only night this also gives a hunt (today the hare only sleeps then).
-9. **Mismatched weather, small.** Seen while giving every show a look in every weather: a snowman at a hot feels-like temperature does not melt; 1 Iunie's chalk drawings stay fully visible in snow; Sânziene's fairies dance in snow in their summer dresses.
+9. **Mismatched weather, small.** Seen while giving every show a look in every weather: a snowman at a hot feels-like temperature does not melt; 1 Iunie's chalk drawings stay fully visible in snow.
 
 ## Features
 
@@ -70,7 +84,7 @@ Each is built one way today and waits for a yes or a change.
   pass 30 KB; a holiday picked outside the chosen cultures (with #9).
 - **Install size at scale:** every install downloads every show file;
   revisit before about 300 shows (packs as separate repositories).
-- **Optional:** minify the shipped files.
+- **Deferred: minify the shipped files.** Not at this stage; the logic is still being built up and down, so it would be redone. Revisit once it settles.
 - **Optional, undecided:** moon phase in the sky; zodiac sign of the date.
 - **Birthdays and family occasions:** other projects have them; not decided here.
 
