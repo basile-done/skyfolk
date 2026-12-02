@@ -28,8 +28,9 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, c
 //                  cheese, bread and onions, a fiddler plays on a neighbouring
 //                  card, she and the shepherd dance; the dog eyes the cheese
 //                  and is told to sit, or the lamb hops to the fiddle. At night
-//                  the meal is quiet. Measure weighs heavier in the morning,
-//                  the meal in the afternoon and at dusk.
+//                  the meal is quiet. The two take turns, the measuring first
+//                  at night and in the morning, the meal in the afternoon and
+//                  at dusk; dawn is always the measuring.
 //   after 0 (Mon)  the climb: the gate open, embers, a full tally; the
 //                  biggest flock follows him over the cards and away (the lamb
 //                  lags one time in three, the dog behind it); in daylight the
@@ -203,26 +204,22 @@ const CETERAS = [
   dots(FIDDLER0, [...bow(5, 7), [5, 8, "s"]]),
 ];
 
-// The fold's milking gate (34 × 12): 0 two posts and one rail, 1 the full
-// wattle fence, 2 the fence with the gap in the middle and a shingle lean-to
-// over a stool beside it, 3 the same with the gate hurdle swung open.
+// The fold's milking gate (34 × 12): 0 two posts and one rail, 1 the fence
+// (posts and two rails, sky between), 2 the fence with a wide gap and an
+// open shingle lean-to over a stool, 3 the same with the gate hurdle open.
 function strungaFrame(k) {
-  const pts = [], post = (x, y0) => { for (let y = y0; y < 12; y++) pts.push([x, y, "l"]); };
-  const wattle = (x0, x1) => { for (let y = 4; y < 12; y++) for (let x = x0; x <= x1; x++) pts.push([x, y, (x + y) % 2 ? "b" : "a"]); };
-  if (k === 0) {
-    for (let x = 1; x <= 32; x++) pts.push([x, 6, "b"]);
-    post(1, 3); post(32, 3);
-  } else if (k === 1) {
-    wattle(1, 32);
-    [1, 11, 22, 32].forEach((x) => post(x, 3));
-  } else {
-    wattle(1, 12); wattle(19, 32);
-    [1, 12, 32].forEach((x) => post(x, 3));
-    post(19, 1); post(29, 1);
-    for (let x = 18; x <= 30; x++) pts.push([x, x < 25 ? 0 : 1, x % 2 ? "a" : "l"]);
-    for (let x = 22; x <= 25; x++) pts.push([x, 9, "l"]);
-    pts.push([22, 10, "a"], [25, 10, "a"], [22, 11, "a"], [25, 11, "a"]);
-    if (k === 3) for (let y = 3; y < 12; y++) pts.push([13, y, "b"], [14, y, y % 2 ? "a" : "b"]);
+  const pts = [], post = (x, y0) => { for (let y = y0; y < 12; y++) pts.push([x, y, "a"], [x + 1, y, "l"]); };
+  const rails = (x0, x1, ys = [4, 8]) => { for (const y of ys) for (let x = x0; x <= x1; x++) pts.push([x, y, "b"], [x, y + 1, "a"]); };
+  if (k === 0) { rails(1, 32, [6]); post(0, 3); post(31, 3); }
+  else if (k === 1) { rails(1, 32); [0, 10, 21, 31].forEach((x) => post(x, 3)); }
+  else {
+    rails(1, 11); rails(21, 32, [8]);
+    [0, 10, 31].forEach((x) => post(x, 3));
+    post(20, 1);
+    for (let x = 19; x <= 33; x++) pts.push([x, x < 26 ? 0 : 1, x % 2 ? "a" : "l"]);
+    for (let x = 23; x <= 26; x++) pts.push([x, 9, "l"]);
+    pts.push([23, 10, "a"], [26, 10, "a"], [23, 11, "a"], [26, 11, "a"]);
+    if (k === 3) for (let y = 3; y < 12; y++) pts.push([12, y, "b"], [13, y, y % 2 ? "a" : "b"]);
   }
   return dots(blank(34, 12), pts);
 }
@@ -326,9 +323,6 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// Test switch (read only by the browser tests): force the day's scene,
-// "measure" or "meal" (a storm, exceptional weather and no cards still measure).
-const FORCE = { scene: null };
 const WET = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 // What the baci wears: the cloak pulled up as a hood in rain and storms
 // (never an umbrella), the cloak in the cold, in a frost and in snow, dark
@@ -348,8 +342,12 @@ function fireOf(ctx) {
   if (ctx.part === "day") return "burning";
   return i === 0 ? "embers" : ph === "night" ? "burning" : null;
 }
-// The day's chance of the measuring (else the meal), by phase.
-const MEASURE = { night: 0.5, dawn: 1, morning: 0.8, afternoon: 0.3, dusk: 0.2 };
+// The day's scene by phase: 2 always the measuring, 1 the measuring first
+// then the meal, 0 the meal first; they take turns (step).
+const MEASURE = { night: 1, dawn: 2, morning: 1, afternoon: 0, dusk: 0 };
+// The fold needs a card this wide; without one everything is told by the walk.
+const FOLD_W = 280;
+const bareOf = (cards) => !cards.some((c) => c.width >= FOLD_W);
 // The animals following the baci: ewes (one black one when there are three
 // or more sheep), the lamb, the dog always last. ram: with the bellwether;
 // late: [which, ms] one that lags.
@@ -364,7 +362,7 @@ function flockOf(n, ram, lamb, late) {
   return list;
 }
 // One sequence: what it shows. s: r, r2, r3 (chances), bare (no card to put
-// the fold on: everything is told by the walk), scene (the day's scene, forced) →
+// the fold on: everything is told by the walk), step (the window's sequence) →
 // { scene ("build" | "eve" | "measure" | "meal" | "climb" | "pasture"),
 //   pass (null, or { who: "baci" | "dog", carry, flock }), flock (the
 //   followers' kinds), carry, fence, fire, glow, dress, gap, and per scene:
@@ -403,7 +401,8 @@ function plan(ctx, s = {}) {
     if (bare || r3 < 1 / 3) p.pass = walk("baci", "faggot", flockOf(2 + Math.floor(r2 * 2), false, true, late));
     p.dogRound = !bare && !kept;
   } else if (part === "day") {
-    const measure = kept || bare || fam === "storm" || (s.scene === "measure" || s.scene === "meal" ? s.scene === "measure" : r < (MEASURE[ph] != null ? MEASURE[ph] : 0.5));
+    const m = MEASURE[ph] != null ? MEASURE[ph] : 1, step = s.step | 0;
+    const measure = kept || bare || fam === "storm" || m === 2 || (step % 2 === 0) === (m === 1);
     p.fence = 2; p.tally = Math.min(4, Math.floor(r * 5));
     if (measure) {
       p.scene = "measure"; p.carry = "pail";
@@ -449,33 +448,34 @@ function sheepStrips(S, k, ctx) {
   if (k === "lamb") return snow ? [S.lambSnow] : [];
   return [snow ? S.eweSnow : wet ? S.eweWet : null].filter(Boolean);
 }
-// Where things stand in the fold (px from the box's left).
+// Where things stand in the fold (px from the box's left). Outside the fence
+// (left): the dog, the fire, then the queue of ewes up to the gate, or the
+// meal (the towel, the woman, the shepherd by the fence's end); inside (right): the pen and the
+// lamb; the pails under the lean-to. Nothing piles up from 268 px on.
 function layout(W, S) {
-  const fence = Math.round(W * 0.5 - S.strunga.w / 2), fireC = Math.round(Math.max(S.fire.w / 2 + 2, W * 0.14));
-  return {
-    W, fence, fireC, fenceR: fence + S.strunga.w,
-    pails: Math.round(Math.min(W - 2 * S.pail.w - 2, W * 0.72)),
-    spread: Math.round(Math.min(W - S.spread.w, W * 0.86 - S.spread.w / 2)),
-  };
+  const fence = Math.max(150, Math.round(W / 2 - S.strunga.w / 2)), fenceR = fence + S.strunga.w, fireC = S.dog.w + 4 + S.fire.w / 2;
+  const lamb = Math.min(fenceR + 100, W - S.lamb.w - 2);
+  return { W, fence, fireC, fenceR, lamb, pen: Math.max(10, Math.min(30, Math.round((lamb - fenceR - 28) / 2))), spread: fireC + S.fire.w / 2 + 2 };
 }
 // A spot by name (a figure's left edge).
 function spotX(L, S, at, k = 0) {
   switch (at) {
-    case "wait": return L.fence - 26 - 22 * k;
+    case "wait": return Math.max(L.fireC + 15 + (2 - k) * 10, L.fence - 32 - 24 * k);
     case "gap": return L.fence + 12;
-    case "pen": return L.fenceR - 4 + 18 * k;
+    case "pen": return L.fenceR - 4 + L.pen * k;
     case "graze": return Math.round(L.W * 0.26) + 30 * k;
     case "milk": return L.fence + 58;
     case "milkPail": return L.fence + 40;
     case "rail": return L.fence + 18;
-    case "pails": return L.pails + 18 * k;
+    case "pails": return L.fence + 30 + 16 * k;
     case "fire": return L.fireC + 6;
-    case "dog": return Math.max(0, L.fireC - 44) + 30 * k;
-    case "lamb": return L.fenceR + 50;
+    case "dog": return 2 + 30 * k;
+    case "lamb": return L.lamb;
     case "spread": return L.spread;
     case "shelter": return L.fence + 38;
-    case "woman": return L.spread - 26;
-    case "dance": return L.spread - 62;
+    case "woman": return L.spread + 36;
+    case "dance": return L.spread + 66;
+    case "pet": return spotX(L, S, "wait", k) + 24;
     case "gate": return L.fence + 6;
     case "guard": return L.fence + 40;
     default: return at;
@@ -494,8 +494,8 @@ function stageDecor(run, st, S, ctx) {
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
-      const fit = cards.filter((c) => c.width >= 220 && c.top < innerHeight * 0.85);
-      const best = (fit.length ? fit : cards.filter((c) => c.width >= 220)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const fit = cards.filter((c) => c.width >= FOLD_W && c.top < innerHeight * 0.85);
+      const best = (fit.length ? fit : cards.filter((c) => c.width >= FOLD_W)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },
@@ -561,18 +561,23 @@ function callIn(run, d, S, ctx, x, y, dx = 10) {
   const b = firstBox(d);
   if (b && !d.dead && DECOR.state === "shown") rise(run, d.g, callOf(S, ctx), b.x + x, b.y + y, { dx, up: 22, ms: 1500 });
 }
-// Slide a figure of the fold by dx px over ms, then keep it there (in data:
-// the new spot) → false once the window ended.
-async function slide(run, d, cls, dx, ms, then) {
+// Slide a figure of the fold by dx px over ms, stepping walk = [sprite,
+// first frame, ms a round] (4 frames), then keep it there (in data: the new
+// spot) → false once the window ended.
+async function slide(run, d, cls, dx, ms, then, walk) {
   const el = partOf(d, cls);
   if (el) {
+    const steps = walk ? cycleTiles(el, walk[0], walk[1], 4, walk[2]) : [];
     const a = run.fx(el, [{ transform: "translateX(0)" }, { transform: `translateX(${Math.round(dx)}px)` }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
     await a.finished.catch(() => {});
+    steps.forEach((x) => x.cancel());
     if (el.isConnected) { el.style.left = `${parseFloat(el.style.left) + Math.round(dx)}px`; a.cancel(); }
   } else if (!(await run.sleep(ms))) return false;
   if (then) then();
+  if (el && !el.isConnected) DECOR.redraw(d); // redrawn meanwhile (a scroll): at the new spot
   return !run.dead;
 }
+const sheepWalk = (d, S, k) => [S[d.data.sheep[k].k], EF.walk, 520];
 // A little hop of a figure (the lamb); a snow puff on landing in snow.
 function hop(run, d, cls, ms = 360, lift = 8) {
   const el = partOf(d, cls);
@@ -596,12 +601,13 @@ function setStage(d, S, P, ctx) {
   } else if (P.scene === "eve") {
     D.pails = [{ f: 0, at: "pails" }, { f: 0, at: "pails", i: 1 }];
     const f = P.eve === "feed" || P.kept ? EF.lie : EF.graze;
-    D.sheep = [{ k: "ram", f: 6, at: "wait", i: 2 }, { k: "ewe", f, at: "wait" }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "pen", i: 2 }];
+    D.sheep = [{ k: "ram", f: 6, at: "wait", i: 2 }, { k: "ewe", f, at: "wait", i: 0 }, { k: "eweDark", f, at: "wait", i: 1 }, { k: "ewe", f, at: "pen" }, { k: "lamb", f: f === EF.lie ? 6 : 0, at: "pen", i: 2 }];
     D.dog = P.dogRound ? null : { f: DF.sit, at: "dog" };
   } else if (P.scene === "measure") {
     D.tally = P.tally;
     D.pails = [{ f: 0, at: "milkPail" }];
-    D.sheep = [...wait(P.milk, P.milk >= 2), { k: "lamb", f: P.kept ? 6 : 0, at: "lamb" }];
+    D.sheep = P.pass ? [] : [...wait(P.milk, P.milk >= 2), { k: "lamb", f: P.kept ? 6 : 0, at: "lamb" }];
+    D.wait = [...wait(P.milk, P.milk >= 2), { k: "lamb", f: 0, at: "lamb" }];
     if (P.kept) { D.baci = { f: BF.stand, at: "guard" }; D.dog = { f: DF.sit, at: "dog" }; }
   } else if (P.scene === "meal") {
     D.tally = P.tally; D.pot = true;
@@ -884,16 +890,16 @@ async function eveScene(run, st, S, ctx, P, side) {
   if (!L) return;
   const dx = spotX(L, S, "gap") - spotX(L, S, s.at, s.i);
   setSheep(d, kk, EF.walk, S);
-  if (!(await slide(run, d, `s${kk}`, dx, 1200))) return;
+  if (!(await slide(run, d, `s${kk}`, dx, 1200, null, sheepWalk(d, S, kk)))) return;
   hop(run, d, `s${kk}`, 320, 4);
   if (!(await run.sleep(500))) return;
   Object.assign(s, { at: "gap", flip: true });
   DECOR.redraw(d);
   setSheep(d, kk, EF.walk, S);
   const back = spotX(L, S, "wait", s.i) - spotX(L, S, "gap");
-  if (!(await slide(run, d, `s${kk}`, back, 1200))) return;
+  if (!(await slide(run, d, `s${kk}`, back, 1200, null, sheepWalk(d, S, kk)))) return;
   Object.assign(s, { at: "wait", flip: false, f: EF.stand });
-  d.data.baci = { f: BF.kneel, at: "wait", i: s.i - 1.1, flip: true }; DECOR.redraw(d); appear(run, d, "bc");
+  d.data.baci = { f: BF.kneel, at: "pet", i: s.i, flip: true }; DECOR.redraw(d); appear(run, d, "bc");
   if (!(await run.sleep(1600))) return;
   setSheep(d, kk, EF.graze, S);
   setBaci(d, S, BF.stand);
@@ -921,6 +927,7 @@ async function measureScene(run, st, S, ctx, P, side) {
     if (run.dead) return;
   }
   if (!fold(d)) return run.sleep(1500);
+  if (!d.data.sheep.length) { d.data.sheep = d.data.wait; DECOR.redraw(d); d.data.sheep.forEach((x, k) => appear(run, d, `s${k}`)); }
   // he kneels under the lean-to; the ewes come through the gap one at a time
   d.data.baci = { f: BF.kneel, at: "milk", flip: true };
   if (!d.data.dog) d.data.dog = { f: P.pant ? DF.pant : DF.sit, at: "dog" };
@@ -935,7 +942,7 @@ async function measureScene(run, st, S, ctx, P, side) {
     const s = d.data.sheep[k];
     if (s.f === EF.lie) { setSheep(d, k, EF.stand, S); if (!(await run.sleep(400))) return; }
     setSheep(d, k, EF.walk, S);
-    if (!(await slide(run, d, `s${k}`, spotX(L, S, "gap") - spotX(L, S, "wait", n), 1200, () => { s.at = "gap"; }))) return;
+    if (!(await slide(run, d, `s${k}`, spotX(L, S, "gap") - spotX(L, S, "wait", n), 1200, () => { s.at = "gap"; }, sheepWalk(d, S, k)))) return;
     setSheep(d, k, EF.stand, S);
     for (let q = 0; q < 2; q++) { puffIn(run, d, milkX, STAGE_H - 14, "#ffffff", 2, 6); if (!(await run.sleep(450))) return; }
     filled = Math.min(3, filled + (P.milk === 1 ? 2 : P.milk === 2 && n === 1 ? 2 : 1));
@@ -943,7 +950,7 @@ async function measureScene(run, st, S, ctx, P, side) {
     if (P.steam) puffIn(run, d, milkX, STAGE_H - 22, "#eef3fb", 3, 6);
     if (P.shake) { setSheep(d, k, EF.shake, S); puffIn(run, d, spotX(L, S, "gap") + 14, STAGE_H - 14, "#9ad0ff", 4, 18); if (!(await run.sleep(400))) return; }
     setSheep(d, k, EF.walk, S);
-    if (!(await slide(run, d, `s${k}`, spotX(L, S, "pen", n) - spotX(L, S, "gap"), 1100, () => { s.at = "pen"; s.i = n; }))) return;
+    if (!(await slide(run, d, `s${k}`, spotX(L, S, "pen", n) - spotX(L, S, "gap"), 1100, () => { s.at = "pen"; s.i = n; }, sheepWalk(d, S, k)))) return;
     setSheep(d, k, P.rest ? EF.lie : EF.graze, S);
   }
   if (P.rest) {
@@ -964,7 +971,7 @@ async function measureScene(run, st, S, ctx, P, side) {
   if (!(await run.sleep(1600))) return;
   setBaci(d, S, BF.stand);
   if (d.data.tally != null) {
-    d.data.tally = Math.min(5, d.data.tally + 1);
+    st.tally = d.data.tally = Math.min(5, d.data.tally + 1);
     showFrame(partOf(d, "rb"), S.raboj, d.data.tally);
     puffIn(run, d, L.fence + 64, STAGE_H - 18, "#c99a63", 3, 8);
   }
@@ -1028,13 +1035,13 @@ async function mealScene(run, st, S, ctx, P) {
   if (P.small === "dog" && d.data.dog) {
     const dg = partOf(d, "dg");
     showFrame(dg, S.dog, 0);
-    if (!(await slide(run, d, "dg", 10, 900))) return;
+    if (!(await slide(run, d, "dg", 10, 900, null, [S.dog, 0, 400]))) return;
     setBaci(d, S, BF.read);
     const bc = partOf(d, "bc");
     if (bc) run.fx(bc, [{ transform: "translateY(0)" }, { transform: "translateY(-3px)", offset: 0.3 }, { transform: "translateY(0)" }], { duration: 400 });
     if (!(await run.sleep(600))) return;
     setBaci(d, S, BF.stand);
-    if (!(await slide(run, d, "dg", -10, 600))) return;
+    if (!(await slide(run, d, "dg", -10, 600, null, [S.dog, 0, 400]))) return;
     showFrame(partOf(d, "dg"), S.dog, DF.sit);
   } else if (P.small === "lamb") {
     const lk = d.data.sheep.findIndex((s) => s.k === "lamb");
@@ -1088,8 +1095,10 @@ async function pastureScene(run, st, S, ctx, P, side) {
       if (el && ctx.family !== "snow") showFrame(el, S.tuft, 1);
       const lb = b.el.querySelector('[class^="lb"]');
       if (lb && k < 3) {
-        run.fx(lb, [{ transform: "translate(0,0)" }, { transform: `translate(${(k % 2 ? -1 : 1) * 8}px,-8px)`, offset: 0.5 }, { transform: `translate(${(k % 2 ? -1 : 1) * 14}px,0)` }], { duration: 480, easing: "ease-out", fill: "forwards" });
-        if (P.paw) run.later(480, () => { const bx = lb.getBoundingClientRect(); puff(run, bx.left + 10, bx.bottom - 2, { n: 4, spread: 12, parent: d.g }); });
+        const x0 = lb.ox || 0, dx = (k % 2 ? -1 : 1) * 14;
+        lb.ox = x0 + dx;
+        run.fx(lb, [{ transform: `translate(${x0}px,0)` }, { transform: `translate(${x0 + dx / 2}px,-8px)`, offset: 0.5 }, { transform: `translate(${x0 + dx}px,0)` }], { duration: 480, easing: "ease-out", fill: "forwards" });
+        if (P.paw) run.later(480, () => { if (DECOR.state !== "shown" || !lb.isConnected) return; const bx = lb.getBoundingClientRect(); puff(run, bx.left + 10, bx.bottom - 2, { n: 4, spread: 12, parent: d.g }); });
       }
     }
   }
@@ -1104,14 +1113,10 @@ async function pastureScene(run, st, S, ctx, P, side) {
     if (ctx.phase === "dusk") D.lie = true;
     DECOR.redraw(d);
   } else if (P.beat === "cheese") {
-    const b = box(), cs = b && b.el.querySelector(".cs");
-    const drip = cs ? cycleTiles(cs, S.cas, 0, 2, 1400) : [];
-    D.baci = BF.kneel; DECOR.redraw(d);
+    const drip = () => { const cs = box() && box().el.querySelector(".cs"); if (cs) cycleTiles(cs, S.cas, 0, 2, 1400); };
+    D.baci = BF.kneel; DECOR.redraw(d); drip();
     if (!(await run.sleep(1400))) return;
-    D.baci = P.rest ? BF.doze : BF.stand; DECOR.redraw(d);
-    const cs2 = box() && box().el.querySelector(".cs");
-    if (cs2) cycleTiles(cs2, S.cas, 0, 2, 1400);
-    drip.forEach((a) => a.cancel());
+    D.baci = P.rest ? BF.doze : BF.stand; DECOR.redraw(d); drip();
     if (!(await run.sleep(2000))) return;
   } else if (!(await run.sleep(3500))) return;
   // the dog's round of the cards
@@ -1129,8 +1134,9 @@ async function play(run, ctx) {
   const S = sprites();
   const st = run.so || (run.so = { step: 0 });
   const step = st.step++, side = step % 2 ? -1 : 1;
-  const bare = DECOR.forDecor(run.owner).length === 0;
-  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), bare, scene: FORCE.scene });
+  const bare = bareOf(DECOR.forDecor(run.owner));
+  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), bare, step });
+  if (ctx.part === "day") P.tally = st.tally = st.tally != null ? st.tally : P.tally; // one tally all day
   if (P.fence != null && !st.stana) st.stana = stageDecor(run, st, S, ctx);
   if (st.stana) setStage(st.stana, S, P, ctx);
   if (P.scene === "pasture" && !st.pasune) st.pasune = pastureDecor(run, st, S, ctx);
@@ -1172,7 +1178,7 @@ defineSeason({
   },
   internals: {
     SO_PAL, DARK_PAL, BACI, BF, HEAD_Y, EWE, EF, RAM, LAMB, DOG, DF, WOMAN, CETERAS, STRUNGA, PAIL, CARAMB, RABOJ, FIRE, CEAUN, SPREAD, CAS, TRAMBITA, CALL, LANTERN, TUFT, RAIL, FAGGOT, ART, sprites,
-    dressOf, gapOf, fireOf, flockOf, plan, layout, spotX, FORCE,
+    dressOf, gapOf, fireOf, flockOf, plan, layout, spotX, bareOf, FOLD_W,
   },
 });
 } // end of the show's own code

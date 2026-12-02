@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "tanjaua";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, sweat, wearFrame, windOf } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // tanjaua: Tânjaua de pe Mara, the ploughman's day (Maramureș, the Mara valley; the second Sunday of May; lead-up Friday: the plough team cuts the first furrow and the ploughman walks his cards; Saturday: the young men dress the yoke poles with birch, ribbons, a towel and a bell by a carved gate; Sunday: pairs of lads pull the ploughman on the plough's little cart to the stream, a pail splashes him for a rich year, a fiddler plays and the village dances; afterglow Monday: the poles carried home, green shoots in the furrow; in real rain the sky does the splashing)
 //
@@ -108,7 +108,7 @@ const FECIOR = [
   M_LAD.f(["....wkkkkwwws.", "...wwkkkkw....", "...wwkkkkw....", "...s.kkkk....."], LEGS.kneeA),
   M_LAD.f(["....wkkkkwwws.", "....wkkkkw....", "....wkkkkw....", "....skkkk....."], LEGS.kneeB),
 ];
-const FR = { walk: -1, jump: 4, slip: 5, spread: 6, up: 6, towel: 7, brow: 8, palm: 9, danceA: 7, danceB: 8, stand: 3 };
+const FR = { jump: 4, slip: 5, spread: 6, up: 6, towel: 7, brow: 8, palm: 9, danceA: 7, danceB: 8, stand: 3 };
 // A girl (13 × 20): a white headscarf with pink dots, a braid, a white
 // blouse under a short black vest, a white skirt to the knee under the
 // red-and-black striped apron (the strongest block on her), white socks.
@@ -229,16 +229,18 @@ const GATE0 = [
   ...Array.from({ length: 15 }, (_, i) => (i % 2 ? "..bab................bab.." : "..blb................blb..")),
 ];
 const GATE = [GATE0, dots(GATE0, [[12, 9, "k"], [12, 10, "k"], [11, 11, "k"], [12, 11, "L"], [13, 11, "k"], [11, 12, "k"], [12, 12, "y"], [13, 12, "k"], [12, 13, "k"]])];
-// A yoke pole stood on end (9 × 22), leaning a pixel, its bar across the
-// top: 0 bare, 1 the birch plume, 2 plume and ribbons, 3 full (the towel and
-// the bell), 4 the day after (the plume gone, one ribbon left).
+// A yoke pole stood on end (9 × 22), leaning a pixel: a plain shaft, no bar
+// across it (a bar near the top would read as a cross). 0 bare, 1 the birch
+// plume on its tip, 2 plume and ribbons falling from under it, 3 full (the
+// towel tied round the shaft, the bell), 4 the day after (the plume gone, one
+// ribbon left).
 function pole(stage) {
   let g = blank(9, 22);
-  g = dots(g, [...Array.from({ length: 15 }, (_, i) => [i < 7 ? 5 : 4, 7 + i, "a"]), ...Array.from({ length: 7 }, (_, i) => [1 + i, 7, "b"])]);
+  g = dots(g, Array.from({ length: 15 }, (_, i) => [i < 7 ? 5 : 4, 7 + i, "a"]));
   if (stage >= 1 && stage <= 3) g = stamp(g, [".EEE.", "EEGEE", "EGEGE", "GEGEG", "EGEGE", ".GaG.", "..a.."], 3, 0);
-  if (stage >= 2 && stage <= 3) g = dots(g, [[3, 8, "X"], [3, 9, "X"], [3, 10, "X"], [7, 8, "Y"], [7, 9, "Y"], [7, 10, "Y"], [7, 11, "Y"], [6, 8, "Z"], [6, 9, "Z"]]);
-  if (stage === 3) g = dots(g, [[1, 10, "n"], [2, 10, "n"], [1, 11, "n"], [2, 11, "n"], [1, 12, "n"], [2, 12, "n"], [1, 13, "r"], [2, 13, "r"], [6, 13, "y"], [6, 14, "y"], [7, 14, "y"]]);
-  if (stage === 4) g = dots(g, [[6, 8, "X"], [6, 9, "X"], [6, 10, "X"]]);
+  if (stage >= 2 && stage <= 3) g = dots(g, [[4, 7, "X"], [3, 8, "X"], [3, 9, "X"], [2, 10, "X"], [6, 7, "Y"], [7, 8, "Y"], [7, 9, "Y"], [7, 10, "Y"], [8, 11, "Y"], [6, 8, "Z"], [6, 9, "Z"]]);
+  if (stage === 3) g = dots(g, [[4, 12, "n"], [3, 12, "n"], [3, 13, "n"], [2, 13, "n"], [3, 14, "n"], [2, 14, "n"], [2, 15, "r"], [3, 15, "r"], [6, 13, "y"], [6, 14, "y"], [7, 14, "y"]]);
+  if (stage === 4) g = dots(g, [[6, 7, "X"], [6, 8, "X"], [6, 9, "X"]]);
   return g;
 }
 const POLE = [0, 1, 2, 3, 4].map(pole);
@@ -401,7 +403,7 @@ function plan(ctx, s = {}) {
     };
     if (fam === "storm") P.dance = { huddle: true, ms: 3200 };
     else if (P.quiet) P.dance = { tune: true, ms: 3200 };
-    else P.dance = { pairs: phone ? 1 : 2, ms: ph === "dusk" ? 10000 : ph === "dawn" || band === "hot" ? 4000 : night ? 9000 : 7000, fan: band === "warm", sitter: band === "hot" };
+    else P.dance = { pairs: phone ? 1 : 2, ms: ph === "dusk" ? 6500 : ph === "dawn" || band === "hot" ? 3000 : night ? 6000 : 4500, fan: band === "warm", sitter: band === "hot" };
   } else {
     // Monday: the poles taken home, shoots in the furrow
     P.furrow = { frame: fam === "rain" ? FUR.tall : fam === "snow" ? FUR.snowShoots : FUR.shoots, n: phone ? 1 : 2 };
@@ -458,10 +460,11 @@ function yard(st, S) {
   const gx = b.x + b.w - S.gate.w;
   return { b, card: b.card, gx, fiddle: { x: gx - S.ceteras.w / 2 + 2, y: b.y + b.h - S.ceteras.h + 16 }, table: b.x + S.masa.w / 2 };
 }
-// The axe stuck in the ground beside the gate.
+// The axe stuck in the ground against the gate's right post (the fiddler
+// and the table are on its left, the dance between them).
 function axeDecor(run, st, S) {
   return run.decorate({
-    id: "axe", zone: "top-right", w: S.axe.w, h: S.axe.h, inset: S.gate.w + 12, sink: 6,
+    id: "axe", zone: "top-right", w: S.axe.w, h: S.axe.h, inset: 8, sink: 6,
     pick: (cards) => cards.filter((c) => st.gate && st.gate.data.cards.has(c.el)),
     draw: (box) => { box.el.innerHTML = imgHtml(S.axe, 0, 0); },
     grow: (box) => box.el.animate([{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 300, easing: "ease-in" }),
@@ -470,7 +473,7 @@ function axeDecor(run, st, S) {
 // The stream along one card (not the top-most one, where processions start,
 // but near enough for a route to reach it; never the gate's), stones at both
 // ends; iced in a frost.
-function streamDecor(run, st, S, ctx, P) {
+function streamDecor(run, st, S, ctx) {
   const chosen = new Set();
   return edgeStrip(run, STRIP.stream.id, {
     h: S.stream.h + 2, inset: 10, sink: 4, data: { cards: chosen },
@@ -586,6 +589,8 @@ function toucher(run, st, S, act) {
     }
   };
 }
+// A passer reaches a pole REACH px either side of it; the slip wants a leg of SLIP_MIN px.
+const REACH = 24, SLIP_MIN = 50;
 // One or two walkers on the card tops (the second a little behind), with a
 // stop on one leg and what the leader does to the poles it passes. Without
 // cards: along the bottom edge.
@@ -596,6 +601,12 @@ function walkPass(run, S, ctx, P, st, w, side) {
   const want = w.stop && w.stop.at === "furrow" ? (st.furrow && st.furrow.data.cards) : w.act ? (st.poles && st.poles.data.cards) : null;
   // over the most of the cards wanted (two are enough)
   const legs = routeVia(run, { side: dir, room: need, want, tries: 8, enough: want ? Math.min(2, want.size) : 0 });
+  // a leg on a pole's card reaches past the pole (a leg is at most 110–160 px
+  // from where it starts, and a pole stands in the middle of a wide card)
+  if (legs && w.act && st.poles) for (const g of legs) {
+    const b = boxesOf(st.poles).find((q) => q.card.el === g.c.el);
+    if (b) { const x = b.x + b.w / 2, d = legDir(g); stretchLeg(g, x - d * REACH, x + d * REACH); }
+  }
   return castPass(run, { side: dir, legs, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C, lg) => {
     const A = names.map((name, i) => C.actor(S[name], name, { dress: dressOf(run, S, ctx, P, name, i ? {} : { carry: w.carry }) }));
     const held = w.stop ? w.stop.ms * (w.stop.twice ? 2 : 1) + 400 : 0, lag = (i) => i * (2600 + held);
@@ -605,13 +616,13 @@ function walkPass(run, S, ctx, P, st, w, side) {
     }
     const legs4 = lg.slice(0, 4);
     const stopLeg = !w.stop ? -1 : w.stop.at === "furrow" ? legs4.findIndex((g) => want && want.has(g.c.el)) : Math.min(w.stop.leg || 0, legs4.length - 1);
-    const longs = legs4.map((g, j) => (Math.abs(g.x1 - g.x0) >= 120 && j !== stopLeg ? j : -1)).filter((j) => j >= 0);
+    const longs = legs4.map((g, j) => (Math.abs(g.x1 - g.x0) >= SLIP_MIN && j !== stopLeg ? j : -1)).filter((j) => j >= 0);
     const slipLeg = look.slip && longs.length ? longs[Math.floor(Math.random() * longs.length)] : -1;
     if (w.act) follow(run, A[0].el, toucher(run, st, S, w.act), 100);
     // the leader alone stops and slips (on a long leg of its own)
     const lead = (m, i) => i === 0, g = legs4[stopLeg];
     const stops = g ? [{ leg: stopLeg, x: (g.x0 + g.x1) / 2, who: lead, action: (m) => pause(run, C, m.a, legDir(g), w.stop) }] : [];
-    await groupPass(C, legs4, A.map((a) => ({ a })), { lag, stops, slip: slipLeg >= 0 && { leg: slipLeg, who: (m) => m.a === A[0], by: 30, frame: FR.slip } });
+    await groupPass(C, legs4, A.map((a) => ({ a })), { lag, stops, slip: slipLeg >= 0 && { leg: slipLeg, who: (m) => m.a === A[0], min: SLIP_MIN, by: 30, frame: FR.slip } });
   });
 }
 // The plough team along the bottom of the screen, crumbs of earth behind.
@@ -634,7 +645,8 @@ function along(legs, s) {
 const wayTo = (legs, j, x) => legs.slice(0, j).reduce((t, g) => t + Math.abs(g.x1 - g.x0) + JUMP_S, 0) + Math.abs(x - legs[j].x0);
 // Where each member of the line stops (leader first, the cart last), so that
 // the cart stands on the stream's leg (ks; -1: none on the route, then the
-// line walks the whole route): [{ j, x }].
+// line walks the whole route): the leader's spot that far ahead of the cart's,
+// each other one behind it on the route (trailSpot) → [{ j, x }].
 function stops(legs, ks, n) {
   const span = offOf(n - 1), total = wayTo(legs, legs.length - 1, legs[legs.length - 1].x1);
   let lead = total;
@@ -642,7 +654,8 @@ function stops(legs, ks, n) {
     const g = legs[ks], len = Math.abs(g.x1 - g.x0), d = legDir(g);
     lead = Math.min(total, wayTo(legs, ks, g.x0 + d * Math.max(Math.min(70, len), len * 0.65)) + span);
   }
-  return Array.from({ length: n }, (_, i) => along(legs, Math.max(0, lead - offOf(i))));
+  const L = along(legs, lead);
+  return Array.from({ length: n }, (_, i) => { const q = trailSpot(legs, L.j, L.x, offOf(i)); return { j: q.leg, x: q.x }; });
 }
 // The procession's route: through the stream's card, not as its first card
 // when it can be, with room ahead of the cart for the line.
@@ -705,8 +718,11 @@ async function dayScene(run, S, ctx, P, st, side) {
       };
       run.later(1500, spark);
       // each walks to its own spot (at, placed by the way counting each jump), lower jumps than groupPass's
+      // on ice the first pair slips (and the cart after it), once each, on the first leg long enough
+      const slipLeg = look.slip ? legs.findIndex((g) => Math.abs(g.x1 - g.x0) >= SLIP_MIN) : -1;
       const arrived = await groupPass(C, legs, line.map((a, i) => ({ a, i })), {
         lift: 26, lag: (i) => (offOf(i) / speed) * 1000, wait: Infinity, stand: (m) => (m.i > 0 ? 0 : FR.stand),
+        slip: slipLeg >= 0 && { leg: slipLeg, who: (m) => m.i === 1 || m.a === cart, min: 40, by: 24, frame: FR.slip },
         stops: [{ leg: at[0].j, x: at[0].x, spots: at.map((p) => ({ leg: p.j, x: p.x })), end: true, action: () => true }],
       });
       sparking = false;
@@ -725,14 +741,16 @@ async function dayScene(run, S, ctx, P, st, side) {
       if (!(await C.jump(man, xp, cg.y, 14))) return;
       C.land(man, cg);
       if (Q.escape) {
-        // the escape: he runs off, the last pair runs after him and catches him; he shrugs; back
-        const tail = line[line.length - 2], home = tail.x, xr = clampX(xp - d * 90);
-        await Promise.all([C.walk(man, cg, xr, speed * 1.5), C.wait(300).then((go) => go && C.walk(tail, cg, clampX(xr + d * 26), speed * 1.5))]);
+        // the escape: he runs off, the last pair runs after him and catches him; he shrugs; back.
+        // A pair standing on another card than the cart's jumps across to his and back (never a walk over the gap).
+        const tail = line[line.length - 2], tl = legs[at[at.length - 2].j], home = tail.x, xr = clampX(xp - d * 90), xc = clampX(xr + d * 26);
+        const go = (x, L) => (L === tl && tl === cg ? C.walk(tail, cg, x, speed * 1.5) : C.jump(tail, x, L.y, 28).then((ok) => { if (ok) C.land(tail, L); return ok; }));
+        await Promise.all([C.walk(man, cg, xr, speed * 1.5), C.wait(300).then((ok) => ok && go(xc, cg))]);
         if (C.halted || run.dead) return;
         C.pose(man, FR.spread, d);
         C.pose(tail, 0, -d);
         if (!(await C.wait(800))) return;
-        await Promise.all([C.walk(man, cg, xp), C.walk(tail, cg, home)]);
+        await Promise.all([C.walk(man, cg, xp), go(home, tl)]);
         if (C.halted || run.dead) return;
         C.pose(tail, 0, d);
       }
@@ -844,15 +862,19 @@ async function dayScene(run, S, ctx, P, st, side) {
 }
 
 // ---- one sequence
+// A test switch: r, r2, r3 force the sequence's chances (plan's s.r…), so a
+// test does not wait on them (r < 2/3 on a morning: the escape).
+const FORCE = { r: null, r2: null, r3: null };
+const chance = (k, v) => (FORCE[k] != null ? FORCE[k] : v);
 async function play(run, ctx) {
   const S = sprites();
   const st = run.tj || (run.tj = { step: 0 });
   const step = st.step++, side = step % 2 ? -1 : 1, vw = innerWidth;
   const polesLeft = st.poles && !st.poles.dead ? boxesOf(st.poles).filter((b) => !st.poles.data.gone.has(b.card.el)).length : null;
-  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: st.r3 != null ? st.r3 : (st.r3 = Math.random()), vw, polesLeft });
+  const P = plan(ctx, { r: chance("r", Math.random()), r2: chance("r2", Math.random()), r3: chance("r3", st.r3 != null ? st.r3 : (st.r3 = Math.random())), vw, polesLeft });
   // the window's decorations, made once (the gate and the stream first: the others keep off them)
   if (P.gate && !st.gate) st.gate = gateDecor(run, st, S, P);
-  if (P.stream && !st.stream) st.stream = streamDecor(run, st, S, ctx, P);
+  if (P.stream && !st.stream) st.stream = streamDecor(run, st, S, ctx);
   if (P.axe && !st.axe) st.axe = axeDecor(run, st, S);
   if (P.poles && !st.poles) st.poles = polesDecor(run, st, S, P); // never all bare or all dressed at the start
   const team = P.steps.some((w) => w.kind === "team");
@@ -912,7 +934,7 @@ defineSeason({
   internals: {
     TJ_PAL, PLO_PAL, RIBBONS, PLUGAR, FECIOR, FATA, YOKE, TANJA, TANJA_LOOKS, CART, CART_EMPTY, TEAM, GATE, POLE, POLE_AFTER, FURROW, FUR, STREAM, ICE,
     AXE, MASA, CETERAS, PAIL, FR, ART, sprites,
-    tanjaLook, waterOf, streamIced, pairsFor, plan, along, stops,
+    tanjaLook, waterOf, streamIced, pairsFor, plan, along, stops, FORCE, REACH, SLIP_MIN,
   },
 });
 } // end of the show's own code

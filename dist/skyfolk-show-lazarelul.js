@@ -172,8 +172,9 @@ const NAPKIN = ["nnnnnn", "nfnnen", "nnnfnn", "nennfn", "nnnnnn"];
 const NOTE = ["..yy.", "..y.y", "..y..", "..y..", ".yy..", "yyy..", ".y..."];
 const NOTE_BIG = ["...yy.", "...y.y", "...y.y", "...y..", "...y..", ".yyy..", "yyyy..", ".yy..."];
 const SPARK = [".n.", "nyn", ".n."];
-// The clothes line, 30 × 14: a cord between two poles; 1, 2 or 3 pieces of
-// festive dress airing on it (a red skirt, a white blouse, a green skirt).
+// The clothes line, 30 × 14: a cord between two poles; pieces of festive
+// dress airing on it: n 1, a red skirt and a white blouse; n 2, a green
+// skirt too (the line full).
 function clothesLine(n) {
   const pts = [], P = (x, y, c) => pts.push([x, y, c]), Hl = (a, b, y, c) => { for (let x = a; x <= b; x++) P(x, y, c); };
   for (let y = 0; y <= 13; y++) { P(0, y, "b"); P(29, y, "b"); }
@@ -217,7 +218,7 @@ const ART = {
   note: { frames: [NOTE], pal: LZ_PAL },
   noteBig: { frames: [NOTE_BIG], pal: LZ_PAL },
   spark: { frames: [SPARK], ring: false, pal: LZ_PAL },
-  line: { frames: [0, 1, 2].map(clothesLine), pal: LZ_PAL },
+  line: { frames: [1, 2].map(clothesLine), pal: LZ_PAL }, // 0 the skirt and the blouse, 1 full
   home: { frames: [0, 1, 2, 3].map(homeCloth), pal: LZ_PAL },
 };
 const sprites = lazyArt(ART);
@@ -257,7 +258,8 @@ function arrival(girls, rnd = Math.random) {
 //   lantern (the leader's), umbrellas (line positions), notes, sing, twinkle,
 //   bigNotes, shawl, breath, slip, speed, bob, underRoof (the host in the
 //   gateway), cover (the basket), hostKind, coins (at the share-out), line
-//   (the clothes line's frame) and lineCards, tangle, oneCard }
+//   (the clothes line's frame) and lineCards, tangle (who turns the wrong
+//   way), oneCard }
 function plan(ctx, rnd = Math.random, width = 1280) {
   if (typeof rnd !== "function") rnd = Math.random;
   if (!(width > 0)) width = 1280;
@@ -294,16 +296,16 @@ function plan(ctx, rnd = Math.random, width = 1280) {
     cover: wet,
     hostKind: r[2] < 0.5 ? "host" : "hostB",
     coins: r[3] < 0.5,
-    line: lead ? (ready ? 2 : 1) : after ? 2 : null,
+    line: lead ? (ready ? 1 : 0) : after ? 1 : null,
     lineCards: ready || after ? 2 : 1,
-    tangle: { who: r[4] < 0.5 ? "last" : "second", first: r[1] >= 0.25 },
+    tangle: { who: r[4] < 0.5 ? "last" : "second" },
     gates: width >= 900 ? 3 : 2,
     oneCard: exc,
   };
 }
 
 // ---- where the girls stand
-const GAP_FRONT = 26; // px from the leader to the host she faces
+const GAP_FRONT = 34; // px from the leader to the host she faces (a body's width between them)
 const PAD = 26;
 // The room a coil needs behind the leader's spot (its 60 px fold and the line).
 const coilRoom = (n, gap) => Math.max(72, (n - 1) * gap) + 6;
@@ -383,7 +385,8 @@ async function chain(run, S, ctx, P, o) {
       C.move(h.el, [{ ...at, opacity: 0 }, { ...at, opacity: 1 }], 500);
       s.h = h;
     }
-    const slipLeg = P.slip && !X.fixed ? legs.findIndex((L) => Math.abs(L.x1 - L.x0) >= 120) : -1;
+    // the leader's slip: on the first long leg she walks through without stopping
+    const slipLeg = P.slip && !X.fixed ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 90 && !stops.some((s) => pathOf(s, 0, gap, legs).leg === g)) : -1;
     const res = await groupPass(C, legs, M, {
       side: o.side, gap, stops, wait: 14000,
       lag: (i) => (o.lagK ? i * lag * (o.lagK[i] || 1) : i * lag),
@@ -424,7 +427,6 @@ function dressGirl(run, S, P, look, el, m, o) {
   LOOKS.dress(run, el, look, { umbrella: P.umbrellas.includes(m.pos) ? UMB : null, strips: { snow: S[`snow${g}`], shades: S[`shades${g}`] } });
   if (g === 0 && m.bf != null) {
     m.basket = wearFrame(el, S.basket, BASKET_AT[0], BASKET_AT[1], "basket", m.bf);
-    m.basket.dataset.frame = m.bf;
     if (P.cover) m.cover = wearFrame(el, S.basketCover, BASKET_AT[0], BASKET_AT[1] - 4, "cover");
   }
   if (g === 0 && P.lantern) {
@@ -478,7 +480,6 @@ function fill(m, S) {
   if (!m.basket) return;
   m.bf = Math.min(3, (m.bf || 0) + 1);
   setFrame(m.basket, S.basket, m.bf);
-  m.basket.dataset.frame = m.bf;
 }
 // At a gate: the song, now and then the leader's flowered napkin to the host,
 // then the host's gift in a low arc into the basket and a small curtsy.
@@ -548,7 +549,7 @@ async function sortAct(X) {
   }
   return C.wait(300);
 }
-// Thursday's tangle: one girl turns the wrong way and bumps into the one in
+// Friday's tangle: one girl turns the wrong way and bumps into the one in
 // front, both hop, the leader looks back.
 async function tangleAct(X, who) {
   const { C, M, s, legs } = X, L = line(M), t = L[who === "second" && L.length > 2 ? L.length - 2 : L.length - 1], f = L[L.indexOf(t) - 1];
@@ -584,16 +585,24 @@ async function readyAct(X) {
 // ---- decorations
 // The gates of the yards (kept for the window, on 2 or 3 cards), the home
 // cloth, the clothes line: little pictures standing on chosen cards.
-const spotDraw = (box, s) => { box.el.dataset.frame = s.frame || 0; };
 function addGate(run, S, st, P, card, d) {
-  if (!st.gates || st.gates.dead) st.gates = cardSpots(run, DECORS.gates.id, [], { h: S.gate.h + 2, sprite: () => S.gate, drawn: spotDraw });
+  if (!st.gates || st.gates.dead) st.gates = cardSpots(run, DECORS.gates.id, [], { h: S.gate.h + 2, sprite: () => S.gate });
   const spots = st.gates.data.spots;
   let s = spots.find((k) => k.el === card.el);
   if (s) return s;
-  if (spots.length >= P.gates) spots.shift();
-  s = { el: card.el, card, frac: d > 0 ? 0.62 : 0.38, frame: 0 };
+  // far enough from the side the chain comes in for the host and, a body's
+  // width before him, the leader to stand on the card
+  const gw = S.gate.w, need = PAD + GAP_FRONT + (P.underRoof ? 0 : gw / 2 + S.host.w / 2 - 4) + 8;
+  const f = Math.min(1, Math.max(0.62, (need - 6 - gw / 2) / Math.max(1, card.width - 12 - gw)));
+  s = { el: card.el, card, frac: d > 0 ? f : 1 - f, frame: 0 };
   spots.push(s);
   DECOR.redraw(st.gates);
+  // past the most gates: the oldest fades out, then goes
+  for (const old of spots.slice(0, Math.max(0, spots.length - P.gates))) {
+    const ob = st.gates.boxes.get(old.el), gone = () => { const i = spots.indexOf(old); if (i >= 0 && !st.gates.dead) { spots.splice(i, 1); DECOR.redraw(st.gates); } };
+    if (ob && ob.el.firstChild) run.fx(ob.el.firstChild, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished.then(gone, () => {});
+    else gone();
+  }
   const box = st.gates.boxes.get(card.el);
   if (box && box.el.firstChild) run.fx(box.el.firstChild, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, easing: "ease-out" });
   return s;
@@ -601,8 +610,8 @@ function addGate(run, S, st, P, card, d) {
 const gated = (st) => new Set(st.gates && !st.gates.dead ? st.gates.data.spots.map((s) => s.el) : []);
 const homeSpot = (st) => (st && st.home && !st.home.dead ? st.home.data.spots[0] : null);
 function homeFrame(st, f) {
-  const s = homeSpot(st), el = s && spotFrame(st.home, s, f);
-  if (el) el.parentNode.dataset.frame = f;
+  const s = homeSpot(st);
+  if (s) spotFrame(st.home, s, f);
 }
 // Where the line stands at the home cloth on leg 0 (its leader's spot), or
 // well along the leg when the route could not start on the home card.
@@ -611,22 +620,24 @@ function homeX(st, L, n, gap) {
   const cx = hs && hs.cx != null && hs.el === L.c.el ? hs.cx : L.x0 + d * 80;
   return cx + (d * ((n - 1) * gap)) / 2;
 }
-// The home cloth on a lower card (away from the gates). → its card element or null
-function ensureHome(run, S, st) {
+// The home cloth on a lower card 170 px wide (away from the gates), else on
+// the widest; frame f on it. → its card element or null
+function ensureHome(run, S, st, f = 0) {
   const s = homeSpot(st);
-  if (s && boxesOf(st.home).length) return s.el;
+  if (s && boxesOf(st.home).length) { homeFrame(st, f); return s.el; }
   if (st.home && !st.home.dead) DECOR.retire(st.home);
-  const g = gated(st), cards = DECOR.forPass(run.owner).filter((c) => c.width >= 170 && !g.has(c.el) && c.top > 0 && c.top < innerHeight * 0.85);
+  const g = gated(st), cards = DECOR.forPass(run.owner).filter((c) => c.width >= S.home.w + 52 && !g.has(c.el) && c.top > 0 && c.top < innerHeight * 0.85);
   if (!cards.length) return null;
-  const c = cards.slice().sort((a, b) => b.top - a.top || a.left - b.left)[0];
-  st.home = cardSpots(run, DECORS.home.id, [{ el: c.el, card: c, frac: 0.5, frame: 0 }], { h: S.home.h + 2, sprite: () => S.home, drawn: spotDraw });
+  const wide = cards.filter((c) => c.width >= 170);
+  const c = wide.length ? wide.sort((a, b) => b.top - a.top || a.left - b.left)[0] : cards.sort((a, b) => b.width - a.width)[0];
+  st.home = cardSpots(run, DECORS.home.id, [{ el: c.el, card: c, frac: 0.5, frame: f }], { h: S.home.h + 2, sprite: () => S.home });
   return c.el;
 }
 function ensureLine(run, S, st, P, legs) {
   if (st.line && !st.line.dead) return;
   const on = legs.map((L) => L.c).filter((c) => c.width >= 150), more = upperCards(DECOR.forPass(run.owner), 150).filter((c) => !on.includes(c));
   const list = [...on, ...more].slice(0, P.lineCards).map((c) => ({ el: c.el, card: c, frac: 0.3, frame: P.line }));
-  if (list.length) st.line = cardSpots(run, DECORS.line.id, list, { h: S.line.h + 2, sprite: () => S.line, drawn: spotDraw });
+  if (list.length) st.line = cardSpots(run, DECORS.line.id, list, { h: S.line.h + 2, sprite: () => S.line });
 }
 
 // ---- the parts
@@ -658,20 +669,20 @@ async function lesson(run, S, ctx, P, st, side) {
       if (P.oneCard) legs = [oneLeg(legs[0])];
       stops.push(stopOn(legs, 0, legs[0].x0 + legDir(legs[0]) * ((n - 1) * gap + 24), n, gap, 0, { action: acts.sort }));
     } else {
-      let k = widest(legs, 1);
+      let k = FORCE.lastLeg ? legs.length - 1 : widest(legs, 1);
       if (P.oneCard) { legs = [oneLeg(legs[k])]; k = 0; }
       const L = legs[k];
       if (P.beat === "coil-try") {
-        const t = P.tangle, folds = Math.min(1, P.folds);
-        const tryA = (X) => (t.first ? tangleAct(X, t.who) : sing(X, 1));
-        const tryB = (X) => (t.first ? sing(X, Math.max(1, P.notes)) : tangleAct(X, t.who));
-        stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, folds, { action: legs[k + 1] ? tryA : (X) => tangleAct(X, t.who) }));
+        // it tangles, then works: the second try on the next leg, or at the same stop
+        const folds = Math.min(1, P.folds), tryA = (X) => tangleAct(X, P.tangle.who), tryB = (X) => sing(X, Math.max(1, P.notes));
+        const both = async (X) => (await tryA(X)) && X.C.wait(400).then((go) => go && tryB(X));
+        stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, folds, { action: legs[k + 1] ? tryA : both }));
         if (legs[k + 1]) stops.push(stopOn(legs, k + 1, lessonX(legs[k + 1], n, gap), n, gap, folds, { action: tryB }));
       } else stops.push(stopOn(legs, k, lessonX(L, n, gap), n, gap, P.folds, { action: acts[P.beat] }));
     }
     if (dusk && stops.length) stops[stops.length - 1].end = leaveOne; // at dusk the girls go home one at a time
   } else {
-    const L = edgeLeg(side), act = P.beat === "coil-try" ? (X) => tangleAct(X, P.tangle.who) : acts[P.beat];
+    const L = edgeLeg(side), act = P.beat === "coil-try" ? async (X) => (await tangleAct(X, P.tangle.who)) && sing(X, Math.max(1, P.notes)) : acts[P.beat];
     stops.push(stopOn([L], 0, innerWidth * (side > 0 ? 0.6 : 0.4), n, gap, 0, { action: act }));
   }
   return chain(run, S, ctx, P, {
@@ -684,8 +695,7 @@ async function lesson(run, S, ctx, P, st, side) {
 // everyday dress, walk by and stop at the line, the small one reaching up to
 // the dress. No song.
 async function rest(run, S, ctx, P, st, side) {
-  ensureHome(run, S, st);
-  homeFrame(st, 3);
+  ensureHome(run, S, st, 3);
   let legs = routeVia(run, { side, max: 3 });
   const n = P.size, gap = P.gap, stops = [];
   const touch = async (X) => { const L = line(X.M), m = L[L.length - 1]; X.C.pose(m.a, FR.get, X.s.d); const ok = await X.C.wait(1200); X.C.pose(m.a, FR.stand, X.s.d); return ok && X.C.wait(600); };
@@ -717,7 +727,7 @@ async function visit(run, S, ctx, P, st, side, o = {}) {
 // Dawn: on the home cloth the girls arrive one by one out of order, sort by
 // height, then fetch the first egg at the nearest gate.
 async function gather(run, S, ctx, P, st, side) {
-  const homeEl = ensureHome(run, S, st);
+  const homeEl = ensureHome(run, S, st, 0);
   const legs = homeEl ? routeVia(run, { side, start: homeEl, max: 3 }) : null;
   const n = P.size, gap = P.gap, stops = [];
   const first = (X) => visitAct(X, "egg", 1);
@@ -733,7 +743,7 @@ async function gather(run, S, ctx, P, st, side) {
 // Dusk: the last yard, then home more slowly; the basket goes down on the
 // cloth and the first egg goes to the smallest girl.
 async function homeward(run, S, ctx, P, st, side) {
-  const homeEl = ensureHome(run, S, st);
+  const homeEl = ensureHome(run, S, st, 0);
   if (!(await visit(run, S, ctx, P, st, side, { folds: Math.min(1, P.folds), avoid: homeEl }))) return;
   if (!(await run.settle(1500))) return;
   const legs = homeEl ? routeVia(run, { side: -side, start: homeEl }) : null;
@@ -763,7 +773,7 @@ async function homeward(run, S, ctx, P, st, side) {
 // Night: home by one lantern, one coil in the home yard, the share-out, home
 // one at a time. The gates stay, with no host.
 async function shareOut(run, S, ctx, P, st, side) {
-  const homeEl = ensureHome(run, S, st);
+  const homeEl = ensureHome(run, S, st, 0);
   let legs = homeEl ? routeVia(run, { side, start: homeEl }) : null;
   if (legs && P.oneCard) legs = [oneLeg(legs[0])];
   const n = P.size, gap = P.gap;
@@ -775,6 +785,8 @@ async function shareOut(run, S, ctx, P, st, side) {
 }
 
 // ---- one sequence
+// For the tests only: the lesson's stop on the route's last leg (lastLeg).
+const FORCE = { lastLeg: false };
 async function play(run, ctx) {
   const S = sprites(), st = run.lz || (run.lz = { step: 0 });
   const P = plan(ctx, Math.random, innerWidth);
@@ -813,7 +825,7 @@ defineSeason({
   },
   internals: {
     LZ_PAL, FEST_PAL, PLAIN_PAL, SKIRTS, LAY, GIRL, HOST, HOST_SNOW, BASKET, FR, ART, sprites, rowsOf, girl, overlay,
-    plan, beatOf, foldsOf, chainSize, arrival, pathOf, stopOn, coilRoom,
+    plan, beatOf, foldsOf, chainSize, arrival, pathOf, stopOn, coilRoom, GAP_FRONT, FORCE,
   },
 });
 } // end of the show's own code

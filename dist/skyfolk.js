@@ -1579,8 +1579,8 @@ class ShowRun {
     a.onfinish = a.oncancel = () => this._a.delete(a);
     return a;
   }
-  loop(img, w, ms, n = 2) {
-    const a = img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-n * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
+  loop(img, w, ms, n = 2, from = 0) {
+    const a = img.animate([{ transform: `translateX(${-from * w}px)` }, { transform: `translateX(${-(from + n) * w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity });
     this._a.add(a);
     a.oncancel = () => this._a.delete(a);
     return a;
@@ -1961,18 +1961,18 @@ function cardSpots(run, id, list, o) {
     draw(box) {
       const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
       const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true });
+      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot" });
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
       { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
   });
 }
 // Frame f for one spot (kept for redraws). → its box or null.
 function spotFrame(d, s, f) {
   s.frame = f;
-  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.firstChild;
+  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.querySelector("[data-spot]");
   if (!el) return null;
   setFrame(el, { w: parseFloat(el.style.width) }, f);
   return el;
@@ -2516,7 +2516,7 @@ async function flyby(run, o) {
   el.dataset.sfFixed = "";
   if (d < 0) el.fl.style.transform = "scaleX(-1)";
   if (o.glow) run.glow(el.fl, o.glow.size, o.glow.x, o.glow.y != null ? o.glow.y : h / 2);
-  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames) : null;
+  const cycle = (o.frames || 1) > 1 ? run.loop(el.querySelector("img.st"), w, o.frameMs || 300, o.frames, o.frameFrom) : null;
   const aspect = innerHeight / innerWidth; // only for the tilt
   const path0 = o.path || ARC(d);
   const slope = o.slope || (o.path ? (t) => { const e = 0.01, a = path0(Math.max(0, t - e)), b = path0(Math.min(1, t + e)); return ((b.yv - a.yv) * aspect) / ((b.u - a.u) * 100 || 1e-6) * d; } : ARC_SLOPE(aspect));
@@ -2698,7 +2698,7 @@ const SHOW_FACTS = [
   {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transylvania"]},
+  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"]},
   {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
   {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
@@ -2848,7 +2848,7 @@ function showUrl(moduleUrl, id, attempt = 0) {
 
 // The core names show files use, handed to each as its toolkit. The build
 // writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, SF, SHOW, WIND_SWAY, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, groupPass, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, routeStops, routeVia, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, PARTS, SF, SHOW, WIND_SWAY, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, groupPass, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, routeStops, routeVia, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

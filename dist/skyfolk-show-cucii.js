@@ -374,7 +374,7 @@ const ART = {
   ring: { frames: [RING[0]], ring: false, pal: CU_PAL }, rings: { frames: [RING[1]], ring: false, pal: CU_PAL },
   note: { frames: [NOTE], ring: false, pal: CU_PAL },
   sprig: { frames: [SPRIG[0]], ring: false, pal: CU_PAL }, sprig2: { frames: [SPRIG[1]], ring: false, pal: CU_PAL },
-  wisp: { frames: WISP, ring: false, pal: CU_PAL }, wispBig: { frames: WISP, ring: false, scale: 3, pal: CU_PAL },
+  wisp: { frames: WISP, ring: false, scale: 3, pal: CU_PAL }, wispBig: { frames: WISP, ring: false, scale: 4, pal: CU_PAL },
   drift: { frames: DRIFT, ring: false, pal: CU_PAL },
   flower: { frames: FLOWER, ring: false, pal: CU_PAL },
 };
@@ -425,15 +425,17 @@ function plan(ctx, rnd = Math.random, wide = false) {
 const beatOf = (ctx) => { const p = plan(ctx, () => 0.5); return { scene: p.scene, extra: p.extra, greet: p.greet }; };
 
 // Every member's spot at a stop on leg k at x (a card's figure there): the
-// greeter stands just before it; with a tap the cuc stands just past it and
-// the first cucoaică before it; the others behind, gap px apart.
+// greeter stands before it (a neighbour: a body's width away, so he can be
+// seen; the mask, the drum: close); with a tap the cuc stands past the
+// neighbour and the first cucoaică before him; the others behind, gap px apart.
+const PAST = 34, BEFORE = { tap: 30, handshake: 32 }, CLOSE = 16;
 function stopSpots(legs, k, x, n, gap, greet) {
-  const L = legs[k], d = legDir(L);
-  if (greet === "tap" && n > 1) return [{ leg: k, x: onLeg(L, x + d * 22) }, ...Array.from({ length: n - 1 }, (_, i) => trailSpot(legs, k, x - d * 16, i * gap))];
-  return Array.from({ length: n }, (_, i) => trailSpot(legs, k, x - d * 16, i * gap));
+  const L = legs[k], d = legDir(L), x0 = x - d * (BEFORE[greet] || CLOSE);
+  const behind = (m) => Array.from({ length: m }, (_, i) => trailSpot(legs, k, x0, i * gap));
+  return greet === "tap" && n > 1 ? [{ leg: k, x: onLeg(L, x + d * PAST) }, ...behind(n - 1)] : behind(n);
 }
 // A leg on a figure's card made long enough to walk up to it and past it.
-const spanLeg = (L, x) => stretchLeg(L, x - legDir(L) * 40, x + legDir(L) * 30);
+const spanLeg = (L, x) => stretchLeg(L, x - legDir(L) * 46, x + legDir(L) * (PAST + 16));
 // The x of a figure on a card's leg: well along it, room on both sides.
 const figureX = (L) => { const len = Math.abs(L.x1 - L.x0); return L.x0 + legDir(L) * Math.max(16, Math.min(len - 22, len * 0.6)); };
 
@@ -559,15 +561,11 @@ function figures(run, S, id, list, o) {
   return cardSpots(run, id, spots, {
     h: o.h, sink: o.sink != null ? o.sink : 2,
     sprite: (box) => o.sprite(box.data.spots.find((k) => k.el === box.card.el)),
-    drawn: (box, s) => { box.el.dataset.frame = s.frame || 0; if (o.drawn) o.drawn(box, s); },
+    drawn: o.drawn,
   });
 }
-// a spot's frame, kept for redraws (and as data-frame on its box, for the tests)
-function frameOf(d, s, f) {
-  const el = spotFrame(d, s, f);
-  if (el) el.parentNode.dataset.frame = f;
-  return el;
-}
+// a spot's frame, kept for redraws
+const frameOf = spotFrame;
 const boxFor = (d, s) => (d && !d.dead ? d.boxes.get(s.el) || null : null);
 
 // The neighbours on the troupe's route (one, two on the long morning run).
@@ -775,14 +773,18 @@ async function making(run, S, ctx, P, st) {
       st.stage = P.chipStart;
       const other = legs.filter((g) => g !== L).map((g) => g.c.el).slice(0, 2);
       if (!st.belts || st.belts.dead) st.belts = beltsDecor(run, S, ctx, other);
-    } else if (legs && p === 0) { st.stage = P.chipStart; frameOf(st.chip, st.chip.data.spots[0], st.stage); } // each sequence makes the mask again
+    }
     const k = st.chip && !st.chip.dead ? legOnCard(legs, st.chipCard) : -1, s = st.chip && st.chip.data.spots[0];
     const stops = [];
-    if (k >= 0 && s && st.stage < 3) {
+    if (k >= 0 && s) {
       const cx = s.cx != null ? s.cx : s.x;
       spanLeg(legs[k], cx);
       stops.push({ leg: k, x: cx, greet: "reach", action: async (C, M) => {
         const m = M[0];
+        if (st.stage >= 3) { // the mask is finished: he tries the belt by it
+          for (let i = 0; i < 2; i++) { C.pose(m.a, m.K.shake); ring(run, S, m); if (!(await C.wait(300))) return false; C.pose(m.a, m.K.stand); if (!(await C.wait(200))) return false; }
+          return true;
+        }
         C.pose(m.a, m.K.act, Math.sign(cx - m.a.x) || m.a.d);
         if (!(await C.wait(700))) return false;
         const fl = m.a.el.querySelector('[data-look="flower"]');
@@ -797,7 +799,7 @@ async function making(run, S, ctx, P, st) {
       } });
     }
     st.flower = (st.flower || 0) + 1;
-    const pass = troupe(run, S, ctx, P, { kinds: ["maker"], side, legs, stops, pace: 1, flower: st.flower % 5 });
+    const pass = troupe(run, S, ctx, P, { kinds: ["maker"], side, legs, stops, pace: 1, flower: st.stage >= 3 ? null : st.flower % 5 });
     const el = actorNamed(run, "maker");
     if (el && st.belts) follow(run, el, beltWatch(st.belts));
     if (!(await pass)) return;
@@ -812,7 +814,8 @@ async function rehearsal(run, S, ctx, P, st) {
     if (!(await run.settle(1500))) return;
     const side = st.step % 2 ? -1 : 1;
     st.step++;
-    const legs = routeVia(run, { side, room: ROOM, start: st.chip && !st.chip.dead ? st.chipCard : null });
+    const fire = st.fire && !st.fire.dead ? st.fire.data.card : null; // never through the flame and the two warming themselves
+    const legs = routeVia(run, { side, room: ROOM, start: st.chip && !st.chip.dead ? st.chipCard : null, cards: DECOR.forPass(run.owner).filter((c) => c.el !== fire) });
     if (legs && (!st.chip || st.chip.dead)) {
       const L = legs[Math.min(1, legs.length - 1)];
       st.chipCard = L.c.el;
@@ -862,6 +865,8 @@ async function practise(run, S, C, M) {
 // The day: the run (in every phase), with the phase's beat before or after it.
 async function theDay(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return;
+  // the mask resting on its peg goes back on the cuc for the run
+  if (st.rest) { for (const d of Object.values(st.rest)) if (!d.dead) DECOR.retire(d); st.rest = null; }
   const side = st.step % 2 ? -1 : 1;
   st.step++;
   let start = null;
@@ -878,7 +883,7 @@ async function theDay(run, S, ctx, P, st) {
     if (list.length) {
       nd = neighbours(run, S, ctx, P, list);
       for (const s of nd.data.spots) {
-        const greet = s === nd.data.spots[0] ? P.greet : Math.random() < 0.7 ? "tap" : "handshake";
+        const greet = FORCE.greet || (s === nd.data.spots[0] ? P.greet : Math.random() < 0.7 ? "tap" : "handshake");
         stops.push({ leg: s.k, x: s.x, greet, action: (C, M) => wish(run, S, P, C, M, nd, s, greet) });
       }
     }
@@ -892,11 +897,12 @@ async function theDay(run, S, ctx, P, st) {
   }
   const watch = (M) => { const cuc = M.find((m) => m.kind === "cuc"); if (cuc && wd) follow(run, cuc.a.el, (pos) => wd.scatter(pos)); };
   const ok = await troupe(run, S, ctx, P, { kinds: P.members, side, legs, stops, watch, sweep: true, stroll: P.extra === "dance" ? (C, M) => hopsInPlace(run, S, C, M, 2) : null });
-  if (ok && P.extra === "dance") await dance(run, S, ctx, P, -side);
+  if (wd) DECOR.retire(wd);
+  if (nd && !(ok && P.extra === "visit")) await DECOR.retire(nd); // the dance and the rest take other cards
+  if (ok && P.extra === "dance") await dance(run, S, ctx, P, -side, legs ? legs.map((L) => L.c.el) : []);
   else if (ok && P.extra === "visit" && nd && !nd.dead) await visit(run, S, ctx, P, -side, nd);
   else if (ok && P.extra === "rest") await rest(run, S, ctx, P, st);
-  if (wd) DECOR.retire(wd);
-  if (nd) await DECOR.retire(nd);
+  if (nd && !nd.dead) await DECOR.retire(nd);
 }
 // Dawn: the young man walks to the mask and puts it on (he hops off behind
 // it); the run starts from that card. → the card's element, null (no cards)
@@ -933,10 +939,10 @@ async function hopsInPlace(run, S, C, M, n) {
 }
 // Afternoon: a drummer on a card; the cuc and two cucoaice come back and leap
 // in turn to the drum (in the heat two leaps and a slow belt shake).
-async function dance(run, S, ctx, P, side) {
+async function dance(run, S, ctx, P, side, avoid = []) {
   if (!(await run.settle(1500))) return;
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= 140);
-  const c = pickCard(cards, 140, { room: S.drummer.h + 16 });
+  const c = pickCard(cards, 140, { room: S.drummer.h + 16, avoid }) || pickCard(cards, 140, { room: S.drummer.h + 16 });
   const kinds = ["cuc", "cucoaica", "cucoaica"];
   if (!c) { await troupe(run, S, ctx, P, { kinds, side, legs: null, stroll: (C, M) => hopsInPlace(run, S, C, M, 2) }); return; }
   const dx = c.left + c.width * (side > 0 ? 0.72 : 0.28);
@@ -1007,6 +1013,8 @@ async function rest(run, S, ctx, P, st) {
 }
 
 // ---- one sequence
+// For the tests only: the wish's greeting at every neighbour (tap | handshake).
+const FORCE = { greet: null };
 async function play(run, ctx) {
   const S = sprites(), st = run.cu || (run.cu = { step: 0 });
   const P = plan(ctx, Math.random, innerWidth >= 1000);
@@ -1039,7 +1047,7 @@ defineSeason({
   },
   internals: {
     CU_PAL, SKIRTS, CUC, COA, BABA, MAKER, NEIGH, DRUMMER, CHIP, BELT, FIRE, UNLIT, RING, NOTE, SPRIG, WISP, DRIFT, FLOWER, FLOWER_ORDER, TAP_ROWS, EYE_ROW, KINDS, ART, sprites,
-    plan, beatOf, stopSpots, spanLeg, figureX,
+    plan, beatOf, stopSpots, spanLeg, figureX, FORCE,
   },
 });
 } // end of the show's own code

@@ -4,7 +4,7 @@ export const version = "0.1.2";
 export const id = "armindeni";
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;
+const { DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;
 { // the show's own code
 // armindeni: Armindeni, the May pole at the gate (1 May, everywhere in the countryside; lead-up 30 April: a villager and his wife carry a tall green-topped pole home and lay it on a card, at dusk green birch sprigs appear at the card corners; the day: they raise the pole with its wreath and red ribbon, then a fiddler plays by it while the pair dance or sit at a cloth with a jug of wormwood wine, cheese and two cups, an ox rests unyoked, dew on the cards at dawn; afterglow 2–3 May: the fiddler goes home, the cloth is folded, the pole stands on and starts to wilt beside the young wheat it waits for)
 //
@@ -53,6 +53,8 @@ const AR_PAL = {
   c: "#b5653a", // clay
   f: "#dff1f5", // frost
   q: "#8a8a3a", // a wilted leaf
+  x: "#a19c92", // the ox's grey
+  H: "#efe4c2", // horn
 };
 const B14 = ".".repeat(14), B16 = ".".repeat(16);
 const blanks = (w, n) => Array(n).fill(".".repeat(w));
@@ -86,7 +88,7 @@ const VILLAGER = [
 // The wife (14 × 20): a white headscarf, white blouse with a red stitch at the
 // shoulders, a dark skirt with a red and yellow hem (a catrință), brown shoes.
 // Frames: 0–3 walk, 4 jump, 5 slip, 6 arms up holding a green branch, 7 sit
-// with a cup, 8 spreading (arms out low).
+// with a cup, 8 spreading (arms out low), 9 hands up (below).
 const W_HEAD = ["....nnnnnn....", "...nnnnnnnn...", "...nnssssnn...", "...nskssksn...", "...nssssssn...", "...nnsrrsnn...", "....nnssnn...."];
 const W_BODY = ["...nrnnnnrn...", "..nnnnnnnnnn..", "..n.nnnnnn.n..", "..s.kkkkkk.s.."];
 const W_SKIRT = ["....kkkkkk....", "...kkkkkkkk...", "...kkkkkkkk...", "..kkkkkkkkkk..", "..kkkkkkkkkk..", "..rrrrrrrrrr..", "..yryryryryr.."];
@@ -101,6 +103,9 @@ const WIFE = [
   [...blanks(14, 5), "....nnnnnn....", "...nnnnnnnn...", "...nnssssnn.c.", "...nskssksn.s.", "...nssssssn.n.", "...nnsrrsnnn..", "....nnssnn....", "...nrnnnnrn...", "..nnnnnnnnn...", "..s.kkkkkk....", ".kkkkkkkkkkkk.", ".kkkkkkkkkkkk.", ".rrrrrrrrrrrr.", ".yryryryryryr.", "..aa......aa.."],
   [...W_HEAD, "...nrnnnnrn...", "..nnnnnnnnnn..", ".n..nnnnnn..n.", "s...kkkkkk...s", ...W_SKIRT, ...W_FEET.stand],
 ];
+// 9: both hands up and forward, empty (raising or holding the pole).
+WIFE.push(fr(WIFE[6], { 0: "....nnnnnn....", 1: "...nnnnnnnn...", 2: "...nnssssnn..." }));
+const WIFE_LIFT = 9;
 
 // The fiddler (16 × 20): a round black felt hat with a wormwood sprig, white
 // shirt, black vest, dark trousers; the fiddle at his left shoulder, the bow
@@ -134,6 +139,16 @@ function sprigOf(frames) {
     return y < 0 ? blank(f[0].length + 2, f.length + 2) : dots(blank(f[0].length + 2, f.length + 2), [[xe + 1, y, "p"], [xe + 1, y - 1, "p"], [xe + 2, y - 1, "e"], [xe + 2, y - 2, "p"], [xe + 1, y + 1, "p"]], 1, 1);
   });
 }
+// The green branch in her right hand (the eve), on every frame that does not
+// draw one already (6) or has both hands on the pole (9): above her hand, the
+// rightmost skin pixel right of her face.
+const branchOf = (frames) => frames.map((f, i) => {
+  const g = blank(f[0].length + 2, f.length + 2);
+  let hx = -1, hy = -1;
+  f.forEach((r, y) => { const x = r.lastIndexOf("s"); if (x >= 11 && x > hx) [hx, hy] = [x, y]; });
+  if (i === 6 || i === WIFE_LIFT || hx < 0) return g;
+  return dots(g, [[hx, hy - 1, "b"], [hx - 1, hy - 2, "G"], [hx, hy - 2, "e"], [hx + 1, hy - 2, "G"], [hx - 1, hy - 3, "e"], [hx, hy - 3, "G"]], 1, 1);
+});
 const shadesOf = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k"), f[y].lastIndexOf("k")]; });
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 
@@ -180,10 +195,24 @@ const CLOTH = [
   fr(CLOTH0, { 0: "...nn...............", 2: ".ccccc.........nn...", 3: "..cccc..nnn....pep..", 6: "rnnnnnnnnnnnnnnnnnnr" }),
   ["...cc...............", "..cmmc..............", "..cccc..............", "..cccc..rnnnnr......", "..cccc..nnnnnn......", "...cc...rnnnnr......", "........nnnnnn......", "........rnnnnr......"],
 ];
-// The ox (20 × 12), pale grey-white, lying with its legs folded, no yoke:
+// The ox (20 × 12), a grey-white steppe ox lying with its legs folded, no
+// yoke: long pale horns with dark tips, a dark eye and muzzle, grey shading;
 // chewing (two frames), snow on its back.
-const OX0 = ["............k....k..", "............ww..ww..", ".............wwww...", "....gwwwwwww.wkwwg..", "..gwwwwwwwwwwwwwwwg.", ".gwwwwwwwwwwwwwwwwk.", ".gwwwwwwwwwwwwwgww..", "kgwwwwwwwwwwwwwg....", ".gggwwwwwwwwwwgg....", "..wwgggggggggwww....", ".aww.........wwa....", ".".repeat(20)];
-const OX = [OX0, fr(OX0, { 5: ".gwwwwwwwwwwwwwwwwk.", 6: ".gwwwwwwwwwwwwwgw...", 7: "kgwwwwwwwwwwwwwgww.." }), fr(OX0, { 3: "....nnnnnnnn.wkwwg..", 4: "..nnnnwwwwwwwwwwwwg." })];
+const OX0 = [
+  "...........k......k.",
+  "...........HH....HH.",
+  "............HH..HH..",
+  "....xxxxxxxx.wkwwx..",
+  "..xwwwwwwwwwwwwwwwx.",
+  ".xwwwwwwwwwwwwwwwaa.",
+  ".xwwwwwwwwwwwwwxwa..",
+  "kxwwwwwwwwwwwwwx....",
+  ".xxxwwwwwwwwwwxx....",
+  "..wwxxxxxxxxxwww....",
+  ".aww.........wwa....",
+  ".".repeat(20),
+];
+const OX = [OX0, fr(OX0, { 5: ".xwwwwwwwwwwwwwwwwa.", 6: ".xwwwwwwwwwwwwwxwaa." }), fr(OX0, { 3: "....nnnnnnnn.wkwwx..", 4: "..nnnnwwwwwwwwwwwwx." })];
 // Young wheat (9 × 6): green shoots; under snow.
 const WHEAT0 = ["..e......", "..e...e..", ".ee..eG..", ".Ge.eGe.e", "eGeeGeeGe", "GeGeGeGeG"];
 const WHEAT = [WHEAT0, fr(WHEAT0, { 0: "..n......", 1: "..n...n..", 2: ".nn..nG..", 3: ".Gn.nGe.n" })];
@@ -198,6 +227,7 @@ const ART = {
   wife: { frames: WIFE, pal: AR_PAL },
   wifeSnow: { frames: snowOf(WIFE), ring: false, pal: AR_PAL },
   wifeShades: { frames: shadesOf(WIFE), ring: false, pal: AR_PAL },
+  wifeBranch: { frames: branchOf(WIFE), ring: false, pal: AR_PAL },
   fiddler: { frames: FIDDLER, pal: AR_PAL },
   fiddlerSnow: { frames: snowOf(FIDDLER), ring: false, pal: AR_PAL },
   fiddlerShades: { frames: shadesOf(FIDDLER), ring: false, pal: AR_PAL },
@@ -291,6 +321,9 @@ function plan(ctx, s = {}) {
 
 // ---- decorations
 const POLE_MIN = 150, CLOTH_MIN = 220, PAD = 26;
+// How far a holder stands from the trunk: px from his centre to his hands
+// (art columns 11–12 of 14, raised; the trunk is 1 px right of the pole's centre).
+const HAND = 10;
 // The widest platform for the pole, kept for the window.
 function pickPole(cards, d) {
   const kept = cards.filter((c) => d.data.cards.has(c.el));
@@ -331,7 +364,7 @@ function poleDecor(run, st, S, shown, up) {
   const sp = S.pole;
   return run.decorate({
     id: "armindeni-pole", zone: "centre-top", at: 0.42, w: sp.w, h: sp.h, inset: 10, sink: 4,
-    data: { cards: new Set(), shown, up },
+    data: { cards: new Set(), shown, up, lie: 1 }, // lie: lying, its tuft to the left (its foot to the right)
     pick: pickPole,
     draw: (box) => {
       const ctx = box.ctx || {}, dt = box.data;
@@ -344,6 +377,7 @@ function poleDecor(run, st, S, shown, up) {
   });
 }
 const LYING = "translateY(-9px) rotate(-90deg)";
+const SPRIG_GROW = 900, SPRIG_STEP = 1200;
 // Birch sprigs at the top-right corners of up to three cards (not the pole's).
 function sprigDecor(run, st, S, n, grow) {
   const sp = S.sprig;
@@ -353,7 +387,7 @@ function sprigDecor(run, st, S, n, grow) {
     pick: (cards, d) => keepChoice(cards, d.data.cards, n, (c) => c.el !== poleEl(st) && c.width >= 90),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, sprigFrame(box.ctx || {}), 0, 0, { foot: true }); },
     grow: (box) => box.el.firstChild.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "none", opacity: 1 }],
-      { duration: 900, delay: grow ? box.i * 1200 : box.i * 160, easing: "ease-out", fill: "backwards" }),
+      { duration: SPRIG_GROW, delay: grow ? box.i * SPRIG_STEP : box.i * 160, easing: "ease-out", fill: "backwards" }),
   });
 }
 // Dew on three card tops at dawn: slow sparkles, opacity only.
@@ -385,6 +419,7 @@ function dressAs(run, S, kind, look, o = {}) {
     if (kind === "villager" && o.sprig) { const img = run.wear(el, S.villagerSprig, null, null, "sprig"); if (o.sprig === "later") img.style.opacity = "0"; }
     if (o.carry === "shoulder") run.wear(el, S.poleCarried, -38, 8, "pole-carried");
     if (o.carry === "hand") run.wear(el, S.poleHand, 18, -16, "pole-hand");
+    if (kind === "wife" && o.branch) run.wear(el, S.wifeBranch, null, null, "branch");
     LOOKS.dress(run, el, look, { umbrella: k.umbrella, strips: { snow: S[k.snow], shades: S[k.shades] }, glow: o.glow === false ? 0 : 80, mouth: k.mouth });
   };
 }
@@ -399,7 +434,7 @@ async function polePass(run, st, ctx, side, who, beat, o = {}) {
   const look = lookOf(ctx), k = look.hurry ? LOOKS.HURRY : 1, speed = (o.speed || 62) * k, cycle = 480 / k;
   const cards = DECOR.forPass(run.owner), box = firstBox(st.pole);
   const c = box && cards.length >= 2 ? cards.find((q) => q.el === box.card.el) : null;
-  const legs = c ? [{ c, x0: side > 0 ? c.l + PAD : c.r - PAD, x1: side > 0 ? c.r - PAD : c.l + PAD, y: c.top - (c.cap ? 2 : 0) }] : undefined;
+  const legs = c ? [cardLeg(c, side, PAD)] : undefined;
   return castPass(run, { side, legs, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C, route) => {
     const A = {};
     for (const m of who) A[m.kind] = C.actor(sprites()[m.kind], m.kind, { dress: m.dress });
@@ -409,16 +444,27 @@ async function polePass(run, st, ctx, side, who, beat, o = {}) {
       await Promise.all(list.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, side, Math.min(16000, ((C.vw + 80) / speed) * 1000)))));
       return;
     }
-    const geo = c && box ? { c, g: route[0], poleX: box.x + box.w / 2, side, cloth: firstBox(st.cloth) } : null;
-    if (geo && geo.cloth && geo.cloth.card.el !== c.el) geo.cloth = null;
-    const lo = Math.min(route[0].x0, route[0].x1) + 8, hi = Math.max(route[0].x0, route[0].x1) - 8;
+    // By the pole on its card; without a card wide enough for it (o.mid), the
+    // beat plays in the middle of the route's longest leg, with no pole.
+    let at = 0, geo = null, lo, hi;
+    if (c && box) {
+      geo = { c, g: route[0], poleX: box.x + box.w / 2, side, lie: st.pole.data.lie, cloth: firstBox(st.cloth) };
+      if (geo.cloth && geo.cloth.card.el !== c.el) geo.cloth = null;
+      [lo, hi] = [c.l + 18, c.r - 18];
+    } else if (o.mid) {
+      at = route.reduce((b, g, i) => (Math.abs(g.x1 - g.x0) > Math.abs(route[b].x1 - route[b].x0) ? i : b), 0);
+      const g = route[at];
+      geo = { c: g.c, g, poleX: (g.x0 + g.x1) / 2, side: legDir(g), lie: 1, cloth: null, none: true };
+      [lo, hi] = [Math.min(g.x0, g.x1) + 8, Math.max(g.x0, g.x1) - 8];
+    }
+    const g0 = route[at];
     const stops = geo ? who.map((m) => Math.min(hi, Math.max(lo, m.stop(geo)))) : null;
     // farthest stop first, so nobody walks through another; a gap of ~44 px
-    const order = list.map((a, i) => i).sort((i, j) => (stops ? Math.abs(stops[j] - route[0].x0) - Math.abs(stops[i] - route[0].x0) : i - j));
+    const order = list.map((a, i) => i).sort((i, j) => (stops ? Math.abs(stops[j] - g0.x0) - Math.abs(stops[i] - g0.x0) : i - j));
     const M = order.map((i) => ({ a: list[i], i, stoop: who[i].stoop }));
     // one who stoops does it where it lands; at the pole the beat waits for all
     const plan = [{ leg: 0, x: route[0].x0, who: (m) => m.stoop, action: (m) => { C.pose(m.a, FR.stoop); return C.wait(1500); } }];
-    if (stops) plan.push({ leg: 0, x: stops[order[0]], spots: M.map((m) => ({ leg: 0, x: stops[m.i] })), action: () => beat(C, A, geo) });
+    if (stops) plan.push({ leg: at, x: stops[order[0]], spots: M.map((m) => ({ leg: at, x: stops[m.i] })), action: () => beat(C, A, geo) });
     await groupPass(C, route, M, { stops: plan, stand: FR.stand, wait: Infinity, lag: (n) => n * (46 / speed) * 1000 + n * 250 });
   });
 }
@@ -431,7 +477,7 @@ function carry(run, st, S, ctx, side, P) {
   const lay = P.scene === "carry";
   return polePass(run, st, ctx, side, [
     { kind: "villager", dress: dressAs(run, S, "villager", look, { carry: lay ? "shoulder" : null }), stop: (g) => g.poleX - 26 },
-    { kind: "wife", dress: dressAs(run, S, "wife", look), stop: (g) => g.poleX - 26 - g.side * 44 },
+    { kind: "wife", dress: dressAs(run, S, "wife", look, { branch }), stop: (g) => g.poleX - 26 - g.side * 44 },
   ], async (C, A) => {
     const v = A.villager, w = A.wife;
     C.pose(v, FR.push);
@@ -465,21 +511,22 @@ async function raisePole(run, C, st, P) {
   if (nb) puff(run, nb.x + nb.w / 2, nb.y + 14, { n: 5, spread: 22, colour: "#3f9a4a", parent: st.pole.g });
   return true;
 }
-// The day, first sequence: they walk up to the pole and raise it.
+// The day, first sequence: they walk up to the pole and raise it, from the
+// side its tuft lies on (facing its foot), whichever side they came from.
 function raise(run, st, S, ctx, side, P) {
   const look = lookOf(ctx);
   return polePass(run, st, ctx, side, [
-    { kind: "villager", dress: dressAs(run, S, "villager", look, { sprig: true }), stop: (g) => g.poleX - g.side * 16, stoop: ctx.phase === "dawn" },
-    { kind: "wife", dress: dressAs(run, S, "wife", look), stop: (g) => g.poleX - g.side * 44 },
-  ], async (C, A) => {
-    const v = A.villager, w = A.wife;
-    C.pose(v, FR.push, side);
-    C.pose(w, FR.push, side);
+    { kind: "villager", dress: dressAs(run, S, "villager", look, { sprig: true }), stop: (g) => g.poleX - g.lie * 16, stoop: ctx.phase === "dawn" },
+    { kind: "wife", dress: dressAs(run, S, "wife", look), stop: (g) => g.poleX - g.lie * 44 },
+  ], async (C, A, geo) => {
+    const v = A.villager, w = A.wife, d = geo.lie;
+    C.pose(v, FR.push, d);
+    C.pose(w, WIFE_LIFT, d);
     if (!(await raisePole(run, C, st, P))) return false;
-    if (P.overshoot > 5 && !(await C.hold([[v, FR.push, side], [w, FR.push, side]], 1200))) return false;
+    if (P.overshoot > 5 && !(await C.hold([[v, FR.push, d], [w, WIFE_LIFT, d]], 1200))) return false;
     // both step back and jump once, together
-    C.pose(v, FR.stand, side);
-    C.pose(w, FR.stand, side);
+    C.pose(v, FR.stand, d);
+    C.pose(w, FR.stand, d);
     if (!(await C.wait(500))) return false;
     const hop = (a) => { C.pose(a, FR.jump); return C.move(a.el, [C.at(a, a.x, a.y), C.at(a, a.x, a.y - 14), C.at(a, a.x, a.y)], 460, "ease-in-out"); };
     if (!(await Promise.all([hop(v), hop(w)])).every(Boolean)) return false;
@@ -492,16 +539,19 @@ function raise(run, st, S, ctx, side, P) {
 function feast(run, st, S, ctx, side, P) {
   const look = lookOf(ctx), v = P.variant, picnic = v === "picnic" || (v === "quiet" && ctx.family !== "snow" && ctx.band !== "freezing");
   const clothX = (g) => (g.cloth ? g.cloth.x + g.cloth.w / 2 : null);
+  // In a storm the pair hold the pole with both hands, one on each side of
+  // the trunk (no umbrellas), the fiddler well away under his.
+  const holds = v === "hold", held = holds ? { ...look, acc: null } : look;
   const pair = (g, near) => {
     const cx = clothX(g);
-    if (picnic && cx != null) return near ? cx - 22 : cx + 22;
-    return v === "hold" ? g.poleX + (near ? -18 : 18) : g.poleX + g.side * (near ? 20 : 44);
+    if (picnic && cx != null) return near ? cx - g.cloth.w / 2 - 12 : cx + g.cloth.w / 2 + 12; // beside the cloth, not over it
+    return holds && !g.none ? g.poleX + 1 + (near ? -HAND : HAND) : g.poleX + g.side * (near ? 20 : 44);
   };
   return polePass(run, st, ctx, side, [
-    { kind: "villager", dress: dressAs(run, S, "villager", look, { sprig: v === "sprig" ? "later" : true }), stop: (g) => pair(g, false), stoop: ctx.phase === "dawn" },
-    { kind: "wife", dress: dressAs(run, S, "wife", look), stop: (g) => pair(g, true) },
-    { kind: "fiddler", dress: dressAs(run, S, "fiddler", look), stop: (g) => g.poleX - g.side * 26 },
-  ], async (C, A) => {
+    { kind: "villager", dress: dressAs(run, S, "villager", held, { sprig: v === "sprig" ? "later" : true }), stop: (g) => pair(g, false), stoop: ctx.phase === "dawn" },
+    { kind: "wife", dress: dressAs(run, S, "wife", held), stop: (g) => pair(g, true) },
+    { kind: "fiddler", dress: dressAs(run, S, "fiddler", look), stop: (g) => g.poleX - g.side * (holds ? 56 : 26) },
+  ], async (C, A, geo) => {
     const vi = A.villager, wi = A.wife, fi = A.fiddler;
     const faceIn = (a, b) => [Math.sign(b.x - a.x) || 1, Math.sign(a.x - b.x) || -1];
     const [dv, dw] = faceIn(vi, wi), df = Math.sign(vi.x - fi.x) || side;
@@ -548,13 +598,15 @@ function feast(run, st, S, ctx, side, P) {
       C.pose(vi, FR.stand, dv);
       ok = ok && (await C.wait(3600));
     } else if (v === "hold") {
-      ok = await C.hold([[vi, FR.push, Math.sign(geoPole(st) - vi.x) || 1], [wi, FR.push, Math.sign(geoPole(st) - wi.x) || -1]], 4200);
+      const to = (a) => Math.sign(geo.poleX - a.x) || 1;
+      ok = await C.hold(geo.none ? [[vi, FR.stand, dv], [wi, FR.stand, dw]] : [[vi, FR.push, to(vi)], [wi, WIFE_LIFT, to(wi)]], 4200);
     } else ok = await C.wait(5000);
     playing = false;
     if (!(await music) || !ok) return false;
     C.pose(fi, FR.rest, df);
     return C.wait(ctx.band === "hot" ? 2000 : 1000);
   }, {
+    mid: true,
     stroll: (C, A) => {
       // along the bottom: he holds a short pole upright, the fiddler bows as he walks
       run.wear(A.villager.el, S.poleHand, 18, -16, "pole-hand");
@@ -562,7 +614,6 @@ function feast(run, st, S, ctx, side, P) {
     },
   });
 }
-const geoPole = (st) => { const b = firstBox(st.pole); return b ? b.x + b.w / 2 : 0; };
 // 2 May, second pass: she comes to take the cloth up (or he pats the pole);
 // 3 May: he looks up at the tuft and stoops to the wheat.
 function visit(run, st, S, ctx, side, who) {
@@ -592,10 +643,10 @@ async function fiddlerHome(run, S, ctx, side) {
   const p = cardPass(run, { sprite: S.fiddler, name: "fiddler", side, look, speed: 55, dress: dressAs(run, S, "fiddler", look) });
   const el = actorNamed(run, "fiddler");
   let next = performance.now() + 1500;
-  if (el) follow(run, el, () => {
+  if (el) follow(run, el, (at) => {
     if (performance.now() < next || !shown(el)) return;
     next = performance.now() + 2600;
-    note(run, S, ctx, { el, w: parseFloat(el.style.width), d: 1 }, 18);
+    note(run, S, ctx, { el, w: at.w, d: at.d }, 18); // from the fiddle, the way he faces
   }, 200);
   return p;
 }
@@ -618,24 +669,32 @@ function shedLeaves(run, st) {
 }
 
 // ---- one sequence
+// A test switch: r forces the sequence's chance (the feast's variant, who
+// visits on 2 May), so a test does not wait on it.
+const FORCE = { r: null };
 async function play(run, ctx) {
   const S = sprites();
   const st = run.ar || (run.ar = { step: 0, laid: false, up: null });
   const step = st.step++, side = step % 2 ? -1 : 1;
   if (st.up == null) st.up = poleUp(ctx);
-  const P = plan(ctx, { step, laid: st.laid, up: st.up, r: Math.random() });
+  const r = FORCE.r != null ? FORCE.r : Math.random();
+  const P = plan(ctx, { step, laid: st.laid, up: st.up, r });
   // the decorations of this beat (made once a window; frames follow the weather on every draw)
   if (!st.pole) {
     st.pole = poleDecor(run, st, S, P.pole != null, st.up && ctx.part !== "lead");
     if (P.pole) st.laid = ctx.part === "lead";
     shedLeaves(run, st);
   }
-  if (P.sprigs && !st.sprigs) st.sprigs = sprigDecor(run, st, S, P.sprigs, P.sprigsGrow);
+  if (P.sprigs && !st.sprigs) {
+    st.sprigs = sprigDecor(run, st, S, P.sprigs, P.sprigsGrow);
+    // the lads set them unseen: nobody comes until the last one has grown
+    if (P.sprigsGrow && !(await run.sleep((P.sprigs - 1) * SPRIG_STEP + SPRIG_GROW + 300))) return;
+  }
   if (P.wheat && !st.wheat) st.wheat = P.wheat === "pole" ? onCard(run, st, "armindeni-wheat", S.wheat, 0.78, { onPole: true, f: ctx.family === "snow" ? 1 : 0, sink: 1 }) : onCard(run, st, "armindeni-wheat", S.wheat, 0.5, { f: ctx.family === "snow" ? 1 : 0, sink: 1 });
   if (P.cloth != null) {
     const pc = DECOR.forDecor(run.owner).find((c) => c.el === poleEl(st));
     if (!st.cloth || st.cloth.dead) {
-      if (!st.clothTaken) st.cloth = pc && pc.width >= CLOTH_MIN ? onCard(run, st, "armindeni-cloth", S.cloth, 0.8, { onPole: true, f: P.cloth }) : onCard(run, st, "armindeni-cloth", S.cloth, 0.5, { f: P.cloth });
+      if (!st.clothTaken) st.cloth = pc && pc.width >= CLOTH_MIN ? onCard(run, st, "armindeni-cloth", S.cloth, 0.72, { onPole: true, f: P.cloth }) : onCard(run, st, "armindeni-cloth", S.cloth, 0.5, { f: P.cloth });
     } else if (st.cloth.data.f !== P.cloth) { st.cloth.data.f = P.cloth; DECOR.redraw(st.cloth); }
   }
   if (P.ox && !st.ox) {
@@ -644,12 +703,17 @@ async function play(run, ctx) {
   }
   if (P.dew && !st.dew) st.dew = dewDecor(run, S);
   if (!(await run.settle(1500))) return;
-  if (P.scene === "carry" || P.scene === "pass") await carry(run, st, S, ctx, side, P);
-  else if (P.scene === "raise") {
-    await raise(run, st, S, ctx, side, P);
-    if (!firstBox(st.pole)) st.pole.data.up = st.up = true; // no card for it: nothing to raise
+  // no card wide enough for the pole: it was laid down out of sight, and on
+  // the day it stands already (the feast plays without it)
+  const none = !firstBox(st.pole);
+  if (P.scene === "carry" || P.scene === "pass") {
+    await carry(run, st, S, ctx, side, P);
+    if (none) st.laid = true;
+  } else if (P.scene === "raise" && !none) await raise(run, st, S, ctx, side, P);
+  else if (P.scene === "raise" || P.scene === "feast") {
+    if (none) st.pole.data.up = st.up = true;
+    await feast(run, st, S, ctx, side, P.scene === "feast" ? P : plan(ctx, { step, laid: st.laid, up: true, r }));
   }
-  else if (P.scene === "feast") await feast(run, st, S, ctx, side, P);
   else if (P.scene === "home") {
     await fiddlerHome(run, S, ctx, side);
     if (await run.settle(1500)) await visit(run, st, S, ctx, -side, P.who[1]);
@@ -679,7 +743,7 @@ defineSeason({
   },
   internals: {
     AR_PAL, VILLAGER, WIFE, FIDDLER, POLE, POLE_CARRIED, POLE_HAND, SPRIG, CLOTH, OX, WHEAT, NOTE, DEW, ART, FR, POLE_LYING, POLE_WILT, sprites,
-    lookOf, poleUp, poleFrame, sprigFrame, poleSway, feastVariant, plan,
+    lookOf, poleUp, poleFrame, sprigFrame, poleSway, feastVariant, plan, FORCE, WIFE_LIFT, HAND,
   },
 });
 } // end of the show's own code
