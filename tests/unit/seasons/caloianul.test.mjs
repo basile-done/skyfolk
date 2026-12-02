@@ -151,6 +151,12 @@ describe("phases", () => {
     assert.equal(I.plan(ctx("day", 2, { phase: "dusk", band: "hot" })).pie, I.PIE_WHOLE, "no steam in the heat");
     assert.equal(I.plan(ctx("day", 2)).pie, null);
     assert.equal(I.plan(ctx("after", 0, { phase: "dusk" })).pie, I.PIE_CRUMBS);
+    // the pie is only eaten further: crumbs stay crumbs when a later sequence plans it cut
+    assert.equal(I.pieNext(I.PIE_CRUMBS, I.PIE_CUT), I.PIE_CRUMBS);
+    assert.equal(I.pieNext(I.PIE_CUT, I.PIE_STEAM), I.PIE_CUT);
+    assert.equal(I.pieNext(I.PIE_STEAM, I.PIE_CUT), I.PIE_CUT);
+    assert.equal(I.pieNext(I.PIE_WHOLE, I.PIE_CRUMBS), I.PIE_CRUMBS);
+    assert.equal(I.plan(ctx("day", 1, { phase: "dawn", family: "rain", condition: "rainy" })).dew, false, "no dew in the rain");
   });
   test("no part waits for a phase", () => {
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
@@ -253,7 +259,8 @@ describe("sprite data", () => {
   test("the sizes the design gives: bed 30 × 22 in 8 frames, banner 7 × 22, board 13 × 7, basket 7 × 6, doll 11 × 6, raft 15 × 9, water tiles 16 wide", () => {
     assert.deepEqual([size(I.BED), I.BED.length], [[30, 22], 8]);
     assert.deepEqual(size(I.BANNER), [7, 22]);
-    assert.deepEqual([size(I.BOARD), I.BOARD.length], [[13, 7], 3]);
+    assert.deepEqual([size(I.BOARD), I.BOARD.length], [[13, 7], 4]);
+    assert.ok(!/[cCdr]/.test(I.BOARD[3].slice(0, 5).join("")), "board frame 3: empty (the doll laid in the bed)");
     assert.deepEqual([size(I.BASKET), I.BASKET.length], [[7, 6], 2]);
     assert.deepEqual([size(I.DOLL), I.DOLL.length], [[11, 6], 3]);
     assert.deepEqual([size(I.RAFT), I.RAFT.length], [[15, 9], 4]);

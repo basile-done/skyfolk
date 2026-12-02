@@ -1,16 +1,16 @@
 // caloianul: Caloianul, the clay rain-doll (Muntenia and Dobrogea; the third Tuesday after Orthodox Easter to the Thursday; lead-up the Monday: three girls bring flowers and a lump of clay, the doll is shaped on a card and gets its red eggshell cap; Tuesday: they carry it on a board behind a reed banner and tuck it into a bed of green shoots under a blanket of flowers; Wednesday: the flowers wait, the girls look at the sky; Thursday: the doll drifts along the card tops on a board of flowers and a small cloud follows with the first fat drops; afterglow Friday and Saturday: the feast pie, flowers still drifting on the water; in real rain no umbrellas, arms up)
 //
-// A small story over six days (the doll, the flowers, the banner and the
-// water; nothing of the mock funeral is shown):
+// A small story over six days, told only by the doll, the flowers, the
+// banner and the water:
 //   lead  (Mon)   a lump of clay on a patch of shoots on one card. The girls
 //                 pass with flowers and more clay; then the lump is shaped,
 //                 the red half-eggshell drops onto its head as a cap, and two
 //                 or three flowers come up beside it.
 //   day 0 (Tue)   an empty bed of shoots. Girl A leads with the reed banner,
-//                 B carries the doll on its board, C the flower basket. The
-//                 doll is laid in the shoots, flowers cover it like a flat
-//                 blanket, the reed is planted at its head, and flowers are
-//                 strewn on other cards.
+//                 B carries the doll on its board, C the flower basket. They
+//                 stop at the bed: B kneels and lays the doll in the shoots,
+//                 flowers cover it like a flat blanket, A plants the reed at
+//                 its head; flowers are strewn on other cards.
 //   day 1 (Wed)   the blanket of flowers all day; the girls pass gathering for
 //                 the pie and stop to look up at the sky; a dry cloud may
 //                 pass (not yet); a flower on the bed nods.
@@ -119,12 +119,14 @@ const DOLL = [
 ];
 // The cap alone (2 × 4), dropping onto the head in the lead-up.
 const CAP = [".d", "rr", "rr", ".d"];
-// The board (13 × 7) a girl carries: 0 a clay lump, 1 the doll, 2 with flowers.
+// The board (13 × 7) a girl carries: 0 a clay lump, 1 the doll, 2 with
+// flowers, 3 empty (the doll laid in the bed).
 const BOARD_BASE = [...blank(13, 5), "ccccccccccccc", ".ccccccccccc."];
 const BOARD = [
   stamp(BOARD_BASE, DOLL[0], 1, -1),
   stamp(BOARD_BASE, DOLL[2], 1, -1),
   dots(stamp(BOARD_BASE, DOLL[2], 1, -1), [[0, 4, "r"], [12, 4, "y"], [12, 3, "F"], [11, 4, "e"], [0, 3, "e"]]),
+  BOARD_BASE,
 ];
 // A straw basket (7 × 6): 0 flowers, 1 a pie wedge.
 const BASKET = [
@@ -201,6 +203,9 @@ const PIE = [
   [...NO_STEAM, "....ppppppp....", "...pPPPPPPPp...", "..pPPPPPPPPPp..", ...TABLE],
 ];
 const PIE_STEAM = 0, PIE_CUT = 1, PIE_CRUMBS = 2, PIE_WHOLE = 3;
+// The pie's frame after `cur` when a sequence asks for `want`: it is only
+// ever eaten further (whole or steaming, then cut, then crumbs).
+const PIE_RANK = [0, 1, 2, 0], pieNext = (cur, want) => (PIE_RANK[want] > PIE_RANK[cur] ? want : cur);
 // A friendly round cloud (34 × 14), no face: puffs of light with a grey belly.
 function cloud(sh) {
   const puffs = [[7, 9, 5], [14 + sh, 6, 6], [22 - sh, 5, 6], [28, 9, 5], [18, 9, 5]];
@@ -391,7 +396,7 @@ function bedDecor(run, st, S, ctx, P) {
       box.el.innerHTML = (dt.banner && c.family === "fog" ? glowHtml(50, 9, 26) : "")
         + frameHtml(S.bed, dt.f, 0, 0, { cls: "bd" })
         + (dt.banner ? frameHtml(S.banner, bf, 0, 0, { cls: "bn" }) : "")
-        + (c.phase === "dawn" && !P.stream ? sparkles(S, [[30, 30], [44, 34], [54, 31]]) : "");
+        + (c.phase === "dawn" && !P.stream && P.dew ? sparkles(S, [[30, 30], [44, 34], [54, 31]]) : "");
       if (dt.banner && bannerSways(c)) cycleTiles(box.el.querySelector(".bn"), S.banner, 0, 2, 3200);
       twinkle(box);
     },
@@ -500,8 +505,8 @@ async function drift(run, st, S, P) {
         b.el.insertBefore(fl, el);
         run.fx(fl, [{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(8px)", opacity: 0 }], { duration: 3000, fill: "forwards" }).finished.then(() => fl.remove(), () => fl.remove());
       }
-      const ok = await moving;
-      const gone = !el.isConnected;
+      while (!done && el.isConnected && (await run.sleep(250)));
+      const gone = !el.isConnected, ok = !gone && (await moving);
       el.remove();
       if (run.dead) return false;
       if (!ok || gone) { lost = true; break; }
@@ -546,7 +551,7 @@ const GIRL_ACTOR = { name: "girl" };
 // Dress a girl: what she carries, the shawl, the shared looks (the leader breathes in a frost).
 function dressGirl(run, S, P, m, lead) {
   return (el) => {
-    if (m.carry === "banner") wearFrame(el, S.banner, 14, -16, "banner", m.f);
+    if (m.carry === "banner") wearFrame(el, S.banner, P.look.acc === "umbrella" ? -12 : 14, P.look.acc === "umbrella" ? -10 : -16, "banner", m.f);
     else if (m.carry === "board") wearFrame(el, S.board, 14, 14, "board", m.f);
     else if (m.carry === "basket") wearFrame(el, S.basket, 18, 20, "basket", m.f);
     if (P.shawl) run.wear(el, S.girlShawl, null, null, "shawl");
@@ -556,16 +561,23 @@ function dressGirl(run, S, P, m, lead) {
 // One pass of the girls in a line over the card tops (groupPass): each walks
 // the same route a little after the one before; a look-up pause on one long
 // leg and the arms-up joy at leg ends stop each of them at her own place in
-// the line, so the line keeps its shape. Without cards they stroll along the
-// bottom edge. A scroll, resize or dialog hops them all out. → true if it
-// played to the end.
-function girlsPass(run, S, ctx, P, side, rnd = Math.random) {
+// the line, so the line keeps its shape. They keep off the water's cards
+// while two others remain. On the Tuesday (tuck) the route goes by the bed
+// and the doll is laid there (tuck(k): the bed's steps). Without cards they
+// stroll along the bottom edge. A scroll, resize or dialog hops them all
+// out. → true if it played to the end.
+function girlsPass(run, st, S, ctx, P, side, tuck, rnd = Math.random) {
   const look = P.look, k = look.hurry ? LOOKS.HURRY : 1, speed = 64 * k, cycle = 480 / k;
   const room = S.girlA.h + (P.cast.some((m) => m.carry === "banner") ? 16 : 0) + (look.acc === "umbrella" ? 16 : 0);
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= room);
-  return castPass(run, { side, cards, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.joy)) }, async (C, legs) => {
-    const list = P.cast.map((m, i) => ({ i, a: C.actor(S[`girl${m.girl}`], GIRL_ACTOR.name, { dress: dressGirl(run, S, P, m, i === 0) }) }));
+  let cards = DECOR.forPass(run.owner).filter((c) => c.room >= room);
+  const water = st.stream && !st.stream.dead ? st.stream.data.cards : new Set(), dry = cards.filter((c) => !water.has(c.el));
+  if (dry.length >= 2) cards = dry;
+  const bed = tuck && firstBox(st.bed), want = bed ? new Set([bed.card.el]) : null;
+  const legs0 = want ? routeVia(run, { cards, side, want }) : undefined;
+  return castPass(run, { side, cards, legs: legs0, speed, cycle, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.joy)) }, async (C, legs) => {
+    const list = P.cast.map((m, i) => ({ i, m, a: C.actor(S[`girl${m.girl}`], GIRL_ACTOR.name, { dress: dressGirl(run, S, P, m, i === 0) }) }));
     const route = legs && legs.slice(0, 4), long = route ? route.map((g, j) => (Math.abs(g.x1 - g.x0) >= 120 ? j : -1)).filter((j) => j >= 0) : [];
+    const edge = route ? null : edgeLeg(side, Math.ceil(S.girlA.w / 2));
     const pick = (l) => (l.length ? l[Math.floor(rnd() * l.length)] : -1);
     const pauseLeg = route && P.pause ? pick(long) : -1;
     const slipLeg = route && look.slip ? pick(long.filter((j) => j !== pauseLeg)) : -1;
@@ -577,7 +589,28 @@ function girlsPass(run, S, ctx, P, side, rnd = Math.random) {
     (route || []).forEach((g, j) => {
       if (P.joy === "every" || j === joyLeg) stops.push({ leg: j, x: g.x1, action: hold(() => FR.joy, 1000), who: (m) => P.joy !== "leader" || m.i === 0 });
     });
-    await groupPass(C, route, list, {
+    if (edge && P.joy) stops.push({ leg: 0, x: (edge.x0 + edge.x1) / 2, action: hold(() => FR.joy, 1000), who: (m) => P.joy === "every" || m.i === 0 });
+    // the bed: the one with the board kneels and lays the doll down, the
+    // flowers go over it; the one with the banner plants it at its head
+    const bj = route && bed ? route.findIndex((g) => g.c.el === bed.card.el) : -1;
+    if (bj >= 0) {
+      st.tuckByStop = true;
+      const has = (c) => list.some((q) => q.m.carry === c), L = route[bj], d = legDir(L), bx = bed.x + bed.w / 2;
+      const layer = (q) => q.m.carry === "board" || (!has("board") && q.i === 0), planter = (q) => q.m.carry === "banner" || (!has("banner") && q.i === 0);
+      const until = async (k, n) => { for (let t = 0; t < n && (st.tuck || 0) < k; t++) if (!(await C.wait(100))) return false; return true; };
+      stops.push({ leg: bj, x: onLeg(L, bx + d * GAP), action: async (q) => {
+        if (layer(q)) {
+          C.pose(q.a, FR.kneel, Math.sign(bx - q.a.x) || q.a.d);
+          tuck(1);
+          if (!(await C.wait(1400))) return false;
+          tuck(2);
+          if (!(await C.wait(1000))) return false;
+        }
+        if (planter(q)) { if (!(await until(2, 40))) return false; tuck(3); } else if (!(await until(3, 50))) return false;
+        return C.wait(600); // they go on together
+      } });
+    }
+    await groupPass(C, route || [edge], list, {
       side, formation: "line", beat: "each", gap: GAP, stops, stand: FR.stand, maxMs: 16000,
       edge: Math.ceil(S.girlA.w / 2), lag: (i) => i * ((GAP / speed) * 1000 + 120),
       slip: slipLeg >= 0 && { leg: slipLeg, frame: FR.slip, who: (m) => m.i === 0, at: 0.4, by: 38, rest: 0 },
@@ -607,19 +640,25 @@ function raftFly(run, S, P, side) {
 }
 
 // ---- one sequence
+// A test-only switch (browser tests): the sequence's chance r.
+const FORCE = { r: null };
 async function play(run, ctx) {
   const S = sprites();
   const st = run.cal || (run.cal = { step: 0 });
   const step = st.step++, side = step % 2 ? -1 : 1;
   const fresh = step === 0 && run.left() >= 12000, bare = DECOR.forDecor(run.owner).length === 0;
-  const P = plan(ctx, { r: Math.random(), r2: Math.random(), r3: Math.random(), fresh, bare });
+  const P = plan(ctx, { r: FORCE.r != null ? FORCE.r : Math.random(), r2: Math.random(), r3: Math.random(), fresh, bare });
   // the window's decorations, made once (stream first: the others keep off its row)
   if (P.stream && !st.stream) st.stream = streamDecor(run, S, ctx, P);
   if (P.making && !st.making) st.making = makingDecor(run, st, S, ctx, P, !fresh);
   if (P.bed && !st.bed) st.bed = bedDecor(run, st, S, ctx, P);
+  else if (P.bed && P.bed.from === P.bed.to && (st.bed.data.f !== P.bed.to || st.bed.data.banner !== P.bed.banner)) {
+    Object.assign(st.bed.data, { f: P.bed.to, banner: P.bed.banner }); // a laying-down cut short last time
+    DECOR.redraw(st.bed);
+  }
   if (P.pie != null) {
     if (!st.pie) st.pie = standing(run, st, S, "pie", S.pie, P.pie);
-    else if (st.pie.data.f !== P.pie && P.pie !== PIE_STEAM) { st.pie.data.f = P.pie; DECOR.redraw(st.pie); }
+    else if (pieNext(st.pie.data.f, P.pie) !== st.pie.data.f) { st.pie.data.f = P.pie; DECOR.redraw(st.pie); }
   }
   if (P.flowers && !P.flowersAt && !st.flowers) st.flowers = flowersDecor(run, st, S, P.flowers, false);
   if (!(await run.settle(1500))) return;
@@ -652,27 +691,29 @@ async function play(run, ctx) {
       });
     });
   }
-  if (P.bed && P.bed.from !== P.bed.to) {
+  // The doll laid in the bed, step by step (k 1 doll in, the board emptied;
+  // 2 flowers over it; 3 the blanket, the reed planted, out of the hand).
+  const tuck = (k) => {
+    const d = st.bed;
+    if (!d || d.dead || (st.tuck || 0) >= k) return;
+    st.tuck = k;
+    const looks = (n) => run.stage.querySelectorAll(`[data-look="${n}"]`);
+    if (k === 1) { d.data.f = 1; stepTo(run, d, S.bed, "bd", 1); looks("board").forEach((e) => setFrame(e, S.board, 3)); return; }
+    if (k === 2) { d.data.f = 2; if (stepTo(run, d, S.bed, "bd", 2)) puffAt(run, d, 44, 32, "#d63a33"); return; }
+    Object.assign(d.data, { f: P.bed.to, banner: true });
+    DECOR.redraw(d);
+    looks("banner").forEach((e) => { e.style.opacity = "0"; });
+    const bn = firstBox(d) && firstBox(d).el.querySelector(".bn");
+    if (bn) run.fx(bn, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
+    puffAt(run, d, 44, 32, ["#d63a33", "#f2c443", "#5b7fe0"][Math.floor(Math.random() * 3)]);
+  };
+  const tucking = !!P.bed && P.bed.from !== P.bed.to && !P.bed.at3;
+  st.tuckByStop = false;
+  if (P.bed && P.bed.at3) {
+    // dawn on the Thursday: the doll is lifted out (and the reed taken up)
     const d = st.bed, to = P.bed.to;
-    if (P.bed.at3) {
-      // dawn on the Thursday: the doll is lifted out (and the reed taken up)
-      at(3000, () => { d.data.f = to; d.data.banner = false; if (stepTo(run, d, S.bed, "bd", to)) puffAt(run, d, 44, 30, "#d63a33"); const bn = firstBox(d) && firstBox(d).el.querySelector(".bn"); if (bn) run.fx(bn, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }); });
-    } else {
-      at(9000, () => { d.data.f = 1; stepTo(run, d, S.bed, "bd", 1); });
-      at(11000, () => { d.data.f = 2; if (stepTo(run, d, S.bed, "bd", 2)) puffAt(run, d, 44, 32, "#d63a33"); });
-      at(13000, () => {
-        d.data.f = to;
-        d.data.banner = true;
-        st.tucked = true;
-        DECOR.redraw(d);
-        const b = firstBox(d);
-        if (!b) return;
-        const bn = b.el.querySelector(".bn");
-        if (bn) run.fx(bn, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
-        puffAt(run, d, 44, 32, ["#d63a33", "#f2c443", "#5b7fe0"][Math.floor(Math.random() * 3)]);
-      });
-    }
-  }
+    at(3000, () => { d.data.f = to; d.data.banner = false; if (stepTo(run, d, S.bed, "bd", to)) puffAt(run, d, 44, 30, "#d63a33"); const bn = firstBox(d) && firstBox(d).el.querySelector(".bn"); if (bn) run.fx(bn, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }); });
+  } else if (tucking) [9000, 11000, 13000].forEach((ms, k) => at(ms, () => { if (!st.tuckByStop) tuck(k + 1); })); // no stop at the bed this pass
   if (P.flowers && P.flowersAt) at(P.flowersAt, () => { if (!st.flowers) st.flowers = flowersDecor(run, st, S, P.flowers, true); });
   if (P.nod) at(12000, () => {
     const b = firstBox(st.bed);
@@ -687,9 +728,10 @@ async function play(run, ctx) {
   // the girls, the board on the water, the cloud
   const water = P.raft ? (firstBox(st.stream) ? run.sleep(1000).then((ok) => ok && drift(run, st, S, P)) : P.raft.fly ? raftFly(run, S, P, side) : true) : true;
   const sky = P.cloud ? run.sleep(P.cloud.at).then((ok) => ok && cloudPass(run, S, P, side)) : true;
-  const walk = run.sleep(P.raft ? 1000 : 0).then((ok) => ok && girlsPass(run, S, ctx, P, side));
+  const walk = run.sleep(P.raft ? 1000 : 0).then((ok) => ok && girlsPass(run, st, S, ctx, P, side, tucking && tuck));
   await Promise.all([walk, water, sky]);
-  const rest = 16000 - (performance.now() - t0);
+  if (tucking) tuck(3); // the pass was cut short: the bed is made all the same
+  const rest = (P.look.hurry ? 9000 : 16000) - (performance.now() - t0); // a storm hurries: no long empty tail
   if (rest > 0 && !(await run.sleep(Math.min(rest, 6000)))) return;
   await run.sleep(1400);
 }
@@ -718,6 +760,6 @@ defineSeason({
   },
   internals: {
     CAL_PAL, GIRL_PAL, GIRL, FR, BANNER, BAN, DOLL, CAP, BOARD, BASKET, PATCH, BED, BED_EMPTIED, STREAM, RAFT, RIPPLE, FLOWER, PIE, PIE_STEAM, PIE_CUT, PIE_CRUMBS, PIE_WHOLE, CLOUD, DROP, SPARKLE, ART, sprites,
-    lookOf, bedFrame, streamLook, bannerFrame, bannerSways, raftMs, castOf, plan,
+    lookOf, bedFrame, streamLook, bannerFrame, bannerSways, raftMs, castOf, plan, pieNext, FORCE,
   },
 });
