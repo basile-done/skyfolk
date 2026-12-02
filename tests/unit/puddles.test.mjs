@@ -214,6 +214,30 @@ describe("the one history request", () => {
     T.DECOR.sync();
     assert.equal(h.calls.length, 1);
   });
+  test("the editor preview's forced motion asks nothing and draws no caps or puddles where the device asks for reduced motion", () => {
+    const h = spy();
+    fake.win.matchMedia = () => ({ matches: true });
+    T.SHOW.force = true;
+    try {
+      assert.equal(T.SHOW.reduced(), false, "the preview's own show plays");
+      assert.equal(T.SHOW.deviceReduced(), true, "the device still asks for reduced motion");
+      const c = owner({ preview: { condition: "snowy" } }, h);
+      assert.equal(T.CAPS.wanted(c), true, "snow would bring caps");
+      T.DECOR.sync();
+      assert.equal(h.calls.length, 0, "no history request");
+      assert.equal(PUDDLES.asked, 0);
+      assert.equal(T.CAPS.deco, null, "no snow caps");
+      assert.equal(PUDDLES.deco, null, "no puddles");
+    } finally {
+      T.SHOW.force = false;
+      T.DECOR.stop();
+    }
+    assert.equal(T.SHOW.deviceReduced(), true);
+    fake.win.matchMedia = () => ({ matches: false });
+    assert.equal(T.SHOW.deviceReduced(), false);
+    T.SHOW.force = true;
+    try { assert.equal(T.SHOW.deviceReduced(), false, "force on a device without reduced motion changes nothing"); } finally { T.SHOW.force = false; }
+  });
   test("a rejection, a throw and a call that never settles throw nothing; no second call", async () => {
     for (const answer of [() => Promise.reject({ code: "unknown_command" }), () => { throw new Error("boom"); }, () => new Promise(() => {})]) {
       reset();

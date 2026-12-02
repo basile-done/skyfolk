@@ -103,8 +103,10 @@ const PUDDLES = {
     while (P.length > 1 && P[1].t < now - PUD.WINDOW) P.shift();
   },
   // The one history request (docs/DECISIONS.md, "the host stays idle").
+  // Never with reduced motion on the device, also while the editor's
+  // preview forces motion (SHOW.deviceReduced).
   ask(o, now = Date.now()) {
-    if (this.asked || o._config.puddles === false) return;
+    if (this.asked || o._config.puddles === false || SHOW.deviceReduced()) return;
     const h = o._hass, id = o._entity, ws = h && h.callWS;
     if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
     this.asked = now;

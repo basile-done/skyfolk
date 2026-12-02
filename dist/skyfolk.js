@@ -1301,11 +1301,13 @@ const DECOR = {
     if (!o) return;
     for (const d of this.list.slice()) if (d.run && (d.run.dead || d.run.owner !== o)) this.remove(d, false);
     else if (!d.leaving && ((d.run && !d.run.due()) || (d.keep && !safely(d.keep)))) this.retire(d);
-    const caps = CAPS.wanted(o);
+    // The weather's own decorations follow the device's reduced motion,
+    // not the editor preview's force (that is for the preview's show alone).
+    const still = SHOW.deviceReduced(), caps = !still && CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
     PUDDLES.ask(o);
-    const st = PUDDLES.state(o), pud = PUDDLES.wanted(o, st), P = PUDDLES.deco;
+    const st = PUDDLES.state(o), pud = !still && PUDDLES.wanted(o, st), P = PUDDLES.deco;
     if (pud && !P) PUDDLES.deco = this.add(PUDDLES.spec(), grow, o);
     else if (!pud && P) this.remove(P, true);
     else if (pud && P.key !== st.key && this.on && this.state === "shown") {
@@ -1703,8 +1705,10 @@ const PUDDLES = {
     while (P.length > 1 && P[1].t < now - PUD.WINDOW) P.shift();
   },
   // The one history request (docs/DECISIONS.md, "the host stays idle").
+  // Never with reduced motion on the device, also while the editor's
+  // preview forces motion (SHOW.deviceReduced).
   ask(o, now = Date.now()) {
-    if (this.asked || o._config.puddles === false) return;
+    if (this.asked || o._config.puddles === false || SHOW.deviceReduced()) return;
     const h = o._hass, id = o._entity, ws = h && h.callWS;
     if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
     this.asked = now;
@@ -3119,7 +3123,7 @@ const LOADER = {
   // first look; a failed one again at later looks, as load() allows) → a
   // Promise while some are loading, else null.
   everyday(o) {
-    if (!this.wanted(o)) return null;
+    if (!this.wanted(o) || SHOW.deviceReduced()) return null; // never for the editor preview's forced motion
     const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
@@ -3128,7 +3132,7 @@ const LOADER = {
   // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
-    if (!this.wanted(o)) return Promise.resolve();
+    if (!this.wanted(o) || SHOW.deviceReduced()) return Promise.resolve(); // never for the editor preview's forced motion
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
@@ -3174,6 +3178,17 @@ const SHOW = {
   // editorPreview in card/30-editor.js).
   force: false,
   reduced() { return !this.force && !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
+  // Reduced motion as the device has it, without the editor preview's force:
+  // that force is for the preview's own window (the show and its own
+  // decorations), never for the weather's caps and puddles, the history
+  // request or show files other than the preview's. The address switch
+  // (sf_preview=…,force) and the self-test's force still count: they are the
+  // developer's choice for the whole page.
+  deviceReduced() {
+    if (!this.force) return this.reduced();
+    this.force = false;
+    try { return this.reduced(); } finally { this.force = true; }
+  },
   minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
   runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
   pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },

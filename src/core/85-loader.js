@@ -185,7 +185,7 @@ const LOADER = {
   // first look; a failed one again at later looks, as load() allows) → a
   // Promise while some are loading, else null.
   everyday(o) {
-    if (!this.wanted(o)) return null;
+    if (!this.wanted(o) || SHOW.deviceReduced()) return null; // never for the editor preview's forced motion
     const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
@@ -194,7 +194,7 @@ const LOADER = {
   // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
-    if (!this.wanted(o)) return Promise.resolve();
+    if (!this.wanted(o) || SHOW.deviceReduced()) return Promise.resolve(); // never for the editor preview's forced motion
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns

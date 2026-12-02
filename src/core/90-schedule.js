@@ -29,6 +29,17 @@ const SHOW = {
   // editorPreview in card/30-editor.js).
   force: false,
   reduced() { return !this.force && !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
+  // Reduced motion as the device has it, without the editor preview's force:
+  // that force is for the preview's own window (the show and its own
+  // decorations), never for the weather's caps and puddles, the history
+  // request or show files other than the preview's. The address switch
+  // (sf_preview=…,force) and the self-test's force still count: they are the
+  // developer's choice for the whole page.
+  deviceReduced() {
+    if (!this.force) return this.reduced();
+    this.force = false;
+    try { return this.reduced(); } finally { this.force = true; }
+  },
   minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
   runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
   pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },

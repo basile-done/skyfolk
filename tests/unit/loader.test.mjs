@@ -259,6 +259,22 @@ describe("when show files are asked for", () => {
       window.matchMedia = mm;
     }
   });
+  test("the editor preview's forced motion preloads nothing where the device asks for reduced motion", async () => {
+    fakeImport(good());
+    const on = { seasons: Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID])) };
+    const mm = window.matchMedia;
+    window.matchMedia = () => ({ matches: true });
+    T.SHOW.force = true;
+    try {
+      assert.equal(LOADER.wanted(owner(on, NOON(2026, 9, 6))), true, "the preview's own file may load");
+      await LOADER.ahead(owner(on, NOON(2026, 9, 6)));
+      assert.equal(LOADER.everyday(owner(on, NOON(2026, 9, 6))), null);
+      assert.equal(calls.length, 0, "no other show's file at the window's end");
+    } finally {
+      T.SHOW.force = false;
+      window.matchMedia = mm;
+    }
+  });
   test("everyday shows: the weather moments switched on and not here yet", async () => {
     SEASONS.push(T.fromFacts({ ...FACTS, id: "zz-moment", date: undefined, weather: { family: ["snow"] }, parts: { lead: { days: 0 }, day: {}, after: { days: 0 } } }));
     try {
