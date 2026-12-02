@@ -407,7 +407,7 @@ of a season file, where the build reads its art):
 | `run.glow(parent, size, x, y)` | a warm pulsing lantern glow |
 | `run.move(el, keyframes, ms, easing)` | animate transform/opacity; `false` if cancelled |
 | `run.fx(el, keyframes, opts)` | a one-off effect nobody waits for |
-| `run.loop(img, frameWidth, ms, n)` | an n-frame cycle |
+| `run.loop(img, frameWidth, ms, n, from = 0)` | an n-frame cycle, starting at frame `from` |
 | `run.sleep(ms)`, `run.later(ms, fn)` | wait; schedule (never `setTimeout`) |
 | `run.beats(fn, 1500, fn, …)` | steps in order: numbers sleep, functions are awaited; stops on `false` |
 | `run.settle(maxMs)`, `run.calm()` | may a card-tied pass start now (no scroll for 280 ms, no dialog)? |
@@ -569,7 +569,7 @@ await Promise.all([p, followTrail(run, actorNamed(run, "dochia"), sheep, { pose:
 await flyby(run, {
   sprite: S.balloon, name: "balloon", dir: -1,            // right to left; the sprite faces right
   path: (t) => ({ u: 1 - t, yv: 30 - 10 * t }),          // t 0…1 → u (0 off the left … 1 off the right), yv in vh; default: a gentle arc
-  ms: 3000, frames: 2, frameMs: 300,                      // an animation cycle while flying
+  ms: 3000, frames: 2, frameMs: 300,                      // an animation cycle while flying (frameFrom: its first frame, 0)
   glow: { size: 80, x: 18 }, trail: { colour: "#ffe6a0" },
   drop: { sprites: [S.flower], name: "flower" },          // dropOnCards while it flies (only when calm)
   // high: true,                                          // fly the path as given (see "The keep-clear zone")
