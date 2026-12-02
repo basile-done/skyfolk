@@ -531,7 +531,7 @@ function wrapsFor(run) {
     id: "gift-wraps", keep: keeper(run), zone: onTree ? "top-right" : "top-left", w: S.wraps.w, h: S.wraps.h, inset: onTree ? TREE_INSET + S.tree.w + 2 : 14, sink: 2,
     data: { el: c.el },
     pick: (list, d) => list.filter((k) => k.el === d.data.el),
-    draw: (box) => { box.el.innerHTML = `<img alt="" src="${S.wraps.url}" width="${S.wraps.w}" height="${S.wraps.h}">`; },
+    draw: (box) => { box.el.innerHTML = frameHtml(S.wraps); },
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
