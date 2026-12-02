@@ -294,6 +294,22 @@ const SF = {
       default: return v / 3.6; // km/h
     }
   },
+  // Contrast ratio (WCAG) of two #rrggbb colours.
+  contrast(a, b) {
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  },
+  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
+  // the theme's own. Night: light. Dusk: the sky's top is light in some weathers and
+  // dark in others, so take whichever of light or dark reads better on it (at least 4.5).
+  headingText(sky) {
+    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
+    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
+    if (sky.phase !== "dusk") return null;
+    const top = sky.stops[0];
+    return SF.contrast(LIGHT.subtitle, top) >= SF.contrast(DARK.subtitle, top) ? LIGHT : DARK;
+  },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
     const o = Object.assign({ bandStrength: 1, phaseStrength: 1 }, opts);
@@ -3657,20 +3673,22 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text.
-    SkyfolkCard._textVars(sky.night);
+    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
+    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
   }
 
-  static _textVars(light) {
+  static _textVars(light, head) {
     const s = document.documentElement.style;
+    // all cleared first, then set in one fixed order, so the same state is the same style
     const vars = {
-      "--ha-heading-card-title-color": "#f2f5f8",
-      "--ha-heading-card-subtitle-color": "#d5dbe2",
-      "--app-header-text-color": "#f2f5f8",
+      "--app-header-text-color": light && "#f2f5f8",
       // the top bar is solid white by default; make it a translucent dark band at night
-      "--app-header-background-color": "rgba(10,16,26,.35)",
+      "--app-header-background-color": light && "rgba(10,16,26,.35)",
+      "--ha-heading-card-title-color": head && head.title,
+      "--ha-heading-card-subtitle-color": head && head.subtitle,
     };
-    for (const [k, v] of Object.entries(vars)) light ? s.setProperty(k, v) : s.removeProperty(k);
+    for (const k of Object.keys(vars)) s.removeProperty(k);
+    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
   }
 
   static _layer() {
