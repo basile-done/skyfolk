@@ -31,8 +31,8 @@
 #
 # EXPECTED TIME: ~17 min from push to result (unit ~1 min, then each
 # shard ~2 min of setup and up to ~13.5 min of tests, as the plan
-# estimates them: every part of every show plays in every weather; 27
-# shows); ~300 runner minutes per run (~266 of tests, ~30 of setup).
+# estimates them: every part of every show plays in every weather; 28
+# shows); ~300 runner minutes per run (~272 of tests, ~30 of setup).
 # Keep the longest shard well under timeout-minutes (25) below: add
 # shards when the plan grows.
 name: Skyfolk tests
