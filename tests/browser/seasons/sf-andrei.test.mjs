@@ -20,8 +20,8 @@ const setup = (p) => p.evaluate(() => {
     centre: (el) => { const r = __rect(el); return { x: r.left + r.width / 2, y: r.top + r.height / 2, b: r.bottom, l: r.left, r: r.right }; },
     // a box's feet on a card top (2 px into it)?
     onCard: (el) => { const r = __rect(el), x = r.left + r.width / 2; return T.cards().some((c) => Math.abs(r.bottom - (c.t + 2)) < 2.5 && x >= c.l && x <= c.r); },
-    // the frame shown in the wheat decoration's dish (from its offset)
-    dish: () => { const img = T.decor("wheat")[0] && T.decor("wheat")[0].querySelector('[data-part="dish"]'); return img ? Math.round((34 - parseFloat(img.style.left)) / 36) : null; },
+    // the frame shown in the wheat decoration's dish (from its picture's offset)
+    dish: () => { const img = T.decor("wheat")[0] && T.decor("wheat")[0].querySelector('[data-part="dish"] img'); return img ? Math.round(-parseFloat(img.style.transform.replace("translateX(", "")) / 36) : null; },
   };
 });
 
