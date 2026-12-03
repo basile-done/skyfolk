@@ -85,7 +85,7 @@ function makeSeason(spec) {
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
-  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, orthodoxEaster, westernEaster or nthWeekday (the core keeps it as data)`);
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday or weekdayOnOrAfter (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
@@ -124,7 +124,7 @@ const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // The calendars a show can name, with their names for people.
-const CULTURES = Object.freeze({ romania: "Romania" });
+const CULTURES = Object.freeze({ romania: "Romania", netherlands: "Netherlands" });
 // In force without shows.cultures: the first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);

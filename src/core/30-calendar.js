@@ -76,6 +76,24 @@ const DATE = {
       return [{ start: s, end: s + days - 1 }];
     }, ["nthWeekday", m, weekday, n, days, ...(onOrthodoxEaster ? [onOrthodoxEaster] : [])]);
   },
+  // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
+  // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).
+  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0) {
+    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+      const n = DAY.num(y, m, d), s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+      return [{ start: s, end: s + days - 1 }];
+    }, ["weekdayOnOrAfter", m, d, weekday, days, offset]);
+  },
+  // A fixed month/day, moved `by` days in a year when it falls on `weekday`
+  // (King's Day: 27 April, the 26th when the 27th is a Sunday:
+  // fixedMoved(4, 27, 0, -1)), `days` long.
+  fixedMoved(m, d, weekday, by, days = 1) {
+    return rule(`${d}.${m}, ${by > 0 ? "+" : ""}${by} on weekday ${weekday}`, (y) => {
+      let s = DAY.num(y, m, d);
+      if (DAY.weekday(s) === weekday) s += by;
+      return [{ start: s, end: s + days - 1 }];
+    }, ["fixedMoved", m, d, weekday, by, days]);
+  },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
     return rule(label, (y) => fn(y).map(([yy, m, d, days = 1]) => { const s = DAY.num(yy, m, d); return { start: s, end: s + days - 1 }; }));

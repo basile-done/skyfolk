@@ -305,6 +305,9 @@ DATE.orthodoxEaster(-7)          // Palm Sunday;  DATE.orthodoxEaster(49): Pente
 DATE.westernEaster(-2)           // Good Friday (Western)
 DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last one
 DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
+DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
+DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
+DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
@@ -316,8 +319,8 @@ core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from `DATE.fixed`,
-`orthodoxEaster`, `westernEaster` or `nthWeekday` (it records how it was
-made; `DATE.custom` is code and fails the build), a `weather` condition
+`fixedMoved`, `orthodoxEaster`, `westernEaster`, `nthWeekday` or
+`weekdayOnOrAfter` (it records how it was made; `DATE.custom` is code and fails the build), a `weather` condition
 as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
