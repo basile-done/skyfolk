@@ -1103,7 +1103,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "martinstag",
   name: "Martinstag",
-  cultures: ["germany"],
+  cultures: ["germany", "netherlands"], // one show for 11 November in both calendars
   date: DATE.fixed(11, 11),
   region: "nationwide",
   // The eve (10 November: lanterns made, singing at doors) is a custom of its
