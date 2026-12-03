@@ -1,13 +1,13 @@
 // Halloween: the window on the calendar (lead-up 29–30 Oct, the day 31 Oct,
 // afterglow 1 Nov), the beat each part plays in every phase, and the sprite
 // rules (children clearly children in five costumes, the ghost's shoes under
-// the sheet, no devil's red, the jack-o'-lanterns' states, a steady glow).
+// the sheet, no devil's red, the jack-o'-lanterns' states, a glow that never blinks).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("halloween");
-const { ART, HW_PAL, COSTUME, COSTUMES, ACTOR, KID, CAT, BAT, LANTERN, LANTERN_SNOW, BATS, WEB, PAIR, PAIR_UMB, PLAIN, CARVE, LIGHT, SLUMP, BARE, HUNG, costumeFrames, plan, troupeOf, steadyGlowHtml } = S.internals;
+const { ART, HW_PAL, COSTUME, COSTUMES, ACTOR, KID, CAT, BAT, LANTERN, LANTERN_SNOW, BATS, PAPER_BAT, BAT_AT, WEB, PAIR, PAIR_UMB, PLAIN, CARVE, LIGHT, SLUMP, BARE, HUNG, costumeFrames, plan, troupeOf } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 
 describe("Halloween on the calendar", () => {
@@ -43,35 +43,47 @@ describe("Halloween on the calendar", () => {
 
 describe("Halloween: the beat per part and phase", () => {
   const c = (part, phase, o = {}) => plan({ part, phase, rising: null, family: "clear", dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o });
-  test("29 Oct: carving by day, lighting them from dusk, the cat in the small hours", () => {
+  // A date starts at solar midnight: night with rising true is the small hours BEFORE that date's dawn.
+  test("29 Oct: in the small hours the pumpkins stand plain; carving by day, lighting them from dusk", () => {
+    const small = c("lead", "night", { daysToDay: 2, rising: true });
+    assert.deepEqual([small.scene, small.lanterns, small.frame, small.bats, small.webs], ["cat", 3, PLAIN, null, 0], "chosen, not yet carved");
     for (const phase of ["dawn", "morning", "afternoon"]) assert.deepEqual([c("lead", phase, { daysToDay: 2 }).scene, c("lead", phase, { daysToDay: 2 }).frame], ["carve", PLAIN]);
     for (const [phase, rising] of [["dusk", false], ["night", false], ["night", null]]) assert.deepEqual([c("lead", phase, { daysToDay: 2, rising }).scene, c("lead", phase, { daysToDay: 2, rising }).frame], ["light", CARVE]);
-    assert.equal(c("lead", "night", { daysToDay: 2, rising: true }).scene, "cat");
     assert.equal(c("lead", "morning", { daysToDay: 2 }).lanterns, 3);
     assert.equal(c("lead", "morning", { daysToDay: 2 }).bats, null, "no bats before the 30th");
   });
-  test("30 Oct: the bat strings go up; lit from dusk and in fog", () => {
+  test("30 Oct: in the small hours the three carved pumpkins, lit, nothing hung yet; by day the bat strings go up, lit from dusk and in fog", () => {
+    const small = c("lead", "night", { daysToDay: 1, rising: true });
+    assert.deepEqual([small.scene, small.lanterns, small.frame, small.bats, small.webs], ["cat", 3, LIGHT, null, 0]);
     const p = c("lead", "afternoon", { daysToDay: 1 });
     assert.deepEqual([p.scene, p.lanterns, p.frame, p.bats, p.webs], ["hang", 4, CARVE, BARE, 2]);
     assert.equal(c("lead", "dusk", { daysToDay: 1 }).frame, LIGHT);
+    assert.equal(c("lead", "night", { daysToDay: 1 }).frame, LIGHT);
     assert.equal(c("lead", "morning", { daysToDay: 1, family: "fog" }).frame, LIGHT);
-    const late = c("lead", "night", { daysToDay: 1, rising: true });
-    assert.deepEqual([late.scene, late.bats], ["cat", HUNG]);
   });
-  test("31 Oct: the cat at dawn, the parade by day, trick-or-treat from dusk, the cat and bats in the small hours", () => {
+  test("31 Oct: the eve in the small hours, the cat at dawn, the parade by day, trick-or-treat from dusk", () => {
+    const small = c("day", "night", { rising: true });
+    assert.deepEqual([small.scene, small.frame, small.bats, small.flyby], ["cat", LIGHT, HUNG, false], "dressed and lit, nobody out yet");
     assert.equal(c("day", "dawn").scene, "cat");
     for (const phase of ["morning", "afternoon"]) { const p = c("day", phase); assert.deepEqual([p.scene, p.frame, p.flyby], ["parade", CARVE, false]); }
     assert.deepEqual([c("day", "dusk").scene, c("day", "dusk").frame, c("day", "dusk").flyby], ["trick", LIGHT, false]);
-    assert.deepEqual([c("day", "night").scene, c("day", "night").flyby], ["trick", true]);
-    const small = c("day", "night", { rising: true });
-    assert.deepEqual([small.scene, small.frame, small.flyby], ["cat", LIGHT, true]);
-    for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) { const p = c("day", phase); assert.deepEqual([p.lanterns, p.bats, p.webs], [4, HUNG, 2]); }
+    for (const rising of [false, null]) assert.deepEqual([c("day", "night", { rising }).scene, c("day", "night", { rising }).flyby], ["trick", true]);
+    for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) for (const rising of [true, false]) { const p = c("day", phase, { rising }); assert.deepEqual([p.lanterns, p.bats, p.webs], [4, HUNG, 2]); }
   });
-  test("1 Nov: slumped pumpkins and wrappers; the pair counting sweets by day, the cat at night", () => {
+  test("1 Nov: its small hours are Halloween's late night (lit porches, the cat, bats across the sky); then slumped pumpkins, wrappers, the pair", () => {
+    const late = c("after", "night", { rising: true });
+    assert.deepEqual([late.scene, late.lanterns, late.frame, late.bats, late.webs, late.flyby, late.wrappers], ["cat", 4, LIGHT, HUNG, 2, true, false]);
     for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(c("after", phase).scene, "pair");
-    for (const rising of [true, false, null]) assert.equal(c("after", "night", { rising }).scene, "cat");
+    for (const rising of [false, null]) { const p = c("after", "night", { rising }); assert.deepEqual([p.scene, p.frame, p.flyby], ["cat", SLUMP, false]); }
     const p = c("after", "afternoon");
-    assert.deepEqual([p.lanterns, p.frame, p.wrappers, p.bats], [2, SLUMP, true, null]);
+    assert.deepEqual([p.lanterns, p.frame, p.wrappers, p.bats, p.webs], [4, SLUMP, true, null, 0]);
+  });
+  test("the count of pumpkins never drops within a date or from one date's evening to the next small hours", () => {
+    const n = (o) => c(o.part, o.phase, o).lanterns;
+    assert.ok(n({ part: "lead", phase: "dusk", daysToDay: 2 }) <= n({ part: "lead", phase: "night", rising: true, daysToDay: 1 }));
+    assert.ok(n({ part: "lead", phase: "night", rising: true, daysToDay: 1 }) <= n({ part: "lead", phase: "dawn", daysToDay: 1 }));
+    assert.equal(n({ part: "day", phase: "night" }), n({ part: "after", phase: "night", rising: true }));
+    assert.equal(n({ part: "after", phase: "night", rising: true }), n({ part: "after", phase: "dawn" }));
   });
   test("every part, phase and weather has a scene", () => {
     for (const part of ["lead", "day", "after"]) for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) for (const family of ["clear", "rain", "snow", "fog", "storm"]) for (const rising of [true, false, null])
@@ -118,7 +130,8 @@ describe("Halloween: sprites", () => {
     assert.deepEqual(size(CAT), [14, 10]);
     assert.ok(CAT.every((f) => f.join("").includes("y")));
     assert.equal(BAT.length, 2);
-    assert.deepEqual(size(BAT), [9, 5]);
+    assert.deepEqual(size(BAT), [11, 6]);
+    assert.ok(BAT.every((f) => f.join("").includes("i") && !/[xzko]/.test(f.join(""))), "a body lighter than the night sky");
   });
   test("the jack-o'-lantern: plain, carved, lit, slumped; only the lit one has candle light", () => {
     assert.equal(LANTERN.length, 4);
@@ -131,9 +144,18 @@ describe("Halloween: sprites", () => {
     assert.ok(top(LANTERN[SLUMP]) > top(LANTERN[PLAIN]), "slumped: lower");
     assert.ok(LANTERN_SNOW.every((f) => f.join("").includes("n")), "snow on top in snow");
   });
-  test("the porch: a string bare, then hung with three paper bats; a cobweb; the pair, with an umbrella for rain", () => {
-    assert.deepEqual(size(BATS), [25, 7]);
-    assert.ok(!BATS[BARE].join("").includes("x") && (BATS[HUNG].join("").match(/x/g) || []).length >= 12);
+  test("the porch: stakes standing above a sagging string, knots for three paper bats; a cobweb; the pair, with an umbrella for rain", () => {
+    assert.deepEqual(size(BATS), [35, 11]);
+    assert.equal(ART.bats.ring, false, "a thin string, not a rail");
+    const rowOf = (f, x) => f.findIndex((r) => r[x] !== ".");
+    assert.ok(BATS.every((f) => f.every((r) => r[0] === "a" && r[34] === "a")), "two stakes, top to bottom");
+    assert.ok(rowOf(BATS[BARE], 1) >= 2, "the stakes stand above the string");
+    assert.equal(rowOf(BATS[BARE], 17), rowOf(BATS[BARE], 1) + 1, "it sags a pixel in the middle");
+    assert.ok(BATS[BARE].every((r) => r.slice(1, 34).replace(/\./g, "").length <= 33) && BATS[BARE].join("").match(/c/g).length === 33, "one pixel of string a column");
+    assert.equal((BATS[HUNG].join("").match(/k/g) || []).length, BAT_AT.length, "a knot for each bat");
+    for (const x of BAT_AT) assert.ok(BATS[HUNG].filter((r) => r[x] === "c").length >= 2, `a thread under the knot at ${x}`);
+    assert.deepEqual(size([PAPER_BAT]), [7, 3]);
+    assert.ok(PAPER_BAT[2].includes(".") && PAPER_BAT.join("").match(/z/g).length >= 14, "a bat with notched wings, 7 px");
     assert.deepEqual(size([WEB]), [9, 9]);
     assert.equal(ART.web.ring, false);
     assert.equal(PAIR.length, 4);
@@ -145,9 +167,10 @@ describe("Halloween: sprites", () => {
   test("every colour is in the palette", () => {
     for (const [k, a] of Object.entries(ART)) for (const f of a.frames) for (const ch of f.join("")) assert.ok(ch === "." || (a.pal || HW_PAL)[ch], `${k}: ${ch}`);
   });
-  test("the jack-o'-lantern's glow holds still (no breathing animation)", () => {
-    const html = steadyGlowHtml(34, 10, 12);
-    assert.match(html, /class="glow"/);
-    assert.match(html, /animation:none/);
+  test("the jack-o'-lantern's glow: the shared lantern glow (a slow breath), never a blink", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../../../src/seasons/halloween.js", import.meta.url), "utf8");
+    assert.match(src, /glowHtml\(LANTERN_GLOW/);
+    assert.doesNotMatch(src, /steps\([^)]*\)[^;]*glow|flicker|blink\(/i);
   });
 });
