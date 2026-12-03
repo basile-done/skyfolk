@@ -1,30 +1,29 @@
-// koningsdag: Koningsdag (King's Day), 27 April, or the 26th when the 27th is a Sunday: on the eve a girl and a neighbour claim a spot on the cards with tape and chalk, lay out a blanket at dusk and keep watch by lamplight; on the day children in orange sell their old toys from blankets on the card tops, a buyer pays into a biscuit tin, a small flag with its orange pennant flies from a house, tompouces in the morning and koekhappen in the afternoon; at dusk the blankets are rolled up and carried home
+// koningsdag: Koningsdag (King's Day), 27 April (the 26th when the 27th is a Sunday): spots claimed with tape and chalk on the eve and a blanket guarded by lamplight; on the day children in orange sell old toys from blankets on the card tops, a flag with its orange pennant on a house, tompouces and koekhappen; at dusk the blankets go home
 //
 // King's Day is the street market (the vrijmarkt): the one day anybody may
 // sell on the street, and children sell their old toys from a blanket.
-// Three children and a neighbour, all in orange, original characters:
-//   - the seller, a girl of about nine (orange hairband, orange T-shirt);
-//   - the buyer, a boy of about six (orange cap);
-//   - buyer2, a girl with a ponytail in an orange pinafore (the second
-//     seller in the morning, the second child at koekhappen);
-//   - the neighbour, a grown-up in an orange cardigan.
-// No royalty, no crown anywhere, no fireworks; the national flag appears only
-// as a small flag on one house (docs/DECISIONS.md, the Netherlands calendar).
-// The story, by part and phase (sceneOf(), the unit tests pin it down):
-//   the eve (lead): claiming spots with tape and chalk (dawn to afternoon),
-//     the blanket goes down with a chair and a lamp (dusk), keeping watch by
-//     lamplight (evening), the neighbour dozing on the chair (small hours);
-//   the day: the night market by lamplight (small hours), setting out (dawn),
-//     the market with a trade and a tompouce (morning), a trade and
-//     koekhappen (afternoon), packing up (dusk), the walk home (evening).
-// Weather (plan()): rain brings the tarpaulin over the toys and washes the
-// chalk away (the tape holds), wind brings bricks on the blanket, a storm
-// stops the trading, snow lies on the tarpaulin, heat brings a parasol, cold
-// hands are rubbed; fog and the dark light the lamps and the windows.
+// Original characters, all in orange: the seller (a girl of about nine,
+// orange hairband) and two more girls selling (seller2, seller3: other hair);
+// the buyer (a boy of about six, orange cap); buyer2 (a girl with a ponytail:
+// a seller, or the second child at koekhappen); the neighbour (a grown-up).
+// No royalty, no crown, no fireworks; the national flag only as a small flag
+// on one house (docs/DECISIONS.md, the Netherlands calendar).
+// The story, by part and phase (sceneOf(); the unit tests pin it down):
+//   the eve: a quiet street (its small hours come before its dawn), claiming
+//     spots (dawn to afternoon), the blanket down with a chair and a lamp
+//     (dusk), keeping watch by lamplight (evening);
+//   the day: the night market, the neighbour dozing on the chair (small
+//     hours, the night after the eve's evening), setting out (dawn), a trade
+//     and a tompouce (morning), a trade and koekhappen (afternoon), packing up
+//     (dusk), the walk home (evening).
+// Weather (plan()): rain brings the tarpaulin and washes the chalk away (the
+// tape holds), wind bricks, a storm stops the trading, snow lies on the
+// tarpaulin, heat brings parasols, cold hands are rubbed; fog and the dark
+// light the lamps and the windows.
 
 // ---- art
 const KD_PAL = {
-  ...PAL, O: "#ff7a00", P: "#ffb366", F: "#ae1c28", B: "#21468b", T: "#8e949c", t: "#c8ccd2", C: "#f4f4ec",
+  ...PAL, O: "#ff7a00", P: "#ffb366", F: "#ae1c28", B: "#21468b", T: "#5d6570", t: "#b4bcc6", C: "#e8559a",
   K: "#9a4a32", j: "#5b2c1e", Q: "#2f6fc0", q: "#79aae6", M: "#a5672e", x: "#9aa3ad",
 };
 // Legs: a waist row, two 2-px legs from the hips to the feet, a 3-px shoe
@@ -67,7 +66,9 @@ const SIT14 = ["....uuuuuu....", "..uuuuuuuuuu..", ".kkuuuuuuuukk."];
 const KNEEL14 = ["....uuuuuu....", "....uuuuuuu...", "..kkuuuuuu...."];
 const SELLER = [...SG.walk(), ...["", "call", "out", "rub"].map((a) => SG.low(SG.up(a), SIT14)),
   dots(SG.low(SG.up(null, true), KNEEL14), [[11, 13, "."], [11, 12, "O"], [12, 13, "O"], [12, 14, "s"], [12, 15, "s"]]), SG.st("carry", SG.F.p)];
-const SELLER_CARRY = SG.walk("carry");
+const SELLER_CARRY = SG.walk("carry"), UP_S = [0, 1, 2, 3, 4, 5, 11];
+// two more girls selling (light and dark hair): a seller at every blanket
+const hair = (c) => SELLER.map((f) => f.map((r) => r.replace(/b/g, c)));
 // the children, 12 × 16: walk 0–3, jump 4, slip 5, hands out 6, cheer 7,
 // hands behind the back 8, hop with the mouth open 9, eating 10 (buyer2:
 // sit 11, sit giving 12)
@@ -208,7 +209,7 @@ const body = (name, frames, upright) => ({
   [name + "Shades"]: KD(shadesOn(frames, (f, i) => (upright.includes(i) ? eyes(f) : null)), { ring: false }),
 });
 const ART = {
-  ...body("seller", SELLER, [0, 1, 2, 3, 4, 5, 11]), ...body("buyer", BUYER, [0, 1, 2, 3, 4, 5, 6, 7, 10]),
+  ...body("seller", SELLER, UP_S), ...body("seller2", hair("l"), UP_S), ...body("seller3", hair("o"), UP_S), ...body("buyer", BUYER, [0, 1, 2, 3, 4, 5, 6, 7, 10]),
   ...body("buyer2", BUYER2, [0, 1, 2, 3, 4, 5, 6, 7, 10]), ...body("neighbour", NEIGHBOUR, [0, 1, 2, 3, 4, 5, 9]),
   sellerCarry: KD(SELLER_CARRY), neighbourCarry: KD(NEIGHBOUR_CARRY),
   toys: KD(TOYS), coin: KD(COIN), tape: KD(TAPE), chalk: KD(CHALK), rolled: KD(["O", "u", "r"].map(rolledOf)), crate: KD([CRATE, fr(CRATE, { 0: "..bb.rr.." })]),
@@ -221,7 +222,7 @@ const sprites = lazyArt(ART);
 // ---- the plan (pure; the unit tests pin it down)
 function sceneOf(ctx) {
   const day = ctx.part !== "lead", ph = ctx.phase;
-  if (ph === "night") return ctx.rising === true ? (day ? "nightMarket" : "doze") : day ? "home" : "guard";
+  if (ph === "night") return ctx.rising === true ? (day ? "nightMarket" : "quiet") : day ? "home" : "guard";
   if (ph === "dusk") return day ? "pack" : "unroll";
   if (!day) return "claim";
   return ph === "dawn" ? "setout" : ph === "morning" ? "market" : "koek";
@@ -246,7 +247,7 @@ function plan(ctx) {
 }
 // The toys on stall i when the scene starts; the toys set out during it;
 // the tompouces on the tray.
-const STOCK = { nightMarket: 0, setout: 0, market: 4, koek: 2, pack: 1, home: 0, unroll: 0, guard: 2, doze: 2, claim: 0 };
+const STOCK = { nightMarket: 0, setout: 0, market: 4, koek: 2, pack: 1, home: 0, unroll: 0, guard: 2, quiet: 0, claim: 0 };
 function stockOf(ctx, i = 0) {
   const s = sceneOf(ctx);
   return (s === "nightMarket" || s === "setout") && i ? 2 : STOCK[s];
@@ -258,7 +259,7 @@ function trayOf(ctx) {
 // The claims done when a window of the eve opens (later ones are claimed in it).
 function claimedOf(ctx) {
   const s = sceneOf(ctx);
-  return s !== "claim" ? 3 : ({ dawn: 0, morning: 1 })[ctx.phase] != null ? ({ dawn: 0, morning: 1 })[ctx.phase] : 2;
+  return s === "quiet" ? 0 : s !== "claim" ? 3 : ({ dawn: 0, morning: 1 })[ctx.phase] ?? 2;
 }
 
 // ---- the cast
@@ -268,6 +269,7 @@ const KINDS = {
   buyer: { name: "buyer", out: 6, cheer: 7, lean: 8, hop: 9, eat: 10, stand: 1, um: [0, -16], mouth: [5, 9], hand: [13, 8] },
   neighbour: { name: "neighbour", kneel: 6, sit: 7, doze: 8, carry: 9, stand: 1, um: [4, -10], mouth: [6, 8], hand: [18, 22] },
 };
+for (const n of ["seller2", "seller3"]) KINDS[n] = { ...KINDS.seller, name: n };
 const ROOM = 72;
 function member(run, S, C, ctx, kind, o = {}) {
   const D = KINDS[kind], look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
@@ -279,6 +281,7 @@ function member(run, S, C, ctx, kind, o = {}) {
   return { a, K: D, kind };
 }
 const pin = (m, sp, x, y, look, f = 0) => wearFrame(m.a.el, sp, x, y, look, f);
+const lampOn = (run, S, m) => { pin(m, S.lampHand, 2, 22, "lamp"); run.glow(m.a.el, 50, 8, 30); };
 const unpin = (m, look) => m.a.el.querySelectorAll(`[data-look="${look}"]`).forEach((e) => e.remove());
 
 // ---- the cards: up to three spots (claims, then blankets), a card for the
@@ -306,8 +309,8 @@ function decorate(run, S, K, ctx) {
     pick: (cards) => cards.filter((c) => K.claim.get(c.el)),
     draw: (box) => {
       const s = K.claim.get(box.card.el), x = Math.round(box.w * atOf(K, box.card.el)) - 34, op = K.P.scene === "home" ? 0.35 : 1;
-      box.el.innerHTML = (s >= 2 ? frameHtml(S.claim, 2, x, 0, { attrs: 'data-k="claim"', style: `opacity:${op};transform-origin:0 50%` }) : "")
-        + (s >= 1 && !K.washed ? frameHtml(S.claim, 0, x, 0, { attrs: 'data-k="chalk"', style: `opacity:${0.85 * op}` }) : "");
+      box.el.innerHTML = (s >= 1 && !K.washed ? frameHtml(S.claim, 0, x, 0, { attrs: 'data-k="chalk"', style: `opacity:${0.85 * op}` }) : "") // the tape on top
+        + (s >= 2 ? frameHtml(S.claim, 2, x, 0, { attrs: 'data-k="claim"', style: `opacity:${op};transform-origin:0 50%` }) : "");
     },
   });
   if (!K.stalls) K.stalls = run.decorate({
@@ -315,12 +318,17 @@ function decorate(run, S, K, ctx) {
     pick: (cards) => cards.filter((c) => K.stall.has(c.el) && !K.gone.has(c.el)),
     draw: (box) => drawStall(S, K, box),
   });
-  if (lead && !K.guardD) K.guardD = run.decorate({
+  // the chair (and on the eve its lamp; the day's stall has its own)
+  if ((lead || P.scene === "nightMarket") && !K.guardD) K.guardD = run.decorate({
     id: "guard", zone: "top", inset: 0, sink: 2, h: 24,
     pick: (cards) => cards.filter((c) => c.el === K.guard && K.stall.has(c.el)),
     draw: (box) => {
-      const s = K.stall.get(box.card.el), cx = Math.round(box.w * atOf(K, box.card.el)), ch = cx + s.e * 46 - 12, lx = cx - s.e * 38 - 7;
-      box.el.innerHTML = frameHtml(S.chair, 0, ch, box.h - 22, { flip: s.e > 0 }) + (K.P.lamps ? glowHtml(60, lx + 7, box.h - 10) : "") + frameHtml(S.lamp, 0, lx, box.h - 20);
+      // by the blanket's end (s.near; the seller sits on the blanket), or on the
+      // day beyond the seller where it fits
+      const s = K.stall.get(box.card.el), cx = Math.round(box.w * atOf(K, box.card.el)), f = cx + s.e * 88, lx = cx - s.e * 38 - 7;
+      s.near = K.lead || f < 14 || f > box.w - 14;
+      const ch = (s.near ? cx + s.e * 46 : f) - 12;
+      box.el.innerHTML = frameHtml(S.chair, 0, ch, box.h - 22, { flip: s.e > 0 }) + (K.lead ? (K.P.lamps ? glowHtml(60, lx + 7, box.h - 10) : "") + frameHtml(S.lamp, 0, lx, box.h - 20) : "");
       s.chair = box.x + ch + 12;
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }),
@@ -335,7 +343,8 @@ function decorate(run, S, K, ctx) {
         box.el.innerHTML = (lit ? glowHtml(40, 50, 22) + glowHtml(40, 50, 36) : "") + frameHtml(S.house, lit, 22, 0)
           + `<div data-k="flag" style="position:absolute;left:2px;top:6px;width:${S.flag.w}px;height:${S.flag.h}px;transform-origin:100% 0">${frameHtml(S.flag, f, 0, 0, { style: "transform-origin:100% 0" })}</div>`;
         const w = box.el.querySelector('[data-k="flag"]'), img = w.querySelector("img"), wd = K.P.wind;
-        if (wd === 1) run.loop(img, S.flag.w, 1400, 2, 1); else if (wd === 2) run.loop(img, S.flag.w, 520, 2, 2); else if (wd === 3) run.loop(img, S.flag.w, 320, 2, 3);
+        if (K.fl) K.fl.cancel(); // the loop of the last drawing
+        K.fl = wd > 0 && run.loop(img, S.flag.w, [0, 1400, 520, 320][wd], 2, wd);
         sway(w, wd, { origin: "100% 0%", k: 0.5 });
       },
       // the flag runs up the pole when the day's first window opens in the morning
@@ -548,8 +557,8 @@ async function washChalk(run, K) {
   if (!(await run.sleep(1200))) return;
   for (const b of boxesOf(d)) b.el.querySelectorAll('[data-k="chalk"]').forEach((el) => {
     run.fx(el, [{ opacity: 0.85, transform: "none" }, { opacity: 0, transform: "translateY(3px)" }], { duration: 2400, easing: "ease-in", fill: "forwards" });
-    const r = el.getBoundingClientRect();
-    for (let k = 0; k < 3; k++) run.later(300 + k * 600, () => puff(run, r.left + Math.random() * r.width, r.bottom, { parent: d.g, n: 3, spread: 10, colour: "#9fd3f7" }));
+    const x = b.x + Math.round(b.w * atOf(K, b.card.el)) - 34; // the claim's place in its box, as drawn
+    for (let k = 0; k < 3; k++) run.later(300 + k * 600, () => !d.dead && puff(run, x + Math.random() * 68, b.y + 12, { parent: d.g, n: 3, spread: 10, colour: "#9fd3f7" }));
   });
   if (!(await run.sleep(2500))) return;
   K.washed = true;
@@ -589,9 +598,19 @@ async function unrollScene(run, S, K, ctx, side) {
     return groupPass(C, legs, [g, n], { side, stops, stand: 1, gap: 30, slip: slipOf(ctx) });
   });
 }
-// Night on the eve: keeping watch by the lamp (a passer-by looks), or in the
-// small hours the neighbour dozing on the chair.
-async function guardScene(run, S, K, ctx, side, doze) {
+// The eve's small hours (before its dawn): a quiet street, nothing claimed
+// yet; the neighbour passes by with her lamp.
+function quietScene(run, S, K, ctx, side) {
+  const legs = via(run, side, []);
+  return castPass(run, { side, legs }, async (C) => {
+    const n = member(run, S, C, ctx, "neighbour");
+    lampOn(run, S, n);
+    if (!legs) return edgeWalk(C, n.a, side, 0, 1, 11000, 0);
+    return groupPass(C, legs, [n], { side, stand: 1, slip: slipOf(ctx) });
+  });
+}
+// The eve's evening: keeping watch by the lamp (a passer-by looks).
+async function guardScene(run, S, K, ctx, side) {
   const el = K.spots[0], legs = via(run, side, [el], el);
   if (!legs || !boxesOf(K.stalls).some((b) => b.card.el === el)) return stroll(run, S, K, ctx, side);
   return castPass(run, { side, legs }, async (C) => {
@@ -599,18 +618,9 @@ async function guardScene(run, S, K, ctx, side, doze) {
     if (!st || !K.stall.has(el)) return;
     redraw(K.guardD);
     const n = member(run, S, C, ctx, "neighbour"), cx = onCard(st.L, st.s.chair || st.X + st.e * 46);
-    pin(n, S.lampHand, 2, 22, "lamp");
-    run.glow(n.a.el, 50, 8, 30);
+    lampOn(run, S, n);
     if (!(await C.drop(n.a, st.L, cx, -st.e))) return;
-    C.pose(n.a, doze ? 8 : 7, -st.e);
-    if (doze) {
-      for (let k = 0; k < 3; k++) { rise(run, n.a.el, S.zed, n.a.w / 2 + 6, 6, { up: 22, ms: 2000 }); if (!(await C.wait(2500))) return; }
-      C.pose(n.a, 7, -st.e);
-      if (!(await C.wait(800))) return;
-      C.pose(n.a, 1, -st.e);
-      if (!(await C.wait(400))) return;
-      return st.k >= 0 ? walkFrom(C, n.a, legs, st.k) : C.exit(n.a, -st.e);
-    }
+    C.pose(n.a, 7, -st.e);
     const g = member(run, S, C, ctx, "seller", { seated: true });
     st.sx = onCard(st.L, st.X + st.e * 16);
     if (!(await sitAt(run, C, K, g, st))) return;
@@ -623,8 +633,15 @@ async function guardScene(run, S, K, ctx, side, doze) {
 }
 
 // ---- the day
-// The market (small hours, dawn, morning, afternoon): sellers at their
-// blankets, the buyer walks the route and trades or looks; the night market
+// The neighbour dozes on the chair: a Z rises three times, then she wakes.
+async function doze(run, S, C, n, d) {
+  C.pose(n.a, 8, d);
+  for (let k = 0; k < 3; k++) { rise(run, n.a.el, S.zed, n.a.w / 2 + 6, 6, { up: 22, ms: 2000, cls: "zed" }); if (!(await C.wait(2500))) return; }
+  C.pose(n.a, 7, d);
+  await C.wait(800);
+}
+// The market (small hours, dawn, morning, afternoon): a seller at every
+// blanket, the buyer walks the route and trades or looks; the night market
 // and the dawn set out first; the tray and the koekhappen line on the way.
 async function marketScene(run, S, K, ctx, side) {
   const P = K.P, els = K.spots.filter((el) => K.stall.has(el) && !K.gone.has(el));
@@ -632,25 +649,30 @@ async function marketScene(run, S, K, ctx, side) {
   const legs = P.scene === "koek" && extra ? via(run, side, [extra, els[0]], extra) : via(run, side, [els[0], P.scene === "market" && els[1], extra], els[0]);
   if (!legs) return stroll(run, S, K, ctx, side);
   return castPass(run, { side, legs }, async (C) => {
-    const stalls = els.map((el) => stallOn(run, K, legs, el)).filter((st) => st && st.k >= 0);
+    const stalls = els.map((el) => stallOn(run, K, legs, el)).filter(Boolean);
     const b = member(run, S, C, ctx, "buyer"), sellers = [];
+    let dz;
     if (P.sweet && P.scene === "koek") pin(b, S.tompouce, 12, 8, "tompouce", 0);
-    // who sits where: the girl at the first stall (the dawn: she sets out first)
+    // a girl at every other blanket (buyer2 is at the line in the afternoon)
+    const pool = P.scene === "koek" ? ["seller2", "seller3"] : ["buyer2", "seller2"];
+    for (const st of stalls.slice(1)) { const m = member(run, S, C, ctx, pool.shift(), { seated: true }); if (!(await sitAt(run, C, K, m, st))) return; st.m = m; sellers.push(m); }
+    // the girl at the first (setting out at night and dawn)
     const setting = setOutOf(P.scene);
     if (stalls[0]) {
       const st = stalls[0], g = member(run, S, C, ctx, "seller", { seated: !setting });
       if (setting) {
-        const n = member(run, S, C, ctx, "neighbour");
-        if (P.scene === "nightMarket") { pin(n, S.lampHand, 2, 22, "lamp"); run.glow(n.a.el, 50, 8, 30); }
+        const n = member(run, S, C, ctx, "neighbour"), ch = P.scene === "nightMarket" && st.s.chair;
+        if (P.scene === "nightMarket") lampOn(run, S, n);
+        if (ch && st.s.near) st.sx = onCard(st.L, st.X + st.e * 16);
         if (P.scene === "setout") { st.s.noTin = true; redraw(K.stalls); }
         if (!(await C.drop(g.a, st.L, st.sx, -st.e))) return;
-        if (!(await C.drop(n.a, st.L, onCard(st.L, st.sx + st.e * 24), -st.e))) return;
+        if (!(await C.drop(n.a, st.L, onCard(st.L, ch || st.sx + st.e * 24), -st.e))) return;
         C.pose(g.a, 10, -st.e);
-        C.pose(n.a, 6, -st.e);
+        if (ch) dz = doze(run, S, C, n, -st.e); else C.pose(n.a, 6, -st.e);
         if (P.scene === "setout") { st.s.noTin = false; redraw(K.stalls); const t = elOf(K, st.el, '[data-k="tin"]'); if (t) run.fx(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); }
         if (!(await setOut(run, C, K, st, setting, 400))) return;
         C.pose(g.a, P.storm ? 9 : 6, -st.e);
-        C.pose(n.a, 1, st.e);
+        if (!ch) C.pose(n.a, 1, st.e);
         if (P.scene === "setout") walkFrom(C, n.a, [{ ...st.L, x0: n.a.x, x1: st.e > 0 ? st.L.c.r - 10 : st.L.c.l + 10 }], 0);
         else sellers.push(n);
       } else if (!(await sitAt(run, C, K, g, st))) return;
@@ -666,10 +688,10 @@ async function marketScene(run, S, K, ctx, side) {
         C.pose(g.a, 6, -st.e);
       }
     }
-    if (stalls[1] && P.scene === "market") { const m = member(run, S, C, ctx, "buyer2", { seated: true }); if (!(await sitAt(run, C, K, m, stalls[1]))) return; stalls[1].m = m; sellers.push(m); }
-    // the buyer's stops: a trade at one stall, a look at the others
-    const pickT = stalls.length ? (K.n + (Math.random() < 0.5 ? 0 : 1)) % Math.min(2, stalls.length) : -1;
-    const stops = P.storm ? [] : stalls.map((st, i) => ({ leg: st.k, x: st.bx, action: () => (i === pickT && P.trades ? trade(run, S, K, C, st.m, b, st) : look(C, K, st.m, b, st)) }));
+    // the buyer's stops (stalls on his route): a trade at one, looks
+    const route = stalls.filter((st) => st.k >= 0);
+    const pickT = route.length ? (K.n + (Math.random() < 0.5 ? 0 : 1)) % Math.min(2, route.length) : -1;
+    const stops = P.storm ? [] : route.map((st, i) => ({ leg: st.k, x: st.bx, action: () => (i === pickT && P.trades ? trade(run, S, K, C, st.m, b, st) : look(C, K, st.m, b, st)) }));
     if (P.scene === "setout" && stops.length) stops.splice(1);
     const kk = extra ? legOnCard(legs, extra) : -1;
     if (kk >= 0 && P.scene === "koek" && K.line) {
@@ -680,6 +702,7 @@ async function marketScene(run, S, K, ctx, side) {
       if (tb) stops.push({ leg: kk, x: onCard(legs[kk], tb.x + Math.round(tb.w * K.extraAt) - legDir(legs[kk]) * 34), action: () => tompouce(run, S, K, C, b, tb) });
     }
     if (!(await groupPass(C, legs, [b], { side, stops, stand: 1, slip: slipOf(ctx), legStart: (m, g) => { b.leg = g; if (b.eat === g) eat(C, b); } }))) return;
+    await dz;
     await leave(C, sellers);
   });
 }
@@ -777,8 +800,7 @@ async function homeScene(run, S, K, ctx, side) {
     C.swap(g.a, S.sellerCarry); C.swap(n.a, S.neighbourCarry);
     pin(g, S.rolled, 8, 14, "rolled", K.n % 3);
     pin(n, S.crate, 12, 16, "crate", 1);
-    pin(n, S.lampHand, 2, 22, "lamp");
-    run.glow(n.a.el, 50, 8, 30);
+    lampOn(run, S, n);
     run.later(3500, () => { if (shown(g.a.el)) rise(run, g.a.el, S.coin, g.a.w / 2, 4, { up: 18, ms: 1500 }); });
     return groupPass(C, legs, [g, n], { side, stand: 1, gap: 30, slip: slipOf(ctx) });
   });
@@ -786,7 +808,7 @@ async function homeScene(run, S, K, ctx, side) {
 
 // ---- one sequence
 const SCENES = {
-  claim: claimScene, unroll: unrollScene, guard: (r, S, K, c, s) => guardScene(r, S, K, c, s, false), doze: (r, S, K, c, s) => guardScene(r, S, K, c, s, true),
+  claim: claimScene, unroll: unrollScene, guard: guardScene, quiet: quietScene,
   nightMarket: marketScene, setout: marketScene, market: marketScene, koek: marketScene, pack: packScene, home: homeScene,
 };
 async function play(run, ctx) {
@@ -802,7 +824,9 @@ async function play(run, ctx) {
     K.stall.forEach((s, el) => { if (K.lead || P.scene === "home") K.stall.delete(el); });
     const n = K.lead ? claimedOf(ctx) : 3;
     K.spots.forEach((el, i) => { if (i < n) K.claim.set(el, 2); });
-    if (K.lead && ["guard", "doze"].includes(P.scene) && K.spots[0]) { K.stall.set(K.spots[0], { stock: toysFor(stockOf(ctx), 0), tin: 0, e: 1, col: 0 }); K.guard = K.spots[0]; }
+    if (P.scene === "quiet") K.claim.clear();
+    if (!K.lead) K.guard = P.scene === "nightMarket" && K.spots[0]; // the chair from the eve's evening
+    if (P.scene === "guard" && K.spots[0]) { K.stall.set(K.spots[0], { stock: toysFor(stockOf(ctx), 0), tin: 0, e: 1, col: 0 }); K.guard = K.spots[0]; }
     if (!K.lead && P.scene !== "home") K.spots.forEach((el, i) => { if (!K.gone.has(el)) K.stall.set(el, { stock: toysFor(stockOf(ctx, i), i), tin: 0, e: 1, col: i % 3 }); });
     K.tray = trayOf(ctx);
   }

@@ -1,9 +1,10 @@
-// Koningsdag on the mock dashboard: the eve (spots claimed with tape and
-// chalk, the chalk washed away in rain, the blanket down at dusk with a chair
-// and a lamp, the neighbour dozing in the small hours) and the day (blankets
-// of toys, a trade into the tin, the flag running up the house at dawn,
-// koekhappen, packing up at dusk, the walk home; tarpaulin in rain, no coin
-// in a storm, bricks in the wind), no cards, and the real dates. Scrolling,
+// Koningsdag on the mock dashboard: the eve (a quiet street in its small
+// hours, spots claimed with tape and chalk, the chalk washed away in rain, the
+// blanket down at dusk with a chair and a lamp) and the day (the neighbour
+// dozing by the night market, blankets of toys with a seller at each, a trade
+// into the tin, the flag running up the house at dawn, koekhappen, packing up
+// at dusk, the walk home; tarpaulin in rain, no coin in a storm, bricks in the
+// wind), no cards, and the real dates. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -25,6 +26,13 @@ const install = async (p) => { await until(p, () => T.stage(), null, 10000); awa
   window.__frame = (box) => { const img = box && box.querySelector("img"); return img ? Math.abs(Math.round(new DOMMatrixReadOnly(img.style.transform).m41 / box.offsetWidth)) : -1; };
   window.__kdn = (id, sel) => T.decor(id).reduce((n, b) => n + b.querySelectorAll(sel).length, 0);
 }); };
+// Watch for ms: fn() true at any frame → true.
+const ever = (p, fn, ms) => p.evaluate(async ([src, ms]) => {
+  const f = new Function(`return (${src})()`), t0 = performance.now();
+  while (performance.now() - t0 < ms) { if (f()) return true; await new Promise((r) => requestAnimationFrame(r)); }
+  return false;
+}, [fn.toString(), ms]);
+const SELLERS = ["seller", "seller2", "seller3", "buyer2", "neighbour"];
 
 describe("Koningsdag", () => {
   h.test("the day, morning: blankets of toys and the house; the girl and the boy on the cards; a toy is sold and a coin lands in the tin", async (p) => {
@@ -45,8 +53,15 @@ describe("Koningsdag", () => {
     assert.ok(r.in, JSON.stringify(r));
   }, opt(`${ID}:day`, { phase: "dawn" }));
 
-  h.test("the day, afternoon: the koekhappen line; a slice is bitten", async (p) => {
+  h.test("the day, afternoon: the koekhappen line; a slice is bitten; a seller at every blanket", async (p) => {
     await until(p, () => T.decor("koek").length === 1, null, 15000);
+    await until(p, (names) => T.decor("stalls").length >= 2 && T.decor("stalls").every((b) => {
+      const r = b.getBoundingClientRect();
+      return [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].some((a) => {
+        const q = a.getBoundingClientRect(), x = (q.left + q.right) / 2;
+        return names.includes(a.dataset.sfActor) && +getComputedStyle(a).opacity > 0.5 && x >= r.left && x <= r.right && q.bottom >= r.top && q.bottom <= r.bottom + 6;
+      });
+    }), SELLERS, 30000);
     await until(p, () => +T.decor("koek")[0].dataset.bitten >= 1, null, 60000);
   }, opt(`${ID}:day`, { phase: "afternoon" }));
 
@@ -59,13 +74,8 @@ describe("Koningsdag", () => {
 
   h.test("the day, evening: no blankets, a lamp's glow, only the people (nothing in the sky)", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="seller"]'), null, 20000);
-    for (let k = 0; k < 10; k++) {
-      const s = await p.evaluate(() => ({ stalls: T.decor("stalls").length, glow: !!document.querySelector("#skyfolk-show .glow"), names: [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].map((a) => a.dataset.sfActor) }));
-      assert.equal(s.stalls, 0);
-      assert.ok(s.names.every((n) => ["seller", "buyer", "buyer2", "neighbour", "toy", "coin", "tompouce"].includes(n)), s.names.join());
-      if (k === 2) assert.ok(s.glow);
-      await p.waitForTimeout(500);
-    }
+    await until(p, () => document.querySelector("#skyfolk-show .glow"), null, 5000);
+    assert.equal(await ever(p, () => T.decor("stalls").length > 0 || [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].some((a) => !["seller", "buyer", "buyer2", "neighbour", "toy", "coin", "tompouce"].includes(a.dataset.sfActor)), 5000), false);
   }, opt(`${ID}:day`, { condition: "clear-night", phase: "night", rising: false }));
 
   h.test("the day, rain: the tarpaulin over the toys, the boy's umbrella, the flag hangs limp", async (p) => {
@@ -78,10 +88,7 @@ describe("Koningsdag", () => {
 
   h.test("the day, storm: no coin is ever thrown", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="buyer"]'), null, 20000);
-    for (let k = 0; k < 30; k++) {
-      assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="coin"]').length), 0);
-      await p.waitForTimeout(400);
-    }
+    assert.equal(await ever(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="coin"]'), 12000), false);
   }, opt(`${ID}:day`, { condition: "lightning-rainy" }));
 
   h.test("the day, wind: bricks on the blankets", async (p) => {
@@ -105,10 +112,15 @@ describe("Koningsdag", () => {
     await until(p, () => T.decor("stalls").length === 1 && T.decor("guard").length === 1, null, 40000);
   }, opt(`${ID}:lead`, { condition: "clear-night", phase: "dusk" }));
 
-  h.test("the eve, small hours: the neighbour dozes and a Z rises", async (p) => {
-    await until(p, () => T.decor("guard").length === 1, null, 15000);
-    await until(p, () => { const n = document.querySelector('#skyfolk-show [data-sf-actor="neighbour"]'); return n && n.querySelectorAll(":scope > div:not(.sq):not(.glow)").length; }, null, 20000);
+  h.test("the eve, small hours (before its dawn): a quiet street, nothing claimed, no blanket; the neighbour passes with her lamp", async (p) => {
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="neighbour"] [data-look="lamp"]'), null, 20000);
+    assert.equal(await ever(p, () => T.decor("claims").length + T.decor("stalls").length + T.decor("guard").length > 0, 8000), false);
   }, opt(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: true }));
+
+  h.test("the day, small hours: the night market; the neighbour dozes on the chair by the blanket and a Z rises", async (p) => {
+    await until(p, () => T.decor("stalls").length >= 1 && T.decor("guard").length === 1, null, 15000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="neighbour"] .zed'), null, 30000);
+  }, opt(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }));
 
   h.test("no cards: the girl with her rolled blanket and the boy with a toy stroll the bottom edge; no blankets", async (p) => {
     const s = await until(p, () => {
@@ -130,7 +142,6 @@ describe("Koningsdag", () => {
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2031-04-26", condition: "sunny", phase: "morning" } }, timeout: 60000 });
 
   h.test("on its real dates: nothing on 28 April 2027", async (p) => {
-    await p.waitForTimeout(6000);
-    assert.deepEqual(await p.evaluate(() => ({ stage: !!T.stage(), run: !!sfTest.SHOW.run })), { stage: false, run: false });
+    assert.equal(await ever(p, () => !!T.stage() || !!sfTest.SHOW.run, 6000), false);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-04-28", condition: "sunny", phase: "morning" } }, timeout: 60000 });
 });

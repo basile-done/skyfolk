@@ -48,7 +48,7 @@ const ctx = (o) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sun
 describe("the story", () => {
   test("a scene for every part, phase and half of the night", () => {
     const want = {
-      lead: { "night+": "doze", dawn: "claim", morning: "claim", afternoon: "claim", dusk: "unroll", "night-": "guard" },
+      lead: { "night+": "quiet", dawn: "claim", morning: "claim", afternoon: "claim", dusk: "unroll", "night-": "guard" },
       day: { "night+": "nightMarket", dawn: "setout", morning: "market", afternoon: "koek", dusk: "pack", "night-": "home" },
     };
     for (const part of ["lead", "day"]) for (const [k, scene] of Object.entries(want[part])) {
@@ -88,6 +88,10 @@ describe("the story", () => {
     assert.deepEqual(["nightMarket", "setout", "unroll", "market"].map(I.setOutOf), [3, 3, 2, 0]);
     assert.deepEqual(["dawn", "morning", "afternoon", "dusk", "night"].map((phase) => I.trayOf(ctx({ phase }))), [4, 3, 1, 0, 0]);
     assert.deepEqual(["dawn", "morning", "afternoon"].map((phase) => I.claimedOf(ctx({ part: "lead", phase }))), [0, 1, 2]);
+    // the eve's small hours come before its dawn: nothing claimed, no blanket
+    const sh = ctx({ part: "lead", phase: "night", rising: true });
+    assert.deepEqual([I.claimedOf(sh), I.stockOf(sh)], [0, 0]);
+    assert.equal(I.claimedOf(ctx({ part: "lead", phase: "night", rising: false })), 3);
   });
 });
 
@@ -96,6 +100,7 @@ describe("the art", () => {
   test("sizes and frame counts", () => {
     assert.deepEqual(size("seller"), [14, 18, 12]);
     assert.deepEqual(size("sellerCarry"), [14, 18, 6]);
+    for (const n of ["seller2", "seller3"]) assert.deepEqual(size(n), [14, 18, 12], n);
     assert.deepEqual(size("buyer"), [12, 16, 11]);
     assert.deepEqual(size("buyer2"), [12, 16, 13]);
     assert.deepEqual(size("neighbour"), [14, 22, 10]);
@@ -105,7 +110,7 @@ describe("the art", () => {
     assert.deepEqual(size("claim"), [34, 6, 3]);
     assert.deepEqual(size("tin"), [6, 5, 3]);
     assert.deepEqual(size("tray"), [20, 8, 5]);
-    for (const n of ["seller", "buyer", "buyer2", "neighbour"]) for (const k of ["Snow", "Shades"]) {
+    for (const n of ["seller", "seller2", "seller3", "buyer", "buyer2", "neighbour"]) for (const k of ["Snow", "Shades"]) {
       const [w, h, f] = size(n);
       assert.deepEqual(size(n + k), [w + 2, h + 2, f], n + k);
       assert.equal(A[n + k].ring, false);
@@ -116,7 +121,7 @@ describe("the art", () => {
       assert.doesNotMatch(name, /crown|kroon|king|firework|rocket/i);
       if (name !== "flag") for (const f of d.frames) for (const r of f) assert.doesNotMatch(r, /[FB]/, `${name}: the flag's red and blue`);
     }
-    for (const n of ["seller", "buyer", "buyer2", "neighbour", "sellerCarry", "neighbourCarry"]) A[n].frames.forEach((f, i) => {
+    for (const n of ["seller", "seller2", "seller3", "buyer", "buyer2", "neighbour", "sellerCarry", "neighbourCarry"]) A[n].frames.forEach((f, i) => {
       const top = f.findIndex((r) => /[^.]/.test(r));
       for (const r of f.slice(top, top + 4)) assert.doesNotMatch(r, /y/, `${n}[${i}]: nothing yellow on the head`);
       assert.ok(f.some((r) => r.includes("s")), `${n}[${i}]: skin`);
