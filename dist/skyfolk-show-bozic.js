@@ -5,37 +5,24 @@ export const id = "bozic";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KF, LOOKS, PAL, blank, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, upperCards, windOf } = K;
+const { DATE, DECOR, KF, LOOKS, PAL, blank, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, upperCards, windOf } = K;
 { // the show's own code
-// bozic: Božić, the Serbian Christmas (7–9 January; lead-up 6 January, Badnji dan: a grandfather and his grandson cut a young oak before sunrise, lean it by the door, carry it in at dusk while straw is spread by the fire, and at night the children hunt walnuts in the straw, cheeping like chicks; 7 January: the first visitor steps in right foot first and stirs the fire so the sparks drift up, and the round bread with the coin is broken; 8 January: the neighbours come to the table; 9 January: the straw is carried out and tied in little bundles to the fruit tree)
+// bozic: Božić, the Serbian Christmas (7–9 January, lead-up Badnji dan): the oak badnjak, the straw, the fire and the first visitor
 //
-// A small story over four days, told by one household and its hearth:
-//   lead  (6 Jan)  the small hours and dawn: the cutting (three slow strokes,
-//                  the sapling tips over and fades; the oak goes on the
-//                  grandfather's shoulder). Morning and afternoon: the oak is
-//                  leaned at "the door" (a card's top-right corner), then the
-//                  grandmother brings an armful of straw. Dusk: the oak is
-//                  carried in right foot first while grain is thrown from a
-//                  sieve; it is laid on the hearth, the fire is lit and the
-//                  straw is spread. The evening: the straw hunt, cheeps
-//                  rising from the children.
-//   day 0 (7 Jan)  the first visitor (an ordinary neighbour in a grey-green
-//                  overcoat and a blue scarf) steps in right foot first,
-//                  stirs the fire (more embers drift up, nothing flashes),
-//                  wishes the house luck and is given a towel. Then the
-//                  family breaks the round bread and someone finds the coin.
-//   day 1 (8 Jan)  the neighbours come to the table: handshakes, a covered
-//                  dish, a plain jug and cups.
-//   day 2 (9 Jan)  the straw is gathered and tied in little bundles to the
-//                  bare fruit tree, two at most a sequence, five in all.
-// Only the household and its neighbours: nothing of the service or of the
-// sacred story, no shots, no roast animal (a covered dish only). The fire is one steady hearth: embers rise singly and fade in
-// and out; a stir makes them come more often, never brighter.
-// Weather: snow on Christmas Day is the punchline (much snow promises a
-// fruitful year: the grandfather looks up, palm out, and gives a small jump);
-// rain and storm keep the fire low; wind sways the oak and the bundles;
-// snow and frost settle on the oak, the hearth stones, the straw and the
-// tree; the oak is never dropped on ice (no slip while it is carried).
+// One household and its hearth over four days. Lead (6 Jan): at dawn the
+// oak is cut (three slow strokes) and goes on the grandfather's shoulder; by
+// day it leans at "the door" (a card's top-right corner) and the
+// grandmother brings straw; at dusk it is carried in right foot first under
+// thrown grain, laid on the hearth, the fire lit, the straw spread; in the
+// evening the children hunt in the straw, cheeping. Day 0: the first visitor
+// (a neighbour in a grey-green coat) steps in right foot first, stirs the
+// fire (more embers, never brighter), wishes luck, is given a towel; the
+// round bread is broken and the coin found. Day 1: the neighbours at the
+// table. Day 2: the straw tied in bundles to the fruit tree, five in all.
+// Nothing of the service or the sacred story, no shots, a covered dish only.
+// Weather: snow on Christmas Day is the punchline (palm out, a small jump);
+// rain and storm keep the fire low; wind sways the oak and the bundles; snow
+// and frost settle on things; no slip while the oak is carried.
 
 // ---- art
 const BZ_PAL = {
@@ -60,8 +47,8 @@ const BZ_PAL = {
   A: "#9aa3ad", // axe steel
 };
 // The neighbour woman: the grandmother's drawing with a green headscarf and
-// a brown-and-sheepskin apron.
-const NB_PAL = { ...BZ_PAL, m: "#3f7a3a", x: "#7a5230", q: "#d8c8a8" };
+// a brown apron.
+const NB_PAL = { ...BZ_PAL, m: "#3f7a3a", x: "#7a5230" };
 
 // The figures are 14 px wide (the children 10), facing right. Arms hang at
 // columns 2 and 10; the pose builders below take them off and draw them
@@ -335,12 +322,13 @@ const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
 const evening = (ctx) => ctx.phase === "night" && ctx.rising !== true;
 // The scene of one sequence, from the part and day, the phase (and, at
 // night, whether it is the evening or the small hours), the window's
-// sequence number and what the window already did (mem.lit: the fire is lit).
+// sequence number and what the window already did (mem.lit: the fire is lit;
+// mem.cut: the oak is felled, once a window).
 function sceneOf(ctx, seq = 0, mem = null) {
   const s = Number(seq) || 0, i = ctx.dayIndex || 0;
   if (ctx.family === "exceptional") return "calm";
   if (ctx.part === "lead") {
-    if (ctx.phase === "dawn" || smallHours(ctx)) return "cutting";
+    if (ctx.phase === "dawn" || smallHours(ctx)) return mem && mem.cut ? "toDoor" : "cutting";
     if (ctx.phase === "morning" || ctx.phase === "afternoon") return "toDoor";
     if (ctx.phase === "dusk") return mem && mem.lit ? "strawHunt" : "carryIn";
     return "strawHunt";
@@ -444,6 +432,13 @@ function where(d) {
 }
 // A stop just before a thing on a leg, on the side the walk comes from.
 const before = (L, w, gap) => onLeg(L, legDir(L) > 0 ? w.l - gap : w.r + gap);
+// A thing's near and far edge on a leg; the leg made long enough to walk up
+// to it and past it (back, ahead px), inside its card; the door's corner.
+const nearOf = (L, w) => (legDir(L) > 0 ? w.l : w.r), farOf = (L, w) => (legDir(L) > 0 ? w.r : w.l);
+const reach = (L, w, back = 70, ahead = 70, pad = 26) => stretchLeg(L, nearOf(L, w) - legDir(L) * back, farOf(L, w) + legDir(L) * ahead, pad);
+// Two spots going out from edge e (s: ±1), 30 px apart, at least 22 when the card ends: [inner, outer].
+const pair = (L, e, s) => { const o = onLeg(L, e + s * 46), i = onLeg(L, e + s * 16); return [Math.abs(o - i) < 22 ? o - s * 22 : i, o]; };
+const toCorner = (L) => { const x = L.c ? L.c.r - 26 : Math.max(L.x0, L.x1); stretchLeg(L, x, x); return onLeg(L, x); };
 const face = (a, x) => Math.sign(x - a.x) || a.d;
 const fadeIn = (ms) => (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 
@@ -468,7 +463,7 @@ function hearthDecor(run, st, S, data) {
       if (img) run.loop(img, S.flame.w, 1140, 3, dt.low ? 3 : 0);
       if (dt.fade && performance.now() - dt.fade < 300) for (const el of box.el.querySelectorAll(".lt, .hf")) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2000, easing: "ease-in" });
     },
-    grow: fadeIn(600),
+    grow: fadeIn(data.lit ? 2000 : 600),
   });
 }
 // The straw along the hearth card's top, as far as it is spread (st.straw:
@@ -623,7 +618,8 @@ const walkCards = (run, look) => DECOR.forPass(run.owner).filter((c) => c.room >
 // The household on a route over the cards (groupPass, the others on the
 // leader's trail), through the cards in o.want, with the stops o.stops(C,
 // M, legs, look) gives; without cards along the bottom edge (o.edge(C, M,
-// look) its stops). o.after(C, M, legs) once they have walked.
+// look) its stops). o.after(C, M, legs) once they have walked. o.gap: px
+// between them (wider behind the carried oak's crown).
 function household(run, S, ctx, o) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, cards = walkCards(run, look);
   const [legs, side] = routeTo(run, cards, o.want, o.side, o.start);
@@ -631,7 +627,7 @@ function household(run, S, ctx, o) {
     const M = o.cast.map(([kind, w = {}], i) => ({ kind, i, a: C.actor(S[kind], kind, { dress: dressAs(run, S, kind, look, { ...w, lead: i === 0 }) }) }));
     const stops = L ? (o.stops ? o.stops(C, M, L, look) : []) : o.edge ? o.edge(C, M, look) : [];
     const slip = L && o.slip && look.slip ? { frame: 5, who: (m) => m.i === 0, min: 90, at: 0.4 } : null;
-    await groupPass(C, L, M, { side, gap: 24, formation: o.line ? "line" : "trail", beat: "all", stops, stand: 0, slip, edge: 20, maxMs: 14000 });
+    await groupPass(C, L, M, { side, gap: o.gap || 24, formation: o.line ? "line" : "trail", beat: "all", stops, stand: 0, slip, edge: 20, maxMs: 14000 });
     if (o.after) await o.after(C, M, L);
   });
 }
@@ -655,6 +651,7 @@ function routeTo(run, cards, list, side, start) {
   return [legs, dir(0)];
 }
 const midEdge = (action, who) => [{ leg: 0, x: innerWidth / 2, action, who }];
+const OAK_GAP = 60;
 // A thing lifted from (x, y) to a hand (x1, y1) with C.lob, held there, then gone.
 async function lift(C, sp, name, x, y, x1, y1, o = {}) {
   const t = C.actor(sp, name);
@@ -672,12 +669,13 @@ const handOf = (a, up = 8) => ({ x: a.x + a.d * 6, y: a.y - a.h + up });
 // about its foot and fades; the oak goes on his shoulder.
 function cutting(run, st, S, ctx, side) {
   const sap = where(st.sapD), n = strokes(ctx);
-  const carry = (M) => { showPin(null, M[0].a, "axe", false); showPin(null, M[0].a, "oak", true); };
+  const carry = (M) => { st.cut = true; showPin(null, M[0].a, "axe", false); showPin(null, M[0].a, "oak", true); };
   return household(run, S, ctx, {
-    side, cast: [["deda", { axe: true }], ["unuk"]], want: [sap && sap.el], slip: slipFor(ctx, "cutting"),
+    side, cast: [["deda", { axe: true }], ["unuk"]], want: [sap && sap.el], slip: slipFor(ctx, "cutting"), gap: OAK_GAP,
     stops: (C, M, legs) => {
       const g = sap ? legOnCard(legs, sap.el) : -1;
       if (g < 0) { carry(M); return []; }
+      reach(legs[g], sap, 90, 30);
       return [{ leg: g, x: before(legs[g], sap, 22), action: async () => {
         const a = M[0].a, d = face(a, sap.x);
         if (M[1]) C.pose(M[1].a, KF.stand, face(M[1].a, sap.x));
@@ -696,6 +694,7 @@ function cutting(run, st, S, ctx, side) {
 function fell(run, st, d) {
   const b = firstBox(st.sapD), el = b && b.el.querySelector(".pc");
   const done = () => { st.sapCut = true; DECOR.redraw(st.sapD); };
+  st.cut = true;
   if (!el) return done();
   run.fx(el, [{ transform: "rotate(0deg)" }, { transform: `rotate(${80 * d}deg)` }], { duration: 1400, easing: "ease-in", fill: "forwards" }).finished
     .then(() => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished).then(done, () => {});
@@ -706,11 +705,11 @@ function fell(run, st, d) {
 function toDoor(run, st, S, ctx, side) {
   if (st.oak === "none") {
     return household(run, S, ctx, {
-      side, cast: [["deda", { oak: true }], ["unuk"]], want: [st.doorEl], slip: slipFor(ctx, "toDoor", true),
+      side, cast: [["deda", { oak: true }], ["unuk"]], want: [st.doorEl], slip: slipFor(ctx, "toDoor", true), gap: OAK_GAP,
       stops: (C, M, legs) => {
         const g = legOnCard(legs, st.doorEl);
         if (g < 0) return [];
-        return [{ leg: g, x: Math.max(legs[g].x0, legs[g].x1), action: async () => {
+        return [{ leg: g, x: toCorner(legs[g]), action: async () => {
           const a = M[0].a;
           if (!(await C.hold([[a, D.stoop, 1]], 1200))) return false;
           showPin(run, a, "oak", false);
@@ -726,7 +725,8 @@ function toDoor(run, st, S, ctx, side) {
     side, cast: [["baka", { armful: true }], ...(kids ? [["unuk"], ["unuka"]] : [])], want: [st.doorEl, hearth && hearth.el], slip: slipFor(ctx, "toDoor"),
     stops: (C, M, legs) => {
       const out = [], gd = legOnCard(legs, st.doorEl), gh = hearth ? legOnCard(legs, hearth.el) : -1;
-      if (kids && gd >= 0 && st.doorEl !== st.hearthEl) out.push({ leg: gd, x: Math.max(legs[gd].x0, legs[gd].x1) - 30, who: (m) => m.i > 0, action: (m) => C.hold([[m.a, KF.stand, 1]], 1000) });
+      if (kids && gd >= 0 && st.doorEl !== st.hearthEl) out.push({ leg: gd, x: onLeg(legs[gd], toCorner(legs[gd]) - 30), who: (m) => m.i > 0, action: (m) => C.hold([[m.a, KF.stand, 1]], 1000) });
+      if (gh >= 0) reach(legs[gh], sheaf || hearth, 40, 40);
       if (gh >= 0) out.push({ leg: gh, x: onLeg(legs[gh], sheaf ? sheaf.r + 14 : hearth.l - 20), who: (m) => m.i === 0, action: async () => {
         const a = M[0].a, d = sheaf ? face(a, sheaf.x) : a.d;
         showPin(null, a, "armful", false);
@@ -742,13 +742,13 @@ function toDoor(run, st, S, ctx, side) {
 // is spread.
 async function carryIn(run, st, S, ctx, side) {
   const hearth = where(st.hearth), door = st.doorEl;
-  let off = Promise.resolve(true);
-  await household(run, S, ctx, {
-    side, cast: [["deda", { oak: st.oak !== "leaning" }], ["unuk"]], want: [door, hearth && hearth.el], slip: slipFor(ctx, "carryIn"),
+  let off = Promise.resolve(true), there = false;
+  const done = await household(run, S, ctx, {
+    side, cast: [["deda", { oak: st.oak !== "leaning" }], ["unuk"]], want: [door, hearth && hearth.el], slip: slipFor(ctx, "carryIn"), gap: OAK_GAP,
     stops: (C, M, legs, look) => {
       const a = M[0].a, out = [], gd = legOnCard(legs, door), gh = hearth ? legOnCard(legs, hearth.el) : -1;
       if (gd >= 0 && door !== st.hearthEl && (gh < 0 || gd < gh) && st.oak === "leaning") {
-        out.push({ leg: gd, x: Math.max(legs[gd].x0, legs[gd].x1), who: (m) => m.i === 0, action: async () => {
+        out.push({ leg: gd, x: toCorner(legs[gd]), who: (m) => m.i === 0, action: async () => {
           if (!(await C.hold([[a, D.stoop, 1]], 800))) return false;
           takeOak(run, st);
           showPin(run, a, "oak", true);
@@ -756,10 +756,12 @@ async function carryIn(run, st, S, ctx, side) {
         } });
       } else { takeOak(run, st); showPin(null, a, "oak", true); }
       if (gh < 0) return out;
-      const L = legs[gh], d = legDir(L), baka = extra(C, run, S, "baka", look);
-      C.wait(3000).then((go) => go && C.drop(baka, L, onLeg(L, (d > 0 ? hearth.r : hearth.l) + d * 14), -d));
+      there = true;
+      const L = reach(legs[gh], hearth), d = legDir(L), baka = extra(C, run, S, "baka", look);
+      const her = C.wait(3000).then((go) => go && C.drop(baka, L, onLeg(L, farOf(L, hearth) + d * 16), -d));
       out.push({ leg: gh, x: before(L, hearth, 26), who: (m) => m.i === 0, action: async () => {
         // right foot first, while the grain is thrown over him
+        if (!(await her)) return false;
         showPin(null, baka, "sieve", true);
         C.pose(baka, BK.throw, -d);
         for (const ms of [0, 500, 1000]) run.later(ms, () => { if (!C.halted && !run.dead) puff(run, baka.x - d * 22, baka.y - 26, { n: 6, spread: 10, colour: "#e3c46a", dy: -6 }); });
@@ -779,7 +781,9 @@ async function carryIn(run, st, S, ctx, side) {
     },
     after: () => off,
   });
-  // cut short, or the hearth not on the way: the evening comes all the same
+  // the hearth not on the way, or the walk over: the evening comes all the
+  // same (cut short, the next sequence carries it in)
+  if (there && !done) return;
   takeOak(run, st);
   lightUp(run, st);
   spreadStraw(run, st, S, false);
@@ -838,12 +842,10 @@ async function visitor(run, st, S, ctx, side) {
   const look = LOOKS.of(ctx), hearth = where(st.hearth), cards = walkCards(run, look), pun = punchline(ctx);
   const [legs, dir] = hearth ? routeTo(run, cards, [hearth.el], side) : [null, side], g = hearth ? legOnCard(legs, hearth.el) : -1;
   if (g < 0) {
-    // without the hearth on the way: his beats at mid-route
+    // without the hearth on the way: his step and wish at mid-route (no fire to stir)
     const beats = (C, M) => async () => {
       const a = M[0].a;
       if (!(await C.hold([[a, PO.step, a.d]], 900))) return false;
-      st.stir = performance.now() + 2000;
-      if (!(await C.hold([[a, [PO.strikeUp, PO.strikeDown], a.d]], 2000, 500))) return false;
       showPin(run, a, "towel", true);
       return C.hold([[a, PO.wish, a.d]], 1000);
     };
@@ -852,48 +854,48 @@ async function visitor(run, st, S, ctx, side) {
   }
   const k = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side: dir, legs, speed: 58 * k, cycle: 480 / k }, async (C) => {
-    const L = legs[g], d = legDir(L), near = d > 0 ? hearth.l : hearth.r, far = d > 0 ? hearth.r : hearth.l;
+    const L = reach(legs[g], hearth), d = legDir(L), near = nearOf(L, hearth), far = farOf(L, hearth);
     const p = C.actor(S.polozajnik, VISITOR.name, { dress: dressAs(run, S, "polozajnik", look, { lead: true }) });
     const deda = extra(C, run, S, "deda", look), baka = extra(C, run, S, "baka", look);
-    const home = onLeg(L, far + d * 6);
-    const drops = Promise.all([C.drop(deda, L, home, -d), C.wait(400).then((go) => go && C.drop(baka, L, onLeg(L, home + d * 24), -d))]);
+    // the hosts past the fire, he before it: the stir is seen between them
+    const home = onLeg(L, far + d * 16), at = (x) => onLeg(L, x);
+    const drops = Promise.all([C.drop(deda, L, at(home + d * 16), -d), C.wait(400).then((go) => go && C.drop(baka, L, at(home + d * 32), -d))]);
     const L0 = legs[0];
     if (!(await C.drop(p, L0, L0.x0, legDir(L0)))) return;
     for (let j = 0; j <= g; j++) {
       const Lj = legs[j];
       if (j) { if (!(await C.jump(p, Lj.x0, Lj.y, 30 + Math.abs(Lj.x0 - p.x) * 0.15))) return; C.land(p, Lj); }
-      if (j === g) drops.then(() => C.walk(deda, L, onLeg(L, home + d * 12))).then((ok) => ok && C.pose(deda, D.stand, -d));
-      if (!(await C.walk(p, Lj, j === g ? onLeg(L, near - d * 20) : Lj.x1))) return;
+      if (j === g) drops.then((ok) => ok.every(Boolean) && C.walk(deda, L, home)).then((ok) => ok && C.pose(deda, D.stand, -d));
+      if (!(await C.walk(p, Lj, j === g ? at(near - d * 22) : Lj.x1))) return;
     }
     if (!(await drops).every(Boolean)) return;
     // right foot first
-    if (!(await C.hold([[p, PO.step, d]], 900)) || !(await C.walk(p, L, onLeg(L, p.x + d * 6)))) return;
+    if (!(await C.hold([[p, PO.step, d]], 900)) || !(await C.walk(p, L, at(p.x + d * 6)))) return;
     // the sparks
     st.stir = performance.now() + 3000;
     if (!(await C.hold([[p, [PO.strikeUp, PO.strikeDown], d]], 3000, 500))) return;
     // the wish, the handshake, the gift
     if (!(await C.hold([[p, PO.wish, d]], 1600))) return;
-    if (!(await C.walk(deda, L, onLeg(L, p.x + d * 22)))) return;
+    if (!(await C.walk(deda, L, at(p.x + d * 24)))) return;
     if (!(await C.hold([[deda, D.clasp, -d], [p, PO.clasp, d]], 1200))) return;
     C.pose(baka, BK.give, -d);
     showPin(run, p, "towel", true);
     if (!(await C.wait(1000))) return;
     C.pose(baka, 0, -d);
+    if (!(await C.walk(deda, L, home))) return;
     C.pose(deda, D.stand, -d);
-    const on = (async () => {
-      if (!(await C.walk(p, L, L.x1))) return false;
-      for (let j = g + 1; j < legs.length; j++) {
-        const Lj = legs[j];
-        if (!(await C.jump(p, Lj.x0, Lj.y, 30 + Math.abs(Lj.x0 - p.x) * 0.15))) return false;
-        C.land(p, Lj);
-        if (!(await C.walk(p, Lj, Lj.x1))) return false;
-      }
-      return C.exit(p, legDir(legs[legs.length - 1]));
-    })();
-    if (!(await C.wait(1200))) return;
-    if (pun && !(await joy(C, deda, pun))) return;
-    await on;
+    if (!(await C.wait(600)) || (pun && !(await joy(C, deda, pun)))) return;
+    // he goes on past them, then they go in
+    if (!(await C.walk(p, L, d > 0 ? L.x1 : L.x0))) return;
+    for (let j = g + 1; j < legs.length; j++) {
+      const Lj = legs[j];
+      if (!(await C.jump(p, Lj.x0, Lj.y, 30 + Math.abs(Lj.x0 - p.x) * 0.15))) return;
+      C.land(p, Lj);
+      if (!(await C.walk(p, Lj, Lj.x1))) return;
+    }
+    const on = C.exit(p, legDir(legs[legs.length - 1]));
     await Promise.all([deda, baka].map((a) => C.walk(a, L, d > 0 ? L.x1 : L.x0).then((ok) => ok && C.exit(a, d))));
+    await on;
   });
 }
 // The punchline: palm up (frames), then a small jump if it says so.
@@ -903,7 +905,9 @@ async function joy(C, a, pun) {
   C.pose(a, D.stand);
   return true;
 }
-// Day 0: the bread. The family walks to the table and sits; the
+// Day 0: the bread. The family walks to the table and sits round it (the
+// grandfather and a child on the near side, the others on the far one; the
+// children stand at it); the
 // grandfather turns the bread, it is broken; one of them finds the coin
 // (a child two times in three) and holds it up.
 function bread(run, st, S, ctx, side) {
@@ -915,7 +919,9 @@ function bread(run, st, S, ctx, side) {
     stops: (C, M, legs) => {
       const g = table ? legOnCard(legs, table.el) : -1;
       if (g < 0) return [];
-      return [{ leg: g, x: before(legs[g], table, 14), action: async () => {
+      const L = reach(legs[g], table, 70, 70, 14), d = legDir(L), [n0, n1] = pair(L, nearOf(L, table), -d), [f0, f1] = pair(L, farOf(L, table), d);
+      const spots = [n0, f0, n1, f1].map((x) => ({ leg: g, x }));
+      return [{ leg: g, x: spots[0].x, spots, action: async () => {
         const tx = table.x;
         M.forEach((m) => C.pose(m.a, sit[m.kind], face(m.a, tx)));
         if (!(await C.wait(800)) || !(await C.hold([[M[0].a, D.stand, face(M[0].a, tx)]], 1000))) return false;
@@ -946,17 +952,18 @@ function farewell(run, st, S, ctx, side) {
     stops: (C, M, legs, look) => {
       const g = hearth ? legOnCard(legs, hearth.el) : -1;
       if (g < 0) return [];
-      const L = legs[g];
+      const L = reach(legs[g], hearth, 40, 80);
       d = legDir(L);
       deda = extra(C, run, S, "deda", look);
-      const x = onLeg(L, (d > 0 ? hearth.r : hearth.l) + d * 10);
+      const x = onLeg(L, farOf(L, hearth) + d * 40);
       C.drop(deda, L, x, -d);
-      return [{ leg: g, x: onLeg(L, x - d * 24), action: () => C.hold([[deda, D.clasp, -d], [M[0].a, PO.clasp, d]], 1000) }];
+      return [{ leg: g, x: onLeg(L, x - d * 26), action: () => C.hold([[deda, D.clasp, -d], [M[0].a, PO.clasp, d]], 1000) }];
     },
-    after: async (C) => {
+    after: async (C, M, legs) => {
       if (!deda) return;
       if (pun && !(await joy(C, deda, pun))) return;
-      await C.exit(deda, -d);
+      const L = legs[legOnCard(legs, hearth.el)];
+      if (await C.walk(deda, L, d > 0 ? L.x1 : L.x0)) await C.exit(deda, d);
     },
   });
 }
@@ -972,28 +979,33 @@ function neighbours(run, st, S, ctx, side) {
     stops: (C, M, legs, look) => {
       const g = table ? legOnCard(legs, table.el) : -1;
       if (g < 0) return [];
-      const L = legs[g], d = legDir(L), far = d > 0 ? table.r : table.l, deda = extra(C, run, S, "deda", look), baka = extra(C, run, S, "baka", look);
-      C.drop(deda, L, onLeg(L, far + d * 12), -d);
-      return [{ leg: g, x: before(L, table, 12), action: async () => {
+      const L = reach(legs[g], table, 110, 70, 14), d = legDir(L), n = nearOf(L, table), far = farOf(L, table), at = (x) => onLeg(L, x), seats = pair(L, n, -d);
+      const deda = extra(C, run, S, "deda", look), baka = extra(C, run, S, "baka", look), [seat, by] = pair(L, far, d);
+      C.drop(deda, L, seat, -d);
+      // they stop short of the table, are greeted there, then sit on its near side, the hosts on the far one
+      const spots = pair(L, n - d * 30, -d).map((x) => ({ leg: g, x }));
+      return [{ leg: g, x: spots[0].x, spots, action: async () => {
         const [p, k] = M.map((m) => m.a);
-        if (!(await C.walk(deda, L, onLeg(L, p.x + d * 22)))) return false;
+        if (!(await C.walk(deda, L, at(p.x + d * 24)))) return false;
         for (const [a, f] of [[p, PO.clasp], [k, BK.throw]]) {
           if (snow) { puff(run, a.x, a.y, { n: 4 }); run.later(400, () => !run.dead && puff(run, a.x, a.y, { n: 4 })); if (!(await C.wait(800))) return false; }
           if (!(await C.hold([[deda, D.clasp, -d], [a, f, d]], 1000))) return false;
         }
+        if (!(await Promise.all([C.walk(deda, L, seat), C.walk(p, L, seats[0]), C.walk(k, L, seats[1])])).every(Boolean)) return false;
         C.pose(deda, D.sit, -d);
         C.pose(p, PO.sit, d);
         C.pose(k, BK.sit, d);
-        C.drop(baka, L, onLeg(L, far + d * 16), -d).then((ok) => ok && C.pose(baka, BK.give, -d));
+        C.drop(baka, L, by, -d).then((ok) => ok && C.pose(baka, BK.give, -d));
         if (!(await C.wait(2000))) return false;
         const hand = handOf(k, 14);
         if (!(await lift(C, S.walnut, "walnut", table.l + 2 * (T_BOWL[0] + 1), table.y + 2 * (T_BOWL[1] + 1) + 4, hand.x, hand.y, { hold: 800 }))) return false;
         if (!(await C.wait(1400))) return false;
         C.pose(p, 0, d);
         C.pose(k, 0, d);
+        // goodbye across the table
         if (!storm && !(await C.hold([[deda, D.clasp, -d], [p, PO.clasp, d]], 800))) return false;
         C.pose(deda, D.stand, -d);
-        home = C.wait(2500).then((go) => go && Promise.all([deda, baka].map((a) => C.exit(a, -d))));
+        home = C.wait(2500).then((go) => go && Promise.all([deda, baka].map((a) => C.walk(a, L, d > 0 ? L.x1 : L.x0).then((ok) => ok && C.exit(a, d)))));
         return true;
       } }];
     },
@@ -1007,7 +1019,8 @@ function neighbours(run, st, S, ctx, side) {
 // who leads ties. At five the tree is full and they only look up at it.
 function strawOut(run, st, S, ctx, side) {
   const tree = where(st.treeD), hearth = where(st.hearth), grand = Math.random() < 1 / 3 ? "deda" : "baka", kids = Math.random() < 0.5 ? ["unuk", "unuka"] : ["unuka", "unuk"];
-  const per = Math.max(0, Math.min(bundlesPer(ctx), 5 - st.bundles)), carrying = (M) => M.forEach((m) => showPin(run, m.a, m.i ? "bundle" : "armful", true));
+  // none when the straw is gone (nothing is carried)
+  const per = st.straw > 0 ? Math.max(0, Math.min(bundlesPer(ctx), 5 - st.bundles)) : 0, carrying = (M) => M.forEach((m) => showPin(run, m.a, m.i ? "bundle" : "armful", true));
   return household(run, S, ctx, {
     side, cast: [[grand], [kids[0]], [kids[1]]], want: [hearth && hearth.el, tree && tree.el], start: hearth && st.straw > 0 ? hearth.el : null, slip: slipFor(ctx, "strawOut"), line: true,
     stops: (C, M, legs) => {
@@ -1024,8 +1037,10 @@ function strawOut(run, st, S, ctx, side) {
         } });
       } else if (st.straw > 0) { gatherStraw(run, st); carrying(M); }
       if (gt >= 0 && gt > gh) {
-        const L = legs[gt];
-        out.push({ leg: gt, x: onLeg(L, legDir(L) > 0 ? tree.r + 6 : tree.l - 6), action: async () => {
+        // the elder past the tree, a child either side of its trunk
+        const L = reach(legs[gt], tree, 70, 70, 14), d = legDir(L), [k1, gr] = pair(L, farOf(L, tree), d);
+        const spots = [gr, k1, onLeg(L, nearOf(L, tree) - d * 14)].map((x) => ({ leg: gt, x }));
+        out.push({ leg: gt, x: spots[0].x, spots, action: async () => {
           if (!per) return C.hold(M.map((m) => [m.a, m.i ? KF.stand : 0, face(m.a, tree.x)]), 1000);
           for (const m of M.slice(1, 1 + per)) {
             const a = m.a, hand = handOf(a, 4), to = spotAt(tree, st.bundles, S.bundle);

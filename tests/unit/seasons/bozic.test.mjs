@@ -57,6 +57,12 @@ describe("the story: the scene by part, phase and sequence", () => {
     assert.equal(P("lead", 0, { phase: "night", rising: false }), "strawHunt");
     assert.equal(P("lead", 0, { phase: "night", rising: null }), "strawHunt");
   });
+  test("the oak is felled once a window: later sequences at dawn and in the small hours take it to the door", () => {
+    for (const ex of [{ phase: "dawn" }, { phase: "night", rising: true }]) {
+      assert.equal(P("lead", 0, ex, 1, { cut: false }), "cutting", "not yet felled (cut short)");
+      for (const seq of [1, 2, 3]) assert.equal(P("lead", 0, ex, seq, { cut: true }), "toDoor", `${ex.phase} ${seq}`);
+    }
+  });
   test("day 0: the visitor first in the morning (then the bread), the bread first later in the day (then the farewell)", () => {
     for (const ex of [{ phase: "dawn" }, { phase: "morning" }, { phase: "night", rising: true }]) {
       assert.deepEqual([0, 1, 2, 3].map((s) => P("day", 0, ex, s)), ["visitor", "bread", "visitor", "bread"], JSON.stringify(ex));
