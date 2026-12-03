@@ -97,7 +97,8 @@ describe("the story", () => {
       assert.equal(p.steam, ["freezing", "cold", "cool"].includes(band), w);
       assert.equal(p.lamp, phase === "dawn" || family === "fog", w);
       assert.equal(p.hunched, family === "rain" || family === "snow", w);
-      if (p.glint) assert.ok(phase === "dawn" && (p.grass === "dew" || p.grass === "frost"), w);
+      assert.equal(p.glint, phase === "dawn" && (p.grass === "dew" || p.grass === "frost") && (family === "clear" || family === "partly"), w);
+      assert.equal(I.glintOf(c), p.glint, w); // the sparkles' keep: they go if rain starts mid-window
       assert.equal(p.sunrise, phase === "dawn" && (family === "clear" || family === "partly"), w);
     }
     assert.equal(I.plan(ctx({ band: "mild" }), { step: 0, r: 0.1 }).barefoot, true, "now and then, mild and dry");
@@ -105,6 +106,8 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ band: "warm" }), { step: 0, r: 0.25 }).barefoot, true);
     assert.equal(I.plan(ctx({ phase: "dawn" })).glint, true, "a clear dewy dawn sparkles");
     assert.equal(I.plan(ctx({ phase: "morning" })).glint, false);
+    assert.equal(I.glintOf(ctx({ phase: "dawn", family: "rain" })), false, "rain at dawn: no sparkles");
+    assert.equal(I.glintOf(ctx({ phase: "dawn", family: "cloudy" })), false);
     assert.equal(I.plan(ctx({ family: "rain" })).stoop, "tilt", "a face turned up into the rain");
     assert.equal(I.plan(ctx({ family: "snow" })).stoop, "shake");
     assert.equal(I.plan(ctx({ band: "freezing" })).stoop, "shake");
@@ -127,6 +130,9 @@ describe("the sprites", () => {
     assert.deepEqual(size(I.CYCLIST_A), [26, 18, 4]);
     assert.deepEqual(size(I.CYCLIST_B), [26, 18, 4]);
     assert.deepEqual(size(I.GRASS), [8, 6, 6]);
+    // frost: whole blades rimed (no green left), so the dark prints show
+    assert.ok(I.GRASS[I.GRASS_OF.frost].every((row) => !/[EG]/.test(row)), "the frost tile has no green");
+    assert.ok(I.PRINT[I.PRINT_OF.frost].some((row) => /G/.test(row)), "a frost print is dark");
     assert.deepEqual(size(I.PRINT), [4, 6, 4]);
     assert.deepEqual(size([I.GLINT]), [3, 3, 1]);
     assert.deepEqual(size(I.CLOTH), [26, 7, 2]);

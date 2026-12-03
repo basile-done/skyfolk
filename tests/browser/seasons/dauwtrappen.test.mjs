@@ -31,6 +31,7 @@ const install = (p) => p.evaluate((tile) => {
   });
   window.__grassFrame = () => { const img = T.decor("dauw-grass")[0] && T.decor("dauw-grass")[0].querySelector("img"); const m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform); return m ? Math.round(-m[1] / tile) + 0 : null; };
   window.__onCard = (a) => { const r = __rect(a); return T.cards().some((c) => r.bottom >= c.t - 3 && r.bottom <= c.t + 4 && r.left + r.width / 2 >= c.l && r.left + r.width / 2 <= c.r); };
+  window.__cloths = () => sfTest.DECOR.list.filter((d) => d.id === "dauw-picnic" && !d.dead).length; // live, shown or hidden
   window.__prints = () => T.decor("dauw-grass").reduce((n, b) => n + b.querySelectorAll(".pr").length, 0);
 }, TILE);
 // Watch for ms: fn() true at any frame → true.
@@ -61,8 +62,30 @@ describe("Dauwtrappen", () => {
     await install(p);
     await until(p, () => T.decor("dauw-picnic").length === 1, null, 30000);
     assert.ok(await p.evaluate(() => __seen("walker").length === 1 && __seen("child").length === 1), "both are there");
-    await until(p, () => ["walker", "child"].every((n) => __seen(n).some((a) => [8, 9].includes(+(/translateX\((-?[\d.]+)px\)/.exec(a.querySelector("img.st").style.transform) || [0, 0])[1] / -parseFloat(a.style.width)))), null, 10000);
+    // each sits down at some frame (the walker on 9 or 10, the child on 8 or 9; not always at the same time:
+    // when the child eats first the walker drinks standing and sits only at the end)
+    await until(p, () => {
+      const sat = (window.__sat = window.__sat || {}), SIT = { walker: [9, 10], child: [8, 9] };
+      for (const n of ["walker", "child"]) if (__seen(n).some((a) => SIT[n].includes(+(/translateX\((-?[\d.]+)px\)/.exec(a.querySelector("img.st").style.transform) || [0, 0])[1] / -parseFloat(a.style.width)))) sat[n] = true;
+      return sat.walker && sat.child;
+    }, null, 10000);
     await until(p, () => T.decor("dauw-picnic").length === 0, null, 30000);
+  }, { mode: "window", cfg: cfg(), ...forced({ step: 0 }), timeout: 90000 });
+
+  h.test("a scroll during breakfast: the cloth goes with it; never more than one cloth, also at the next breakfast", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("dauw-picnic").length === 1, null, 30000);
+    await p.evaluate(() => T.scrollBy(120));
+    await p.evaluate(() => {
+      window.__maxCloth = 0;
+      const tick = () => { __maxCloth = Math.max(__maxCloth, __cloths()); requestAnimationFrame(tick); };
+      tick();
+    });
+    // the cloth is retired (no cloth left over at the start of the next sequence)
+    await until(p, () => __cloths() === 0, null, 20000);
+    // the next breakfasts (step 0 is forced): at most one cloth at any frame
+    await ever(p, () => false, 25000);
+    assert.ok(await p.evaluate(() => __maxCloth) <= 1, `at most one dauw-picnic decoration (saw ${await p.evaluate(() => __maxCloth)})`);
   }, { mode: "window", cfg: cfg(), ...forced({ step: 0 }), timeout: 90000 });
 
   h.test("rain: wet grass, the walker under an umbrella, breakfast eaten standing (no cloth)", async (p) => {
