@@ -18,7 +18,6 @@ const api = await EDITOR.load();
 const P = api.pure;
 const { canonical, CHANGE, summary } = P;
 const HOLIDAYS = SEASONS.filter((s) => !T.isEveryday(s)).map((s) => s.id);
-const ROMANIA = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id);
 const EVERYDAY = SEASONS.filter((s) => T.isEveryday(s)).map((s) => s.id);
 const EVERYDAY_TEXT = EVERYDAY.length === 1 ? "1 everyday show" : `${EVERYDAY.length} everyday shows`;
 const text = (c) => JSON.stringify(c);
@@ -396,11 +395,11 @@ describe("the changes", () => {
 
 describe("the label", () => {
   test("Romania, Romania (custom) or custom, and the counts", () => {
-    const n = HOLIDAYS.length, r = ROMANIA.length;
+    const n = HOLIDAYS.length;
     assert.equal(summary({}).label, "Romania");
-    assert.equal(summary({}).text, `Romania · ${r} of ${n} holidays · ${EVERYDAY_TEXT}`);
+    assert.equal(summary({}).text, `Romania · ${n} of ${n} holidays · ${EVERYDAY_TEXT}`);
     assert.equal(summary({ shows: { holidays: { rusalii: false } } }).label, "Romania (custom)");
-    assert.equal(summary({ shows: { holidays: { rusalii: false } } }).text, `Romania (custom) · ${r - 1} of ${n} holidays · ${EVERYDAY_TEXT}`);
+    assert.equal(summary({ shows: { holidays: { rusalii: false } } }).text, `Romania (custom) · ${n - 1} of ${n} holidays · ${EVERYDAY_TEXT}`);
     assert.equal(summary({ seasons: { rusalii: false } }).label, "Romania (custom)", "the old seasons: counts as changes");
     assert.equal(summary({ shows: { everyday: { snowman: false } } }).label, "Romania", "everyday shows do not make a calendar custom");
     assert.equal(summary({ shows: { everyday: { snowman: false } } }).everyday, EVERYDAY.length - 1);
@@ -512,7 +511,7 @@ describe("the rows", () => {
     assert.equal(P.fold("Mărțișor"), "martisor");
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en");
     assert.deepEqual(rows.filter((r) => r.hay.includes(P.fold("SANZ"))).map((r) => r.id), ["sanziene"]);
-    assert.ok(rows.filter((r) => r.hay.includes("romania")).length === ROMANIA.length, "the calendar's name is searched too");
+    assert.ok(rows.filter((r) => r.hay.includes("romania")).length === HOLIDAYS.length, "the calendar's name is searched too");
   });
   test("the preview link: the dashboard's address with #sf_preview, edit mode dropped", () => {
     assert.equal(P.previewLink("http://ha:8123/lovelace/home?edit=1#x", "mos-nicolae:day"), "http://ha:8123/lovelace/home#sf_preview=mos-nicolae:day");

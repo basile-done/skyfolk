@@ -17,8 +17,6 @@ import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weathe
 process.env.SF_MODULE = writeTestBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
 const { DAY, resolveDate, resolveAll, SF } = T;
-// Every calendar picked: each holiday on, as a card that names them all sees it.
-const EVERY_CALENDAR = { shows: { cultures: Object.keys(T.CULTURES) } };
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));
 // the same selection as the browser suites: an unknown id is an error, so a
 // typo cannot pass by checking nothing
@@ -108,7 +106,7 @@ test("the browser suite's weather runs: every part meets every family once, ever
 // starved, whatever the lengths of their main days, the alphabet or their
 // phase gates.
 test("shows that take turns: none is starved, in any phase of the day (2026–2035)", () => {
-  const on = T.SEASONS.filter((x) => x.kind === "date" && T.seasonOn(x, EVERY_CALENDAR) && picked.includes(x.id));
+  const on = T.SEASONS.filter((x) => x.kind === "date" && T.seasonOn(x, {}) && picked.includes(x.id));
   const pairs = on.flatMap((a, i) => on.slice(i + 1).map((b) => [a, b]));
   const at0 = T.TURN.at, met = new Set();
   try {
@@ -180,7 +178,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     // occurrence plays. A lead-up or afterglow day yields to another show's
     // main day, or to a nearer one, or takes turns with one as near.
     test("the resolver returns it on every main day (2026–2035), alone or taking turns, and its whole window resolves to it, to a show it takes turns with, or to a higher-ranked beat", () => {
-      const all = T.SEASONS.filter((x) => T.seasonOn(x, EVERY_CALENDAR));
+      const all = T.SEASONS.filter((x) => T.seasonOn(x, {}));
       for (const y of YEARS) for (const o of s.date.occ(y)) {
         for (let n = o.start; n <= o.end; n++) {
           const due = resolveAll(n, all);
@@ -205,7 +203,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
       assert.equal(T.seasonFor(card({ seasonal_preview: s.id })).id, s.id);
     });
     test("seasons: { id: false } switches it off: never resolved then", () => {
-      const off = T.SEASONS.filter((x) => x.id !== s.id && T.seasonOn(x, EVERY_CALENDAR));
+      const off = T.SEASONS.filter((x) => x.id !== s.id && T.seasonOn(x, {}));
       const o = s.date.occ(2027)[0];
       for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) { const b = resolveDate(n, off); assert.ok(!b || b.id !== s.id); }
       const c = card({ seasons: { [s.id]: false }, preview: { date: DAY.iso(o.start) } });
