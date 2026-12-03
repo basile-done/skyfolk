@@ -88,6 +88,17 @@ Each is built one way today and waits for a yes or a change.
 5. **Taste, small.** Ignat's dream bubble: the dark silhouette reads slightly ominous; soften.
 8. **Mismatched weather, small.** 1 Iunie's chalk drawings stay fully visible in snow. (The snowman at a hot feels-like temperature is not a problem: it cannot snow at 25 °C; the snowman is listed under lying snow instead.)
 
+## Netherlands calendar (branch `build/netherlands`)
+
+Built and reviewed: **Koningsdag** (27 April, 26 April when the 27th is a Sunday; the eve, then the street market of children's blankets), **dauwtrappen** (Ascension Day; dawn and morning only: a walk through the dew, cyclists, breakfast on a cloth), **Dierendag** (4 October; the dog's bone, the cat's fish, the rabbit's carrot, and a walk). Next, in order:
+
+- **Sint-Maarten** (11 November): one show with the German Martinstag lantern walk, which adds `netherlands` to its calendars once both are merged; no Dutch show of its own.
+- **IJsheiligen** (11–14 May, after 1) and **Bevrijdingsdag** (5 May; nothing on the evening of 4 May). IJsheiligen is shared with the German and French Ice Saints: one show or several is to be settled with those calendars.
+- Regional (Limburg and Noord-Brabant; Gelderland; …): Carnaval, the Vierdaagse, the Easter fires, 1 April in Brielle, Driekoningen, Luilak, the Zundert flower parade, Leidens Ontzet, then midwinter horn blowing (first Sunday of Advent, `DATE.weekdayOnOrAfter(11, 27, 0)`).
+- **Existing shows in the Dutch set:** New Year, Easter on the Western date, St Nicholas with its main day on 5 December, Christmas. Each needs a per-calendar date or its own show; not decided.
+- **Promote from the Dutch shows** (each written inside the show today): a walk of part of a card's width (Koningsdag's `edgeWalk`, the same formula as `C.stroll`), walking the rest of a route from where an actor stands (`walkFrom`), a slip for a member of a cast (Dierendag), a footstep hook on `castPass` (dauwtrappen's footprints use a 120 ms tick per walker), a stall decoration that redraws a row of small pictures, unrolling a decoration in steps.
+- Koningsdag's file is 50.3 KB; watch it against the 70 KB warning.
+
 ## Features
 
 - **Lying snow should count.** (#11) Decided: a separate, optional companion integration, in its own repository with its own Marketplace entry, asks Open-Meteo for the modelled snow depth at the home location about once a day and exposes one yes-or-no value, "snow on the ground", from a fixed depth threshold, kept for the whole day. The card finds that sensor by itself and holds snow caps (and the snowman) while it is on. Without the integration nothing changes: snow means snowing now. The card itself still makes no web request. Open: the threshold; whether one reading a day is enough for snow that falls or melts after it, or whether the card bridges that with the weather history it already asks for (the puddles' one request also carries the snowy states of the last 4 hours; today only rain is read from it); the required credit line ("Weather data by Open-Meteo.com"); writing to Open-Meteo about the expected traffic before the first release; what each show does with "snow on the ground, nothing falling". The snowman is one show that should use "snow on the ground" (it stands only where snow lies, instead of only while it snows).
