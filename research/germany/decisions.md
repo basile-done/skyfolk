@@ -5,7 +5,7 @@ Answers to the questions at the end of `report.md`, chosen the way someone who g
 ## The questions
 
 1. **Martinstag: the horse stays, the rider goes.** A white horse led by the bridle at the head of the lanterns. Nobody sits on it and nobody wears the red cloak. The goose and the bread man carry the joke.
-2. **Carnival: two shows, not one.** `karneval` (Rhenish, floats and thrown sweets) and `fastnacht` (south-western, wooden masks and bells) share their dates and almost nothing else, and people from one would not recognise themselves in the other. Each is its own show; a regional template picks one. `karneval` is built first.
+2. **Carnival: two shows, not one.** `karneval` (Rhenish, floats and thrown sweets) and `fastnacht` (south-western, wooden masks and bells) share their dates and almost nothing else, and people from one would not recognise themselves in the other. Each is its own show: `karneval` national, `fastnacht` regional. `karneval` is built first.
 3. **Witches: only as a carnival mask.** A masked witch with a broom may appear in `fastnacht`, as one mask among others. No witch is ever near a fire, and there is no Walpurgis show: `walpurgis-harz` is dropped, and the eve of `erster-mai` is about the maypole only.
 4. **Allerheiligen: no show.** It is a quiet day by law and by habit, and a lively dashboard would feel wrong on it. The same goes for Good Friday inside the Easter show's lead-up, which stays calm, and for `reformationstag`. A text card at most.
 5. **Sorbian entries: birds only.** `vogelhochzeit` becomes a show with birds and a child at the windowsill. No folk dress until it can be drawn from a Sorbian source and checked with one. `osterreiten` is a religious procession and is not a show.
@@ -24,11 +24,11 @@ Answers to the questions at the end of `report.md`, chosen the way someone who g
 | 6 | `vatertag` | national | 0 | 0 | The handcart outing. No drinking |
 | 7 | `sternsinger` | national | 1 | 1 | Children in paper crowns and the chalk line. Replaces the Epiphany show in a German set |
 | 8 | `erntedank` | national | 1 | 0 | Harvest crown |
-| 9 | `fastnacht` | regional | 1 | 1 | South-west; replaces `karneval` there |
-| 10 | `vogelhochzeit` | regional | 1 | 0 | Lusatia; a good winter show for anyone who likes it |
-| 11 | `biikebrennen` | regional | 1 | 1 | North Sea coast |
+| 9 | `fastnacht` | regional | 1 | 1 | The masked south-western carnival |
+| 10 | `vogelhochzeit` | regional | 1 | 0 | The birds' wedding, a winter show |
+| 11 | `biikebrennen` | regional | 1 | 1 | Beacon fire in late winter |
 | 12 | `fronleichnam` | regional | 1 | 0 | Petal carpet only; ends before the procession |
-| 13 | `mariae-himmelfahrt` | regional | 1 | 1 | The herb bundle, as the German scene for 15 August |
+| 13 | `mariae-himmelfahrt` | regional | 1 | 1 | The herb bundle on 15 August |
 
 Later, if wanted: `funkenfeuer`, `leonhardifahrt`, `rummelpottlaufen`, `osterbrunnen`, `osterraederlauf`, `friedensfest`. `kirchweih` waits for a second source. `zuckerfest` waits for the lunar rule and for a decision taken together with the other countries.
 
@@ -40,6 +40,6 @@ Later, if wanted: `funkenfeuer`, `leonhardifahrt`, `rummelpottlaufen`, `osterbru
 
 `tag-der-deutschen-einheit` (a day off with no custom of its own, and flags are not a habit; a text card), `muttertag` (wait for a shared Mother's Day show), `reformationstag`, `allerheiligen`, `osterreiten`, `walpurgis-harz`, `barbaratag` (a prop, see above).
 
-## A default German set
+## The German calendar
 
-`silvester`, `sternsinger`, `karneval`, `ostern`, `erster-mai`, `eisheilige`, `vatertag`, `pfingsten`, `siebenschlaefer`, `erntedank`, `martinstag`, `nikolaus`, `weihnachten` and the snowman. Regional shows are added by state: `fastnacht` instead of `karneval` in the south-west, `fronleichnam` and the herb bundle in the Catholic south and west, `biikebrennen` on the North Sea coast, `vogelhochzeit` in Lusatia.
+Every holiday is either national or regional, with no variants and no split by state or district. Picking the German calendar preselects the national shows: `silvester`, `sternsinger`, `karneval`, `ostern`, `erster-mai`, `eisheilige`, `vatertag`, `pfingsten`, `siebenschlaefer`, `erntedank`, `martinstag`, `nikolaus`, `weihnachten`. The regional shows (`fastnacht`, `vogelhochzeit`, `biikebrennen`, `fronleichnam`, `mariae-himmelfahrt`) follow the same rules as every calendar's regional shows: off until the user enables them, one by one or all together.
