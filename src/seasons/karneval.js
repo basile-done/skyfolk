@@ -437,9 +437,12 @@ async function flight(run, sp, name, from, to, lift, ms, fixed) {
   const g = { el, card: null, x: to.x, top: to.y }, gen = run.giftGen;
   if (!fixed) run.gifts.add(g);
   const at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
-  const ok = await run.fx(el, arcFrames(from, to, lift, at, 10), { duration: ms, easing: "linear", fill: "forwards" }).finished.then(() => true, () => false);
+  const an = run.fx(el, arcFrames(from, to, lift, at, 10), { duration: ms, easing: "linear", fill: "forwards" });
+  const ok = await an.finished.then(() => true, () => false);
   if (!ok || run.dead || gen !== run.giftGen || (!fixed && !run.gifts.has(g))) { run.gifts.delete(g); el.remove(); return null; }
-  return { el, g, at, sp };
+  el.style.transform = an.effect.getKeyframes().pop().transform; // where it landed, as the run kept it clear
+  an.cancel();
+  return { el, g, at, sp, x: to.x, y: to.y };
 }
 const lie = (run, f, ms = 3000) => run.later(ms, () => run.vanish(f.g, 400));
 const ITEM = { sweet: () => ["sweetR", "sweetT", "sweetP"][Math.floor(Math.random() * 3)], bar: () => "bar", bunch: () => "bunch", doughnut: () => "doughnut" };
@@ -491,8 +494,7 @@ async function pitch(run, S, ctx, P, kind, from, s, d, o = {}) {
 // It sinks into the snow cap.
 function sink(run, f) {
   run.gifts.delete(f.g);
-  const t = f.el.style.transform || getComputedStyle(f.el).transform;
-  run.fx(f.el, [{ opacity: 1 }, { opacity: 0, transform: `${t === "none" ? "" : t} translateY(4px)` }], { duration: 450, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
+  run.fx(f.el, [{ ...f.at(f.x, f.y), opacity: 1 }, { ...f.at(f.x, f.y + 4), opacity: 0 }], { duration: 450, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
 }
 
 // ---- decorations
@@ -647,7 +649,7 @@ async function bandPass(run, S, ctx, P, st, side, o) {
     notes(run, S, C, M);
     if (ctx.family === "fog" && M.some((m) => m.K.note)) { // the band heard before it is seen
       const L = legs ? legs[0] : edgeLeg(side);
-      for (let n = 0; n < 2; n++) rise(run, run.stage, S.note, L.x0 + side * n * 10, L.y - 40, { up: 18, ms: 1400, delay: n * 300 });
+      for (let n = 0; n < 2; n++) rise(run, run.stage, S.note, L.x0 + side * n * 10, L.y - 22, { up: 14, ms: 1400, delay: n * 300 });
       if (!(await C.wait(600))) return;
     }
     const band = groupPass(C, legs, M, walkOpts(run, C, P, look, legs, M, side, stops));
@@ -756,8 +758,7 @@ async function tieFalls(run, S, ctx, P, a, d, fixed) {
   if (ctx.family === "snow") { puff(run, x, a.y - 2, { n: 3, spread: 8 }); return sink(run, f); }
   if (P.wind >= 2) {
     run.gifts.delete(f.g);
-    const t = f.el.style.transform || getComputedStyle(f.el).transform;
-    run.fx(f.el, [{ transform: t, opacity: 1 }, { transform: `${t} translate(${d * 60}px,-6px)`, opacity: 0 }], { duration: 1000, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
+    run.fx(f.el, [{ ...f.at(f.x, f.y), opacity: 1 }, { ...f.at(f.x + d * 60, f.y - 6), opacity: 0 }], { duration: 1000, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
     return;
   }
   lie(run, f);
