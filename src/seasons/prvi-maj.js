@@ -15,7 +15,8 @@
 //                   goes up, the bag goes in; by day they sit by it and
 //                   leave, at dusk and night they crawl in (a soft glow
 //                   inside, at night a Z now and then). Later sequences:
-//                   other campers pass by and he comes out to re-peg.
+//                   other campers (strangers) pass by and he comes out to
+//                   re-peg.
 //   day   (1 May)   wake: at dawn (or in the small hours, and now and then
 //                   in the morning) he crawls out, stretches, fans the cold
 //                   grill alight and wakes the camp. Feast (by day): skewers
@@ -35,7 +36,8 @@
 // to check it and back. Snow: nobody sits, they warm their hands at the
 // grill. Wind: the smoke drifts, the tent leans. Fog: the grill glows all
 // day. Smoke and embers are steady: wisps rise and fade slowly, at most four
-// at a time, and the glows only breathe. The ice slip is off on both main
+// at a time, and the glows only breathe. Nobody sits in the rain. The ice
+// slip comes only on the eve (one per sequence); it is off on both main
 // days, so a slip never follows a cup.
 
 // ---- art: palette (on top of the shared PAL)
@@ -54,6 +56,9 @@ const PM_PAL = {
   z: "#c9c9c9", // smoke
   Z: "#e6eef2", // steam, drips
   q: "#b9dce6", // glass
+  V: "#6b7d3a", // a passing camper's jacket (olive)
+  H: "#b98a55", // her hair (light brown)
+  G: "#7d8590", // the other camper's jacket (grey)
 };
 const B14 = ".".repeat(14), B10 = ".".repeat(10);
 const rows = (w, n) => Array(n).fill(".".repeat(w));
@@ -107,6 +112,10 @@ const FRIEND = [
   [B14, ...F_HEAD, ".....TTTT.....", "....TTTTTT....", "...TTTTTTTTss.", "...TTkkkkTTss.", "....TTTTTT....",
     "....DDDDDD....", "...DD...DD....", "...DD....DD...", "...DD....DD...", "...DD....DD...", "...DD....DD...", "...nn....nn...", "..nnn....nnn.."].slice(0, 20),
 ];
+// Other campers passing on the eve: her frames in other colours (an olive
+// jacket and light hair; a grey jacket, dark hair and brown trousers).
+const recolour = (frames, map) => frames.map((f) => f.map((r) => r.replace(/./g, (ch) => map[ch] || ch)));
+const CAMPER = recolour(FRIEND, { T: "V", a: "H" }), CAMPER2 = recolour(FRIEND, { T: "G", a: "k", D: "b" });
 // ---- the kid, 10 × 14: a yellow cap with a red stripe, green T-shirt, dark
 // shorts, white socks. Frames: 0–3 walk, 4 jump, 5 slip, 6 sit, 7 hop (arms up).
 const K_HEAD = ["...yyyy...", "..rrrrrr..", "..yyyyyyyy", "..asssks..", "...sssss..", "....sss..."];
@@ -146,7 +155,8 @@ const PLATE = [".MM.MM..", "mMMmMMmm", "nnnnnnnn"];
 // groundsheet, two metal pegs. Frames: 0 the bag on the ground, 1 half up
 // (the poles crossed, the fly sagging), 2 pitched, door closed, 3 door open,
 // 4 wet, 5 snow, 6 wind (the fly bellied to the right), 7 wet, door open,
-// two faces in the doorway.
+// her face in the doorway (the ponytail), 8 wet, door open, nobody in it,
+// 9 wet, her face and the kid's (the yellow cap) in the doorway.
 const DOME = [
   B14 + "................", B14 + "................", B14 + "................",
   "...........OOOOOOOO...........", "........OOPPPPPPPPOO..........", "......OOPPOOOOOOOOOOOO........",
@@ -161,11 +171,13 @@ const doorClosed = (g, s = "R") => dots(g, [...DOOR.map(([x, y]) => [x, y, s]), 
 const doorOpen = (g, s = "R") => dots(doorClosed(g, s), [[14, 9, "k"], [15, 9, "k"], ...[10, 11, 12, 13, 14, 15, 16].flatMap((y) => [13, 14, 15, 16].map((x) => [x, y, "k"]))]);
 const wet = (g) => g.map((r) => r.replace(/[OP]/g, "W"));
 const TENT_UP = doorClosed(DOME);
+// the wet tent's door open, widened to columns 12–17 so that faces read
+const WET_OPEN = dots(wet(doorOpen(DOME, "R")), [10, 11, 12, 13, 14, 15, 16].flatMap((y) => [[12, y, "k"], [17, y, "k"]]));
 const TENT_BAG = stamp(rows(30, 18), TENT_ROLL, 8, 13);
 const TENT_HALF = dots(stamp(rows(30, 18), [
   "..........OOOOOOOOOO..........", ".......OOOOOOOOOOOOOOOO.......", ".....OOOOOOOOOOOOOOOOOOOO.....", "...OOOOOOOOOOOOOOOOOOOOOOOO...",
   ".OOOOOOOOOOOOOOOOOOOOOOOOOOOO.", "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", "mkkkkkkkkkkkkkkkkkkkkkkkkkkkkm",
-], 0, 9), [[2, 8, "k"], [4, 6, "k"], [7, 4, "k"], [11, 3, "k"], [15, 3, "k"], [19, 3, "k"], [23, 4, "k"], [26, 6, "k"], [27, 8, "k"]]);
+], 0, 9), [...Array(26)].flatMap((_, i) => [[i + 2, Math.round(3 + 5 * ((i - 12.5) / 12.5) ** 2), "k"]]).concat([9, 10, 11].flatMap((y) => [[2, y, "k"], [27, y, "k"]]), [[1, 12, "k"], [28, 12, "k"]]));
 const TENT = [
   TENT_BAG,
   TENT_HALF,
@@ -174,9 +186,11 @@ const TENT = [
   dots(wet(doorClosed(DOME, "R")), [[5, 17, "Z"], [15, 17, "Z"], [24, 17, "Z"]]),
   fr(TENT_UP, { 3: "...........nnnnnnnn...........", 4: "........nnnnnnnnnnnn..........", 5: "......nnPPOOOOOOOOnnnn........", 6: ".....nOPOOOOOOOOOOOOOOnn......" }),
   fr(TENT_UP, { 3: ".............OOOOOOOO.........", 4: "..........OOPPPPPPPPOO........", 5: "........OOPPOOOOOOOOOOOO......", 6: "......OOPOOOOOOOOOOOOOOOO.....", 7: ".....OOPOOOOOOOOOOOOOOOOOO....", 8: "....OOPOOOOOOOORROOOOOOOOOO..." }),
-  dots(wet(doorOpen(DOME, "R")), [[13, 12, "s"], [14, 12, "s"], [15, 12, "s"], [16, 12, "s"], [13, 11, "a"], [14, 11, "a"], [15, 11, "D"], [16, 11, "D"], [12, 12, "a"], [14, 13, "k"], [16, 13, "k"]]),
+  stamp(WET_OPEN, ["kaaaak", "kaaaaa", "kskska", "kssssa", "kTTTTk", "TTTTTT"], 12, 10),
+  WET_OPEN,
+  stamp(WET_OPEN, ["aaa...", "sksyyy", "sssyyy", "TTTsks", "TTTsss", "TTTeee", "TTTeee"], 12, 10),
 ];
-const TF = { bag: 0, half: 1, closed: 2, open: 3, wet: 4, snow: 5, wind: 6, faces: 7 };
+const TF = { bag: 0, half: 1, closed: 2, open: 3, wet: 4, snow: 5, wind: 6, faces: 7, wetOpen: 8, faces2: 9 };
 
 // ---- the grill, 16 × 14: a charcoal box grill on splayed legs with a
 // metal grate and a small wooden side shelf. Frames: 0 cold (grey coals),
@@ -217,7 +231,7 @@ const BLANKET = [
 const BF = { spread: 0, rolled: 1, laid: 2, snow: 3, wet: 4 };
 
 // ---- small things: a smoke wisp (and steam in the rain), an ember, a Z.
-const SMOKE = [[".zz.", "zzzz", "zmmz", ".mm."], [".ZZ.", "ZZZZ", "ZwwZ", ".ww."]];
+const SMOKE = [[".zz.", "zzzz", "zmmz", ".mm."], [".ZZ.", "ZZZZ", "ZmmZ", ".mm."]];
 const EMBER = ["Ey", "EE"];
 const ZED = ["kkkk", "..k.", ".k..", "kkkk"];
 
@@ -228,6 +242,8 @@ const ART = {
   friend: { frames: FRIEND, pal: PM_PAL },
   friendSnow: { frames: snowOf(FRIEND), ring: false, pal: PM_PAL },
   friendShades: { frames: shadesOf(FRIEND), ring: false, pal: PM_PAL },
+  camper: { frames: CAMPER, pal: PM_PAL },
+  camper2: { frames: CAMPER2, pal: PM_PAL },
   kid: { frames: KID, pal: PM_PAL },
   kidSnow: { frames: snowOf(KID), ring: false, pal: PM_PAL },
   kidShades: { frames: shadesOf(KID), ring: false, pal: PM_PAL },
@@ -241,7 +257,7 @@ const ART = {
   smoke: { frames: SMOKE, ring: false, pal: PM_PAL },
   ember: { frames: [EMBER], ring: false, pal: PM_PAL },
   zedDark: { frames: [ZED], ring: false, pal: PM_PAL },
-  zedLight: { frames: [ZED.map((r) => r.replace(/k/g, "n"))], ring: false, pal: PM_PAL },
+  zedLight: { frames: [ZED.map((r) => r.replace(/k/g, "n"))], pal: PM_PAL }, // outlined: it reads on a white card too
 };
 const sprites = lazyArt(ART);
 
@@ -249,19 +265,20 @@ const sprites = lazyArt(ART);
 // The shared looks, but never the ice slip on the two main days.
 const lookOf = (ctx) => ({ ...LOOKS.of(ctx), ...(ctx.part === "day" ? { slip: false } : {}) });
 const wetOf = (ctx) => ctx.family === "rain" || ctx.family === "storm";
-// Nobody sits in snow, in a freeze or a storm; in the rain they sit in the
-// tent doorway instead of on the blanket.
-const noSit = (ctx) => ctx.family === "snow" || ctx.family === "storm" || ctx.band === "freezing";
-// The tent's frame for its state (none, bag, half, closed, open, faces):
-// snow > storm > rain > wind > the door.
+// Nobody sits in rain, snow, a freeze or a storm (in the rain they stand
+// under their umbrellas or watch from the tent's doorway).
+const noSit = (ctx) => ctx.family === "rain" || ctx.family === "snow" || ctx.family === "storm" || ctx.band === "freezing";
+// The tent's frame for its state (none, bag, half, closed, open, faces: her
+// face in the doorway, faces2: hers and the kid's): snow > storm > rain >
+// wind > the door. Faces show only in the rain; an open door is empty.
 function tentFrame(ctx, state) {
   if (state === "bag" || state === "half") return TF[state];
-  const w = windOf(ctx), open = state === "open" || state === "faces";
+  const w = windOf(ctx), faces = state === "faces" || state === "faces2", open = faces || state === "open";
   if (ctx.family === "snow") return TF.snow;
   if (w === 3) return TF.wind;
-  if (w === 0) return open ? TF.faces : TF.wet;
+  if (w === 0) return faces ? TF[state] : open ? TF.wetOpen : TF.wet;
   if (w === 2) return TF.wind;
-  return state === "faces" ? TF.faces : open ? TF.open : TF.closed;
+  return open ? TF.open : TF.closed;
 }
 // The grill's frame for its state (cold, lit, skewers, turn, embers): a storm
 // keeps the lid on; in the rain the lid comes off only to turn the skewers;
@@ -287,7 +304,7 @@ const lit = (state) => state === "lit" || state === "skewers" || state === "turn
 function smokeOf(ctx, state) {
   const w = windOf(ctx);
   const on = lit(state) && ctx.family !== "storm";
-  return { on, sprite: w === 0 ? 1 : 0, every: state === "embers" ? 1100 : 750, drift: [0, 4, 14, 0][w], ms: ctx.band === "hot" ? 3600 : 3000, op: ctx.family === "fog" ? 0.35 : 0.6, max: 4 };
+  return { on, sprite: w === 0 ? 1 : 0, every: state === "embers" ? 1100 : 750, drift: [0, 4, 14, 0][w], ms: ctx.band === "hot" ? 3600 : 3000, op: ctx.family === "fog" ? 0.5 : 0.85, max: 4 };
 }
 // The grill glows at dusk, at night and in fog while it burns (never in a storm).
 const grillGlow = (ctx, state) => lit(state) && ctx.family !== "storm" && (ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog");
@@ -316,12 +333,12 @@ function plan(ctx, s = {}) {
   if (ctx.part !== "day") {
     if (wild || (storm && s.pitched)) return Object.assign(P, { goIn: true });
     if (!s.pitched) return Object.assign(P, { scene: "pitch", who: people("griller", "friend"), tent: "none", goIn: dark, sitMs: 3000 });
-    return Object.assign(P, { scene: "neighbours", who: people("friend", "griller"), goIn: dark, inside: dark ? 2 : 0 });
+    return Object.assign(P, { scene: "neighbours", who: ["griller", "camper", ...(kid ? ["camper2"] : [])], goIn: dark, inside: dark ? 2 : 0 });
   }
   if (slow && (s.packed || evening)) return Object.assign(P, { scene: "home", who: people("griller", "friend"), tent: null, inside: 0 });
   P.grill = "embers";
   P.blanket = slow ? "laid" : null;
-  if (slow && ph === "dusk") return Object.assign(P, { scene: "pack", who: people("griller", "friend"), grill: storm ? "cold" : "skewers", blanket: "laid" });
+  if (slow && ph === "dusk") return Object.assign(P, { scene: "pack", who: people("griller", "friend"), grill: storm ? "cold" : wild ? "embers" : "skewers", blanket: "laid", quick: storm || wild });
   if (wild || storm) return Object.assign(P, { goIn: true, grill: storm ? "cold" : "embers", inside: dark ? 1 : 0 });
   if (step === 0 && (ph === "dawn" || small || (!slow && ph === "morning" && r2 < 1 / 3))) {
     const who = slow ? people("friend", "griller") : people("griller", "friend");
@@ -382,10 +399,10 @@ function campDecor(run, st, kind, o) {
   });
 }
 // A breathing glow (a lantern's: 0.35 to 0.6 over 3 s each way), faded in
-// over 1.2 s when it has just come on.
-function glowIn(box, size, x, y, fresh) {
-  box.el.insertAdjacentHTML("afterbegin", `<div class="gw" style="position:absolute;inset:0">${glowHtml(size, x, y)}</div>`);
-  const gw = box.el.firstChild;
+// over 1.2 s when it has just come on; behind the picture, or over it (top).
+function glowIn(box, size, x, y, fresh, top = false) {
+  box.el.insertAdjacentHTML(top ? "beforeend" : "afterbegin", `<div class="gw" style="position:absolute;inset:0">${glowHtml(size, x, y)}</div>`);
+  const gw = top ? box.el.lastChild : box.el.firstChild;
   gw.firstChild.animate([{ opacity: 0.35 }, { opacity: 0.6 }], { duration: 3000, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
   if (fresh) gw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: "ease-out" });
 }
@@ -398,7 +415,8 @@ function tentDecor(run, st, S, state) {
       if (dt.state === "none") return;
       const pitched = dt.state !== "bag" && dt.state !== "half";
       box.el.innerHTML = `<div class="rig" style="position:absolute;left:0;top:${TENT_Y}px;width:${TENT_W}px;height:${TENT_H - TENT_Y}px;transform-origin:50% 100%">${frameHtml(S.tent, tentFrame(ctx, dt.state), 0, 0, { cls: "pic" })}</div>`;
-      if (pitched && tentGlow(ctx, dt.inside)) glowIn(box, 30, TENT_W / 2, TENT_H - 12, dt.glowNew);
+      // a soft halo around the dome and a light over the door (through the fly)
+      if (pitched && tentGlow(ctx, dt.inside)) { glowIn(box, 80, TENT_W / 2, TENT_H - 18, dt.glowNew); glowIn(box, 48, TENT_W / 2, TENT_H - 14, dt.glowNew, true); }
       dt.glowNew = false;
       box.el.dataset.k = `${pitched ? 1 : 0}${tentGlow(ctx, dt.inside) ? 1 : 0}`;
       const w = windOf(ctx);
@@ -490,6 +508,8 @@ const KINDS = {
   griller: { name: "griller", umbrella: [6, -12], mouth: [6, 12], snow: "grillerSnow", shades: "grillerShades" },
   friend: { name: "friend", umbrella: [6, -14], mouth: [6, 12], snow: "friendSnow", shades: "friendShades" },
   kid: { name: "kid", umbrella: [0, -18], mouth: [4, 10], snow: "kidSnow", shades: "kidShades" },
+  camper: { name: "camper", umbrella: [6, -14], mouth: [6, 12], snow: "friendSnow", shades: "friendShades" },
+  camper2: { name: "camper2", umbrella: [6, -14], mouth: [6, 12], snow: "friendSnow", shades: "friendShades" },
 };
 // What each carries (a picture pinned at x, y on its frame).
 const PROPS = { tentRoll: [-10, 12], bedroll: [14, 14], blanketRoll: [14, 14], plate: [18, 16] };
@@ -523,14 +543,17 @@ async function scene(run, st, S, ctx, side, P, who, script, o = {}) {
     for (const m of who) A[m.kind] = C.actor(S[m.kind], KINDS[m.kind].name, { dress: dressAs(run, S, m.kind, look, m.prop), speed: m.kind === "kid" ? speed * 1.1 : speed });
     const list = who.map((m) => A[m.kind]);
     if (!route) return Promise.all(list.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, side, Math.min(16000, ((C.vw + 80) / speed) * 1000)))));
-    const W = camp(run, st, S, C, route, list);
+    const W = camp(run, st, S, C, route, list, look);
     if (!W.T || o.free) return W.through(list);
     return script(C, A, W);
   });
 }
 // The camp stage: marks { g (leg), x } of the tent's door (T), the place
 // beside the grill (G) and the blanket's middle (B); moves along the legs.
-function camp(run, st, S, C, legs, list) {
+// With the ice look (only on the eve) the first walk of 120 px or more in
+// the sequence has the slip: a third of the way the steps stop, arms out, a
+// slide with a wobble, then on.
+function camp(run, st, S, C, legs, list, look = {}) {
   const mark = (d) => {
     const b = firstBox(d);
     if (!b || d.dead || d.leaving) return null;
@@ -543,22 +566,40 @@ function camp(run, st, S, C, legs, list) {
   W.at = (p, dx = 0) => ({ g: p.g, x: clamp(p.g, p.x + legDir(legs[p.g]) * dx) });
   W.dir = (p) => legDir(legs[p.g]);
   W.face = (a, p) => Math.sign(p.x - a.x) || a.d;
+  let slipped = !look.slip;
+  const walk = async (a, L, x) => {
+    if (!slipped && Math.abs(x - a.x) >= 120) {
+      slipped = true;
+      const d = Math.sign(x - a.x), x0 = a.x + (x - a.x) * 0.35;
+      if (!(await C.walk(a, L, x0))) return false;
+      C.pose(a, 5, d);
+      run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
+      a.x = x0 + d * 34;
+      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) || !(await C.wait(200))) return false;
+    }
+    return C.walk(a, L, x);
+  };
   // walk to a spot, along the legs (jumping from card to card)
   W.go = async (a, p) => {
     while (a.g !== p.g) {
       const up = p.g > a.g, L = legs[a.g], N = legs[a.g + (up ? 1 : -1)];
-      if (!(await C.walk(a, L, up ? L.x1 : L.x0))) return false;
+      if (!(await walk(a, L, up ? L.x1 : L.x0))) return false;
       const x = up ? N.x0 : N.x1;
       if (!(await C.jump(a, x, N.y, 30 + Math.abs(x - a.x) * 0.15))) return false;
       C.land(a, N);
       a.g += up ? 1 : -1;
     }
-    return C.walk(a, legs[a.g], p.x);
+    return walk(a, legs[a.g], p.x);
   };
+  // drop in at the route's start, beside anyone standing there (the grill
+  // master at a grill by the card's end), never onto them
   W.enter = async (a, lag = 0) => {
     if (lag && !(await C.wait(lag))) return false;
+    const L = legs[0], d = legDir(L);
+    let x = L.x0;
+    for (const b of list) if (b !== a && !b.gone && b.g === 0 && Number.isFinite(b.x) && Math.abs(b.x - x) < 30) x = b.x + d * 34;
     a.g = 0;
-    return C.drop(a, legs[0], legs[0].x0, legDir(legs[0]));
+    return C.drop(a, L, onLeg(L, x), d);
   };
   // to the end of the route and off the screen
   W.leave = async (a, lag = 0) => {
@@ -583,7 +624,7 @@ function camp(run, st, S, C, legs, list) {
   // into the tent: to the door, which opens; the actor fades out there
   W.goIn = async (a, after = "closed") => {
     if (!(await W.go(a, { g: W.T.g, x: W.T.x }))) return false;
-    setTent(run, st, S, "open");
+    if (!/^faces/.test(st.tent.data.state)) setTent(run, st, S, "open");
     const ok = await C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 600, "ease-in");
     a.gone = true;
     st.inside++;
@@ -598,8 +639,8 @@ function camp(run, st, S, C, legs, list) {
     while (!fn() && performance.now() - t0 < ms) if (!(await C.wait(60))) return false;
     return true;
   };
-  // the plain walk: every one across the cards and off
-  W.through = (as) => Promise.all(as.map((a, i) => W.enter(a, i * 700).then((ok) => ok && W.leave(a))));
+  // the plain walk: every one across the cards and off (the first may slip)
+  W.through = (as) => groupPass(C, legs, as.map((a) => ({ a })), { lag: 700, slip: look.slip && { frame: 5, min: 120, who: (m) => m.a === as[0] } });
   // take off what one carries (it fades)
   W.drop = (a, prop) => { const img = a.el.querySelector(`[data-look="${prop}"]`); if (img) run.fx(img, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }); };
   W.sit = (a) => C.pose(a, a.sp === S.griller ? FR.gSit : a.sp === S.friend ? FR.fSit : FR.kSit);
@@ -657,13 +698,14 @@ function pitch(run, st, S, ctx, side, P) {
     return (await Promise.all(all.map((a, i) => W.leave(a, i * 500)))).every(Boolean);
   });
 }
-// The eve, later: other campers pass with their bags; he comes out (or
-// along) to re-peg a corner, then crawls back in (dusk, night) or goes along.
+// The eve, later: other campers (not our friends: other colours) pass with
+// their bags; he comes out (or along) to re-peg a corner, then crawls back
+// in (dusk, night) or goes along.
 function neighbours(run, st, S, ctx, side, P) {
   const who = P.who.map((kind) => ({ kind, prop: kind === "griller" ? null : "bedroll" }));
   return scene(run, st, S, ctx, side, P, who, async (C, A, W) => {
-    const g = A.griller, f = A.friend, kid = A.kid, T = W.T, dl = W.dir(T), corner = Math.random() < 0.5 ? -26 : 26;
-    const campers = [f, kid].filter(Boolean).map((a, i) => W.enter(a, i * 800).then((ok) => ok && W.leave(a, 600)));
+    const g = A.griller, T = W.T, dl = W.dir(T), corner = Math.random() < 0.5 ? -26 : 26;
+    const campers = [A.camper, A.camper2].filter(Boolean).map((a, i) => W.enter(a, i * 800).then((ok) => ok && W.leave(a, 600)));
     const he = (async () => {
       if (!(await W.arrive(g, 1600)) || !(await W.go(g, W.at(T, corner)))) return false;
       C.pose(g, FR.kneel, corner < 0 ? dl : -dl);
@@ -702,14 +744,15 @@ function wake(run, st, S, ctx, side, P) {
   });
 }
 // Turning the skewers: tongs up for 500 ms every 1.6 s, the skewers turned
-// each time; in the rain the lid comes off only to turn them.
+// each time; in the rain the lid comes off only to turn them (every time).
 async function turning(run, st, S, C, a, d, busy) {
   for (let k = 0; busy(); k++) {
+    const wet = wetOf(run.ctx());
     C.pose(a, FR.tongs, d);
-    setGrill(run, st, S, k % 2 ? "skewers" : "turn");
+    setGrill(run, st, S, wet || k % 2 === 0 ? "turn" : "skewers");
     if (!(await C.wait(500))) return false;
     C.pose(a, 0, d);
-    if (wetOf(run.ctx())) setGrill(run, st, S, "skewers");
+    if (wet) setGrill(run, st, S, "skewers");
     if (!(await C.wait(1100))) return false;
   }
   setGrill(run, st, S, "skewers");
@@ -722,7 +765,7 @@ async function turning(run, st, S, C, a, d, busy) {
 // warming their hands.
 function feast(run, st, S, ctx, side, P) {
   const rain = ctx.family === "rain";
-  const inTent = rain && st.tent && st.tent.data.state === "faces";
+  const inTent = rain && st.tent && /^faces/.test(st.tent.data.state);
   const rolled = !rain && st.blanket && !st.blanket.dead && st.blanket.data.state === "rolled";
   const who = P.who.filter((k) => !(inTent && k !== "griller")).map((kind) => ({ kind, prop: kind === "friend" && rolled ? "blanketRoll" : null }));
   return scene(run, st, S, ctx, side, P, who, async (C, A, W) => {
@@ -744,7 +787,7 @@ function feast(run, st, S, ctx, side, P) {
         // to the tent door (rain) or to the others by the grill
         if (rain && !(await W.go(g, W.at(T, -18)))) return false;
         plate.remove();
-        if (rain) setTent(run, st, S, "faces");
+        if (rain) setTent(run, st, S, A.kid || st.tent.data.state === "faces2" ? "faces2" : "faces");
         if (!(await C.hold([[g, 0, rain ? W.face(g, T) : g.d]], 2000))) return false;
         return W.leave(g);
       }
@@ -759,7 +802,7 @@ function feast(run, st, S, ctx, side, P) {
       const kp = kid ? W.enter(kid, 700) : Promise.resolve(true);
       if (rain) {
         // into the tent; they watch from the doorway
-        const ok = (await W.goIn(f, "faces")) && (await kp) && (!kid || (await W.goIn(kid, "faces")));
+        const ok = (await W.goIn(f, "faces")) && (await kp) && (!kid || (await W.goIn(kid, "faces2")));
         seated = true;
         return ok;
       }
@@ -847,7 +890,7 @@ function quiet(run, st, S, ctx, side, P) {
   return scene(run, st, S, ctx, side, P, [{ kind: "griller" }], async (C, A, W) => {
     const g = A.griller, at = W.G || W.T;
     if (!(await W.arrive(g)) || !(await W.go(g, W.at(at, W.G ? -24 : 30)))) return false;
-    if (!(await C.hold([[g, FR.tongs, W.face(g, at)]], 2000))) return false;
+    if (!(await C.hold([[g, W.G ? FR.tongs : 0, W.face(g, at)]], 2000))) return false;
     C.pose(g, 0);
     return W.goIn(g);
   });
@@ -875,6 +918,8 @@ function slowMorning(run, st, S, ctx, side, P) {
 // Dusk on 2 May: the grill goes out (its glow fades), the blanket is rolled,
 // the tent comes down; he takes the tent roll, she the blanket; they go.
 function pack(run, st, S, ctx, side, P) {
+  // a pack halted after the tent came down: nobody is left inside it
+  if (st.tent && /bag|half/.test(st.tent.data.state)) st.inside = 0;
   return scene(run, st, S, ctx, side, P, P.who.map((kind) => ({ kind })), async (C, A, W) => {
     const g = A.griller, f = A.friend, kid = A.kid, T = W.T, G = W.G, B = W.B;
     const he = (async () => {
@@ -888,15 +933,16 @@ function pack(run, st, S, ctx, side, P) {
         if (!(await C.wait(half(P, 3000)))) return false;
         setGrill(run, st, S, "cold");
         C.pose(g, 0);
+        st.done.grill = true;
         DECOR.retire(st.grill);
       }
       if (!(await W.go(g, W.at(T, -24)))) return false;
       C.pose(g, FR.kneel, W.dir(T));
       for (const s of ["half", "bag"]) { if (!(await C.wait(half(P, 900)))) return false; setTent(run, st, S, s); }
       if (!(await C.wait(half(P, 600)))) return false;
+      st.done.tent = st.packed = true;
       await DECOR.retire(st.tent);
       run.wear(g.el, S.tentRoll, PROPS.tentRoll[0], PROPS.tentRoll[1], "tentRoll");
-      st.packed = true;
       return true;
     })();
     const she = (async () => {
@@ -908,6 +954,7 @@ function pack(run, st, S, ctx, side, P) {
         const p = pic(st.blanket);
         if (p) run.fx(p, [{ transform: "scaleX(1)" }, { transform: "scaleX(.2)" }], { duration: half(P, 900), easing: "ease-in", fill: "forwards" });
         if (!(await C.wait(half(P, 950)))) return false;
+        st.done.blanket = true;
         DECOR.retire(st.blanket);
       }
       run.wear(f.el, S.blanketRoll, PROPS.blanketRoll[0], PROPS.blanketRoll[1], "blanketRoll");
@@ -919,18 +966,19 @@ function pack(run, st, S, ctx, side, P) {
     return (await Promise.all([g, f, kid].filter(Boolean).map((a, i) => W.leave(a, i * 500)))).every(Boolean);
   });
 }
-// The walk home with the rolls (and other campers' walks: no props).
+// The walk home with the rolls (and other campers' walks, strangers: no props).
 function walkHome(run, st, S, ctx, side, P, props = true) {
   const prop = { griller: "tentRoll", friend: "blanketRoll" };
   return scene(run, st, S, ctx, side, P, P.who.map((kind) => ({ kind, prop: props ? prop[kind] : null })), null, { free: true });
 }
-// A storm, or exceptional weather: he dashes out to check the grill and back
-// in (the calm minimum).
+// A storm, or exceptional weather: he dashes out to check the grill (tongs
+// up) or, without one (the eve), the tent's pegs, and back in (the calm
+// minimum).
 function check(run, st, S, ctx, side, P) {
   return scene(run, st, S, ctx, side, P, [{ kind: "griller" }], async (C, A, W) => {
     const g = A.griller, at = W.G || W.T;
     if (!(await W.arrive(g)) || !(await W.go(g, W.at(at, W.G ? -24 : 30)))) return false;
-    if (!(await C.hold([[g, FR.tongs, W.face(g, at)]], 3000))) return false;
+    if (!(await C.hold([[g, W.G ? FR.tongs : FR.kneel, W.face(g, at)]], 3000))) return false;
     C.pose(g, 0);
     return P.goIn ? W.goIn(g) : W.leave(g);
   });
@@ -943,7 +991,8 @@ const SCENES = { pitch, neighbours, wake, feast, embers, quiet, slow: slowMornin
 const FORCE = { r: null, r2: null };
 async function play(run, ctx) {
   const S = sprites();
-  const st = run.pm || (run.pm = { step: 0, pitched: false, packed: false, feasts: 0, inside: null, lay: null });
+  // done: the pieces already packed away (a pack halted by a scroll goes on from there)
+  const st = run.pm || (run.pm = { step: 0, pitched: false, packed: false, done: {}, feasts: 0, inside: null, lay: null });
   const step = st.step++, side = step % 2 ? -1 : 1;
   const r = FORCE.r != null ? FORCE.r : Math.random(), r2 = FORCE.r2 != null ? FORCE.r2 : Math.random();
   const P = plan(ctx, { step, pitched: st.pitched || (ctx.part !== "day" && (ctx.family === "exceptional" || (ctx.family === "storm" && step > 0))), packed: st.packed, feasts: st.feasts, r, r2 });
@@ -954,18 +1003,24 @@ async function play(run, ctx) {
     if (P.tent !== "none") st.pitched = true;
     zedLoop(run, st, S);
   }
-  if (P.grill && !st.grill && !st.packed) { st.grill = grillDecor(run, st, S, P.grill); smokeLoop(run, st, S); }
-  else if (P.grill && st.grill && !st.grill.dead && P.scene !== "pack") setGrill(run, st, S, P.grill);
-  if (P.blanket && !st.packed && (!st.blanket || st.blanket.dead)) st.blanket = blanketDecor(run, st, S, P.blanket);
-  else if (P.blanket === "laid" && st.blanket && !st.blanket.dead && st.blanket.data.state !== "laid") setBlanket(run, st, S, "laid");
+  if (P.grill && !st.grill && !st.packed && !st.done.grill) { st.grill = grillDecor(run, st, S, P.grill); smokeLoop(run, st, S); }
+  else if (P.grill && st.grill && !st.grill.dead && !st.done.grill && P.scene !== "pack") setGrill(run, st, S, P.grill);
+  if (P.blanket && !st.packed && !st.done.blanket && (!st.blanket || st.blanket.dead)) st.blanket = blanketDecor(run, st, S, P.blanket);
+  else if (P.blanket === "laid" && st.blanket && !st.blanket.dead && !st.done.blanket && st.blanket.data.state !== "laid") setBlanket(run, st, S, "laid");
   // the doorway empties when the rain has stopped
-  if (st.tent && !st.tent.dead && st.tent.data.state === "faces" && ctx.family !== "rain") { st.inside = 0; setTent(run, st, S, "closed"); }
+  if (st.tent && !st.tent.dead && /^faces/.test(st.tent.data.state) && ctx.family !== "rain") { st.inside = 0; setTent(run, st, S, "closed"); }
+  // going home: whatever of the camp still stands is packed away first
+  if (P.scene === "home") {
+    for (const k of ["grill", "blanket", "tent"]) if (st[k] && !st[k].dead && !st.done[k]) { st.done[k] = true; DECOR.retire(st[k]); }
+    st.packed = true;
+    st.inside = 0;
+  }
   if (!(await run.settle(1500))) return;
   // no tent on a card (the stroll along the bottom, or no room): it stands pitched
   if (st.tent && !st.tent.dead && st.tent.data.state === "none" && !firstBox(st.tent)) { st.tent.data.state = "closed"; st.pitched = true; }
   if (!DECOR.forPass(run.owner).length && st.tent && st.tent.data.state === "none") { st.pitched = true; setTent(run, st, S, "closed"); }
   await SCENES[P.scene](run, st, S, ctx, side, P);
-  if (P.crowd && (await run.settle(1500))) await walkHome(run, st, S, ctx, -side, { ...P, who: ["friend", "kid"] }, false);
+  if (P.crowd && (await run.settle(1500))) await walkHome(run, st, S, ctx, -side, { ...P, who: ["camper", "camper2"] }, false);
   await run.sleep(1400);
 }
 

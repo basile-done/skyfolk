@@ -53,6 +53,8 @@ describe("Prvi maj on the calendar: the eve 30 April, the days off 1 and 2 May, 
   });
 });
 
+const src = readFileSync(new URL("../../../src/seasons/prvi-maj.js", import.meta.url), "utf8");
+
 describe("the story", () => {
   test("the eve: the first sequence pitches the tent, later ones are other campers passing; going in only at dusk and night", () => {
     for (const phase of PHASES) {
@@ -67,6 +69,13 @@ describe("the story", () => {
     }
     assert.deepEqual(I.plan(ctx("lead", 0), { r: 0.1 }).who, ["griller", "friend", "kid"]);
     assert.deepEqual(I.plan(ctx("lead", 0), { r: 0.9 }).who, ["griller", "friend"]);
+    for (const r of [0.1, 0.9]) {
+      const who = I.plan(ctx("lead", 0), { step: 1, pitched: true, r }).who;
+      assert.ok(!who.includes("friend") && !who.includes("kid"), `the campers passing are strangers, not the friend and the kid who just crawled in (${who})`);
+      assert.ok(who.includes("camper"));
+    }
+    assert.notDeepEqual(I.ART.camper.frames[0], I.FRIEND[0], "other colours");
+    assert.notDeepEqual(I.ART.camper2.frames[0], I.FRIEND[0], "other colours");
   });
   test("1 May: the grill master wakes the camp at dawn and in the small hours (first sequence); the feast by day; the embers at dusk; the quiet camp in the evening", () => {
     assert.equal(I.plan(ctx("day", 0, { phase: "dawn" })).scene, "wake");
@@ -85,10 +94,10 @@ describe("the story", () => {
     assert.deepEqual([f.grill, f.blanket, f.cup], ["skewers", "rolled", true]);
     assert.equal(I.plan(ctx("day", 0), { feasts: 2 }).blanket, "laid", "from the third feast of a window it is spread already");
   });
-  test("no wake-up band: nobody but the three campers in any scene", () => {
-    for (const [part, i] of BEATS) for (const phase of PHASES) for (const rising of [true, false]) for (const [family, condition] of Object.entries(FAMILIES)) {
-      const p = I.plan(ctx(part, i, { phase, rising, family, condition }), { r: 0.1 });
-      for (const k of p.who) assert.ok(["griller", "friend", "kid"].includes(k), k);
+  test("no wake-up band: nobody but the three campers in any scene (and, on the eve, two strangers passing)", () => {
+    for (const [part, i] of BEATS) for (const phase of PHASES) for (const rising of [true, false]) for (const [family, condition] of Object.entries(FAMILIES)) for (const s of [{}, { step: 1, pitched: true }]) {
+      const p = I.plan(ctx(part, i, { phase, rising, family, condition }), { r: 0.1, ...s });
+      for (const k of p.who) assert.ok(["griller", "friend", "kid", ...(part === "lead" ? ["camper", "camper2"] : [])].includes(k), k);
     }
     assert.ok(!("sax" in I.ART) && !("trumpet" in I.ART) && !("note" in I.ART));
   });
@@ -106,6 +115,9 @@ describe("the story", () => {
     const h = I.plan(ctx("day", 1, EVENING));
     assert.deepEqual([h.scene, h.tent, h.grill, h.blanket], ["home", null, null, null], "the evening of the last day starts packed");
     assert.equal(I.plan(ctx("day", 1, { phase: "dusk", ...STORM })).quick, true, "a storm: packing up is quick");
+    const x = I.plan(ctx("day", 1, { phase: "dusk", family: "exceptional", condition: "exceptional" }));
+    assert.deepEqual([x.scene, x.quick, x.grill], ["pack", true, "embers"], "exceptional weather: a hurried pack");
+    assert.equal(I.plan(ctx("day", 1, { phase: "dusk" })).quick, false, "an ordinary pack takes its time");
   });
   test("storm and exceptional weather: the calm minimum (he checks the grill and goes back in)", () => {
     for (const [part, i] of BEATS) for (const x of [STORM, { family: "exceptional", condition: "exceptional" }]) {
@@ -118,11 +130,13 @@ describe("the story", () => {
     for (const i of [0, 1]) for (const band of BANDS) for (const [family, condition] of Object.entries(FAMILIES)) for (const phase of PHASES) {
       assert.equal(I.lookOf(ctx("day", i, { band, family, condition, phase })).slip, false, `${i} ${band} ${family} ${phase}`);
     }
-    assert.equal(I.lookOf(ctx("lead", 0, { band: "freezing" })).slip, true);
+    assert.equal(I.lookOf(ctx("lead", 0, { band: "freezing" })).slip, true, "the slip on the eve");
+    assert.match(src, /W\.through = [^\n]*slip: look\.slip/, "the walk across the cards slips");
+    assert.match(src, /let slipped = !look\.slip/, "the camp's walks slip");
     assert.equal(I.lookOf(ctx("day", 0, RAIN)).acc, "umbrella");
   });
-  test("no sitting in snow, a freeze or a storm", () => {
-    for (const x of [SNOW, STORM, { band: "freezing" }]) for (const [part, i] of BEATS) assert.equal(I.plan(ctx(part, i, x)).sit, false, `${part}:${i} ${JSON.stringify(x)}`);
+  test("no sitting in rain, snow, a freeze or a storm", () => {
+    for (const x of [RAIN, SNOW, STORM, { band: "freezing" }]) for (const [part, i] of BEATS) assert.equal(I.plan(ctx(part, i, x)).sit, false, `${part}:${i} ${JSON.stringify(x)}`);
     assert.equal(I.plan(ctx("day", 0)).sit, true);
     assert.equal(I.plan(ctx("day", 0, { band: "cold" })).sit, true, "a short sit in the cold");
     assert.ok(I.sitMs(ctx("day", 0, { band: "warm" })) > I.sitMs(ctx("day", 0)), "longer when it is warm");
@@ -154,7 +168,9 @@ describe("weather and temperature", () => {
     assert.equal(tf("closed", { ...STORM }), I.TF.wind);
     assert.equal(tf("closed", RAIN), I.TF.wet);
     assert.equal(tf("faces", RAIN), I.TF.faces);
-    assert.equal(tf("open", RAIN), I.TF.faces);
+    assert.equal(tf("faces2", RAIN), I.TF.faces2);
+    assert.equal(tf("open", RAIN), I.TF.wetOpen, "an open door in the rain is empty: no faces while nobody watches");
+    assert.equal(tf("faces"), I.TF.open, "no faces in the dry: the door stands open");
     assert.equal(tf("closed", { family: "partly", condition: "windy" }), I.TF.wind);
     assert.equal(tf("closed", { ...SNOW, condition: "snowy", band: "freezing" }), I.TF.snow, "snow before wind");
   });
@@ -183,7 +199,8 @@ describe("weather and temperature", () => {
     assert.deepEqual([sm("skewers", RAIN).sprite, sm("skewers", RAIN).drift], [1, 0]);
     assert.equal(sm("skewers").sprite, 0);
     assert.equal(sm("skewers", { family: "partly", condition: "windy" }).drift, 14);
-    assert.equal(sm("skewers", { family: "fog", condition: "fog" }).op, 0.35);
+    assert.equal(sm("skewers", { family: "fog", condition: "fog" }).op, 0.5);
+    assert.ok(sm("skewers", { family: "fog", condition: "fog" }).op < sm("skewers").op);
     assert.ok(sm("skewers", { band: "hot" }).ms > sm("skewers").ms);
     assert.ok(sm("embers").every > sm("skewers").every, "thinner from the embers");
     for (const [family, condition] of Object.entries(FAMILIES)) assert.ok(sm("skewers", { family, condition }).max <= 4);
@@ -274,12 +291,16 @@ describe("sprite data", () => {
     }
     assert.ok(I.ART.grillerShades.frames[0].join("").includes("k"), "dark glasses on the standing frame");
   });
-  test("the tent 30 × 18 (8 frames), the grill 16 × 14 (7), the blanket 28 × 10 (5); smoke, an ember, a Z", () => {
-    assert.deepEqual([...size(I.TENT), I.TENT.length], [30, 18, 8]);
+  test("the tent 30 × 18 (10 frames), the grill 16 × 14 (7), the blanket 28 × 10 (5); smoke, an ember, a Z", () => {
+    assert.deepEqual([...size(I.TENT), I.TENT.length], [30, 18, 10]);
     assert.deepEqual([...size(I.GRILL), I.GRILL.length], [16, 14, 7]);
     assert.deepEqual([...size(I.BLANKET), I.BLANKET.length], [28, 10, 5]);
     assert.deepEqual([...size(I.SMOKE), I.SMOKE.length], [4, 4, 2]);
-    assert.ok(I.TENT[I.TF.faces].join("").includes("s"), "faces in the doorway");
+    assert.ok(I.TENT[I.TF.faces].join("").includes("s"), "her face in the doorway");
+    assert.ok(!I.TENT[I.TF.wetOpen].join("").includes("s"), "the open wet door: nobody in it");
+    for (const f of ["faces", "faces2"]) assert.ok(!I.TENT[I.TF[f]].join("").includes("D"), `${f}: not the grill master's navy cap (he is outside)`);
+    assert.ok(!I.TENT[I.TF.faces].join("").includes("y"), "alone: one face, no kid");
+    assert.ok(I.TENT[I.TF.faces2].join("").includes("y"), "with the kid: the yellow cap");
     assert.ok(I.TENT[I.TF.snow].join("").includes("n"), "snow on the dome");
     assert.ok(I.GRILL[I.GF.skewers].join("").includes("M") && !I.GRILL[I.GF.lid].join("").includes("M"), "skewers; under the lid none");
     assert.ok(I.GRILL[I.GF.lit].join("").includes("E") && !I.GRILL[I.GF.cold].join("").includes("E"), "embers only when lit");
@@ -291,7 +312,6 @@ describe("sprite data", () => {
 });
 
 describe("content", () => {
-  const src = readFileSync(new URL("../../../src/seasons/prvi-maj.js", import.meta.url), "utf8");
   test("no flags, banners, slogans or marches; no drink named; nothing drawn with lettering", () => {
     const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
     for (const w of ["flag", "zastava", "banner", "parol", "slogan", "march", "rakija", "pivo", "beer", "wine", "<text", "fillText"]) assert.ok(!code.toLowerCase().includes(w), w);

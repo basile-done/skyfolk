@@ -2,8 +2,10 @@
 // the campers crawling in at night with a Z rising), 1 May (the grill master
 // crawls out at dawn and lights the grill: smoke rises; the blanket and the
 // sitting by day; rain: the blanket folded, faces in the tent doorway,
-// steam; a storm: the lid on, no smoke), 2 May at dusk (the tent comes down,
-// he carries it rolled), the walk along the bottom without cards, the smoke
+// steam; the lid off at every turn, the plate carried to the tent door; a
+// storm: the lid on, no smoke; snow: hands warmed, nobody sits; dusk: by the
+// embers, then into the glowing tent), 2 May at dusk (the tent comes down,
+// he carries it rolled; a pack halted by a scroll goes on), the walk along the bottom without cards, the smoke
 // never more than four wisps, and the real date. Scrolling, dialogs and
 // teardown: the conformance suites.
 import { describe } from "node:test";
@@ -81,6 +83,68 @@ describe("Prvi maj", () => {
     await until(p, () => __decor("tent", 64) === 7, null, 40000);
     await until(p, () => __seen("griller").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "afternoon" }), ...forced(0.9), timeout: 90000 });
+
+  h.test("1 May in the rain: the lid comes off at every turn of the tongs; he carries the plate to the tent door, where her face shows", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      let tongs = 0, shut = 0, plate = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 45000) {
+        const g = __seen("griller")[0];
+        if (g && __body(g) === 6) { tongs++; if (__decor("grill", 36) === 4) shut++; }
+        if (g && __wears(g, "plate")) plate = true;
+        if (plate && [7, 9].includes(__decor("tent", 64))) break;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      return { tongs: tongs > 3, shut, plate, faces: __decor("tent", 64) };
+    });
+    assert.deepEqual(r, { tongs: true, shut: 0, plate: true, faces: 7 });
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "afternoon" }), ...forced(0.9), timeout: 90000 });
+
+  h.test("1 May in snow: nobody sits; she warms her hands at the grill", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      let warm = false, sat = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 40000 && !warm) {
+        const f = __seen("friend")[0], g = __seen("griller")[0];
+        if (f && __body(f) === 10) warm = true;
+        if ((f && [8, 9].includes(__body(f))) || (g && __body(g) === 10)) sat++;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return { warm, sat };
+    });
+    assert.deepEqual(r, { warm: true, sat: 0 });
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "snowy", phase: "afternoon", temperature: -2 }), ...forced(0.9), timeout: 90000 });
+
+  h.test("1 May at dusk: by the embers on the blanket, then into the tent, which glows", async (p) => {
+    await install(p);
+    await until(p, () => __seen("friend").some((a) => __body(a) === 8), null, 40000);
+    await until(p, () => __seen("griller").some((a) => __body(a) === 10), null, 20000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor]') && T.decor("prvi-maj-tent")[0].querySelector(".glow"), null, 40000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dusk", temperature: 14 }), ...forced(0.9), timeout: 120000 });
+
+  h.test("2 May at dusk, a pack halted by a scroll: what was packed stays packed, and it ends with the tent rolled", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("prvi-maj-tent").length === 1 && T.decor("prvi-maj-grill").length === 1, null, 15000);
+    await until(p, () => T.decor("prvi-maj-grill").length === 0 && T.decor("prvi-maj-tent").length === 1, null, 60000);
+    const r = await p.evaluate(async () => {
+      const blanketGone = T.decor("prvi-maj-blanket").length === 0;
+      await T.scrollBy(120);
+      await new Promise((r) => setTimeout(r, 400));
+      await T.scrollBy(-120);
+      let back = 0, roll = false, done = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 80000 && !done) {
+        if (T.decor("prvi-maj-grill").length || (blanketGone && T.decor("prvi-maj-blanket").length)) back++;
+        roll = roll || __seen("griller").some((a) => __wears(a, "tentRoll"));
+        done = roll && T.decor("prvi-maj-tent").length + T.decor("prvi-maj-blanket").length + T.decor("prvi-maj-grill").length === 0;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      return { back, roll, done };
+    });
+    assert.deepEqual(r, { back: 0, roll: true, done: true });
+  }, { mode: "window", cfg: cfg(`${ID}:day:1`, { condition: "partlycloudy", phase: "dusk" }), ...forced(0.9), timeout: 150000 });
 
   h.test("1 May in a storm: the grill's lid stays on and no smoke rises", async (p) => {
     await install(p);

@@ -1,0 +1,20 @@
+30 April: the tent carried in on his shoulder and pitched on a card | prvi-maj:lead:0,sunny,afternoon,mild,16
+30 April, dusk: they crawl in, the tent glows | prvi-maj:lead:0,partlycloudy,dusk,cool,10
+30 April, night: the tent glows, a Z rises, strangers pass | prvi-maj:lead:0,clear-night,night
+30 April, rain: nobody sits, the bag goes in at the open door | prvi-maj:lead:0,rainy,afternoon
+30 April, freezing: the slip on the way to the camp | prvi-maj:lead:0,sunny,afternoon,freezing,-3
+1 May, dawn: he crawls out, fans the grill alight, wakes the camp | prvi-maj:day:0,sunny,dawn,cool,8
+1 May, afternoon: skewers, the blanket shaken out, a cup raised | prvi-maj:day:0,sunny,afternoon,mild,18
+1 May, rain: the lid off to turn, the plate carried to the tent door | prvi-maj:day:0,rainy,afternoon
+1 May, storm: the lid stays on, he checks the grill and goes back in | prvi-maj:day:0,lightning,afternoon
+1 May, snow: nobody sits, hands warmed at the grill | prvi-maj:day:0,snowy,afternoon,freezing,-2
+1 May, wind: the smoke drifts, the tent leans | prvi-maj:day:0,windy,afternoon
+1 May, fog: the grill glows all day | prvi-maj:day:0,fog,morning
+1 May, heat: shades, a longer sit | prvi-maj:day:0,sunny,afternoon,hot,32
+1 May, dusk: by the embers, then into the tent | prvi-maj:day:0,sunny,dusk,mild,14
+1 May, night: he warms his hands at the embers | prvi-maj:day:0,clear-night,night
+2 May, morning: she comes out first, the grill fanned again | prvi-maj:day:1,sunny,dawn,cool,10
+2 May, afternoon: the slower feast | prvi-maj:day:1,sunny,afternoon,warm,22
+2 May, dusk: the grill out, the blanket rolled, the tent struck | prvi-maj:day:1,partlycloudy,dusk
+2 May, exceptional weather: a hurried pack | prvi-maj:day:1,exceptional,dusk
+2 May, night: the walk home with their rolls | prvi-maj:day:1,clear-night,night
