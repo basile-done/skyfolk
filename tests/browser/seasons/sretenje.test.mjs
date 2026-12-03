@@ -4,7 +4,9 @@
 // cloudy sky; none under clouds, when the bear walks off over the cards past
 // a first shoot), the night in the den, the second day's tracks and lower
 // candle, the cottage's glow in a storm, no umbrella in the rain, and the
-// stroll along the bottom edge without cards.
+// stroll along the bottom edge without cards. The den stands at the end of
+// its card on the sun's side; the den and the cottage fade in; the second
+// day's look down; the dusk visit to the cottage; the small hours.
 // (Scrolling, dialogs, teardown, reduced motion: the conformance suites.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -44,6 +46,30 @@ const denCard = (p) => p.evaluate(() => {
   const r = __rect(b), x = r.left + r.width / 2;
   return T.cards().find((c) => Math.abs(c.t + 2 - r.bottom) < 4 && x >= c.l && x <= c.r) || null;
 });
+// The den: which end of its card it stands on, and its mouth's x (screen).
+const denAt = (p) => p.evaluate(() => {
+  const b = T.decor("den")[0];
+  if (!b) return null;
+  const r = __rect(b), x = r.left + r.width / 2, c = T.cards().find((k) => Math.abs(k.t + 2 - r.bottom) < 4 && x >= k.l && x <= k.r);
+  const left = !!c && x < (c.l + c.r) / 2;
+  return { left, mouth: left ? r.left + 47 : r.right - 47 };
+});
+// Sample a decoration's sprite frame (data-den 68 px, data-cottage 52 px) every
+// frame for ms → the frames in the order they came (repeats dropped).
+const frames = (p, sel, w, ms, stop) => p.evaluate(async ({ sel, w, ms, stop }) => {
+  const out = [], t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const img = document.querySelector(`#skyfolk-decor ${sel} img`);
+    if (img) {
+      const f = Math.round(-new DOMMatrixReadOnly(img.style.transform).m41 / w) || 0;
+      if (out[out.length - 1] !== f) out.push(f);
+      if (stop != null && f === stop) break;
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  return out;
+}, { sel, w, ms, stop });
+const D = { EMPTY: 0, ASLEEP: 1, STIR: 2, HEAD: 3, NOSE: 4, DOWN: 5 };
 const glowSize = (p) => p.evaluate(() => { const b = T.decor("cottage")[0], g = b && b.querySelector(".glow"); return g ? parseFloat(g.style.width) : null; });
 
 describe("sretenje", () => {
@@ -60,6 +86,14 @@ describe("sretenje", () => {
     assert.ok(lit.length > 5, "its shadow is shown");
     assert.ok(lit.every((s) => s.sx > s.bx), "in the morning the shadow lies to the right of the bear");
     assert.ok(list.every((s) => !s.umbrella && !s.glow), "nothing carried");
+    // the den on the card's left end (the sun's side): the bear walks out to the right, its shadow ahead, never over the den
+    const den = await denAt(p);
+    assert.equal(den.left, true, "the den at the left end in the morning");
+    assert.ok(lit.every((s) => s.bx > den.mouth - 8), "the bear (and its shadow) stay right of the mouth");
+    // it went back in at the mouth: its last steps there, fading, not just vanishing on the card
+    const end = out[out.length - 1], fin = list[list.length - 1];
+    assert.ok(Math.abs(end.bx - den.mouth) < 24, `its last steps at the den's mouth (${end.bx} vs ${den.mouth})`);
+    assert.ok(Math.abs(fin.bx - den.mouth) < 24 && fin.op < 0.5, `it faded at the mouth (${JSON.stringify(fin)})`);
     // the bear is gone, the den stays, the Zs rise from it
     assert.equal(await p.evaluate(() => T.decor("den").length), 1, "the den is still there");
     await until(p, () => document.querySelector('#skyfolk-decor [data-sf-decor="den"] .zed'), null, 5000);
@@ -71,6 +105,9 @@ describe("sretenje", () => {
     const lit = shown(await watch(p)).filter((s) => s.sh > 0.3);
     assert.ok(lit.length > 5, "its shadow is shown");
     assert.ok(lit.every((s) => s.sx < s.bx), "at dusk the shadow lies to the left of the bear");
+    const den = await denAt(p);
+    assert.equal(den.left, false, "the den at the right end at dusk: the bear walks out to the left, the way its shadow points");
+    assert.ok(lit.every((s) => s.bx < den.mouth + 8), "the bear (and its shadow) stay left of the mouth");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: T_OUT });
 
   h.test("a sunny dawn: the shadow grows in while the bear is out", async (p) => {
@@ -109,6 +146,57 @@ describe("sretenje", () => {
     assert.equal(bear, false, "no bear out at night");
     assert.equal(await glowSize(p), 60, "the larger night glow");
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night" }), timeout: T_OUT });
+
+  h.test("the den and the cottage fade in (no redraw cuts the fade), then the candle is lit: the window goes from dark to lit", async (p) => {
+    const r = await p.evaluate(async () => {
+      const op = { den: [], cottage: [] }, cot = [], t0 = performance.now();
+      while (performance.now() - t0 < 6000) {
+        for (const id of ["den", "cottage"]) {
+          const b = T.decor(id)[0];
+          if (b && op[id].length < 400) op[id].push({ el: b, op: +getComputedStyle(b).opacity });
+        }
+        const img = document.querySelector('#skyfolk-decor [data-cottage] img');
+        if (img) { const f = Math.round(-new DOMMatrixReadOnly(img.style.transform).m41 / 52) || 0; if (cot[cot.length - 1] !== f) cot.push(f); }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      const fade = (l) => ({ boxes: new Set(l.map((s) => s.el)).size, mid: l.some((s) => s.op > 0.1 && s.op < 0.9), end: l.length ? l[l.length - 1].op : null });
+      return { den: fade(op.den), cottage: fade(op.cottage), cot };
+    });
+    for (const id of ["den", "cottage"]) {
+      assert.equal(r[id].boxes, 1, `${id}: drawn once, not replaced`);
+      assert.ok(r[id].mid, `${id}: seen half faded in`);
+      assert.equal(r[id].end, 1, `${id}: then fully there`);
+    }
+    assert.deepEqual(r.cot, [0, 1], "the candle lit on the first sequence: frame 0, then 1");
+    await until(p, () => { const g = T.decor("cottage")[0].querySelector(".glow"); return g && +getComputedStyle(g.parentNode).opacity > 0.9; }, null, 10000);
+  }, { mode: "window", cfg: cfg("day", { condition: "cloudy", phase: "morning" }), timeout: T_OUT });
+
+  h.test("day 2, sunny: the second look; back in the den, it looks down once more at where the shadow was", async (p) => {
+    await until(p, () => T.decor("den").length === 1, null, 15000);
+    const seq = await frames(p, "[data-den]", 68, 40000, D.DOWN);
+    assert.ok(seq.includes(D.HEAD), JSON.stringify(seq));
+    assert.equal(seq[seq.length - 1], D.DOWN, `the look down (${JSON.stringify(seq)})`);
+    assert.ok(seq.lastIndexOf(D.ASLEEP) > seq.indexOf(D.EMPTY), "it was out, then back asleep before the look");
+  }, { mode: "window", cfg: cfg("day:1", { condition: "sunny", phase: "morning" }), timeout: T_OUT });
+
+  h.test("a cloudy dusk: on its walk off the bear sits by the cottage", async (p) => {
+    await until(p, () => T.decor("den").length === 1 && T.decor("cottage").length === 1, null, 15000);
+    const cot = await p.evaluate(() => { const r = __rect(T.decor("cottage")[0]); return { x: r.left + r.width / 2, y: r.bottom }; });
+    await until(p, (sel) => document.querySelector(sel), BEAR, 20000);
+    const list = shown(await watch(p, 60000));
+    const near = list.filter((s) => Math.abs(s.bx - cot.x) < 26 + 40 + 30 && Math.abs(s.by - cot.y) < 8);
+    // ~2 s still beside it (60 fps; generous for a loaded machine)
+    const still = near.filter((s, i) => i && Math.abs(s.bx - near[i - 1].bx) < 0.5).length;
+    assert.ok(still > 20, `it sat by the cottage (${near.length} frames near, ${still} still)`);
+  }, { mode: "window", cfg: cfg("day:1", { condition: "cloudy", phase: "dusk", rising: false }), timeout: T_OUT });
+
+  h.test("the small hours (night, the sun to come): the bear stirs and puts its head out, but never comes out; a Z rises", async (p) => {
+    await until(p, () => T.decor("den").length === 1, null, 15000);
+    const seq = await frames(p, "[data-den]", 68, 12000, D.HEAD);
+    assert.ok(seq.includes(D.STIR) && seq[seq.length - 1] === D.HEAD, JSON.stringify(seq));
+    assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="bear"]')), false, "no bear out");
+    await until(p, () => document.querySelector('#skyfolk-decor [data-sf-decor="den"] .zed'), null, 10000);
+  }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: true }), timeout: T_OUT });
 
   h.test("day 2, cloudy: the old tracks lie in front of the den and the candle has burned lower", async (p) => {
     await until(p, () => T.decor("den").length === 1 && T.decor("cottage").length === 1, null, 15000);

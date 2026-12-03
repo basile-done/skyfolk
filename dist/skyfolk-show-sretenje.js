@@ -24,7 +24,9 @@ const { DATE, DECOR, KEEP, LOOKS, PAL, blank, boxesOf, breath, cardLeg, castPass
 //
 // The den and the cottage are card decorations for the whole window (they
 // fade on scroll and come back re-measured); the bear is a castPass actor
-// that comes out of the den's mouth. Without two usable cards there is no
+// that comes out of the den's mouth. The den goes at the end of its card on
+// the sun's side, so the bear walks out the way its shadow points (either
+// end at night). Without two usable cards there is no
 // den and no cottage: the bear strolls along the bottom of the screen and
 // tells the story by the way it leaves.
 
@@ -245,8 +247,14 @@ const SPROUT = [
   ["..ee.", "..e.n", "g...n", "eg.ge", ".eee.", "..e..", "..e.."],
 ];
 const SPROUT_SNOW = snowTop(SPROUT, { rel: true, maxRow: 6 });
-// Old tracks (24 × 3): four paw prints leading from the mouth (day 2).
-const TRACKS = ["aaa.........aaa.........", "aaa...aaa...aaa...aaa...", "......aaa.........aaa..."];
+// Old tracks (24 × 5): four paw prints leading from the mouth (day 2), each a pad and two toes.
+const TRACKS = [
+  "a.a.........a.a.........",
+  "aaa.........aaa.........",
+  "aaa...a.a...aaa...a.a...",
+  "......aaa.........aaa...",
+  "......aaa.........aaa...",
+];
 
 // ---- the cottage, 24 × 22 (52 × 48 px): whitewashed walls, a tiled roof,
 // a chimney, a door, a window with a wooden frame and a candle on the sill.
@@ -268,7 +276,7 @@ function cottageOf(f) {
 }
 const COTTAGE = [0, 1, 2].map(cottageOf);
 const COTTAGE_SNOW = snowTop([COTTAGE[0]], { maxRow: 11, thick: 2 });
-const ZED = ["wwww", "..w.", ".w..", "wwww"];
+const ZED = ["kkkk", "..k.", ".k..", "kkkk"]; // dark with a pale rim: it reads on a white card and on a dark one
 
 const ART = {
   bear: { frames: BEAR, pal: ST_PAL },
@@ -283,7 +291,7 @@ const ART = {
   tracks: { frames: [TRACKS], ring: false },
   cottage: { frames: COTTAGE, pal: ST_PAL },
   cottageSnow: { frames: COTTAGE_SNOW, ring: false },
-  zed: { frames: [ZED] },
+  zed: { frames: [ZED], pal: { ...PAL, o: PAL.w } },
 };
 const sprites = lazyArt(ART);
 
@@ -303,6 +311,7 @@ function plan(ctx) {
     verdict, shadow,
     len: ph === "dawn" || ph === "dusk" ? "long" : "mid",
     sunSide, shadowWorld: -sunSide,
+    denLeft: ph === "night" ? null : sunSide < 0, // the den's end of its card: the bear walks out the way its shadow points (null: either)
     entry: second ? "second" : "first",
     end: verdict === "spring" ? "off" : "den",
     flakes: verdict === "winter" && COLD.includes(band),
@@ -344,7 +353,7 @@ function drawDen(box) {
   let h = frameHtml(S.den, d.frame, L ? 0 : DEN_W - DEN_PX, 0, { attrs: "data-den", flip });
   if (d.snow) h += frameHtml(S.denSnow, 0, L ? 0 : DEN_W - DEN_PX, 0, { flip });
   if (d.ice) h += frameHtml(S.icicles, 0, atDen(L, MOUTH.x0, S.icicles.w), (MOUTH.y0 + 1) * 2, { attrs: "data-ice", flip });
-  if (d.tracks) h += frameHtml(S.tracks, 0, L ? 64 : DEN_W - 64 - S.tracks.w, DEN_H - S.tracks.h - 1, { attrs: "data-tracks", flip, style: "opacity:.45" });
+  if (d.tracks) h += frameHtml(S.tracks, 0, L ? 64 : DEN_W - 64 - S.tracks.w, DEN_H - S.tracks.h - 1, { attrs: "data-tracks", flip, style: "opacity:.75" });
   if (d.sprout != null) {
     const sp = S.sprout;
     h += `<div data-sprout style="position:absolute;left:${SPROUT_AT(L)}px;top:${DEN_H - sp.h}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%"><div data-sway style="position:absolute;inset:0">`
@@ -397,13 +406,18 @@ function drawCottage(box) {
   box.el.innerHTML = frameHtml(S.cottage, d.frame, 0, 0, { attrs: "data-cottage" }) + (d.snow ? frameHtml(S.cottageSnow, 0, 0, 0) : "")
     + (d.frame ? `<div data-glow style="position:absolute;inset:0;opacity:${d.lit}">${glowHtml(d.glow, WIN[0], WIN[1])}</div>` : "");
 }
-// The candle is lit: the window turns warm and the glow fades in over 2.5 s.
+// The candle is lit: the window turns warm and the glow fades in over 2.5 s
+// (in place: a redraw would cut the cottage's own fade-in short).
 function lightCandle(run, st, f) {
   const d = st.cottage;
   if (!d || d.dead) return;
   Object.assign(d.data, { frame: f, lit: 0 });
-  DECOR.redraw(d);
-  for (const b of boxesOf(d)) { const g = b.el.querySelector("[data-glow]"); if (g) run.fx(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 2500, easing: "ease-in-out", fill: "forwards" }); }
+  for (const b of boxesOf(d)) {
+    setFrame(b.el.querySelector("[data-cottage]"), sprites().cottage, f);
+    if (b.el.querySelector("[data-glow]")) continue;
+    b.el.insertAdjacentHTML("beforeend", `<div data-glow style="position:absolute;inset:0;opacity:0">${glowHtml(d.data.glow, WIN[0], WIN[1])}</div>`);
+    run.fx(b.el.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 2500, easing: "ease-in-out", fill: "forwards" });
+  }
   d.data.lit = 1;
 }
 // Chimney smoke in the cool, cold and freezing bands: a slow grey puff every 2.5 s.
@@ -417,7 +431,7 @@ async function smoke(run, st) {
 }
 
 // ---- the decorations of a window: the den on one card, the cottage on another
-function setup(run, st, ctx) {
+function setup(run, st, ctx, P) {
   if (st.den && !st.den.dead) return true;
   const cards = DECOR.forPass(run.owner);
   if (cards.length < 2) return false;
@@ -425,22 +439,25 @@ function setup(run, st, ctx) {
   const c = pickCard(cards, 200, o) || pickCard(cards, 150, o);
   if (!c) return false;
   st.denEl = c.el;
-  st.left = Math.random() < 0.5;
+  st.left = P.denLeft != null ? P.denLeft : Math.random() < 0.5;
   st.den = run.decorate({
     id: "den", zone: st.left ? "top-left" : "top-right", w: DEN_W, h: DEN_H, inset: 8, sink: 2,
     pick: (cs) => cs.filter((k) => k.el === st.denEl),
-    data: { left: st.left, frame: D.ASLEEP, sprout: null },
+    data: { left: st.left, ...denData(st, ctx, P) }, // complete, so dressDecor finds nothing to redraw and the grow fade shows
     draw: drawDen,
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }),
   });
   if (st.den.dead) return false;
-  const h = pickCard(DECOR.forDecor(run.owner).filter((k) => k.el !== st.denEl), COT_W + 20, { own, room: COT_H + 8 });
+  // the cottage on the card the bear's walk off goes to next, if it fits (the dusk visit), else on any other
+  const rest = DECOR.forDecor(run.owner).filter((k) => k.el !== st.denEl), co = { own, room: COT_H + 8 };
+  const r = routeVia(run, { side: st.left ? 1 : -1, start: st.denEl, max: 2 }), next = r && r[0].c.el === st.denEl && r[1] && r[1].c.el;
+  const h = pickCard(rest.filter((k) => k.el === next), COT_W + 20, co) || pickCard(rest, COT_W + 20, co);
   if (h) {
     st.cottageEl = h.el;
     st.cottage = run.decorate({
       id: "cottage", zone: st.left ? "top-right" : "top-left", w: COT_W, h: COT_H, inset: 10, sink: 2,
       pick: (cs) => cs.filter((k) => k.el === st.cottageEl),
-      data: { frame: 1, lit: 1, glow: 44, snow: false },
+      data: cotData(st, P),
       draw: drawCottage,
       grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }),
     });
@@ -448,20 +465,31 @@ function setup(run, st, ctx) {
   }
   return true;
 }
-// This sequence's weather and day on the decorations (redrawn only on a change).
+// This sequence's weather and day on the decorations.
+const denData = (st, ctx, P) => ({ frame: D.ASLEEP, snow: P.snow, ice: P.icicles, tracks: P.tracks, wind: windOf(ctx), wet: ctx.family === "rain" || ctx.family === "storm",
+  sprout: P.sprout && P.entry === "second" ? P.sprout.from : null, sproutSnow: P.sproutSnow });
+const firstLook = (st, P) => st.n === 0 && P.entry === "first"; // the candle is lit on the window's first day-1 sequence
+const cotData = (st, P) => ({ frame: firstLook(st, P) ? 0 : P.candle, lit: 1, glow: P.glow, snow: P.snow });
+// A decoration whose data changed between sequences: out and back in softly
+// (the empty den, a shoot of the last sequence, snow starting), no pop.
+function soften(run, d, want) {
+  if (!d || d.dead || !Object.keys(want).some((k) => d.data[k] !== want[k])) return false;
+  Object.assign(d.data, want);
+  const out = run.fx(d.g, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: "ease-in", fill: "forwards" });
+  const back = () => {
+    if (d.dead || run.dead) return;
+    DECOR.redraw(d);
+    out.cancel();
+    run.fx(d.g, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+  };
+  out.finished.then(back, back);
+  return true;
+}
+// → true when a decoration is changing (the scene waits for it).
 function dressDecor(run, st, ctx, P) {
-  const den = st.den, cot = st.cottage;
-  if (den && !den.dead) {
-    const want = { frame: D.ASLEEP, snow: P.snow, ice: P.icicles, tracks: P.tracks, wind: windOf(ctx), wet: ctx.family === "rain" || ctx.family === "storm",
-      sprout: P.sprout && P.entry === "second" ? P.sprout.from : null, sproutSnow: P.sproutSnow };
-    if (Object.keys(want).some((k) => den.data[k] !== want[k])) { Object.assign(den.data, want); DECOR.redraw(den); }
-  }
-  if (cot && !cot.dead) {
-    const first = st.n === 0 && P.entry === "first";
-    const want = { frame: first ? 0 : P.candle, lit: 1, glow: P.glow, snow: P.snow };
-    if (Object.keys(want).some((k) => cot.data[k] !== want[k])) { Object.assign(cot.data, want); DECOR.redraw(cot); }
-    if (first) run.later(500, () => lightCandle(run, st, P.candle));
-  }
+  const a = soften(run, st.den, denData(st, ctx, P)), b = soften(run, st.cottage, cotData(st, P));
+  if (st.cottage && !st.cottage.dead && firstLook(st, P)) run.later(900, () => lightCandle(run, st, P.candle));
+  return a || b;
 }
 
 // ---- the bear: dress, poses and the shadow that keeps its direction in the world
@@ -710,8 +738,8 @@ async function sretenje(run, ctx) {
   const st = run.st || (run.st = { n: 0 });
   const P = plan(ctx), look = LOOKS.of(ctx);
   if (P.verdict !== "none" && !(await run.settle(1500))) return;
-  const den = setup(run, st, ctx);
-  dressDecor(run, st, ctx, P);
+  const den = setup(run, st, ctx, P);
+  if (dressDecor(run, st, ctx, P) && !(await run.sleep(850))) return;
   if (!den) await edgeScene(run, ctx, P, look);
   else if (P.verdict === "none") await nightDen(run, st, ctx);
   else await denScene(run, st, ctx, P, look);

@@ -64,17 +64,24 @@ describe("Sretenje on the calendar", () => {
 });
 
 describe("the verdict comes from the sky only", () => {
-  test("night: none; clear and partly cloudy by day: winter; every other sky: spring; the band and the day never change it", () => {
+  // condition × phase → [verdict, shadow], for every band and both days
+  const N = ["none", "none"], W = ["winter", "now"], S = ["spring", "none"];
+  const TABLE = {
+    //                 night  dawn                morning          afternoon        dusk
+    sunny:            [N,     ["winter", "grow"], W,               W,               W],
+    partlycloudy:     [N,     ["winter", "late"], ["winter", "late"], ["winter", "late"], ["winter", "late"]],
+    cloudy:           [N,     S,                  S,               S,               S],
+    rainy:            [N,     S,                  S,               S,               S],
+    "lightning-rainy": [N,    S,                  S,               S,               S],
+    snowy:            [N,     S,                  S,               S,               S],
+    fog:              [N,     S,                  S,               S,               S],
+    exceptional:      [N,     S,                  S,               S,               S],
+  };
+  test("the verdict and the shadow by condition and phase (a literal table); the band and the day never change them", () => {
+    assert.deepEqual(Object.keys(TABLE).sort(), Object.values(FAMILIES).sort());
     for (const c of every()) {
-      const want = c.phase === "night" ? "none" : c.family === "clear" || c.family === "partly" ? "winter" : "spring";
-      assert.equal(I.plan(c).verdict, want, JSON.stringify(c));
-    }
-  });
-  test("the shadow: grows in at a clear dawn, there at once on a clear morning, afternoon and dusk, late under a partly cloudy sky, none otherwise", () => {
-    for (const c of every()) {
-      const p = I.plan(c);
-      const want = p.verdict !== "winter" ? "none" : c.family === "partly" ? "late" : c.phase === "dawn" ? "grow" : "now";
-      assert.equal(p.shadow, want, JSON.stringify(c));
+      const p = I.plan(c), want = TABLE[c.condition][PHASES.indexOf(c.phase)];
+      assert.deepEqual([p.verdict, p.shadow], want, JSON.stringify(c));
     }
     assert.equal(I.plan(ctx({ phase: "dawn" })).len, "long");
     assert.equal(I.plan(ctx({ phase: "dusk", rising: false })).len, "long");
@@ -89,6 +96,15 @@ describe("the verdict comes from the sky only", () => {
     // without a sun entity (rising unknown): from the phase
     assert.equal(I.plan(ctx({ rising: null, phase: "dawn" })).sunSide, -1);
     assert.equal(I.plan(ctx({ rising: null, phase: "afternoon" })).sunSide, 1);
+  });
+  test("the den's end: on the sun's side by day (the bear walks out the way its shadow points), either end at night", () => {
+    assert.equal(I.plan(ctx({ phase: "morning", rising: true })).denLeft, true);
+    assert.equal(I.plan(ctx({ phase: "dawn", rising: true, family: "cloudy" })).denLeft, true);
+    assert.equal(I.plan(ctx({ phase: "dusk", rising: false })).denLeft, false);
+    assert.equal(I.plan(ctx({ phase: "afternoon", rising: false, family: "fog" })).denLeft, false);
+    assert.equal(I.plan(ctx({ phase: "night", rising: false })).denLeft, null);
+    assert.equal(I.plan(ctx({ phase: "night", rising: true })).denLeft, null);
+    for (const c of every()) { const p = I.plan(c); if (p.denLeft != null) assert.equal(p.shadowWorld, p.denLeft ? 1 : -1, JSON.stringify(c)); }
   });
   test("no clock: the plan reads no time of day other than the phase and the sun's way", () => {
     const a = I.plan(ctx({ date: new Date(2027, 1, 15, 3) })), b = I.plan(ctx({ date: new Date(2027, 1, 15, 15) }));
@@ -205,9 +221,13 @@ describe("the art", () => {
     assert.equal(I.SPROUT.length, 4);
     for (const f of I.SPROUT) { assert.equal(f.length, 7); for (const r of f) assert.equal(r.length, 5); }
     assert.ok(I.SPROUT[3].join("").includes("g"), "frost on the freezing shoot");
-    assert.equal(I.TRACKS.length, 3);
+    assert.equal(I.TRACKS.length, 5);
+    for (const r of I.TRACKS) assert.equal(r.length, 24);
+    assert.ok(I.TRACKS.some((r) => /a\.a/.test(r)), "the prints have toes");
     for (const ch of colours([I.ICICLES])) assert.ok("gn.".includes(ch), ch);
     assert.deepEqual([I.ZED.length, I.ZED[0].length], [4, 4]);
+    assert.deepEqual([...colours([I.ZED])].filter((c) => c !== ".").sort(), ["k"], "a dark Z: it reads on a white card");
+    assert.equal(I.ART.zed.pal.o, "#f6f6f2", "with a pale rim: it reads on a dark card too");
   });
   test("the den's mouth: in the middle of the den's mouth columns, mirrored on the right end of a card", () => {
     assert.equal(I.mouthX(true), ((I.MOUTH.x0 + I.MOUTH.x1) / 2 + 1) * 2);
