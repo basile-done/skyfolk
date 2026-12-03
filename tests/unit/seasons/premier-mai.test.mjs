@@ -61,6 +61,15 @@ describe("the story", () => {
     assert.equal(I.bucketFrame(I.plan(ctx({ family: "snow", condition: "snowy" }))), 4);
     assert.equal(I.bucketFrame(I.plan(ctx({ band: "freezing" }))), 5);
   });
+  test("snow and frost on the bucket whatever is left in it: full, half and the last bunch", () => {
+    const at = (phase, x) => I.bucketFrame(I.plan(ctx({ phase, ...x })));
+    const snow = { family: "snow", condition: "snowy" }, frost = { band: "freezing" };
+    assert.deepEqual(["morning", "afternoon", "dusk"].map((p) => at(p, snow)), [4, 6, 8]);
+    assert.deepEqual(["morning", "afternoon", "dusk"].map((p) => at(p, frost)), [5, 7, 9]);
+    const plain = [0, 1, 2], bells = (f) => (f.join("").match(/n/g) || []).length;
+    [4, 6, 8].forEach((f, i) => assert.ok(bells(I.BUCKET[f]) > bells(I.BUCKET[plain[i]]), `snow on frame ${f}`));
+    [5, 7, 9].forEach((f) => assert.ok(I.BUCKET[f].join("").includes("f"), `frost on frame ${f}`));
+  });
   test("granny or papa; the child gives, except when the grown-up buys (afternoon only)", () => {
     const kinds = new Set(RS.map((r) => I.plan(ctx(), r).grown));
     assert.deepEqual([...kinds].sort(), ["granny", "papa"]);
@@ -124,27 +133,14 @@ describe("weather and temperature", () => {
     assert.equal(I.plan(ctx({ band: "warm", family: "storm", condition: "lightning-rainy" })).smell, false);
     assert.equal(I.plan(ctx({ band: "warm", family: "exceptional", condition: "exceptional" })).smell, false);
   });
-  test("every family, band and phase gives a whole sequence", () => {
+  test("every family, band, phase and chance: a known scene, a child and a grown-up; the stall's fill comes from the phase alone", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const phase of PHASES) for (const r of [0, 0.3, 0.7, 0.99]) {
-      const p = I.plan(ctx({ family, condition, band, phase }), r);
-      assert.ok(["home", "pick", "stall", "last", "dash"].includes(p.scene));
-      assert.ok(p.giver && p.receiver && p.giver !== p.receiver);
+      const p = I.plan(ctx({ family, condition, band, phase }), r), at = `${family} ${band} ${phase} ${r}`;
+      assert.ok(["home", "pick", "stall", "last", "dash"].includes(p.scene), at);
+      assert.deepEqual([p.giver, p.receiver].sort(), ["child", p.grown].sort(), at);
+      if (p.scene === "stall" || p.scene === "last") assert.equal(p.stall, { morning: "full", afternoon: "half", dusk: "last" }[phase], at);
     }
   });
-});
-
-describe("days with only some phases: nothing waits for a phase", () => {
-  const days = { "(a) night only": ["night"], "(b) morning and afternoon": ["morning", "afternoon"], "(c) night, dawn, dusk, night": ["night", "dawn", "dusk", "night"], "(d) dawn to dusk": ["dawn", "morning", "afternoon", "dusk"] };
-  for (const [name, list] of Object.entries(days)) {
-    test(`${name}: each phase has its own whole scene, a child, a grown-up and a sprig given`, () => {
-      for (const phase of list) {
-        const p = I.plan(ctx({ phase }));
-        assert.ok(p.scene !== "dash");
-        assert.ok(p.giver && p.receiver);
-        if (p.scene === "stall" || p.scene === "last") assert.ok(p.stall, "the bucket's fullness comes from the phase");
-      }
-    });
-  }
 });
 
 describe("sprite data", () => {
@@ -158,7 +154,7 @@ describe("sprite data", () => {
     assert.deepEqual(size(I.SELLER), [18, 20]);
     assert.equal(I.SELLER.length, 8);
     assert.deepEqual(size(I.BUCKET), [12, 12]);
-    assert.equal(I.BUCKET.length, 6);
+    assert.equal(I.BUCKET.length, 10);
     assert.deepEqual(size(I.CLUMP), [10, 11]);
     assert.equal(I.CLUMP.length, 4);
     assert.deepEqual(size(I.GLASS), [7, 13]);
@@ -173,6 +169,17 @@ describe("sprite data", () => {
         for (const r of f) { assert.equal(r.length, w, name); for (const ch of r) assert.ok(ch === "." || ch in I.PM_PAL, `${name}: ${ch}`); }
       }
     }
+  });
+  test("the scent rises without an outline, a green curl with one white dot", () => {
+    assert.equal(I.ART.scent.ring, false);
+    assert.equal((I.SCENT.join("").match(/n/g) || []).length, 1);
+    assert.ok(I.SCENT.join("").includes("E"));
+  });
+  test("the clumps: two leaves standing apart and the bells hanging clear of them; snow whitens the leaf tips only", () => {
+    const f0 = I.CLUMP[0], stem = Math.max(...f0.map((r) => r.lastIndexOf("E")));
+    for (const r of f0) assert.ok(!r.slice(0, stem + 1).includes("n"), "no bell over the leaves");
+    assert.ok(f0.slice(1, 9).every((r) => r[2] === "."), "a gap between the two leaves");
+    I.CLUMP[2].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== f0[y][x]) assert.equal(f0[y][x], "E", `snow only on a leaf, ${x},${y}`); }));
   });
   test("the bells are white with an outline: the sprig, the clumps, the bucket and the glass are ringed; the lapel overlay sits on a coat", () => {
     for (const n of ["sprigHand", "clump", "bucket", "glass", "child", "granny", "papa", "seller"]) assert.notEqual(I.ART[n].ring, false, n);

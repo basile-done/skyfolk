@@ -13,3 +13,4 @@
 1 May, wind at dawn: the clumps sway | premier-mai:day,windy,dawn,cool,10
 1 May, fog: a soft glow at the seller's feet | premier-mai:day,fog,morning,cool,9
 1 May, exceptional: the sprig handed over in passing | premier-mai:day,exceptional,afternoon
+1 May, snow in the afternoon: snow on the half-full bucket | premier-mai:day,snowy,afternoon,freezing,-1

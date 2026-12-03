@@ -140,14 +140,14 @@ const SPRIG_FOOT = [1, 9]; // the stem's foot, in the hand
 const MARK = ["nn", "jG", ".G", "RR", ".R"];
 // The mark on each frame of a figure's outlined grid: two rows under the
 // collar (the first row with white and the coat colour), one pixel inside
-// the coat on its front (right) side.
-function lapelOf(frames, coat) {
+// the coat on its front (right) side (out: that many pixels further out).
+function lapelOf(frames, coat, out = 0) {
   return frames.map((f) => {
     const g = blank(f[0].length + 2, f.length + 2);
     const y = f.findIndex((r) => r.includes("n") && r.includes(coat));
     if (y < 0) return g;
     const xr = Math.min(f[y + 2].lastIndexOf(coat), f[y + 3].lastIndexOf(coat));
-    return stamp(g, MARK, xr - 2 + 1, y + 3);
+    return stamp(g, MARK, xr - 1 + out, y + 3);
   });
 }
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
@@ -181,27 +181,36 @@ const sellerGiftOf = (frames) => frames.map((f) => {
 
 // The zinc bucket (12 × 12): bunches of leaves and bells standing above the
 // rim. Frames: 0 full, 1 half, 2 one last bunch, 3 empty, 4 full with snow,
-// 5 full with frost.
+// 5 full with frost, 6 half with snow, 7 half with frost, 8 the last bunch
+// with snow, 9 the last bunch with frost.
 const BK_BODY = ["zzzzzzzzzzzz", ".zzzzzzzzzZ.", ".ZZZZZZZZZZ.", ".zzzzzzzzzZ.", "..zzzzzzzZ..", "..ZZZZZZZZ..", "..zzzzzzzZ.."];
+const BK_RIME = ["ffzzzzzzzzff", ...BK_BODY.slice(1)];
 const BK_FULL = [".n..n..n..n.", "njEnjEnjEnj.", "jEGjnGEjnGE.", "EGnEjGnEjGEn", "GEjGEGjGEGEj"];
+const BK_HALF = [B12, "....n..n....", "...nEnjEn...", "..jEGjEGjn..", ".EGEGEGEGEG."];
+const BK_LAST = [B12, B12, ".....n......", "....nEn.....", "...EjGjE...."];
 const BUCKET = [
   [...BK_FULL, ...BK_BODY],
-  [B12, "....n..n....", "...nEnjEn...", "..jEGjEGjn..", ".EGEGEGEGEG.", ...BK_BODY],
-  [B12, B12, ".....n......", "....nEn.....", "...EjGjE....", ...BK_BODY],
+  [...BK_HALF, ...BK_BODY],
+  [...BK_LAST, ...BK_BODY],
   [B12, B12, B12, B12, ".Z........Z.", ...BK_BODY],
   [...fr(BK_FULL, { 1: "nnnnnnnnnnn.", 2: "nEGnnGEnnGE." }), ...BK_BODY],
-  [...fr(BK_FULL, { 3: "fGnEjGnEjGEf", 4: "GfjGEGjGEGfj" }), "ffzzzzzzzzff", ...BK_BODY.slice(1)],
+  [...fr(BK_FULL, { 3: "fGnEjGnEjGEf", 4: "GfjGEGjGEGfj" }), ...BK_RIME],
+  [...fr(BK_HALF, { 2: "...nnnjnn...", 3: "..jnGjnGjn.." }), ...BK_BODY],
+  [...fr(BK_HALF, { 3: "..jfGjEGjf..", 4: ".fGEGEGEGEf." }), ...BK_RIME],
+  [...fr(BK_LAST, { 3: "....nnn.....", 4: "...njGjn...." }), ...BK_BODY],
+  [...fr(BK_LAST, { 4: "...fjGjf...." }), ...BK_RIME],
 ];
 
-// Muguet growing on a card top (10 × 11): two broad leaves, one arching
-// stem with its bells on one side. Frames: 0 in flower, 1 picked (the
-// leaves only), 2 snow on the leaves, 3 frost on the leaves.
-const CLUMP0 = ["...GGG....", "..G...GG..", ".EG.n...G.", "EEG.j.n.n.", "EEGn..j.j.", "EEGj.n....", "EEG..j...E", "EEG.....EE", "EEG....EEE", ".EG..EEEE.", ".EGGEEEE.."];
+// Muguet growing on a card top (10 × 11): two separate upright pointed
+// leaves, and beside them one stem arching clear to the right with its bells
+// hanging from it in the open. Frames: 0 in flower, 1 picked (the leaves
+// only), 2 snow on the leaf tips, 3 frost on the leaf edges.
+const CLUMP0 = ["......GGG.", ".E...G.n.G", ".E..EG.jnn", "EE..EG..jj", "EE.EEG....", "EE.EEG....", "EE.EEG....", "EE.EEG....", "EE.EEG....", ".E.EEG....", "..GGGG...."];
 const CLUMP = [
   CLUMP0,
-  [".".repeat(10), ".".repeat(10), ".E........", "EE........", "EE........", "EE........", "EE.......E", "EEG.....EE", "EEG....EEE", ".EG..EEEE.", ".EGGEEEE.."],
-  fr(CLUMP0, { 2: ".nG.n...G.", 3: "nEG.j.n.n.", 6: "EEG..j...n", 7: "EEG.....nn" }),
-  fr(CLUMP0, { 3: "fEG.j.n.n.", 4: "fEGn..j.j.", 5: "fEGj.n....", 6: "fEG..j...f", 7: "fEG.....Ef", 8: "fEG....EEf" }),
+  [".".repeat(10), ".E........", ".E..E.....", "EE..E.....", "EE.EE.....", "EE.EE.....", "EE.EE.....", "EE.EE.....", "EE.EE.....", ".E.EE.....", "..GGG....."],
+  fr(CLUMP0, { 1: ".n...G.n.G", 2: ".E..nG.jnn" }),
+  fr(CLUMP0, { 1: ".f...G.n.G", 2: ".f..fG.jnn", 3: "fE..fG..jj", 4: "fE.fEG....", 5: "fE.fEG...." }),
 ];
 
 // A drinking glass on a card top (7 × 13): water two-thirds up; then the
@@ -212,8 +221,9 @@ const GLASS = [GLASS0, fr(GLASS0, { 0: "...GG..", 1: "..G..n.", 2: ".EG.nj.", 3:
 // The basket on the grown-up's far arm at dawn (8 × 6): empty, then a few sprigs.
 const BASKET0 = ["..bbbb..", ".b....b.", "lblblblb", "llllllll", "lblblblb", ".llllll."];
 const BASKET = [BASKET0, fr(BASKET0, { 1: ".bnEnjb.", 2: "lEGnGEnb" })];
-// The scent of the bells, rising (3 × 6): a small white curl.
-const SCENT = ["..n", ".j.", "j..", ".j.", "..j", ".j."];
+// The scent of the bells, rising (3 × 6): a small green curl with a white
+// dot, no outline (it holds on white cards and on the sky).
+const SCENT = ["..n", ".E.", "E..", ".E.", "..E", ".E."];
 
 const ART = {
   child: { frames: CHILD, pal: PM_PAL },
@@ -226,7 +236,7 @@ const ART = {
   papa: { frames: PAPA, pal: PM_PAL },
   papaSnow: { frames: snowOf(PAPA), ring: false, pal: PM_PAL },
   papaShades: { frames: shadesOf(PAPA), ring: false, pal: PM_PAL },
-  papaLapel: { frames: lapelOf(PAPA, "N"), ring: false, pal: PM_PAL },
+  papaLapel: { frames: lapelOf(PAPA, "N", 1), ring: false, pal: PM_PAL },
   sprigHand: { frames: SPRIG, pal: PM_PAL },
   seller: { frames: SELLER, pal: PM_PAL },
   sellerGift: { frames: sellerGiftOf(SELLER), ring: false, pal: PM_PAL },
@@ -234,7 +244,7 @@ const ART = {
   clump: { frames: CLUMP, pal: PM_PAL },
   glass: { frames: GLASS, pal: PM_PAL },
   basket: { frames: BASKET, pal: PM_PAL },
-  scent: { frames: [SCENT], pal: PM_PAL },
+  scent: { frames: [SCENT], ring: false, pal: PM_PAL },
 };
 const sprites = lazyArt(ART);
 // Frame numbers: the child's and the grown-ups'.
@@ -281,8 +291,10 @@ function plan(ctx, r = 0.5) {
     sprig: sprigFrame(ctx),
   };
 }
-// The bucket's frame for a plan: full (snow, frost), half, the last bunch.
-const bucketFrame = (P) => (P.stall === "last" ? 2 : P.stall === "half" ? 1 : P.wx === "snow" ? 4 : P.wx === "frost" ? 5 : 0);
+// The bucket's frame for a plan: full, half, the last bunch; each with snow
+// or frost on it in those weathers.
+const BK_FRAMES = { none: [0, 1, 2], snow: [4, 6, 8], frost: [5, 7, 9] };
+const bucketFrame = (P) => BK_FRAMES[P.wx === "snow" || P.wx === "frost" ? P.wx : "none"][P.stall === "last" ? 2 : P.stall === "half" ? 1 : 0];
 // The seller's frame while she waits: under the umbrella, a hand on the bunches.
 const sellerIdle = (P) => (P.wx === "wet" ? FR.seller.umbrella : P.wx === "hold" ? FR.seller.hold : FR.seller.sit);
 // A test switch: r forces the sequence's chance.
@@ -294,11 +306,11 @@ const stallSize = (S) => ({ w: S.seller.w + S.bucket.w - 12, h: S.seller.h + UMB
 // The stall: the seller on her stool facing the way customers come
 // (data.face), the bucket beside her on that side, the umbrella over her in
 // rain, a soft glow at her feet in fog, her gift on her cardigan.
-function stallDecor(run, S, P) {
+function stallDecor(run, S, P, face) {
   const { w, h } = stallSize(S);
   return run.decorate({
     id: "premier-mai-stall", zone: "centre-top", at: 0.7, w, h, inset: 10, sink: 2,
-    data: { cards: new Set(), f: sellerIdle(P), bucket: bucketFrame(P), face: 1, gift: false, wet: P.wx === "wet" },
+    data: { cards: new Set(), f: sellerIdle(P), bucket: bucketFrame(P), face, gift: false, wet: P.wx === "wet" },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= 140 && c.top < innerHeight * 0.85),
     draw: (box) => {
       const dt = box.data, sp = S.seller, bk = S.bucket, flip = dt.face < 0, ctx = box.ctx || {};
@@ -314,7 +326,9 @@ function stallDecor(run, S, P) {
     leave: (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: "ease-in", fill: "forwards" }).finished,
   });
 }
-const stallCard = (st) => (st.stall && !st.stall.dead ? [...st.stall.data.cards][0] || null : null);
+// The card a decoration stands on now (its live box), or null; all its cards.
+const cardOf = (d) => { const b = firstBox(d); return b ? b.card.el : null; };
+const cardsOf = (d) => boxesOf(d).map((b) => b.card.el);
 // The seller's frame (and her gift's), now and on every redraw.
 function sellerTo(st, S, f) {
   const d = st.stall, b = firstBox(d);
@@ -332,12 +346,13 @@ function bucketTo(st, S, f) {
 }
 // Muguet clumps on one or two card tops (dawn); picked ones keep their leaves.
 function woodsDecor(run, S, ctx, n) {
-  const sp = S.clump, base = ctx.family === "snow" ? 2 : ctx.band === "freezing" ? 3 : 0, wind = windOf(ctx);
+  const sp = S.clump;
   return run.decorate({
     id: "premier-mai-woods", zone: "top", h: sp.h, inset: 14, sink: 2,
     data: { cards: new Set(), picked: new Map() },
     pick: (cards, d) => keepChoice(cards, d.data.cards, n, (c) => c.width >= 120 && c.top < innerHeight * 0.85),
     draw: (box) => {
+      const c = box.ctx || ctx, base = c.family === "snow" ? 2 : c.band === "freezing" ? 3 : 0, wind = windOf(c);
       const picked = box.data.picked.get(box.card.el) || new Set();
       box.el.innerHTML = FRACS.map((u, i) => frameHtml(sp, picked.has(i) ? 1 : base, Math.round(u * (box.w - sp.w)), 0, { attrs: `data-k="${i}"`, foot: true })).join("");
       if (wind >= 2) for (const el of box.el.children) sway(el, wind, { k: 0.8, origin: "50% 100%" });
@@ -357,7 +372,7 @@ function pickClump(run, d, c, ctx) {
   if (!d.data.picked.has(el)) d.data.picked.set(el, new Set());
   d.data.picked.get(el).add(c.i);
   DECOR.redraw(d);
-  if (ctx.family === "rain") puff(run, c.x, c.box.y + 6, { n: 2, spread: 4, colour: "#5a8fd6", dy: 6, parent: d.g });
+  if (ctx.family === "rain") puff(run, c.x, c.box.y + 6, { n: 2, spread: 4, colour: PM_PAL.v, dy: 6, parent: d.g });
 }
 // A glass of water on a card (night).
 function glassDecor(run, S) {
@@ -408,20 +423,23 @@ const held = (run, a, on, ms = 250) => {
 };
 
 const GAP = 30;
-const WHO = { child: { name: "child" }, grown: { name: "grown-up" } }; // data-sf-actor
+// data-sf-actor names, written as name: "…" (the shared self-test check reads them so)
+const WHO = { child: { name: "child" }, grown: { name: "grown-up" } };
 // One sequence on the cards (or along the bottom edge without them).
 async function scene(run, st, S, ctx, P, side) {
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
   const speed = (ctx.phase === "night" && ctx.rising === true ? 55 : 66) * k, cycle = 480 / k;
-  const stEl = P.stall ? stallCard(st) : null, glEl = P.glass && st.glass && !st.glass.dead ? [...st.glass.data.cards][0] : null;
-  const woods = P.scene === "pick" && st.woods && !st.woods.dead ? [...st.woods.data.cards] : [];
+  const stEl = P.stall ? cardOf(st.stall) : null, glEl = P.glass ? cardOf(st.glass) : null;
+  const woods = P.scene === "pick" ? cardsOf(st.woods) : [];
+  // the woods cards still in flower first
+  const flower = woods.filter((el) => clumpsOn(st.woods, el, S).length), wood = flower.length ? flower : woods;
   let legs = null;
   if (stEl) legs = routeVia(run, { side, max: 4, score: (L) => { const i = legOnCard(L, stEl); return i < 0 ? 0 : i < L.length - 1 ? 2 : 1; }, enough: 2 });
-  else if (glEl || woods.length) legs = routeVia(run, { side, max: 4, want: new Set(glEl ? [glEl] : woods) });
+  else if (glEl || wood.length) legs = routeVia(run, { side, max: 4, want: new Set(glEl ? [glEl] : wood) });
   else legs = routeVia(run, { side, max: 4 });
   // no route over the scene's card: one leg across it
-  const need = stEl || glEl || woods[0];
-  if (need && legs && legOnCard(legs, need) < 0 && !(woods.length && legs.some((g) => woods.includes(g.c.el)))) {
+  const need = stEl || glEl || wood[0];
+  if (need && legs && legOnCard(legs, need) < 0 && !(wood.length && legs.some((g) => wood.includes(g.c.el)))) {
     const c = DECOR.forPass(run.owner).find((q) => q.el === need);
     if (c) legs = [cardLeg(c, side, 26)];
   }
@@ -464,6 +482,8 @@ async function scene(run, st, S, ctx, P, side) {
       }
       return walk(a, R[i], onLeg(R[i], x));
     };
+    // to a spot from trailSpot (never back onto a leg already left)
+    const goSpot = (a, sp) => (sp.leg < a.leg ? walk(a, R[a.leg], R[a.leg].x0) : go(a, sp.leg, sp.x));
     const leave = async (a) => (await go(a, last, R[last].x1)) && (edge || C.exit(a, legDir(R[last])));
     const both = (ms = 400) => Promise.all([leave(recv), C.wait(ms).then((ok) => ok && leave(giver))]);
     // the hand-over: giver holds it out, the receiver takes it; a grown-up
@@ -492,12 +512,12 @@ async function scene(run, st, S, ctx, P, side) {
       return C.wait(300);
     };
     const opts = { quick, smell: P.smell, lapel: P.lapel };
-    // receiver ahead to mx on leg m, giver behind it holding the sprig, then the hand-over
+    // receiver ahead to mx on leg m, giver GAP behind it holding the sprig, then the hand-over
     const together = async (m, mx) => {
-      const g0 = R[0], d0 = legDir(g0), dm = legDir(R[m]);
+      const g0 = R[0], d0 = legDir(g0);
       held(run, giver, true, 1);
       if (!(await enter(recv, 0, g0.x0, d0))) return false;
-      const ok = await Promise.all([go(recv, m, mx), C.wait(edge ? 900 : 600).then((v) => v && enter(giver, 0, g0.x0, d0)).then((v) => v && go(giver, m, onLeg(R[m], mx - dm * GAP)))]);
+      const ok = await Promise.all([go(recv, m, mx), C.wait(edge ? 900 : 600).then((v) => v && enter(giver, 0, g0.x0, d0)).then((v) => v && goSpot(giver, trailSpot(R, m, mx, GAP)))]);
       if (!ok.every(Boolean)) return false;
       return give(giver, recv, opts);
     };
@@ -505,24 +525,36 @@ async function scene(run, st, S, ctx, P, side) {
 
     // night: given, then into the glass of water
     if (P.scene === "home" || (P.scene === "dash" && P.glass)) {
-      if (!(await together(0, onLeg(R[0], R[0].x0 + legDir(R[0]) * 60)))) return;
       const kg = edge ? -1 : legOnCard(R, glEl), gb = kg >= 0 ? firstBox(st.glass) : null;
+      const dg = kg >= 0 ? legDir(R[kg]) : 1, gx = gb ? gb.x + gb.w / 2 : 0;
+      // the hand-over half way (no glass on the way), else 60 px or more
+      // before the glass, on the leg before it, or past it when neither has room
+      let m = 0, mx = mid(R[0]);
+      if (gb) {
+        const at = gx - dg * 60;
+        if ((at - R[kg].x0) * dg >= GAP) [m, mx] = [kg, at];
+        else if (kg > 0) [m, mx] = [kg - 1, mid(R[kg - 1])];
+        else [m, mx] = [kg, onLeg(R[kg], gx + dg * (60 + GAP))];
+      }
+      if (!(await together(m, mx))) return;
       if (gb && kg >= recv.leg) {
-        const dd = legDir(R[kg]), gx = gb.x + gb.w / 2;
-        const ok = await Promise.all([go(recv, kg, gx - dd * 16), C.wait(500).then((v) => v && go(giver, kg, gx - dd * 48))]);
+        // the receiver at the glass, the giver GAP behind on the side they come from
+        const a = recv.leg < kg ? dg : Math.sign(gx - recv.x) || dg, rx = onLeg(R[kg], gx - a * 16);
+        const sp = a === dg ? trailSpot(R, kg, rx, GAP) : { leg: kg, x: onLeg(R[kg], rx - a * GAP) };
+        const ok = await Promise.all([go(recv, kg, rx), C.wait(500).then((v) => v && goSpot(giver, sp))]);
         if (!ok.every(Boolean)) return;
-        if (!(await C.hold([[recv, recv.fr.take, Math.sign(gx - recv.x) || dd]], quick || 900))) return;
+        if (!(await C.hold([[recv, recv.fr.take, a]], quick || 900))) return;
         held(run, recv, false, 200);
         st.glass.data.f = 1;
         DECOR.redraw(st.glass);
-        if (!(await C.hold([[recv, recv.fr.stand, dd], [giver, giver.fr.stand, dd]], ctx.rising === true ? 1000 : 800))) return;
+        if (!(await C.hold([[recv, recv.fr.stand, a], [giver, giver.fr.stand, a]], ctx.rising === true ? 1000 : 800))) return;
       }
       await both();
       return;
     }
-    // dawn: picking on the card tops, the first sprig given
+    // dawn: picking on the card tops (a card still in flower), the first sprig given
     if (P.scene === "pick") {
-      const kc = edge ? -1 : R.findIndex((g) => woods.includes(g.c.el));
+      const kc = edge ? -1 : R.findIndex((g) => g.c && woods.includes(g.c.el) && clumpsOn(st.woods, g.c.el, S).length);
       const list = kc >= 0 ? clumpsOn(st.woods, R[kc].c.el, S) : [];
       if (!list.length) { if (await together(Math.min(1, last), mid(R[Math.min(1, last)]))) await both(); return; }
       const d = legDir(R[kc]), sorted = list.sort((p, q) => d * (p.x - q.x)), c1 = sorted[0], c2 = sorted[1] || null;
@@ -548,55 +580,85 @@ async function scene(run, st, S, ctx, P, side) {
       return;
     }
     // the stall: the buyer gets a sprig from the seller, then gives it on
-    const ks = edge || !stEl || quick ? -1 : legOnCard(R, stEl), sb = ks >= 0 ? firstBox(st.stall) : null;
-    if (!sb) {
+    const ks = edge || !stEl || quick ? -1 : legOnCard(R, stEl);
+    if (ks < 0 || !firstBox(st.stall)) {
       const m = Math.min(ks >= 0 ? ks + 1 : 1, last);
       if (await together(m, mid(R[m]))) await both();
       return;
     }
-    const buyer = giver, d = legDir(R[ks]), dt = st.stall.data;
-    if (dt.face !== -d) { dt.face = -d; DECOR.redraw(st.stall); }
-    const box = firstBox(st.stall), bx = onLeg(R[ks], d > 0 ? box.x - 12 : box.x + box.w + 12);
+    const buyer = giver, L = R[ks], d = legDir(L), dt = st.stall.data, seller = (f) => sellerTo(st, S, f);
+    // she faces the buyer's way: turned only while her box is faded out
+    if (dt.face !== -d) {
+      const b = firstBox(st.stall);
+      b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      const ok = await C.wait(320);
+      dt.face = -d;
+      DECOR.redraw(st.stall);
+      const nb = firstBox(st.stall);
+      if (nb) nb.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-out" });
+      if (!ok || !nb) return;
+    }
+    const box = firstBox(st.stall), bx = onLeg(L, d > 0 ? box.x - 16 : box.x + box.w + 16);
     if (!(await enter(buyer, 0, R[0].x0, legDir(R[0])))) return;
     if (!(await go(buyer, ks, bx))) return;
-    const idle = sellerIdle(P), seller = (f) => sellerTo(st, S, f), b0 = firstBox(st.stall);
     // what the weather has her do first
     const first = P.wx === "sprinkle" ? FR.seller.sprinkle : P.wx === "frost" || ctx.band === "cold" ? FR.seller.rub : P.wx === "snow" ? FR.seller.hold : ctx.band === "warm" ? FR.seller.wave : null;
     if (first != null) {
       seller(first);
-      if (b0 && (first === FR.seller.sprinkle || first === FR.seller.hold)) {
-        const cx = b0.x + (dt.face > 0 ? S.seller.w - 12 + S.bucket.w / 2 : S.bucket.w / 2);
-        puff(run, cx, b0.y + b0.h - S.bucket.h + 4, { n: 4, spread: 10, colour: first === FR.seller.sprinkle ? "#5a8fd6" : "#ffffff", dy: 4, parent: st.stall.g });
+      if (first === FR.seller.sprinkle || first === FR.seller.hold) {
+        const cx = box.x + (dt.face > 0 ? S.seller.w - 12 + S.bucket.w / 2 : S.bucket.w / 2);
+        puff(run, cx, box.y + box.h - S.bucket.h + 4, { n: 4, spread: 10, colour: first === FR.seller.sprinkle ? PM_PAL.v : "#ffffff", dy: 4, parent: st.stall.g });
       }
       if (!(await C.hold([[buyer, buyer.fr.stand, d]], 800))) return;
     }
     if (!(await C.hold([[buyer, buyer.fr.point, d]], 600))) return;
     seller(FR.seller.give);
     if (!(await C.wait(900))) return;
-    if (P.stall === "last") bucketTo(st, S, 3);
-    else if (P.stall === "half" && P.wx !== "snow" && P.wx !== "frost") bucketTo(st, S, 1);
+    const lastOne = P.stall === "last";
+    if (lastOne) {
+      bucketTo(st, S, 3);
+      st.stall.going = true; // her last: the next sequence brings a new stall
+    }
     held(run, buyer, true);
     seller(FR.seller.wave);
     if (!(await C.hold([[buyer, buyer.fr.take, d]], 600))) return;
+    // the child gives this sprig to the seller, and she hands over another
     if (P.gift && buyer === kid && !dt.gift) {
       if (!(await C.hold([[kid, kid.fr.hold, d]], 700))) return;
+      held(run, kid, false, 200);
       dt.gift = true;
       DECOR.redraw(st.stall);
-      if (!(await C.wait(500))) return;
+      if (!(await C.wait(600))) return;
+      seller(FR.seller.give);
+      if (!(await C.wait(700))) return;
+      held(run, kid, true);
+      seller(FR.seller.wave);
+      if (!(await C.hold([[kid, kid.fr.take, d]], 500))) return;
     }
-    if (P.stall === "last") {
-      seller(FR.seller.stand);
-      const gone = st.stall;
+    // at dusk she stands up with her stool once the buyer is clear, and goes
+    const gone = st.stall;
+    const standUp = () => {
+      if (!lastOne || gone.dead) return;
+      sellerTo({ stall: gone }, S, FR.seller.stand);
       run.later(2000, () => { if (!gone.dead) DECOR.retire(gone); });
-    } else seller(idle);
-    // the receiver comes to meet the buyer on the next leg (or past the stall)
-    const m = ks < last ? ks + 1 : ks, dm = legDir(R[m]);
-    const mx = m === ks ? (d > 0 ? (box.x + box.w + R[m].x1) / 2 : (box.x + R[m].x1) / 2) : mid(R[m]);
-    const ok = await Promise.all([
-      go(buyer, m, mx - dm * GAP / 2),
-      C.wait(200).then((v) => v && enter(recv, m, R[m].x1, -dm)).then((v) => v && go(recv, m, onLeg(R[m], mx + dm * GAP / 2))),
-    ]);
-    if (!ok.every(Boolean)) return;
+    };
+    if (!lastOne) seller(sellerIdle(P));
+    // the receiver meets the buyer on the next leg, or past the stall; with
+    // no room past it (under 70 px), before it, coming from the buyer's side
+    const room = (L.x1 - (d > 0 ? box.x + box.w : box.x)) * d;
+    if (ks === last && room < 70) {
+      standUp();
+      const sp = trailSpot(R, ks, bx, GAP);
+      if (!(await C.wait(300)) || !(await enter(recv, sp.leg, R[sp.leg].x0, legDir(R[sp.leg]))) || !(await go(recv, sp.leg, sp.x))) return;
+    } else {
+      const m = ks < last ? ks + 1 : ks, dm = legDir(R[m]);
+      const mx = m === ks ? (d > 0 ? (box.x + box.w + L.x1) / 2 : (box.x + L.x1) / 2) : mid(R[m]);
+      const ok = await Promise.all([
+        go(buyer, m, mx - dm * GAP / 2).then((v) => { if (v) standUp(); return v; }),
+        C.wait(200).then((v) => v && enter(recv, m, R[m].x1, -dm)).then((v) => v && go(recv, m, onLeg(R[m], mx + dm * GAP / 2))),
+      ]);
+      if (!ok.every(Boolean)) return;
+    }
     if (!(await give(buyer, recv, opts))) return;
     await both();
   });
@@ -612,10 +674,10 @@ async function play(run, ctx) {
   // what this sequence does not use leaves; what it uses is made (or set to the plan)
   if (!P.stall) drop("stall");
   if (P.scene !== "pick") drop("woods");
-  if (!P.glass) drop("glass");
+  if (!P.glass || (st.glass && st.glass.data.f)) drop("glass"); // a fresh glass each night sequence
   if (P.stall) {
     const d = st.stall;
-    if (!d || d.dead || d.leaving) st.stall = stallDecor(run, S, P);
+    if (!d || d.dead || d.leaving || d.going) { drop("stall"); st.stall = stallDecor(run, S, P, -side); }
     else {
       Object.assign(d.data, { f: sellerIdle(P), bucket: bucketFrame(P), wet: P.wx === "wet" });
       DECOR.redraw(d);
@@ -623,10 +685,10 @@ async function play(run, ctx) {
   }
   if (P.scene === "pick") {
     const d = st.woods;
-    if (d && !d.dead && [...d.data.cards].every((el) => clumpsOn(d, el, S).length < 2)) drop("woods"); // all picked: new ones grow
-    if (!st.woods) st.woods = woodsDecor(run, S, ctx, P.clumps);
+    if (d && !d.dead && cardsOf(d).every((el) => clumpsOn(d, el, S).length < 2)) drop("woods"); // all picked: new ones grow
+    if (!st.woods || st.woods.dead) st.woods = woodsDecor(run, S, ctx, P.clumps);
   }
-  if (P.glass && !st.glass) st.glass = glassDecor(run, S);
+  if (P.glass && (!st.glass || st.glass.dead)) st.glass = glassDecor(run, S);
   if (!(await run.settle(1500))) return;
   await scene(run, st, S, ctx, P, side);
   await run.sleep(1400);
