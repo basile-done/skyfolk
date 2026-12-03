@@ -1,0 +1,12 @@
+Morning: the bone, the plate of fish, the carrot, then the new rope toy | dierendag:day,sunny,morning,18
+Afternoon: the round, then the long walk on the lead across the cards | dierendag:day,sunny,afternoon,18
+Afternoon in rain: the short walk, the wet dog shakes, the cat huffs | dierendag:day,rainy,afternoon,12
+Afternoon in a storm: no walk, the owner shrugs, the toy goes into the basket | dierendag:day,lightning-rainy,afternoon,14
+Afternoon in the heat: the short walk, the dog pants, the cat basks | dierendag:day,sunny,afternoon,hot,33
+Dusk: home from the walk, then dinner; the hutch shut | dierendag:day,cloudy,dusk,14
+Dawn: the pets wake and stretch, then breakfast | dierendag:day,partlycloudy,dawn,cold,6
+Evening: the bedtime round by lamplight, then all three asleep | dierendag:day,clear-night,night,rising:0,10
+Small hours: asleep with their treats, the cat joins the dog | dierendag:day,clear-night,night,rising:1,10
+Snow: the bone buried in the cap and dug up again | dierendag:day,snowy,morning,-2
+Fog: the cat finds its plate by its nose | dierendag:day,fog,morning,8
+Frost: the owner slips on the way to the basket | dierendag:day,sunny,morning,freezing,-6
