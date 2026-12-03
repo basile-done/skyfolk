@@ -25,10 +25,10 @@ describe("Martinstag on the calendar: the eve 10 November, the day 11 November",
       assert.equal(beat(y, 11, 12), null, `${y}`);
     }
   });
-  test("the facts: one lead-up day, no afterglow, the German calendar, nationwide, snow caps; no part limited to phases", () => {
+  test("the facts: one lead-up day, no afterglow, the German and Dutch calendars, nationwide, snow caps; no part limited to phases", () => {
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
-    assert.deepEqual(S.cultures, ["germany"]);
+    assert.deepEqual(S.cultures, ["germany", "netherlands"]);
     assert.deepEqual(S.region, ["nationwide"]);
     assert.equal(S.name, "Martinstag");
     assert.equal(S.snowCaps, true);
