@@ -1,4 +1,4 @@
-// halloween: Halloween, 29 Oct – 1 Nov (lead-up 29: a child carves the pumpkins on the cards and lights them from dusk; 30: paper bats and cobwebs go up on the porches; the day 31: by day a small costume parade, from dusk children in costume go trick-or-treating card to card past glowing jack-o'-lanterns, late at night a black cat and a few bats keep watch; afterglow 1 Nov: two children count and swap their sweets while a pumpkin slumps)
+// halloween: Halloween, 29 Oct – 1 Nov (lead-up 29: a child carves the pumpkins on the cards and lights them from dusk; 30: paper bats and cobwebs go up on the porches; the day 31: by day a small costume parade, from dusk children in costume go trick-or-treating card to card past glowing jack-o'-lanterns; late that night, the small hours of 1 Nov, a black cat and a few bats keep watch; afterglow 1 Nov: two children count and swap their sweets while the pumpkins slump)
 //
 // The United States' Halloween: pumpkins carved into jack-o'-lanterns and
 // porches dressed in the days before; on the 31st children in costume go
@@ -7,7 +7,7 @@
 // child in a costume (a sheet ghost with sneakers under the hem, a witch, a
 // skeleton suit, a pumpkin suit, a cat suit): no devils, no gore, no graves,
 // no occult signs, no characters from films or comics. The jack-o'-lanterns
-// glow soft and steady: their glow does not animate at all.
+// glow soft: their glow breathes slowly, as every lantern's does, and never blinks.
 //
 // The porch of each card is a cardSpots decoration (one jack-o'-lantern a
 // card, its frame the story's state), with a string of paper bats beside it
@@ -16,14 +16,14 @@
 // finds the pumpkin a walker stands at, so something happens at each door.
 // Weather: the shared looks on every walker (umbrella, snow on the head,
 // glow at night and in fog, hurry, slip, breath, sweat), snow on the
-// pumpkins, the paper bats swaying with the wind, the sitting pair under an
-// umbrella in rain and snow.
+// pumpkins, the paper bats swinging on their threads with the wind, the
+// sitting pair under an umbrella in rain and snow.
 
 // ---- art
 const HW_PAL = {
   ...PAL,
-  p: "#f28a1d", q: "#b8560e", j: "#ffd25a", t: "#4f7a2a", x: "#2a2433", m: "#6b3fa0", h: "#eeeae0", c: "#9a98a6", z: "#4b3d58",
-}; // p pumpkin, q its shade, j candle light, t stem green, x costume black, m witch purple, h sheet white, c cobweb grey, z bat
+  p: "#f28a1d", q: "#b8560e", j: "#ffd25a", t: "#4f7a2a", x: "#2a2433", m: "#6b3fa0", h: "#eeeae0", c: "#9a98a6", z: "#4b3d58", i: "#8c79a8",
+}; // p pumpkin, q its shade, j candle light, t stem green, x costume black, m witch purple, h sheet white, c cobweb grey, z paper bat, i a bat in the sky
 
 // The children, 12 × 16: 13 rows of costume (headgear 0–5, face 6–8, body
 // 9–12 with the pumpkin bucket in the front hand at columns 9–11), then 3
@@ -98,10 +98,11 @@ const CAT_LEGS = [
 const CAT = CAT_LEGS.map((legs) => [...CAT_TOP, ...legs]);
 const CAT_MOUTH = [12, 8];
 
-// A bat (the animal) for the night flyby, 9 × 5: wings up, wings down.
+// A bat (the animal) for the night flyby, 11 × 6: wings up, wings down. A
+// lighter body than the night sky, so its dark outline shows it.
 const BAT = [
-  ["z.......z", "zz..z..zz", ".zzzzzzz.", "...zzz...", "....z...."],
-  ["....z....", "...zzz...", ".zzzzzzz.", "zz.zzz.zz", "z.......z"],
+  ["i.........i", "ii..i.i..ii", ".iiiiiiiii.", "..iiiiiii..", "....iii....", "..........."],
+  ["...........", "....i.i....", "...iiiii...", ".iiiiiiiii.", "ii.iiiii.ii", "i.........i"],
 ];
 
 // The jack-o'-lantern, 11 × 10: a plain pumpkin, carved and dark, carved and
@@ -120,20 +121,26 @@ const PLAIN = 0, CARVE = 1, LIGHT = 2, SLUMP = 3;
 // Snow on top: the first row of pumpkin under the stem turns white.
 const LANTERN_SNOW = LANTERN.map((f) => { const y = f.findIndex((r) => r.includes("p")); return fr(f, { [y]: f[y].replace(/[pq]/g, "n") }); });
 
-// A string of paper bats between two stakes, 25 × 7: bare, then hung with
-// three bats on threads, far enough apart that each keeps its own outline.
-const BAT_AT = [4, 12, 20], BAT_GLYPH = ["x.x.x", "xxxxx", ".xxx."];
-const BATS_BARE = ["a" + ".".repeat(23) + "a", "a" + "c".repeat(23) + "a", ...Array(5).fill("a" + ".".repeat(23) + "a")];
-const BATS_HUNG = BAT_AT.reduce((rows, cx) => stamp(dots(rows, [[cx, 2, "c"], [cx, 3, "c"]]), BAT_GLYPH, cx - 2, 4), BATS_BARE);
-const BATS = [BATS_BARE, BATS_HUNG];
+// A string between two stakes, 35 × 11, painted without the outline ring so
+// it reads as a thin line, not a rail: the stakes stand 2 px above it and it
+// sags a pixel in the middle; bare, then with three knots and short threads
+// where the paper bats are tied on. The bats themselves are pictures of their
+// own (PAPER_BAT, 7 × 3, notched wings, outlined) hung under the threads, so
+// only they swing in the wind and the stakes stand still.
+const BAT_AT = [6, 17, 28], BAT_THREAD = 3;
+const sagRow = (x) => (x >= 12 && x <= 22 ? 3 : 2); // the string's row at column x
+const BATS_BARE = Array.from({ length: 11 }, (_, y) => "a" + Array.from({ length: 33 }, (_, i) => (sagRow(i + 1) === y ? "c" : ".")).join("") + "a");
+const BATS_KNOT = dots(BATS_BARE, BAT_AT.flatMap((x) => [[x, sagRow(x), "k"], ...Array.from({ length: BAT_THREAD }, (_, i) => [x, sagRow(x) + 1 + i, "c"])]));
+const BATS = [BATS_BARE, BATS_KNOT];
 const BARE = 0, HUNG = 1;
+const PAPER_BAT = ["z.z.z.z", "zzzzzzz", "z.zzz.z"];
 // A cobweb spun from a card's top-left corner, 9 × 9 (no outline: thin grey threads).
 const WEB = ["ccccccccc", "cc...c.c.", "c.c.c..c.", "c..cc.c..", "c.cc.c...", "cc..c....", "c.cc.....", "cc.......", "c........"];
 // Sweet wrappers on a card top, 12 × 3.
 const WRAPPERS = ["..r....v....", ".yy..e...yr.", "....rr..v..."];
 
 // Two children sitting on a card with their heap of sweets between them, 30 × 20
-// (rows 0–6 free for the umbrella): 0 both look at the heap, 1 the left one
+// (rows 0–8 free for the umbrella): 0 both look at the heap, 1 the left one
 // holds up a sweet, 2 the right one does, 3 both cheer.
 const SIT_L = [
   "....bbbb....", "...bbbbbb...", "...bsssss...", "...bssskss..", "....sssss...", "...eeeeee...",
@@ -159,9 +166,9 @@ const PAIR_UMB = PAIR.map((f) => stamp(stamp(blank(30, 20), UMBRELLA.slice(0, 6)
 const ART = {
   ...Object.fromEntries(COSTUMES.flatMap((id) => [[id, { frames: costumeFrames(id), pal: HW_PAL }], [`${id}Snow`, { frames: snowOf(costumeFrames(id)), ring: false, pal: HW_PAL }]])),
   kid: { frames: KID, pal: HW_PAL }, kidSnow: { frames: snowOf(KID), ring: false, pal: HW_PAL },
-  cat: { frames: CAT, pal: HW_PAL }, bat: { frames: BAT, pal: HW_PAL },
+  cat: { frames: CAT, pal: HW_PAL }, bat: { frames: BAT, pal: HW_PAL }, paperBat: { frames: [PAPER_BAT], pal: HW_PAL },
   lantern: { frames: LANTERN, pal: HW_PAL }, lanternSnow: { frames: LANTERN_SNOW, pal: HW_PAL },
-  bats: { frames: BATS, pal: HW_PAL }, web: { frames: [WEB], ring: false, pal: HW_PAL }, wrappers: { frames: [WRAPPERS], pal: HW_PAL },
+  bats: { frames: BATS, ring: false, pal: HW_PAL }, web: { frames: [WEB], ring: false, pal: HW_PAL }, wrappers: { frames: [WRAPPERS], pal: HW_PAL },
   pair: { frames: PAIR, pal: HW_PAL }, pairUmb: { frames: PAIR_UMB, pal: HW_PAL },
 };
 const sprites = lazyArt(ART);
@@ -174,26 +181,31 @@ const ACTOR = { ghost: LEADER.name, witch: "witch", skeleton: "skeleton", pumpki
 //   lanterns: how many pumpkins stand on cards; frame: their state; bats: the
 //   paper bat strings (null: none); webs: cobwebs; bats in the sky (flyby);
 //   wrappers on a card (after)
+// A date starts at solar midnight: its small hours (night, rising true) come
+// before its dawn, so they show the night before; its evening (night, rising
+// false or unknown) the night after.
 function plan(ctx) {
-  const small = ctx.phase === "night" && ctx.rising === true; // the small hours
+  const small = ctx.phase === "night" && ctx.rising === true; // the small hours, before this date's dawn
   const evening = ctx.phase === "dusk" || (ctx.phase === "night" && !small);
   const fog = ctx.family === "fog";
   const base = { lanterns: 0, frame: PLAIN, bats: null, webs: 0, flyby: false, wrappers: false };
   if (ctx.part === "lead") {
     if (ctx.daysToDay >= 2) { // 29 Oct: carving
-      if (small) return { ...base, scene: "cat", lanterns: 3, frame: CARVE };
+      if (small) return { ...base, scene: "cat", lanterns: 3, frame: PLAIN }; // chosen, not yet carved
       return { ...base, scene: evening ? "light" : "carve", lanterns: 3, frame: evening ? CARVE : PLAIN };
     }
-    // 30 Oct: the porches are dressed
-    const frame = evening || fog ? LIGHT : CARVE;
-    return small ? { ...base, scene: "cat", lanterns: 4, frame, bats: HUNG, webs: 2 } : { ...base, scene: "hang", lanterns: 4, frame, bats: BARE, webs: 2 };
-  }
-  if (ctx.part === "after") {
-    return { ...base, scene: ctx.phase === "night" ? "cat" : "pair", lanterns: 2, frame: SLUMP, wrappers: true };
+    // 30 Oct: the porches are dressed (the small hours: the three carved yesterday, lit last evening)
+    if (small) return { ...base, scene: "cat", lanterns: 3, frame: LIGHT };
+    return { ...base, scene: "hang", lanterns: 4, frame: evening || fog ? LIGHT : CARVE, bats: BARE, webs: 2 };
   }
   const dressed = { ...base, lanterns: 4, bats: HUNG, webs: 2 };
+  if (ctx.part === "after") {
+    // the small hours of 1 Nov are Halloween's late night: the porches still lit, the cat and the bats
+    if (small) return { ...dressed, scene: "cat", frame: LIGHT, flyby: true };
+    return { ...base, scene: ctx.phase === "night" ? "cat" : "pair", lanterns: 4, frame: SLUMP, wrappers: true };
+  }
   if (evening) return { ...dressed, scene: "trick", frame: LIGHT, flyby: ctx.phase === "night" };
-  if (small) return { ...dressed, scene: "cat", frame: LIGHT, flyby: true };
+  if (small) return { ...dressed, scene: "cat", frame: LIGHT }; // the eve: dressed and lit, nobody out yet
   return { ...dressed, scene: ctx.phase === "dawn" ? "cat" : "parade", frame: fog ? LIGHT : CARVE };
 }
 // Which costumes walk this sequence: the ghost leads (with sneakers under its
@@ -207,8 +219,13 @@ function troupeOf(scene, turn) {
 // ---- things on the cards
 // The spot of a cardSpots decoration an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
-// A glow that holds still (the shared .glow breathes): the jack-o'-lantern's candle.
-const steadyGlowHtml = (size, x, y) => glowHtml(size, x, y).replace('style="', 'style="animation:none;opacity:.8;');
+// The picture of a spot now (its frame kept), or null.
+const spotEl = (d, s) => spotFrame(d, s, s.frame);
+// Take a decoration of the window away (it leaves), if it is up.
+function retire(run, key) {
+  if (run[key] && !run[key].dead) DECOR.retire(run[key]);
+  run[key] = null;
+}
 const LANTERN_GLOW = 40;
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a", "#b070e0"];
 const pop = (run, g) => g && run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.3 }, { transform: "translateY(-3px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 480, easing: "ease-out" });
@@ -218,48 +235,71 @@ function porchCards(run) {
   if (!run.hwCards) run.hwCards = upperCards(DECOR.forDecor(run.owner), 100, 0.8).slice(0, 4).map((c) => c.el);
   return run.hwCards;
 }
-// The jack-o'-lanterns: one decoration for the window, its frames brought in
-// line with the plan at each sequence (lit from dusk, unlit by day).
+// The jack-o'-lanterns: one decoration for the window, its count and frames
+// brought in line with the plan at each sequence (a pumpkin more on the 30th,
+// lit from dusk, dark by day, slumped on 1 November). While the child carves
+// or lights them, each keeps the state it has reached. The candle's glow
+// breathes slowly, as every lantern's does, and never blinks.
 function lanternsFor(run, p) {
-  const S = sprites();
+  const S = sprites(), spotFor = (el) => ({ el, frac: 0.02 + Math.random() * 0.16, frame: p.frame });
   let d = run.hwLanterns;
   if (!d || d.dead) {
     const cards = porchCards(run).slice(0, p.lanterns);
-    if (cards.length < 1 || !p.lanterns) return null;
-    const list = cards.map((el) => ({ el, frac: 0.02 + Math.random() * 0.16, frame: p.frame }));
-    d = run.hwLanterns = cardSpots(run, "lanterns", list, {
+    if (!cards.length) return null;
+    return (run.hwLanterns = cardSpots(run, "lanterns", cards.map(spotFor), {
       h: S.lantern.h, sink: 2, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.lanternSnow : S.lantern),
       drawn: (box, s) => {
         if (s.frame !== LIGHT) return;
         const sp = S.lantern, x = s.x0 - box.x + sp.w / 2, y = box.h - sp.h * 0.45;
-        box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(LANTERN_GLOW, x, y));
-        if (s.fresh) { s.fresh = false; run.fx(box.el.firstChild, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 1600, easing: "ease-out" }); }
+        box.el.insertAdjacentHTML("afterbegin", glowHtml(LANTERN_GLOW, x, y));
+        if (s.fresh) { s.fresh = false; run.fx(box.el.firstChild, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 2000, easing: "ease-out" }); }
       },
-    });
-    return d;
+    }));
   }
-  if (p.scene !== "carve" && p.scene !== "light") {
-    let changed = false;
-    for (const s of d.data.spots) if (s.frame !== p.frame) { s.frame = p.frame; s.fresh = p.frame === LIGHT; changed = true; }
-    if (changed) DECOR.redraw(d);
+  const spots = d.data.spots, added = [];
+  for (const el of porchCards(run).slice(0, p.lanterns)) if (!spots.some((s) => s.el === el)) { const s = spotFor(el); spots.push(s); added.push(s); }
+  let changed = added.length > 0 || spots.length > p.lanterns;
+  spots.splice(p.lanterns);
+  for (const s of spots) {
+    const f = p.scene === "carve" ? (s.frame === LIGHT ? CARVE : s.frame) // carving goes on where it was
+      : p.scene === "light" ? (s.frame === PLAIN ? CARVE : s.frame) // all carved by the evening; the child lights them
+      : p.frame;
+    if (f !== s.frame) { s.fresh = f === LIGHT; s.frame = f; changed = true; }
+  }
+  if (changed) {
+    DECOR.redraw(d);
+    added.forEach((s) => pop(run, spotEl(d, s)));
   }
   return d;
 }
-// The paper bat strings, beside the pumpkins; they sway with the wind.
+// The paper bats under the knots of a hung string: each its own picture,
+// swinging from its thread with the wind (the stakes and the string stand still).
+function hangBats(run, box, s, fresh) {
+  const S = sprites(), sp = S.paperBat, left = s.x0 - box.x, top = box.h - S.bats.h; // the string is unringed: pixel c at 2c
+  BAT_AT.forEach((x, i) => {
+    const y = 2 * (sagRow(x) + 1 + BAT_THREAD) - 2; // under its thread (the bat's ring above it)
+    box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, left + 2 * x - 8, top + y, { attrs: "data-bat" }));
+    const el = box.el.lastElementChild;
+    sway(el, windOf(box.ctx), { k: 1.4, origin: `50% ${2 * (sagRow(x) + 1) - y}px` }); // about the top of its thread
+    if (fresh) run.fx(el.firstChild, [{ transform: "translateY(-6px) scale(.4)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: 380, delay: i * 120, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" });
+  });
+}
+// The strings of paper bats, beside the pumpkins (none before the 30th, taken down on 1 November).
 function batsFor(run, p) {
-  if (p.bats == null) return null;
+  if (p.bats == null) { retire(run, "hwBats"); return null; }
   if (run.hwBats && !run.hwBats.dead) return run.hwBats;
   const S = sprites(), cards = porchCards(run).slice(0, p.lanterns);
   if (!cards.length) return null;
-  const list = cards.map((el) => ({ el, frac: 0.7 + Math.random() * 0.3, frame: p.bats }));
+  const list = cards.map((el) => ({ el, frac: 0.45 + Math.random() * 0.35, frame: p.bats }));
   return (run.hwBats = cardSpots(run, "bats", list, {
     h: S.bats.h, sink: 2, sprite: () => S.bats,
-    drawn: (box) => { const win = box.el.querySelector("[data-spot]"); if (win && win.firstChild) sway(win.firstChild, windOf(box.ctx), { k: 0.35, origin: "50% 100%" }); },
+    drawn: (box, s) => { if (s.frame === HUNG) hangBats(run, box, s); },
   }));
 }
 // Cobwebs in the top-left corner of some porch cards.
 function websFor(run, p) {
-  if (!p.webs || (run.hwWebs && !run.hwWebs.dead)) return run.hwWebs || null;
+  if (!p.webs) { retire(run, "hwWebs"); return null; }
+  if (run.hwWebs && !run.hwWebs.dead) return run.hwWebs;
   const S = sprites(), cards = new Set(porchCards(run).filter((_, i) => i % 2 === 0).slice(0, p.webs));
   if (!cards.size) return null;
   return (run.hwWebs = run.decorate({
@@ -299,7 +339,8 @@ function follower(run, ctx, kind, lag) {
     loops = [];
     strips.forEach((img) => { if (m === "walk") loops.push(run.loop(img, w.sp.w, cycle, 4)); else img.style.transform = `translateX(${-4 * w.sp.w}px)`; });
   };
-  return { el, lag, kind, pose: (m) => setMode(m.first || Math.abs(m.dy) > 0.8 ? "jump" : "walk") };
+  const stop = () => { loops.forEach((a) => a.cancel()); loops = []; };
+  return { el, lag, kind, stop, pose: (m) => setMode(m.first || Math.abs(m.dy) > 0.8 ? "jump" : "walk") };
 }
 // The leader on cardPass and the others on its trail; tick(walker, pos, el) for each.
 async function troupe(run, ctx, kinds, o = {}) {
@@ -312,18 +353,20 @@ async function troupe(run, ctx, kinds, o = {}) {
   const lag = o.lag || 1000;
   const list = kinds.slice(1).map((k, i) => { const f = follower(run, ctx, k, lag * (i + 1)); f.tick = (pos) => o.tick && o.tick(f, pos, f.el); return f; });
   const [r] = await Promise.all([done, followTrail(run, lead, list, { pose: (f, m) => f.pose(m), tick: (f, pos) => f.tick(pos) })]);
+  list.forEach((f) => f.stop()); // their walk cycles end with them
   return r;
 }
 // A little hop for joy on the spot (the frame window jumps; the walk goes on).
 const hop = (run, el) => el && el.fr && run.fx(el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(-12px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 440, easing: "ease-out" });
-// Bats fluttering across the night sky, two of them a little apart.
+// Bats fluttering across the night sky, three of them a little apart, low
+// enough to cross the cards (where their outline shows) rather than the headings.
 function batsFlyby(run) {
   const S = sprites(), d = run.hwSide > 0 ? -1 : 1;
   const one = (y0, ms) => flyby(run, {
     sprite: S.bat, name: "bat", dir: d, ms, frames: 2, frameMs: 150,
     path: (t) => ({ u: d > 0 ? t : 1 - t, yv: y0 + 3 * Math.sin(t * Math.PI * 5) }), slope: () => 0,
   });
-  return Promise.all([one(16, 5200), run.sleep(700).then((go) => go && one(22, 5800))]);
+  return Promise.all([one(22, 5200), run.sleep(600).then((go) => go && one(28, 5800)), run.sleep(1300).then((go) => go && one(25, 5500))]);
 }
 
 // ---- one sequence
@@ -335,40 +378,56 @@ async function halloween(run, ctx) {
   websFor(run, p);
   wrappersFor(run, p);
   const once = (w, s) => { w.seen = w.seen || new Set(); if (w.seen.has(s)) return false; w.seen.add(s); return true; };
+  // The lead-up's chores: one a sequence, at the first unfinished spot the
+  // child reaches; once all are done, a hop at each instead. With no card
+  // tops to walk (the child strolls along the screen's bottom edge) the
+  // chore is done on a spot as it strolls by.
+  const chore = (dec, todo, work, reach) => {
+    const all = !dec || !dec.data.spots.some(todo);
+    let did = false;
+    if (!all && DECOR.forPass(run.owner).length < 2) {
+      did = true;
+      run.sleep(2500).then((go) => { const s = go && !dec.dead && dec.data.spots.find(todo); if (s) work(s); });
+    }
+    return (w, pos, el) => {
+      const s = spotAt(dec, pos, reach);
+      if (!s || !once(w, s)) return;
+      if (all) hop(run, el);
+      else if (!did && todo(s)) { did = true; work(s); }
+    };
+  };
 
-  if (p.scene === "carve" || p.scene === "light") {
-    // 29 Oct: the child carves each pumpkin it reaches (seeds fly); from dusk it lights them.
+  if (p.scene === "carve") {
+    // 29 Oct by day: the child carves a pumpkin (seeds fly).
     await troupe(run, ctx, ["kid"], {
-      tick: (w, pos) => {
-        const s = spotAt(d, pos);
-        if (!s || !once(w, s)) return;
-        if (p.scene === "carve" && s.frame === PLAIN) {
-          pop(run, spotFrame(d, s, CARVE));
-          puff(run, s.cx, s.top - 10, { parent: d.g, n: 6, spread: 22, colour: "#f2c443" });
-          puff(run, s.cx, s.top - 12, { parent: d.g, n: 4, spread: 18, colour: "#f28a1d" });
-        } else if (p.scene === "light" && s.frame !== LIGHT) {
-          s.frame = LIGHT;
-          s.fresh = true;
-          DECOR.redraw(d);
-        }
-      },
+      tick: chore(d, (s) => s.frame === PLAIN, (s) => {
+        pop(run, spotFrame(d, s, CARVE));
+        puff(run, s.cx, s.top - 10, { parent: d.g, n: 6, spread: 22, colour: "#f2c443" });
+        puff(run, s.cx, s.top - 12, { parent: d.g, n: 4, spread: 18, colour: "#f28a1d" });
+      }),
+    });
+    await run.sleep(1500);
+  } else if (p.scene === "light") {
+    // 29 Oct from dusk: the child lights a carved pumpkin; its glow comes up.
+    await troupe(run, ctx, ["kid"], {
+      tick: chore(d, (s) => s.frame !== LIGHT, (s) => { s.frame = LIGHT; s.fresh = true; DECOR.redraw(d); pop(run, spotEl(d, s)); }),
     });
     await run.sleep(1500);
   } else if (p.scene === "hang") {
-    // 30 Oct: the child hangs a string of paper bats on each porch it passes.
+    // 30 Oct: the child ties paper bats on a string.
     await troupe(run, ctx, ["kid"], {
-      tick: (w, pos) => {
-        const s = spotAt(bats, pos, 22);
-        if (!s || s.frame === HUNG || !once(w, s)) return;
+      tick: chore(bats, (s) => s.frame === BARE, (s) => {
+        const box = bats.boxes.get(s.el);
         pop(run, spotFrame(bats, s, HUNG));
+        if (box) hangBats(run, box, s, true);
         puff(run, s.cx, s.top - 12, { parent: bats.g, n: 5, spread: 22, colour: "#2a2433" });
-      },
+      }, 24),
     });
     await run.sleep(1500);
   } else if (p.scene === "parade") {
     // The day, by day: a small costume parade; each child hops for joy at every pumpkin.
     await troupe(run, ctx, troupeOf("parade", run.hwTurn), {
-      lag: 900, pass: { speed: 55 },
+      lag: 650, pass: { speed: 55 },
       tick: (w, pos, el) => { const s = spotAt(d, pos); if (s && once(w, s)) hop(run, el); },
     });
     await run.sleep(1200);
@@ -387,7 +446,8 @@ async function halloween(run, ctx) {
     await Promise.all([walk, p.flyby ? run.sleep(2500).then((go) => go && batsFlyby(run)) : null]);
     await run.sleep(1200);
   } else if (p.scene === "cat") {
-    // Dawn and the small hours (and the night after): the black cat walks the porches; bats at night.
+    // The small hours (the night before each date; on 1 Nov Halloween's late night,
+    // with bats across the sky), dawn on the 31st and the evening of 1 Nov: the black cat walks the porches.
     await Promise.all([troupe(run, ctx, ["cat"], { pass: { speed: 48, cycle: 560 } }), p.flyby ? run.sleep(1500).then((go) => go && batsFlyby(run)) : null]);
     await run.sleep(1500);
   } else {
@@ -408,7 +468,9 @@ async function pairScene(run, ctx) {
       h: sp.h, sink: 3, sprite: () => sp,
       drawn: (box) => {
         const img = box.el.querySelector("img"), w = sp.w, k = (n) => ({ transform: `translateX(${-n * w}px)`, easing: "steps(1,end)" });
-        run.fx(img, [0, 0, 1, 0, 2, 0, 1, 2, 3, 3, 0].map((n, i, a) => ({ ...k(n), offset: i / (a.length - 1) })), { duration: 8800, iterations: Infinity });
+        if (wet) box.el.querySelector("[data-spot]").dataset.look = "umbrella";
+        if (run.hwPairLoop) run.hwPairLoop.cancel(); // a redraw: the old picture's loop goes with it
+        run.hwPairLoop = run.fx(img, [0, 0, 1, 0, 2, 0, 1, 2, 3, 3, 0].map((n, i, a) => ({ ...k(n), offset: i / (a.length - 1) })), { duration: 8800, iterations: Infinity });
       },
     });
   }
@@ -438,7 +500,7 @@ defineSeason({
     decor: { name: "the jack-o'-lanterns", id: "lanterns", min: 1 },
   },
   internals: {
-    ART, HW_PAL, COSTUME, COSTUMES, ACTOR, KID, CAT, BAT, LANTERN, LANTERN_SNOW, BATS, WEB, PAIR, PAIR_UMB, WRAPPERS,
-    PLAIN, CARVE, LIGHT, SLUMP, BARE, HUNG, costumeFrames, plan, troupeOf, steadyGlowHtml, sprites,
+    ART, HW_PAL, COSTUME, COSTUMES, ACTOR, KID, CAT, BAT, LANTERN, LANTERN_SNOW, BATS, PAPER_BAT, BAT_AT, WEB, PAIR, PAIR_UMB, WRAPPERS,
+    PLAIN, CARVE, LIGHT, SLUMP, BARE, HUNG, costumeFrames, plan, troupeOf, sprites,
   },
 });
