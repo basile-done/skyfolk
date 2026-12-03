@@ -99,12 +99,12 @@ describe("the story", () => {
     assert.equal(plan({ band: "hot" }).beat, 650);
     for (const [family, condition] of Object.entries(FAMILIES)) assert.equal(plan({ family, condition }).rate, family === "storm" || family === "exceptional" ? 0.5 : 1, family);
   });
-  test("every scene has music and a character, in every weather, band and phase", () => {
-    for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const phase of PHASES) for (const rising of [true, false, null]) {
-      const p = plan({ family, condition, band, phase, rising }), c = I.CAST[p.scene];
-      assert.ok(c.players.length >= 1 && c.actors.length >= 1, p.scene);
-      if (c.players.includes("violinist")) assert.ok(p.bandAt && p.violinist, `${p.scene}: the band is drawn somewhere`);
-    }
+  test("the wind: its level from the shared windOf (a windy storm blows as hard as a storm); the canopy moves only when it is out", () => {
+    assert.equal(plan({ condition: "windy", family: "partly" }).wind, 2);
+    assert.equal(plan({ condition: "windy", family: "storm" }).wind, 3);
+    assert.equal(plan({ family: "storm", condition: "lightning-rainy" }).wind, 3);
+    assert.equal(plan({}).wind, 1);
+    assert.equal(plan({ family: "rain", condition: "rainy" }).windy, false);
   });
   test("weather touches: hurry without stops in a storm, the slip on ice, breath in the frost, shades in the heat, the sheet in the wind, more strollers at a wide concert", () => {
     assert.equal(plan({ family: "storm", condition: "lightning-rainy" }).stops, false);
@@ -128,8 +128,8 @@ describe("the art", () => {
   test("no drink and no flag: no art name of a beer, wine, bottle, glass or flag", () => {
     for (const name of Object.keys(I.ART)) assert.doesNotMatch(name, /beer|wine|bottle|glass|flag/i, name);
   });
-  test("the café's canopy is red and white: the sheet uses only r, n, k, E, l, b, g (never the blue of a tricolour)", () => {
-    const used = new Set(I.ART.cafe.frames.flat().join("").replace(/\./g, ""));
+  test("the café's canopy is red and white: the café and canopy sheets use only r, n, k, E, l, b, g (never the blue of a tricolour)", () => {
+    const used = new Set([...I.ART.cafe.frames, ...I.ART.canopy.frames].flat().join("").replace(/\./g, ""));
     for (const ch of used) assert.ok("rnkElbg".includes(ch), ch);
     assert.ok(used.has("r") && used.has("n") && !used.has("u"));
   });
@@ -151,10 +151,17 @@ describe("the art", () => {
   });
   test("the figures fit their boxes: the band on the stage's planks, four under the awning before the table", () => {
     // painted size: the frame and its outline, 2 px a pixel
-    const px = (k) => ({ w: (I.ART[k].frames[0][0].length + 2) * 2, h: (I.ART[k].frames[0].length + 2) * 2 }), F = I.FIG_ON;
-    const sp = Object.fromEntries(["drummer", "guitarist", "stage", "cafe"].map((k) => [k, px(k)]));
-    assert.ok(F.stage.drummer + sp.drummer.w <= sp.stage.w);
-    assert.ok(F.cafe.drummer + sp.drummer.w <= 102, "the drummer ends before the table");
-    assert.ok(F.cafe.y + sp.guitarist.h <= sp.cafe.h);
+    const px = (k) => ({ w: (I.ART[k].frames[0][0].length + 2) * 2, h: (I.ART[k].frames[0].length + 2) * 2 }), F = I.FIG_ON, BAND = [...I.BAND, "violinist"];
+    const sp = Object.fromEntries([...BAND, "stage", "cafe"].map((k) => [k, px(k)]));
+    // the table's left edge: the first column of its green top, outline included
+    const table = (Math.min(...I.ART.cafe.frames[0].map((r) => r.indexOf("E")).filter((x) => x >= 0)) + 1) * 2;
+    for (const k of I.BAND) {
+      assert.ok(F.stage[k] >= 0 && F.stage[k] + sp[k].w <= sp.stage.w, `${k} on the stage`);
+      assert.ok(F.stage.y + sp[k].h <= sp.stage.h, `${k} on the planks`);
+    }
+    for (const k of BAND) {
+      assert.ok(F.cafe[k] + sp[k].w <= table && 70 + sp.violinist.w <= table, `${k} ends before the table (the violinist alone at 70)`);
+      assert.ok(F.cafe.y + sp[k].h <= sp.cafe.h, `${k} in the café box`);
+    }
   });
 });

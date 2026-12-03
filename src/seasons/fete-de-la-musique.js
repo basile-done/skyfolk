@@ -1,16 +1,10 @@
 // fete-de-la-musique: Fête de la musique (France, 21 June, one day): the street closes at dawn, musicians carry their instruments in and tune, the afternoon ends with the first tune; from dusk a band on a lit stage, a violinist at a café, strollers dancing; in rain the band squeezes under the café's awning and the drops on the drum play along
 //
-// One day, a scene per phase: the small hours (eve) a guitarist tunes under a
-// lamp; dawn (closing) barriers, the accordionist on her case, the drummer's
-// greeting; morning (setup) carrying in and a test; afternoon (soundcheck)
-// tuning, then the first tune; dusk (first) and the evening (concert) the band
-// on a lit stage, the violinist at the café, strollers who dance and clap.
-// Rain, storm, exceptional: the stage under its tarp, the band under the café's
-// awning; in rain and storm the drops on the drum play a note. No drink, no text.
+// A scene per phase (the scenes below); in rain, storm and exceptional weather
+// the band plays under the café's awning. No drink, no text.
 
 // ---- art
 const FM_PAL = { ...PAL, G: "#9aa0a8", O: "#f08c3c", E: "#2e6b4a", L: "#fff2b0" };
-const ADULT = { W: 14, ox: 4 };
 // A person facing right on a 20-row grid: the head (5 wide) from column ox, rows
 // 0–5 (o.hy dropped, o.hx forward), the torso rows 6–12, the legs by pose to row 19.
 function person(g, c, pose, ox, o = {}) {
@@ -94,7 +88,7 @@ function accordionist(i) {
 }
 // The drummer: 0–3 walk, 4 jump, 5 slip, 6 left stick down, 7 right stick
 // down, 8 both sticks up (the count-in), 9 sticks crossed overhead.
-const DRUM = ["nnnnnn", "OOOOOO", "uyuuyu", "OOOOOO"];
+const DRUM = ["nnnnnn", "OOOOOO", "EyEEyE", "OOOOOO"];
 const DR = { h: "a", t: "n", p: "k", shorts: true, cap: "r", peak: true, shade: "w" };
 function drummer(i) {
   return fig(12, 20, (g) => {
@@ -200,18 +194,23 @@ const snowAll = (frames) => frames.map((f) => fig(f[0].length + 2, f.length + 2,
 const STAGE = [0, 1, 2, 3].map(stage);
 const BULBS_LIT = [fig(54, 32, (g) => { for (const [x, y] of BULBS) { hl(g, x + 1, x + 2, y + 2, "y"); hl(g, x + 1, x + 2, y + 3, "y"); px(g, x + 1, y + 2, "L"); } })];
 
-// The café, 64 × 30: 0 the canopy rolled up, 1 out, 2 out with snow, 3 out, a
-// water carafe on the table (the heat). The figures are drawn into the box.
+// The café, 64 × 30: the poles, the table and the chair; 3 a water carafe on
+// the table (the heat). Its canopy, 64 × 10, a sheet of its own (it alone
+// moves in the wind): 0 rolled up with a short valance, 1 out, 2 out with
+// snow. The figures are drawn into the box.
+const stripe = (x) => (Math.floor(x / 3) % 2 ? "n" : "r");
+const CANOPY = [0, 1, 2].map((f) => fig(64, 10, (g) => {
+  if (!f) for (let x = 1; x <= 62; x++) { px(g, x, 1, "r"); px(g, x, 2, stripe(x)); px(g, x, 3, "r"); if (x % 3 !== 2) px(g, x, 4, stripe(x)); }
+  else {
+    for (let y = 0; y <= 6; y++) { const a = Math.max(0, 3 - y); for (let x = a; x <= 63 - a; x++) px(g, x, y + 1, stripe(x)); }
+    for (let x = 0; x <= 63; x++) if (x % 3 !== 2) px(g, x, 8, stripe(x));
+  }
+  if (f === 2) { hl(g, 3, 60, 0, "n"); for (let x = 1; x <= 62; x++) if (x % 5 < 3) px(g, x, 1, "n"); }
+}));
 function cafe(f) {
   return fig(64, 30, (g) => {
-    const H = (a, b, y, ch) => hl(g, a, b, y, ch), stripe = (x) => (Math.floor(x / 3) % 2 ? "n" : "r");
+    const H = (a, b, y, ch) => hl(g, a, b, y, ch);
     for (let y = 2; y <= 29; y++) { px(g, 1, y, "k"); px(g, 62, y, "k"); }
-    if (f === 0) { for (let x = 1; x <= 62; x++) { px(g, x, 1, stripe(x)); px(g, x, 2, "r"); } }
-    else {
-      for (let y = 0; y <= 6; y++) { const a = Math.max(0, 3 - y); for (let x = a; x <= 63 - a; x++) px(g, x, y + 1, stripe(x)); }
-      for (let x = 0; x <= 63; x++) if (x % 3 !== 2) px(g, x, 8, stripe(x));
-      if (f === 2) { H(3, 60, 0, "n"); for (let x = 1; x <= 62; x++) if (x % 5 < 3) px(g, x, 1, "n"); }
-    }
     H(50, 56, 21, "E"); for (let y = 22; y <= 28; y++) px(g, 53, y, "E"); H(51, 55, 29, "E");
     if (f === 3) { for (let y = 16; y <= 20; y++) hl(g, 54, 55, y, "g"); px(g, 53, 17, "g"); }
     else { H(51, 52, 19, "n"); H(51, 52, 20, "n"); px(g, 53, 19, "n"); px(g, 55, 19, "g"); px(g, 55, 20, "g"); px(g, 55, 18, "E"); px(g, 55, 17, "r"); }
@@ -219,7 +218,7 @@ function cafe(f) {
     for (let y = 16; y <= 23; y++) px(g, 61, y, "b");
   });
 }
-const CAFE = [0, 1, 2, 3].map(cafe);
+const CAFE = [0, 3].map(cafe);
 // A crowd barrier, 16 × 10 (row 0 for the snow): 0 plain, 1 snow on the top rail.
 const BARRIER = [0, 1].map((f) => fig(16, 10, (g) => {
   hl(g, 0, 15, 1, "G"); hl(g, 0, 15, 6, "G");
@@ -257,6 +256,7 @@ const ART = {
   stageSnow: { frames: snowAll(STAGE), ring: false },
   bulbs: { frames: BULBS_LIT, ring: false, pal: FM_PAL },
   cafe: { frames: CAFE, pal: FM_PAL },
+  canopy: { frames: CANOPY, pal: FM_PAL },
   barrier: { frames: BARRIER, pal: FM_PAL },
   lamp: { frames: LAMP, pal: FM_PAL },
   caseProp: { frames: CASE },
@@ -285,7 +285,7 @@ function plan(ctx, rnd = Math.random, o = {}) {
   const playing = scene === "soundcheck" || scene === "first" || scene === "concert", stage = playing || scene === "setup";
   const rolled = scene === "eve" || scene === "closing" || (scene === "setup" && fam !== "cloudy" && !hot);
   const r = [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()];
-  const windy = ctx.condition === "windy" || ctx.condition === "windy-variant";
+  const wind = windOf(ctx), windy = wind > 1;
   return {
     scene, shelter, rough, drips: fam === "rain" || fam === "storm",
     stage, stageFrame: !stage ? null : shelter ? (cafe ? 2 : 3) : scene === "setup" ? 0 : 1,
@@ -300,28 +300,18 @@ function plan(ctx, rnd = Math.random, o = {}) {
     lead: r[1] < 0.5 ? "stroller" : "strollerB", solo: r[2] < 0.5 ? "guitarist" : "accordionist",
     passer: scene === "eve" && r[3] < 1 / 3, waiting: scene === "closing" && r[3] < 0.5,
     stops: !rough, lastShelters: rough && r[4] < 0.5, violinFirst: r[5] < 0.5,
-    windy, sway: windy || fam === "storm", sheet: windy && playing && !shelter,
+    windy, wind, sheet: windy && playing && !shelter,
     snowy: snow, shades: hot, sweat: hot, breath: freezing, slip: freezing && !snow,
     blow: freezing ? 2 : band === "cold" ? 1 : 0, kidEvery: band === "warm", glance: fam === "cloudy" && scene === "soundcheck",
     fog, cafeFirst: r[3] < 0.5,
   };
 }
-// Who plays and who walks in each scene.
-const CAST = {
-  eve: { players: ["guitarist"], actors: ["guitarist"] },
-  closing: { players: ["drummer"], actors: ["accordionist", "drummer"] },
-  setup: { players: BAND, actors: BAND },
-  soundcheck: { players: [...BAND, "violinist"], actors: ["stroller", "strollerB"] },
-  first: { players: [...BAND, "violinist"], actors: ["stroller", "strollerB", "kid"] },
-  concert: { players: [...BAND, "violinist"], actors: ["stroller", "strollerB", "kid"] },
-};
-
 // ---- figures drawn into the stage and the café (px in the box)
 const FIG_ON = { stage: { guitarist: 6, accordionist: 38, drummer: 72, y: 10 }, cafe: { guitarist: 2, accordionist: 26, violinist: 50, drummer: 72, y: 20 } };
 const INSTR = { guitarist: [11, 22], accordionist: [20, 20], drummer: [19, 24], violinist: [16, 14] };
 const REST = { guitarist: 6, accordionist: 6, drummer: 6, violinist: 0 };
 const PLAY = { guitarist: 7, accordionist: 6, drummer: 6, violinist: 1 };
-const UMB = [-2, -16], MOUTH = [4, 10];
+const MOUTH = [4, 10];
 function figsHtml(S, D) {
   return Object.entries(D.figs).map(([k, F]) => `<div data-fig="${k}" style="position:absolute;left:${F.x}px;top:${F.y}px;width:${S[k].w}px;height:${S[k].h}px${F.flip ? ";transform:scaleX(-1)" : ""}">`
     + frameHtml(S[k], F.f) + (D.look.snow ? frameHtml(S[`${k}Snow`], F.f) : "") + (D.look.shades ? frameHtml(S[`${k}Shades`], F.f) : "") + "</div>").join("");
@@ -347,16 +337,19 @@ function decoSrc(d, k) {
   const box = d && !d.dead ? firstBox(d) : null, F = box && d.data.figs[k];
   if (!F) return null;
   const S = sprites(), [ix, iy] = INSTR[k], x = box.x + F.x + (F.flip ? S[k].w - ix : ix), y = box.y + F.y + iy;
-  return { k, parent: d.g, x, y, vy: y, px: x, py: y, pp: d.g };
+  return { k, parent: d.g, x, y, vy: y, px: x, py: y, pp: d.g, roof: d.data.roof };
 }
-function actSrc(a, k, fixed) {
-  const [ix, iy] = INSTR[k] || [16, 16], x = a.d < 0 ? a.w - ix : ix, top = a.y - a.h + 2;
-  return { k, parent: a.el, x, y: iy, vy: top + iy, px: a.x - a.w / 2 + x, py: top + iy, fixed };
+// An actor's: on its own element only along the bottom edge (fixed to the
+// screen); on a card on the stage, where the core holds it under the line.
+function actSrc(run, a, k, fixed) {
+  const [ix, iy] = INSTR[k] || [16, 16], x = a.d < 0 ? a.w - ix : ix, top = a.y - a.h + 2, px = a.x - a.w / 2 + x, py = top + iy;
+  return fixed ? { k, parent: a.el, x, y: iy, vy: py, px, py, fixed } : { k, parent: run.stage, x: px, y: py, vy: py, px, py };
 }
 // A note rising from a source, under the keep-clear line. o: g (crooked), w (white), up, ms, dx.
+// Under the awning always yellow (a white note is lost on its stripes).
 function note(run, P, s, o = {}) {
   if (!s) return;
-  const S = sprites(), sp = o.g ? S.noteG : o.w || !(P.alt = !P.alt) ? S.noteW : S.noteY;
+  const S = sprites(), sp = o.g ? S.noteG : s.roof || (!o.w && (P.alt = !P.alt)) ? S.noteY : S.noteW;
   const up = Math.min(o.up || P.up, s.vy - sp.h - KEEP.y - 2);
   if (up < 8) return;
   const dx = (o.dx != null ? o.dx : (Math.random() - 0.5) * 12) + (P.windy && s.k === "accordionist" ? 10 : 0);
@@ -368,9 +361,8 @@ function note(run, P, s, o = {}) {
 
 // ---- decorations (made once per window on cards kept by element; set per sequence)
 function pickCards(run, fm) {
-  if (fm.picked && (fm.stageEl || fm.cafeEl || fm.lampEl)) return;
-  const cards = DECOR.forDecor(run.owner), S = sprites();
-  fm.picked = true;
+  const cards = DECOR.forDecor(run.owner), S = sprites(), kept = [fm.stageEl, fm.cafeEl, fm.lampEl, ...(fm.barrierEls || [])].filter(Boolean);
+  if (kept.length && kept.every((el) => cards.some((c) => c.el === el))) return; // else (re)chosen: a card re-rendered or gone
   const st = pickCard(cards, S.stage.w + 20, { room: 64 }), ca = pickCard(cards, S.cafe.w + 16, { room: 64, avoid: st ? [st.el] : [] });
   fm.stageEl = st && st.el;
   fm.cafeEl = ca && ca.el;
@@ -410,20 +402,20 @@ function setDecor(run, fm, P) {
       startFigs(run, box);
     },
   });
-  decor(run, fm, "cafe", { el: fm.cafeEl, frame: P.cafeFrame, sway: P.sway && P.cafeFrame ? (P.windy ? 2 : 3) : 0, look, figs: cfigs }, fm.cafeEl && {
+  decor(run, fm, "cafe", { el: fm.cafeEl, frame: P.cafeFrame, wind: P.wind > 1 && P.cafeFrame ? P.wind : 0, roof: P.cafeFrame > 0, look, figs: cfigs }, fm.cafeEl && {
     id: "cafe", zone: "centre-top", w: S.cafe.w, h: S.cafe.h, inset: 8, sink: 2, pick: onCard,
     draw(box) {
       const D = box.data;
-      box.el.innerHTML = frameHtml(S.cafe, D.frame, 0, 0, { attrs: "data-awning", foot: true }) + figsHtml(S, D);
+      box.el.innerHTML = frameHtml(S.cafe, D.frame === 3 ? 1 : 0) + frameHtml(S.canopy, D.frame % 3, 0, 0, { attrs: "data-awning", style: "transform-origin:50% 0" }) + figsHtml(S, D);
       startFigs(run, box);
-      if (D.sway) { // the canopy leans in the wind (a skew keeps its top where it is)
-        const w = WIND_SWAY[D.sway]; run.fx(box.el.firstChild, [{ transform: `skewX(${-w.deg * 0.25}deg)` }, { transform: `skewX(${w.deg * 0.25}deg)` }], { duration: w.ms * 2, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }); }
+      if (D.wind) { // the canopy's valance flaps (a skew from its top: it never rises)
+        const w = WIND_SWAY[D.wind]; run.fx(box.el.querySelector("[data-awning]"), [{ transform: `skewX(${-w.deg}deg)` }, { transform: `skewX(${w.deg}deg)` }], { duration: w.ms * 2, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }); }
     },
   });
   decor(run, fm, "lamp", { el: fm.lampEl, lit: P.lamp, fadeIn: P.lamp && !(fm.lamp && !fm.lamp.dead && fm.lamp.data.lit) }, fm.lampEl && {
-    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h, inset: 8, sink: 2, pick: onCard,
+    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h + 8, inset: 8, sink: 2, pick: onCard,
     draw(box) {
-      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(44, 9, 9)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0);
+      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(44, 9, 17)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0, 0, 8); // the glow's visible part inside the box
       lights(run, box, box.el.querySelector("[data-lights]"));
     },
   });
@@ -491,7 +483,7 @@ async function weatherFx(run, fm, P, live) {
 function blowSheet(run, fm) {
   const box = firstBox(fm.stage), S = sprites();
   if (!box || !box.el.firstChild) return;
-  const el = frameEl(S.sheet, 0, box.x + 22, box.y + 30), d = Math.random() < 0.5 ? -1 : 1;
+  const el = frameEl(S.sheet, 0, box.x + 22, box.y + 30, { attrs: "data-fm-sheet" }), d = Math.random() < 0.5 ? -1 : 1;
   fm.stage.g.appendChild(el);
   run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${d * 40}px,18px) rotate(${d * 160}deg)`, opacity: 0 }], { duration: 1800, easing: "ease-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
@@ -534,23 +526,28 @@ const caseUp = (fm) => { if (fm.cases && !fm.cases.dead) DECOR.retire(fm.cases);
 async function tune(run, C, P, g, fixed) {
   const d = g.d;
   C.pose(g, 6, d);
-  for (let i = 0; i < 3; i++) { note(run, P, actSrc(g, "guitarist", fixed), { g: true }); if (!(await C.wait(1500))) return false; }
-  note(run, P, actSrc(g, "guitarist", fixed), { w: true, up: 16, ms: 2400 });
+  for (let i = 0; i < 3; i++) { note(run, P, actSrc(run, g, "guitarist", fixed), { g: true }); if (!(await C.wait(1500))) return false; }
+  note(run, P, actSrc(run, g, "guitarist", fixed), { w: !P.shelter, up: 16, ms: 2400 });
   if (!(await C.wait(1400)) || !(await C.hold([[g, 10]], 800)) || (P.blow && !(await C.hold([[g, 9]], 800)))) return false;
   return C.hold([[g, 6, -d]], 1000);
 }
-// Without cards: along the bottom edge, the guitarist and two strollers; a stop mid-screen.
-function edge(run, P, side, look) {
-  return castPass(run, { ...opts(P, side, null) }, async (C) => {
-    const M = (P.scene === "eve" ? ["guitarist"] : ["guitarist", "stroller", "strollerB"]).map((k, i) => ({ k, i, a: mk(run, C, k, look) })), g = M[0].a;
-    const act = async () => {
-      if (P.scene === "eve") return tune(run, C, P, g, true);
-      C.cycle(g, 7, 2, P.beat * 2, g.d);
-      M.slice(1).forEach((m) => C.cycle(m.a, 8, 2, 840, m.a.d));
-      for (let t = 0; t < 4000; t += P.beat) { note(run, P, actSrc(g, "guitarist", true)); if (!(await C.wait(P.beat))) return false; }
-      M.forEach((m) => C.pose(m.a, 1));
-      return true;
-    };
+// The guitarist plays at a stop when no band is drawn: a strum, a note a beat; the others sway.
+async function busk(run, C, P, M, fixed) {
+  const g = M[0].a;
+  C.cycle(g, 7, 2, P.beat * 2, g.d);
+  M.slice(1).forEach((m) => C.cycle(m.a, m.k === "kid" ? 6 : 8, 2, 840, m.a.d));
+  for (let t = 0; t < 4000; t += P.beat) { note(run, P, actSrc(run, g, "guitarist", fixed)); if (!(await C.wait(P.beat))) return false; }
+  M.forEach((m) => C.pose(m.a, 1));
+  return true;
+}
+const bandDrawn = (fm, P) => !!(P.bandAt && firstBox(P.bandAt === "cafe" ? fm.cafe : fm.stage));
+// Without a route: along the bottom edge, a stop mid-screen. The guitarist
+// tunes in the small hours; later two strollers sway, with him unless the band plays on a card.
+function edge(run, P, side, look, fm) {
+  const band = P.scene !== "eve" && bandDrawn(fm, P);
+  return castPass(run, opts(P, side, null), async (C) => {
+    const M = (P.scene === "eve" ? ["guitarist"] : band ? ["stroller", "strollerB"] : ["guitarist", "stroller", "strollerB"]).map((k, i) => ({ k, i, a: mk(run, C, k, look) }));
+    const act = () => (P.scene === "eve" ? tune(run, C, P, M[0].a, true) : band ? C.hold(M.map((m) => [m.a, [8, 9]]), 4000) : busk(run, C, P, M, true));
     return groupPass(C, null, M, { side, stops: [{ leg: 0, x: innerWidth / 2, action: act }], stand: 1 });
   });
 }
@@ -560,7 +557,7 @@ function edge(run, P, side, look) {
 async function eve(run, ctx, P, fm, side, look) {
   const T = P.shelter ? fm.cafeEl : fm.lampEl, D = P.shelter ? fm.cafe : fm.lamp;
   const legs = routeVia(run, { side, want: T ? new Set([T]) : null, max: 3 });
-  if (!legs) return edge(run, P, side, look);
+  if (!legs) return edge(run, P, side, look, fm);
   return castPass(run, opts(P, side, legs), async (C) => {
     const g = mk(run, C, "guitarist", look), k = Math.max(0, legOnCard(legs, T)), x = stopX(legs, k, D, P.shelter ? 0.5 : -1);
     const all = [groupPass(C, legs, [{ a: g }], { side, stops: [{ leg: k, x, action: () => tune(run, C, P, g, false) }], stand: 1, slip: slipOf(P) })];
@@ -576,7 +573,7 @@ async function eve(run, ctx, P, fm, side, look) {
 async function closing(run, ctx, P, fm, side, look) {
   const T = P.shelter ? fm.cafeEl : (fm.barrierEls || [])[0];
   const legs = routeVia(run, { side, want: T ? new Set([T]) : null, max: 3 });
-  if (!legs) return edge(run, P, side, look);
+  if (!legs) return edge(run, P, side, look, fm);
   return castPass(run, opts(P, side, legs), async (C) => {
     const A = mk(run, C, "accordionist", look), Dr = mk(run, C, "drummer", look);
     let bag = carry(run, A, "caseProp");
@@ -600,7 +597,7 @@ async function closing(run, ctx, P, fm, side, look) {
       return ok;
     };
     if (!(P.waiting ? (await him()) && (await her()) : (await her()) && (await him()))) return false;
-    for (const f of [6, 7]) { C.pose(Dr, f, -d); note(run, P, actSrc(Dr, "drummer")); if (!(await C.wait(P.beat))) return false; }
+    for (const f of [6, 7]) { C.pose(Dr, f, -d); note(run, P, actSrc(run, Dr, "drummer")); if (!(await C.wait(P.beat))) return false; }
     C.pose(Dr, 1, -d);
     if (!(await C.wait(600))) return false;
     caseUp(fm);
@@ -614,7 +611,7 @@ async function closing(run, ctx, P, fm, side, look) {
 async function setup(run, ctx, P, fm, side, look) {
   const T = P.shelter ? fm.cafeEl : fm.stageEl, D = P.shelter ? fm.cafe : fm.stage;
   const legs = routeVia(run, { side, want: T ? new Set([T]) : null });
-  if (!legs) return edge(run, P, side, look);
+  if (!legs) return edge(run, P, side, look, fm);
   return castPass(run, opts(P, side, legs), async (C) => {
     const M = BAND.map((k, i) => ({ k, i, a: mk(run, C, k, look) })), [G, A, Dr] = M.map((m) => m.a);
     let bag = carry(run, A, "caseProp"), stand = carry(run, Dr, "standProp");
@@ -630,14 +627,14 @@ async function setup(run, ctx, P, fm, side, look) {
       C.pose(G, 6, d);
       if (!(await C.wait(700))) return false;
       C.cycle(G, 7, 2, P.beat * 2, d);
-      for (let i = 0; i < 3; i++) { note(run, P, actSrc(G, "guitarist")); if (!(await C.wait(P.beat))) return false; }
+      for (let i = 0; i < 3; i++) { note(run, P, actSrc(run, G, "guitarist")); if (!(await C.wait(P.beat))) return false; }
       C.pose(G, 6, d);
       C.cycle(A, 6, 2, P.beat * 2, d);
-      note(run, P, actSrc(A, "accordionist"));
+      note(run, P, actSrc(run, A, "accordionist"));
       if (!(await C.wait(P.beat * 2))) return false;
       C.pose(A, 6, d);
       if (!(await C.hold([[Dr, 8]], 600))) return false;
-      for (const f of [6, 7]) { C.pose(Dr, f, d); note(run, P, actSrc(Dr, "drummer")); if (!(await C.wait(P.beat))) return false; }
+      for (const f of [6, 7]) { C.pose(Dr, f, d); note(run, P, actSrc(run, Dr, "drummer")); if (!(await C.wait(P.beat))) return false; }
       if (!(await C.hold([[G, 10], [A, 6], [Dr, 1]], 800))) return false;
       // only testing: the stand folded again, the case picked up
       stageTo(0);
@@ -654,17 +651,21 @@ async function setup(run, ctx, P, fm, side, look) {
 async function strollers(run, P, fm, side, look, acts) {
   const bandEl = P.bandAt === "cafe" ? fm.cafeEl : fm.stageEl, want = new Set([bandEl, fm.cafeEl].filter(Boolean));
   const legs = routeVia(run, { side, want: want.size ? want : null });
-  if (!legs) return edge(run, P, side, look);
+  if (!legs) return edge(run, P, side, look, fm);
   const kinds = Array.from({ length: P.strollers }, (_, i) => (i % 2 ? (P.lead === "stroller" ? "strollerB" : "stroller") : P.lead));
   if (P.kid) kinds.splice(1, 0, "kid");
+  const busker = !bandDrawn(fm, P);
+  if (busker) kinds.unshift("guitarist");
   return castPass(run, opts(P, side, legs), async (C) => {
     const M = kinds.map((k, i) => ({ k, i, a: mk(run, C, k, look) })), stops = [];
     const add = (el, d, act) => { const g = legOnCard(legs, el); if (g >= 0 && !stops.some((s) => s.leg === g)) stops.push({ leg: g, x: stopX(legs, g, d), action: () => act(C, M) }); };
-    if (P.stops) {
+    const mid = (action) => { const g = Math.min(1, legs.length - 1); stops.push({ leg: g, x: (legs[g].x0 + legs[g].x1) / 2, action }); };
+    if (busker) mid(() => busk(run, C, P, M));
+    else if (P.stops) {
       const order = [[bandEl, P.bandAt === "cafe" ? fm.cafe : fm.stage, acts.band], [bandEl !== fm.cafeEl && fm.cafeEl, fm.cafe, acts.cafe]];
       if (P.cafeFirst) order.reverse();
       order.forEach(([el, d, act]) => el && act && add(el, d, act));
-      if (!stops.length) { const g = Math.min(1, legs.length - 1); stops.push({ leg: g, x: (legs[g].x0 + legs[g].x1) / 2, action: () => acts.band(C, M) }); }
+      if (!stops.length) mid(() => acts.band(C, M));
     } else if (P.lastShelters && fm.cafeEl) { // in a storm the last one ducks under the awning for a moment
       const g = legOnCard(legs, fm.cafeEl);
       if (g >= 0) stops.push({ leg: g, x: stopX(legs, g, fm.cafe, 0.5), who: (m, i) => i === M.length - 1, action: (m) => C.hold([[m.a, 1]], 3000) });
@@ -736,7 +737,6 @@ async function evening(run, ctx, P, fm, side, look) {
   bandOn(run, fm, P, true);
   if (!P.violinFirst && !concert) playing(run, fm, P, "violinist", false);
   music(run, fm, P, live);
-  if (P.sheet) run.later(4000, () => live() && blowSheet(run, fm));
   if (concert) (async () => { // the tune ends with the drummer's flourish and starts again
     while (live() && (await run.sleep(8000)) && live()) {
       if (fm.solo) continue;
@@ -784,6 +784,7 @@ async function play(run, ctx) {
   const sb = firstBox(fm.stage);
   if (P.fog && sb) side = sb.x + sb.w / 2 > innerWidth / 2 ? 1 : -1; // in fog they walk towards the sound
   weatherFx(run, fm, P, fm.live);
+  if (P.sheet) run.later(4000, () => fm.live() && blowSheet(run, fm));
   try {
     await SCENE[P.scene](run, ctx, P, fm, side, LOOKS.of(ctx));
   } finally {
@@ -811,5 +812,5 @@ defineSeason({
     actor: { name: "the strollers", select: '[data-sf-actor="stroller"]' },
     decor: { name: "the stage", id: "stage", min: 1 },
   },
-  internals: { ART, FM_PAL, CAST, BAND, FIG_ON, INSTR, sprites, plan, sceneOf },
+  internals: { ART, FM_PAL, BAND, FIG_ON, INSTR, sprites, plan, sceneOf },
 });
