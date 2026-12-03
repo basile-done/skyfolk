@@ -6,7 +6,7 @@ Eve, dusk: the lanterns lit one by one, the accordion starts, a first waltz | qu
 Eve, night: the firemen's ball under lit lanterns | quatorze-juillet:lead,clear-night,night,warm,22
 Eve, night, rain: umbrellas over the couples, a parasol over the accordion, the engine's locker open | quatorze-juillet:lead,rainy,night,mild,17
 Eve, night, storm: couples hurry across under umbrellas, no accordion | quatorze-juillet:lead,lightning-rainy,night
-Eve, night, heat: shades, a fine mist thrown over the dancers | quatorze-juillet:lead,clear-night,night,hot,33
+Eve, night, heat: shades; at the ball (only there) a firefighter throws a fine mist over the dancers | quatorze-juillet:lead,clear-night,night,hot,33
 Day, small hours: the last waltz, the lanterns go dark one by one | quatorze-juillet:day,clear-night,night,rising,15
 Day, dawn: the dance floor swept, the lantern strings taken down | quatorze-juillet:day,sunny,dawn,cool,12
 Day, morning: the village band strolls the cards under bunting | quatorze-juillet:day,sunny,morning,mild,21

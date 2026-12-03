@@ -51,15 +51,15 @@ const RAISED = [["r", "a"], ["r", "s"], ["r", "b"], ["r", "s"], ["u", "t"], ["o"
 const sheet = (o, poses = POSES) => poses.map(([a, l, up]) => adult(o, a, l, up));
 const POMPIER = { hair: "k", top: "N", low: "N", stripe: 1 }, MAN = { hair: "a", hat: 1, top: "w", low: "b" };
 const WOMAN = { hair: "a", bun: 1, top: "y", dress: 1, dots: "n" }, WOMAN_P = { ...WOMAN, top: "P" };
-// A child, 10 × 14: striped shirt (blue and white only), brown shorts.
-const CARMS = { d: "24u25u26u27s74u75u76u77s", a: "24u25u16s74u75u86s", u: "23u22u21u20s73u72u71u70s", o: "24u14u04s74u84u94s", c: "24u25u74u84s85s", r: "24u25u26u27s74u83u82s" };
+// A child, 10 × 14: striped shirt (green and white), brown shorts.
+const CARMS = { d: "24e25e26e27s74e75e76e77s", a: "24e25e16s74e75e86s", u: "23e22e21e20s73e72e71e70s", o: "24e14e04s74e84e94s", c: "24e25e74e84s85s", r: "24e25e26e27s74e83e82s" };
 const CLEGS = { s: [[3, 3, 3], [6, 6, 6]], a: [[3, 2, 2], [6, 7, 7]], b: [[3, 3, 2], [6, 6, 7]], t: [[3, 2], [6, 7]] };
 function kid(arms, legs, up) {
   const g = grid(10, 14), R = (a, b, y, c) => hl(g, a, b, y, c);
   R(3, 6, 0, "a");
   for (let y = 1; y < 4; y++) R(3, 6, y, "s");
   px(g, 3, 1, "a"); px(g, 5, up ? 1 : 2, "k");
-  for (let y = 4; y < 8; y++) R(3, 6, y, y % 2 ? "n" : "u");
+  for (let y = 4; y < 8; y++) R(3, 6, y, y % 2 ? "n" : "e");
   R(3, 6, 8, "b"); R(3, 6, 9, "b");
   for (const xs of CLEGS[legs]) { xs.forEach((x, i) => px(g, x, 10 + i, "s")); const x = xs[xs.length - 1]; R(x, x + 1, 10 + xs.length, "k"); }
   pix(g, CARMS[arms]);
@@ -114,15 +114,15 @@ function tableFrame(k) {
   if (k === 3) pix(g, "c3wd3wz5w");
   return out(g);
 }
-// The fire engine, 40 × 18: cab on the right, a folded ladder, a grey beacon that never lights; 1: a locker open, furled umbrellas inside (rain).
+// The fire engine, 40 × 18: plain red with a dark trim, cab on the right, a folded ladder, a grey beacon that never lights; 1: a locker open, furled umbrellas inside (rain).
 function engineFrame(open) {
   const g = grid(40, 18), B = (x0, x1, y0, y1, c) => { for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, c); };
-  B(1, 38, 6, 13, "F"); B(29, 38, 2, 5, "F"); B(31, 37, 3, 4, "k"); px(g, 36, 3, "g"); B(1, 38, 10, 10, "n");
+  B(1, 38, 6, 13, "F"); B(29, 38, 2, 5, "F"); B(31, 37, 3, 4, "k"); px(g, 36, 3, "g"); B(1, 38, 10, 10, "d");
   hl(g, 2, 27, 3, "c"); hl(g, 2, 27, 5, "c");
   for (let x = 3; x < 27; x += 3) px(g, x, 4, "l");
   B(33, 34, 0, 1, "c"); B(0, 1, 12, 13, "c"); B(38, 39, 12, 13, "c");
   for (const x of [5, 29]) { B(x, x + 4, 14, 16, "k"); hl(g, x + 1, x + 3, 17, "k"); px(g, x + 2, 15, "c"); }
-  if (open) { B(12, 22, 7, 12, "k"); for (const x of [14, 17, 20]) B(x, x, 8, 11, x === 17 ? "v" : "u"); }
+  if (open) { B(12, 22, 7, 12, "k"); for (const x of [14, 17, 20]) B(x, x, 8, 11, x === 14 ? "y" : x === 17 ? "G" : "O"); }
   return out(g);
 }
 // Bunting, an 18 × 7 tile: a string and three pennants, blue, white, red.
@@ -203,46 +203,53 @@ function buntingLook(ctx) {
   return w >= 2 ? [3, 2, 420] : [0, 2, 900];
 }
 // Firework colours: gold, rose, mint, lilac, pale blue, warm white. Pale blue
-// only on every fourth burst, warm white two after it: never together, never neighbours.
+// only on every fourth burst, warm white two after it: never together, never
+// neighbours; pale blue never with rose; warm white never first (the first
+// colour is the bloom and the fog glow's core).
 const FW = ["#ffc94a", "#ff7aa8", "#6fdc9a", "#b48cff", "#8fc8ff", "#fff1c9"];
 function burstColours(i, rnd = Math.random) {
   const pool = FW.filter((c, k) => k < 4 || (k === 4 && i % 4 === 0) || (k === 5 && i % 4 === 2));
-  const a = pool[Math.floor(rnd() * pool.length)], rest = pool.filter((c) => c !== a);
-  return [a, rest[Math.floor(rnd() * rest.length)]];
+  const a = pool[Math.floor(rnd() * pool.length)], rest = pool.filter((c) => c !== a && !((a === FW[4] && c === FW[1]) || (a === FW[1] && c === FW[4])));
+  const b = rest[Math.floor(rnd() * rest.length)];
+  return a === FW[5] ? [b, a] : [a, b];
 }
 
 // ---- the cards: roles kept for the window
 // Up to n cards (the widest of the upper ones) no other role holds.
+const ROOM = 72; // the room a dance or a walk over the ball cards needs
 function claim(st, cards, n, minW) {
-  const out = byTop(cards, (c) => c.width >= minW && !st.used.has(c.el)).slice(0, 6).sort((a, b) => b.width - a.width).slice(0, n);
+  const out = upperCards(cards, minW).filter((c) => !st.used.has(c.el)).sort((a, b) => b.width - a.width).slice(0, n);
   out.forEach((c) => st.used.add(c.el));
   return new Set(out.map((c) => c.el));
 }
 function buntDecor(run, st, P) {
-  const S = sprites(), [from, n, ms] = buntingLook(P.ctx);
+  const S = sprites(), ms = buntingLook(P.ctx)[2];
   return edgeStrip(run, "bunting", {
-    h: S.bunting.h, inset: 4, sink: 3, ms, data: { plan: P.bunt },
+    h: S.bunting.h, inset: 4, sink: 3, ms, data: { plan: P.bunt }, keep: () => !!st.bunt && buntingPlan(st.ctx).max > 0,
     pick: (cards, d) => {
       const ok = cards.filter((c) => !st.used.has(c.el) && c.width >= 60), p = d.data.plan;
       keepChoice(ok, st.on, p.live ? p.pre : p.max);
       return ok.filter((c) => st.on.has(c.el)).slice(0, p.max);
     },
-    sprite: () => S.bunting, frames: () => (n > 1 ? [from, n] : from),
+    sprite: () => S.bunting, frames: (box) => { const [from, n] = buntingLook(box.ctx || P.ctx); return n > 1 ? [from, n] : from; },
   });
 }
 // The lantern strings on the ball cards; lit ones get a breathing glow under each lantern.
+const LAMP_SCENES = ["lanterns", "lighting", "ball", "lastWaltz", "sweep"];
 function lampsDecor(run, st, P) {
-  const S = sprites(), ctx = P.ctx, snow = ctx.family === "snow", size = ctx.family === "fog" ? 34 : 26;
+  const S = sprites();
   return edgeStrip(run, "lampions", {
-    h: S.lamps.h, inset: 6, sink: 3, ms: windOf(ctx) >= 2 ? 520 : 2600,
+    h: S.lamps.h, inset: 6, sink: 3, ms: windOf(P.ctx) >= 2 ? 520 : 2600, keep: () => LAMP_SCENES.includes(st.sc),
     pick: (cards) => cards.filter((c) => st.lamps.has(c.el)),
-    sprite: () => S.lamps, frames: (box) => (!st.lit.has(box.card.el) ? 0 : snow ? 3 : [1, 2]),
+    sprite: () => S.lamps, frames: (box) => (!st.lit.has(box.card.el) ? 0 : (box.ctx || P.ctx).family === "snow" ? 3 : [1, 2]),
     drawn: (box, strip) => {
       if (!st.lit.has(box.card.el)) return;
+      const size = (box.ctx || P.ctx).family === "fog" ? 34 : 26;
       let h = "", k = 0;
-      for (let x0 = 0; x0 < box.w && k < 24; x0 += S.lamps.w) for (const dx of LAMP_X) if (x0 + dx < box.w - 4 && k++ < 24) h += `<div class="lw" style="position:absolute;left:0;top:0">${glowHtml(size, x0 + dx, box.h - S.lamps.h + LAMP_Y)}</div>`;
+      for (let x0 = 0; x0 < box.w && k < 60; x0 += S.lamps.w) for (const dx of LAMP_X) if (x0 + dx < box.w - 4 && k++ < 60) h += `<div class="lw" style="position:absolute;left:0;top:0">${glowHtml(size, x0 + dx, box.h - S.lamps.h + LAMP_Y)}</div>`;
       strip.insertAdjacentHTML("beforebegin", h);
-      if (st.fresh === box.card.el) [...box.el.querySelectorAll(".lw")].forEach((g, i) => run.fx(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, delay: i * 400, easing: "ease-in", fill: "backwards" }));
+      // Lit now (or lit again at a new sequence): the glows come up one after another, each over 2 s.
+      if (st.fresh && st.fresh.has(box.card.el)) [...box.el.querySelectorAll(".lw")].forEach((g, i, a) => run.fx(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 2000, delay: i * Math.min(400, 4000 / a.length), easing: "ease-in", fill: "backwards" }));
     },
   });
 }
@@ -269,7 +276,7 @@ function tieLamps(run, st, el, side) {
 function light(st, el) {
   if (st.lit.has(el) || !st.lamps.has(el)) return;
   st.lit.add(el);
-  st.fresh = el;
+  st.fresh = new Set([el]);
   DECOR.redraw(st.lampD);
   st.fresh = null;
 }
@@ -277,9 +284,9 @@ function light(st, el) {
 async function darken(run, st, el) {
   const b = st.lampD && !st.lampD.dead && st.lampD.boxes.get(el);
   if (!b || !st.lit.has(el)) return true;
-  const gs = [...b.el.querySelectorAll(".lw")];
-  gs.forEach((g, i) => run.fx(g, [{ opacity: 0 }], { duration: 2400, delay: i * 300, fill: "forwards" }));
-  const ok = await run.sleep(2400 + gs.length * 300);
+  const gs = [...b.el.querySelectorAll(".lw")], step = Math.min(300, 3000 / Math.max(1, gs.length));
+  gs.forEach((g, i) => run.fx(g, [{ opacity: 0 }], { duration: 2400, delay: i * step, fill: "forwards" }));
+  const ok = await run.sleep(2400 + gs.length * step);
   st.lit.delete(el);
   DECOR.redraw(st.lampD);
   return ok;
@@ -290,40 +297,56 @@ async function unhang(run, st, el) {
   if (b) await run.fx(b.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished.catch(() => {});
   st.lamps.delete(el);
   st.lit.delete(el);
+  st.down.add(el);
   DECOR.redraw(st.lampD);
 }
-// The window's decorations for this scene (each from the phase, never from an earlier one).
+// The window's decorations for this scene (each from the phase, never from
+// an earlier one). Each leaves (keep) once a sequence of a scene without it begins.
+const EVE = new Set([...SCENES.lead, "lastWaltz", "sweep"]);
+const shadeOf = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? 1 : ctx.band === "hot" ? 0 : -1);
+const live = (d) => d && !d.dead;
 function setUp(run, st, P) {
-  const S = sprites(), sc = P.sc, ctx = P.ctx, all = DECOR.forDecor(run.owner), pass = DECOR.forPass(run.owner);
-  const eve = ctx.part === "lead" || sc === "lastWaltz" || sc === "sweep";
-  if (eve && !st.ball) st.ball = claim(st, pass.length ? pass : all, innerWidth >= 1100 ? 2 : 1, 150);
-  if (eve && !st.engine) {
-    const e = claim(st, all, 1, 100);
-    st.engineEls = e;
+  const S = sprites(), sc = P.sc, all = DECOR.forDecor(run.owner), pass = DECOR.forPass(run.owner), roomy = pass.filter((c) => c.room >= ROOM);
+  const eve = EVE.has(sc);
+  if (eve && !st.ball) st.ball = claim(st, roomy.length ? roomy : pass.length ? pass : all, innerWidth >= 1100 ? 2 : 1, 150);
+  if (eve && !live(st.engine)) {
+    const e = st.engineEls || (st.engineEls = claim(st, all, 1, 100));
     st.engine = e.size ? cardSpots(run, "engine", [...e].map((el) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: P.wet ? 1 : 0 })), { h: S.engine.h, sprite: () => S.engine }) : null;
-  }
-  const shade = P.wet ? 1 : P.hot ? 0 : -1;
-  if (sc === "feast" && !st.table) {
-    const e = claim(st, all, 1, 110);
+    if (st.engine) st.engine.keep = () => EVE.has(st.sc);
+  } else if (eve && st.engine.data.spots[0].frame !== (P.wet ? 1 : 0)) spotFrame(st.engine, st.engine.data.spots[0], P.wet ? 1 : 0);
+  if (sc === "feast" && !live(st.table)) {
+    const e = st.tableEls || (st.tableEls = claim(st, all, 1, 110)), roof = shadeOf(P.ctx) >= 0;
     st.table = e.size ? cardSpots(run, "table", [...e].map((el) => ({ el, frac: 0.5, frame: 0 })), {
-      h: S.table.h + (shade >= 0 ? 16 : 0), sprite: () => S.table,
-      drawn: (box, s) => { if (shade >= 0) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, shade, s.x0 - box.x + (S.table.w - S.parasol.w) / 2, 0)); },
+      h: S.table.h + (roof ? 16 : 0), sprite: () => S.table,
+      drawn: (box, s) => { const f = shadeOf(box.ctx || P.ctx); if (roof && f >= 0) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, f, s.x0 - box.x + (S.table.w - S.parasol.w) / 2, 0)); },
     }) : null;
+    if (st.table) st.table.keep = () => st.sc === "feast";
   }
-  if (sc === "fireworks" && !st.crowd) {
-    const e = claim(st, all, innerWidth >= 700 ? 2 : 1, 90);
+  if (sc === "fireworks" && !live(st.crowd)) {
+    const e = st.crowdEls || (st.crowdEls = claim(st, all, innerWidth >= 700 ? 2 : 1, 90)), roof = P.wet;
     st.crowd = e.size ? cardSpots(run, "crowd", [...e].map((el, i) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: i % 2 ? 2 : 0, base: i % 2 ? 2 : 0 })), {
-      h: S.crowd.h + (P.wet ? 16 : 0), sprite: () => S.crowd,
-      drawn: (box, s) => { if (P.wet) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, 1, s.x0 - box.x + (S.crowd.w - S.parasol.w) / 2, 0)); },
+      h: S.crowd.h + (roof ? 16 : 0), sprite: () => S.crowd,
+      drawn: (box, s) => { if (roof && shadeOf(box.ctx || P.ctx) === 1) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, 1, s.x0 - box.x + (S.crowd.w - S.parasol.w) / 2, 0)); },
     }) : null;
+    if (st.crowd) st.crowd.keep = () => st.sc === "fireworks";
   }
-  if (eve && !["watch", "polish", "bunting"].includes(sc)) {
-    if (sc !== "lanterns") for (const el of st.ball) st.lamps.add(el);
-    if (sc === "ball" || sc === "lastWaltz") for (const el of st.ball) st.lit.add(el);
-    if (!st.lampD) st.lampD = lampsDecor(run, st, P);
+  if (LAMP_SCENES.includes(sc)) {
+    // The lantern strings as this scene has them: hung (unless taken down at
+    // dawn), lit at the ball and the last waltz, unlit in the afternoon and at dawn.
+    const lit = sc === "ball" || sc === "lastWaltz", dark = sc === "lanterns" || sc === "sweep";
+    let changed = false;
+    st.fresh = new Set();
+    for (const el of st.ball) {
+      if (sc !== "lanterns" && !st.down.has(el) && !st.lamps.has(el)) { st.lamps.add(el); changed = true; }
+      if (lit && st.lamps.has(el) && !st.lit.has(el)) { st.lit.add(el); st.fresh.add(el); changed = true; }
+      if (dark && st.lit.delete(el)) changed = true;
+    }
+    if (!live(st.lampD)) st.lampD = lampsDecor(run, st, P);
+    else if (changed) DECOR.redraw(st.lampD);
+    st.fresh = null;
   }
   if (P.bunt.max) {
-    if (!st.bunt) st.bunt = buntDecor(run, st, P);
+    if (!live(st.bunt)) st.bunt = buntDecor(run, st, P);
     else if (st.bunt.data.plan.max !== P.bunt.max) { st.bunt.data.plan = P.bunt; DECOR.redraw(st.bunt); }
   }
 }
@@ -354,7 +377,7 @@ const notes = (run, a, every, on) => follow(run, a.el, () => { if (on()) rise(ru
 // A group walking a route over the cards (or along the bottom edge), stopping where o.stops says.
 function walkers(run, P, list, o = {}) {
   const S = sprites(), k = P.look.hurry ? LOOKS.HURRY : 1;
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= (o.room || 64));
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= (o.room || ROOM));
   const legs = cards.length >= 2 ? routeVia(run, { cards, side: P.side, want: o.want, max: 4 }) : null;
   return castPass(run, { side: P.side, legs, speed: (o.speed || 62) * k, cycle: 480 / k }, async (C, legs) => {
     const M = list.map((m, i) => ({ ...m, i, a: C.actor(S[m.kind], m.name || m.kind, { dress: dress(run, P, m.kind, m) }) }));
@@ -407,8 +430,11 @@ function tying(run, st, P) {
     want, beat: "lead",
     stops: (route, M, C) => route.map((L, j) => L.c && want.has(L.c.el) && {
       leg: j, x: mid(L), action: async (m) => {
+        const el = L.c.el, ball = st.ball && st.ball.has(el), p = live(st.bunt) && st.bunt.data.plan;
+        // Nothing left to tie here: he only looks the strings over.
+        if (ball ? st.lamps.has(el) : !p || st.on.has(el) || st.on.size >= p.max) return C.hold([[m.a, FR.look]], 900);
         if (!(await C.hold([[m.a, FR.reach]], 1200))) return false;
-        if (st.ball && st.ball.has(L.c.el)) tieLamps(run, st, L.c.el, legDir(L)); else tie(run, st, L.c.el, legDir(L));
+        if (ball) tieLamps(run, st, el, legDir(L)); else tie(run, st, el, legDir(L));
         return true;
       },
     }),
@@ -419,12 +445,14 @@ function tying(run, st, P) {
 // o: couples, lengths, slow, rest (the accordion closes and he leaves), clap, out (the lanterns go dark).
 function dance(run, st, P, o) {
   const S = sprites(), ds = P.ds, slow = o.slow ? 26 / 34 : 1, hot = P.hot && o.clap;
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 72);
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM);
   const legs = cards.length >= 2 ? routeVia(run, { cards, side: P.side, want: st.ball, max: 3 }) : null;
-  if (o.out) run.sleep(8000).then(async (ok) => { for (const el of st.ball) if (!ok || !(ok = await darken(run, st, el))) return; });
+  if (o.out) run.sleep(8000).then((ok) => ok && Promise.all([...st.ball].map((el) => darken(run, st, el))));
   return castPass(run, { side: P.side, legs, speed: 62, cycle: 480 }, async (C, legs) => {
     const onBall = legs && legs.filter((g) => st.ball.has(g.c.el)), L = legs ? longest(onBall.length ? onBall : legs) : edgeLeg(P.side, 40);
-    const d = legDir(L), e0 = L.c ? L.x0 : d > 0 ? 50 : innerWidth - 50, e1 = L.c ? L.x1 : d > 0 ? innerWidth - 50 : 50;
+    const d = legDir(L);
+    stretchLeg(L, L.x0 - d * 1e4, L.x1 + d * 1e4); // the whole card is the dance floor
+    const e0 = L.c ? L.x0 : d > 0 ? 50 : innerWidth - 50, e1 = L.c ? L.x1 : d > 0 ? innerWidth - 50 : 50;
     const jobs = [];
     let acc = null;
     if (!ds.hurry) {
@@ -442,7 +470,7 @@ function dance(run, st, P, o) {
       }));
     }
     let pomp = null;
-    if (o.clap && !ds.hurry && (hot || P.r < 0.5)) {
+    if (o.clap && !ds.hurry && (hot || Math.random() < 0.5)) {
       pomp = C.actor(S.pompier, "pompier", { dress: dress(run, P, "pompier") });
       jobs.push(C.wait(600).then((ok) => ok && enter(C, pomp, L, e0 + d * 6, d)).then(async (ok) => {
         if (!ok) return false;
@@ -453,13 +481,22 @@ function dance(run, st, P, o) {
         return C.hold([[pomp, FR.reach]], 1000);
       }));
     }
-    const k = ds.hurry ? 1 : 4, near = e0 + d * (pomp ? 40 : 14), far = e1 - d * (acc ? 52 : 14);
-    const kinds = ["coupleA", "coupleB", "coupleC"].slice(0, o.couples);
-    if (P.r < 0.5) kinds.reverse();
+    // One couple per 70 px of free floor (o.couples at most), 62 px apart: each
+    // turns at its own ends and they all set off together, so they keep apart.
+    const k = ds.hurry ? 1 : 4, near = e0 + d * (pomp ? 40 : 14), far = e1 - d * (acc ? 52 : 14), GAP = 62;
+    const many = Math.max(1, Math.min(o.couples, Math.floor(Math.abs(far - near) / 70)));
+    const kinds = ["coupleA", "coupleB", "coupleC"].slice(0, many);
+    if (Math.random() < 0.5) kinds.reverse();
     const cs = kinds.map((kind) => C.actor(S[kind], "couple", { n: k, speed: ds.speed * slow, cycle: (ds.frame * 4) / slow, dress: dress(run, P, kind, { glow: 90, umb: [7, -14], mouth: null }) }));
+    let ready = 0, go;
+    const set = new Promise((r) => (go = r)), arrive = () => { if (++ready === cs.length) go(); };
     await Promise.all(jobs.concat(cs.map(async (a, i) => {
-      if (!(await C.wait(900 * i + (acc ? 900 : 0))) || !(await enter(C, a, L, near + d * i * 10, d))) return false;
-      for (let n = 0; n < (ds.hurry ? 1 : o.lengths); n++) if (!(await C.walk(a, L, n % 2 ? near : far))) return false;
+      const lo = near + d * i * GAP, hi = far - d * (cs.length - 1 - i) * GAP;
+      const ok = (await C.wait(900 * i + (acc ? 900 : 0))) && (await enter(C, a, L, lo, d));
+      arrive();
+      if (!ok) return false;
+      await set;
+      for (let n = 0; n < (ds.hurry ? 1 : o.lengths); n++) if (!(await C.walk(a, L, n % 2 ? lo : hi))) return false;
       return ds.hurry || C.hold([[a, FR.bow]], 1000);
     })));
     if (acc) acc.playing = false;
@@ -469,7 +506,11 @@ function dance(run, st, P, o) {
 async function lighting(run, st, P) {
   await walkers(run, P, [{ kind: "pompier", pin: lampPin(run, P) }], {
     speed: 55, want: st.ball,
-    stops: (route, M, C) => route.map((L, j) => L.c && st.ball.has(L.c.el) && { leg: j, x: mid(L), action: (m) => { light(st, L.c.el); return C.hold([[m.a, FR.reach]], 1200); } }),
+    stops: (route, M, C) => route.map((L, j) => L.c && st.ball.has(L.c.el) && { leg: j, x: mid(L), action: (m) => {
+      if (st.lit.has(L.c.el)) return C.hold([[m.a, FR.look]], 900); // lit already: he looks up at them
+      light(st, L.c.el);
+      return C.hold([[m.a, FR.reach]], 1200);
+    } }),
   });
   for (const el of st.ball) light(st, el);
   return dance(run, st, P, { couples: 1, lengths: 1 });
@@ -481,7 +522,7 @@ function sweep(run, st, P) {
   const S = sprites();
   return walkers(run, P, [{ kind: "pompier", pin: (el) => { run.wear(el, S.broom, 24, 8, "broom"); if (P.fog) lampPin(run, P)(el); } }, { kind: "pompier" }], {
     want: st.ball,
-    stops: (route, M, C) => route.map((L, j) => L.c && st.lamps.has(L.c.el) && {
+    stops: (route, M, C) => route.map((L, j) => L.c && st.ball.has(L.c.el) && {
       leg: j, x: mid(L), action: async (m) => {
         C.pose(M[1].a, FR.yawn);
         for (let n = 0; n < 3; n++) {
@@ -489,6 +530,7 @@ function sweep(run, st, P) {
           if (q) for (const colour of ["#ffd56b", "#f4a6c0", "#6cc072"]) puff(run, q.x + q.d * 14, q.y - 4, { n: 2, spread: 16, colour, dx: q.d * 20 });
           if (!(await C.hold([[m.a, n % 2 ? 1 : FR.work]], 600))) return false;
         }
+        if (!st.lamps.has(L.c.el)) return true; // taken down already this window
         if (!(await C.hold([[m.a, FR.reach]], 900))) return false;
         await unhang(run, st, L.c.el);
         return true;
@@ -498,7 +540,7 @@ function sweep(run, st, P) {
 }
 // The band: trumpet, tuba and drum, a child or two behind; notes from the trumpet; one stop where they play.
 function band(run, st, P) {
-  const kids = P.r < 0.5 ? 1 : 2, list = [{ kind: "trumpeter", name: "trumpeter", glow: 90 }, { kind: "tuba", glow: 90 }, { kind: "drummer", umb: null, glow: 90 }].concat(Array(kids).fill({ kind: "child" }));
+  const kids = Math.random() < 0.5 ? 1 : 2, list = [{ kind: "trumpeter", name: "trumpeter", glow: 90 }, { kind: "tuba", glow: 90 }, { kind: "drummer", umb: null, glow: 90 }].concat(Array(kids).fill({ kind: "child" }));
   return walkers(run, P, list, {
     gap: 30, speed: 56, room: 72, beat: "each",
     start: (C, M) => {
@@ -529,7 +571,7 @@ function bandStands(run, st, P) {
       on = false;
       return C.hold([[a, 1]], 800);
     });
-    const waltz = !P.ds.hurry && P.r < 0.5 && (async () => {
+    const waltz = !P.ds.hurry && Math.random() < 0.5 && (async () => {
       const a = C.actor(S.coupleA, "couple", { speed: P.ds.speed, cycle: P.ds.frame * 4, dress: dress(run, P, "coupleA", { glow: 90, umb: [7, -14], mouth: null }) });
       if (!(await C.wait(1500)) || !(await enter(C, a, L, x - d * 80, d))) return false;
       return (await C.walk(a, L, x + d * 80)) && C.hold([[a, FR.bow]], 1000);
@@ -566,6 +608,7 @@ function dot(run, css, kf, ms, kind, id, easing = "linear") {
   const p = document.createElement("div");
   p.className = "pt";
   p.dataset.qj = kind;
+  p.dataset.sfFixed = ""; // fixed to the screen: a scroll does not move the sky
   if (id != null) p.dataset.b = id;
   p.style.cssText = css;
   run.stage.appendChild(p);
@@ -576,7 +619,8 @@ async function rocketUp(run, x, y0, yTop, o = {}) {
   const el = document.createElement("div"), top = o.fizzle ? y0 - (y0 - yTop) * 0.45 : yTop;
   el.className = "pt";
   el.dataset.qj = "rocket";
-  el.style.cssText = "width:2px;height:6px;background:#ffd56b;opacity:.9";
+  el.dataset.sfFixed = "";
+  el.style.cssText = `width:2px;height:6px;background:#ffd56b;opacity:.9;${RIM}`;
   run.stage.appendChild(el);
   let up = true;
   const fly = run.fx(el, [{ transform: tr(x, y0) }, { transform: tr(x, top) }], { duration: o.ms || 1400 + Math.random() * 400, easing: "cubic-bezier(.3,.6,.45,1)", fill: "forwards" }).finished.then(() => true, () => false);
@@ -588,7 +632,7 @@ async function rocketUp(run, x, y0, yTop, o = {}) {
   }
   const ok = (await fly) && !run.dead;
   if (ok && o.fizzle) {
-    puff(run, x, top, { n: 8, spread: 20, colour: "#9aa3ad", ms: 800 });
+    puff(run, x, top, { n: 8, spread: 20, colour: "#9aa3ad", ms: 800, fixed: true });
     await run.fx(el, [{ transform: tr(x, top), opacity: 0.9 }, { transform: tr(x + 4, top + 40), opacity: 0 }], { duration: 900, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
   }
   el.remove();
@@ -636,11 +680,19 @@ async function volley(run, st, P) {
   for (let i = 0; i < n + 3; i++) {
     const fin = i >= n;
     while (st.alive >= 2) if (!(await run.sleep(150))) return false;
-    let t;
-    do t = 2 + Math.floor(Math.random() * 7); while (last.includes(t));
+    // Never in the same tenth as the last two, and never on the watchers: 90 px above a crowd spot near it.
+    const spots = live(st.crowd) ? st.crowd.data.spots.filter((q) => q.cx != null) : [];
+    let t, x, y, tries = 0;
+    do {
+      do t = 2 + Math.floor(Math.random() * 7); while (last.includes(t));
+      x = Math.min(0.85, Math.max(0.15, (t + Math.random()) / 10)) * W;
+      y = y0 + Math.random() * (y1 - y0);
+      for (const q of spots) if (Math.abs(x - q.cx) < 90) y = Math.min(y, q.top - 90);
+    } while (y < y0 && ++tries < 8);
+    y = Math.max(y, y0);
     last.unshift(t);
     last.length = Math.min(last.length, 2);
-    const x = Math.min(0.85, Math.max(0.15, (t + Math.random()) / 10)) * W, y = y0 + Math.random() * (y1 - y0), id = (st.burstId = (st.burstId || 0) + 1);
+    const id = (st.burstId = (st.burstId || 0) + 1);
     st.alive++; // a slot from the launch: at most two rockets or bursts at once
     flying.push((async () => {
       if (!(await rocketUp(run, x, bottom, y, { fizzle: P.sky === "fizzle" && i % 3 === 2 }))) return st.alive--;
@@ -677,15 +729,16 @@ async function fireworks(run, st, P) {
 // ---- one sequence
 const PLAY = {
   watch, polish, bunting: tying, lanterns: tying, lighting,
-  ball: (run, st, P) => dance(run, st, P, { couples: innerWidth >= 1100 ? 3 : 2, lengths: P.r < 0.5 ? 3 : 2, clap: true }),
+  ball: (run, st, P) => dance(run, st, P, { couples: 3, lengths: Math.random() < 0.5 ? 3 : 2, clap: true }),
   lastWaltz: (run, st, P) => dance(run, st, P, { couples: 1, lengths: 2, slow: true, rest: true, out: true }),
   sweep, band, feast, torches, fireworks,
 };
 async function play(run, ctx) {
-  const st = run.qj || (run.qj = { n: 0, used: new Set(), on: new Set(), lamps: new Set(), lit: new Set() });
+  const st = run.qj || (run.qj = { n: 0, used: new Set(), on: new Set(), lamps: new Set(), lit: new Set(), down: new Set() });
   const sc = scene(ctx), f = ctx.family;
-  const P = { ctx, sc, side: st.n++ % 2 ? -1 : 1, look: LOOKS.of(ctx), bunt: buntingPlan(ctx), sky: skyPlan(ctx), ds: danceSpeed(ctx), r: Math.random(), wet: f === "rain" || f === "storm", hot: ctx.band === "hot", fog: f === "fog" };
+  const P = { ctx, sc, side: st.n++ % 2 ? -1 : 1, look: LOOKS.of(ctx), bunt: buntingPlan(ctx), sky: skyPlan(ctx), ds: danceSpeed(ctx), wet: f === "rain" || f === "storm", hot: ctx.band === "hot", fog: f === "fog" };
   if (!(await run.settle(1500))) return;
+  Object.assign(st, { sc, ctx });
   setUp(run, st, P);
   await PLAY[sc](run, st, P);
   await run.sleep(1200);

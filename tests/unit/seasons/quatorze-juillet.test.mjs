@@ -82,8 +82,8 @@ describe("the story", () => {
     assert.equal(look({ family: "snow", condition: "snowy" }), 5);
     assert.deepEqual(I.buntingLook(ctx("day", "morning", { band: "freezing" })).slice(0, 2), [0, 1]);
   });
-  test("burst colours: two different ones from the soft six; never pale blue with warm white, in one burst or two neighbours", () => {
-    const PALE = "#8fc8ff", WARM = "#fff1c9";
+  test("burst colours: two different ones from the soft six; never pale blue with warm white (in one burst or two neighbours) or with rose; warm white never first", () => {
+    const PALE = "#8fc8ff", WARM = "#fff1c9", ROSE = "#ff7aa8";
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const bunting = [I.ART.bunting.pal.B, I.ART.bunting.pal.Q, I.ART.bunting.pal.R].map((c) => c.toLowerCase());
@@ -94,6 +94,8 @@ describe("the story", () => {
       assert.notEqual(c[0], c[1]);
       for (const x of c) { assert.ok(I.FW.includes(x), x); assert.ok(!bunting.includes(x.toLowerCase()), x); }
       assert.ok(!(c.includes(PALE) && c.includes(WARM)), `burst ${i}`);
+      assert.ok(!(c.includes(PALE) && c.includes(ROSE)), `burst ${i}: pale blue with rose`);
+      assert.notEqual(c[0], WARM, `burst ${i}: warm white is never the bloom or the glow's core`);
       if (prev) assert.ok(!((prev.includes(PALE) && c.includes(WARM)) || (prev.includes(WARM) && c.includes(PALE))), `bursts ${i - 1}, ${i}`);
       prev = c;
     }
@@ -108,10 +110,27 @@ describe("the sprites", () => {
       else assert.equal(has, false, `${name} uses a bunting colour`);
     }
   });
+  test("no other sprite holds a blue, a white and a red in one frame (the engine, the crowd, the child's shirt)", () => {
+    const BLUE = /[uvgB]/, WHITE = /[nwQ]/, RED = /[rFR]/;
+    for (const [name, d] of Object.entries(I.ART)) {
+      if (name === "bunting" || name === "roll") continue;
+      d.frames.forEach((f, i) => {
+        const all = f.join("");
+        assert.ok(!(BLUE.test(all) && WHITE.test(all) && RED.test(all)), `${name} frame ${i}`);
+      });
+    }
+  });
+  test("the engine is plain red with a dark trim (no white band); the umbrellas in its locker are not blue", () => {
+    for (const f of I.ART.engine.frames) assert.doesNotMatch(f.join(""), /[nwQuvB]/);
+  });
   test("nothing is named for a flag; the firefighters and the band are bare-headed (only hair on top of the head)", () => {
     for (const name of Object.keys(I.ART)) assert.doesNotMatch(name, /flag|drapeau|cockade|marianne/i);
     for (const name of ["pompier", "trumpeter", "tuba", "drummer"]) {
-      for (const f of I.ART[name].frames.slice(0, 4)) for (const row of f.slice(0, 2)) assert.match(row.slice(5, 9), /^[kab.]+$/, `${name}: ${row}`);
+      for (const f of I.ART[name].frames.slice(0, 4)) for (const row of f.slice(0, 2)) {
+        assert.match(row.slice(5, 11), /^[kabcm.]+$/, `${name}: ${row}`);
+        // No wider than the head (columns 5–10): no brim, no helmet; only the brass of the trumpet and the tuba may reach up there.
+        assert.match(row.slice(0, 5) + row.slice(11), /^[.m]*$/, `${name}: ${row}`);
+      }
     }
   });
   test("every character sheet has its snow overlay, frame for frame, one pixel more each side", () => {
