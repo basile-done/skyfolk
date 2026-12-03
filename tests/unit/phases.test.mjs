@@ -81,7 +81,8 @@ describe("every holiday plays something in every phase of every simulated day", 
         }
       }
     }
-    assert.ok(checked >= dated.length * 5 * steps.length, `${checked} checks`);
+    const days = dated.reduce((k, s) => k + s.parts.lead.days + s.parts.after.days + s.date.occ(2027)[0].end - s.date.occ(2027)[0].start + 1, 0);
+    assert.equal(checked, days * steps.length, `${checked} checks`);
   });
 });
 
