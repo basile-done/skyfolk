@@ -124,9 +124,11 @@ function adult(kind, p) {
   if (!rd) { [[8, 6], [7, 7], [6, 8], [5, 9], [4, 10]].forEach(([x, y]) => P(x, y, "a")); H(1, 3, 11, "a"); H(1, 3, 12, "a"); H(1, 3, 13, "b"); }
   else if (p <= 3) { H(2, 3, 9, "w"); H(2, 3, 10, "L"); H(2, 3, 11, "w"); } // the paper folded under the far arm
   const hx = p === A.laugh || p === A.laugh2 ? 3 : 4, bare = !rd && p === A.fan;
-  EYES[kind][p] = p === A.read && rd ? null : head(P, hx, 0, rd ? "h" : "a", p === A.look, !rd && !bare);
+  const eyes = head(P, hx, 0, rd ? "h" : "a", p === A.look, !rd && !bare);
+  EYES[kind][p] = p === A.read && rd ? null : eyes;
   if (bare) { H(hx + 1, hx + 4, 0, "a"); H(hx, hx + 5, 1, "a"); }
-  if (p !== A.look) { if (rd) { P(hx + 4, 3, "k"); P(hx + 5, 3, "k"); } else P(hx + 4, 3, "k"); }
+  if (p === A.read && rd) {} // the face behind the paper
+  else if (p !== A.look) { if (rd) { P(hx + 4, 3, "k"); P(hx + 5, 3, "k"); } else P(hx + 4, 3, "k"); }
   else P(hx + 1, 3, "k");
   if (p === A.laugh2) P(hx + 5, 4, "k");
   const legs = (pts) => pts.forEach(([x, y, c]) => P(x, y, c));
@@ -145,7 +147,8 @@ function adult(kind, p) {
     case A.point: legs(stand); arm([[8, 7], [9, 7], [10, 7], [11, 7], [12, 7, "s"]]); break;
     case 13:
       legs(stand);
-      if (rd) { for (let y = 1; y <= 8; y++) H(8, 12, y, "w"); P(10, 1, "k"); for (const y of [3, 5, 7]) { P(9, y, "L"); P(11, y, "L"); } P(8, 9, "s"); P(12, 9, "s"); arm([[7, 8], [8, 8]]); }
+      // the paper open before the face: only the top two rows of hair show
+      if (rd) { arm([[7, 8], [8, 8]]); for (let y = 2; y <= 9; y++) H(5, 12, y, "w"); for (let y = 2; y <= 9; y++) P(9, y, "k"); for (const y of [4, 6, 8]) { H(6, 7, y, "L"); H(10, 11, y, "L"); } P(5, 10, "s"); P(12, 10, "s"); }
       else arm([[8, 8], [9, 9], [10, 10], [11, 11, "s"]]);
       break;
     case A.fan:
@@ -173,17 +176,20 @@ const BACK_FISH = [
 const FISH_BODY = ["...ttt....", "..FtttF...", ".FnkFfFF..", "FFFFFfFF..", ".FFFfFFF..", "..FFFF...."];
 const tail = (rows, up) => dots(rows, (up ? [[9, 0], [8, 1], [9, 1], [8, 2], [8, 3], [9, 3]] : [[9, 1], [8, 2], [9, 2], [8, 3], [8, 4], [9, 4], [9, 5]]).map(([x, y]) => [x, y, "f"]));
 const sag = (rows) => rows.map((r, y) => [...r].map((ch, x) => ((x < 2 || x > 7) && y > 0 ? rows[y - 1][x] : ch)).join(""));
+const soggy = (rows) => rows.map((r, y) => (y === 5 ? r.replace(/F/g, "f") : r)); // the wet belly darkens
 const CARD_FISH = [
   tail(FISH_BODY, false),
   tail(dots(FISH_BODY, [[6, 0, "F"]]), true),
-  dots(tail(sag(FISH_BODY), false), [[5, 0, "."], [6, 0, "t"]]),
-  dots(tail(sag(FISH_BODY), true), [[5, 0, "."], [6, 0, "t"]]),
-  dots(tail(FISH_BODY, false), [[2, 1, "n"], [6, 1, "n"]]),
+  soggy(dots(tail(sag(FISH_BODY), false), [[5, 0, "."], [6, 0, "t"]])),
+  soggy(dots(tail(sag(FISH_BODY), true), [[5, 0, "."], [6, 0, "t"]])),
+  dots(tail(FISH_BODY, false), [[1, 0, "n"], [2, 0, "n"], [6, 0, "n"], [7, 0, "n"], [2, 1, "n"], [6, 1, "n"], [1, 2, "n"]]),
 ];
 // The work on the "table", 10 × 6: a sheet and scissors, then one, two,
 // three finished fish.
-const PILE_BASE = ["..........", "..........", ".......n.n", "nnnnnnn.k.", "nnnnnnnk.k", "nnnnnnn..."];
-const PILE = [0, 1, 2, 3].map((n) => dots(PILE_BASE, [[0, 2, "F", 1], [2, 2, "B", 2], [4, 2, "P", 3]].filter((q) => q[3] <= n).flatMap(([x, y, c]) => [[x, y, c], [x + 1, y, c], [x + 2, y + 1, c], [x, y + 1, c], [x + 1, y + 1, "k"]])));
+// The sheet is off-white (t) with a grey edge, so it shows on a white card;
+// each finished fish is 4 × 2 with a dark tail.
+const PILE_BASE = ["..........", "..........", ".......n.n", "ttttttt.k.", "tttttttk.k", "LLLLLLL..."];
+const PILE = [0, 1, 2, 3].map((n) => dots(PILE_BASE, [[0, 2, "F", 1], [3, 1, "B", 2], [1, 0, "P", 3]].filter((q) => q[3] <= n).flatMap(([x, y, c]) => [[x, y, "k"], [x + 1, y, c], [x + 2, y, c], [x + 3, y, "f"], [x, y + 1, c], [x + 1, y + 1, c], [x + 2, y + 1, c], [x + 3, y + 1, "f"]])));
 const LETTERBOX = [0, 1].map((up) => [
   ".llllll" + (up ? "r" : "."), "llllllb" + (up ? "r" : "."), "lkkkkkbb", "llllllbb", "llllllb" + (up ? "." : "r"), "bbbbbbb" + (up ? "." : "r"),
   ...Array(6).fill("...bb..."),
@@ -196,10 +202,14 @@ const CRY = [
 ];
 const GIGGLE = ["..y..", "..y..", "yynyy", "..y..", "..y.."];
 const ZED = ["LLLLL", "...L.", "..L..", ".L...", "LLLLL"];
-const SHOAL_ONE = (c) => [`..${c}${c}${c}...`, `.${c}k${c}${c}${c}.f`, `${c}${c}${c}${c}${c}${c}ff`, `.${c}${c}${c}${c}${c}..`];
+// One fish of the shoal, 8 × 4, facing right (as flyby wants; it mirrors for dir -1).
+const SHOAL_L = (c) => [`..${c}${c}${c}...`, `.${c}k${c}${c}${c}.f`, `${c}${c}${c}${c}${c}${c}ff`, `.${c}${c}${c}${c}${c}..`];
+const SHOAL_ONE = (c, flick) => mirror(flick ? dots(SHOAL_L(c), [[7, 1, "."], [7, 0, "f"]]) : SHOAL_L(c));
+// The orange fish leads; the blue and the yellow follow in a V, the lower one
+// 3 px further back and 3 rows apart, so the two never touch.
 function shoal(flip) {
-  let rows = blank(28, 9);
-  [[0, 3, "F"], [10, 0, "B"], [10, 5, "y"]].forEach(([x, y, c], i) => { rows = stamp(rows, (i % 2) === flip ? SHOAL_ONE(c) : dots(SHOAL_ONE(c), [[7, 1, "."], [7, 0, "f"]]), x + (i ? 8 : 0), y); });
+  let rows = blank(28, 11);
+  [[20, 4, "F"], [8, 0, "B"], [5, 7, "y"]].forEach(([x, y, c], i) => { rows = stamp(rows, SHOAL_ONE(c, (i % 2) !== flip), x, y); });
   return rows;
 }
 
@@ -223,8 +233,8 @@ const ART = {
   postcard: { frames: [POSTCARD], pal: PDA_PAL },
   cry: { frames: [CRY], pal: PDA_PAL },
   giggle: { frames: [GIGGLE], pal: PDA_PAL },
-  zed: { frames: [ZED], pal: PDA_PAL },
-  zedLight: { frames: [ZED.map((r) => r.replace(/L/g, "n"))], pal: PDA_PAL },
+  zed: { frames: [ZED], ring: false, pal: PDA_PAL },
+  zedLight: { frames: [ZED.map((r) => r.replace(/L/g, "n"))], ring: false, pal: PDA_PAL },
   shoal: { frames: [shoal(0), shoal(1)], pal: PDA_PAL },
 };
 const sprites = lazyArt(ART);
@@ -238,19 +248,6 @@ function sceneOf(phase, rising, turn = 0) {
 // Fish on the cards at a window's start, by phase.
 const fishAt = (phase, rising) => (phase === "night" ? 0 : { dawn: 0, morning: 1, afternoon: 3, dusk: 4 }[phase] || 0);
 const capOf = (width) => (width < 600 ? 3 : 6);
-// The steps of each scene (what play() does, in order): every Found ends
-// with the fish given back or kept, and no slip falls inside a stop.
-const STEPS = {
-  traps: ["sneak", "tape", "press", "giggle", "exit"],
-  cutting: ["cut", "bundle", "tape", "exit"],
-  reader: ["read", "glance", "press", "giggle", "tape", "exit"],
-  postie: ["post", "press", "giggle", "tape", "exit"],
-  found: ["meet", "point", "found", "laugh", "give", "exit"],
-  over: ["peel", "meet", "found", "laugh", "give", "exit"],
-  keepsake: ["found", "laugh", "give", "keepsake", "exit"],
-  goodnight: ["walk", "cheer", "laugh", "exit"],
-};
-const steps = (scene) => STEPS[scene] || [];
 // One sequence's plan. turn: the window's sequence count (the afternoon's
 // turn, the shoal every other sequence); rnd: chance.
 function plan(ctx, turn = 0, rnd = Math.random) {
@@ -272,7 +269,6 @@ function plan(ctx, turn = 0, rnd = Math.random) {
     tumble: windy && !wet,
     fan: b === "hot" || (b === "warm" && r[0] < 1 / 3),
     hot: b === "hot",
-    breath: b === "freezing" || b === "cold",
     frost: b === "freezing",
     snow: f === "snow",
     stir: r[1] < 1 / 3,
@@ -284,7 +280,7 @@ function plan(ctx, turn = 0, rnd = Math.random) {
 
 // ---- where things are pinned (CSS px on the actor; art px × 2 + the ring)
 const BACK = { reader: [2, 14], postie: [2, 16], kid: [0, 12], sleeper: [0, 26] };
-const HAND = { reader: [16, -2], postie: [16, -2] };
+const HAND = { reader: [20, -2], postie: [20, -2] }; // clear of the face
 const UMB = { kid: [2, -18], reader: [6, -20], postie: [6, -20] }; // the shaft in the front hand
 const MOUTH = { kid: [8, 10], reader: [10, 10], postie: [10, 10] };
 const GLOW = { kid: 64, reader: 84, postie: 84 };
@@ -293,16 +289,27 @@ const DECORS = { fish: { id: "fish" }, pile: { id: "pile" }, letterbox: { id: "l
 
 // ---- the card fish (one decoration per window, run.pda.fish)
 const fishSprite = (S, s) => S[`cardFish${(s && s.colour) || 0}`];
+// Card fish hang on the right half of a card face only (frac of the room
+// along it), never over the icon or the title on its left.
+const FRAC = [0.55, 0.9];
+const fracOf = (x, c, w) => Math.min(FRAC[1], Math.max(FRAC[0], (x - c.left - 6 - w / 2) / Math.max(1, c.width - 12 - w)));
+// n of the first cards (by top), picked at random among the first eight, so
+// no card is covered window after window.
+function someCards(cards, n) {
+  const pool = cards.slice(0, Math.max(n, 8));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, n);
+}
 function ensureFish(run, S, st, P, ctx) {
   st.P = P;
   if (st.fish && !st.fish.dead) {
-    for (const s of st.fish.data.spots) s.frame = P.fishFrame;
-    DECOR.redraw(st.fish);
+    const spots = st.fish.data.spots;
+    if (spots.some((s) => s.frame !== P.fishFrame)) { for (const s of spots) s.frame = P.fishFrame; DECOR.redraw(st.fish); }
     return st.fish;
   }
   const cards = byTop(DECOR.forDecor(run.owner), (c) => c.width >= 90), n = Math.min(fishAt(ctx.phase, ctx.rising), capOf(innerWidth));
   st.colour = 0;
-  const spots = cards.slice(0, n).map((c) => ({ el: c.el, frac: 0.55 + Math.random() * 0.35, frame: P.fishFrame, colour: st.colour++ % 5 }));
+  const spots = someCards(cards, n).map((c) => ({ el: c.el, frac: FRAC[0] + Math.random() * (FRAC[1] - FRAC[0]), frame: P.fishFrame, colour: st.colour++ % 5 }));
   st.fish = cardSpots(run, DECORS.fish.id, spots, {
     h: S.cardFish0.h, sink: S.cardFish0.h + 6,
     sprite: (box) => fishSprite(S, box.data.spots.find((k) => k.el === box.card.el)),
@@ -310,8 +317,8 @@ function ensureFish(run, S, st, P, ctx) {
       const el = box.el.querySelector("[data-spot]"), win = el && el.firstChild, P2 = st.P;
       if (!win) return;
       el.style.transformOrigin = "50% 0";
-      if (P2.swim) run.loop(win.firstChild, S.cardFish0.w, 1800, 2, 2);
-      sway(win, P2.wind, { k: 0.8, origin: "50% 10%" });
+      if (s.loop) { s.loop.cancel(); s.loop = null; } // the old picture's
+      if (P2.swim) s.loop = run.loop(win.firstChild, S.cardFish0.w, 1800, 2, 2);
       if (s.fresh) { s.fresh = false; run.fx(el, [{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" }); }
     },
   });
@@ -319,12 +326,12 @@ function ensureFish(run, S, st, P, ctx) {
 }
 const fishOn = (st, el) => !!(st.fish && !st.fish.dead && st.fish.data.spots.some((s) => s.el === el));
 const fishCount = (st) => (st.fish && !st.fish.dead ? st.fish.data.spots.length : 0);
-// A fish taped on card c at viewport x. → true if added
-function addFish(run, S, st, c, x, force = false) {
+// A fish taped on card c near viewport x (on the card's right half). The cap
+// holds for all but the evening's keepsakes (keep). → true if added
+function addFish(run, S, st, c, x, keep = false) {
   const d = st.fish;
-  if (!d || d.dead || !c || fishOn(st, c.el) || (!force && fishCount(st) >= capOf(innerWidth))) return false;
-  const w = S.cardFish0.w, frac = Math.min(0.9, Math.max(0.1, (x - c.left - 6 - w / 2) / Math.max(1, c.width - 12 - w)));
-  d.data.spots.push({ el: c.el, frac, frame: st.P.fishFrame, colour: st.colour++ % 5, fresh: true });
+  if (!d || d.dead || !c || fishOn(st, c.el) || (!keep && fishCount(st) >= capOf(innerWidth))) return false;
+  d.data.spots.push({ el: c.el, frac: fracOf(x, c, S.cardFish0.w), frame: st.P.fishFrame, colour: st.colour++ % 5, fresh: true });
   DECOR.redraw(d);
   return true;
 }
@@ -343,19 +350,18 @@ function flyOff(run, S, s, blow) {
   if (!s || s.x0 == null) return;
   const sp = fishSprite(S, s), el = frameEl(sp, s.frame || 0, 0, 0);
   run.stage.appendChild(el);
+  const g = { el };
+  run.gifts.add(g); // a scroll fades it at once
   const at = (x, y, r = 0) => ({ transform: `translate(${Math.round(s.x0 + x)}px,${Math.round(s.y0 + y)}px) rotate(${r}deg)` });
   const kf = blow ? [{ ...at(0, 0), opacity: 1 }, { ...at(30 * blow, -14, 140 * blow), opacity: 0.8 }, { ...at(60 * blow, 6, 270 * blow), opacity: 0 }] : [{ ...at(0, 0), opacity: 1 }, { ...at(0, -10), opacity: 0 }];
-  run.fx(el, kf, { duration: blow ? 1600 : 400, easing: "ease-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  run.fx(el, kf, { duration: blow ? 1600 : 400, easing: "ease-out", fill: "forwards" }).finished.then(() => { run.gifts.delete(g); el.remove(); }, () => { run.gifts.delete(g); el.remove(); });
 }
 
 // ---- the cast
 function person(C, run, S, P, look, kind, o = {}) {
   const a = C.actor(S[kind], NAMES[kind].name, {
     speed: o.speed, cycle: o.cycle,
-    dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: UMB[kind], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: GLOW[kind], sweat: kind === "kid" ? undefined : !P.fan });
-      if (P.breath) follow(run, el, breather(run, MOUTH[kind], { every: 1300 }), 150);
-    },
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: UMB[kind], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: GLOW[kind], sweat: kind === "kid" ? undefined : !P.fan, mouth: MOUTH[kind] }),
   });
   a.kind = kind;
   return a;
@@ -454,12 +460,12 @@ async function give(X, mark, kid) {
   return C.wait(500);
 }
 // At a leg's end: the child leans over the card edge and tapes a fish on its face.
-async function tape(X, kid, L, force) {
+async function tape(X, kid, L) {
   const { C, run, S, st, P } = X;
-  if (!P.stops || !L || !L.c || fishOn(st, L.c.el) || (!force && fishCount(st) >= capOf(innerWidth))) return true;
+  if (!P.stops || !L || !L.c || fishOn(st, L.c.el) || fishCount(st) >= capOf(innerWidth)) return true;
   C.pose(kid, K.lean, kid.d);
   if (!(await C.wait(600))) return false;
-  addFish(run, S, st, L.c, kid.x + kid.d * 6, force);
+  addFish(run, S, st, L.c, kid.x + kid.d * 6);
   C.pose(kid, K.stand, kid.d);
   return C.wait(150);
 }
@@ -506,7 +512,11 @@ async function troupe(X, C, legs, side, M, o = {}) {
     slip: slipLeg >= 0 && kid && { leg: slipLeg, frame: K.slip, who: (m) => m === kid },
   });
 }
-const routeOf = (run, side, max) => routeVia(run, { side, max });
+// A route; room: px the cards need under the keep-clear line for what rises
+// from a head there (the cry is risen on the actor, so the core does not
+// count it): a scene with a Found takes CRY_ROOM, the sleeper's zed ZED_ROOM.
+const CRY_ROOM = 96, ZED_ROOM = 76;
+const routeOf = (run, side, max, room) => routeVia(run, { side, max, room });
 const legsOr = (legs, side) => legs || [edgeLeg(side)];
 // Places an actor on a leg (a drop on the cards, a fade-in on the bottom edge).
 async function enter(C, a, L, x, d) {
@@ -519,13 +529,13 @@ async function enter(C, a, L, x, d) {
 // Walks off the far end of leg L together (the first leads).
 async function walkOff(C, list, L) {
   const d = legDir(L);
-  const go = list.map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, L, L.x1 - d * i * 30)).then((ok) => ok && (C.tied ? C.exit(a, d) : C.walk(a, null, L.x1 + d * (a.w + 30)))));
+  const go = list.map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, L, onLeg(L, L.x1 - d * i * 44))).then((ok) => ok && (C.tied ? C.exit(a, d) : C.walk(a, null, L.x1 + d * (a.w + 30)))));
   return (await Promise.all(go)).every(Boolean);
 }
 
 // Small hours: the reader asleep on a card gets a fish; the child tiptoes all the way.
 async function traps(X, side) {
-  const { run, S, ctx, P, st } = X, legs = routeOf(run, side, 3), look = LOOKS.of(ctx);
+  const { run, S, ctx, P, st } = X, legs = routeOf(run, side, 3, ZED_ROOM), look = LOOKS.of(ctx);
   return castPass(run, { side, legs }, async (C) => {
     Object.assign(X, { C, legs });
     const R = legsOr(legs, side), k = R.length > 1 ? 1 : 0, L = R[k], d = legDir(L);
@@ -584,8 +594,9 @@ async function cutting(X, side) {
       C.pose(kid, K.stand, d);
       return true;
     };
+    let taped = false; // one fish a sequence, under the cap: the first card fish of the day
     await troupe(X, C, legs, side, [{ a: kid }], {
-      stops: [{ leg: 0, x, action: cut }], legEnd: (m, g, L2) => tape(X, kid, L2, true),
+      stops: [{ leg: 0, x, action: cut }], legEnd: async (m, g, L2) => { if (taped || g === 0) return true; const n = fishCount(st), ok = await tape(X, kid, L2); taped = fishCount(st) > n; return ok; },
     });
   });
   if (pile) DECOR.retire(pile);
@@ -669,23 +680,28 @@ function wideLeg(legs, side) {
 }
 // Afternoon B: the reader meets the postie, who points; found; both laugh;
 // the fish goes back to the child; the three walk off.
+// The three need about 130 px: a route with such a leg is preferred, and the
+// leg is stretched towards it within its card; every spot stays on the leg.
+const MEET_LEN = 130;
 async function meet(X, side) {
-  const { run, S, ctx, P, st } = X, legs = routeOf(run, side, 3), look = LOOKS.of(ctx);
+  const { run, S, ctx, P, st } = X, look = LOOKS.of(ctx);
+  const legs = routeVia(run, { side, max: 3, room: CRY_ROOM, score: (ls) => (ls.slice(1).some((L) => Math.abs(L.x1 - L.x0) >= MEET_LEN) ? 1 : 0), enough: 1 });
   return castPass(run, { side, legs }, async (C) => {
     Object.assign(X, { C, legs });
-    const L = wideLeg(legs, side), d = legDir(L), mid = (L.x0 + L.x1) / 2;
+    const W = wideLeg(legs, side), m0 = (W.x0 + W.x1) / 2, L = W.c ? stretchLeg({ ...W }, m0 - legDir(W) * MEET_LEN / 2, m0 + legDir(W) * MEET_LEN / 2) : W;
+    const d = legDir(L), mid = (L.x0 + L.x1) / 2, at = (x) => onLeg(L, x);
     const rd = person(C, run, S, P, look, "reader", { speed: 60 }), po = person(C, run, S, P, look, "postie", { speed: 60 }), kid = person(C, run, S, P, look, "kid");
     rd.d = d; pinFish(S, P, rd, st.colour++ % 5);
     if (P.double) { po.d = -d; pinFish(S, P, po, st.colour++ % 5, BACK.postie); }
-    const go = await Promise.all([enter(C, rd, L, L.x0, d).then((ok) => ok && C.walk(rd, L, mid - d * 22)), C.wait(400).then((ok) => ok && enter(C, po, L, L.x1, -d)).then((ok) => ok && C.walk(po, L, mid + d * 22))]);
+    const go = await Promise.all([enter(C, rd, L, L.x0, d).then((ok) => ok && C.walk(rd, L, at(mid - d * 22))), C.wait(400).then((ok) => ok && enter(C, po, L, L.x1, -d)).then((ok) => ok && C.walk(po, L, at(mid + d * 22)))]);
     if (!go.every(Boolean)) return;
     C.pose(rd, A.stand, d); C.pose(po, A.stand, -d);
     if (P.stops) { C.pose(po, A.point, -d); if (!(await C.wait(800))) return; }
     const both = [found(X, rd, null, { with: P.double ? [] : [po] })];
     if (P.double) both.push(C.wait(300).then((ok) => ok && found(X, po, null, { with: [rd] })));
     if (!(await Promise.all(both)).every(Boolean)) return;
-    if (!(await enter(C, kid, L, L.x0 + d * 20, d))) return;
-    if (!(await C.walk(kid, L, mid - d * 62))) return;
+    if (!(await enter(C, kid, L, at(L.x0 + d * 20), d))) return;
+    if (!(await C.walk(kid, L, at(mid - d * 62)))) return;
     C.pose(kid, K.cheer, d);
     if (!(await C.wait(400)) || !(await give(X, rd, kid))) return;
     if (P.double && !(await give(X, po, kid))) return;
@@ -697,12 +713,13 @@ async function meet(X, side) {
 // the fish is found and goes into the child's bundle; off together.
 async function over(X, side) {
   const { run, S, ctx, P, st } = X, want = new Set(st.fish && !st.fish.dead ? st.fish.data.spots.map((s) => s.el) : []);
-  const legs = routeVia(run, { side, max: 3, want }), look = LOOKS.of(ctx);
+  const legs = routeVia(run, { side, max: 3, want, room: CRY_ROOM }), look = LOOKS.of(ctx);
   return castPass(run, { side, legs }, async (C) => {
     Object.assign(X, { C, legs, peeled: 0 });
     const R = legsOr(legs, side), last = R.length - 1, L = R[last], d = legDir(L);
     const kid = person(C, run, S, P, look, "kid");
-    const end = legs ? stopAt(R, last, 0.35, 0, { end: true, action: () => true }) : { leg: 0, x: innerWidth * (side > 0 ? 0.4 : 0.6), end: true, action: () => true };
+    // the walk ends on the last leg (no leg end there): its fish is peeled at the stop
+    const end = legs ? stopAt(R, last, 0.35, 0, { end: true, action: () => peel(X, kid, L) }) : { leg: 0, x: innerWidth * (side > 0 ? 0.4 : 0.6), end: true, action: () => true };
     if (!(await troupe(X, C, legs, side, [{ a: kid }], { stops: [end], legEnd: (m, g, L2) => peel(X, kid, L2) }))) return;
     C.pose(kid, K.stand, d);
     const rd = person(C, run, S, P, look, "reader", { speed: 60 });
@@ -718,7 +735,7 @@ async function over(X, side) {
 // Evening: the last fish is found and kept on a card; once two hang there,
 // a goodnight walk past them.
 async function keepsake(X, side) {
-  const { run, S, ctx, P, st } = X, legs = routeOf(run, side, 3), look = LOOKS.of(ctx);
+  const { run, S, ctx, P, st } = X, legs = routeOf(run, side, 3, CRY_ROOM), look = LOOKS.of(ctx);
   const done = (st.keeps || 0) >= 2;
   return castPass(run, { side, legs }, async (C) => {
     Object.assign(X, { C, legs });
@@ -750,17 +767,32 @@ async function keepsake(X, side) {
 const SCENES = { traps, cutting, reader, postie, found: meet, over, keepsake };
 
 // ---- one sequence
+// The side a sequence enters from: by turn, and in the afternoon (two scenes
+// in turn) by pairs of turns, so each scene comes from both sides.
+const sideOf = (scene, turn) => ((scene === "postie" || scene === "found" ? Math.floor(turn / 2) : turn) % 2 ? -1 : 1);
+// Over by evening: when a window moves on to the night's scenes, the fish
+// still up come down (lifted off one by one) before the scene starts.
+async function takeDown(X) {
+  const { run, S, st } = X;
+  while (fishCount(st)) {
+    flyOff(run, S, spotOff(st.fish, st.fish.data.spots[0].el), 0);
+    if (!(await run.sleep(250))) return false;
+  }
+  return run.sleep(400);
+}
 async function play(run, ctx) {
-  const S = sprites(), st = run.pda || (run.pda = { turn: 0, keeps: 0, colour: 0 });
-  const P = plan(ctx, st.turn), side = st.turn % 2 ? -1 : 1;
+  const S = sprites(), st = run.pda || (run.pda = { turn: 0, keeps: 0, colour: 0, shoals: 0 });
+  const P = plan(ctx, st.turn), side = sideOf(P.scene, st.turn);
   st.turn++;
   if (!(await run.settle(1500))) return;
   ensureFish(run, S, st, P, ctx);
-  const X = { run, S, ctx, P, st };
+  const X = { run, S, ctx, P, st }, was = st.scene;
+  st.scene = P.scene;
+  if ((P.scene === "keepsake" || P.scene === "traps") && was && was !== P.scene && !(await takeDown(X))) return;
   blowOne(X);
   await SCENES[P.scene](X, side);
   if (P.shoal && !run.dead) {
-    const dir = st.turn % 2 ? 1 : -1;
+    const dir = st.shoals++ % 2 ? -1 : 1; // the first shoal swims left to right, the next back
     await flyby(run, { sprite: S.shoal, name: NAMES.shoal.name, dir, ms: 9000, frames: 2, frameMs: 450, path: (t) => ({ u: dir > 0 ? t : 1 - t, yv: 70 + 4 * Math.sin(t * 6.28) }) });
   }
   await run.sleep(1200 + Math.random() * 800);
@@ -784,5 +816,5 @@ defineSeason({
     actor: { name: "the child with a paper fish", select: '[data-sf-actor="kid"]' },
     decor: { name: "the paper fish on the cards", id: "fish", min: 1 },
   },
-  internals: { PDA_PAL, FISH_PALS, FISH_COLOURS, KID, KID_TIP, READER, POSTIE, BACK_FISH, CARD_FISH, FRAME, ART, sprites, plan, sceneOf, fishAt, capOf, steps, STEPS, spotOff },
+  internals: { PDA_PAL, FISH_PALS, FISH_COLOURS, KID, KID_TIP, READER, POSTIE, BACK_FISH, CARD_FISH, FRAME, ART, sprites, plan, sceneOf, fishAt, capOf, sideOf, fracOf, FRAC, spotOff },
 });

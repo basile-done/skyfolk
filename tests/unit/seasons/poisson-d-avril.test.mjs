@@ -1,7 +1,6 @@
 // Poisson d'avril (1 April, France): one day, no lead-up or afterglow; the
 // scene of each phase, the weather and temperature choices, the card fish
-// counts, the kindness rule (every found fish is given back or kept) and
-// the sprite rules.
+// counts and places, the sides of the afternoon and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -64,7 +63,7 @@ describe("the story", () => {
       assert.equal(p.fishFrame, family === "rain" || family === "storm" ? 2 : family === "snow" ? 4 : 0, at);
       if (band === "hot") assert.equal(p.fan, true, at);
       if (["freezing", "cold", "cool", "mild"].includes(band)) assert.equal(p.fan, false, at);
-      assert.equal(p.breath, band === "freezing" || band === "cold", at);
+      assert.equal("breath" in p, false, `${at}: breath is the shared look's (LOOKS, freezing only)`);
     }
     assert.equal(I.plan(ctx({ band: "warm" }), 0, () => 0.1).fan, true, "warm: one sequence in three");
     assert.equal(I.plan(ctx({ band: "warm" }), 0, () => 0.9).fan, false);
@@ -83,17 +82,20 @@ describe("the story", () => {
     assert.equal(I.capOf(1280), 6);
     assert.equal(I.capOf(599), 3);
   });
-  test("kindness: every scene with a found fish ends with it given back or kept; no slip inside a stop", () => {
-    for (const scene of Object.keys(I.STEPS)) {
-      const st = I.steps(scene);
-      assert.ok(st.length, scene);
-      const f = st.indexOf("found");
-      if (f >= 0) assert.ok(st.slice(f).some((s) => s === "give" || s === "keepsake"), scene);
-      assert.ok(!st.includes("slip"), `${scene}: the slip is the walk's, never a beat`);
+  test("a taped fish hangs on the right half of its card wherever the child stands, never over the icon or title", () => {
+    const c = { left: 100, width: 200 };
+    for (let x = 60; x <= 340; x += 5) {
+      const f = I.fracOf(x, c, 24);
+      assert.ok(f >= I.FRAC[0] && f <= I.FRAC[1], `x ${x}: ${f}`);
     }
-    for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) for (const rising of [true, false, null]) for (const turn of [0, 1]) {
-      assert.ok(I.steps(I.plan(ctx({ phase, rising }), turn).scene).length, `${phase} ${rising} ${turn}`);
+    assert.ok(I.FRAC[0] >= 0.5);
+  });
+  test("the afternoon: the postie and found! each come from both sides; other phases alternate by sequence", () => {
+    for (const scene of ["postie", "found"]) {
+      const sides = new Set([0, 1, 2, 3, 4, 5, 6, 7].filter((t) => I.sceneOf("afternoon", false, t) === scene).map((t) => I.sideOf(scene, t)));
+      assert.deepEqual([...sides].sort(), [-1, 1], scene);
     }
+    assert.deepEqual([0, 1, 2].map((t) => I.sideOf("reader", t)), [1, -1, 1]);
   });
 });
 
@@ -111,6 +113,24 @@ describe("the sprites", () => {
     assert.equal(I.KID_TIP.length, 17, "the tiptoe sheet matches the child's");
     assert.equal(I.ART.cardFish0.frames.length, 5);
     assert.equal(I.ART.backFish0.frames.length, 4);
+  });
+  test("the shoal: every fish faces right (flyby mirrors it for the way back), the two followers never touch", () => {
+    for (const f of I.ART.shoal.frames) {
+      f.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (ch !== "k") return;
+        const near = (dx) => [-1, 0, 1].some((dy) => f[y + dy] && f[y + dy][x + dx] === "f");
+        assert.ok([...Array(7)].some((_, i) => near(-(i + 1))) && ![...Array(3)].some((_, i) => near(i + 1)), `the eye at ${x},${y} is ahead of its tail`);
+      }));
+      const rows = (c) => f.map((r, y) => (r.includes(c) ? y : -1)).filter((y) => y >= 0);
+      assert.ok(Math.min(...rows("y")) - Math.max(...rows("B")) >= 3, "a clear gap between the blue and the yellow fish");
+    }
+  });
+  test("the reader keeps a head behind the paper; the zed has no ring; the paper pile is off-white", () => {
+    assert.ok(I.READER[13].slice(0, 2).some((r) => r.includes("h")), "hair over the paper");
+    assert.ok(!I.READER[13].some((r) => r.includes("s") && r.indexOf("s") < 5), "no face");
+    assert.equal(I.ART.zed.ring, false);
+    assert.equal(I.ART.zedLight.ring, false);
+    assert.ok(I.ART.pile.frames.every((f) => f.some((r) => r.includes("t")) && !f.some((r) => r.slice(0, 7).includes("n"))), "the sheet in t, not white");
   });
   test("the five fish palettes differ only in F and f", () => {
     assert.equal(I.FISH_PALS.length, 5);
