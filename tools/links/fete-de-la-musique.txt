@@ -1,0 +1,15 @@
+Small hours: a guitarist tunes alone under the lamp | fete-de-la-musique:day,clear-night,night,rising,cool,12
+Dawn: barriers go up, the accordionist waits on her case, the drummer greets her | fete-de-la-musique:day,sunny,dawn,cool,10
+Morning: carrying in, a music stand set, one strum, one squeeze, two beats | fete-de-la-musique:day,sunny,morning,mild,16
+Afternoon: tuning (crooked notes, a scale), then the first tune, two listeners | fete-de-la-musique:day,sunny,afternoon,warm,24
+Dusk: the lights come up; band on stage, violinist at the café, strollers dance | fete-de-la-musique:day,sunny,dusk,mild,18
+Night: the concert, everything lit, a solo, more strollers | fete-de-la-musique:day,clear-night,night,mild,17
+Rain (the punchline): the band squeezed under the awning, a drop on the drum plays a note | fete-de-la-musique:day,rainy,dusk,mild,15
+Rain at night: under the awning, the tarped stage's bulbs still lit | fete-de-la-musique:day,rainy,night,mild,14
+Rain in the morning: they test under the awning | fete-de-la-musique:day,rainy,morning,cool,12
+Storm: half the notes, strollers hurry, the canopy leans | fete-de-la-musique:day,lightning-rainy,dusk,mild,16
+Snow: snow on the stage and the canopy, puffs off the drum | fete-de-la-musique:day,snowy,dusk,cold,-1
+Fog: lights in daylight, strollers walk towards the sound | fete-de-la-musique:day,fog,afternoon,cool,9
+Heat: shades, a slower beat, a water carafe on the café table | fete-de-la-musique:day,sunny,afternoon,hot,33
+Frost: breath, the guitarist blows into his hands, a slip | fete-de-la-musique:day,sunny,afternoon,freezing,-8
+Wind: a sheet blows off a music stand, the canopy leans | fete-de-la-musique:day,windy,dusk,mild,16
