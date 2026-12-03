@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.3-beta.1
+
+**Manual installs: copy every `.js` file of the release, now including the
+six helper files (`skyfolk-helpers-fireflies.js`, `-route.js`, `-spots.js`,
+`-tiles.js`, `-trail.js` and `-wind.js`) and the new card file
+`skyfolk-today.js`,** and bump `?v=`. Show files of this release need its
+core and its helper files; reload the page after an update so no older show
+file is used. Marketplace installs need nothing.
+
+A beta of 0.2.3, for trying the "what's on today" card, the editor's new
+previews and the helper files before the stable release. The Marketplace
+offers it only to those who switch on pre-releases for Skyfolk.
+
+- The editor's ▶ preview now plays even where the device asks for reduced
+  motion, for its one window only, and the editor says plainly that
+  animations are turned off on this device (#39). Nothing else plays with
+  reduced motion, and no request is made because of it.
+- New card: "what's on today" (#29). Tapped, it explains what plays on the
+  dashboard today, phase by phase. Its code loads only where it is placed.
+- The editor lists "Coming up" (the next 30 days), says when shows share a
+  day and take turns, and shows why a ▶ is disabled in plain words (#9).
+- The shared helpers that only some shows use moved out of the core into six
+  helper files that a show loads when it needs them; the core is about 30 KB
+  smaller. Nothing a show does changes.
+- Moș Nicolae: the child polishes the boots and they stay shiny (#8).
+- Christmas: the finished tree and the unopened gifts stay up on 25 December.
+- Sf. Maria's rowing boat keeps its tow rope all the way across; Boboteaza's
+  4 and 5 January differ; Sf. Ilie and 1 Iunie use the shared firefly.
+- Headings are light or dark by contrast against the dusk sky, and the night
+  subtitle is a little lighter (#18).
+- Developer: `sf_preview` takes `rising` for the small hours.
+
 ## 0.2.2-beta.1
 
 **Manual installs: copy every `.js` file of the release, now including the
