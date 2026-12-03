@@ -158,10 +158,10 @@ const WASHER = [["swing", "a"], ["down", "b"], ["swing", "a"], ["down", "b"], ["
 });
 
 // Spectators, 12 × 16, in winter coats with a scarf: 0 stand, 1 arms up
-// (catch), 2 holding, 3 a happy hop. snow: snow on the hat.
-function spectator(pose, snow) {
+// (catch), 2 holding, 3 a happy hop.
+function spectator(pose) {
   const g = grid(12, 16), dy = pose === 3 ? -1 : 0, H = (a, b, y, c) => hl(g, a, b, y + dy, c), P = (x, y, c) => px(g, x, y + dy, c);
-  H(4, 7, 0, snow ? "n" : "u"); H(3, 8, 1, "u");
+  H(4, 7, 0, "u"); H(3, 8, 1, "u");
   for (let y = 2; y <= 4; y++) H(4, 7, y, "s");
   P(5, 3, "k"); P(7, 3, "k"); H(5, 6, 5, "s"); H(3, 8, 6, "r");
   for (let y = 7; y <= 12; y++) H(3, 8, y, "c");
@@ -170,12 +170,12 @@ function spectator(pose, snow) {
   put(g, spec(arms), {}, 0, dy);
   return out(g);
 }
-const SPECTATOR = [0, 1, 2, 3].map((p) => spectator(p)), SPECTATOR_SNOW = [0, 1, 2, 3].map((p) => spectator(p, true));
+const SPECTATOR = [0, 1, 2, 3].map(spectator);
 // A small child in a bee costume, 10 × 13: 0–3 as the spectators, 4 dig (bent, arms down).
-function kid(pose, snow) {
+function kid(pose) {
   const g = grid(10, 13), dy = pose === 3 ? -1 : 0, dg = pose === 4 ? 2 : 0, H = (a, b, y, c) => hl(g, a, b, y + dy, c), P = (x, y, c) => px(g, x, y + dy, c);
   for (let y = 5; y <= 9; y++) H(2, 7, y, y % 2 ? "y" : "k");
-  P(3 + dg / 2, dg, snow ? "n" : "k"); P(6 + dg / 2, dg, snow ? "n" : "k"); H(3 + dg / 2, 6 + dg / 2, 1 + dg, "k");
+  P(3 + dg / 2, dg, "k"); P(6 + dg / 2, dg, "k"); H(3 + dg / 2, 6 + dg / 2, 1 + dg, "k");
   for (let y = 2; y <= 4; y++) H(3 + dg / 2, 6 + dg / 2, y + dg, "s");
   P(4 + dg / 2, 3 + dg, "k"); P(6 + dg / 2, 3 + dg, "k");
   H(3, 3, 10, "k"); H(3, 3, 11, "k"); H(6, 6, 10, "k"); H(6, 6, 11, "k"); H(2, 3, 12, "k"); H(6, 7, 12, "k");
@@ -183,7 +183,7 @@ function kid(pose, snow) {
   put(g, spec(arms), {}, 0, dy);
   return out(g);
 }
-const KID = [0, 1, 2, 3, 4].map((p) => kid(p)), KID_SNOW = [0, 1, 2, 3, 4].map((p) => kid(p, true));
+const KID = [0, 1, 2, 3, 4].map(kid);
 
 // The float, 46 × 26: four wheels (the spokes turn), a skirt of 2 × 2
 // paper flowers in brick order, a gold rail; the thrower (the clown's top
@@ -211,8 +211,9 @@ function floatFrame(f, prince) {
   return out(g);
 }
 const FLOAT = [0, 1, 2, 3].map((f) => floatFrame(f, true)), FLOAT_SMALL = [0, 1, 2, 3].map((f) => floatFrame(f, false));
-// dark glasses for the prince and the thrower, on the float's outlined grid
-const FLOAT_SHADES = FLOAT.map(() => { const g = grid(48, 28); hl(g, 7, 10, 5, "k"); hl(g, 35, 38, 9, "k"); return out(g); });
+// dark glasses for the prince and the thrower (the small float: the thrower's only), on the float's outlined grid
+const floatShades = (prince) => FLOAT.map(() => { const g = grid(48, 28); if (prince) hl(g, 7, 10, 5, "k"); hl(g, 35, 38, 9, "k"); return out(g); });
+const FLOAT_SHADES = floatShades(true), FLOAT_SMALL_SHADES = floatShades(false);
 // On top of the float (no outline, worn on its grid at x 15): 0 a giant bouquet, 1 a giant wrapped sweet.
 function floatTop(k) {
   const g = grid(16, 14);
@@ -239,22 +240,36 @@ const TIE_BIT = ["rrr", "rdr", "rrr", "rrr", "rrr", ".r."];
 const KEY = [".GG......", "G..GGGGGG", "G..G..G.G", ".GG......"];
 const SCISSORS = [["hh.hh", "..r..", ".r.r."], [".hhh.", "..r..", ".r.r."]];
 // A string along a card top with cut tie ends (0 bare, 1–4 in four colours).
-const TIES = [null, "r", "u", "e", "m"].map((c) => ["kkkkkk", ...(c ? ["..k...", `..${c}${c}..`, `..${c}${c}..`, `..${c}${c}..`, `..${c}${c}..`, `...${c}..`] : Array(6).fill("......"))]);
+// The string is two-tone (light over dark) so it reads on a light card and on a dark one.
+const TIES = [null, "r", "u", "e", "m"].map((c) => ["hhhhhh", "kkkkkk", ...(c ? ["..k...", `..${c}${c}..`, `..${c}${c}..`, `..${c}${c}..`, `..${c}${c}..`, `...${c}..`] : Array(6).fill("......"))]);
 // The straw doll: hat, old jacket, a round face of two dots (no mouth), straw
-// limbs with ragged ends. 0 hanging (its cord, 4 px, is drawn thin by the
-// decoration: outlined it would read as a pointed hat), 1 carried (arms lower).
-function doll(carried) {
+// limbs with ragged ends, hanging (its cord, 4 px, is drawn thin by the
+// decoration: outlined it would read as a pointed hat).
+function doll() {
   const g = grid(10, 18);
   hl(g, 3, 6, 4, "k"); hl(g, 1, 8, 5, "k");
   for (let y = 6; y <= 8; y++) hl(g, 3, 6, y, "x");
   px(g, 4, 7, "k"); px(g, 6, 7, "k");
   for (let y = 9; y <= 13; y++) hl(g, 2, 7, y, "a");
-  put(g, spec(carried ? "1,10x 1,11X 1,12x 1,13X 8,10x 8,11X 8,12x 8,13X" : "1,10x 0,11X 0,12x 9,11X 9,12x 8,10x"), {});
+  put(g, spec("1,10x 0,11X 0,12x 9,11X 9,12x 8,10x"), {});
   for (let y = 14; y <= 16; y++) { px(g, 3, y, "x"); px(g, 4, y, "X"); px(g, 5, y, "x"); px(g, 6, y, "X"); }
   put(g, spec("2,17x 4,17X 5,17x 7,17X"), {});
   return out(g);
 }
-const NUBBEL = [doll(false), doll(true)];
+const NUBBEL = [doll()];
+// The doll as it is carried, 8 × 12 at the same scale: the same hat, face,
+// jacket and straw, drawn smaller so it stays well under its carrier's size.
+const DOLL_CARRIED = (() => {
+  const g = grid(8, 12);
+  hl(g, 2, 5, 0, "k"); hl(g, 0, 7, 1, "k");
+  for (let y = 2; y <= 4; y++) hl(g, 2, 5, y, "x");
+  px(g, 3, 3, "k"); px(g, 5, 3, "k");
+  for (let y = 5; y <= 7; y++) hl(g, 1, 6, y, "a");
+  put(g, spec("0,5x 0,6X 0,7x 0,8X 7,5x 7,6X 7,7x 7,8X"), {});
+  for (let y = 8; y <= 10; y++) { px(g, 2, y, "x"); px(g, 3, y, "X"); px(g, 4, y, "x"); px(g, 5, y, "X"); }
+  put(g, spec("1,11x 3,11X 4,11x 6,11X"), {});
+  return [out(g)];
+})();
 const HEAP = [0, 1].map((f) => {
   const rows = ["......x.......", "...x.xXx.x....", "..xXxXxXxXx...", ".xXxXxXxXxXx..", "xXxXxXxXxXxXx.", "XxXxXxXxXxXxXx", "XXXXXXXXXXXXXX"];
   return f ? rows.map((r, y) => (y < 3 ? r.replace(/x/g, "O") : r)) : rows;
@@ -286,15 +301,17 @@ const ART = {
   candlerA: { frames: CANDLER, pal: KV_PAL }, candlerB: { frames: CANDLER, pal: CANDLE_B },
   washer: { frames: WASHER, pal: KV_PAL },
   specA: { frames: SPECTATOR, pal: KV_PAL }, specB: { frames: SPECTATOR, pal: SPEC_B },
-  specAsnow: { frames: SPECTATOR_SNOW, pal: KV_PAL }, specBsnow: { frames: SPECTATOR_SNOW, pal: SPEC_B },
-  kid: { frames: KID, pal: KV_PAL }, kidSnow: { frames: KID_SNOW, pal: KV_PAL },
+  kid: { frames: KID, pal: KV_PAL },
+  specSnow: { frames: snow(SPECTATOR), ring: false, pal: KV_PAL }, kidSnow: { frames: snow(KID), ring: false, pal: KV_PAL },
+  specShades: { frames: shades(SPECTATOR, (i) => (i === 3 ? 2 : 3), 4, 7), ring: false, pal: KV_PAL },
+  kidShades: { frames: shadesOn(KID, (f, i) => (i === 4 ? [5, 4, 7] : [i === 3 ? 2 : 3, 3, 6])), ring: false, pal: KV_PAL },
   float: { frames: FLOAT, pal: KV_PAL }, floatSmall: { frames: FLOAT_SMALL, pal: KV_PAL },
   floatTop: { frames: FLOAT_TOP, ring: false, pal: KV_PAL },
   sweetR: { frames: [SWEET], pal: KV_PAL }, sweetT: { frames: [SWEET], pal: SWEET_T }, sweetP: { frames: [SWEET], pal: SWEET_P },
   bar: { frames: [BAR], pal: KV_PAL }, bunch: { frames: [BUNCH], pal: KV_PAL }, doughnut: { frames: [DOUGHNUT], pal: KV_PAL },
   tieBit: { frames: [TIE_BIT], pal: KV_PAL }, key: { frames: [KEY], pal: KV_PAL }, scissors: { frames: SCISSORS, pal: KV_PAL },
   ties: { frames: TIES, ring: false, pal: KV_PAL },
-  nubbel: { frames: NUBBEL, pal: KV_PAL }, dollSmall: { frames: NUBBEL, scale: 1, pal: KV_PAL },
+  nubbel: { frames: NUBBEL, pal: KV_PAL }, dollCarried: { frames: DOLL_CARRIED, pal: KV_PAL },
   heap: { frames: HEAP, pal: KV_PAL }, purse: { frames: PURSE, pal: KV_PAL },
   fountain: { frames: FOUNTAIN, pal: KV_PAL }, fishPlate: { frames: [FISH], pal: KV_PAL }, note: { frames: [NOTE], ring: false, pal: KV_PAL },
   clownSnow: { frames: snow(REVELLER.clown), ring: false, pal: KV_PAL }, pirateSnow: { frames: snow(REVELLER.pirate), ring: false, pal: KV_PAL },
@@ -304,6 +321,7 @@ const ART = {
   floatSnow: { frames: snowTop(FLOAT, { maxRow: 13 }), ring: false, pal: KV_PAL }, floatSmallSnow: { frames: snowTop(FLOAT_SMALL, { maxRow: 13 }), ring: false, pal: KV_PAL },
   revShades: { frames: shades(REVELLER.clown, 4, 5, 9), ring: false, pal: KV_PAL }, tieShades: { frames: shades(TIEMAN, 4, 5, 9), ring: false, pal: KV_PAL },
   smallShades: { frames: shades(WASHER, (i) => (i === 6 ? 7 : 4), 4, 7), ring: false, pal: KV_PAL }, floatShades: { frames: FLOAT_SHADES, ring: false, pal: KV_PAL },
+  floatSmallShades: { frames: FLOAT_SMALL_SHADES, ring: false, pal: KV_PAL },
 };
 const sprites = lazyArt(ART);
 
@@ -323,8 +341,7 @@ function plan(ctx, rnd = Math.random) {
   const fam = ctx.family, ph = ctx.phase, band = ctx.band, after = ctx.part !== "day";
   const i = after ? 0 : Math.max(0, Math.min(5, ctx.dayIndex | 0));
   const storm = fam === "storm", exc = fam === "exceptional", wet = fam === "rain" || storm, hot = band === "hot";
-  const windy = ctx.condition === "windy" || ctx.condition === "windy-variant";
-  const wind = storm ? 3 : windy ? 2 : fam === "rain" ? 0 : 1;
+  const wind = windOf(ctx);
   const scene = after ? "purse" : i === 5 ? (ph === "dusk" ? "take-down" : ph === "night" ? (ctx.rising === true ? "late" : "procession") : "last-parade")
     : ["ties", "stroll", "parade", "parade", "parade"][i];
   const revs = shuffle(REV, rnd), great = !after && i === 4;
@@ -337,7 +354,7 @@ function plan(ctx, rnd = Math.random) {
     scene, day: i, wind, members, crowd, cast: great ? "great" : scene === "parade" || scene === "last-parade" ? "small" : null, extra: float === "small" ? revs[2] : null,
     throws: exc ? 0 : scene === "last-parade" ? 1 : scene === "parade" ? 2 : 0, give: exc,
     float, floatTop: !after && i === 3 ? 0 : rnd() < 0.5 ? 0 : 1,
-    floatThrows: exc || !float ? 0 : i === 3 ? 2 : storm ? 4 : 6 + Math.floor(rnd() * 3), floatSpeed: storm ? 50 : 35,
+    floatThrows: exc || !float ? 0 : i === 3 ? 2 : storm ? 4 : ph === "afternoon" ? 8 : 6 + Math.floor(rnd() * 3), floatSpeed: storm ? 50 : 35,
     items: ["sweet", ...(hot ? [] : ["bar"]), ...(storm ? [] : ["bunch"])],
     streamers: { density: after ? 0.25 : [0.4, 0.6, 0.7, 0.8, 1, 1][i], style: wind === 0 ? "limp" : wind >= 2 ? "stream" : "curl" },
     nubbel: !after && scene !== "procession", grow: !after && i === 0 && (ph === "dawn" || ph === "morning"),
@@ -375,7 +392,7 @@ const WALKER = {
 const BASE = { shades: "revShades", stand: 1, throw: 6, give: 7, umbrella: [-8, -8], mouth: [6, 10] };
 const HAND = [24, 18]; // the near hand on the 14-wide figures' painted frame (px): a doughnut, a key
 const SNIP = [26, 16]; // where the scissors are held: between the shoulder and the waist
-const DOLL = [16, 14]; // the doll carried under the arm (the 12-wide figures)
+const DOLL = [-4, 12]; // the doll carried upright against the body on the far arm (the 12-wide figures), clear of the candle
 const PURSE_AT = [16, -6]; // the purse held up over the washer's head
 // One walker of a castPass: { kind, K, a, i, moving }. o: i, wear (doughnut), key, doll.
 function walker(C, run, S, ctx, P, look, kind, o = {}) {
@@ -384,12 +401,12 @@ function walker(C, run, S, ctx, P, look, kind, o = {}) {
     dress: (el) => {
       LOOKS.dress(run, el, look, { umbrella: K.umbrella, strips: { snow: S[K.snow], shades: S[K.shades] }, glow: K.candle ? 0 : 64, mouth: P.breath === "all" ? K.mouth : undefined });
       if (K.candle) {
-        el.insertAdjacentHTML("afterbegin", `<div class="kv-gw" style="position:absolute;left:0;top:0">${glowHtml(46, 22, 16)}</div>`);
-        run.fx(el.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 2000, delay: (o.i || 0) * 900, fill: "both" });
+        el.fl.insertAdjacentHTML("afterbegin", `<div class="kv-gw" style="position:absolute;left:0;top:0">${glowHtml(46, 22, 16)}</div>`);
+        run.fx(el.fl.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 2000, delay: (o.i || 0) * 900, fill: "both" });
       }
       if (o.wear) run.wear(el, S.doughnut, HAND[0] - 4, HAND[1], "doughnut");
       if (o.key) run.wear(el, S.key, 14, -8, "key");
-      if (o.doll) wearFrame(el, S.dollSmall, DOLL[0], DOLL[1], "doll", 1);
+      if (o.doll) wearFrame(el, S.dollCarried, DOLL[0], DOLL[1], "doll");
     },
   });
   return { kind, K, a, i: o.i || 0, moving: false };
@@ -397,7 +414,7 @@ function walker(C, run, S, ctx, P, look, kind, o = {}) {
 // The common options of a groupPass: stand, breath at stops (cold), a skip
 // on a landing now and then, one slip on ice on a long leg without a stop.
 function walkOpts(run, C, P, look, legs, M, side, stops, o = {}) {
-  const slip = look.slip && legs ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 120 && !stops.some((s) => s.leg === g)) : -1;
+  const slip = look.slip && legs ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 70 && !stops.some((s) => s.leg === g)) : -1;
   return {
     side, gap: 28, stops, stand: (m) => m.K.stand, slip: slip >= 0 && { leg: slip, frame: 5 },
     ready: () => {
@@ -429,15 +446,16 @@ function spotOn(L, at = 0.65) {
 
 // ---- things thrown and handed
 // sp flies from `from` to `to` ({ x, y }: its bottom centre) on a low arc on
-// the stage, card-tied (a scroll fades it for good) or fixed. → { el, g } on
-// landing, or null (gone).
-async function flight(run, sp, name, from, to, lift, ms, fixed) {
+// the stage, card-tied (a scroll fades it for good) or fixed, turning by
+// turn degrees on the way. → { el, g } on landing, or null (gone).
+async function flight(run, sp, name, from, to, lift, ms, fixed, turn) {
   const el = run.actor(sp, name);
   el.dataset[fixed ? "sfFixed" : "sfTied"] = "";
   const g = { el, card: null, x: to.x, top: to.y }, gen = run.giftGen;
   if (!fixed) run.gifts.add(g);
   const at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
   const an = run.fx(el, arcFrames(from, to, lift, at, 10), { duration: ms, easing: "linear", fill: "forwards" });
+  if (turn) run.fx(el.sq, [{ transform: "rotate(0)" }, { transform: `rotate(${turn}deg)` }], { duration: ms, fill: "forwards" });
   const ok = await an.finished.then(() => true, () => false);
   if (!ok || run.dead || gen !== run.giftGen || (!fixed && !run.gifts.has(g))) { run.gifts.delete(g); el.remove(); return null; }
   el.style.transform = an.effect.getKeyframes().pop().transform; // where it landed, as the run kept it clear
@@ -448,7 +466,9 @@ const lie = (run, f, ms = 3000) => run.later(ms, () => run.vanish(f.g, 400));
 const ITEM = { sweet: () => ["sweetR", "sweetT", "sweetP"][Math.floor(Math.random() * 3)], bar: () => "bar", bunch: () => "bunch", doughnut: () => "doughnut" };
 const ITEM_COLOUR = { sweetR: "r", sweetT: "t", sweetP: "p", bar: "a", bunch: "e", doughnut: "l" };
 // A spectator's frame (kept for redraws); busy spots do not stamp.
-const spotPose = (d, s, f, ms) => { s.busy = true; spotFrame(d, s, f); if (ms) d.run.later(ms, () => { s.busy = false; spotFrame(d, s, 0); }); };
+// spotFrame, with the overlays drawn over the body (snow, shades) on the same frame
+const spotSet = (d, s, f) => { const el = spotFrame(d, s, f); if (el) el.querySelectorAll("img").forEach((i) => { i.style.transform = `translateX(${-f * parseFloat(el.style.width)}px)`; }); };
+const spotPose = (d, s, f, ms) => { s.busy = true; spotSet(d, s, f); if (ms) d.run.later(ms, () => { s.busy = false; spotSet(d, s, 0); }); };
 // kind thrown (or handed: o.hand) from `from` to spectator s of crowd d, or
 // onto a card top at o.to (a miss), or up and off the screen (o.fixed). Snow
 // swallows it at the feet (the child digs it out); rain bounces it off the
@@ -484,7 +504,9 @@ async function pitch(run, S, ctx, P, kind, from, s, d, o = {}) {
     return;
   }
   if (!o.hand) run.later(ms * 0.6, () => spotPose(d, s, 1));
-  const f = await flight(run, sp, kind, from, { x: s.cx, y: s.y0 + (o.hand ? 22 : 12) }, lift, ms);
+  // caught in the raised hand on the thrower's side (7 px out from the middle, at the hand's row), never on the head; handed at the chest
+  const hs = Math.sign(from.x - s.cx) || 1, to = o.hand ? { x: s.cx, y: s.y0 + 22 } : { x: s.cx + hs * 7, y: s.y0 + (s.kind === "kid" ? 10 : 12) };
+  const f = await flight(run, sp, kind, from, to, lift, ms);
   if (!f) return;
   run.gifts.delete(f.g);
   f.el.remove();
@@ -548,16 +570,18 @@ function nubbelDecor(run, S, ctx, P, st) {
 function tiesDecor(run, S, st) {
   const sp = S.ties;
   return edgeStrip(run, "ties", {
-    h: sp.h, inset: 10, sink: sp.h - 2, sprite: () => sp, data: { n: 1 + Math.floor(Math.random() * 2) },
+    h: sp.h, inset: 10, sink: sp.h - 4, sprite: () => sp, data: { n: 1 + Math.floor(Math.random() * 2) },
     pick: (cards) => keepChoice(cards, st.tieAt, 1, (c) => c.width >= 120 && !st.nubbelAt.has(c.el)),
     drawn: (box, strip) => [...strip.children].forEach((t, i) => { if (i < box.data.n) setFrame(t, sp, 1 + (i % 4)); }),
   });
 }
 // Spectators on cards along the route (one per card, not on the first leg).
+// The shared looks: an umbrella, snow on the hat or dark glasses (overlays on
+// the body's frames), a glow at night and in fog.
 // → the decoration (data.spots: { el, card, k, kind, x, frame, cx, top, y0 }) or null.
 function crowdOn(run, S, ctx, P, legs, kinds) {
-  const list = [], snowy = ctx.family === "snow", wet = ctx.family === "rain" || ctx.family === "storm";
-  const spName = (s) => (s.kind === "kid" ? "kid" : `spec${s.kind === "b" ? "B" : "A"}`) + (snowy ? (s.kind === "kid" ? "Snow" : "snow") : "");
+  const list = [], look = LOOKS.of(ctx), acc = look.acc === "snow" ? "Snow" : look.acc === "shades" ? "Shades" : null;
+  const spName = (s) => (s.kind === "kid" ? "kid" : `spec${s.kind === "b" ? "B" : "A"}`);
   for (let k = 1; k < legs.length && list.length < kinds.length; k++) {
     const L = legs[k], c = L.c;
     if (!c || c.room < 58) continue;
@@ -567,12 +591,17 @@ function crowdOn(run, S, ctx, P, legs, kinds) {
   if (!list.length) return null;
   const d = cardSpots(run, "spectators", list, {
     h: S.specA.h + 18, sprite: (box) => S[spName(box.data.spots.find((s) => s.el === box.card.el) || { kind: "a" })],
-    drawn: (box, s) => { if (wet) box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - box.x - 3, s.y0 - box.y - 16)); },
+    drawn: (box, s) => {
+      const ov = acc && S[(s.kind === "kid" ? "kid" : "spec") + acc];
+      if (ov) box.el.querySelector("[data-spot] > div").insertAdjacentHTML("beforeend", imgHtml(ov, 0, 0, { style: `transform:translateX(${-(s.frame || 0) * ov.w}px)` }));
+      if (look.acc === "umbrella") box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - box.x - 3, s.y0 - box.y - 16));
+      if (look.glow) box.el.insertAdjacentHTML("afterbegin", glowHtml(40, s.cx - box.x, s.y0 - box.y + 14));
+    },
   });
   if (P.stamp) { // in a frost they stamp their feet while they wait
     const tick = () => {
       if (d.dead || run.dead) return;
-      for (const s of d.data.spots) if (!s.busy) spotFrame(d, s, s.frame === 3 ? 0 : 3);
+      for (const s of d.data.spots) if (!s.busy) spotSet(d, s, s.frame === 3 ? 0 : 3);
       run.later(500, tick);
     };
     run.later(500, tick);
@@ -589,7 +618,7 @@ async function floatRun(run, S, ctx, P, C, fc, side, crowd, look) {
   const f = C.actor(sp, "float", {
     n: 2, cycle: 600,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { strips: { snow: S[great ? "floatSnow" : "floatSmallSnow"], shades: S.floatShades }, glow: 0, sweat: false });
+      LOOKS.dress(run, el, look, { strips: { snow: S[great ? "floatSnow" : "floatSmallSnow"], shades: S[great ? "floatShades" : "floatSmallShades"] }, glow: 0, sweat: false });
       wearFrame(el, S.floatTop, 32, 2, "top", P.floatTop);
       if (ctx.phase === "night") { run.glow(el, 36, 12, sp.h - 16); run.glow(el, 36, sp.w - 12, sp.h - 16); }
     },
@@ -608,10 +637,10 @@ async function floatRun(run, S, ctx, P, C, fc, side, crowd, look) {
   if (!(await C.move(f.el, [{ ...C.at(f, L.x0, L.y), opacity: 0 }, { ...C.at(f, L.x0, L.y), opacity: 1 }], 500))) return false;
   let rolling = true;
   const roll = C.walk(f, L, L.x1, P.floatSpeed).then((ok) => { rolling = false; return ok; });
-  for (let n = 0; n < P.floatThrows; n++) {
+  for (let n = 0; n < P.floatThrows && rolling; n++) { // it throws only while it rolls
     if (!(await C.wait(1400))) return false;
     const pos = actorAt(f.el);
-    if (!pos) break;
+    if (!pos || !rolling) break;
     C.cycle(f, 2, 2, 300);
     const kind = pickItem(P), spots = crowd ? crowd.data.spots.filter((s) => s.cx != null) : [];
     const short = kind === "bunch" && P.wind >= 2, s = !short && spots.length ? spots[Math.floor(Math.random() * spots.length)] : null;
@@ -619,7 +648,6 @@ async function floatRun(run, S, ctx, P, C, fc, side, crowd, look) {
     pitch(run, S, ctx, P, kind, { x: pos.x + d * 26, y: pos.top + 12 }, s, crowd, { lift: 40 + Math.random() * 30, ms: 700, to: ahead });
     if (!(await C.wait(600))) return false;
     C.cycle(f, 0, 2, 600);
-    if (!rolling) C.pose(f, 0);
   }
   if (!(await roll)) return false;
   C.pose(f, 0);
@@ -634,7 +662,7 @@ const speeds = (look, v) => { const k = look.hurry ? LOOKS.HURRY : 1; return { s
 // float (with P.floatThrows), extra (a member instead of a missing float).
 async function bandPass(run, S, ctx, P, st, side, o) {
   const look = LOOKS.of(ctx), all = DECOR.forPass(run.owner);
-  let fc = o.float ? pickCard(all.filter((c) => c.room >= 64), 200, { room: 64 }) : null;
+  let fc = o.float ? all.filter((c) => c.room >= 64 && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.75).sort((p, q) => q.width - p.width)[0] || null : null; // the widest with room
   let legs = routeVia(run, { side, room: ROOM, max: P.legs, ...(fc ? { cards: all.filter((c) => c.el !== fc.el) } : {}) });
   if (!legs && fc) { fc = null; legs = routeVia(run, { side, room: ROOM, max: P.legs }); }
   const members = o.float && legs && !fc && o.extra ? [...o.members, o.extra] : o.members;
@@ -645,7 +673,7 @@ async function bandPass(run, S, ctx, P, st, side, o) {
     const act = (s, j) => atStop(run, S, ctx, P, C, M, throwers, crowd, s, j, o);
     if (legs && crowd) crowd.data.spots.forEach((s, j) => { if (o.act && (o.act !== "throw" || j < o.throws || P.give)) { const L = legs[s.k]; stops.push({ leg: s.k, x: onLeg(L, s.x - legDir(L) * 34), action: () => act(s, j) }); } });
     else if (legs && o.act === "stretch") { const k = Math.min(1, legs.length - 1); stops.push({ leg: k, x: spotOn(legs[k], 0.5), action: () => act(null, 0) }); }
-    else if (!legs && o.act) stops.push({ leg: 0, x: innerWidth / 2, action: () => act(null, 0) });
+    else if (!legs && o.act && o.act !== "doughnut") stops.push({ leg: 0, x: innerWidth / 2, action: () => act(null, 0) }); // no one to hand a doughnut to
     notes(run, S, C, M);
     if (ctx.family === "fog" && M.some((m) => m.K.note)) { // the band heard before it is seen
       const L = legs ? legs[0] : edgeLeg(side);
@@ -713,10 +741,9 @@ async function ties(run, S, ctx, P, st, side) {
     if (!landed.every(Boolean)) return;
     const leaving = [];
     const stops = men.map((n) => ({
-      leg: n.k, x: n.x, spots: legs ? [{ leg: n.k, x: onLeg(n.L, n.x - n.d * 44) }, { leg: n.k, x: onLeg(n.L, n.x - n.d * 18) }] : null,
+      leg: n.k, x: n.x, spots: [{ leg: n.k, x: onLeg(n.L, n.x - n.d * 44) }, { leg: n.k, x: onLeg(n.L, n.x - n.d * 18) }],
       action: () => snip(n),
     }));
-    if (!legs) stops.forEach((s) => delete s.spots);
     const snip = async (n) => {
       const w = W[1], lead = W[0], man = n.m, a = man.a, d = Math.sign(a.x - w.a.x) || 1;
       C.pose(w.a, w.K.give, d);
@@ -751,8 +778,7 @@ async function ties(run, S, ctx, P, st, side) {
 // The cut end of the tie drops to the card: it lies there a while (sinks
 // into the snow; flutters away in the wind).
 async function tieFalls(run, S, ctx, P, a, d, fixed) {
-  const x = a.x + d * 2, f = await flight(run, S.tieBit, "tie-bit", { x, y: a.y - a.h + 34 }, { x: x + d * 3, y: a.y }, 0, 500, fixed);
-  run.fx(f ? f.el.sq : null, [{ transform: "rotate(0)" }, { transform: `rotate(${d * 40}deg)` }], { duration: 500, fill: "forwards" });
+  const x = a.x + d * 2, f = await flight(run, S.tieBit, "tie-bit", { x, y: a.y - a.h + 34 }, { x: x + d * 3, y: a.y }, 0, 500, fixed, d * 40);
   if (!f) return;
   if (fixed) { run.later(2000, () => f.el.remove()); return; }
   if (ctx.family === "snow") { puff(run, x, a.y - 2, { n: 3, spread: 8 }); return sink(run, f); }
@@ -772,6 +798,10 @@ async function tieFalls(run, S, ctx, P, a, d, fixed) {
 // then walk off, and the glow fades down before the sequence ends.
 async function candles(run, S, ctx, P, st, side, take) {
   const look = LOOKS.of(ctx), nb = take ? firstBox(st.nubbel) : null;
+  // The doll's card is the route's first leg and the doll hangs at its right
+  // end: coming from the right the leg would start under it, with no room for
+  // the second neighbour behind the first. They come from the left.
+  if (nb) side = 1;
   const legs = routeVia(run, { side, room: ROOM, max: P.legs, ...(nb ? { want: new Set([nb.card.el]) } : {}) });
   let k = -1, x = null, heap = null;
   if (legs && nb) { k = legOnCard(legs, nb.card.el); x = nb.x + nb.w / 2; }
@@ -808,7 +838,7 @@ async function candles(run, S, ctx, P, st, side, take) {
     C.pose(a, m.K.reach, Math.sign(x - a.x) || a.d);
     if (!(await C.wait(600))) return false;
     if (st.nubbel && !st.nubbel.dead) DECOR.retire(st.nubbel);
-    wearFrame(a.el, S.dollSmall, DOLL[0], DOLL[1], "doll", 1);
+    run.fx(wearFrame(a.el, S.dollCarried, DOLL[0], DOLL[1], "doll"), [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
     if (!(await C.wait(500))) return false;
     C.pose(a, m.K.stand);
     return true;
@@ -868,7 +898,11 @@ async function purse(run, S, ctx, P, st, side) {
   });
   if (ok && P.fish) {
     if (!st.fish || st.fish.dead) st.fish = fishDecor(run, S, ctx, fb ? fb.card.el : null);
-    await run.sleep(9000);
+    for (let n = 0; n < 6; n++) { // steam rises from the hot fish now and then
+      const b = firstBox(st.fish);
+      if (b) puff(run, b.x + b.w / 2 + (n % 2 ? 3 : -3), b.y + b.h - 10, { parent: st.fish.g, n: 1, spread: 3, colour: "#c8ccd2", ms: 1400, dy: -12 });
+      if (!(await run.sleep(1500))) return;
+    }
   }
 
   async function wash(C, m) {
@@ -896,7 +930,7 @@ function fountainDecor(run, S, P, card) {
     draw: (box) => {
       box.el.innerHTML = frameHtml(sp, P.frozen ? 3 : 0, 4, H - sp.h, { attrs: "data-fountain" });
       const img = box.el.querySelector("img");
-      if (!P.frozen && img) img.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-3 * sp.w}px)` }], { duration: 1500, easing: "steps(3)", iterations: Infinity });
+      if (!P.frozen && img) run.loop(img, sp.w, 1500, 3);
     },
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600 }),
   });
@@ -923,6 +957,7 @@ async function play(run, ctx) {
   const side = st.step++ % 2 ? -1 : 1;
   if (!st.streamers || st.streamers.dead) st.streamers = streamersDecor(run, P);
   if (P.nubbel && (!st.nubbel || st.nubbel.dead)) st.nubbel = nubbelDecor(run, S, ctx, P, st);
+  else if (!P.nubbel && st.nubbel && !st.nubbel.dead) DECOR.retire(st.nubbel); // taken down: it hangs no longer
   if (!(await run.settle(1500))) return;
   const sc = P.scene;
   if (sc === "ties") {
@@ -955,7 +990,7 @@ defineSeason({
     decor: { name: "the streamers", id: "streamers", min: 2 },
   },
   internals: {
-    KV_PAL, REVELLER, DRUMMER, TRUMPETER, TIEMAN, TIEMAN_CUT, CANDLER, WASHER, SPECTATOR, KID, FLOAT, FLOAT_SMALL, FLOAT_TOP, NUBBEL, HEAP, FOUNTAIN, TIES, SCISSORS,
+    KV_PAL, REVELLER, DRUMMER, TRUMPETER, TIEMAN, TIEMAN_CUT, CANDLER, WASHER, SPECTATOR, KID, FLOAT, FLOAT_SMALL, FLOAT_TOP, NUBBEL, DOLL_CARRIED, HEAP, FOUNTAIN, TIES, SCISSORS,
     SNIP, ART, sprites, plan, beatOf, pickItem, paperBits,
   },
 });
