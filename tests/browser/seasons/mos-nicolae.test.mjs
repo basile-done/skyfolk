@@ -47,10 +47,12 @@ describe("mos-nicolae", () => {
     await until(p, () => T.decor("boots").length >= 2, null, 12000);
     const b = await boots(p);
     assert.equal(b.length, 2);
-    assert.ok(b.every((x) => x.frame === 1));
+    assert.ok(b.every((x) => x.frame === 0), "plain until the child has polished them");
     await until(p, (s) => document.querySelector(s), actor("child"), 15000);
     assert.ok(await p.evaluate((s) => !!document.querySelector(s + ' img[data-look="umbrella"]'), actor("child")));
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 2]);
+    for (let n = 0; n < 80 && !(await boots(p)).every((x) => x.frame === 1); n++) await p.waitForTimeout(500);
+    assert.ok((await boots(p)).every((x) => x.frame === 1), "polished after the child has passed, and shiny from then on");
   }, { mode: "window", cfg: cfg("lead", "rainy", "afternoon"), timeout: 60000 });
 
   h.test("lead-up, the eve at dusk: four pairs stand ready; the child peeks from the screen's edge, then tiptoes", async (p) => {
@@ -59,10 +61,10 @@ describe("mos-nicolae", () => {
     await until(p, (s) => document.querySelector(s), actor("child"), 20000);
   }, { mode: "window", cfg: cfg("lead:1", "cloudy", "dusk"), timeout: 60000 });
 
-  h.test("afterglow, 7 Dec: plain boots, wrappers and the child eating an orange on a card", async (p) => {
+  h.test("afterglow, 7 Dec: shiny boots, wrappers and the child eating an orange on a card", async (p) => {
     await until(p, () => T.decor("child-orange").length && T.decor("wrappers").length, null, 12000);
     const b = await boots(p);
-    assert.ok(b.length === 2 && b.every((x) => x.frame === 0), "plain again");
+    assert.ok(b.length === 2 && b.every((x) => x.frame === 1), "still shiny");
     assert.ok(await p.evaluate(() => T.decor("child-orange")[0].querySelector("img").getAnimations().length > 0), "munching");
   }, { mode: "window", cfg: cfg("after", "sunny", "afternoon"), timeout: 60000 });
 

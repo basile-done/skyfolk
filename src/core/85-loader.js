@@ -23,10 +23,24 @@
 // keeps the sky. A show's painted sprites are released when it stops being
 // the current one.
 //
-// The show file is a module: `export const version`, `export const id`, and
-// a default function of one argument, the core's toolkit (kit() below), that
-// runs the show's own code; its defineSeason fills in the season the core
-// already knows from its calendar facts (core/80-seasons.js).
+// The show file is a module: `export const version`, `export const id`,
+// `export const helpers` (the helper families its code uses, written by the
+// build) and a default function of one argument, the core's toolkit (kit()
+// below, with the names of those families), that runs the show's own code;
+// its defineSeason fills in the season the core already knows from its
+// calendar facts (core/80-seasons.js).
+//
+// Helper files (skyfolk-helpers-<family>.js, NAMES.helperFile;
+// docs/DECISIONS.md, "Helper files"): shared helpers that only some shows
+// use. A family's file is loaded once per page, from the same folder and
+// with the same query string, when the first show that names it is loaded,
+// before that show's code runs; every later show shares it. It is a module:
+// `export const version`, `export const family` and a default function of
+// the toolkit that returns the family's names. Its retries, version check
+// and console lines are a show file's. A show waits for its families: while
+// one is missing the show is not ready (both are tried again at later
+// looks); a family that is refused or broken keeps every show that needs it
+// off for the page's life.
 
 // Pure: a show file's URL from this module's own URL: the same folder and
 // the same query string (the install's cache tag), the hash dropped, as for
@@ -39,19 +53,27 @@ function showUrl(moduleUrl, id, attempt = 0, file = `${NAMES.showFile}${id}.js`)
   return url.href;
 }
 
-// The core names show files use, handed to each as its toolkit. The build
-// writes the list (dev/build.mjs, namesUsed over every show of the build).
+// A helper family's file URL (as showUrl).
+const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.helperFile}${family}.js`);
+
+// The core names show and helper files use, handed to each as its toolkit.
+// The build writes the list (dev/build.mjs, namesUsed over every show and
+// helper file of the build).
 const kit = () => ({});
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  state: new Map(), // id → { p (pending Promise), fails, next (ms), day (of the last failure), off: "broken" | "version" | null }
+  // key (a show's id, or "helpers:<family>") → { p (pending Promise), fails,
+  // next (ms), day (of the last failure), off: "broken" | "version" | null,
+  // tries, m (a show module imported, waiting for its helper files) }
+  state: new Map(),
+  helpers: new Map(), // family → its names, once its file is loaded
   told: new Set(), // console lines already written
-  st(id) {
-    if (!this.state.has(id)) this.state.set(id, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0 });
-    return this.state.get(id);
+  st(key) {
+    if (!this.state.has(key)) this.state.set(key, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0, m: null });
+    return this.state.get(key);
   },
   // May show files be requested for this card? Not with seasonal: false,
   // reduced motion (unless forced) or a hidden tab.
@@ -63,8 +85,40 @@ const LOADER = {
     this.told.add(key);
     console.warn(`${NAMES.log}: ${text}`);
   },
-  // Load one show's file → Promise<true> once its code is here, false when
-  // it is not (failed, refused, waiting for a retry, or not a known show).
+  // Waiting for a retry (true), or may this file be asked for now?
+  waiting(st, now) {
+    if (st.fails > this.RETRY.length) {
+      if (DAY.of(new Date(now)) === st.day) return true;
+      st.fails = 0; // a new day: try again
+    }
+    return !!(st.fails && now < st.next);
+  },
+  // Import one file (url(attempt)) → Promise<module>, or null when it could
+  // not be fetched (counted for the retries, said once) or is not valid code
+  // (off: "broken").
+  importFile(st, file, url, now, what) {
+    return Promise.resolve()
+      .then(() => this.importer(url(st.tries++)))
+      .then((m) => m, (e) => {
+        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code: like a show that throws
+        st.fails++;
+        st.day = DAY.of(new Date(now));
+        st.next = now + (this.RETRY[st.fails - 1] || 0);
+        this.once(`missing ${file}`, `could not load ${file} (next to the card); ${what} skipped and tried again later`);
+        return null;
+      });
+  },
+  // Is m of this card's version? Else off: "version", said once.
+  same(st, m, file) {
+    const want = VERSION + NAMES.stamp;
+    if (m && m.version === want) return true;
+    st.off = "version";
+    this.once("version", `${file} is from version ${m && m.version}, this card is ${want}: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
+    return false;
+  },
+  // Load one show's file, and the helper files it names → Promise<true> once
+  // its code is here, false when it is not (failed, refused, waiting for a
+  // retry, or not a known show).
   load(id, now = Date.now()) {
     const s = SEASONS.find((x) => x.id === id);
     if (!s) return Promise.resolve(false);
@@ -72,34 +126,28 @@ const LOADER = {
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
     if (st.p) return st.p;
-    if (st.fails > this.RETRY.length) {
-      if (DAY.of(new Date(now)) === st.day) return Promise.resolve(false);
-      st.fails = 0; // a new day: try again
-    }
-    if (st.fails && now < st.next) return Promise.resolve(false);
+    if (!st.m && this.waiting(st, now)) return Promise.resolve(false);
     const file = `${NAMES.showFile}${id}.js`;
-    st.p = Promise.resolve()
-      .then(() => this.importer(showUrl(this.base, id, st.tries++)))
-      .then((m) => this.take(s, st, m, file), (e) => {
-        if (e instanceof SyntaxError) { st.off = "broken"; return false; } // fetched but not valid code: like a show that throws
-        st.fails++;
-        st.day = DAY.of(new Date(now));
-        st.next = now + (this.RETRY[st.fails - 1] || 0);
-        this.once(`missing ${file}`, `could not load ${file} (next to the card); that show is skipped and tried again later`);
-        return false;
-      })
+    st.p = (st.m ? Promise.resolve(st.m) : this.importFile(st, file, (n) => showUrl(this.base, id, n), now, "that show is"))
+      .then((m) => (m ? this.take(s, st, m, file, now) : false))
       .finally(() => { st.p = null; });
     return st.p;
   },
-  take(s, st, m, file) {
-    const want = VERSION + NAMES.stamp;
-    if (!m || m.version !== want) {
-      st.off = "version";
-      this.once("version", `${file} is from version ${m && m.version}, this card is ${want}: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
-      return false;
+  // A show module imported: its version, then its helper files, then its code.
+  async take(s, st, m, file, now) {
+    if (!this.same(st, m, file)) return false;
+    st.m = m; // kept while its helper files load (or wait for a retry)
+    const fams = Array.isArray(m.helpers) ? m.helpers : [];
+    const ok = await Promise.all(fams.map((f) => this.helper(f, now)));
+    const bad = fams.find((f, i) => !ok[i]);
+    if (bad) {
+      const off = this.st(`helpers:${bad}`).off;
+      if (off) { st.off = off; st.m = null; } // refused or broken: so is the show
+      return false; // missing: the show waits, both are tried again later
     }
+    st.m = null;
     try {
-      m.default({ ...kit(), defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } });
+      m.default(Object.assign({}, kit(), ...fams.map((f) => this.helpers.get(f)), { defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } }));
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
       st.off = "broken"; // like any show error: silent, and off for this page
@@ -108,11 +156,36 @@ const LOADER = {
     }
     return true;
   },
+  // Load one helper family's file → Promise<true> once its names are here.
+  helper(family, now = Date.now()) {
+    if (this.helpers.has(family)) return Promise.resolve(true);
+    const st = this.st(`helpers:${family}`);
+    if (st.off) return Promise.resolve(false);
+    if (st.p) return st.p;
+    if (this.waiting(st, now)) return Promise.resolve(false);
+    const file = `${NAMES.helperFile}${family}.js`;
+    st.p = this.importFile(st, file, (n) => helperUrl(this.base, family, n), now, "the shows that need it are")
+      .then((m) => {
+        if (!m || !this.same(st, m, file)) return false;
+        try {
+          const names = m.default(kit());
+          if (!names || typeof names !== "object") throw new Error(`${file} gave no helpers`);
+          this.helpers.set(family, names);
+          Object.assign(TOOLKIT, names); // for the tests and the self-test
+        } catch (e) {
+          st.off = "broken"; // silent, like a show's file
+          return false;
+        }
+        return true;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
   // The weather moments switched on for this card and not here yet (at the
   // first look; a failed one again at later looks, as load() allows) → a
   // Promise while some are loading, else null.
   everyday(o) {
-    if (!this.wanted(o)) return null;
+    if (!this.wanted(o) || SHOW.deviceReduced()) return null; // never for the editor preview's forced motion
     const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
@@ -121,7 +194,7 @@ const LOADER = {
   // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
-    if (!this.wanted(o)) return Promise.resolve();
+    if (!this.wanted(o) || SHOW.deviceReduced()) return Promise.resolve(); // never for the editor preview's forced motion
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns

@@ -5,24 +5,33 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
 
-const EDITOR = {
+// A file of the release fetched only when needed (the editor; the "what's
+// on today" card, card/40-today.js): next to the card, once per page, its
+// version checked (the core refuses another); a failed load is tried again
+// at the next call, at another address (sf_retry). kitOf: the core names
+// handed to its default function.
+const lazyModule = (file, kitOf) => ({
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  p: null, // the pending or loaded editor ({ mount, pure })
+  p: null, // the pending or loaded module's api
   tries: 0,
-  shells: new Set(), // the shells on the page now
   load() {
     if (this.p) return this.p;
-    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const want = VERSION + NAMES.stamp, get = () => this.importer(showUrl(this.base, null, this.tries++, file));
     const p = (this.p = Promise.resolve().then(get)
       .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
-        return m.default({ ...editorKit() });
+        if (!m || m.version !== want) throw Object.assign(new Error(`${file} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
+        return m.default({ ...kitOf() });
       }));
     p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
+});
+
+const EDITOR = {
+  ...lazyModule(NAMES.editorFile, () => editorKit()), // { mount, pure }
+  shells: new Set(), // the shells on the page now
   failed: (e) => (e && e.sfVersion
     ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
@@ -81,21 +90,34 @@ if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag,
 
 // A preview picked in the editor ("mos-nicolae:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
-// has played, for at most two minutes, or until a cancel (null).
+// has played, for at most two minutes from the pick, or until a cancel
+// (null). Once a window has started nothing is looked at or expires until it
+// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
+  SHOW.force = false;
   Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
   if (!id) return;
-  P.timer = setInterval(() => {
+  const until = P.until;
+  const look = () => {
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
-    P.next = Infinity; // one try at a time
+    clearInterval(P.timer); // one try at a time, and no expiry while it runs
+    Object.assign(P, { timer: 0, next: Infinity, until: Infinity });
+    SHOW.force = true; // the viewer asked for it: plays even with reduced motion
+    const again = () => { // it could not play now: tried again later, until the pick's own deadline
+      if (P.pick !== id) return;
+      SHOW.force = false;
+      Object.assign(P, { next: Date.now() + P.AGAIN, until, timer: setInterval(look, 400) });
+    };
     SHOW.play(id).then((ok) => {
       if (P.pick !== id) return;
       if (ok) editorPreview(null);
-      else P.next = Date.now() + P.AGAIN;
-    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
-  }, 400);
+      else again();
+    }, again);
+  };
+  P.timer = setInterval(look, 400);
 }

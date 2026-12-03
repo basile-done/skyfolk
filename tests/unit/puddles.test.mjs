@@ -214,6 +214,30 @@ describe("the one history request", () => {
     T.DECOR.sync();
     assert.equal(h.calls.length, 1);
   });
+  test("the editor preview's forced motion asks nothing and draws no caps or puddles where the device asks for reduced motion", () => {
+    const h = spy();
+    fake.win.matchMedia = () => ({ matches: true });
+    T.SHOW.force = true;
+    try {
+      assert.equal(T.SHOW.reduced(), false, "the preview's own show plays");
+      assert.equal(T.SHOW.deviceReduced(), true, "the device still asks for reduced motion");
+      const c = owner({ preview: { condition: "snowy" } }, h);
+      assert.equal(T.CAPS.wanted(c), true, "snow would bring caps");
+      T.DECOR.sync();
+      assert.equal(h.calls.length, 0, "no history request");
+      assert.equal(PUDDLES.asked, 0);
+      assert.equal(T.CAPS.deco, null, "no snow caps");
+      assert.equal(PUDDLES.deco, null, "no puddles");
+    } finally {
+      T.SHOW.force = false;
+      T.DECOR.stop();
+    }
+    assert.equal(T.SHOW.deviceReduced(), true);
+    fake.win.matchMedia = () => ({ matches: false });
+    assert.equal(T.SHOW.deviceReduced(), false);
+    T.SHOW.force = true;
+    try { assert.equal(T.SHOW.deviceReduced(), false, "force on a device without reduced motion changes nothing"); } finally { T.SHOW.force = false; }
+  });
   test("a rejection, a throw and a call that never settles throw nothing; no second call", async () => {
     for (const answer of [() => Promise.reject({ code: "unknown_command" }), () => { throw new Error("boom"); }, () => new Promise(() => {})]) {
       reset();
@@ -335,10 +359,10 @@ describe("art", () => {
 });
 
 describe("the host stays idle", () => {
-  test("the core and the card call Home Assistant exactly once: callWS in core/55-puddles.js", () => {
+  test("the core, the card and the helper files call Home Assistant exactly once: callWS in core/55-puddles.js", () => {
     const re = /callWS|callApi|callService|fetchWithAuth|subscribeMessage|sendMessage|subscribeEvents|sendWS|hassUrl|\.connection\b|\.auth\b|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/g;
     const hits = [];
-    for (const dir of ["core", "card"]) {
+    for (const dir of ["core", "card", "helpers"]) {
       const d = path.join(import.meta.dirname, "..", "..", "src", dir);
       for (const f of fs.readdirSync(d).filter((f) => f.endsWith(".js"))) {
         const code = fs.readFileSync(path.join(d, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");

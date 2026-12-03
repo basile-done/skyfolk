@@ -190,7 +190,7 @@ export async function run(card, api, options = {}) {
       const main = new URL(api.url), self = new URL(import.meta.url);
       if (api.SELFTEST_API !== API) throw fail(`API ${api.SELFTEST_API} in skyfolk.js, ${API} here: install both files of the same release (manual install: bump ?v=)`);
       if (main.search !== self.search) throw fail(`cache tags differ: card "${main.search}", self-test "${self.search}"`);
-      if (shown === false) throw fail(`the show file of ${season.id} did not load (missing next to the card, or of another version: install every file of the release; manual install: bump ?v=)`);
+      if (shown === false) throw fail(`the show file of ${season.id} or a helper file it needs did not load (missing next to the card, or of another version: install every file of the release; manual install: bump ?v=)`);
       return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}${season ? `; show file of ${season.id} ${shown ? "loaded now" : "already loaded"}` : ""}`;
     }],
     ["card", "Card configured, entities exist", 12000, [], async (w) => {
@@ -374,10 +374,10 @@ export async function run(card, api, options = {}) {
     }]);
   checks.push(
     ["errors", "No errors thrown", 1000, [], async () => {
-      // Only this card's errors: thrown from its module, its show files or
-      // this file (their address, not the other build's), or carrying its prefix.
+      // Only this card's errors: thrown from its module, its show or helper
+      // files or this file (their address, not the other build's), or carrying its prefix.
       const files = [api.url, import.meta.url].map((u) => { const x = new URL(u); return x.origin + x.pathname; });
-      if (api.names && api.names.showFile) files.push(new URL(api.names.showFile, api.url).href.replace(/[?#].*$/, ""));
+      for (const k of ["showFile", "helperFile"]) if (api.names && api.names[k]) files.push(new URL(api.names[k], api.url).href.replace(/[?#].*$/, ""));
       const mine = errors.filter((e) => files.some((f) => e.src.includes(f)) || e.msg.startsWith(`${PAGE.log}:`));
       if (mine.length) throw fail(mine.map((e) => e.msg).join("; ").slice(0, 300));
       return errors.length ? `none from the card (${errors.length} from the page: ${errors[0].msg.slice(0, 80)})` : "none";

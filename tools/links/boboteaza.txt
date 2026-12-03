@@ -7,4 +7,4 @@
 6 Jan, night: lanterns | boboteaza:day:0,clear-night,night,freezing,-8
 7 Jan, Sf. Ion: the bucket of water | boboteaza:day:1,sunny,morning,cold,2
 8 Jan: basil and the hot mug | boboteaza:after:0,cloudy,morning,cool,7
-9 Jan: icicles melt | boboteaza:after:1,sunny,afternoon,mild,12
+9 Jan: icicles melt (cold band; none in a mild winter) | boboteaza:after:1,sunny,afternoon,cold,4

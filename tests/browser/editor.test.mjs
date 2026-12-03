@@ -288,13 +288,13 @@ for (const haform of [true, false]) {
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
     }, { haform });
 
-    edTest("reduced motion: the note shows and the preview buttons are off", async (p) => {
+    edTest("reduced motion: the note says so and the preview buttons stay on (the preview forces motion)", async (p) => {
       await ready(p);
       await helpers(p);
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
-      assert.match(got.text, /reduced motion: shows and previews do not play here/);
-      assert.ok(got.pv.length === 28 && got.pv.every(Boolean));
+      assert.match(got.text, /Animations are turned off on this device \(reduced motion\).*preview still plays, with motion forced/);
+      assert.ok(got.pv.length === 28 && got.pv.every((d) => !d));
     }, { haform, reduced: true });
   });
 }
@@ -312,9 +312,41 @@ describe("the editor, other cases", () => {
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);
-    const got = await p.evaluate(() => ({ off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: $list(0).querySelector(".pv").title, cultures: haForm("cultures").disabled, box: haForm("cultures").shadowRoot.querySelector("input").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length }));
-    assert.deepEqual(got, { off: true, disabled: true, pv: "Shows are switched off.", cultures: true, box: true, now: 0 });
+    const got = await p.evaluate(() => {
+      const li = $list(0).querySelector("li"), pv = li.querySelector(".pv"), why = li.querySelector(".why");
+      return { off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("input[type=checkbox]")].every((b) => b.disabled), pv: pv.disabled, why: [why.hidden, why.textContent, why.getBoundingClientRect().width > 0, pv.getAttribute("aria-describedby") === why.id], cultures: haForm("cultures").disabled, box: haForm("cultures").shadowRoot.querySelector("input").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length, up: [$ed(".agenda").childElementCount, $ed(".upn").textContent] };
+    });
+    assert.deepEqual(got, { off: true, disabled: true, pv: true, why: [false, "Shows are switched off.", true, true], cultures: true, box: true, now: 0, up: [0, "Shows are switched off."] }, "a disabled ▶ says why in visible words beside it");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", seasonal: false } });
+
+  edTest("shows that share a day: ON NOW on each, the \"they take turns\" note, and Coming up from the core's agenda", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const look = () => p.evaluate(() => {
+      const row = (id) => $list(0).querySelector(`li[data-id="${id}"]`);
+      return {
+        now: [...$list(0).querySelectorAll("li")].filter((li) => !li.querySelector(".now").hidden).map((li) => li.dataset.id).sort(),
+        note: row("opt-martie").querySelector(".line").textContent.split(" · ").pop(),
+        why: row("opt-martie").querySelector(".why").hidden,
+        summary: $ed(".up summary").textContent,
+        up: [...$ed(".agenda").children].map((li) => li.lastChild.textContent),
+      };
+    });
+    const a = await look();
+    assert.deepEqual(a.now, ["martisor", "opt-martie"], "ON NOW marks every show that takes turns today");
+    assert.equal(a.note, "shares its day with Mărțișor: they take turns");
+    assert.equal(a.why, true, "an enabled ▶ has no reason beside it");
+    assert.equal(a.summary, "Coming up (the next 30 days)");
+    assert.equal(a.up[0], "Mărțișor and 8 Martie take turns · behind it: Maslenița (lead-up)");
+    assert.ok(a.up.length > 2);
+    // Mărțișor unticked: 8 Martie plays alone, the note and Coming up follow at once
+    await p.evaluate(() => { const b = $list(0).querySelector('li[data-id="martisor"] input'); b.click(); window.ed.setConfig($last().config); });
+    const b = await look();
+    assert.deepEqual(b.now, ["opt-martie"]);
+    assert.notEqual(b.note, a.note);
+    assert.match(b.up[0], /^8 Martie · behind it: Maslenița \(lead-up\)$/);
+    assert.ok(b.up.every((t) => !/Mărțișor/.test(t)), "only the ticked shows");
+  }, { haform: true, route: (ctx) => ctx.clock.setFixedTime(new Date(2027, 2, 8, 12)) });
 
   edTest("the dev build's editor uses its own names and file", async (p) => {
     await ready(p);
@@ -376,6 +408,29 @@ describe("a preview picked in the editor", () => {
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
   }, { cfg: { ...only(), seasonal_run: 0.25 } });
+
+  h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("show-dialog"));
+      const el = customElements.get("skyfolk-card").getConfigElement();
+      el.hass = mock.hass;
+      el.setConfig({ type: "custom:skyfolk-card", ...JSON.parse(new URLSearchParams(location.search).get("cfg")) });
+      mock.dialog().appendChild(el);
+      window.ed = el;
+    });
+    await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
+    await p.evaluate(LIST);
+    await until(p, () => $rows(0).length === 26);
+    assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
+    assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .menu button[data-part="day"]').click());
+    await p.evaluate(() => mock.closeDialog());
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), false, "forced while the preview runs");
+    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), true, "reduced motion rules again once it has played");
+  }, { cfg: { ...only(), seasonal_run: 0.25 }, reduced: true });
 
   h.test("Cancel forgets the pick", async (p) => {
     await p.evaluate(() => {

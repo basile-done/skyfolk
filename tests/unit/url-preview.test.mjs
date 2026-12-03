@@ -82,6 +82,30 @@ describe("parseUrlPreview", () => {
     assert.deepEqual(r.overrides, { condition: "rainy", phase: "dusk" });
   });
 
+  test("rising: the token, its 0 and 1 forms, sf_rising, bad values", () => {
+    assert.deepEqual(P("?sf_preview=night,rising").overrides, { phase: "night", rising: true });
+    assert.equal(P("?sf_preview=rising:1").overrides.rising, true);
+    assert.equal(P("?sf_preview=RISING:0").overrides.rising, false);
+    assert.equal(P("?sf_preview=rising:0").label, "rising 0");
+    assert.equal(P("?sf_preview=night,rising").label, "night · rising");
+    assert.equal(P("?sf_rising=1").overrides.rising, true);
+    assert.equal(P("", "#sf_rising=0").overrides.rising, false);
+    assert.equal(P("?sf_preview=rising&sf_rising=0").overrides.rising, true, "sf_preview wins");
+    for (const bad of ["rising:2", "rising:", "rising:true"]) assert.deepEqual(P(`?sf_preview=${bad}`).unknown, [bad], bad);
+    assert.deepEqual(P("?sf_rising=yes").unknown, ["sf_rising=yes"]);
+  });
+
+  test("rising reaches the card: night + rising is the small hours", () => {
+    const el = card({}, hass("clear-night", { temperature: 10 }));
+    at("?sf_preview=night,rising");
+    el.hass = el._hass;
+    assert.deepEqual([el._sc.phase, el._sc.rising], ["night", true]);
+    at("?sf_preview=night,rising:0");
+    el.hass = el._hass;
+    assert.deepEqual([el._sc.phase, el._sc.rising], ["night", false]);
+    reset();
+  });
+
   test("off alone clears; off with other tokens is unknown", () => {
     assert.equal(P("?sf_preview=off").off, true);
     assert.equal(P("?sf_preview=OFF").off, true);

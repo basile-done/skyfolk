@@ -1,7 +1,8 @@
 // Show files (core/85-loader.js): where a show file is looked for, how a
 // failed one is retried, the version check, a broken file, the toolkit a
-// show file gets, the preload at the end of a window and the release of
-// painted art. The importer is replaced (LOADER.importer), so nothing is
+// show file gets, the helper files a show names (loaded once, shared, with
+// the same retries and version check), the preload at the end of a window
+// and the release of painted art. The importer is replaced (LOADER.importer), so nothing is
 // fetched: a season known only from its facts stands in for a show whose
 // file is not loaded yet.
 import { test, describe, beforeEach, afterEach } from "node:test";
@@ -10,7 +11,7 @@ import { T } from "./env.mjs";
 import { seasonFiles, namesUsed, coreNames } from "../../dev/build.mjs";
 import fs from "node:fs";
 
-const { LOADER, showUrl, SEASONS, DAY } = T;
+const { LOADER, showUrl, helperUrl, SEASONS, DAY } = T;
 const ID = "zz-loader";
 const FACTS = { id: ID, name: "ZZ", date: ["fixed", 9, 9, 9, 9], parts: { lead: { days: 2 }, day: {}, after: { days: 2 } }, defaultOn: false, snowCaps: false };
 const SPEC = (K, extra = {}) => ({ id: ID, name: "ZZ", date: K.DATE.fixed(9, 9), defaultOn: false, snowCaps: false, play: async () => {}, art: {}, selftest: {}, ...extra });
@@ -33,8 +34,12 @@ afterEach(() => {
   const i = SEASONS.findIndex((s) => s.id === ID);
   if (i >= 0) SEASONS.splice(i, 1);
   LOADER.state.delete(ID);
+  LOADER.state.delete(`helpers:${FAM}`);
+  LOADER.helpers.delete(FAM);
+  delete T.TOOLKIT.zzHelp;
 });
 const zz = () => SEASONS.find((s) => s.id === ID);
+const FAM = "zz-fam";
 
 describe("show file address", () => {
   test("same folder and query string as the card, for every kind of install; the hash is dropped", () => {
@@ -155,6 +160,92 @@ describe("loading a show file", () => {
   });
 });
 
+describe("helper files", () => {
+  // the show names FAM; the helper file gives zzHelp
+  const files = (o = {}) => async (url) => {
+    if (url.includes(`skyfolk-helpers-${FAM}.js`)) {
+      if (o.helper) return o.helper(url);
+      return { version: WANT, family: FAM, default: (K) => { o.kit = K; return { zzHelp: (x) => x + 1 }; } };
+    }
+    const id = url.includes(`${ID}.js`) ? ID : "zz-twin";
+    return { version: WANT, id, helpers: [FAM], default: (K) => { o.got = K; K.defineSeason({ ...SPEC(K), id, name: id === ID ? "ZZ" : "ZZ twin" }); } };
+  };
+  const names = () => calls.map((u) => u.split("/").pop().replace(/\?.*$/, ""));
+  test("address: same folder and query string as the card, a retry adds sf_retry=<n>", () => {
+    assert.equal(helperUrl("http://ha:8123/local/community/skyfolk/skyfolk.js?hacstag=12#x", "wind"), "http://ha:8123/local/community/skyfolk/skyfolk-helpers-wind.js?hacstag=12");
+    assert.equal(helperUrl("http://ha/local/skyfolk/skyfolk.js?v=3", "route", 2), "http://ha/local/skyfolk/skyfolk-helpers-route.js?v=3&sf_retry=2");
+    assert.match(helperUrl(T.url, "wind"), /\/skyfolk-helpers-wind\.js$/);
+  });
+  test("a show's helper file is loaded after its show file and before its code runs, which gets the helpers with the core's names", async () => {
+    const o = {};
+    fakeImport(files(o));
+    assert.equal(await LOADER.load(ID), true);
+    assert.deepEqual(names(), [`skyfolk-show-${ID}.js`, `skyfolk-helpers-${FAM}.js`]);
+    assert.equal(o.got.zzHelp(1), 2);
+    assert.equal(o.got.PAL, T.PAL, "and the core's");
+    assert.equal(o.kit.PAL, T.PAL, "the helper file gets the core's toolkit");
+    assert.equal(LOADER.helpers.get(FAM).zzHelp, o.got.zzHelp);
+    assert.equal(T.TOOLKIT.zzHelp, o.got.zzHelp, "the test toolkit has it too");
+    assert.equal(warns.length, 0);
+  });
+  test("two shows that name the same family share one helper file, loaded once", async () => {
+    const TWIN = "zz-twin";
+    SEASONS.push(T.fromFacts({ ...FACTS, id: TWIN, name: "ZZ twin" }));
+    try {
+      const o = {};
+      fakeImport(files(o));
+      const [a, b] = await Promise.all([LOADER.load(ID), LOADER.load(TWIN)]);
+      assert.deepEqual([a, b], [true, true]);
+      assert.deepEqual(names().filter((n) => n.startsWith("skyfolk-helpers-")), [`skyfolk-helpers-${FAM}.js`]);
+      assert.equal(names().length, 3);
+    } finally {
+      SEASONS.splice(SEASONS.findIndex((s) => s.id === TWIN), 1);
+      LOADER.state.delete(TWIN);
+    }
+  });
+  test("a missing helper file: the show waits (not ready), one console line naming the helper file, the show file is not asked for again; retried with growing gaps", async () => {
+    let there = false;
+    fakeImport(files({ helper: async (url) => { if (!there) throw new TypeError("Failed to fetch dynamically imported module"); return files()(url); } }));
+    const t0 = NOON(2026, 9, 1);
+    assert.equal(await LOADER.load(ID, t0), false);
+    assert.equal(zz().loaded, false);
+    assert.equal(LOADER.ready(zz()), false);
+    assert.equal(LOADER.st(ID).off, null, "the show is not off");
+    assert.equal(warns.length, 1);
+    assert.match(warns[0], /could not load skyfolk-helpers-zz-fam\.js \(next to the card\); the shows that need it are skipped and tried again later/);
+    assert.equal(await LOADER.load(ID, t0 + 30000), false, "within the gap: not asked for");
+    assert.equal(calls.length, 2);
+    there = true;
+    assert.equal(await LOADER.load(ID, t0 + 60000), true, "after the gap: here now, and the show runs");
+    assert.deepEqual(names(), [`skyfolk-show-${ID}.js`, `skyfolk-helpers-${FAM}.js`, `skyfolk-helpers-${FAM}.js`]);
+    assert.match(calls[2], /sf_retry=1$/);
+    assert.equal(warns.length, 1);
+  });
+  test("a helper file of another version: refused, every show that needs it off, one console line, never asked for again", async () => {
+    let ran = false;
+    fakeImport(files({ helper: async () => ({ version: "0.0.1", family: FAM, default: () => { ran = true; return {}; } }) }));
+    assert.equal(await LOADER.load(ID), false);
+    assert.equal(ran, false);
+    assert.equal(LOADER.st(ID).off, "version");
+    assert.equal(warns.length, 1);
+    assert.match(warns[0], /skyfolk-helpers-zz-fam\.js is from version 0\.0\.1, this card is /);
+    assert.equal(await LOADER.load(ID, Date.now() + 864e5 * 3), false);
+    assert.equal(calls.length, 2);
+  });
+  test("a helper file that throws or gives nothing is off for the page, and so is the show, silently", async () => {
+    for (const bad of [() => { throw new Error("boom"); }, () => undefined]) {
+      LOADER.state.delete(ID); LOADER.state.delete(`helpers:${FAM}`); calls = [];
+      fakeImport(files({ helper: async () => ({ version: WANT, family: FAM, default: bad }) }));
+      assert.equal(await LOADER.load(ID), false);
+      assert.equal(LOADER.st(`helpers:${FAM}`).off, "broken");
+      assert.equal(LOADER.st(ID).off, "broken");
+      assert.equal(zz().loaded, false);
+      assert.equal(LOADER.helpers.has(FAM), false);
+    }
+    assert.equal(warns.length, 0);
+  });
+});
+
 describe("when show files are asked for", () => {
   const owner = (cfg, date) => ({ _config: { seasonal: true, seasonal_pause: 3, ...cfg }, _date: () => new Date(date) });
   test("nothing with seasonal: false or reduced motion", () => {
@@ -165,6 +256,22 @@ describe("when show files are asked for", () => {
     try {
       assert.equal(LOADER.wanted(owner({})), false);
     } finally {
+      window.matchMedia = mm;
+    }
+  });
+  test("the editor preview's forced motion preloads nothing where the device asks for reduced motion", async () => {
+    fakeImport(good());
+    const on = { seasons: Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID])) };
+    const mm = window.matchMedia;
+    window.matchMedia = () => ({ matches: true });
+    T.SHOW.force = true;
+    try {
+      assert.equal(LOADER.wanted(owner(on, NOON(2026, 9, 6))), true, "the preview's own file may load");
+      await LOADER.ahead(owner(on, NOON(2026, 9, 6)));
+      assert.equal(LOADER.everyday(owner(on, NOON(2026, 9, 6))), null);
+      assert.equal(calls.length, 0, "no other show's file at the window's end");
+    } finally {
+      T.SHOW.force = false;
       window.matchMedia = mm;
     }
   });

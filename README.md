@@ -48,8 +48,11 @@ The screenshots come from the project's demo dashboard: an invented home with dr
 Skyfolk is a set of JavaScript files that live together in one folder: the
 card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
 `skyfolk-show-<id>.js`, which the card loads from its own folder when that
-show is due; `skyfolk-editor.js`, the visual editor, loaded only when you
-open the card's editor; and `skyfolk-selftest.js`, loaded only when you run
+show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
+only some shows use, loaded once with the first show that needs one;
+`skyfolk-editor.js`, the visual editor, loaded only when you
+open the card's editor; `skyfolk-today.js`, the optional "what's on today"
+card, loaded only where that card is placed; and `skyfolk-selftest.js`, loaded only when you run
 the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
 
@@ -78,8 +81,9 @@ new release and changes the version tag itself.
 ### Manual
 
 1. Download every `.js` file of the release (from the release's assets, or
-   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`,
-   `skyfolk-editor.js` and `skyfolk-selftest.js`.
+   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`, every
+   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js` and
+   `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
    `/local/`, so the folder is `/local/skyfolk/`).
@@ -119,6 +123,20 @@ holiday's ▶ button plays it on the dashboard once you close the dialog (not
 on a device that asks for reduced motion). The editor writes only what
 differs from the defaults; options it has no control for (`bands`,
 `preview`) are kept and listed under "Advanced".
+
+**The cards.** The release has two cards, both in the card picker:
+
+- **Skyfolk** (`custom:skyfolk-card`): the sky and the shows, as above.
+- **Skyfolk: what's on today** (`custom:skyfolk-today-card`, optional): a
+  small card with no sky of its own. Its line names today's show; tapped,
+  it explains what plays on the dashboard today, phase by phase (dawn,
+  morning, afternoon, dusk, night): the show or the shows taking turns,
+  whether it is the day itself, a lead-up or an afterglow, the everyday
+  shows on a day without a holiday, and the weather now. It reads the
+  Skyfolk card on the same page (its shows, its date, its weather); on a
+  page without one it takes the same keys from its own configuration
+  (`entity`, `sun`, `shows`, `seasonal`). It needs no options:
+  `type: custom:skyfolk-today-card`.
 
 **About the Calendars.** Holidays are grouped into Calendars, and into
 national and regional ones, only to make picking easier. The grouping says
@@ -216,11 +234,13 @@ reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab
 hidden at load asks when it is first shown).
 
 The only thing the card fetches is its own show files, as static files from
-its own folder: a show's file when that show is due, once per page load (a
+its own folder: a show's file when that show is due, with the helper files
+it needs (each once per page), once per page load (a
 dashboard left open fetches the next one shortly before it is due; a file
 that failed to load is tried again a few times a day). The visual editor's
 file comes from the same folder, only when somebody opens the card's editor;
-the editor reads only what the dashboard already has and stores nothing.
+the editor reads only what the dashboard already has and stores nothing. So
+does the "what's on today" card's file, only where that card is placed.
 No show file is fetched with reduced motion or `seasonal: false`. The files have
 no external assets and use no other host: all pixel art is inside each
 show's file.
@@ -273,10 +293,11 @@ clicks nothing and calls no Home Assistant API. Details in
 - **The visual editor is in English** (dates follow your language). It
   previews a show on the dashboard after the dialog closes, not inside the
   dialog. `bands` has no control; set it in YAML.
-- **File size:** the card, `skyfolk.js`, is about 234 KB (about 78 KB
+- **File size:** the card, `skyfolk.js`, is about 211 KB (about 70 KB
   gzipped; the budget is 900 KB). Each show file is 6–68 KB, all its pixel art inside, and is
   fetched only when the show is due; all show files together are about
-  1210 KB (about 400 KB gzipped). The live self-test is a separate 40 KB file, loaded only on
+  1210 KB (about 380 KB gzipped). The six helper files are 2–12 KB each,
+  about 32 KB together, each fetched once with the first show that needs it. The live self-test is a separate 40 KB file, loaded only on
   demand, and the visual editor a separate 54 KB file, loaded only when
   somebody opens the card's editor.
 - **Snow means "snowing now":** only the weather entity's current state is

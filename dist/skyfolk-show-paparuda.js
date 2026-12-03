@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "paparuda";
+export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, PARTS, actorAt, arcFrames, breather, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, flyby, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, lazyArt, legDir, orthodoxEaster, out, platforms, puff, px, route, routeStops, routeVia, setFrame, snowTop, spotFrame, stamp, sweat, wearFrame } = K;

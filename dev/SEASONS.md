@@ -8,9 +8,12 @@ follow **Step by step**.
 The card is a core, `dist/skyfolk.js`, an ES module that Home Assistant
 serves as a dashboard resource, and one **show file** per holiday,
 `dist/skyfolk-show-<id>.js`, next to it; the core loads a show's file from
-its own folder only when that show is due. Both are **built**: `npm run
-build` assembles them from `src/` (`dev/build.mjs`, no dependencies, plain
-concatenation and wrapping). Never edit a built file by hand.
+its own folder only when that show is due, with the **helper files**
+(`dist/skyfolk-helpers-<family>.js`) of the shared helpers it uses that
+only some shows need (docs/DECISIONS.md, "Helper files"). All are
+**built**: `npm run build` assembles them from `src/` (`dev/build.mjs`, no
+dependencies, plain concatenation and wrapping). Never edit a built file
+by hand.
 
 ```
 src/
@@ -22,14 +25,18 @@ src/
   core/40-cards.js          card measurement (perches), ancestors, route planning
   core/50-decor.js          DECOR (decorations on cards), CAPS (snow caps), DIALOG
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
-  core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following
-                            and followTrail, picking cards, drawing pictures, puff, LOOKS
+  core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following,
+                            picking cards, drawing pictures, puff, LOOKS
   core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS
-  core/85-loader.js         LOADER: loads show files when they are due
+  core/85-loader.js         LOADER: loads show files when they are due, and the helper files they name
   core/90-schedule.js       SHOW: the run / pause rhythm
   seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted),
                             built into dist/skyfolk-show-<id>.js
   seasons/_template.js      the commented template (not shipped)
+  helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
+                            into dist/skyfolk-helpers-<family>.js: route (groupPass and its
+                            legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
+                            spots (cardSpots), trail (followTrail)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -64,7 +71,8 @@ Nothing else. In particular:
   your branch, you changed shared code.
 - **Need a new shared helper?** Write it inside your own season file first (it
   is block-scoped there), use it, and list it under "Promote" in your report.
-  The reviewer moves it to `core/70-toolkit.js` later.
+  The reviewer moves it to `core/70-toolkit.js` or, when only some shows
+  use it, to a helper family in `src/helpers/` later.
 - The id is the file name: lowercase letters, digits and hyphens
   (`st-andrew`, `martisor`, `orthodox-easter`). The **first line** of the file
   must be `// <id>: <one-line summary>` (the build checks it). The core's
@@ -86,6 +94,7 @@ module of its own:
 // skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
 export const version = "0.1.2";
 export const id = "<id>";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { DATE, LOOKS, cardPass, defineSeason, flyby, fr, lazyArt, … } = K;
@@ -100,6 +109,12 @@ const { DATE, LOOKS, cardPass, defineSeason, flyby, fr, lazyArt, … } = K;
   source uses, so you write your file as if the core's names were in scope
   (they are). Only the core's top-level `const`, `function` and `class`
   names are there; a core `let` is not.
+- `helpers` lists the helper families your code uses (written by the
+  build: you declare nothing). The core loads their files, once per page,
+  before your code runs, and hands you their names with its own; a name
+  only in a comment line, or one your file declares itself, does not
+  count. The toolkit's tables below name the family of each helper that
+  is not in the core.
 - Your code is still a block: your top-level names stay local to your show
   and may reuse a name another show (or the core) uses.
 - It runs in strict mode, once, when the core loads the file; its
@@ -196,8 +211,9 @@ condition holds; nothing is remembered.
   and sun entities (through `ctx`) and the date. No Home Assistant calls, no
   `fetch`, no storage (localStorage, cookies, IndexedDB…), no external files:
   all art is original pixel art embedded as data in your file. The only
-  request is the core fetching your show file from its own folder when your
-  show is due; your code never fetches anything. Client-side richness is
+  request is the core fetching your show file (and the helper files it
+  names) from its own folder when your show is due; your code never
+  fetches anything. Client-side richness is
   fine (more frames, more elements).
 - **Cards and the screen.** Things tied to the cards (a character walking on
   them, decorations on them, things that landed on them) fade when scrolling
@@ -237,7 +253,7 @@ condition holds; nothing is remembered.
    `tests/browser/mock/index.html?src=/tests/.build/skyfolk.js&cfg={"seasonal_preview":"<id>:lead"}`.
    The mock loads every show file before the card starts; add `&lazy=1` to
    let the card load yours itself, as on a real dashboard (the network tab
-   then shows `skyfolk-show-<id>.js` once). Or the preview page:
+   then shows `skyfolk-show-<id>.js` once, and each helper file it names once). Or the preview page:
    `python3 dev/build-preview.py` (one file built from `src/` with every
    show inside) and open `dev/preview.build.html`; in its console:
    `const card = document.getElementById("card"); card.setPreview({ condition: "snowy" }); card.playSeasonal("<id>:day")`.
@@ -258,7 +274,7 @@ condition holds; nothing is remembered.
 | `region` | dated (the conformance suite asks for it) | where the holiday is kept, for people: the visual editor's tags and region chips ("nationwide" is a chip, Nationwide, not a tag), nothing else (it plays no part in the overlap rule). `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card with one of them in force switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
-| `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead |
+| `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead, and may not set it `false` (it would be ignored: the build fails) |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
@@ -365,6 +381,16 @@ calculation: the phase is what the sun entity says now.
 Everything a season needs is in scope in its file. The Promises resolve
 `false` once the window has ended or the pass was halted: when you get
 `false`, return.
+
+Most of it is in the core. The helpers only some shows use are in helper
+families (`src/helpers/`), each its own file: **route** (`groupPass`,
+`legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
+`legOnCard`, `routeVia`, `routeStops`), **fireflies** (`firefly`,
+`lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
+**tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
+(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
+**trail** (`followTrail`). You use them the same way: the build sees the
+names and your show file names the family.
 
 ### Pixel art
 
@@ -497,6 +523,8 @@ the air), then each one hops out.
 
 ### A group on a route: `groupPass(C, legs, list, o)`
 
+(Helper family `route`.)
+
 Inside a `castPass` script: a leader and its followers walk the route,
 stop where it has a stop, hold there until the stop's beat is over, and go
 on. `list` is `[{ a, … }]` (each `a` from `C.actor`; the rest is yours), and
@@ -554,7 +582,7 @@ flower pinned where it stops, a prop that sparkles):
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
 | `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
-| `followTrail(run, lead, list, o)` | followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
+| `followTrail(run, lead, list, o)` | (helper family `trail`) followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
 
 ```js
 const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
@@ -738,12 +766,12 @@ All of them draw at whole pixels, pixelated.
 | `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
 | `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
 | `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
-| `cardSpots(run, id, list, o)` | one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
-| `spotFrame(d, spot, f)` | show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
-| `tilesHtml(sp, f, w, x, y, o)` | HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
-| `setTiles(el, sp, f)` | show frame `f` on every tile of a `tilesHtml` strip |
-| `cycleTiles(el, sp, from, n, ms)` | step every tile of a strip through frames `from` … `from + n - 1` together (in step), `ms` a round, for as long as it is on the page; → the Animations (none for `n` < 2) |
-| `edgeStrip(run, id, o)` | one decoration: a `tilesHtml` strip along the top edge of chosen cards (water along a card, a furrow), as wide as the card less `o.inset` (0) on each side, sunk `o.sink` (3) px into it. `o`: `h` (the strip's height: the tallest look's; a lower look sits on the box's floor), `sprite(box)` (the sprite for this box: a look per weather from `box.ctx`), `frames(box)` (a frame, or `[from, n]` stepped through every `o.ms` (900) ms a round), `edge: "bottom"` (along the bottom edge instead), `pick` (as `run.decorate`'s; default the first `o.max` (1) cards by top at least `o.minW` (0) px wide, kept across redraws), `data`, `grow` (default a fade), `keep`, `leave`, `drawn(box, strip)` (after each draw: things on the water as the strip's siblings in `box.el`). → the decoration |
+| `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
+| `spotFrame(d, spot, f)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+| `tilesHtml(sp, f, w, x, y, o)` | (helper family `tiles`) HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
+| `setTiles(el, sp, f)` | (helper family `tiles`) show frame `f` on every tile of a `tilesHtml` strip |
+| `cycleTiles(el, sp, from, n, ms)` | (helper family `tiles`) step every tile of a strip through frames `from` … `from + n - 1` together (in step), `ms` a round, for as long as it is on the page; → the Animations (none for `n` < 2) |
+| `edgeStrip(run, id, o)` | (helper family `tiles`) one decoration: a `tilesHtml` strip along the top edge of chosen cards (water along a card, a furrow), as wide as the card less `o.inset` (0) on each side, sunk `o.sink` (3) px into it. `o`: `h` (the strip's height: the tallest look's; a lower look sits on the box's floor), `sprite(box)` (the sprite for this box: a look per weather from `box.ctx`), `frames(box)` (a frame, or `[from, n]` stepped through every `o.ms` (900) ms a round), `edge: "bottom"` (along the bottom edge instead), `pick` (as `run.decorate`'s; default the first `o.max` (1) cards by top at least `o.minW` (0) px wide, kept across redraws), `data`, `grow` (default a fade), `keep`, `leave`, `drawn(box, strip)` (after each draw: things on the water as the strip's siblings in `box.el`). → the decoration |
 
 Animate the box (hop, sway, grow) or the window (squash, breathe; keep a
 `scaleX(-1)` in the keyframes when it is flipped), and the image only to step
@@ -794,6 +822,8 @@ nothing may assume the weather from the calendar.
 
 ### Wind: `windOf(ctx)`, `sway(el, wind, o)`
 
+(Helper family `wind`.)
+
 The wind is a shared look too, for whatever cloth, ribbons, leaves, banners
 or poles a show has. `windOf(ctx)` → `0` wet and limp (the rain family), `1`
 a breeze (any other weather), `2` windy (`windy`, `windy-variant`, whatever
@@ -813,6 +843,8 @@ what sways inside its box, or small enough that its tip stays under the
 keep-clear line at the widest angle.
 
 ### Fireflies
+
+(Helper family `fireflies`; the picture itself is the core's.)
 
 Every show's fireflies are one shared picture (`FIREFLY`, `FIREFLY_LAMP` and
 `FIREFLY_PAL` in `core/20-art.js`, painted as `sharedArt().firefly` and
@@ -904,8 +936,8 @@ They run against every season of the fixtures build (shipped seasons plus
   and dry, snow at night, a dry night, fog by day, rain and storm; a weather
   moment only in what its condition allows, in a state it names when it
   names some; `tests/browser/lib/matrix.mjs`, `weatherRuns`) and shows something (an actor or a
-  decoration) with no page or console errors, no request except show files
-  from the card's own folder (none at all while a show plays), no storage
+  decoration) with no page or console errors, no request except show and
+  helper files from the card's own folder (none at all while a show plays), no storage
   access, taps passing through, and everything removed
   after the window; card-tied things hide on scroll and come back,
   viewport-fixed ones do not; a dialog hides card-tied things; a hidden tab
@@ -1024,7 +1056,7 @@ seasons; you can run it for yours in the console of the mock:
 
 After merging a holiday branch: `npm run build` (the build is deterministic,
 so the result does not depend on the merge order; it writes the core and
-every show file, and deletes show files of shows that no longer exist),
+every show and helper file, and deletes those that no longer exist),
 `npm run test:unit` (now including the "built files are current" check) and
 the merged holiday's own suites, and commit `dist/` (the core and the new
 show file; the full browser suite runs on CI, see `tests/README.md`). The

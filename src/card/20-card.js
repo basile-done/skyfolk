@@ -288,20 +288,22 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text.
-    SkyfolkCard._textVars(sky.night);
+    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
+    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
   }
 
-  static _textVars(light) {
+  static _textVars(light, head) {
     const s = document.documentElement.style;
+    // all cleared first, then set in one fixed order, so the same state is the same style
     const vars = {
-      "--ha-heading-card-title-color": "#f2f5f8",
-      "--ha-heading-card-subtitle-color": "#d5dbe2",
-      "--app-header-text-color": "#f2f5f8",
+      "--app-header-text-color": light && "#f2f5f8",
       // the top bar is solid white by default; make it a translucent dark band at night
-      "--app-header-background-color": "rgba(10,16,26,.35)",
+      "--app-header-background-color": light && "rgba(10,16,26,.35)",
+      "--ha-heading-card-title-color": head && head.title,
+      "--ha-heading-card-subtitle-color": head && head.subtitle,
     };
-    for (const [k, v] of Object.entries(vars)) light ? s.setProperty(k, v) : s.removeProperty(k);
+    for (const k of Object.keys(vars)) s.removeProperty(k);
+    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
   }
 
   static _layer() {

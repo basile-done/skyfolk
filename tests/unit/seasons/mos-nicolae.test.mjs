@@ -42,9 +42,9 @@ describe("Moș Nicolae on the calendar", () => {
 describe("Moș Nicolae: the beat per part", () => {
   const c = (part, phase, o = {}) => plan({ part, phase, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o });
   test("lead-up: 2 polished pairs on 4 Dec, 4 on 5 Dec; on the eve from dusk the child tiptoes", () => {
-    assert.deepEqual(c("lead", "afternoon", { daysToDay: 2 }), { scene: "polish", boots: 2, frame: POLISHED });
-    assert.deepEqual(c("lead", "night", { daysToDay: 2 }), { scene: "polish", boots: 2, frame: POLISHED }, "not on the 4th");
-    assert.deepEqual(c("lead", "morning", { daysToDay: 1 }), { scene: "polish", boots: 4, frame: POLISHED });
+    assert.deepEqual(c("lead", "afternoon", { daysToDay: 2 }), { scene: "polish", boots: 2, frame: PLAIN });
+    assert.deepEqual(c("lead", "night", { daysToDay: 2 }), { scene: "polish", boots: 2, frame: PLAIN }, "not on the 4th");
+    assert.deepEqual(c("lead", "morning", { daysToDay: 1 }), { scene: "polish", boots: 4, frame: PLAIN });
     for (const phase of ["dusk", "night"]) assert.deepEqual(c("lead", phase, { daysToDay: 1 }), { scene: "tiptoe", boots: 4, frame: POLISHED });
   });
   test("the day: he fills them at night and dawn; by day they are full and he leaves far away", () => {
@@ -53,7 +53,7 @@ describe("Moș Nicolae: the beat per part", () => {
     assert.equal(c("day", "night").frame, POLISHED, "empty boots wait for him");
   });
   test("afterglow: plain boots, wrappers and the orange on the 7th; only the twig on the 8th", () => {
-    assert.deepEqual(c("after", "afternoon", { daysFromDay: 1 }), { scene: "orange", boots: 2, frame: PLAIN, litter: true });
+    assert.deepEqual(c("after", "afternoon", { daysFromDay: 1 }), { scene: "orange", boots: 2, frame: POLISHED, litter: true });
     assert.deepEqual(c("after", "night", { daysFromDay: 2 }), { scene: "twig", boots: 0, frame: PLAIN, twig: true });
   });
 });
@@ -110,6 +110,7 @@ describe("Moș Nicolae: sprites", () => {
     assert.equal(BOOT_FRAMES.length, 4);
     assert.ok(ink(BOOT_FRAMES[PLAIN]) <= ink(BOOT_FRAMES[POLISHED]) && ink(BOOT_FRAMES[POLISHED]) < ink(BOOT_FRAMES[FULL]) && ink(BOOT_FRAMES[FULL]) < ink(BOOT_FRAMES[TWIG]));
     assert.ok(!BOOT_FRAMES[PLAIN].slice(0, 5).join("").replace(/\./g, ""), "nothing in the plain pair");
+    assert.ok(BOOT_FRAMES[FULL].slice(5).join("").includes("n") && BOOT_FRAMES[TWIG].slice(5).join("").includes("n") && BOOT_FRAMES[POLISHED].slice(5).join("").includes("n") && !BOOT_FRAMES[PLAIN].slice(5).join("").includes("n"), "once polished the glint stays in every frame");
     assert.ok(BOOT_FRAMES[FULL].join("").includes("c"), "an orange");
     assert.ok(!BOOT_FRAMES[FULL].join("").includes("b") && BOOT_FRAMES[TWIG].join("").includes("b"), "the twig only in the twig frame");
     assert.ok(BOOT_FRAMES[TWIG].join("").includes("c"), "the twig comes alongside the sweets");

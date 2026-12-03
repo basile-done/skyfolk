@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { ROOT } from "../../dev/build.mjs";
 import { T, fake, events, FILE } from "./env.mjs";
 
-test("registers skyfolk-card, the old name as an alias, and one card picker entry", () => {
+test("registers skyfolk-card, the old name as an alias, and one card picker entry (and the today card's)", () => {
   assert.equal(fake.registry.get("skyfolk-card"), T.SkyfolkCard);
   const Alias = fake.registry.get("weather-background");
   assert.equal(Alias, T.SkyfolkLegacyAlias, "the old name stays registered");
@@ -19,7 +19,10 @@ test("registers skyfolk-card, the old name as an alias, and one card picker entr
   assert.equal(old._sc.condition, "rainy", "the alias renders like the card");
   assert.equal(old.shadowRoot.querySelector(".t").textContent, "Rainy");
   assert.deepEqual(Alias.getStubConfig(), {});
-  assert.deepEqual(window.customCards, [{ type: "skyfolk-card", name: "Skyfolk", description: window.customCards[0].description, preview: false, documentationURL: "https://github.com/basile-done/skyfolk#configuration" }]);
+  assert.deepEqual(window.customCards, [
+    { type: "skyfolk-card", name: "Skyfolk", description: window.customCards[0].description, preview: false, documentationURL: "https://github.com/basile-done/skyfolk#configuration" },
+    { type: "skyfolk-today-card", name: "Skyfolk: what's on today", description: window.customCards[1].description, preview: false },
+  ], "and the \"what's on today\" card's entry (today.test.mjs)");
   assert.ok(window.customCards[0].description.length > 20 && !/\n/.test(window.customCards[0].description), "a one-line description");
 });
 

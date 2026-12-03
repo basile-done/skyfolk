@@ -59,15 +59,16 @@ describe("build", () => {
     for (const line of list.split("\n")) assert.ok(line.length <= 79, `show list line too long: ${line}`);
   });
   test("each show file is a module of its own, its code a block: two shows may use the same top-level names", () => {
-    const [core, editor, ...shows] = buildFiles();
+    const [core, editor, today, ...shows] = buildFiles();
     assert.equal(core.name, "skyfolk.js");
     assert.equal(editor.name, "skyfolk-editor.js", "the editor file comes after the core (editor.test.mjs)");
+    assert.equal(today.name, "skyfolk-today.js", "then the today card's file (today.test.mjs)");
     assert.doesNotMatch(core.text, /^\{ \/\/ (the show's own code|a block)/m, "no show code in the core");
-    assert.deepEqual(shows.map((f) => f.name), seasonFiles().map((s) => `skyfolk-show-${s.id}.js`));
-    for (const f of shows) {
+    assert.deepEqual(shows.filter((f) => f.id).map((f) => f.name), seasonFiles().map((s) => `skyfolk-show-${s.id}.js`));
+    for (const f of shows.filter((x) => x.id)) {
       assert.doesNotMatch(f.text, /^\s*import\s/m, f.name);
-      assert.deepEqual(f.text.match(/^export /gm), ["export ", "export ", "export "], f.name);
-      assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}";\\nexport const id = "${f.id}";\\n`, "m"));
+      assert.deepEqual(f.text.match(/^export /gm), ["export ", "export ", "export ", "export "], f.name);
+      assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}";\\nexport const id = "${f.id}";\\nexport const helpers = \\[("[a-z-]+",?)*\\];\\n`, "m"));
       assert.match(f.text, /^export default function \(K\) \{\n"use strict";\nconst \{ [\w$, ]+ \} = K;\n\{ \/\/ the show's own code\n\/\/ [a-z0-9-]+: /m);
       assert.ok(f.text.endsWith("} // end of the show's own code\n}\n"), f.name);
     }

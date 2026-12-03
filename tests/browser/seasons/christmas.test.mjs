@@ -78,12 +78,25 @@ describe("christmas: the lead-up, the carollers", () => {
 });
 
 describe("christmas: the day", () => {
-  h.test("25 Dec: Santa on the cards and the sleigh, no decorations of the story", async (p) => {
+  h.test("25 Dec: Santa on the cards and the sleigh; the finished tree with the unopened gifts beside it, no rewards or wrappings", async (p) => {
     await santaOnCard(p, 15000);
     assert.deepEqual(await ctxOf(p), ["christmas", "day", 0, 0, 0]);
     await until(p, () => T.sleigh(), null, 30000);
-    assert.deepEqual(await p.evaluate(() => ["xmas-tree", "colinde-rewards", "gift-wraps"].map((id) => T.decor(id).length)), [0, 0, 0]);
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-gifts").length === 1, null, 10000);
+    assert.equal(await treeStage(p), 3, "finished at once");
+    assert.deepEqual(await p.evaluate(() => ["colinde-rewards", "gift-wraps"].map((id) => T.decor(id).length)), [0, 0]);
   }, { mode: "window", cfg: cfg("2026-12-25"), timeout: 90000 });
+
+  h.test("25 Dec at dusk: the tree's lights glow softly", async (p) => {
+    await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="xmas-tree"] .glow').length), 1);
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "dusk" }), timeout: 60000 });
+
+  h.test("the date moves from 25 to 26 Dec: the day's tree and gifts leave at once", async (p) => {
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-gifts").length === 1, null, 15000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-26", condition: "cloudy", phase: "afternoon" }));
+    await until(p, () => !T.decor("xmas-tree").length && !T.decor("xmas-gifts").length, null, 3000);
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
 });
 
 describe("christmas: the afterglow, the dancers", () => {

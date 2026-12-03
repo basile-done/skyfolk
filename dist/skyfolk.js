@@ -99,8 +99,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.2.2-beta.1") and exposes it as SkyfolkCard.version.
-const VERSION = "0.2.2-beta.1";
+// ("Skyfolk 0.2.3-beta.1") and exposes it as SkyfolkCard.version.
+const VERSION = "0.2.3-beta.1";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -108,8 +108,9 @@ const VERSION = "0.2.2-beta.1";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, the show files' prefix, and
-// the visual editor's file and elements (dev/EDITOR.md).
+// self-test file, its global and its panel ids, the show and helper files'
+// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -129,9 +130,11 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
+    todayTag: "skyfolk-today-card", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
+    todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -139,9 +142,11 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
+    todayTag: "skyfolk-today-card-dev", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
+    todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },
 };
@@ -293,6 +298,25 @@ const SF = {
       case "ft/s": return v * 0.3048;
       default: return v / 3.6; // km/h
     }
+  },
+  // Contrast ratio (WCAG) of two #rrggbb colours.
+  contrast(a, b) {
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  },
+  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
+  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
+  // dark is judged by its worst contrast over every stop of the sky; the better of
+  // the two when it reaches 4.5 everywhere, else the theme's own colours.
+  headingText(sky) {
+    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
+    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
+    if (sky.phase !== "dusk") return null;
+    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
+    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
+    if (Math.max(light, dark) < 4.5) return null;
+    return light >= dark ? LIGHT : DARK;
   },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
@@ -561,7 +585,7 @@ function lazyArt(defs) {
   return art;
 }
 // A firefly, 5 × 2, facing right: wings, abdomen (unlit), thorax, head. Every
-// show's fireflies are this one picture (core/70-toolkit.js, firefly()).
+// show's fireflies are this one picture (helpers/fireflies.js, firefly()).
 const FIREFLY_PAL = { ...PAL, m: "#7d8f2e", f: "#d9ff6a", h: "#c4e85a" }; // m: abdomen unlit, f: lamp, h: the outline lit by it
 const FIREFLY = [
   ".ww..",
@@ -736,6 +760,21 @@ function resolveAll(n, seasons) {
   }
   return top.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+// What plays on each of `days` days from day `from` among `seasons` (the
+// shows switched on): the overlap rule in a loop, as plain data, shared by
+// the editor's "Coming up" and the "what's on today" card (#29). One entry
+// per day: { day, shows: [{ id, part }] (by id; several take turns),
+// turns, hidden: [{ id, part }] (due that day but beaten by another) }.
+// Everyday shows are not in it: they follow the weather, on days left free.
+function agenda(from, days, seasons) {
+  const out = [];
+  for (let n = from; n < from + days; n++) {
+    const top = resolveAll(n, seasons), won = new Set(top.map((b) => b.id)), hidden = [];
+    for (const s of seasons) if (s.kind === "date" && !won.has(s.id)) { const b = beatOn(s, n); if (b) hidden.push({ id: b.id, part: b.part }); }
+    out.push({ day: n, shows: top.map((b) => ({ id: b.id, part: b.part })), turns: top.length > 1, hidden: hidden.sort((a, b) => (a.id < b.id ? -1 : 1)) });
+  }
+  return out;
+}
 // The turn among beats that take turns (resolveAll's list): the first whose
 // id is `at` or comes after it, round to the start (at null: the first).
 function turnOf(list, at = null) {
@@ -772,7 +811,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -1265,11 +1304,13 @@ const DECOR = {
     if (!o) return;
     for (const d of this.list.slice()) if (d.run && (d.run.dead || d.run.owner !== o)) this.remove(d, false);
     else if (!d.leaving && ((d.run && !d.run.due()) || (d.keep && !safely(d.keep)))) this.retire(d);
-    const caps = CAPS.wanted(o);
+    // The weather's own decorations follow the device's reduced motion,
+    // not the editor preview's force (that is for the preview's show alone).
+    const still = SHOW.deviceReduced(), caps = !still && CAPS.wanted(o);
     if (caps && !CAPS.deco) CAPS.deco = this.add(CAPS.spec(), grow, o);
     else if (!caps && CAPS.deco) this.remove(CAPS.deco, true);
     PUDDLES.ask(o);
-    const st = PUDDLES.state(o), pud = PUDDLES.wanted(o, st), P = PUDDLES.deco;
+    const st = PUDDLES.state(o), pud = !still && PUDDLES.wanted(o, st), P = PUDDLES.deco;
     if (pud && !P) PUDDLES.deco = this.add(PUDDLES.spec(), grow, o);
     else if (!pud && P) this.remove(P, true);
     else if (pud && P.key !== st.key && this.on && this.state === "shown") {
@@ -1543,12 +1584,22 @@ const CAPS = {
 // HA dialogs: hass-more-info (with an entity) and show-dialog open one;
 // dialog-closed, more-info without entity or popstate close it (HA 2026.11
 // closes more-info through history.back()).
-const DIALOG = { open: false };
+// The card's own dialog (the "what's on today" card's explanation) counts
+// too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
+const DIALOG = { open: false, ha: false, own: false, EVENT: `${NAMES.keyframes}dialog` };
+const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
 for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
   window.addEventListener(type, (e) => {
-    DIALOG.open = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
-    DECOR.onDialog(DIALOG.open);
+    DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
+    dialogSet();
   });
+}
+// The card's own dialog opened (true) or closed (false); a running show
+// halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
+function ownDialog(open) {
+  DIALOG.own = !!open;
+  dialogSet();
+  window.dispatchEvent(new Event(DIALOG.EVENT));
 }
 
 // ==== core/55-puddles.js ====
@@ -1657,8 +1708,10 @@ const PUDDLES = {
     while (P.length > 1 && P[1].t < now - PUD.WINDOW) P.shift();
   },
   // The one history request (docs/DECISIONS.md, "the host stays idle").
+  // Never with reduced motion on the device, also while the editor's
+  // preview forces motion (SHOW.deviceReduced).
   ask(o, now = Date.now()) {
-    if (this.asked || o._config.puddles === false) return;
+    if (this.asked || o._config.puddles === false || SHOW.deviceReduced()) return;
     const h = o._hass, id = o._entity, ws = h && h.callWS;
     if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
     this.asked = now;
@@ -1905,7 +1958,7 @@ class ShowRun {
     add(window, "scroll", moved);
     add(window, "resize", moved);
     const dialog = () => { if (DIALOG.open) moved(); }; // DIALOG's own listener runs first
-    for (const type of ["hass-more-info", "show-dialog", "popstate"]) add(window, type, type === "popstate" ? moved : dialog);
+    for (const type of ["hass-more-info", "show-dialog", "popstate", DIALOG.EVENT]) add(window, type, type === "popstate" ? moved : dialog);
   }
   calm() {
     return performance.now() >= this.quietAt && !DIALOG.open;
@@ -1982,12 +2035,10 @@ class ShowRun {
     (this._end || (this._end = [])).push(fn);
   }
   // The window ends normally: decorations leave (those already leaving
-  // finish their leave: DECOR.retire waits for it), a firefly swarm fades out
-  // (never removed lit, those already fading too) and the atEnd() steps run,
-  // all at once, before kill().
+  // finish their leave: DECOR.retire waits for it) and the atEnd() steps run
+  // (a firefly swarm fades out: helpers/fireflies.js), all at once, before kill().
   async finish() {
     const wait = DECOR.ofRun(this).map((d) => DECOR.retire(d));
-    if (fireflyLit(this)) wait.push(fireflySwarmOut(this));
     for (const fn of this._end || []) wait.push(Promise.resolve(safely(fn)));
     this._end = [];
     if (wait.length) await Promise.all(wait.map((p) => Promise.resolve(p).catch(() => {})));
@@ -2005,7 +2056,10 @@ class ShowRun {
 // ==== core/70-toolkit.js ====
 // ---------------------------------------------------------------- season toolkit
 // Reusable pieces for seasons; dev/SEASONS.md ("The toolkit") documents each
-// contract and its options.
+// contract and its options. What only some shows use lives in a helper file
+// of its own (src/helpers/, loaded with the shows that need it:
+// docs/DECISIONS.md, "Helper files"); what the core itself or most shows
+// use stays here.
 
 // A burst of particles at x, y (viewport px), held where its rise (up to
 // PUFF_RISE px) stays out of the keep-clear zone. o.fixed: from something
@@ -2109,31 +2163,6 @@ const LOOKS = {
   },
 };
 
-// ---- wind, a shared look: how hard it blows on ribbons, cloth, leaves and
-// poles, read from the condition: 0 wet and limp (the rain family), 1 a
-// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
-// family), 3 a storm (the storm family). Without a context: 1.
-function windOf(ctx) {
-  if (!ctx) return 1;
-  if (ctx.family === "storm") return 3;
-  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
-  if (ctx.family === "rain") return 0;
-  return 1;
-}
-// How far (± deg) and how fast (ms each way) a thing sways at each wind
-// level: a slow nod when wet, a gentle sway, a hard one, a storm's.
-const WIND_SWAY = [{ deg: 1, ms: 2600 }, { deg: 3, ms: 2000 }, { deg: 8, ms: 800 }, { deg: 12, ms: 520 }];
-// el sways about its transform origin at wind level `wind` (windOf), for as
-// long as it is on the page, each thing out of step with the others. o: k
-// (the angle times k), origin (a CSS transform-origin to set), base (a
-// transform kept before the turn, e.g. "scaleX(-1)"). → the Animation.
-function sway(el, wind, o = {}) {
-  const w = WIND_SWAY[Math.max(0, Math.min(WIND_SWAY.length - 1, wind == null ? 1 : Math.round(Number(wind)) || 0))], deg = w.deg * (o.k != null ? o.k : 1), base = o.base ? `${o.base} ` : "";
-  if (o.origin) el.style.transformOrigin = o.origin;
-  return el.animate([{ transform: `${base}rotate(${-deg}deg)` }, { transform: `${base}rotate(${deg}deg)` }],
-    { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
-}
-
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
@@ -2215,80 +2244,6 @@ function rise(run, parent, sp, x, y, o = {}) {
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
-// ---- a strip of tiles along a card edge (water, a furrow, a hedge)
-// HTML of a strip w px wide and sp.h tall at (x, y): frame f of sp side by
-// side from the left, the last tile cut at the strip's end. o: cls, attrs, style.
-function tilesHtml(sp, f = 0, w = sp.w, x = 0, y = 0, o = {}) {
-  const n = Math.max(1, Math.ceil(w / sp.w));
-  let h = `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${sp.h}px;overflow:hidden;${o.style || ""}">`;
-  for (let i = 0; i < n; i++) h += `<div style="position:absolute;left:${i * sp.w}px;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div>`;
-  return `${h}</div>`;
-}
-// Show frame f on every tile of a tilesHtml strip.
-function setTiles(el, sp, f) {
-  if (el) for (const img of el.querySelectorAll("img")) img.style.transform = `translateX(${-f * sp.w}px)`;
-}
-// Step every tile of a strip through frames [from, from + n) together, ms
-// a round, for as long as it is on the page. → the Animations.
-function cycleTiles(el, sp, from, n, ms) {
-  if (!el || n < 2) return [];
-  const kf = [{ transform: `translateX(${-from * sp.w}px)` }, { transform: `translateX(${-(from + n) * sp.w}px)` }], opts = { duration: ms, easing: `steps(${n})`, iterations: Infinity };
-  return [...el.querySelectorAll("img")].map((img) => img.animate(kf, opts));
-}
-// One decoration: a strip of tiles along the top (or bottom) edge of chosen
-// cards, as wide as each card less o.inset (0) on both sides, sunk o.sink
-// (3) px into it. o: h (the strip's height: the tallest look's), sprite(box)
-// → the sprite (a look per weather: box.ctx), frames(box) → a frame, or
-// [from, n] to step through n frames every o.ms (900) ms a round; edge
-// "top" | "bottom"; pick (run.decorate's; default the first o.max (1) cards
-// by top at least o.minW (0) px wide, kept across redraws); data; grow
-// (default: a fade); keep, leave (run.decorate's); drawn(box, strip) after
-// each draw. → the decoration.
-function edgeStrip(run, id, o) {
-  const chosen = new Set();
-  return run.decorate({
-    id, zone: o.edge === "bottom" ? "bottom" : "top", h: o.h, inset: o.inset != null ? o.inset : 0, sink: o.sink != null ? o.sink : 3, data: o.data,
-    pick: o.pick || ((cards) => keepChoice(cards, chosen, o.max || 1, (c) => c.width >= (o.minW || 0))),
-    draw(box) {
-      const sp = o.sprite(box), fr = o.frames ? o.frames(box) : 0, [from, n] = Array.isArray(fr) ? fr : [fr, 1];
-      box.el.innerHTML = tilesHtml(sp, from, box.w, 0, box.h - sp.h);
-      const strip = box.el.firstChild;
-      cycleTiles(strip, sp, from, n, o.ms || 900);
-      if (o.drawn) o.drawn(box, strip);
-    },
-    grow: o.grow || ((box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: box.i * 160, easing: "ease-out", fill: "backwards" })),
-    ...(o.keep ? { keep: o.keep } : {}),
-    ...(o.leave ? { leave: o.leave } : {}),
-  });
-}
-
-// Little pictures standing on cards: list [{ el, frac, frame }]; o: h,
-// sprite(box), sink, drawn. Each draw notes cx, top, x0, y0 on its spot.
-function cardSpots(run, id, list, o) {
-  return run.decorate({
-    id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
-    data: { spots: list },
-    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
-    draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
-      box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot" });
-      Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
-      if (o.drawn) o.drawn(box, s);
-    },
-    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
-      { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
-  });
-}
-// Frame f for one spot (kept for redraws). → its box or null.
-function spotFrame(d, s, f) {
-  s.frame = f;
-  const box = d && !d.dead && d.boxes.get(s.el), el = box && box.el.querySelector("[data-spot]");
-  if (!el) return null;
-  setFrame(el, { w: parseFloat(el.style.width) }, f);
-  return el;
-}
-
 // ---- following an actor
 // Where an actor is now (its running transform): { x, y (feet), left, top,
 // w, h, d }, or null off the stage (-999 before it is placed).
@@ -2321,62 +2276,6 @@ async function follow(run, el, tick, every = 100) {
     const pos = actorAt(el);
     if (pos) tick(pos, el);
     if (!(await run.sleep(every))) return;
-  }
-}
-
-// Followers [{ el, lag }] replaying a leader's trail lag ms later: place,
-// facing and opacity (never more opaque than the leader was there). Card-tied
-// like it, until the last is done. o: pose(f, m), tick(f, pos). → true if
-// they walked it all.
-const TRAIL_TICK = 60; // ms between a follower's points (each move lasts no longer)
-async function followTrail(run, lead, list, o = {}) {
-  if (!lead) { list.forEach((f) => f.el.remove()); return false; }
-  const tied = "sfTied" in lead.dataset, t0 = performance.now(), trail = [];
-  for (const f of list) {
-    for (const k of ["sfTied", "sfFixed"]) if (k in lead.dataset) f.el.dataset[k] = "";
-    Object.assign(f, { w: parseFloat(f.el.style.width), h: parseFloat(f.el.style.height), at: null, op: 0, a: null, q: null, last: -1e9 });
-  }
-  const place = (f, p) => {
-    const to = `translate(${Math.round(p.x - f.w / 2)}px,${Math.round(p.y - f.h + 2)}px)`;
-    if (f.a) f.a.cancel();
-    f.a = run.fx(f.el, [{ transform: f.at || to, opacity: f.op }, { transform: to, opacity: p.op }], { duration: f.at ? TRAIL_TICK : 1, fill: "forwards" });
-    f.at = to;
-    f.op = p.op;
-  };
-  // card-tied until the last one is done (the leader's pass lets go when it leaves)
-  if (tied) run.holds = (run.holds || 0) + 1;
-  let ok = false;
-  try {
-    while (!run.dead && !run.halted) {
-      const now = performance.now() - t0, on = lead.isConnected, q = on && actorAt(lead);
-      if (q && q.x > -500) trail.push({ t: now, x: q.x, y: q.y, d: q.d, op: +getComputedStyle(lead).opacity });
-      const end = trail.length ? trail[trail.length - 1].t + 150 : 0;
-      let walking = false;
-      for (const f of list) {
-        const tt = now - f.lag;
-        if (on || tt < end) walking = true;
-        let i = trail.length - 1;
-        while (i > 0 && trail[i].t > tt) i--;
-        const p = trail[i];
-        if (!p || p.t > tt || p === f.q) continue;
-        const prev = f.q || p;
-        f.el.fl.style.transform = p.d < 0 ? "scaleX(-1)" : "";
-        if (o.pose) o.pose(f, { x: p.x, y: p.y, d: p.d, op: p.op, dx: p.x - prev.x, dy: p.y - prev.y, first: !f.q });
-        place(f, p);
-        f.q = p;
-        if (o.tick && now - f.last > 95) { f.last = now; o.tick(f, { x: p.x, y: p.y, left: p.x - f.w / 2, top: p.y - f.h + 2, w: f.w, h: f.h, d: p.d }); }
-      }
-      if (!walking) { ok = true; break; }
-      if (!(await run.sleep(TRAIL_TICK))) break;
-    }
-    return ok;
-  } finally {
-    if (tied) run.holds--;
-    for (const f of list) {
-      if (f.a) f.a.cancel();
-      if (run.dead || !f.op) { f.el.remove(); continue; }
-      run.fx(f.el, [{ transform: f.at, opacity: f.op }, { transform: f.at, opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => f.el.remove(), () => f.el.remove());
-    }
   }
 }
 
@@ -2654,138 +2553,6 @@ async function castPass(run, o, script) {
   return !C.halted && !run.dead;
 }
 
-// ---- a group on a route (legs { c, x0, x1, y }; dev/SEASONS.md, "A group on a route")
-const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
-const onLeg = (L, x) => Math.min(Math.max(L.x0, L.x1), Math.max(Math.min(L.x0, L.x1), x));
-// back px behind x on leg k, onto the legs before (never before the start) → { leg, x }
-function trailSpot(legs, k, x, back) {
-  let g = k, L = legs[g], pos = onLeg(L, x), room = Math.abs(pos - L.x0);
-  while (back > room && g > 0) { back -= room; g--; L = legs[g]; pos = L.x1; room = Math.abs(L.x1 - L.x0); }
-  return { leg: g, x: pos - legDir(L) * Math.min(back, room) };
-}
-// L made to reach from back to ahead (only longer), pad px inside its card
-function stretchLeg(L, back, ahead, pad = 26) {
-  if (!L.c) return L;
-  const d = legDir(L), cl = (v) => Math.min(L.c.r - pad, Math.max(L.c.l + pad, v)), b = cl(back), a = cl(ahead);
-  if ((L.x0 - b) * d > 0) L.x0 = b;
-  if ((a - L.x1) * d > 0) L.x1 = a;
-  return L;
-}
-const cardLeg = (c, side = 1, pad = 26) => ({ c, x0: side > 0 ? c.l + pad : c.r - pad, x1: side > 0 ? c.r - pad : c.l + pad, y: c.top - (c.cap ? 2 : 0) });
-const edgeLeg = (side = 1, pad = 24) => ({ c: null, x0: side > 0 ? -pad : innerWidth + pad, x1: side > 0 ? innerWidth + pad : -pad, y: innerHeight - 2 });
-// The index of the leg on card element el (-1: none; legs null too).
-const legOnCard = (legs, el) => (legs ? legs.findIndex((L) => L.c && L.c.el === el) : -1);
-// A route through given cards: route() over the platforms with o.room px
-// above them (or o.cards), from o.side, o.pad px in (26), at most o.max legs
-// (2 or more). o.start: the first card's element, or a test (c) → bool.
-// With o.want (a Set of card elements: the most legs on them) or
-// o.score(legs), the best of o.tries routes (8; o.start, or else o.want,
-// for the first o.startTries, 5), stopping at o.enough (o.want's size).
-// → legs, or null without two cards.
-function routeVia(run, o = {}) {
-  const want = o.want, s = o.start;
-  let cards = o.cards || DECOR.forPass(run.owner), best = null, top = -1;
-  if (o.room) cards = cards.filter((c) => c.room >= o.room);
-  if (cards.length < 2) return null;
-  const start = typeof s === "function" ? s : s ? (c) => c.el === s : want && want.size ? (c) => want.has(c.el) : null;
-  const score = o.score || (want && ((legs) => legs.filter((g) => want.has(g.c.el)).length));
-  const tries = o.tries || (score ? 8 : 1), enough = o.enough != null ? o.enough : want ? want.size : 0;
-  for (let k = 0; k < tries && top < enough; k++) {
-    let legs = route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1, Math.random, k < (o.startTries || 5) ? start : null);
-    if (!legs) continue;
-    if (o.max) legs = legs.slice(0, Math.max(2, o.max));
-    const n = score ? score(legs) : 0;
-    if (n > top) { best = legs; top = n; }
-  }
-  return best;
-}
-// the stops in route order, none on a leg after the one that ends it
-function routeStops(legs, stops) {
-  const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
-  return stops.filter((s) => legs[s.leg]).sort((p, q) => p.leg - q.leg || at(p) - at(q)).filter((s) => !ended.has(s.leg) && (!s.ends || ended.add(s.leg)));
-}
-// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
-async function groupPass(C, legs, list, o = {}) {
-  const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
-  if (!legs) legs = [edgeLeg(o.side, o.edge)];
-  const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
-  const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
-  const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
-  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
-  const spotOf = (s, m, i) => {
-    if (s.spots) return s.spots[i];
-    if (o.spot) return o.spot(s, m, i);
-    if (!line) return trailSpot(legs, s.leg, s.x, i * gap);
-    const L = legs[s.leg], d = legDir(L), x = s.x - d * gap * i;
-    return { leg: s.leg, x: (x - L.x0) * d < 0 ? L.x0 : x };
-  };
-  // where the leader leaves each leg
-  const ends = legs.map((L, g) => stops.reduce((e, s) => (s.leg === g && !s.cue && (s.ends || (s.x - e) * legDir(L) > 0) ? s.x : e), L.x1));
-  const maxMs = o.maxMs || 16000, hold = o.wait || 12000;
-  let gone = false; // the leader's walk is over (followers stop waiting for it)
-  const walk = (m, L, x) => (Math.abs(x - m.a.x) > 1 ? C.walk(m.a, L, x, L.c ? m.a.speed : Math.max(m.a.speed, (Math.abs(L.x1 - L.x0) * 1000) / maxMs)) : Promise.resolve(ok()));
-  const stepTo = async (m, L, g, x) => {
-    const a = m.a;
-    if (SL && !slipped.has(m) && (SL.leg == null || SL.leg === g) && Math.abs(x - a.x) >= (SL.min || 1) && (!SL.who || SL.who(m, g))) {
-      slipped.add(m);
-      const d = Math.sign(x - a.x), rest = SL.rest != null ? SL.rest : 200;
-      if (!(await walk(m, L, a.x + (x - a.x) * (SL.at || 0.35)))) return false;
-      C.pose(a, val(SL.frame, m), d);
-      if (SL.wobble !== false) run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
-      if (SL.fx) SL.fx(m, d);
-      const x0 = a.x;
-      a.x += d * Math.min(SL.by || 34, Math.abs(x - x0));
-      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], SL.ms || 650, "cubic-bezier(.2,.7,.3,1)")) || (rest && !(await C.wait(rest)))) return false;
-    }
-    return walk(m, L, x);
-  };
-  const walker = async (m, i) => {
-    const a = m.a, wait = typeof o.lag === "function" ? o.lag(i, m) : i * (o.lag != null ? o.lag : (gap / lead.a.speed) * 1000);
-    if (wait > 0 && !(await C.wait(wait))) return false;
-    for (let g = 0; g < legs.length; g++) {
-      const L = legs[g], d = legDir(L);
-      if (g) { if (!(await C.jump(a, L.x0, L.y, (o.lift != null ? o.lift : 30) + Math.abs(L.x0 - a.x) * 0.15))) return false; C.land(a, L); } else if (fixed) { C.place(a, L.x0, L.y, d); a.el.style.opacity = ""; } else if (!(await C.drop(a, L, L.x0, d))) return false;
-      if (o.land && (g || !fixed)) o.land(m, L);
-      m.moving = true;
-      if (o.legStart) o.legStart(m, g, L);
-      for (const s of stops) {
-        if (s.cue) { // the leader walks through; the action starts as it walks on
-          if (m !== lead || s.leg !== g) continue;
-          if (!(await stepTo(m, L, g, s.x))) return false;
-          Promise.resolve().then(() => act(s, m)).catch(() => {});
-          continue;
-        }
-        if ((s.beat !== "each" && s.done) || (s.who && !s.who(m, i))) continue;
-        const sp = spotOf(s, m, i);
-        if (sp.leg !== g) continue;
-        for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
-        m.moving = false;
-        if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
-        if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
-          s.n++;
-          const until = performance.now() + hold;
-          if (m === lead) {
-            while (s.beat === "all" && s.n < s.need && performance.now() < until) if (!(await C.wait(60))) return false;
-            if (s.beat === "all") { if (o.ready) o.ready(s); else list.forEach((q) => stand(q, q.a.d)); }
-            s.ok = await act(s, m);
-            s.done = true;
-          } else while (!s.done && !gone && performance.now() < until) if (!(await C.wait(60))) return false;
-          if (s.done && !s.ok) return false;
-        }
-        if (s.end) return o.end ? o.end(s, m) : s.end === true || s.end(m, s);
-        m.moving = true;
-        if (s.ends) break;
-      }
-      if (!(await stepTo(m, L, g, ends[g])) || (o.legEnd && !(await o.legEnd(m, g, L)))) return false;
-    }
-    m.moving = false;
-    return fixed || C.exit(a, legDir(legs[legs.length - 1]));
-  };
-  // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
-  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
-  return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
-}
-
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
@@ -2892,172 +2659,10 @@ function dropOnCards(run, o) {
   });
 }
 
-// ---- fireflies: one picture for every show's fireflies (FIREFLY,
-// core/20-art.js): a small bug with a quiet outline, a lamp of a few pixels
-// and a soft halo with a faint darker shade, so it reads on a white card and
-// on the night sky alike. Its lamp comes up and dies away over FIREFLY_RAMP
-// ms or more each way, never quite out; it never blinks. While the lamp is
-// down the bug itself is dimmer (FIREFLY_DIM), so it does not sit on a
-// card's text as a dark speck.
-const FIREFLY_RAMP = 2000, FIREFLY_LOW = 0.1, FIREFLY_DIM = 0.5, FIREFLY_HALO = 26, FIREFLY_MAX = 10, FIREFLY_MAX_PHONE = 6;
-const FIREFLY_GLOW = "radial-gradient(circle,rgba(226,255,110,.85) 0%,rgba(200,240,80,.38) 30%,rgba(70,90,20,.22) 55%,rgba(70,90,20,0) 72%)";
-const FIREFLY_AT = [4, 5]; // the abdomen's centre in the 14 × 8 px picture (facing right): the halo's
-// The slow cycle of one lamp: up over 2.0–2.8 s, held 0.6–1.4 s, down over
-// 2.4–3.4 s, dark for 1.5–4 s. → { keyframes (opacity), duration (ms) }
-function lampCycle(rnd = Math.random) {
-  const ms = (lo, hi) => lo + Math.round((hi - lo) * rnd());
-  const up = ms(FIREFLY_RAMP, 2800), hold = ms(600, 1400), down = ms(2400, 3400), dark = ms(1500, 4000), all = up + hold + down + dark;
-  const e = "ease-in-out";
-  return { duration: all, keyframes: [
-    { opacity: FIREFLY_LOW, offset: 0, easing: e }, { opacity: 1, offset: up / all }, { opacity: 1, offset: (up + hold) / all, easing: e },
-    { opacity: FIREFLY_LOW, offset: (up + hold + down) / all }, { opacity: FIREFLY_LOW, offset: 1 },
-  ] };
-}
-// The bug's own opacity for a lamp's keyframes: FIREFLY_DIM while it is dark, 1 while it is lit.
-const bodyOf = (kf) => kf.map((k) => ({ ...k, opacity: +(FIREFLY_DIM + ((1 - FIREFLY_DIM) * (k.opacity - FIREFLY_LOW)) / (1 - FIREFLY_LOW)).toFixed(4) }));
-// Start (or start again) a firefly's lamp cycle at `at` (0…1 of it; random).
-function lampStart(run, el, at = Math.random()) {
-  const c = lampCycle(), o = { duration: c.duration, iterations: Infinity, delay: -at * c.duration };
-  el.cycle = [...el.lamp.map((l) => run.fx(l, c.keyframes, o)), run.fx(el.body, bodyOf(c.keyframes), o)];
-}
-// Hold the lamp where it is now (no jump) and stop its cycle (for a firefly
-// that is gone too: its animations end).
-function lampHold(el) {
-  for (const a of el.cycle || []) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
-  el.cycle = [];
-}
-// One firefly (14 × 8 px; its halo reaches 13 px from the abdomen). o: parent
-// (the stage), name ("firefly": data-sf-actor; null: none, data-firefly
-// instead, for one inside a decoration), fixed (data-sf-fixed), flip (faces
-// left), cycle: false (the caller drives the lamp: lampGlow). → the element;
-// el.lamp: its two lamp layers (halo, lamp), el.body: the bug, el.cycle:
-// their animations. The run's fireflies no longer on the page (a decoration
-// redrawn) have their lamps stopped here, so their animations end.
-function firefly(run, o = {}) {
-  const S = sharedArt(), sp = S.firefly, parent = o.parent || run.stage, name = o.name === undefined ? "firefly" : o.name;
-  const all = run.flies || (run.flies = new Set());
-  for (const f of all) if (!f.isConnected) { lampHold(f); all.delete(f); }
-  const el = document.createElement("div"), hx = FIREFLY_AT[0] - FIREFLY_HALO / 2, hy = FIREFLY_AT[1] - FIREFLY_HALO / 2;
-  if (parent === run.stage) el.className = "a";
-  if (name) el.dataset.sfActor = name;
-  else el.dataset.firefly = "";
-  if (o.fixed) el.dataset.sfFixed = "";
-  el.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px`;
-  el.innerHTML = `<div style="position:absolute;inset:0${o.flip ? ";transform:scaleX(-1)" : ""}">`
-    + `<div style="position:absolute;left:${hx}px;top:${hy}px;width:${FIREFLY_HALO}px;height:${FIREFLY_HALO}px;border-radius:50%;opacity:${FIREFLY_LOW};background:${FIREFLY_GLOW}"></div>`
-    + `${imgHtml(sp, 0, 0, { style: `opacity:${FIREFLY_DIM}` })}${imgHtml(S.fireflyLamp, 0, 0, { style: `opacity:${FIREFLY_LOW}` })}</div>`;
-  const w = el.firstChild;
-  el.lamp = [w.children[0], w.children[2]];
-  el.body = w.children[1];
-  el.cycle = [];
-  parent.appendChild(el);
-  all.add(el);
-  if (o.cycle !== false) lampStart(run, el);
-  return el;
-}
-// One slow glow of a firefly's lamp: up from where it is (o.up 2000 ms), held
-// (o.hold 1000), down to dark (o.down 2400); ramps shorter than FIREFLY_RAMP
-// are raised to it. Its own cycle, if it runs, is held for the glow and
-// starts again from dark after it. → Promise (true when it glowed).
-function lampGlow(run, el, o = {}) {
-  const up = Math.max(FIREFLY_RAMP, o.up != null ? o.up : 2000), hold = Math.max(0, o.hold != null ? o.hold : 1000), down = Math.max(FIREFLY_RAMP, o.down != null ? o.down : 2400);
-  const all = up + hold + down, cycled = el.cycle && el.cycle.length > 0, e = "ease-in-out";
-  lampHold(el);
-  const from = Math.max(FIREFLY_LOW, Math.min(1, +el.lamp[0].style.opacity || FIREFLY_LOW));
-  const kf = [{ opacity: from, offset: 0, easing: e }, { opacity: 1, offset: up / all }, { opacity: 1, offset: (up + hold) / all, easing: e }, { opacity: FIREFLY_LOW, offset: 1 }];
-  const an = [...el.lamp.map((l) => run.fx(l, kf, { duration: all, fill: "forwards" })), run.fx(el.body, bodyOf(kf), { duration: all, fill: "forwards" })];
-  return an[0].finished.then(() => {
-    el.lamp.forEach((l) => { l.style.opacity = String(FIREFLY_LOW); });
-    el.body.style.opacity = String(FIREFLY_DIM);
-    an.forEach((a) => a.cancel());
-    if (cycled && el.isConnected && !run.dead) lampStart(run, el, 0);
-    return !run.dead;
-  }, () => false);
-}
-// The band a swarm drifts in, in vh: [lo, hi] for the top of a firefly, clear
-// of the weather strip by its halo's reach and a gap (z: keepClear()), or
-// null when less than 8 vh is left. band: [26, 94] (vh) where the strip is at
-// the top; when the shows play above a lower strip, from the top bar's line
-// down to the strip.
-function swarmBand(z, vh, band = [26, 94]) {
-  const low = z.under != null && z.under < Infinity, px = (y) => (y / (vh || 1)) * 100;
-  const lo = low ? px(z.bottom + 20) : Math.max(band[0], px(z.bottom + 20)), hi = low ? Math.min(band[1], px(z.under - 24)) : band[1];
-  return hi - lo >= 8 ? [lo, hi] : null;
-}
-// A closed wandering loop of 12 points around a home (at most ±9 vw, ±7 vh),
-// inside the band and 4–96 vw, flown at an even pace (linear timing): an
-// ellipse or a figure of eight, no two points in a row the same. → [[u, v], …]
-function swarmPath(band, rnd = Math.random) {
-  const ax = 5 + rnd() * 4, ay = Math.min(4 + rnd() * 3, ((band[1] - band[0]) / 2) * 0.9), k = rnd() < 0.5 ? 1 : 2, ph = rnd() * 2 * Math.PI, dir = rnd() < 0.5 ? 1 : -1;
-  const home = [4 + ax + rnd() * (92 - 2 * ax), band[0] + ay + rnd() * (band[1] - band[0] - 2 * ay)];
-  return Array.from({ length: 12 }, (_, i) => {
-    const t = (dir * 2 * Math.PI * i) / 12;
-    return [home[0] + ax * Math.cos(t + ph), home[1] + ay * Math.sin(k * t + ph)];
-  });
-}
-// Is a swarm of the run on screen, or still fading out?
-const fireflyLit = (run) => (run.swarm || []).some((el) => el.isConnected) || !!(run.swarmOut && run.swarmOut.size);
-// The window's swarm, fixed to the screen, brought to n fireflies (at most
-// FIREFLY_MAX, FIREFLY_MAX_PHONE on a screen narrower than 600 px): new ones
-// fade in one after another (700 ms apart, 2 s each); surplus ones, and those
-// whose band no longer fits the strip where it is now, fade out (2 s) and are
-// removed. While the swarm is up it looks again every 1.5 s when nothing
-// scrolls (a resize, a strip that moved) and refills it. o: band (vh, see
-// swarmBand), name ("firefly"). Kept on the run (run.swarm), so every
-// sequence can call it; the window's end fades it out (ShowRun.finish).
-// → the elements.
-function fireflySwarm(run, n, o = {}) {
-  const band = swarmBand(keepClear(run.owner), innerHeight, o.band), moved = (b) => !band || Math.abs(b[0] - band[0]) > 3 || Math.abs(b[1] - band[1]) > 3;
-  n = run.dead || !band ? 0 : Math.max(0, Math.min(n, innerWidth < 600 ? FIREFLY_MAX_PHONE : FIREFLY_MAX));
-  run.swarmN = n;
-  run.swarmO = o;
-  const live = [];
-  for (const el of run.swarm || []) {
-    if (!el.isConnected || el.leaving) continue;
-    if (moved(el.band) || live.length >= n) fireflyOut(run, el, 2000);
-    else live.push(el);
-  }
-  for (let k = 0; live.length < n; k++) {
-    const el = firefly(run, { name: o.name === undefined ? "firefly" : o.name, fixed: true, flip: Math.random() < 0.5 }), pts = swarmPath(band);
-    el.band = band;
-    el.style.opacity = "0";
-    run.fx(el, [...pts, pts[0]].map(([u, v]) => ({ transform: `translate(${u.toFixed(2)}vw,${v.toFixed(2)}vh)` })), { duration: 20000 + Math.random() * 12000, iterations: Infinity, delay: -Math.random() * 20000 });
-    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 2000, delay: k * 700, easing: "ease-in-out", fill: "both" });
-    live.push(el);
-  }
-  run.swarm = live;
-  if (n && !run.swarmKeep) {
-    run.swarmKeep = true;
-    (async () => {
-      while (await run.sleep(1500)) {
-        if (!run.swarmN) break;
-        if (run.calm()) fireflySwarm(run, run.swarmN, run.swarmO);
-      }
-      run.swarmKeep = false;
-    })();
-  }
-  return live;
-}
-// Fade one firefly out over ms (from where it is now) and remove it.
-function fireflyOut(run, el, ms = 2000) {
-  if (el.leaving) return el.leaving;
-  const from = +getComputedStyle(el).opacity, out = run.swarmOut || (run.swarmOut = new Set());
-  for (const a of el.getAnimations()) if (a.effect && a.effect.target === el && a.effect.getKeyframes().every((k) => k.transform == null)) a.cancel();
-  el.style.opacity = String(from);
-  const p = (el.leaving = run.fx(el, [{ opacity: from }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished
-    .then(() => true, () => false).then((ok) => { lampHold(el); el.remove(); out.delete(p); return ok; }));
-  out.add(p);
-  return p;
-}
-// Fade the whole swarm out (ms) and remove it; waits for fireflies already
-// fading too. → Promise (at once when there is none).
-function fireflySwarmOut(run, ms = 2000) {
-  const all = (run.swarm || []).filter((el) => el.isConnected);
-  run.swarm = [];
-  run.swarmN = 0;
-  return Promise.all([...all.map((el) => fireflyOut(run, el, ms)), ...(run.swarmOut || [])]).then(() => !run.dead);
-}
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, cardSpots, spotFrame, tilesHtml, setTiles, cycleTiles, edgeStrip, puff, breath, breather, LOOKS, windOf, WIND_SWAY, sway, actorAt, shown, arcFrames, actorNamed, follow, followTrail, cardPass, hopOut, cast, castPass, legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard, routeVia, routeStops, groupPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL, FIREFLY_RAMP, FIREFLY_AT, FIREFLY_DIM, FIREFLY_MAX, lampCycle, firefly, lampGlow, lampHold, bodyOf, swarmBand, swarmPath, fireflySwarm, fireflyOut, fireflySwarmOut };
+// The toolkit as the tests and the self-test see it: the core's names here,
+// and each helper family's names once its file is loaded (core/85-loader.js
+// adds them). Show files get theirs from kit() and the helper files.
+const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -3084,7 +2689,8 @@ const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, fir
 //               on unless it says otherwise; a key of CULTURES. Everyday
 //               shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
-//               names no culture) is on when the card says nothing of it
+//               names no culture) is on when the card says nothing of it; a
+//               holiday that names cultures may not set it false
 //   region      where a holiday is kept, for people (the editor's tags; it
 //               plays no part in the overlap rule): "nationwide", or the
 //               regions by name, broadest first ("Muntenia" or ["Muntenia",
@@ -3116,6 +2722,7 @@ function makeSeason(spec) {
   if (s.cultures !== undefined) {
     if (s.kind === "weather") throw new Error(`${NAMES.log}: season ${s.id}: an everyday show belongs to no culture (cultures)`);
     if (!(Array.isArray(s.cultures) && s.cultures.length && s.cultures.every((c) => typeof c === "string" && /^[a-z][a-z0-9-]*$/.test(c)))) throw new Error(`${NAMES.log}: season ${s.id}: cultures: a list of calendar ids, e.g. ["romania"]`);
+    if (spec.defaultOn === false) throw new Error(`${NAMES.log}: season ${s.id}: a holiday that names cultures is on wherever one of them is in force, so defaultOn: false would be ignored; remove defaultOn (or cultures)`);
   }
   if (s.weather && typeof s.weather === "object") {
     const when = {};
@@ -3357,10 +2964,24 @@ function beatCtx(o, b) {
 // keeps the sky. A show's painted sprites are released when it stops being
 // the current one.
 //
-// The show file is a module: `export const version`, `export const id`, and
-// a default function of one argument, the core's toolkit (kit() below), that
-// runs the show's own code; its defineSeason fills in the season the core
-// already knows from its calendar facts (core/80-seasons.js).
+// The show file is a module: `export const version`, `export const id`,
+// `export const helpers` (the helper families its code uses, written by the
+// build) and a default function of one argument, the core's toolkit (kit()
+// below, with the names of those families), that runs the show's own code;
+// its defineSeason fills in the season the core already knows from its
+// calendar facts (core/80-seasons.js).
+//
+// Helper files (skyfolk-helpers-<family>.js, NAMES.helperFile;
+// docs/DECISIONS.md, "Helper files"): shared helpers that only some shows
+// use. A family's file is loaded once per page, from the same folder and
+// with the same query string, when the first show that names it is loaded,
+// before that show's code runs; every later show shares it. It is a module:
+// `export const version`, `export const family` and a default function of
+// the toolkit that returns the family's names. Its retries, version check
+// and console lines are a show file's. A show waits for its families: while
+// one is missing the show is not ready (both are tried again at later
+// looks); a family that is refused or broken keeps every show that needs it
+// off for the page's life.
 
 // Pure: a show file's URL from this module's own URL: the same folder and
 // the same query string (the install's cache tag), the hash dropped, as for
@@ -3373,19 +2994,27 @@ function showUrl(moduleUrl, id, attempt = 0, file = `${NAMES.showFile}${id}.js`)
   return url.href;
 }
 
-// The core names show files use, handed to each as its toolkit. The build
-// writes the list (dev/build.mjs, namesUsed over every show of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, NAMES, PAL, PARTS, SF, SHOW, ShowRun, WIND_SWAY, actorAt, actorNamed, arcFrames, blank, bodyOf, boxesOf, breath, breather, byTop, cardLeg, cardPass, cardSpots, cast, castPass, clearPath, cycleTiles, defineSeason, dots, dropOnCards, edgeLeg, edgeStrip, firefly, fireflySwarm, fireflySwarmOut, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, groupPass, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lampGlow, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, routeStops, routeVia, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, trailSpot, upperCards, wearFrame, windOf, zoneBox });
+// A helper family's file URL (as showUrl).
+const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.helperFile}${family}.js`);
+
+// The core names show and helper files use, handed to each as its toolkit.
+// The build writes the list (dev/build.mjs, namesUsed over every show and
+// helper file of the build).
+const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  state: new Map(), // id → { p (pending Promise), fails, next (ms), day (of the last failure), off: "broken" | "version" | null }
+  // key (a show's id, or "helpers:<family>") → { p (pending Promise), fails,
+  // next (ms), day (of the last failure), off: "broken" | "version" | null,
+  // tries, m (a show module imported, waiting for its helper files) }
+  state: new Map(),
+  helpers: new Map(), // family → its names, once its file is loaded
   told: new Set(), // console lines already written
-  st(id) {
-    if (!this.state.has(id)) this.state.set(id, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0 });
-    return this.state.get(id);
+  st(key) {
+    if (!this.state.has(key)) this.state.set(key, { p: null, fails: 0, next: 0, day: null, off: null, tries: 0, m: null });
+    return this.state.get(key);
   },
   // May show files be requested for this card? Not with seasonal: false,
   // reduced motion (unless forced) or a hidden tab.
@@ -3397,8 +3026,40 @@ const LOADER = {
     this.told.add(key);
     console.warn(`${NAMES.log}: ${text}`);
   },
-  // Load one show's file → Promise<true> once its code is here, false when
-  // it is not (failed, refused, waiting for a retry, or not a known show).
+  // Waiting for a retry (true), or may this file be asked for now?
+  waiting(st, now) {
+    if (st.fails > this.RETRY.length) {
+      if (DAY.of(new Date(now)) === st.day) return true;
+      st.fails = 0; // a new day: try again
+    }
+    return !!(st.fails && now < st.next);
+  },
+  // Import one file (url(attempt)) → Promise<module>, or null when it could
+  // not be fetched (counted for the retries, said once) or is not valid code
+  // (off: "broken").
+  importFile(st, file, url, now, what) {
+    return Promise.resolve()
+      .then(() => this.importer(url(st.tries++)))
+      .then((m) => m, (e) => {
+        if (e instanceof SyntaxError) { st.off = "broken"; return null; } // fetched but not valid code: like a show that throws
+        st.fails++;
+        st.day = DAY.of(new Date(now));
+        st.next = now + (this.RETRY[st.fails - 1] || 0);
+        this.once(`missing ${file}`, `could not load ${file} (next to the card); ${what} skipped and tried again later`);
+        return null;
+      });
+  },
+  // Is m of this card's version? Else off: "version", said once.
+  same(st, m, file) {
+    const want = VERSION + NAMES.stamp;
+    if (m && m.version === want) return true;
+    st.off = "version";
+    this.once("version", `${file} is from version ${m && m.version}, this card is ${want}: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
+    return false;
+  },
+  // Load one show's file, and the helper files it names → Promise<true> once
+  // its code is here, false when it is not (failed, refused, waiting for a
+  // retry, or not a known show).
   load(id, now = Date.now()) {
     const s = SEASONS.find((x) => x.id === id);
     if (!s) return Promise.resolve(false);
@@ -3406,34 +3067,28 @@ const LOADER = {
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
     if (st.p) return st.p;
-    if (st.fails > this.RETRY.length) {
-      if (DAY.of(new Date(now)) === st.day) return Promise.resolve(false);
-      st.fails = 0; // a new day: try again
-    }
-    if (st.fails && now < st.next) return Promise.resolve(false);
+    if (!st.m && this.waiting(st, now)) return Promise.resolve(false);
     const file = `${NAMES.showFile}${id}.js`;
-    st.p = Promise.resolve()
-      .then(() => this.importer(showUrl(this.base, id, st.tries++)))
-      .then((m) => this.take(s, st, m, file), (e) => {
-        if (e instanceof SyntaxError) { st.off = "broken"; return false; } // fetched but not valid code: like a show that throws
-        st.fails++;
-        st.day = DAY.of(new Date(now));
-        st.next = now + (this.RETRY[st.fails - 1] || 0);
-        this.once(`missing ${file}`, `could not load ${file} (next to the card); that show is skipped and tried again later`);
-        return false;
-      })
+    st.p = (st.m ? Promise.resolve(st.m) : this.importFile(st, file, (n) => showUrl(this.base, id, n), now, "that show is"))
+      .then((m) => (m ? this.take(s, st, m, file, now) : false))
       .finally(() => { st.p = null; });
     return st.p;
   },
-  take(s, st, m, file) {
-    const want = VERSION + NAMES.stamp;
-    if (!m || m.version !== want) {
-      st.off = "version";
-      this.once("version", `${file} is from version ${m && m.version}, this card is ${want}: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
-      return false;
+  // A show module imported: its version, then its helper files, then its code.
+  async take(s, st, m, file, now) {
+    if (!this.same(st, m, file)) return false;
+    st.m = m; // kept while its helper files load (or wait for a retry)
+    const fams = Array.isArray(m.helpers) ? m.helpers : [];
+    const ok = await Promise.all(fams.map((f) => this.helper(f, now)));
+    const bad = fams.find((f, i) => !ok[i]);
+    if (bad) {
+      const off = this.st(`helpers:${bad}`).off;
+      if (off) { st.off = off; st.m = null; } // refused or broken: so is the show
+      return false; // missing: the show waits, both are tried again later
     }
+    st.m = null;
     try {
-      m.default({ ...kit(), defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } });
+      m.default(Object.assign({}, kit(), ...fams.map((f) => this.helpers.get(f)), { defineSeason: (spec) => { if (!spec || spec.id !== s.id) throw new Error(`${file} defines ${spec && spec.id}`); return defineSeason(spec); } }));
       if (!s.loaded) throw new Error(`${file} defined no show`);
     } catch (e) {
       st.off = "broken"; // like any show error: silent, and off for this page
@@ -3442,11 +3097,36 @@ const LOADER = {
     }
     return true;
   },
+  // Load one helper family's file → Promise<true> once its names are here.
+  helper(family, now = Date.now()) {
+    if (this.helpers.has(family)) return Promise.resolve(true);
+    const st = this.st(`helpers:${family}`);
+    if (st.off) return Promise.resolve(false);
+    if (st.p) return st.p;
+    if (this.waiting(st, now)) return Promise.resolve(false);
+    const file = `${NAMES.helperFile}${family}.js`;
+    st.p = this.importFile(st, file, (n) => helperUrl(this.base, family, n), now, "the shows that need it are")
+      .then((m) => {
+        if (!m || !this.same(st, m, file)) return false;
+        try {
+          const names = m.default(kit());
+          if (!names || typeof names !== "object") throw new Error(`${file} gave no helpers`);
+          this.helpers.set(family, names);
+          Object.assign(TOOLKIT, names); // for the tests and the self-test
+        } catch (e) {
+          st.off = "broken"; // silent, like a show's file
+          return false;
+        }
+        return true;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
   // The weather moments switched on for this card and not here yet (at the
   // first look; a failed one again at later looks, as load() allows) → a
   // Promise while some are loading, else null.
   everyday(o) {
-    if (!this.wanted(o)) return null;
+    if (!this.wanted(o) || SHOW.deviceReduced()) return null; // never for the editor preview's forced motion
     const todo = SEASONS.filter((s) => s.kind === "weather" && !s.loaded && !this.st(s.id).off && seasonOn(s, o._config));
     return todo.length ? Promise.all(todo.map((s) => this.load(s.id))) : null;
   },
@@ -3455,7 +3135,7 @@ const LOADER = {
   // all of those that take turns.
   // Then the painted art of every other show is let go.
   ahead(o) {
-    if (!this.wanted(o)) return Promise.resolve();
+    if (!this.wanted(o) || SHOW.deviceReduced()) return Promise.resolve(); // never for the editor preview's forced motion
     const on = SEASONS.filter((s) => seasonOn(s, o._config));
     const next = DAY.of(o._date(Date.now() + SHOW.pauseMs(o._config))), midnight = DAY.of(o._date()) + 1;
     const due = [...new Set([...resolveAll(next, on), ...resolveAll(midnight, on)].map((b) => b.id))]; // every show taking turns
@@ -3496,8 +3176,22 @@ const SHOW = {
     for (const c of SkyfolkCard._live) if (c._config && c._config.seasonal !== false) return c;
     return null;
   },
-  // sf_preview=…,force in the page address plays anyway (this page only).
-  reduced: () => !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+  // sf_preview=…,force in the page address plays anyway (this page only),
+  // and so does the editor's ▶ preview while it runs (force, set by
+  // editorPreview in card/30-editor.js).
+  force: false,
+  reduced() { return !this.force && !(URLP && URLP.force) && !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
+  // Reduced motion as the device has it, without the editor preview's force:
+  // that force is for the preview's own window (the show and its own
+  // decorations), never for the weather's caps and puddles, the history
+  // request or show files other than the preview's. The address switch
+  // (sf_preview=…,force) and the self-test's force still count: they are the
+  // developer's choice for the whole page.
+  deviceReduced() {
+    if (!this.force) return this.reduced();
+    this.force = false;
+    try { return this.reduced(); } finally { this.force = true; }
+  },
   minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
   runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
   pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },
@@ -3675,7 +3369,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, label }. Never throws.
@@ -3689,6 +3383,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
     const kind = (t) => {
       if (t === "force") return ["force", true];
+      if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
       if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
         const [y, m, d] = t.split("-").map(Number), dt = new Date(y, m - 1, d, 12);
@@ -3704,7 +3399,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : want === "rising" && /^[01]$/.test(t) ? ["rising", t === "1"] : kind(t);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -3716,7 +3411,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;
@@ -4029,20 +3724,22 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text.
-    SkyfolkCard._textVars(sky.night);
+    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
+    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
   }
 
-  static _textVars(light) {
+  static _textVars(light, head) {
     const s = document.documentElement.style;
+    // all cleared first, then set in one fixed order, so the same state is the same style
     const vars = {
-      "--ha-heading-card-title-color": "#f2f5f8",
-      "--ha-heading-card-subtitle-color": "#d5dbe2",
-      "--app-header-text-color": "#f2f5f8",
+      "--app-header-text-color": light && "#f2f5f8",
       // the top bar is solid white by default; make it a translucent dark band at night
-      "--app-header-background-color": "rgba(10,16,26,.35)",
+      "--app-header-background-color": light && "rgba(10,16,26,.35)",
+      "--ha-heading-card-title-color": head && head.title,
+      "--ha-heading-card-subtitle-color": head && head.subtitle,
     };
-    for (const [k, v] of Object.entries(vars)) light ? s.setProperty(k, v) : s.removeProperty(k);
+    for (const k of Object.keys(vars)) s.removeProperty(k);
+    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
   }
 
   static _layer() {
@@ -4143,26 +3840,35 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
 
-const EDITOR = {
+// A file of the release fetched only when needed (the editor; the "what's
+// on today" card, card/40-today.js): next to the card, once per page, its
+// version checked (the core refuses another); a failed load is tried again
+// at the next call, at another address (sf_retry). kitOf: the core names
+// handed to its default function.
+const lazyModule = (file, kitOf) => ({
   base: import.meta.url,
   importer: (url) => import(url), // replaced by the unit tests
-  p: null, // the pending or loaded editor ({ mount, pure })
+  p: null, // the pending or loaded module's api
   tries: 0,
-  shells: new Set(), // the shells on the page now
   load() {
     if (this.p) return this.p;
-    const want = VERSION + NAMES.stamp, get = () => this.importer(editorUrl(this.base, this.tries++));
+    const want = VERSION + NAMES.stamp, get = () => this.importer(showUrl(this.base, null, this.tries++, file));
     const p = (this.p = Promise.resolve().then(get)
       .then((m) => (m && m.version === want ? m : get()))
       .then((m) => {
-        if (!m || m.version !== want) throw Object.assign(new Error(`${NAMES.editorFile} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
-        return m.default({ ...editorKit() });
+        if (!m || m.version !== want) throw Object.assign(new Error(`${file} is from version ${m && m.version}, this card is ${want}`), { sfVersion: true });
+        return m.default({ ...kitOf() });
       }));
     p.catch(() => { if (this.p === p) this.p = null; });
     return p;
   },
+});
+
+const EDITOR = {
+  ...lazyModule(NAMES.editorFile, () => editorKit()), // { mount, pure }
+  shells: new Set(), // the shells on the page now
   failed: (e) => (e && e.sfVersion
     ? "The editor is from another version: reload the page (a manual install: bump ?v= in the resource first)."
     : `The editor could not be loaded (${NAMES.editorFile} should sit next to the card). The card itself is not affected; use the code editor.`),
@@ -4221,30 +3927,124 @@ if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag,
 
 // A preview picked in the editor ("mos-nicolae:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
-// has played, for at most two minutes, or until a cancel (null).
+// has played, for at most two minutes from the pick, or until a cancel
+// (null). Once a window has started nothing is looked at or expires until it
+// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null;
   clearInterval(P.timer);
+  SHOW.force = false;
   Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
   if (!id) return;
-  P.timer = setInterval(() => {
+  const until = P.until;
+  const look = () => {
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
-    P.next = Infinity; // one try at a time
+    clearInterval(P.timer); // one try at a time, and no expiry while it runs
+    Object.assign(P, { timer: 0, next: Infinity, until: Infinity });
+    SHOW.force = true; // the viewer asked for it: plays even with reduced motion
+    const again = () => { // it could not play now: tried again later, until the pick's own deadline
+      if (P.pick !== id) return;
+      SHOW.force = false;
+      Object.assign(P, { next: Date.now() + P.AGAIN, until, timer: setInterval(look, 400) });
+    };
     SHOW.play(id).then((ok) => {
       if (P.pick !== id) return;
       if (ok) editorPreview(null);
-      else P.next = Date.now() + P.AGAIN;
-    }, () => { if (P.pick === id) P.next = Date.now() + P.AGAIN; });
-  }, 400);
+      else again();
+    }, again);
+  };
+  P.timer = setInterval(look, 400);
+}
+
+// ==== card/40-today.js ====
+// ---------------------------------------------------------------- "what's on today" card: the shell
+// A second card (docs/DECISIONS.md, "The \"what's on today\" card"): no sky
+// of its own; tapped, it explains what the Skyfolk card plays on the
+// dashboard today, phase by phase. The core carries only this shell and the
+// picker entry; the card's code is skyfolk-today.js next to the card,
+// fetched once per page when the card is first placed (as the editor's).
+// The core names the today file uses (written by the build, as kit).
+const todayKit = () => ({ DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, isEveryday, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource });
+const TODAY = {
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  failed: (e) => (e && e.sfVersion
+    ? "This card is from another version: reload the page."
+    : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
+};
+
+// Where the card reads what plays: the first Skyfolk card drawing on the
+// page (its config, its date, its weather and phase), else a stand-in made
+// from this card's own config (the same keys: entity, sun, shows, seasonal)
+// and hass, which draws nothing.
+function todaySource(cfg, hass) {
+  for (const c of SkyfolkCard._live) if (c._config && c._sc) return c;
+  const o = Object.create(SkyfolkCard.prototype);
+  o._config = { ...CONFIG_DEFAULTS, ...cfg };
+  o._hass = hass || { states: {} };
+  o._sc = o._scene(o._hass);
+  return o;
+}
+
+class SkyfolkTodayCard extends HTMLElement {
+  static getStubConfig() {
+    return {};
+  }
+
+  setConfig(config) {
+    config = config || {};
+    const bad = showsProblem(config);
+    if (bad) throw new Error(`${NAMES.log}: ${bad}`);
+    this._config = config;
+    if (this._ui) this._ui.update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._ui) this._ui.update();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  getCardSize() {
+    return 1;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (this._ui || this._loading) return;
+    this._loading = true;
+    this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:48px}</style>";
+    TODAY.load().then((api) => {
+      this._loading = false;
+      if (!this._ui) this._ui = api.mount(this);
+    }).catch((e) => {
+      this._loading = false;
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<ha-card style="display:block;padding:12px 16px;cursor:pointer">${TODAY.failed(e)}</ha-card>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this.connectedCallback(), { once: true });
+    });
+  }
+
+  disconnectedCallback() {
+    if (this._ui) this._ui.close();
+  }
+}
+if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
+  window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
 }
 
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
 // For the tests and the self-test only (HA never imports it). Not an API.
 export const __test = Object.freeze({
-  VERSION, SELFTEST_API, selfTestUrl, showUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
+  VERSION, SELFTEST_API, selfTestUrl, showUrl, helperUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
@@ -4256,4 +4056,5 @@ export const __test = Object.freeze({
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsProblem, isEveryday,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, ownDialog,
 });

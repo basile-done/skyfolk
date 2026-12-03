@@ -24,7 +24,8 @@
 //   after 0 / 1      the dish shows short sprouts / tall wheat; a last ghost
 //                    peeks over a card edge (shy of the garlic still up on
 //                    the first day; waving goodbye on the second) and leaves.
-//                    1 Dec is National Day, so usually only 2 Dec plays here
+//                    1 Dec is National Day: with 1 Decembrie on, neither 1 nor 2 Dec
+//                    plays Sf. Andrei (the afterglow plays for anyone who switches it off)
 // Weather: fog → more, fainter ghosts; rain → the ghosts shelter under card
 // bottoms, the girl has an umbrella; snow → snow caps with wolf tracks, snow
 // on her scarf; freezing → breath puffs from the wolves and the girl (and the
@@ -446,8 +447,8 @@ function dishOn(run, c, frame, sower) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
       const D = box.data;
-      box.el.innerHTML = (D.sower ? `<img alt="" src="${g.url}" width="${g.w * g.n}" height="${g.h}" data-part="girl" style="clip-path:inset(0 ${(g.n - 1 - D.gf) * g.w}px 0 ${D.gf * g.w}px);left:${-D.gf * g.w}px">` : "")
-        + `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" data-part="dish" style="clip-path:inset(0 ${(sp.n - 1 - D.frame) * sp.w}px 0 ${D.frame * sp.w}px);left:${g.w + gap - D.frame * sp.w}px;top:${h - sp.h}px">`;
+      box.el.innerHTML = (D.sower ? frameHtml(g, D.gf, 0, 0, { attrs: 'data-part="girl"' }) : "")
+        + frameHtml(sp, D.frame, g.w + gap, h - sp.h, { attrs: 'data-part="dish"' });
     },
     grow: (box) => run.fx(box.el, [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.08)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   });

@@ -70,46 +70,6 @@ describe("Christmas on the calendar: lead-up 21–24 Dec, the day 25 Dec, afterg
   });
 });
 
-describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every character)", () => {
-  const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
-  // The table in dev/DEVELOPER.md, written out independently.
-  const expect = (f, band, phase) => ({
-    acc: f === "rain" || f === "storm" ? "umbrella" : f === "snow" ? "snow" : band === "hot" ? "shades" : null,
-    hurry: f === "storm" || f === "exceptional",
-    glow: phase === "night" || f === "fog",
-    slip: band === "freezing" && f !== "snow",
-    trail: f === "snow" || phase === "night",
-    sweat: band === "hot" && f !== "rain" && f !== "storm" && f !== "snow",
-    breath: band === "freezing",
-  });
-  test("every family × band × phase", () => {
-    for (const family of FAMILIES) for (const band of SF.ORDER) for (const phase of SF.PHASES)
-      assert.deepEqual(looks({ family, band, phase }), expect(family, band, phase), `${family} ${band} ${phase}`);
-  });
-  test("precedence: umbrella > snow > sunglasses; one accessory at most", () => {
-    assert.equal(looks({ family: "rain", band: "hot", phase: "afternoon" }).acc, "umbrella");
-    assert.equal(looks({ family: "storm", band: "hot", phase: "afternoon" }).acc, "umbrella");
-    assert.equal(looks({ family: "snow", band: "hot", phase: "afternoon" }).acc, "snow");
-    assert.equal(looks({ family: "clear", band: "hot", phase: "night" }).acc, "shades");
-    assert.equal(looks({ family: "clear", band: "warm", phase: "afternoon" }).acc, null);
-  });
-  test("each HA condition maps to the look of its family", () => {
-    const want = { rainy: "umbrella", pouring: "umbrella", hail: "umbrella", "snowy-rainy": "umbrella", lightning: "umbrella", "lightning-rainy": "umbrella", snowy: "snow" };
-    for (const c of Object.keys(SF.FAMILY)) {
-      const ctx = T.seasonCtx({ _sc: { condition: c, band: "cool", phase: "afternoon" }, _date: () => new Date() });
-      assert.equal(looks(ctx).acc, want[c] || null, c);
-    }
-    assert.equal(looks(T.seasonCtx({ _sc: { condition: "fog", band: "cool", phase: "morning" }, _date: () => new Date() })).glow, true);
-  });
-  test("slip on ice: freezing without snow, any time of day", () => {
-    for (const phase of SF.PHASES) {
-      assert.equal(looks({ family: "clear", band: "freezing", phase }).slip, true);
-      assert.equal(looks({ family: "snow", band: "freezing", phase }).slip, false);
-      assert.equal(looks({ family: "clear", band: "cold", phase }).slip, false);
-    }
-  });
-});
-
 describe("sprite data", () => {
   const PALETTE = new Set([".", ...Object.keys(PAL)]);
   const grid = (frame, rows, cols, name) => {
@@ -199,11 +159,13 @@ describe("the story: which show on which day (plan)", () => {
     for (let i = 0; i < 3; i++) assert.equal(I.plan(at("lead", i, "dusk")).show, "carols", `lead ${i} at dusk: carollers`);
     for (const rising of [true, false, null]) assert.equal(I.santaNight({ ...at("lead", 3, "night", rising), date: new Date(2026, 11, 24, rising ? 22 : 3) }), rising !== true, "the clock's hour plays no part");
   });
-  test("25 Dec: Santa and the sleigh at any time of day, no decorations of the story (the day as before)", () => {
+  test("25 Dec: Santa and the sleigh at any time of day; the finished tree at once, the unopened gifts beside it, no rewards or wrappings", () => {
     for (const phase of SF.PHASES) {
       const p = I.plan(at("day", 0, phase));
-      assert.deepEqual([p.show, p.tree, p.rewards, p.wraps, p.far], ["santa", null, 0, false, false], phase);
+      assert.deepEqual([p.show, p.tree, p.done, p.rewards, p.wraps, p.gifts, p.far], ["santa", 3, true, 0, false, true, false], phase);
     }
+    assert.ok(I.GIFTS.length === 9 && I.GIFTS.every((r) => r.length === 16), "the gift pile is 16 x 9");
+    for (const part of ["lead", "after"]) assert.equal(I.plan(at(part, 1)).gifts, false, part);
   });
   test("26–28 Dec: Capra 26–27, Ursul 27–28, the drummer every day; wrappings by the full tree; the sleigh seen far away on the 26th only", () => {
     const want = [["drum", "capra"], ["drum", "capra", "ursul"], ["drum", "ursul"]];

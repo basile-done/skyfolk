@@ -254,6 +254,9 @@ function iceLevel(ctx) {
   if (ctx.part === "after") return f ? 3 : ctx.daysFromDay <= 1 ? 2 : 1;
   return 2 + f;
 }
+// How far a villager's knock may tighten the frost: one level over the day's,
+// none on the first lead-up day, so 4 Jan never reaches 5 Jan's thicker ice.
+const iceTop = (ctx) => Math.min(4, iceLevel(ctx) + (ctx.part === "lead" && ctx.dayIndex === 0 ? 0 : 1));
 // Ribbons in the groomed horse's mane at the start: none two days before, one on the eve.
 const ribbonsAt = (ctx) => (ctx.daysToDay <= 1 ? 1 : 0);
 // How many basil sprigs on the cards in the afterglow.
@@ -342,7 +345,7 @@ function iceOn(run, level) {
     draw(box) {
       const c = box.card, row = icicleRow(box.w, Math.round(c.left) * 7919 + Math.round(c.width) * 104729, box.data.level);
       box.el.innerHTML = `<div class="bb-ice" style="position:absolute;inset:0;transform-origin:50% 0;transform:scaleY(${box.data.k})">`
-        + row.map((ic) => `<img alt="" src="${sp[ic.k].url}" width="${sp[ic.k].w}" height="${sp[ic.k].h}" style="position:absolute;top:0;left:${ic.x}px;max-width:none;image-rendering:pixelated">`).join("") + "</div>";
+        + row.map((ic) => frameHtml(sp[ic.k], 0, ic.x, 0)).join("") + "</div>";
     },
     grow: (box) => wrap(box).animate([{ transform: "scaleY(0)", opacity: 0.4 }, { transform: `scaleY(${box.data.k})`, opacity: 1 }], { duration: 2200, delay: 150 + (box.i % 6) * 160, easing: "ease-out", fill: "backwards" }),
     leave: (g) => Promise.all([...g.querySelectorAll(".bb-ice")].map((el) => run.fx(el, [{ opacity: 1 }, { transform: "scaleY(.2)", opacity: 0 }], { duration: 1200, easing: "ease-in", fill: "forwards" }).finished)),
@@ -454,7 +457,7 @@ function riverOn(run, ctx) {
     const L = document.createElement("div");
     L.style.cssText = `position:absolute;left:calc(${u * 100}vw - ${S.lantern.w / 2}px);bottom:${H - 4}px;width:${S.lantern.w}px;height:${S.lantern.h}px`;
     L.dataset.sfFixed = "";
-    L.innerHTML = `<img alt="" src="${S.lantern.url}" width="${S.lantern.w}" height="${S.lantern.h}">`;
+    L.innerHTML = frameHtml(S.lantern);
     run.glow(L, 110, S.lantern.w / 2, S.lantern.h / 2);
     el.after(L);
     run.fx(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: "both" });
@@ -493,7 +496,8 @@ async function checkIce(run, ctx, S, look, side, st) {
     }
     C.pose(v, VF.stand);
     if (c >= 1) {
-      if (st.ice && st.ice.ice && !st.ice.ice.dead && st.ice.ice.data.level < 4) setIce(run, st.ice, st.ice.ice.data.level + 1, 1); // the frost tightens
+      // the frost tightens (up to iceTop)
+      if (st.ice && st.ice.ice && !st.ice.ice.dead && st.ice.ice.data.level < iceTop(ctx)) setIce(run, st.ice, st.ice.ice.data.level + 1, 1);
       if (c === 2) breath(run, v.x + d * 14, v.y - 26);
       if (!(await C.jump(v, v.x, v.y, 10, VF.jump, 300))) return; // a satisfied little hop: it holds
     } else {
@@ -848,6 +852,6 @@ defineSeason({
   },
   internals: {
     ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
-    chill, sceneFor, SCENES, iceLevel, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
+    chill, sceneFor, SCENES, iceLevel, iceTop, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
   },
 });

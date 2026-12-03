@@ -328,11 +328,9 @@ const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
 // A sprite strip in its own clipped window (appended to el), showing frames
 // [a, a + n) in a loop (or frame a alone).
 function stripIn(el, sp, a, n, ms) {
-  const win = document.createElement("div");
-  win.style.cssText = `position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  win.innerHTML = imgHtml(sp, 0, 0, { style: `transform:translateX(${-a * sp.w}px)` });
-  el.appendChild(win);
-  if (n > 1) win.firstChild.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
+  el.insertAdjacentHTML("beforeend", frameHtml(sp, a));
+  const win = el.lastElementChild, img = win.querySelector("img");
+  if (n > 1) img.animate([{ transform: `translateX(${-a * sp.w}px)` }, { transform: `translateX(${-(a + n) * sp.w}px)` }], { duration: ms, easing: `steps(${n})`, iterations: Infinity, delay: -Math.random() * ms });
   return win;
 }
 // A little picture rising and fading from x, y (in parent): notes, stars.

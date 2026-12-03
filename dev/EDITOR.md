@@ -1,11 +1,11 @@
 # Skyfolk: the visual editor (design)
 
 The design of the card's visual editor (#9): what Home Assistant shows when
-someone edits the Skyfolk card without touching YAML. **Steps 1 to 4 of the
+someone edits the Skyfolk card without touching YAML. **Steps 1 to 5 of the
 build order are built** (`src/editor/`, `src/card/30-editor.js`), taking every
 recommendation below as a working answer (proposed in `docs/DECISIONS.md`,
-"Visual editor", until confirmed); "Coming up", the "take turns" note and
-the rhythm option (#10) are not. Rules that are already decided are in `docs/DECISIONS.md`
+"Visual editor", until confirmed), "Coming up" and the "take turns" note
+included; the rhythm option (#10) is not. Rules that are already decided are in `docs/DECISIONS.md`
 ("Choosing shows", "Visual editor", "Design principle: the host stays idle");
 this file is the plan for building them, and its last section lists what is
 still open. Parts marked **Proposal** are not decided.
@@ -571,7 +571,7 @@ Small, and each with a reason to be in the core:
 | `setConfig` checks the shape of `shows`; the shows part of the config joins the key that re-arms the scheduler | A wrong type gets an error instead of silence; a change of shows takes effect at once. |
 | The shell element and `getConfigElement()` | Home Assistant asks the card class. |
 | A one-shot preview pick, played when the dialogs have closed | The scheduler and the dialog watcher are in the core. |
-| `agenda(fromDay, days, shows)`: what plays on each day, with turns | "Coming up" and the "what's on today" card (#29) both need it; it is the resolver in a loop. Waits for the taking-turns resolver. |
+| `agenda(fromDay, days, shows)`: what plays on each day, with turns | "Coming up" and the "what's on today" card (#29) both need it; it is the resolver in a loop. Built (`CALENDAR.agenda`): one entry per day, `{ day, shows: [{ id, part }], turns, hidden: [{ id, part }] }`. |
 | `documentationURL` in the card-picker entry | A help link in the editor, to the README. |
 
 ## Tests
@@ -679,7 +679,7 @@ table, not a rewrite:
 3. The editor: the pure functions with their unit tests first, then the
    forms, then the list.
 4. Preview from the editor.
-5. "Coming up", after the taking-turns resolver.
+5. "Coming up", after the taking-turns resolver (built).
 6. Rhythm, with #10.
 
 ## Open questions

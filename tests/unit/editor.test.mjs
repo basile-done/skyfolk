@@ -141,10 +141,46 @@ describe("the card's editor and the picker", () => {
 });
 
 describe("the editor preview (core)", () => {
+  test("once the window has started, motion stays forced until it ends, whatever the pick's two minutes", async () => {
+    const play = T.SHOW.play, owner = T.SHOW.owner;
+    let done;
+    T.SHOW.play = () => new Promise((r) => { done = r; });
+    T.SHOW.owner = () => ({});
+    const tick = () => new Promise((r) => setTimeout(r, 450));
+    try {
+      T.editorPreview("mos-nicolae:day");
+      await tick();
+      assert.equal(typeof done, "function", "the window started");
+      assert.equal(T.EDITOR_PICK.timer, 0, "no more looks while it runs");
+      assert.equal(T.EDITOR_PICK.until, Infinity, "no expiry while it runs");
+      await tick();
+      await tick();
+      assert.equal(T.SHOW.force, true, "still forced in the middle of the window");
+      assert.equal(T.EDITOR_PICK.pick, "mos-nicolae:day");
+      done(true);
+      await tick();
+      assert.equal(T.SHOW.force, false, "the force goes when the window ends");
+      assert.equal(T.EDITOR_PICK.pick, null);
+      // a window that could not start: tried again, the pick's own deadline back
+      T.editorPreview("ignat:day");
+      const deadline = T.EDITOR_PICK.until;
+      await tick();
+      done(false);
+      await tick();
+      assert.equal(T.SHOW.force, false);
+      assert.equal(T.EDITOR_PICK.until, deadline, "the two minutes count from the pick again");
+      assert.notEqual(T.EDITOR_PICK.timer, 0, "looking again");
+    } finally {
+      T.SHOW.play = play;
+      T.SHOW.owner = owner;
+      T.editorPreview(null);
+    }
+  });
   test("a pick waits while a dialog or an editor is open, plays once, is kept while it cannot play, and is forgotten after two minutes or a cancel", async () => {
     const played = [], play = T.SHOW.play, owner = T.SHOW.owner;
     let answer = true;
-    T.SHOW.play = (id, o) => { played.push([id, o]); return Promise.resolve(answer); };
+    const forcedAt = [];
+    T.SHOW.play = (id, o) => { played.push([id, o]); forcedAt.push([T.SHOW.force, T.SHOW.reduced()]); return Promise.resolve(answer); };
     const card = {};
     T.SHOW.owner = () => card;
     const tick = () => new Promise((r) => setTimeout(r, 450));
@@ -163,6 +199,8 @@ describe("the editor preview (core)", () => {
       assert.deepEqual(played, [["mos-nicolae:day", undefined]], "the owner is looked up when it plays (cards are rebuilt after Save)");
       await tick();
       assert.equal(played.length, 1, "once");
+      assert.deepEqual(forcedAt[0], [true, false], "the preview plays with motion forced, even where reduced would say yes");
+      assert.equal(T.SHOW.force, false, "forcing ends with the preview");
       assert.equal(T.EDITOR_PICK.timer, 0, "nothing left running");
       // a pick that cannot play now (a phase, a file not here) is kept and tried again later
       answer = false;
@@ -428,6 +466,36 @@ describe("the rows", () => {
     assert.ok(row("ignat", 2026, 12, 1).hay.includes("nationwide"), "searchable by its chip's name");
     assert.equal(P.regionName("nationwide"), "Nationwide");
     assert.deepEqual(P.playingOn({}, DAY.num(2027, 3, 8)), ["martisor", "opt-martie"], "ON NOW marks every show that takes turns that day");
+  });
+  test("the \"they take turns\" note: a row whose next main day another ticked show shares", () => {
+    const r = row("opt-martie", 2027, 1, 1);
+    assert.deepEqual(r.turns, ["martisor"]);
+    assert.match(r.line, / · shares its day with Mărțișor: they take turns$/);
+    assert.deepEqual(row("martisor", 2027, 1, 1).turns, ["opt-martie"], "both rows say it");
+    assert.deepEqual(row("junii-brasovului", 2027, 1, 1).turns.sort(), ["sambra-oilor", "tanjaua"], "three on one day (Sunday after Easter 2027)");
+    assert.match(row("junii-brasovului", 2027, 1, 1).line, /with Sâmbra oilor and Tânjaua de pe Mara: they take turns/);
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { shows: { holidays: { martisor: false } } }).turns, [], "only with a ticked show");
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { shows: { holidays: { "opt-martie": false } } }).turns, ["martisor"], "an unticked row still says what ticking it would share");
+    assert.deepEqual(row("mos-nicolae", 2026, 12, 1).turns, []);
+    assert.doesNotMatch(row("mos-nicolae", 2026, 12, 1).line, /turns/);
+    assert.deepEqual(row("opt-martie", 2027, 1, 1, { seasonal: false }).turns, [], "shows off: no ticked show to share with");
+  });
+  test("Coming up: the next 30 days from the core's agenda, runs of days, turns and what hides behind", () => {
+    const up = P.comingUp({}, DAY.num(2026, 12, 2), "en-GB");
+    assert.equal(P.UPCOMING, 30);
+    assert.deepEqual(up.slice(2, 5).map((x) => [x.when.replace(/,/g, "").replace(/\s+/g, " "), x.text]), [
+      ["Fri 4 Dec – Sat 5 Dec", "Moș Nicolae (lead-up)"], ["Sun 6 Dec", "Moș Nicolae"], ["Mon 7 Dec – Tue 8 Dec", "Moș Nicolae (afterglow)"],
+    ]);
+    assert.equal(up[0].text, "1 Decembrie (afterglow) · behind it: Sfântul Andrei (afterglow)");
+    assert.ok(up.every((x) => x.start <= x.end && x.end < DAY.num(2026, 12, 2) + 30), "within the 30 days");
+    assert.ok(up.some((x) => x.text === "Christmas"));
+    const march = P.comingUp({}, DAY.num(2027, 3, 1), "en");
+    assert.ok(march.some((x) => x.start === DAY.num(2027, 3, 8) && /^Mărțișor and 8 Martie take turns/.test(x.text)), "shows that share a day take turns");
+    const may = P.comingUp({}, DAY.num(2031, 5, 1), "en", 1);
+    assert.deepEqual(may.map((x) => x.text), ["Armindeni, Caloianul and Paparuda take turns"]);
+    assert.ok(!P.comingUp({ shows: { holidays: { "mos-nicolae": false } } }, DAY.num(2026, 12, 2), "en").some((x) => /Moș Nicolae/.test(x.text)), "only the ticked shows");
+    assert.deepEqual(P.comingUp({ seasonal: false }, DAY.num(2026, 12, 2), "en"), [], "shows off: nothing");
+    assert.deepEqual(P.comingUp({ shows: { cultures: [] } }, DAY.num(2026, 12, 2), "en"), [], "no calendar: no holiday");
   });
   test("everyday shows: when they play, in words from their weather facts", () => {
     const rows = P.everydayRows({});

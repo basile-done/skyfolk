@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "tanjaua": built from src/seasons/tanjaua.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "tanjaua": built from src/seasons/tanjaua.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "tanjaua";
+export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;

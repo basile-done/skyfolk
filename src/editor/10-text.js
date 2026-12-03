@@ -76,6 +76,16 @@ const TEXT = {
   "partWord.day": "the day",
   "partWord.after": "the afterglow",
   everydayWhen: "{when}, on days without a holiday",
+  turns: "shares its day with {names}: they take turns",
+  and: "{list} and {last}",
+  // "Coming up": the next days, from the core's agenda
+  comingUp: "Coming up (the next {n} days)",
+  upNone: "No holiday in the next {n} days.",
+  upHint: "Everyday shows play on the days left free, when their weather comes.",
+  "up.lead": "lead-up",
+  "up.after": "afterglow",
+  upTurns: "{list} take turns",
+  upHidden: "behind it: {list}",
   // the conditions of an everyday show, in words (its weather facts)
   "family.clear": "under a clear sky",
   "family.partly": "under a partly cloudy sky",
@@ -100,7 +110,7 @@ const TEXT = {
   cancel: "Cancel",
   copied: "Preview link copied.",
   showsOff: "Shows are switched off.",
-  reducedNote: "This device asks for reduced motion: shows and previews do not play here, the sky stays. Other devices are not affected.",
+  reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the editor cannot show
   unreadable: "This part was written by hand in a form the editor does not know; edit it in YAML.",
   alsoYaml: "Also set in YAML: {keys}",

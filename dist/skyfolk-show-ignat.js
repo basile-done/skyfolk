@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "ignat": built from src/seasons/ignat.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "ignat": built from src/seasons/ignat.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "ignat";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, out, ownCard, pickCard, puff, px, route, sharedArt, shown, snowTop, stamp, sweat } = K;

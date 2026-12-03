@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "maslenita";
+export const helpers = ["route"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardLeg, cast, castPass, defineSeason, edgeLeg, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;

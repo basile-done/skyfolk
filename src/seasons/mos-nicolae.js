@@ -118,11 +118,13 @@ const BOOTS = [
 const EMPTY5 = Array(5).fill(".".repeat(13));
 const FILL = ["........e....", ".......ccc...", "..v...ccccc..", ".yry..ccccc..", ".lvl.l.ccc..."];
 const TWIG_IN = ["...b.b.......", "....b........", "...rbr.......", "....b........", "....b........"];
+// Once polished the boots stay shiny: the glint is in every frame but the plain one.
+const SHINY = fr(BOOTS, { 2: ".xnxx.xnxx...", 3: ".xnxx.xnxx..." });
 const BOOT_FRAMES = [
   [...EMPTY5, ...BOOTS],
-  [...EMPTY5, ...fr(BOOTS, { 2: ".xnxx.xnxx...", 3: ".xnxx.xnxx..." })],
-  [...FILL, ...BOOTS],
-  [...over(FILL, TWIG_IN), ...BOOTS],
+  [...EMPTY5, ...SHINY],
+  [...FILL, ...SHINY],
+  [...over(FILL, TWIG_IN), ...SHINY],
 ];
 const BOOT_SNOW = BOOT_FRAMES.map((f) => fr(f, { 5: ".nnnn.nnnn...", 10: ".xxxxxxxxxxnn" }));
 const PLAIN = 0, POLISHED = 1, FULL = 2, TWIG = 3;
@@ -151,10 +153,11 @@ function plan(ctx) {
   const late = ctx.phase === "dusk" || ctx.phase === "night";
   if (ctx.part === "lead") {
     const eve = ctx.daysToDay <= 1; // 5 Dec
-    return { scene: eve && late ? "tiptoe" : "polish", boots: eve ? 4 : 2, frame: POLISHED };
+    // By day the pairs start plain and the child polishes them; at dusk on the eve they stand ready, shiny.
+    return eve && late ? { scene: "tiptoe", boots: 4, frame: POLISHED } : { scene: "polish", boots: eve ? 4 : 2, frame: PLAIN };
   }
   if (ctx.part === "after") {
-    return ctx.daysFromDay <= 1 ? { scene: "orange", boots: 2, frame: PLAIN, litter: true } : { scene: "twig", boots: 0, frame: PLAIN, twig: true };
+    return ctx.daysFromDay <= 1 ? { scene: "orange", boots: 2, frame: POLISHED, litter: true } : { scene: "twig", boots: 0, frame: PLAIN, twig: true };
   }
   return ctx.phase === "night" || ctx.phase === "dawn" ? { scene: "fill", boots: 5, frame: POLISHED } : { scene: "joy", boots: 5, frame: FULL, far: true };
 }
@@ -246,7 +249,7 @@ async function mosNicolae(run, ctx) {
     const done = new Set();
     await pass(run, ctx, "child", {
       pass: p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {},
-      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); puff(run, s.cx, s.top - 18, { parent: d.g, n: 6, spread: 20, colour: "#fff3b0" }); } },
+      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); puff(run, s.cx, s.top - 18, { parent: d.g, n: 6, spread: 20, colour: "#fff3b0" }); } },
     });
     await run.sleep(1500);
   } else if (p.scene === "fill") {
@@ -273,7 +276,7 @@ async function mosNicolae(run, ctx) {
     });
     if (await run.sleep(800)) await farAway(run, ctx);
   } else if (p.scene === "orange") {
-    // The day after: plain boots, wrappers and peel; the child sits on a card eating an orange.
+    // The day after: the boots still shiny, wrappers and peel; the child sits on a card eating an orange.
     if (!run.mnSit) {
       const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.8).filter((c) => !(d && d.data.spots.some((s) => s.el === c.el)));
       const c = cards[0];
@@ -302,7 +305,7 @@ async function mosNicolae(run, ctx) {
       if (c) run.mnTwigLeft = run.decorate({
         id: "twig", zone: "top-right", w: S.twig.w, h: S.twig.h, inset: 8, sink: 2, data: { el: c.el },
         pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
-        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = `<img alt="" src="${S.twig.url}" width="${S.twig.w}" height="${S.twig.h}">`; },
+        draw: (box) => { box.el.style.transformOrigin = "30% 100%"; box.el.innerHTML = frameHtml(S.twig); },
         grow: (box) => run.fx(box.el, [{ transform: "rotate(-30deg)", opacity: 0 }, { transform: "rotate(0)", opacity: 1 }], { duration: 700, easing: "ease-out" }),
       });
     }

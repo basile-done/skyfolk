@@ -42,7 +42,7 @@ function snowmanOn(run, c, at) {
     draw(box) {
       box.el.style.overflow = "hidden";
       box.el.style.transformOrigin = "50% 100%";
-      box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-box.data.stage * sp.w}px)">`;
+      box.el.innerHTML = frameHtml(sp, box.data.stage);
     },
     // Melting: it sinks and spreads into the snow, then is gone.
     leave: (g) => Promise.all([...g.querySelectorAll(".db")].map((el) => run.fx(el, [{ transform: "scale(1,1)", opacity: 1 }, { transform: "scale(1.25,.2)", opacity: 0 }], { duration: 1400, easing: "ease-in", fill: "forwards" }).finished)),
@@ -57,7 +57,7 @@ async function build(run, d) {
     if (d.dead || !snowing(run)) return false;
     d.data.stage = s;
     for (const box of d.boxes.values()) {
-      box.el.firstChild.style.transform = `translateX(${-s * sp.w}px)`;
+      setFrame(box.el.firstChild, sp, s);
       run.fx(box.el, [{ transform: "scale(1.1,.9)" }, { transform: "scale(1,1)" }], { duration: 280, easing: "ease-out" });
       puff(run, box.x + box.w / 2, box.y + box.h - 4, { parent: d.g, n: 5, spread: 22 });
     }

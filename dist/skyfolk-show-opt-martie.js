@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "opt-martie";
+export const helpers = [];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;

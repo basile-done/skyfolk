@@ -57,6 +57,10 @@ describe("which shows are on (seasonOn)", () => {
     assert.throws(() => T.makeSeason({ id: "zz-c", weather: { family: "rain" }, cultures: ["romania"] }), /everyday show belongs to no culture/);
     assert.throws(() => T.makeSeason({ id: "zz-c", date: T.DATE.fixed(9, 9), cultures: "romania" }), /cultures: a list/);
   });
+  test("a holiday that names cultures may not set defaultOn: false (it would be ignored)", () => {
+    assert.throws(() => T.makeSeason({ id: "zz-c", date: T.DATE.fixed(9, 9), cultures: ["romania"], defaultOn: false }), /zz-c: a holiday that names cultures .* defaultOn: false would be ignored/);
+    assert.equal(T.makeSeason({ id: "zz-c", date: T.DATE.fixed(9, 9), cultures: ["romania"], defaultOn: true }).defaultOn, true);
+  });
 });
 
 describe("setConfig and shows", () => {

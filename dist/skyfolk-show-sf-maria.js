@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "sf-maria": built from src/seasons/sf-maria.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "sf-maria": built from src/seasons/sf-maria.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "sf-maria";
+export const helpers = ["wind"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, out, px, route, sharedArt, shown, snowTop, sweat, windOf } = K;
@@ -563,10 +564,12 @@ function seaOn(run, ctx) {
 // Something cruising along the sea, fixed to the screen: x by u (0 just off
 // the left … 1 just off the right) with an offset in px, its bottom `sink` px
 // into the waves. Uses run.fx, never run.move (a card pass may be running).
+// o.span: the width it travels by (default w), so a smaller thing keeps its
+// place next to a bigger one all the way across.
 function cruise(run, el, w, h, dir, ms, o = {}) {
-  const dx = o.dx || 0, lift = o.lift || 0, kf = Array.from({ length: 9 }, (_, i) => {
+  const dx = o.dx || 0, lift = o.lift || 0, span = o.span || w, kf = Array.from({ length: 9 }, (_, i) => {
     const t = i / 8, u = dir > 0 ? t : 1 - t, bob = o.bob ? o.bob * Math.sin(t * Math.PI * 6 + (o.phase || 0)) : 0;
-    return { transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * w + dx)}px),calc(100vh - ${Math.round(h + lift + bob)}px))` };
+    return { transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * span + dx)}px),calc(100vh - ${Math.round(h + lift + bob)}px))` };
   });
   return run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" }).finished.then(() => true, () => false);
 }
@@ -598,7 +601,8 @@ async function sailShip(run, ctx, dir) {
     rb.style.zIndex = "1";
     if (dir < 0) rb.fl.style.transform = "scaleX(-1)";
     extras.push(rb, run.loop(rb.querySelector("img.st"), S.rowboat.w, 900, 2));
-    parts.push(cruise(run, rb, S.rowboat.w, S.rowboat.h, dir, ms, { lift: sea.H - 8, dx: dir * (sp.w - 8) }));
+    // the rope's end (the boat's stern) stays on the ship's bow, whichever way
+    parts.push(cruise(run, rb, S.rowboat.w, S.rowboat.h, dir, ms, { lift: sea.H - 8, span: sp.w, dx: dir > 0 ? sp.w - 8 : 8 - S.rowboat.w }));
   }
   // gulls following by day
   if (!far && !fog && sails !== "reef") for (let i = 0; i < 3; i++) {

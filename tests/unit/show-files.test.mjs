@@ -1,6 +1,8 @@
-// The shipped files (dev/build.mjs): the core skyfolk.js and one
-// skyfolk-show-<id>.js per show, written together; the size budget of the
-// core; the dev build's show files; --check over every file.
+// The shipped files (dev/build.mjs): the core skyfolk.js, one
+// skyfolk-show-<id>.js per show and one skyfolk-helpers-<family>.js per
+// helper family, written together; the size budget of the core; the dev
+// build's show and helper files; which helper files a show names; --check
+// over every file.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,13 +12,13 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { T } from "./env.mjs";
-import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, isShowFile, SHOW_PREFIX, OUT, ROOT, DEV_OUT } from "../../dev/build.mjs";
+import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, OUT, ROOT, DEV_OUT, HELPERS_SRC } from "../../dev/build.mjs";
 
 const KB = 1024;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
 
 describe("size budget", () => {
-  const [core, , ...shows] = buildFiles();
+  const [core, , ...rest] = buildFiles(), shows = rest.filter((f) => f.id);
   const raw = Buffer.byteLength(core.text), gz = zlib.gzipSync(core.text).length;
   test(`the core is at most 900 KB (now ${(raw / KB).toFixed(1)} KB, ${(gz / KB).toFixed(1)} KB gzipped, not limited)`, () => {
     assert.ok(raw <= 900 * KB, `core ${raw} bytes`);
@@ -29,11 +31,23 @@ describe("size budget", () => {
 });
 
 describe("the files of a build", () => {
-  test("names: the core, the editor, then skyfolk-show-<id>.js per show; the dev build's own names and version", () => {
+  test("names: the core, the editor, the today card, then skyfolk-show-<id>.js per show, then skyfolk-helpers-<family>.js per family; the dev build's own names and version", () => {
     const rel = buildFiles(), dev = buildFiles({ dev: true, stamp: "+abc" });
     assert.deepEqual([rel[1].name, dev[1].name], ["skyfolk-editor.js", "skyfolk-dev-editor.js"]);
-    rel.splice(1, 1);
-    dev.splice(1, 1);
+    assert.deepEqual([rel[2].name, dev[2].name, rel[2].today, dev[2].today], ["skyfolk-today.js", "skyfolk-dev-today.js", true, true]);
+    const fams = helperFiles().map((h) => h.family);
+    assert.ok(fams.length > 0);
+    assert.deepEqual(rel.filter((f) => f.family).map((f) => f.name), fams.map((f) => `${HELPER_PREFIX.release}${f}.js`), "after the show files");
+    assert.deepEqual(dev.filter((f) => f.family).map((f) => f.name), fams.map((f) => `${HELPER_PREFIX.dev}${f}.js`));
+    assert.equal(HELPER_PREFIX.release, T.names.helperFile, "the build and the core agree on the name");
+    for (const f of rel.filter((x) => x.family)) assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}";\\nexport const family = "${f.family}";\\n`, "m"));
+    for (const f of dev.filter((x) => x.family)) assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}\\+abc";$`, "m"));
+    assert.ok([...rel, ...dev].filter((f) => f.family).every((f) => isHelperFile(f.name) && !isShowFile(f.name)) && !isHelperFile("skyfolk.js") && !isHelperFile("skyfolk-show-wind.js"));
+    assert.deepEqual(rel.slice(-fams.length).map((f) => f.family), fams);
+    rel.splice(1, 2);
+    dev.splice(1, 2);
+    rel.splice(-fams.length);
+    dev.splice(-fams.length);
     assert.equal(rel[0].name, path.basename(OUT));
     assert.equal(dev[0].name, path.basename(DEV_OUT));
     assert.deepEqual(rel.slice(1).map((f) => f.name), seasonFiles().map((s) => `${SHOW_PREFIX.release}${s.id}.js`));
@@ -43,21 +57,23 @@ describe("the files of a build", () => {
     for (const f of dev.slice(1)) assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}\\+abc";$`, "m"));
     assert.ok([...rel.slice(1), ...dev.slice(1)].every((f) => isShowFile(f.name)) && !isShowFile("skyfolk.js") && !isShowFile("skyfolk-selftest.js"));
   });
-  test("writing a build removes the show files an earlier build had and this one does not", () => {
+  test("writing a build removes the show and helper files an earlier build had and this one does not (not the other build's)", () => {
     const dir = tmp();
     try {
       fs.writeFileSync(path.join(dir, "skyfolk-show-gone.js"), "old");
+      fs.writeFileSync(path.join(dir, "skyfolk-helpers-gone.js"), "old");
+      fs.writeFileSync(path.join(dir, "skyfolk-dev-helpers-gone.js"), "the dev build's");
       fs.writeFileSync(path.join(dir, "skyfolk-selftest.js"), "kept");
       fs.writeFileSync(path.join(dir, "other.js"), "kept");
       const files = buildFiles();
       writeFiles(dir, files);
-      assert.deepEqual(fs.readdirSync(dir).sort(), [...files.map((f) => f.name), "other.js", "skyfolk-selftest.js"].sort());
+      assert.deepEqual(fs.readdirSync(dir).sort(), [...files.map((f) => f.name), "other.js", "skyfolk-dev-helpers-gone.js", "skyfolk-selftest.js"].sort());
       assert.deepEqual(staleFiles(dir, files), []);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
-  test("the check names a changed, a missing and a left-over show file", () => {
+  test("the check names a changed, a missing and a left-over show or helper file", () => {
     const dir = tmp();
     try {
       const files = buildFiles();
@@ -65,7 +81,9 @@ describe("the files of a build", () => {
       fs.appendFileSync(path.join(dir, "skyfolk-show-christmas.js"), "\n");
       fs.rmSync(path.join(dir, "skyfolk-show-snowman.js"));
       fs.writeFileSync(path.join(dir, "skyfolk-show-gone.js"), "old");
-      assert.deepEqual(staleFiles(dir, files).sort(), ["skyfolk-show-christmas.js", "skyfolk-show-gone.js (not built any more)", "skyfolk-show-snowman.js"]);
+      fs.rmSync(path.join(dir, "skyfolk-helpers-wind.js"));
+      fs.writeFileSync(path.join(dir, "skyfolk-helpers-gone.js"), "old");
+      assert.deepEqual(staleFiles(dir, files).sort(), ["skyfolk-helpers-gone.js (not built any more)", "skyfolk-helpers-wind.js", "skyfolk-show-christmas.js", "skyfolk-show-gone.js (not built any more)", "skyfolk-show-snowman.js"]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -75,8 +93,8 @@ describe("the files of a build", () => {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /dist\/ is current/);
   });
-  test("the toolkit handed to show files lists exactly the core names the shows use", () => {
-    const core = coreNames(), want = [...new Set(seasonFiles().flatMap((s) => namesUsed(fs.readFileSync(s.file, "utf8"), core)))].sort();
+  test("the toolkit handed to show and helper files lists exactly the core names they use", () => {
+    const core = coreNames(), want = [...new Set([...seasonFiles(), ...helperFiles()].flatMap((s) => namesUsed(fs.readFileSync(s.file, "utf8"), core)))].sort();
     assert.deepEqual(Object.keys(T.kit()).sort(), want);
     assert.ok(want.includes("defineSeason") && want.includes("cardPass") && want.includes("PAL"));
   });
@@ -94,10 +112,68 @@ describe("the files of a build", () => {
     assert.doesNotMatch(src, /^(const|let|var)\s*[[{]/m, "no destructuring at the core's top level");
     assert.doesNotMatch(src, /^(const|let|var)\s*$/m, "no declaration split over lines at the core's top level");
   });
-  test("the test builds are folders like an install: core, show files and the self-test", () => {
+  test("the test builds are folders like an install: core, show and helper files and the self-test", () => {
     const here = fs.readdirSync(path.dirname(fileURLToPath(T.url)));
     for (const s of seasonFiles()) assert.ok(here.includes(`skyfolk-show-${s.id}.js`), s.id);
+    for (const h of helperFiles()) assert.ok(here.includes(`skyfolk-helpers-${h.family}.js`), h.family);
     assert.ok(here.includes("skyfolk-selftest.js"));
     assert.ok(here.includes("skyfolk-editor.js"));
+    assert.ok(here.includes("skyfolk-today.js"));
+  });
+});
+
+describe("helper files", () => {
+  const helpers = helperNames(), files = buildFiles(), shows = files.filter((f) => f.id);
+  const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+  test("each show file names the helper families its code uses, and gets their names with the core's", () => {
+    for (const s of seasonFiles()) {
+      const src = fs.readFileSync(s.file, "utf8"), f = shows.find((x) => x.id === s.id), fams = familiesUsed(src, helpers);
+      assert.equal(/^export const helpers = (.*);$/m.exec(f.text)[1], JSON.stringify(fams), s.id);
+      const kit = /^const \{ ([\w$, ]+) \} = K;$/m.exec(f.text)[1].split(", ");
+      for (const fam of fams) for (const n of namesUsed(strip(src), helpers[fam])) assert.ok(kit.includes(n), `${s.id}: ${n} (${fam})`);
+      for (const fam of Object.keys(helpers).filter((x) => !fams.includes(x))) assert.deepEqual(namesUsed(strip(src), helpers[fam]).filter((n) => kit.includes(n)), [], `${s.id} does not name ${fam}`);
+    }
+  });
+  test("a name only in a comment line, or the show's own top-level name, does not bring a family", () => {
+    assert.deepEqual(familiesUsed("// a gentle sway from the pin\nconst x = 1;\n", helpers), []);
+    assert.deepEqual(familiesUsed("function bodyOf(a) { return a; }\nbodyOf(1);\n", helpers), []);
+    assert.deepEqual(familiesUsed("const a = sway(el, windOf(ctx));\n", helpers), ["wind"]);
+  });
+  test("every family is named by at least one show; its names are its own (not the core's, not another family's) and it uses only core names", () => {
+    const core = coreNames(), all = Object.values(helpers).flat();
+    assert.equal(new Set(all).size, all.length);
+    for (const [fam, names] of Object.entries(helpers)) {
+      assert.ok(names.length > 0, fam);
+      assert.deepEqual(names.filter((n) => core.includes(n)), [], fam);
+      assert.ok(shows.some((f) => JSON.parse(/^export const helpers = (.*);$/m.exec(f.text)[1]).includes(fam)), `${fam} ships for no show`);
+    }
+  });
+  test("the core uses no helper: what the core itself needs stays in the core", () => {
+    const all = Object.values(helpers).flat();
+    for (const dir of ["core", "card", "editor", "today"]) for (const f of fs.readdirSync(path.join(ROOT, "src", dir))) {
+      const code = strip(fs.readFileSync(path.join(ROOT, "src", dir, f), "utf8"));
+      const used = all.filter((n) => new RegExp(`(?<![.\\w$])${n.replace("$", "\\$")}\\b(?!\\s*:)`).test(code));
+      assert.deepEqual(used, [], `${dir}/${f}`);
+    }
+  });
+  test("source rules: a helper file keeps the host idle (no network, storage, Home Assistant calls, imports, own timers or listeners)", () => {
+    for (const h of helperFiles()) {
+      const code = strip(fs.readFileSync(h.file, "utf8"));
+      for (const [re, why] of [
+        [/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, "network"], [/localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b/, "storage"],
+        [/callService|callWS|callApi|\.connection\b|hass\b/, "Home Assistant calls"], [/\bimport\s*\(|^\s*import\s/m, "imports"],
+        [/\bsetTimeout\s*\(|\bsetInterval\s*\(|requestAnimationFrame/, "own timers"], [/addEventListener/, "own listeners"],
+        [/\beval\s*\(|new Function/, "eval"], [/https?:\/\//, "URLs"],
+      ]) assert.doesNotMatch(code, re, `${h.family}: ${why}`);
+    }
+    assert.equal(path.relative(ROOT, HELPERS_SRC), path.join("src", "helpers"));
+  });
+  test("the test toolkit has each family's names once its file is loaded", () => {
+    for (const fam of Object.keys(helpers)) {
+      const got = T.LOADER.helpers.get(fam);
+      assert.ok(got, `${fam} loaded (env.mjs loads every show)`);
+      assert.deepEqual(Object.keys(got).sort(), [...helpers[fam]].sort());
+      for (const n of helpers[fam]) assert.equal(T.TOOLKIT[n], got[n], n);
+    }
   });
 });

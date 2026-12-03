@@ -141,6 +141,25 @@ const SF = {
       default: return v / 3.6; // km/h
     }
   },
+  // Contrast ratio (WCAG) of two #rrggbb colours.
+  contrast(a, b) {
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  },
+  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
+  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
+  // dark is judged by its worst contrast over every stop of the sky; the better of
+  // the two when it reaches 4.5 everywhere, else the theme's own colours.
+  headingText(sky) {
+    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
+    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
+    if (sky.phase !== "dusk") return null;
+    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
+    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
+    if (Math.max(light, dark) < 4.5) return null;
+    return light >= dark ? LIGHT : DARK;
+  },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
     const o = Object.assign({ bandStrength: 1, phaseStrength: 1 }, opts);

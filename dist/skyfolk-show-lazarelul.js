@@ -1,7 +1,8 @@
-// Skyfolk 0.2.2-beta.1, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
-// skyfolk.js loads it from its own folder when the show is due (docs/DECISIONS.md, "Show files").
-export const version = "0.2.2-beta.1";
+// Skyfolk 0.2.3-beta.1, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.3-beta.1";
 export const id = "lazarelul";
+export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
 const { DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
