@@ -51,12 +51,13 @@ describe("the simulated days", () => {
 
 describe("every holiday plays something in every phase of every simulated day", () => {
   // Every date of each holiday's lead-up, day and afterglow (2027), with all
-  // shows switched on as shipped: the beat the calendar resolves may play now
+  // shows of every calendar switched on: the beat the calendar resolves may play now
   // (nothing waits for a phase), and the show's plan for it, where it has
   // one, gives a scene.
   const dated = T.SEASONS.filter((s) => s.kind === "date");
   for (const [name, steps] of Object.entries(DAYS)) test(`day ${name}: ${steps.map((s) => s.phase).join(" -> ")}`, (t) => {
-    const all = T.SEASONS.filter((s) => T.seasonOn(s, {})), at0 = T.TURN.at;
+    const every = { shows: { cultures: Object.keys(T.CULTURES) } }; // every calendar picked
+    const all = T.SEASONS.filter((s) => T.seasonOn(s, every)), at0 = T.TURN.at;
     t.after(() => { T.TURN.at = at0; });
     let checked = 0;
     for (const s of dated) {
@@ -66,7 +67,7 @@ describe("every holiday plays something in every phase of every simulated day", 
         assert.ok(due, `${s.id} ${iso(n)}: some holiday is due`);
         for (const st of steps) {
           T.TURN.at = due.id; // the turn starts from the first of the shows due (else the clock gives it)
-          const el = cardAt(n, st), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
+          const el = cardAt(n, st, every), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
           assert.ok(b, `${where}: nothing may play`);
           assert.deepEqual([b.id, b.part, b.dayIndex], [due.id, due.part, due.dayIndex], where);
           assert.equal(T.SHOW.still({ owner: el, pick: b }), true, `${where}: a window would go on`);
