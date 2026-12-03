@@ -17,7 +17,8 @@ describe("which shows are on (seasonOn)", () => {
   test("nothing said: the holidays of the default calendar (Romania, for good) and the everyday shows by their default", () => {
     assert.deepEqual([...T.DEFAULT_CULTURES], ["romania"]);
     const romania = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id);
-    assert.deepEqual(showsOn({}).sort(), [...romania, ...EVERYDAY.filter((id) => T.season(id).defaultOn)].sort());
+    assert.ok(romania.length && romania.length <= HOLIDAYS.length);
+    assert.deepEqual(showsOn({}).sort(), [...romania, ...EVERYDAY.filter((id) => T.season(id).defaultOn)].sort(), "only the default calendar's holidays");
     assert.deepEqual(showsOn({ seasonal: false }), [], "seasonal: false switches every show off");
   });
   test("every holiday names its calendars, the everyday shows none", () => {
