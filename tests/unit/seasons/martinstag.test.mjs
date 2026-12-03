@@ -51,11 +51,11 @@ describe("the story: a scene for every phase", () => {
     assert.equal(d.gooseLeads, true, "the goose leads on the eve");
     assert.equal(I.plan(ctx("day", { phase: "dusk" }), 2).gooseLeads, false);
   });
-  test("the eve's work card: stage 0 at dawn, 0 or 1 in the morning, 2 in the afternoon, when the finished lantern is carried off", () => {
+  test("the eve's work card: stage 0 at dawn, 0 or 1 in the morning, 1 in the afternoon (both children add one), when the finished lantern is carried off", () => {
     assert.equal(I.plan(ctx("lead", { phase: "dawn" })).stage, 0);
     assert.deepEqual([0, 1].map((s) => I.plan(ctx("lead", { phase: "morning" }), s).stage), [0, 1]);
     const a = I.plan(ctx("lead", { phase: "afternoon" }));
-    assert.deepEqual([a.stage, a.third], [2, true]);
+    assert.deepEqual([a.stage + 2, a.third], [3, true], "the two children finish it for the third");
     assert.equal(I.plan(ctx("lead", { phase: "morning" })).third, false);
   });
   test("the day: the oven in the small hours, the horse groomed at dawn, the chase in the morning, the small walk in the afternoon", () => {
@@ -78,6 +78,17 @@ describe("the story: a scene for every phase", () => {
     assert.equal(I.plan(ctx("day"), 0, 1280).kids, 4);
     assert.equal(I.plan(ctx("day", { phase: "afternoon" }), 0, 1280).kids, 2);
     assert.equal(I.plan(ctx("day", wx("exceptional")), 0, 1280).kids, 2);
+  });
+  test("the walk's line fits the route before the fire: fewer children on a short one, never fewer than one", () => {
+    const w = { horse: 72, kid: 28, goose: 34 };
+    // horse to the first child 46 px, child to child 24, the last child to the goose 27
+    assert.equal(I.kidsFor(1000, 4, w, false), 4);
+    assert.equal(I.kidsFor(145, 4, w, false), 4);
+    assert.equal(I.kidsFor(144, 4, w, false), 3);
+    assert.equal(I.kidsFor(100, 4, w, false), 2);
+    assert.equal(I.kidsFor(20, 3, w, false), 1);
+    // in a storm the goose walks right behind the horse
+    assert.equal(I.kidsFor(49 + 27 + 24, 3, w, true), 2);
   });
   test("the special days of the phases rule: every phase has a scene; the day has the horse with lanterns and a fire (or a door) and the goose", () => {
     const WALKERS = { walk: ["horse", "lanterns", "goose"], doors: ["lanterns", "goose"], groom: ["horse", "goose"], chase: ["goose"], oven: ["goose"], making: ["goose"], quiet: ["goose"] };
@@ -135,6 +146,19 @@ describe("weather and temperature", () => {
     assert.equal(I.plan(ctx("day")).fireScale, 1);
     assert.deepEqual(BANDS.map((band) => I.plan(ctx("day", { band })).back), [0, 0, 0, 0, 10, 16]);
     assert.deepEqual(BANDS.map((band) => I.plan(ctx("day", { band, phase: "dawn" })).steam), [true, true, false, false, false, false]);
+  });
+  test("the bonfire stays on its card for the walk and the day's doors, and leaves in a storm or with another scene", () => {
+    for (const f of Object.keys(FAMILIES)) {
+      const wild = f === "storm" || f === "exceptional";
+      assert.equal(I.plan(ctx("day", wx(f)), 0).burns, !wild, `walk ${f}`);
+      assert.equal(I.plan(ctx("day", wx(f)), 2).burns, !wild, `doors ${f}`);
+    }
+    assert.equal(I.plan(ctx("lead", { phase: "dusk" })).burns, false, "no fire on the eve");
+    for (const phase of ["dawn", "morning"]) assert.equal(I.plan(ctx("day", { phase, rising: true })).burns, false, phase);
+    // what each scene keeps of the decorations already drawn: nothing of another scene's
+    assert.deepEqual(I.KEEPS.oven, ["oven"]);
+    assert.deepEqual(I.KEEPS.groom, ["tray"]);
+    assert.ok(!I.KEEPS.making.includes("oven") && !I.KEEPS.doors.includes("tray") && !I.KEEPS.walk.includes("making"));
   });
   test("the lanterns' swing follows the shared wind: limp in rain, a breeze, windy, a storm", () => {
     assert.equal(I.plan(ctx("day", wx("rain"))).swing, 0);

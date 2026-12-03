@@ -88,13 +88,13 @@ const H_BODY = [
   ".............nnnnG......", "..G.nnnnnnnnnnnnnG......", "..Gnnnnnnnnnnnnnnn......", ".G.nnnnnnnnnnnnnnn......",
   ".n.nnnnnnnnnnnnnnG......", ".G.nnGGGGGGGGGGGnG......", "GG...GGGGGGGGGGG........",
 ];
-const onGrid = (g, rows, x0, y0) => rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") px(g, x0 + x, y0 + y, c); }));
 function horse(o = {}) {
-  const g = grid(34, 21), P = (x, y, c) => px(g, x, y, c), L = o.legs || [0, 0, 0, 0], dy = o.head || 0;
-  leg(g, 7, L[0], "G"); // the far legs, shaded, behind the body
-  leg(g, 11, L[2], "G", o.tuck);
-  onGrid(g, H_BODY, 0, 7); // the back (row 8) is bare: no saddle, no blanket
-  onGrid(g, H_HEAD, 0, dy); // the head and neck, dy lower when nodding
+  const far = grid(34, 21), L = o.legs || [0, 0, 0, 0], dy = o.head || 0;
+  leg(far, 7, L[0], "G"); // the far legs, shaded, behind the body
+  leg(far, 11, L[2], "G", o.tuck);
+  // the body (its back, row 8, bare: no saddle, no blanket), then the head
+  // and neck, dy lower when nodding
+  const g = stamp(stamp(out(far), H_BODY, 0, 7), H_HEAD, 0, dy).map((r) => [...r]), P = (x, y, c) => px(g, x, y, c);
   leg(g, 4, L[1], "n");
   leg(g, 14, L[3], "n", o.tuck);
   // the man: walking ahead, or turned back to the horse's nose (pat, brush)
@@ -245,13 +245,13 @@ const MAKING = [
   [".....bbbbbb.....", ".....b....b.....", ".....b....b.....", ".....b..rrrr....", ".....b.rOOOOr...", ".....b.rrffrr...", ".....b.rrffrr...", ".....b.rOOOOr...", "....aaa.rrrr....", "....aaa........."],
 ].map((top) => stamp([...top, ...BOARD], POT, 12, 7));
 // Marks (no outline): a note (dark, and light for a dark theme), a honk, a
-// Z, the treats (apple, sweet, leaf), a paper scrap, a wisp of steam.
+// Z, a wisp of steam; outlined: the treats (apple, sweet, leaf), a paper scrap.
 const NOTE = ["..kk.", "..k.k", "..k..", "..k..", "kkk..", "kkk..", ".k..."];
 const HONK = [".O.O.", ".O.O.", ".O.O.", ".....", ".O.O."];
 const ZZ = ["vvv..", ".v...", "vvvvv", "...v.", "..vvv"];
 const TREAT = [[".e..", "rrrr", "rrrr", ".rr."], ["....", "yrry", "yrry", "...."], ["..ee", ".eee", "eee.", "e..."]];
 const PAPER = ["ffffff", "fffffl", "ffffll", "fffllf", "ffllff", "fflfff"];
-const STEAM = [".n.", "n..", ".n.", "..n", ".n."];
+const STEAM = [".G.", "G..", ".G.", "..G", ".G."]; // pale grey: it reads on a white card
 
 // Overlays on the outlined grids (ring: false): snow, dark glasses.
 const eyesAt = (f) => { for (let y = 1; y < 7; y++) { const m = /k.{1,2}k/.exec(f[y]); if (m) return [y, m.index, m.index + m[0].length - 1]; } return null; };
@@ -285,7 +285,7 @@ const ART = {
   honk: { frames: [HONK], ring: false, pal: MT_PAL },
   zz: { frames: [ZZ], ring: false, pal: MT_PAL },
   treat: { frames: TREAT, pal: MT_PAL },
-  paper: { frames: [PAPER], ring: false, pal: MT_PAL },
+  paper: { frames: [PAPER], pal: MT_PAL },
   steam: { frames: [STEAM], ring: false, pal: MT_PAL },
 };
 const sprites = lazyArt(ART);
@@ -323,6 +323,7 @@ function plan(ctx, seq = 0, width = 1280) {
     scene, kids, glow, lit: glow > 0,
     lanterns: f === "rain" || f === "storm" ? "hang" : "stick",
     fire, end: scene === "walk" ? (fire ? "fire" : "door") : null,
+    burns: fire || (scene === "doors" && ctx.part === "day" && !wild), // the bonfire stays on its card
     fireScale: hot ? 0.7 : f === "rain" ? 0.8 : 1,
     fireGlow: hot ? 70 : Math.round((ctx.phase === "afternoon" || ctx.phase === "morning" || ctx.phase === "dawn" ? 70 : 90) * (f === "fog" ? 1.3 : 1) * (f === "rain" ? 0.8 : 1)),
     goose: f === "rain" ? "splash" : f === "storm" ? "close" : "walk",
@@ -330,7 +331,7 @@ function plan(ctx, seq = 0, width = 1280) {
     steam: ctx.band === "freezing" || ctx.band === "cold",
     swing: windOf(ctx),
     back: hot ? 16 : ctx.band === "warm" ? 10 : 0,
-    stage: ctx.phase === "dawn" ? 0 : ctx.phase === "afternoon" ? 2 : seq % 2,
+    stage: ctx.phase === "dawn" ? 0 : ctx.phase === "afternoon" ? 1 : seq % 2,
     third: scene === "making" && ctx.phase === "afternoon",
     honkFirst: f === "fog",
     gooseLeads: scene === "doors" && ctx.part === "lead",
@@ -341,11 +342,11 @@ function plan(ctx, seq = 0, width = 1280) {
 // ---- where things are (px in a sprite's box at scale 2, outline included)
 const PAD = 26;
 const KID_UMB = [4, -19]; // the umbrella's top-left on a child: the shaft in the near hand
-const LAN_AT = [19, -7], LAN_FOOT = "3px 27px", LAN_C = [16, 14]; // the stick lantern, its foot, its drum's centre
-const HANG_AT = [26, -9], HANG_TOP = "8px 2px", HANG_C = [8, 12]; // under the umbrella's front rib
+const LAN_AT = [19, -7], LAN_FOOT = [3, 27], LAN_C = [16, 14]; // the stick lantern, its foot, its drum's centre
+const HANG_AT = [26, -9], HANG_TOP = [8, 2], HANG_C = [8, 12]; // under the umbrella's front rib
 const BUN_UP = [1, -6], BUN_BAG = [0, 10], BAG = [6, 24], HAND_UP = [7, 10];
 const MAN_UMB = [41, -14], MAN_C = [59, 20];
-const BEAK = [26, 2];
+const BEAK = [26, 2], PAPER_AT = [20, 12];
 
 // ---- small effects
 // A thing in a low arc on the stage between two points (viewport px, its
@@ -373,12 +374,15 @@ function glowAt(run, parent, size, x, y) {
   g.style.animationDelay = `-${(Math.random() * 2.6).toFixed(2)}s`;
   return g;
 }
-// Something pinned that swings to and fro about its origin (a lantern),
-// through the run so the core declares its reach.
-function swing(run, el, wind, origin, k = 1) {
-  const w = WIND_SWAY[Math.max(0, Math.min(3, wind))], deg = w.deg * k;
-  el.style.transformOrigin = origin;
-  run.fx(el, [{ transform: `rotate(${-deg}deg)` }, { transform: `rotate(${deg}deg)` }], { duration: w.ms * (0.85 + Math.random() * 0.3), iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -Math.random() * w.ms });
+// A thing pinned on actor el (box b of sprite sp, at `at` px) swaying with
+// the wind about `o` (px in the box). sway turns it outside the run, so its
+// reach above the frame (the top corners at the widest angle) is declared.
+function swayOn(el, b, sp, at, o, wind, k = 1) {
+  sway(b, wind, { origin: `${o[0]}px ${o[1]}px`, k });
+  const r = (WIND_SWAY[Math.max(0, Math.min(3, wind))].deg * k * Math.PI) / 180;
+  let top = 0;
+  for (const cx of [0, sp.w]) for (const t of [-r, r]) top = Math.min(top, at[1] + o[1] + (cx - o[0]) * Math.sin(t) - o[1] * Math.cos(t));
+  el.dataset.sfReach = String(Math.max(+el.dataset.sfReach || 0, Math.ceil(-top)));
 }
 
 // ---- the cast
@@ -395,19 +399,19 @@ function dressKid(X, m, o) {
       const lit = o.lit != null ? o.lit : P.lit, f = o.design + (lit ? 0 : 4), size = o.glow || P.glow;
       if (wet && P.lanterns === "hang") {
         const b = wearFrame(el, S.lanternHang, HANG_AT[0], HANG_AT[1], "lanternHang", f);
-        swing(run, b, P.swing, HANG_TOP);
+        swayOn(el, b, S.lanternHang, HANG_AT, HANG_TOP, P.swing);
         if (lit) glowAt(run, el.fl, size, HANG_AT[0] + HANG_C[0], HANG_AT[1] + HANG_C[1]);
       } else {
         const b = wearFrame(el, S.lantern, LAN_AT[0], LAN_AT[1], "lantern", f);
         if (ctx.family === "snow") b.insertAdjacentHTML("beforeend", frameHtml(S.lanternSnow, f, 0, 0));
-        swing(run, b, P.swing, LAN_FOOT);
+        swayOn(el, b, S.lantern, LAN_AT, LAN_FOOT, P.swing);
         if (lit) glowAt(run, el.fl, size, LAN_AT[0] + LAN_C[0], LAN_AT[1] + LAN_C[1]);
       }
       m.lantern = true;
     }
     if (o.paper) {
-      m.paper = wearFrame(el, S.paper, 20, 12, "paper");
-      if (P.swing >= 2) swing(run, m.paper, P.swing, "2px 10px", 0.6);
+      m.paper = wearFrame(el, S.paper, PAPER_AT[0], PAPER_AT[1], "paper");
+      if (P.swing >= 2) swayOn(el, m.paper, S.paper, PAPER_AT, [2, 10], P.swing, 0.6);
     }
     if (o.holds) m.held = wearFrame(el, S.bun, BUN_BAG[0], BUN_BAG[1], "bun", o.holds);
   };
@@ -461,7 +465,7 @@ async function group(run, S, ctx, P, o) {
     const goose = M.find((m) => m.kind === "goose");
     if (goose && P.honkFirst && legs) {
       const lag = (goose.back / leadSpeed) * 1000 + (goose.extra || 0);
-      C.wait(Math.max(0, lag - 600)).then((ok) => { if (ok) stageMark(X, S.honk, legs[0].x0, legs[0].y - 26); });
+      C.wait(Math.max(0, lag - 600)).then((ok) => { if (ok) rise(run, run.stage, S.honk, legs[0].x0, legs[0].y - 26, { up: 14, ms: 1000, dx: 0 }); });
     }
     return groupPass(C, legs, M, {
       side: o.side, stops, beat: "all", wait: 9000,
@@ -492,14 +496,6 @@ async function group(run, S, ctx, P, o) {
       },
     });
   });
-}
-// A mark at a point of the stage (viewport px): rises and fades.
-function stageMark(X, sp, x, y) {
-  const el = frameEl(sp, 0, 0, 0);
-  if (X.fixed) el.dataset.sfFixed = "";
-  X.run.stage.appendChild(el);
-  const at = (dy, op) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h + dy)}px)`, opacity: op });
-  X.run.fx(el, [at(0, 0), at(-6, 1), at(-14, 0)], { duration: 1000, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 
 // ---- small acts at a stop
@@ -573,20 +569,19 @@ function onCard(run, card, o) {
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;
 const centre = (box) => (box ? box.x + box.w / 2 : null);
 const flipOf = (box) => !!(box && box.data.flip);
-// The bonfire and the basket on one card, kept for the window: the fire far
-// along the way the walk comes (it always comes from the same side), the
-// basket beyond it. Lit: the logs cross-fade into the flame cycle over 2 s
-// and its glow fades in; sparks rise slowly (opacity only).
-function ensureFire(run, S, P, st, side) {
-  if (st.fire && !st.fire.dead) return [...st.fire.data.cards][0];
-  const sp = S.bonfire, cards = DECOR.forPass(run.owner).filter((c) => c.top > 0 && c.top < innerHeight * 0.85);
-  const wide = cards.filter((c) => c.width >= 200), pool = wide.length ? wide : cards.filter((c) => c.width >= 140);
-  const c = pickCard(pool, 140, { room: 70 });
-  if (!c) return null;
-  const extra = 30, h = sp.h + extra;
+// A card that can take the bonfire (its glow above it) and the horse before it.
+const fireFits = (c) => !!c && c.width >= 140 && c.top > 0 && c.top < innerHeight * 0.85 && (c.room != null ? c.room : c.top - KEEP.y) >= 70;
+// The bonfire and the basket on card c, kept for the window: the fire far
+// along the way the walk comes (d), with room before it for the horse to
+// stop 36 px short (on a narrow card at its far end), the basket on the
+// children's side of it.
+// Lit: the logs cross-fade into the flame cycle over 2 s and its glow fades
+// in; sparks rise slowly (opacity only).
+function layFire(run, S, P, st, c, d) {
+  const sp = S.bonfire, extra = 30, h = sp.h + extra, at = Math.min(1, Math.max(0.68, (PAD + 36 + 16 + (S.horse.w + sp.w) / 2) / c.width));
   st.fire = onCard(run, c, {
-    id: "bonfire", at: side > 0 ? 0.68 : 0.32, w: sp.w, h, sink: 3,
-    data: { lit: false, scale: P.fireScale, glow: P.fireGlow, side },
+    id: "bonfire", at: d > 0 ? at : 1 - at, w: sp.w, h, sink: 3,
+    data: { lit: false, scale: P.fireScale, glow: P.fireGlow, d },
     draw: (box) => {
       const dt = box.data, gy = Math.round(sp.h * 0.5);
       box.el.innerHTML = `<div class="mt-fw" style="position:absolute;left:0;top:${extra}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%;transform:scale(${dt.scale})">`
@@ -598,8 +593,37 @@ function ensureFire(run, S, P, st, side) {
     leave: (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished,
   });
   const bs = S.basket;
-  st.basket = onCard(run, c, { id: "basket", at: side > 0 ? 0.94 : 0.06, w: bs.w, h: bs.h, draw: (box) => { box.el.innerHTML = frameHtml(bs, 0, 0, 0); } });
-  return c.el;
+  st.basket = onCard(run, c, { id: "basket", at: d > 0 ? 0.35 : 0.65, w: bs.w, h: bs.h, draw: (box) => { box.el.innerHTML = frameHtml(bs, 0, 0, 0); } });
+}
+// The walk's route, with the bonfire on its last card: laid there the first
+// time (the last card that can take it, at least the second), the same card
+// walked the same way later in the window. → { legs, k (the fire's leg) } or null.
+function fireRoute(run, S, P, st, side) {
+  const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null;
+  if (fe) {
+    const fd = st.fire.data.d, at = (ls) => { const i = legOnCard(ls, fe); return i > 0 && legDir(ls[i]) === fd ? i : -1; };
+    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 3, score: at });
+    if (legs) { const k = at(legs); return { legs: legs.slice(0, k + 1), k }; }
+    for (const q of ["fire", "basket"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; }
+  }
+  const last = (ls) => { for (let i = ls.length - 1; i > 0; i--) if (fireFits(ls[i].c)) return i; return -1; };
+  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 3, score: last });
+  if (!legs) return null;
+  let k = last(legs);
+  if (k > 1 && fireFits(legs[k - 1].c) && legs[k - 1].c.width > legs[k].c.width) k--; // the wider of the last two
+  layFire(run, S, P, st, legs[k].c, legDir(legs[k]));
+  return { legs: legs.slice(0, k + 1), k };
+}
+// How many children (at most n) fit in a line behind the horse in `room` px
+// of route; w: the widths of horse, kid and goose; close: the goose walks
+// right behind the horse. At least one.
+function kidsFor(room, n, w, close) {
+  const len = (q) => {
+    const list = close ? [w.horse, w.goose, ...Array(q).fill(w.kid)] : [w.horse, ...Array(q).fill(w.kid), w.goose];
+    return list.reduce((t, x, i) => (i ? t + (list[i - 1] + x) / 2 - 4 : 0), 0);
+  };
+  while (n > 1 && len(n) > room) n--;
+  return n;
 }
 function lightFire(run, st) {
   const d = st.fire;
@@ -629,9 +653,21 @@ const S_FIRE_H = 36; // the bonfire's height in px
 // hand reaches the other way, towards the children).
 function doorDecor(run, S, card, at, flip) {
   const sp = S.door;
-  return onCard(run, card, { id: "door", at, w: sp.w, h: sp.h, data: { f: 0, flip }, draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { flip: box.data.flip }); } });
+  return onCard(run, card, { id: "door", at, w: sp.w, h: sp.h, data: { f: 0, flip }, draw: (box) => {
+    const { f, flip: fl } = box.data;
+    box.el.innerHTML = frameHtml(sp, 0, 0, 0, { flip: fl }) + (f ? `<div class="mt-open" style="position:absolute;inset:0">${frameHtml(sp, f, 0, 0, { flip: fl })}</div>` : "");
+  } });
 }
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// The door opens or shuts (frame f) with a short cross-fade.
+function doorTo(run, d, f) {
+  if (!d || d.dead || d.data.f === f) return;
+  const was = d.data.f, open = () => { const b = firstBox(d); return b && b.el.querySelector(".mt-open"); };
+  const fade = (el, a, z) => run.fx(el, [{ opacity: a }, { opacity: z }], { duration: 300, easing: "ease-in-out", fill: "forwards" }).finished;
+  if (f) { setDecor(d, "f", f); const el = !was && open(); if (el) fade(el, 0, 1).catch(() => {}); return; }
+  const el = open(), shut = () => setDecor(d, "f", 0);
+  if (el) fade(el, 1, 0).then(shut, shut); else shut();
+}
 // The hand at the open door (viewport px).
 const doorHand = (box) => ({ x: box.x + (box.data.flip ? box.w - 25 : 25), y: box.y + 28 });
 // The work card (the eve): the lantern in its stage, now and then the goose
@@ -669,6 +705,7 @@ async function making(run, S, ctx, P, st, side) {
     if (st.making && !st.making.dead && (![...st.making.data.cards].includes(want) || P.third)) { DECOR.retire(st.making); st.making = null; }
     if (!st.making || st.making.dead) st.making = makingDecor(run, S, legs[k].c, 0.5, P.stage);
     else if (st.making.data.stage >= 3) setDecor(st.making, "stage", P.stage);
+    setDecor(st.making, "goose", null); // the goose of the small hours is up and about
     box = firstBox(st.making);
   }
   const goose = Math.random() < 0.5, specs = [["kid", { pal: rndPal(), paper: true }], ["kid", { pal: rndPal(), paper: true }]];
@@ -724,7 +761,7 @@ async function takeAct(X, m, st) {
   if (st.making && !st.making.dead) { DECOR.retire(st.making); st.making = null; }
   const lit = ctx.family === "fog", f = lit ? 0 : 4;
   const b = wearFrame(m.a.el, S.lantern, LAN_AT[0], LAN_AT[1], "lantern", f);
-  swing(run, b, P.swing, LAN_FOOT);
+  swayOn(m.a.el, b, S.lantern, LAN_AT, LAN_FOOT, P.swing);
   if (lit) glowAt(run, m.a.el.fl, P.glow || 44, LAN_AT[0] + LAN_C[0], LAN_AT[1] + LAN_C[1]);
   return C.hold([[m.a, [KID_FR.up, KID_FR.stand, KID_FR.up, KID_FR.stand]]], 1600, 400);
 }
@@ -779,20 +816,20 @@ async function doors(run, S, ctx, P, st, side) {
 async function doorAct(X, box0) {
   const { C, M, S, st } = X, kids = M.filter((m) => m.kind === "kid"), goose = M.find((m) => m.kind === "goose");
   if (!(await sing(X, 2400))) return false;
-  setDecor(st.door, "f", 1);
+  doorTo(X.run, st.door, 1);
   const box = firstBox(st.door) || box0;
   for (const m of kids) {
-    if (!(await toss(X, S.treat, Math.random() < 0.5 ? 0 : 1, doorHand(box), onActor(m.a, BAG), 480))) return false;
+    if (!(await toss(X, S.treat, Math.random() < 0.5 ? 0 : 1, doorHand(box), onActor(m.a, BAG), 800))) return false;
     if (!(await C.wait(180))) return false;
   }
   if (goose) {
-    if (!(await toss(X, S.treat, 2, doorHand(box), onActor(goose.a, [BEAK[0] + 6, BEAK[1] + 8]), 480))) return false;
+    if (!(await toss(X, S.treat, 2, doorHand(box), onActor(goose.a, [BEAK[0] + 6, BEAK[1] + 8]), 800))) return false;
     wearFrame(goose.a.el, S.treat, BEAK[0], BEAK[1], "leaf", 2);
     C.pose(goose.a, GOOSE_FR.up, goose.a.d);
   }
-  setDecor(st.door, "f", 2);
+  doorTo(X.run, st.door, 2);
   if (!(await C.wait(600))) return false;
-  setDecor(st.door, "f", 0);
+  doorTo(X.run, st.door, 0);
   if (goose) C.pose(goose.a, 0, goose.a.d);
   return C.wait(300);
 }
@@ -802,15 +839,14 @@ async function doorAct(X, box0) {
 // basket to each child. In a storm or exceptional weather it ends at a
 // front door, the bread men handed out from the doorway.
 async function walk(run, S, ctx, P, st, side) {
-  if (st.walkSide == null) st.walkSide = side;
-  side = st.walkSide;
-  let legs = null, k = -1, box = null, door = false;
+  let legs = null, k = -1, box = null, door = false, x = 0, n = P.kids;
   if (P.fire) {
-    const el = ensureFire(run, S, P, st, side);
-    if (st.fire && !st.fire.dead) { st.fire.data.scale = P.fireScale; st.fire.data.glow = P.fireGlow; DECOR.redraw(st.fire); }
-    legs = routeVia(run, { side, max: 4, want: el ? new Set([el]) : undefined });
-    k = legOnCard(legs, el);
-    if (k >= 0) { legs = legs.slice(0, k + 1); box = firstBox(st.fire); }
+    const fr = fireRoute(run, S, P, st, side);
+    if (fr) {
+      ({ legs, k } = fr);
+      st.fire.data.scale = P.fireScale; st.fire.data.glow = P.fireGlow; DECOR.redraw(st.fire);
+      box = firstBox(st.fire);
+    } else legs = routeVia(run, { side, max: 3 });
   } else {
     legs = routeVia(run, { side, max: 3 });
     if (legs) {
@@ -820,20 +856,34 @@ async function walk(run, S, ctx, P, st, side) {
       if (!box) k = -1;
     }
   }
-  const ds = designs(P.kids), kids = ds.map((design) => ["kid", { pal: rndPal(), design }]);
+  if (box && k >= 0) {
+    // the horse's stop, short of the fire (or the door); as many children
+    // as the route before it can hold in a line
+    const L = legs[k], d = legDir(L), reach = door ? box.w / 2 + 8 : (box.w * P.fireScale) / 2 + 36;
+    x = centre(box) - d * (reach + S.horse.w / 2 + P.back);
+    stretchLeg(L, x - d * 60, x + d * 4);
+    x = onLeg(L, x);
+    const room = legs.slice(0, k).reduce((t, g) => t + Math.abs(g.x1 - g.x0), Math.abs(x - L.x0));
+    n = kidsFor(room, n, { horse: S.horse.w, kid: S.kid0.w, goose: S.goose.w }, P.goose === "close");
+  }
+  const ds = designs(n), kids = ds.map((design) => ["kid", { pal: rndPal(), design }]);
   const members = P.goose === "close" ? [["horse", {}], ["goose", {}], ...kids] : [["horse", {}], ...kids, ["goose", {}]];
   try {
     await group(run, S, ctx, P, { side, legs, st, members, pace: 55, stops: (X, M, route) => {
       if (!box || k < 0) return [midStop(route, () => bareAct(X))];
-      const L = route[k], d = legDir(L), horse = M[0];
-      const reach = door ? box.w / 2 + 8 : (box.w * P.fireScale) / 2 + 36;
-      const x = centre(box) - d * (reach + horse.a.w / 2 + P.back);
-      stretchLeg(L, x - d * 60, x + d * 4);
-      return [{ leg: k, x: onLeg(L, x), ends: true, action: () => (door ? doorBuns(X, box) : fireAct(X, box)) }];
+      if (door) return [{ leg: k, x, ends: true, action: () => doorBuns(X, box) }];
+      // after the bread men everyone turns round and leaves the way they came, away from the fire
+      return [{ leg: k, x, action: () => fireAct(X, box), end: (m) => turnBack(X.C, route, k, x, m) }];
     } });
   } finally {
     if (st.door) { DECOR.retire(st.door); st.door = null; }
   }
+}
+// A member of the line at the fire turns round, walks back a little and leaves.
+async function turnBack(C, route, k, x, m) {
+  const sp = trailSpot(route, k, x, m.back), L = route[sp.leg], d = legDir(L);
+  if (!(await C.walk(m.a, L, onLeg(L, m.a.x - d * 90)))) return false;
+  return C.exit(m.a, -d);
 }
 async function fireAct(X) {
   const { C, M, run, st } = X, horse = M[0], goose = M.find((m) => m.kind === "goose"), d = horse.a.d;
@@ -861,10 +911,10 @@ async function doorBuns(X, box0) {
   const { C, M, st } = X, horse = M[0];
   C.pose(horse.a, 6, horse.a.d);
   if (!(await sing(X, 1800))) return false;
-  setDecor(st.door, "f", 2);
+  doorTo(X.run, st.door, 2);
   const box = firstBox(st.door) || box0;
   if (!(await giveBuns(X, doorHand(box)))) return false;
-  setDecor(st.door, "f", 0);
+  doorTo(X.run, st.door, 0);
   C.pose(horse.a, 7, horse.a.d);
   return C.wait(600);
 }
@@ -954,8 +1004,8 @@ async function chase(run, S, ctx, P, st, side) {
         if (last) {
           for (let j = 0; j < 2; j++) { C.pose(g.a, j ? GOOSE_FR.honk : GOOSE_FR.up, d); honk(X, g, 2); if (!(await C.wait(650))) return false; }
           if (P.sneak && st.tray && !st.tray.dead) setDecor(st.tray, "f", 0); // he is back on the tray
-          if (!(await C.walk(g.a, L, (L.x0 + L.x1) / 2))) return false;
-          return C.move(g.a.el, [{ ...C.at(g.a, g.a.x, g.a.y), opacity: 1 }, { ...C.at(g.a, g.a.x - d * 20, g.a.y + 30), opacity: 0 }], 500, "ease-in");
+          if (!(await C.walk(g.a, L, L.x0))) return false; // it turns and goes off the other way
+          return C.exit(g.a, -d);
         }
       }
       return true;
@@ -1012,20 +1062,39 @@ async function oven(run, S, ctx, P, st, side) {
         const L = legs[i];
         if (i) { if (!(await C.jump(wm.a, L.x0, L.y, 30 + Math.abs(L.x0 - wm.a.x) * 0.15))) return; C.land(wm.a, L); wm.a.speed = 70; }
         if (!(await C.walk(wm.a, L, L.x1))) return;
-        if (!i) { d.data.open = false; DECOR.redraw(d); }
+        if (!i) shutOven(run, d);
       }
       await C.exit(wm.a, legDir(legs[legs.length - 1]));
     });
   } finally {
-    if (!d.dead && d.data.open) { d.data.open = false; DECOR.redraw(d); }
+    shutOven(run, d);
   }
+}
+// The oven's glow dies away over 2 s; then its mouth shuts.
+function shutOven(run, d) {
+  if (!d || d.dead || !d.data.open || d.data.shutting) return;
+  d.data.shutting = true;
+  const b = firstBox(d), gw = b && b.el.querySelector(".mt-gw");
+  const shut = () => { d.data.shutting = false; if (!d.dead) setDecor(d, "open", false); };
+  if (!gw) return shut();
+  run.fx(gw, [{ opacity: getComputedStyle(gw).opacity }, { opacity: 0 }], { duration: 2000, easing: "ease-in-out", fill: "forwards" }).finished.then(shut, shut);
 }
 
 // ---- one sequence
 const SCENES = { making, quiet, doors, walk, groom, chase, oven };
+// The decorations kept on run.mt that each scene may find there; the others
+// leave when the phase or the weather brings another scene.
+const KEEPS = { making: ["making"], quiet: ["making"], doors: ["fire", "basket"], walk: ["fire", "basket"], groom: ["tray"], chase: ["tray"], oven: ["oven"] };
+function tidy(st, P) {
+  for (const k of ["making", "fire", "basket", "tray", "oven"]) {
+    const keep = KEEPS[P.scene].includes(k) && (k !== "fire" && k !== "basket" || P.burns);
+    if (!keep && st[k]) { if (!st[k].dead) DECOR.retire(st[k]); st[k] = null; }
+  }
+}
 async function play(run, ctx) {
   const S = sprites(), st = run.mt || (run.mt = { seq: 0 });
   const seq = st.seq++, P = plan(ctx, seq, innerWidth), side = Math.random() < 0.5 ? 1 : -1;
+  tidy(st, P);
   if (!(await run.settle(1500))) return;
   await SCENES[P.scene](run, S, ctx, P, st, side);
   await run.sleep(1200);
@@ -1052,6 +1121,6 @@ defineSeason({
   },
   internals: {
     MT_PAL, KID_PALS, HORSE, BACK, KID, GOOSE, WECKMANN, LANTERN, LANTERN_HANG, BUN, TRAY, OVEN, BONFIRE, LIT, BASKET, DOOR, MAKING, ART, sprites,
-    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan,
+    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, KEEPS,
   },
 });
