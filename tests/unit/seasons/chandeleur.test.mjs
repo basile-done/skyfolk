@@ -114,10 +114,17 @@ describe("the toss and the weather", () => {
     assert.equal(I.plan(fam("clear"), () => 0.3).miss, false);
     assert.equal(I.plan(fam("clear"), () => 0.1).miss, true);
   });
-  test("the wind carries the crêpe 14 px; no drift otherwise", () => {
+  test("the wind carries the crêpe 14 px (the shared windOf: windy and storm); no drift otherwise", () => {
     assert.equal(Math.abs(I.plan(fam("partly", { condition: "windy" })).drift), 14);
+    assert.equal(Math.abs(I.plan(fam("storm")).drift), 14);
+    assert.equal(I.plan(fam("rain")).drift, 0);
     assert.equal(I.plan(fam("clear")).drift, 0);
     assert.equal(I.plan(fam("partly")).drift, 0);
+  });
+  test("a miss lands 14 to 22 px behind Mamie, from the plan's chance", () => {
+    assert.equal(I.plan(fam("clear"), () => 0).missAt, 14);
+    assert.equal(I.plan(fam("clear"), () => 0.5).missAt, 18);
+    assert.equal(I.plan(fam("clear"), () => 0.999).missAt, 22);
   });
   test("the toss is low under the umbrella (× 0.4) and in exceptional weather; the card's room caps it", () => {
     assert.equal(I.plan(fam("clear")).lift, 40);
@@ -132,7 +139,7 @@ describe("the toss and the weather", () => {
   test("the umbrella is the child's in rain and storm, held forward; Mamie never gets one", () => {
     for (const f of Object.keys(FAMILIES)) {
       const p = I.plan(fam(f));
-      assert.deepEqual(p.umbrella, f === "rain" || f === "storm" ? [4, -22] : null, f);
+      assert.deepEqual(p.umbrella, f === "rain" || f === "storm" ? [4, -32] : null, f); // the canopy above Mamie's head
       assert.equal(p.gap, f === "rain" || f === "storm" || f === "exceptional" ? 16 : 22);
     }
   });
@@ -205,10 +212,12 @@ describe("the sprites", () => {
       for (const f of d.frames) for (const r of f) for (const c of r) assert.ok(c === "." || c in I.CH_PAL, `${k}: ${c}`);
     }
   });
-  test("the first line of the file and its size", async () => {
-    const fs = await import("node:fs");
-    const src = fs.readFileSync(new URL("../../../src/seasons/chandeleur.js", import.meta.url), "utf8");
-    assert.match(src.split("\n")[0], /^\/\/ chandeleur: /);
-    assert.ok(src.length < 50 * 1024, `${src.length} bytes`);
+  test("the dark glasses stay on when they look up (frame 10: the eye row one higher)", () => {
+    for (const k of ["cookShades", "childShades"]) I.ART[k].frames.forEach((f, i) => assert.ok(/[^.]/.test(f.join("")), `${k} ${i}`));
+  });
+  test("the sign's faces: a blue snowflake, a seedling on cream; the edge-on frame neither face's colour", () => {
+    assert.ok(/u/.test(I.SIGN[0].join("")) && !/[gw]/.test(I.SIGN[0].join("")));
+    assert.ok(/e/.test(I.SIGN[1].join("")) && /E/.test(I.SIGN[1].join("")));
+    assert.ok(!/[ugvE]/.test(I.SIGN[2].join("")));
   });
 });

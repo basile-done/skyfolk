@@ -2,9 +2,10 @@
 // the toss, and the sky reading after it (the punchline: the sign settles on
 // the snowflake in the sun, on the bud in rain and fog, on nothing under
 // cloud, and does not come in exceptional weather); the stir at dawn, the
-// candles lit at dusk and the first crêpe on the wardrobe; the child alone
-// in the small hours; the walk along the bottom without cards; the real
-// dates. Scrolling, dialogs and teardown: the conformance suites.
+// candles lit at dusk and the first crêpe on the wardrobe; a forced miss in
+// the morning (the box still goes up); the wind and the wardrobe's crêpe;
+// the evening's eaten crêpe; the child alone in the small hours; a phone
+// with and without cards; the real dates. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -117,6 +118,54 @@ describe("La Chandeleur", () => {
     const fixed = await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="cook"]')].every((a) => "sfFixed" in a.dataset));
     assert.ok(fixed);
   }, { ...opts({ condition: "sunny", phase: "afternoon" }), viewport: PHONE, query: { tiles: "0" } });
+
+  h.test("a forced miss in the morning: the box goes up onto the wardrobe, the child eats the fallen crêpe, and never carries with empty hands", async (p) => {
+    await p.evaluate(() => {
+      window.__bad = 0; window.__ate = false;
+      setInterval(() => {
+        const k = document.querySelector('#skyfolk-show [data-sf-actor="child"]'), h = k && k.querySelector('[data-look="held"]');
+        if (!k) return;
+        if (__af(k) === 11 && !h) __bad++;
+        if (__af(k) === 9 && h && __fr(h.querySelector("img")) === 0) __ate = true;
+      }, 30);
+    });
+    await until(p, () => T.decor("armoire").length === 1, null, 20000);
+    await until(p, () => __boxes("armoire")[0] === 1, null, 60000);
+    await until(p, () => __ate, null, 60000);
+    assert.equal(await p.evaluate(() => __bad), 0, "the carrying pose always holds a picture");
+  }, opts({ condition: "sunny", phase: "morning" }, { miss: true, rnd: 0.9 }, { timeout: 150000 }));
+
+  h.test("a windy afternoon, the crêpe for the wardrobe: Mamie never steps onto the kitchen, the child reacts to the sign empty-handed, the crêpe goes up", async (p) => {
+    await p.evaluate(() => {
+      window.__on = 0; window.__carrySign = 0;
+      setInterval(() => {
+        const ck = __vis(["cook"])[0], kb = T.decor("kitchen")[0], k = __vis(["child"])[0];
+        if (ck && kb && __vis(["crepe"]).length) { // during the toss (on the way in she may pass it)
+          const q = __rect(ck), b = __rect(kb), x = (q.left + q.right) / 2;
+          if (Math.abs(q.bottom - b.bottom) < 8 && x > b.left + 8 && x < b.right - 8) __on++;
+        }
+        if (k && __vis(["sign"]).length && __af(k) === 11) __carrySign++;
+      }, 30);
+    });
+    await until(p, () => T.decor("armoire").length === 1, null, 20000);
+    await signDone(p); // the wind reads undecided
+    await until(p, () => __boxes("armoire")[0] === 2, null, 60000);
+    assert.deepEqual(await p.evaluate(() => [__on, __carrySign]), [0, 0]);
+  }, opts({ condition: "windy", phase: "afternoon" }, { rnd: 0.9, toWardrobe: true }, { timeout: 150000 }));
+
+  h.test("the evening: the candles all lit, a crêpe onto the plate and the child eats one", async (p) => {
+    await until(p, () => T.decor("kitchen").length === 1 && T.decor("candles").length >= 1, null, 20000);
+    assert.ok((await p.evaluate(() => __boxes("candles"))).every((f) => f > 0), "all lit");
+    await until(p, () => __boxes("kitchen")[0] === 6, null, 40000);
+    await until(p, () => __boxes("kitchen")[0] === 5, null, 30000);
+  }, opts({ condition: "clear-night", phase: "night", rising: false }, { rnd: 0.9 }));
+
+  h.test("on a phone with cards: the two on the cards, a toss, and the sign settles on the snowflake", async (p) => {
+    await until(p, () => T.decor("kitchen").length === 1, null, 20000);
+    await until(p, (s) => document.querySelector(s), '#skyfolk-show [data-sf-actor="crepe"]', 40000);
+    const s = await signDone(p);
+    assert.equal(s.last, 0, `the snowflake: ${s.frames}`);
+  }, { ...opts({ condition: "sunny", phase: "afternoon" }, { rnd: 0.9 }), viewport: PHONE });
 
   h.test("on its real dates (this show alone): 2 February 2027 is the day, 1 February nothing", async (p) => {
     await until(p, () => T.stage(), null, 10000);

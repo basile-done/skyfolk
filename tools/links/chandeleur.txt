@@ -1,13 +1,13 @@
 Dawn, fog: the batter stirred, the first toss onto the plate; the dew reads as the bud | chandeleur:day,fog,dawn,cool,4
-Morning: the child carries the crib's box up onto the wardrobe; a toss; the sign spins undecided under cloud | chandeleur:day,cloudy,morning,mild,11
+Morning: the child carries the crib's box up onto the wardrobe first, then a toss; the sign spins undecided under cloud | chandeleur:day,cloudy,morning,mild,11
 Afternoon, sun (the punchline): the toss with the coin raised, then the sign settles on the snowflake (forty more days of winter) and Mamie shades her eyes | chandeleur:day,sunny,afternoon,cool,6
-Dusk: the child lights the candles card by card; the first crêpe, folded round the coin, goes up onto the wardrobe | chandeleur:day,partlycloudy,dusk,cool,5
+Dusk: the child lights the candles card by card, then the toss by them; after the sign the first crêpe, folded round the coin, goes up onto the wardrobe | chandeleur:day,partlycloudy,dusk,cool,5
 Night, evening: a toss by candlelight, the child eats one; the stars, no sign | chandeleur:day,clear-night,night,cold,1
 Night, small hours: the child alone tiptoes to the plate for a crêpe; Mamie is asleep | chandeleur:day,clear-night,night,rising,cold,0
 Rain: the child holds the umbrella over Mamie, a low toss; the sign settles on the bud (winter will not stay) | chandeleur:day,rainy,afternoon,cool,7
 Snow: snow on both and on the cards; the sign settles on the snowflake, the child catches a flake | chandeleur:day,snowy,afternoon,freezing,-3
 Storm: one low toss under the umbrella, no wardrobe, the bud; the candle's flame leans far | chandeleur:day,lightning-rainy,morning,mild,12
-Wind: the crêpe drifts and Mamie steps after it, or it misses and the child eats it | chandeleur:day,windy,afternoon,mild,14
+Wind: the crêpe drifts and Mamie steps after it and back (never onto the plate), or it misses and the child eats it | chandeleur:day,windy,afternoon,mild,14
 Frost: steam from the pan and the plate, breath, one slip | chandeleur:day,sunny,morning,freezing,-6
 Heat: shades on both; the sun still says winter stays | chandeleur:day,sunny,afternoon,hot,34
 Exceptional weather: one careful low toss and no reading | chandeleur:day,exceptional,afternoon,mild,12

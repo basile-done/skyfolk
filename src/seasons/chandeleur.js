@@ -41,7 +41,7 @@ const CH_PAL = {
   E: "#8fd46a", // bud, light leaf
   x: "#d9b98a", // cardboard
 };
-const STEAM = "#f4f1ea";
+const STEAM = "#b9c9da"; // grey-blue: reads on white and dark cards
 const pts = (g, list, ch) => list.forEach(([x, y]) => px(g, x, y, ch));
 const COIN = (g, x, y) => { px(g, x, y, "c"); px(g, x + 1, y, "c"); px(g, x, y + 1, "C"); };
 
@@ -74,7 +74,7 @@ function cook(o) {
     case "up": S([[9, 8], [10, 7]]); H(11, 6); P(12, 5, "a"); K([[13, 5], [14, 4], [15, 4], [13, 4]]); break;
     case "tip": S([[9, 9], [10, 9]]); H(11, 9); P(12, 9, "a"); K([[13, 10], [14, 11], [15, 12]]); break;
     case "stir": S([[9 + b, 8], [10, 9]]); H(10 + (o.k || 0), 10); P(10 + (o.k || 0), 11, "a"); break;
-    default: S([[9, 8], [9, 9], [9, 10]]); H(9, 11); P(10, 11, "a"); K([[11, 11], [12, 11], [13, 11], [14, 11], [15, 11], [11, 10], [15, 10]]);
+    default: S([[9, 8], [9, 9], [9, 10]]); H(9, 11); P(10, 11, "a"); K([[11, 11], [12, 11], [13, 11], [14, 11], [15, 11], [11, 10], [15, 10]]); hl(g, 12, 14, 10, "G"); // a light rim: a pan on white and dark cards
   }
   // the back hand (the coin in frames 6–8 and 11)
   switch (o.back) {
@@ -97,8 +97,8 @@ const COOK = [
   { arms: "tip", back: "out" }, { up: true }, { back: "brow" },
   { arms: "stir", back: "pan", bend: true }, { arms: "stir", back: "pan", bend: true, k: 1 },
 ].map(cook);
-// The eye row of a cook frame (none when the head is tipped back).
-const cookEyes = (f, i) => (i === 10 ? null : [4, 6 + (i >= 12 ? 1 : 0), 8 + (i >= 12 ? 1 : 0)]);
+// The eye row of a cook frame (one higher when the head is tipped back).
+const cookEyes = (f, i) => (i === 10 ? [3, 6, 8] : [4, 6 + (i >= 12 ? 1 : 0), 8 + (i >= 12 ? 1 : 0)]);
 
 // The grandchild, 12 × 15, facing right: short brown hair, a red jumper,
 // dark trousers. o: arms, legs, tip (on tiptoe), up (head back).
@@ -145,7 +145,7 @@ const CHILD_FR = [
 const CHILD = CHILD_FR.map(child);
 // The same child carrying something (the walk, the jump and the slip hold it).
 const CHILD_CARRY = CHILD.map((f, i) => (i < 6 ? child({ ...CHILD_FR[i], arms: "carry" }) : f));
-const childEyes = (f, i) => (i === 10 ? null : i === 6 ? [4, 6, 8] : [5, 6, 8]);
+const childEyes = (f, i) => (i === 10 || i === 6 ? [4, 6, 8] : [5, 6, 8]);
 
 // The crêpe, 10 × 4: 0 flat, 1 tilted, 2 edge-on, 3 flat (the other side), 4 folded round the coin.
 const CREPE = [
@@ -156,16 +156,18 @@ const CREPE = [
   ["..........", "....ppp...", "...ppppP..", "..PPPPPc.."],
 ];
 // What the child holds, 6 × 3: 0 the folded crêpe, 1 the box.
-const HELD = [[".pppp.", "pppppP", "PPPPcP"], [".y.y.y", "bbbbbb", "xxxxxx"]];
-// The crib's box, 8 × 6: closed, straw under the lid.
-const BOX = [".y..y.y.", "bbbbbbbb", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"];
+const HELD = [[".pppp.", "pppppP", "PPPPcP"], [".l..l.", "bbbbbb", "xxxxxx"]];
+// The crib's box, 8 × 6: closed, two straws under the lid.
+const BOX = ["..l.....", "..l..l..", "bbbbbbbb", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"];
 // A sparkle, 5 × 5.
 const SPARKLE = ["..c..", "..c..", "ccFcc", "..c..", "..c.."];
-// The sky's sign, 9 × 9: 0 the snowflake, 1 the bud, 2 edge-on.
+// The sky's sign, 9 × 9: 0 the snowflake (white on blue), 1 the bud (a
+// seedling: a stem, two opposite leaves, a closed bud), 2 edge-on (a plain
+// rim, neither face's colour).
 const SIGN = [
-  ["..ggggg..", ".gggvggg.", "ggvgngvgg", "gggnnnggg", "gvnnnnnvg", "gggnnnggg", "ggvgngvgg", ".gggvggg.", "..ggggg.."],
-  ["..wwwww..", ".wwwEwww.", "wwwEEEwww", "wwwwewwww", "wwEwewwww", "wwEEewEww", "wwwwwEEww", ".wwwewww.", "..wwwww.."],
-  ["...vvv...", "...vnv...", "...vnv...", "...vnv...", "...vnv...", "...vnv...", "...vnv...", "...vnv...", "...vvv..."],
+  ["..uuuuu..", ".uuunuuu.", "uunuuunuu", "uuunnnuuu", "unnnnnnnu", "uuunnnuuu", "uunuuunuu", ".uuunuuu.", "..uuuuu.."],
+  ["..wwwww..", ".wwwEwww.", "wwwEeEwww", "wwwwewwww", "wEwwewwEw", "wwEEeEEww", "wwwwewwww", ".wwwewww.", "..wwwww.."],
+  ["...CCC...", "...CwC...", "...CwC...", "...CwC...", "...CwC...", "...CwC...", "...CwC...", "...CwC...", "...CCC..."],
 ];
 
 // The kitchen, 22 × 11: the batter bowl with its ladle, the plate with 0–6 crêpes.
@@ -190,7 +192,7 @@ function armoire(f) {
   px(g, 6, 15, "y"); px(g, 8, 15, "y");
   hl(g, 1, 13, 25, "b");
   pts(g, [[2, 26], [2, 27], [12, 26], [12, 27]], "a");
-  if (f === 1 || f === 2) { pts(g, [[2, 0], [4, 0], [6, 0]], "y"); hl(g, 1, 7, 1, "b"); hl(g, 1, 7, 2, "x"); hl(g, 1, 7, 3, "x"); }
+  if (f === 1 || f === 2) { pts(g, [[2, 0], [5, 0]], "l"); hl(g, 1, 7, 1, "b"); hl(g, 1, 7, 2, "x"); hl(g, 1, 7, 3, "x"); }
   if (f === 2 || f === 3) { hl(g, 10, 12, 2, "p"); hl(g, 9, 12, 3, "p"); px(g, 13, 3, "c"); px(g, 9, 2, "P"); }
   // the chair: the back post with its slats, the seat, the legs
   for (let y = 15; y <= 27; y++) px(g, 21, y, "b");
@@ -236,7 +238,11 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
-const ROOM = 64; // px a card needs above it to be walked on (the umbrella, a jump onto the chair)
+const ROOM = 64; // px a card needs above it to be walked on
+// px wished above the kitchen's card (the umbrella, raised over Mamie's
+// head, and the sign) and the wardrobe's (the umbrella on the chair); a
+// card with ROOM will do when none has them.
+const KROOM = 72, WROOM = 84;
 // Each scene's starting state, read from the phase and never remembered:
 // the crêpes on the plate, the wardrobe's top (0 bare, 1 the box, 2 box and
 // crêpe), how many cards carry a candle and which are lit (none, the
@@ -270,11 +276,10 @@ function omen(ctx) {
 const FACE = { sun: 0, snow: 0, rain: 1, dew: 1 };
 // Puffs of steam from the pan and the plate after a landing, by band.
 const steamOf = (band, scene) => (band === "freezing" ? 4 : band === "cold" ? 3 : band === "cool" && scene !== "morning" && scene !== "afternoon" ? 2 : 0);
-const windyOf = (ctx) => ctx.condition === "windy" || ctx.condition === "windy-variant";
 // One sequence's plan. → { scene, stack0, wardrobe0, candles, lit, omen,
 // toss (Mamie tosses; not in the small hours), reading (the sky reading),
 // lift (the highest toss, px), drift (px the wind carries it), miss (the
-// first toss lands on the card), toWardrobe (the crêpe, folded round the
+// first toss lands on the card), missAt (px behind Mamie it lands), toWardrobe (the crêpe, folded round the
 // coin, goes up onto the wardrobe), box (the crib's box goes up), light
 // (the child lights the candles), stir (the batter), eat (the child eats
 // one from the plate), again (Mamie tosses another to make up for it),
@@ -284,9 +289,9 @@ const windyOf = (ctx) => ctx.condition === "windy" || ctx.condition === "windy-v
 function plan(ctx, rnd = Math.random) {
   if (typeof rnd !== "function") rnd = Math.random;
   const scene = sceneOf(ctx), s = START[scene], f = ctx.family, ph = ctx.phase;
-  const wet = f === "rain" || f === "storm", storm = f === "storm", exc = f === "exceptional", windy = windyOf(ctx);
-  const careful = wet || exc, quiet = storm || exc, om = omen(ctx), toss = scene !== "small";
-  const r = [rnd(), rnd(), rnd(), rnd()];
+  const wet = f === "rain" || f === "storm", exc = f === "exceptional", w = windOf(ctx), windy = w >= 2;
+  const careful = wet || exc, quiet = f === "storm" || exc, om = omen(ctx), toss = scene !== "small";
+  const r = [rnd(), rnd(), rnd(), rnd(), rnd()];
   const toWardrobe = toss && !quiet && (scene === "dusk" || (scene === "afternoon" && r[1] < 0.5));
   const eat = toss && !quiet && (scene === "evening" || (scene === "afternoon" && !toWardrobe));
   return {
@@ -294,13 +299,13 @@ function plan(ctx, rnd = Math.random) {
     toss, reading: toss && om !== "none",
     lift: careful ? 16 : 40,
     drift: toss && windy ? (r[2] < 0.5 ? -14 : 14) : 0,
-    miss: toss && !careful && r[0] < (windy ? 0.4 : 0.2),
+    miss: toss && !careful && r[0] < (windy ? 0.4 : 0.2), missAt: 14 + Math.round(r[4] * 8),
     toWardrobe, box: scene === "morning" && !quiet, light: scene === "dusk",
     stir: scene === "dawn", eat, again: eat && scene === "afternoon",
     steam: steamOf(ctx.band, scene), snowy: f === "snow",
-    umbrella: wet ? [4, -22] : null, gap: careful ? 16 : 22,
-    flame: storm ? 4 : windy ? 3 : f === "rain" ? 1 : null,
-    glow: ph === "night" || ph === "dusk" ? 0.7 : f === "fog" || storm ? 0.5 : 0,
+    umbrella: wet ? [4, -32] : null, gap: careful ? 16 : 22,
+    flame: [1, null, 3, 4][w], // the wind's shared levels (windOf)
+    glow: ph === "night" || ph === "dusk" ? 0.7 : f === "fog" || f === "storm" ? 0.5 : 0,
     cheerJump: r[3] < 1 / 3,
   };
 }
@@ -326,7 +331,7 @@ function decorate(run, S, P, st) {
       id: "kitchen", zone: "centre-top", at: 0.4, w: sp.w, h: sp.h, sink: 1, data: { stack: P.stack0 },
       pick: (cards) => {
         let c = cards.find((q) => q.el === st.kEl);
-        if (!c) { c = pickCard(cards, 130, { room: ROOM }); st.kEl = c ? c.el : null; }
+        if (!c) { c = pickCard(cards, 130, { room: KROOM }) || pickCard(cards, 130, { room: ROOM }); st.kEl = c ? c.el : null; }
         return c ? [c] : [];
       },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.stack, 0, box.h - sp.h); },
@@ -339,7 +344,10 @@ function decorate(run, S, P, st) {
       id: "armoire", zone: "top-left", inset: 8, w: sp.w, h: sp.h, sink: 1, data: { f: P.wardrobe0 },
       pick: (cards) => {
         let c = cards.find((q) => q.el === st.wEl && q.el !== st.kEl);
-        if (!c) { c = nearTo(cards, st.kEl).find((q) => q.el !== st.kEl && !(q.room < ROOM) && q.width >= 110 && q.top < innerHeight * 0.8); st.wEl = c ? c.el : null; }
+        if (!c) {
+          const ok = (room) => (q) => q.el !== st.kEl && !(q.room < room) && q.width >= 110 && q.top < innerHeight * 0.8, near = nearTo(cards, st.kEl);
+          c = near.find(ok(WROOM)) || near.find(ok(ROOM)); st.wEl = c ? c.el : null;
+        }
         return c ? [c] : [];
       },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, box.h - sp.h); },
@@ -348,8 +356,9 @@ function decorate(run, S, P, st) {
   }
   if (!st.c || st.c.dead) {
     const sp = S.candle, chosen = new Set();
+    // the box 8 px taller than the candle: its glow stays inside it
     st.c = run.decorate({
-      id: "candles", zone: "top-right", inset: 10, w: sp.w, h: sp.h, sink: 1, data: { max: P.candles, mode: P.lit, lit: new Set(), fresh: new Set(), flame: P.flame, glow: P.glow },
+      id: "candles", zone: "top-right", inset: 10, w: sp.w, h: sp.h + 8, sink: 1, data: { max: P.candles, mode: P.lit, lit: new Set(), fresh: new Set(), out: new Map(), flame: P.flame, glow: P.glow },
       pick: (cards, d) => {
         const k = cards.filter((c) => c.el === st.kEl), max = Math.max(0, d.data.max - k.length);
         const rest = cards.filter((c) => chosen.has(c.el));
@@ -363,25 +372,33 @@ function decorate(run, S, P, st) {
     });
   }
   const K = st.k.data, W = st.w.data, D = st.c.data;
+  // the candles lit now: one that the new scene puts out dies away (drawCandle)
+  const was = had[2] ? boxesOf(st.c).filter((b) => litHere(b, st)).map((b) => [b.card.el, { flame: D.flame, glow: D.glow }]) : [];
   K.stack = P.stack0; W.f = P.wardrobe0;
-  Object.assign(D, { max: P.candles, mode: P.lit, flame: P.flame, glow: P.glow });
+  Object.assign(D, { max: P.candles, mode: P.lit, flame: P.flame, glow: P.glow, out: new Map(was) });
   D.lit.clear(); D.fresh.clear();
   [st.k, st.w, st.c].forEach((d, i) => had[i] && DECOR.redraw(d));
 }
 // Is the candle on this box lit?
 const litHere = (box, st) => { const D = box.data, el = box.card.el; return D.mode === "all" || D.lit.has(el) || (D.mode === "k" && (el === st.kEl || (!st.kEl && box.i === 0))); };
 // A candle: lit, its flame takes two shapes in turn (or leans in the wind)
-// and its glow breathes (3 s each way); a newly lit one's glow comes up over 2 s.
+// and its glow breathes (3 s each way). A newly lit one's flame and glow
+// come up over 2 s over the unlit candle; one put out (D.out: how it was
+// lit) dies away over 2 s. A redraw ends the old one's animations.
 function drawCandle(run, sp, box, st) {
-  const D = box.data, on = litHere(box, st), el = box.card.el;
-  box.el.innerHTML = (on && D.glow ? `<div style="position:absolute;left:0;top:0;opacity:${D.glow}">${glowHtml(36, sp.w / 2, 6)}</div>` : "") + frameHtml(sp, on ? D.flame || 1 : 0, 0, box.h - sp.h);
-  if (!on) return;
-  if (!D.flame) run.loop(box.el.querySelector("img"), sp.w, 1400, 2, 1);
-  const g = D.glow && box.el.firstChild;
-  if (!g) return;
-  const fresh = D.fresh.delete(el);
-  if (fresh) run.fx(g, [{ opacity: 0 }, { opacity: D.glow }], { duration: 2000, easing: "ease-in-out" });
-  run.fx(g, [{ opacity: D.glow }, { opacity: D.glow * 0.72 }, { opacity: D.glow }], { duration: 6000, delay: fresh ? 2000 : 0, easing: "ease-in-out", iterations: Infinity });
+  const D = box.data, el = box.card.el, on = litHere(box, st), L = on ? D : D.out.get(el), fresh = on && D.fresh.delete(el), y = box.h - sp.h;
+  D.out.delete(el);
+  (box.an || []).forEach((a) => a.cancel());
+  const an = (box.an = []), glow = L && L.glow;
+  box.el.innerHTML = (glow ? `<div style="position:absolute;left:0;top:0;opacity:${glow}">${glowHtml(36, sp.w / 2, y + 6)}</div>` : "") +
+    (L ? frameHtml(sp, L.flame || 1, 0, y, { style: "z-index:1" }) : "") + (!on || fresh ? frameHtml(sp, 0, 0, y) : "");
+  if (!L) return;
+  const g = glow && box.el.firstElementChild, lit = g ? g.nextElementSibling : box.el.firstElementChild;
+  const fade = (e, a, b) => an.push(run.fx(e, [{ opacity: a }, { opacity: b }], { duration: 2000, easing: "ease-in-out", fill: "forwards" }));
+  if (!L.flame) an.push(run.loop(lit.querySelector("img"), sp.w, 1400, 2, 1));
+  if (!on) { fade(lit, 1, 0); if (g) fade(g, glow, 0); return; }
+  if (fresh) { fade(lit, 0, 1); if (g) fade(g, 0, glow); }
+  if (g) an.push(run.fx(g, [{ opacity: glow }, { opacity: glow * 0.72 }, { opacity: glow }], { duration: 6000, delay: fresh ? 2000 : 0, easing: "ease-in-out", iterations: Infinity }));
 }
 function lightCandle(st, el) {
   const d = st.c;
@@ -426,11 +443,13 @@ function coinGlow(run, a) {
 // The toss (the heart of a visit): the coin raised, the flick, the hang at
 // the top, and where it comes down: the pan (a cheer, a sparkle from the
 // coin, then onto the plate or folded round the coin into the child's
-// hands) or, on a miss, the card (the child eats it and the next one lands).
-// → true when it played to the end.
+// hands, after the sky reading: handOver) or, on a miss, the card (the
+// child eats it and the next one lands; never while it carries something).
+// The wind: Mamie steps after the crêpe, never onto the kitchen's box, and
+// back to her spot after it. → true when it played to the end.
 async function toss(run, S, P, st, C, ck, kid, L, tgt, o = {}) {
-  const a = ck.a, d = a.d;
-  const miss = !o.second && C.tied && (FORCE.miss != null ? FORCE.miss : P.miss);
+  const a = ck.a, d = a.d, home = a.x, kb = tgt && tgt.box;
+  const miss = !o.second && !kid.carry && C.tied && (FORCE.miss != null ? FORCE.miss : P.miss);
   C.pose(a, 6, d); kidPose(C, kid, 6, Math.sign(a.x - kid.a.x) || kid.a.d);
   coinGlow(run, a);
   if (!(await C.wait(800))) return false;
@@ -438,10 +457,13 @@ async function toss(run, S, P, st, C, ck, kid, L, tgt, o = {}) {
   const c = C.actor(S.crepe, "crepe");
   C.place(c, a.x + d * 10, a.y - 18, d);
   C.pose(c, { from: 0, n: 4, ms: 360 });
-  const dr = P.drift ? Math.round(keepX(L, a.x + P.drift) - a.x) : 0;
+  let tx = P.drift ? keepX(L, a.x + P.drift) : a.x;
+  if (kb) tx = home < kb.x + kb.w / 2 ? Math.min(tx, Math.max(home, kb.x - 16)) : Math.max(tx, Math.min(home, kb.x + kb.w + 16));
+  const dr = Math.round(tx - a.x);
+  ck.back = async () => Math.abs(a.x - home) < 1 || ((await C.walk(a, L.c ? L : null, home)) && (C.pose(a, 1, d), true));
   let x1 = a.x + dr + d * 10, y1 = a.y - 18;
   // a miss flies back over her shoulder, towards the child
-  if (miss) { x1 = keepX(L, a.x - d * (14 + Math.round(Math.random() * 8)) + dr); y1 = L.y; }
+  if (miss) { x1 = keepX(L, a.x - d * P.missAt + dr); y1 = L.y; }
   const top = async () => { C.pose(c, 0); C.pose(a, 6, d); const ok = await C.wait(260); C.pose(c, { from: 0, n: 4, ms: 360 }); return ok; };
   const flight = C.lob(c, x1, y1, liftOf(L, P), { up: 520, down: 440, at: (c.x + x1) / 2, top });
   const step = dr && !miss ? C.wait(260).then((go) => go && C.walk(a, L.c ? L : null, a.x + dr)) : true;
@@ -473,18 +495,9 @@ async function toss(run, S, P, st, C, ck, kid, L, tgt, o = {}) {
   rise(run, a.el, S.sparkle, d > 0 ? 4 : a.w - 4, 6, { up: 10, ms: 1600, dx: 0 });
   if (!(await C.wait(700))) return false;
   const up = !!o.toWardrobe;
-  if (up) {
-    // folded round the coin, into the child's hands
-    C.pose(c, 4);
-    const kd = Math.sign(a.x - kid.a.x) || kid.a.d;
-    C.pose(kid.a, 13, kd);
-    if (!(await C.lob(c, kid.a.x + kd * 9, kid.a.y - 12, 8, { up: 190, down: 190 }))) return false;
-    c.el.remove();
-    kid.carry = "crepe";
-    C.swap(kid.a, S.childCarry);
-    pin(S, kid, 0, "carry");
-    C.pose(kid.a, 11, kd);
-  } else if (tgt) {
+  // for the wardrobe it waits in the pan through the sky reading
+  if (up) ck.pan = c;
+  else if (tgt) {
     // onto the plate (folded round the coin when the wardrobe is out of reach)
     if (o.fold) C.pose(c, 4);
     const n = st.k.data.stack, bx = tgt.box.x + PLATE_X;
@@ -500,7 +513,7 @@ async function toss(run, S, P, st, C, ck, kid, L, tgt, o = {}) {
   }
   C.pose(a, 1, d);
   if (!kid.carry) C.pose(kid.a, 1);
-  if (!(await C.wait(400))) return false;
+  if (!(await C.wait(400)) || (!up && !(await ck.back()))) return false;
   if (tgt && !up && P.eat && !o.second && !o.ate) {
     // the child takes one from the plate and eats it
     const n = st.k.data.stack, bx = tgt.box.x + PLATE_X, kd = Math.sign(bx - kid.a.x) || kid.a.d;
@@ -520,8 +533,23 @@ async function toss(run, S, P, st, C, ck, kid, L, tgt, o = {}) {
   }
   return true;
 }
+// After the reading: the crêpe in the pan, folded round the coin, into the
+// child's hands; Mamie back to her spot.
+async function handOver(S, C, ck, kid) {
+  const c = ck.pan, kd = Math.sign(ck.a.x - kid.a.x) || kid.a.d;
+  ck.pan = null;
+  C.pose(c, 4);
+  C.pose(kid.a, 13, kd);
+  if (!(await C.lob(c, kid.a.x + kd * 9, kid.a.y - 12, 8, { up: 190, down: 190 }))) return false;
+  c.el.remove();
+  kid.carry = "crepe";
+  C.swap(kid.a, S.childCarry);
+  pin(S, kid, 0, "carry");
+  C.pose(kid.a, 11, kd);
+  return ck.back();
+}
 
-// The sky reading: both look up; the sign comes out between their heads,
+// The sky reading: both look up; the sign comes out above the child's head,
 // spins and settles on the saying's face (or spins and fades, undecided);
 // they react. A clear night: they look up at the stars, no sign.
 async function reading(run, S, P, C, ck, kid, L) {
@@ -536,8 +564,9 @@ async function reading(run, S, P, C, ck, kid, L) {
   }
   if (!(await C.wait(500))) return false;
   const g = C.actor(S.sign, "sign"), face = FACE[P.omen];
-  const x = Math.round((A.x + B.x) / 2), y0 = Math.min(A.y, B.y) - 30;
-  const up = L && L.c && L.c.room != null ? Math.max(4, Math.min(24, L.c.room - 56)) : 24;
+  // between the two, its bottom above the child's head (the lower one): clear of Mamie's
+  const x = Math.round((A.x + B.x) / 2), y0 = B.y - B.h - 2;
+  const up = L && L.c && L.c.room != null ? Math.max(4, Math.min(24, L.c.room - 58)) : 24;
   const f0 = face == null ? 0 : 1 - face;
   C.place(g, x, y0, 1); C.pose(g, f0);
   g.el.style.opacity = "0";
@@ -618,19 +647,22 @@ async function visit(run, S, ctx, P, st) {
   let side = st.step++ % 2 ? -1 : 1;
   const toWardrobe = FORCE.toWardrobe != null ? FORCE.toWardrobe && P.toss : P.toWardrobe;
   const kb = firstBox(st.k), wb = P.box || toWardrobe || small ? firstBox(st.w) : null;
-  // from the kitchen towards the wardrobe when something goes up on it, else each side in turn
+  // the morning's box goes up first (from the wardrobe towards the kitchen),
+  // the crêpe after the toss (from the kitchen towards it); else each side in turn
   const cxOf = (b) => b.card.l + b.card.width / 2;
-  if (kb && wb && !small) side = cxOf(wb) > cxOf(kb) ? 1 : -1;
+  if (kb && wb && !small) side = (P.box ? cxOf(kb) > cxOf(wb) : cxOf(wb) > cxOf(kb)) ? 1 : -1;
   const cbs = P.light ? boxesOf(st.c) : [];
   const want = new Set([kb, wb, ...cbs].filter(Boolean).map((b) => b.card.el));
   const kI = (legs) => (kb ? legOnCard(legs, kb.card.el) : -1), wI = (legs) => (wb ? legOnCard(legs, wb.card.el) : -1);
-  // the kitchen first, then the wardrobe after it, then the candles
+  // the kitchen; the wardrobe before it (the box) or after it (the crêpe);
+  // the candles, lit before the toss by them
   const score = (legs) => {
-    const k = kI(legs), w = wI(legs);
-    return (k >= 0 ? 8 : 0) + (w >= 0 ? 4 : 0) + (k >= 0 && w >= k ? 2 : 0) + cbs.filter((b) => legOnCard(legs, b.card.el) >= 0).length;
+    const k = kI(legs), w = wI(legs), cs = cbs.map((b) => legOnCard(legs, b.card.el)).filter((g) => g >= 0);
+    return (k >= 0 ? 8 : 0) + (w >= 0 ? 4 : 0) + (k >= 0 && w >= 0 && (P.box ? w < k : w > k) ? 2 : 0) + cs.length + cs.filter((g) => g < k).length;
   };
-  const best = (kb ? 8 : 0) + (wb ? 6 : 0) + cbs.length;
-  const legs = want.size ? routeVia(run, { side, room: ROOM, want, start: kb && kb.card.el, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
+  const best = (kb ? 8 : 0) + (wb ? 6 : 0) + Math.max(0, 2 * cbs.length - 1);
+  const start = P.box && wb ? wb.card.el : P.light ? null : kb && kb.card.el;
+  const legs = want.size ? routeVia(run, { side, room: ROOM, want, start, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
   return castPass(run, { side, legs, speed, cycle }, async (C) => {
     const dressCook = (el) => LOOKS.dress(run, el, look, { strips: { snow: S.cookSnow, shades: S.cookShades }, glow: 90, mouth: [6, 12] });
     const dressKid = (el) => LOOKS.dress(run, el, look, { umbrella: P.umbrella, strips: { snow: S.childSnow, shades: S.childShades }, glow: 70, mouth: [5, 13] });
@@ -668,9 +700,11 @@ async function visit(run, S, ctx, P, st) {
       const wi = wI0;
       let wAt = null;
       if (wi >= 0) {
-        const L = legs[wi], d = legDir(L), cx = wb.x + CHAIR_X;
-        stretchLeg(L, cx - d * 40, cx + d * 40);
-        wAt = { leg: wi, x: onLeg(L, cx - d * 14), mx: onLeg(L, cx + d * 30) };
+        // the wardrobe is at the card's left, the chair at its right: the
+        // child by the chair, Mamie beyond it, whichever way the route goes
+        const L = legs[wi], cx = wb.x + CHAIR_X;
+        if (legDir(L) > 0) stretchLeg(L, cx - 10, cx + 50); else stretchLeg(L, cx + 50, cx - 10);
+        wAt = { leg: wi, x: onLeg(L, cx + 14), mx: onLeg(L, cx + 44) };
       }
       const upOk = toWardrobe && wAt && pos(wAt.leg, wAt.x) > pos(tossAt.leg, tossAt.x) + 30 && !small;
       if (small) {
@@ -700,6 +734,7 @@ async function visit(run, S, ctx, P, st) {
       }
       if (P.toss && !(await toss(run, S, P, st, C, ck, kid, L, tgt, { toWardrobe: !!upOk, fold: !upOk && toWardrobe }))) return false;
       if (P.reading && !(await reading(run, S, P, C, ck, kid, L))) return false;
+      if (ck.pan && !(await handOver(S, C, ck, kid))) return false;
       return C.wait(400);
     }
     // The small hours: the child alone takes one from the plate and eats it.
