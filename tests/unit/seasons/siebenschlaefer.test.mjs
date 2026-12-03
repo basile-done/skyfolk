@@ -8,7 +8,7 @@ import { T } from "../env.mjs";
 
 const ID = "siebenschlaefer";
 const S = T.season(ID);
-const { plan, sheetOf, beatsOf, DORMOUSE, DORMOUSE_WIND, ICONS, WEEK, BUBBLE, NEST, ART, F, NF, ICON } = S.internals;
+const { plan, sheetOf, DORMOUSE, DORMOUSE_WIND, ICONS, WEEK, BUBBLE, NEST, ART, F, NF, ICON } = S.internals;
 // this show alone: other holidays must not change the test
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILY = T.SF.FAMILY, CONDITIONS = Object.keys(FAMILY), BANDS = T.SF.ORDER, PHASES = T.SF.PHASES;
@@ -119,11 +119,18 @@ describe("siebenschlaefer: special days", () => {
     a: [N0, N0, N1, N1], b: [["morning", true], ["afternoon", false]],
     c: [N0, ["dawn", true], ["dusk", false], N1], d: [["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false]],
   };
+  // what play() reads from the plan to tell a whole sequence: a scene, a
+  // picture for the bubble and the weeks, at least one week, a reaction and an end
+  const REACTIONS = ["bliss", "shrug", "hold", "yawn", "wet", "dash", "sleep", "peer", "calm"];
   for (const [k, steps] of Object.entries(DAYS)) test(`(${k}) ${steps.map((s) => s[0]).join(", ")}: every step has a whole sequence that reads the sky`, () => {
     for (const condition of CONDITIONS) for (const [phase, rising] of steps) for (const later of [0, 1]) {
-      const p = plan(ctx({ condition, phase, rising }), later), b = beatsOf(p);
-      assert.ok(b.includes("read") && b.includes("weeks"), `${condition} ${phase}: ${b}`);
-      assert.ok(["woken", "rounds"].includes(p.scene));
+      const p = plan(ctx({ condition, phase, rising }), later), at = `${condition} ${phase} ${later}`;
+      assert.equal(p.scene, ["night", "dawn"].includes(phase) ? "rounds" : "woken", at);
+      assert.ok(Number.isInteger(p.icon) && p.icon >= 0 && p.icon < ICONS.length, at);
+      assert.ok(p.weeks >= 1, at);
+      assert.ok(REACTIONS.includes(p.reaction), at);
+      assert.ok(["nest", "walk"].includes(p.end), at);
+      assert.ok(p.sheet in ART, at);
     }
   });
 });
