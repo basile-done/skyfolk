@@ -2538,7 +2538,7 @@
     "rank": null,
     "lead_days": null,
     "after_days": null,
-    "reason": "Keep the existing show and its window, on the Western date, with the flying bells as a French variant; not a second show.",
+    "reason": "Keep the existing show and its window, on the Western date, with the flying bells as its French scene; not a second show.",
     "decided_by": "researcher, at the maintainer's request",
     "date": "2026-12-03"
    }
@@ -5156,7 +5156,7 @@
     "rank": null,
     "lead_days": null,
     "after_days": null,
-    "reason": "Keep the existing show and its window, with the donkey and its carrot as a variant for the north-east. Père Fouettard is left out.",
+    "reason": "A regional show: the existing Saint Nicholas show and its window, with the donkey and its carrot. Père Fouettard is left out.",
     "decided_by": "researcher, at the maintainer's request",
     "date": "2026-12-03"
    }
@@ -6270,7 +6270,7 @@
     "rank": 22,
     "lead_days": 1,
     "after_days": 0,
-    "reason": "Loved in one city and needs a new date rule; build with a northern template.",
+    "reason": "Loved in one city and needs a new date rule; a regional show for later.",
     "decided_by": "researcher, at the maintainer's request",
     "date": "2026-12-03"
    }
