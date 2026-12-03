@@ -56,8 +56,7 @@ describe("every holiday plays something in every phase of every simulated day", 
   // one, gives a scene.
   const dated = T.SEASONS.filter((s) => s.kind === "date");
   for (const [name, steps] of Object.entries(DAYS)) test(`day ${name}: ${steps.map((s) => s.phase).join(" -> ")}`, (t) => {
-    // Every calendar in force, so each holiday is due on its own dates.
-    const all = T.SEASONS.filter((s) => T.seasonOn(s, { shows: { cultures: Object.keys(T.CULTURES) } })), at0 = T.TURN.at;
+    const all = T.SEASONS.filter((s) => T.seasonOn(s, {})), at0 = T.TURN.at;
     t.after(() => { T.TURN.at = at0; });
     let checked = 0;
     for (const s of dated) {
@@ -66,9 +65,6 @@ describe("every holiday plays something in every phase of every simulated day", 
         const due = T.resolveDate(n, all);
         assert.ok(due, `${s.id} ${iso(n)}: some holiday is due`);
         for (const st of steps) {
-          // A part that plays only in some phases (dauwtrappen: dawn and
-          // morning) plays nothing in the others: tested below.
-          if (due.phases && !due.phases.includes(st.phase)) continue;
           T.TURN.at = due.id; // the turn starts from the first of the shows due (else the clock gives it)
           const el = cardAt(n, st), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
           assert.ok(b, `${where}: nothing may play`);
@@ -84,7 +80,7 @@ describe("every holiday plays something in every phase of every simulated day", 
         }
       }
     }
-    assert.ok(checked >= dated.length * steps.length, `${checked} checks`);
+    assert.ok(checked >= dated.length * 5 * steps.length, `${checked} checks`);
   });
 });
 
