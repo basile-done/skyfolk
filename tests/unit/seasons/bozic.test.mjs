@@ -46,7 +46,7 @@ describe("Božić on the calendar: Badnji dan, then 7–9 January", () => {
 });
 
 describe("the story: the scene by part, phase and sequence", () => {
-  const P = (part, i, extra, seq = 0, mem = null) => I.plan(ctx(part, i, extra), seq, mem);
+  const P = (part, i, extra, seq = 0, mem = null) => I.sceneOf(ctx(part, i, extra), seq, mem);
   test("lead-up: the cutting at dawn and in the small hours, to the door by day, carrying in at dusk, the straw hunt in the evening", () => {
     assert.equal(P("lead", 0, { phase: "dawn" }), "cutting");
     assert.equal(P("lead", 0, { phase: "night", rising: true }), "cutting");
@@ -73,7 +73,7 @@ describe("the story: the scene by part, phase and sequence", () => {
     }
   });
   test("a window's memory: the oak, the fire and the straw as the first scene finds them", () => {
-    const m = (part, i, ex) => { const c = ctx(part, i, ex); return I.memOf(c, I.plan(c)); };
+    const m = (part, i, ex) => { const c = ctx(part, i, ex); return I.memOf(c, I.sceneOf(c)); };
     assert.deepEqual(m("lead", 0, { phase: "dawn" }), { lit: false, oak: "none", straw: 0, bundles: 0, broken: false });
     assert.equal(m("lead", 0, { phase: "morning" }).oak, "none", "the first sequence brings it");
     assert.deepEqual([m("lead", 0, { phase: "dusk" }).oak, m("lead", 0, { phase: "dusk" }).lit], ["leaning", false]);
@@ -160,12 +160,12 @@ describe("days with phases that may not come: every phase list plays a scene wit
   const DAYS = { a: [["night", false], ["night", true]], b: [["morning", true], ["afternoon", false]], c: [["night", true], ["dawn", true], ["dusk", false], ["night", false]], d: [["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false]] };
   for (const [k, list] of Object.entries(DAYS)) test(`(${k}) ${list.map((p) => p[0]).join(", ")}`, () => {
     for (const [part, i] of BEATS) for (const [phase, rising] of list) {
-      const c = ctx(part, i, { phase, rising }), scene = I.plan(c);
+      const c = ctx(part, i, { phase, rising }), scene = I.sceneOf(c);
       assert.ok(["cutting", "toDoor", "carryIn", "strawHunt", "visitor", "bread", "farewell", "neighbours", "strawOut"].includes(scene), `${part}:${i} ${phase}: ${scene}`);
       assert.equal(typeof I.hearthFrame(c, scene).lit, "boolean");
     }
     // the visitor is always seen on day 0 when only night comes
-    if (k === "a") for (const [phase, rising] of list) assert.ok([0, 1].map((s) => I.plan(ctx("day", 0, { phase, rising }), s)).some((s) => s === "visitor" || s === "farewell"));
+    if (k === "a") for (const [phase, rising] of list) assert.ok([0, 1].map((s) => I.sceneOf(ctx("day", 0, { phase, rising }), s)).some((s) => s === "visitor" || s === "farewell"));
   });
 });
 

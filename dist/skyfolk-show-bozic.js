@@ -336,7 +336,7 @@ const evening = (ctx) => ctx.phase === "night" && ctx.rising !== true;
 // The scene of one sequence, from the part and day, the phase (and, at
 // night, whether it is the evening or the small hours), the window's
 // sequence number and what the window already did (mem.lit: the fire is lit).
-function plan(ctx, seq = 0, mem = null) {
+function sceneOf(ctx, seq = 0, mem = null) {
   const s = Number(seq) || 0, i = ctx.dayIndex || 0;
   if (ctx.family === "exceptional") return "calm";
   if (ctx.part === "lead") {
@@ -357,7 +357,7 @@ function plan(ctx, seq = 0, mem = null) {
 // oak is in, i.e. for the straw hunt), low (rain, storm, heat, warm by day,
 // and the third day), the stones' cover (snow, frost), and whether the glow
 // breathes (dusk, night, fog) or stays low and still (by day).
-function hearthFrame(ctx, scene = plan(ctx), lit = null) {
+function hearthFrame(ctx, scene = sceneOf(ctx), lit = null) {
   const late = ctx.phase === "dusk" || ctx.phase === "night";
   const on = lit != null ? !!lit : ctx.part !== "lead" || scene === "strawHunt" || (scene === "calm" && (ctx.phase === "dusk" || evening(ctx)));
   const low = ctx.family === "rain" || ctx.family === "storm" || ctx.band === "hot" || (ctx.band === "warm" && !late) || (ctx.part === "day" && ctx.dayIndex === 2);
@@ -406,7 +406,7 @@ const strokes = (ctx) => (ctx.family === "storm" ? 2 : 3);
 // What a window starts with, from its first scene: the fire, the oak
 // ("none" still growing, "leaning" by the door, "in" the fire), the straw
 // (0–1, how far it is spread) and the bundles on the tree.
-function memOf(ctx, scene = plan(ctx)) {
+function memOf(ctx, scene = sceneOf(ctx)) {
   const lead = ctx.part === "lead", lit = hearthFrame(ctx, scene).lit, third = ctx.part === "day" && ctx.dayIndex === 2;
   const oak = !lead || lit ? "in" : scene === "carryIn" || (scene === "calm" && (ctx.phase === "morning" || ctx.phase === "afternoon")) ? "leaning" : "none";
   return { lit, oak, straw: !lit ? 0 : third && bundlesAt(ctx) ? 0.66 : 1, bundles: third ? bundlesAt(ctx) : 0, broken: false };
@@ -1078,7 +1078,7 @@ function setup(run, st, S, ctx, scene) {
   if (ctx.part === "day" && i === 2 && !st.treeD) st.treeD = treeDecor(run, st, S);
 }
 async function play(run, ctx) {
-  const S = sprites(), seq = run.bz ? run.bz.seq : 0, scene = plan(ctx, seq, run.bz);
+  const S = sprites(), seq = run.bz ? run.bz.seq : 0, scene = sceneOf(ctx, seq, run.bz);
   const st = run.bz || (run.bz = { ...memOf(ctx, scene), seq: 0 });
   st.seq++;
   st.ctx = ctx;
@@ -1116,7 +1116,7 @@ defineSeason({
   },
   internals: {
     BZ_PAL, NB_PAL, DEDA, POLO, BAKA, KOMSINICA, UNUK, UNUKA, D, PO, BK, KF, SAPLING, OAK, OAK_CARRIED, HEARTH, FLAME, EMBER, STRAW, SHEAF, TABLE, TREE, TREE_SPOTS, BUNDLE, ART, sprites,
-    plan, hearthFrame, emberGap, STIR, emberRise, slipFor, punchline, oakFrame, saplingFrame, strawFrame, sheafFrame, treeFrame, bundleFrame, tableFrame, bundlesAt, bundlesPer, strokes, memOf,
+    sceneOf, hearthFrame, emberGap, STIR, emberRise, slipFor, punchline, oakFrame, saplingFrame, strawFrame, sheafFrame, treeFrame, bundleFrame, tableFrame, bundlesAt, bundlesPer, strokes, memOf,
   },
 });
 } // end of the show's own code
