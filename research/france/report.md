@@ -50,9 +50,9 @@ Also sound: the midsummer fires (`saint-jean`, and its Catalan form `flamme-du-c
 - **Not researched**: Guadeloupe, Mayotte, New Caledonia, Wallis and Futuna, Saint-Pierre-et-Miquelon; the community holidays (Eid, Lunar New Year, Hanukkah, Diwali); Brittany beyond one line; the carnivals on announced dates (Nice, Menton, Limoux).
 - Pages were read in summary, not line by line, so details such as a count or a plant name deserve a second look before art is drawn. Common customs that the pages read did not carry (the burning of a carnival effigy, chocolate fish on 1 April, tree planting on Saint Catherine's Day, the Provençal log ritual) are left out and named in the entries.
 
-## Proposed windows (for your decision)
+## Windows from the evidence
 
-Lead-up and afterglow days; main days are in each entry's date rule.
+Lead-up and afterglow days as the sources support them, in each entry's `window` object; main days are in each entry's date rule. The decided lengths are in the next section.
 
 | Entry | Lead | After | Evidence |
 |---|---|---|---|
@@ -67,14 +67,50 @@ Lead-up and afterglow days; main days are in each entry's date rule.
 | `saint-nicolas`, `saint-martin`, `saint-jean`, `quatorze-juillet`, `toussaint`, `sainte-catherine`, `fete-des-meres`, `fete-des-lumieres`, `olentzero`, `braderie-de-lille`, `carnaval-de-dunkerque`, `fet-kaf`, `matarii-i-nia` | 1 | 0 | One eve or one preparation each |
 | the other 10 | 0 | 0 | Nothing documented around the day |
 
-## Questions for the maintainer
+## Decisions (3 December 2026)
 
-1. **Which become shows, and in what order?** The picks above are a proposal only.
-2. **Memorial days.** Three entries are days of mourning or remembrance with living customs: `toussaint` (chrysanthemums and candles), `vingt-deux-me` and `fet-kaf` (the abolition of slavery, marked with drums). Plus 11 November in `unverified`. A quiet show is possible for each; for the two abolition days I recommend asking someone from Martinique and La Réunion before deciding.
-3. **Devils and Death in the Creole carnivals.** The red devil of Mardi gras is the best-known mask of both carnivals and is traced by the school authority to West African initiation masks. Is a devil mask acceptable? The Death mask of French Guiana is marked as left out.
-4. **Soot-darkened faces.** They occur in five traditions here (Père Fouettard, Olentzero, Sant'Andria, and two carnival figures). The entries leave them out or reduce them to smudges. Confirm that as a standing rule.
-5. **Sainte-Catherine.** Is a show about unmarried women of 25 acceptable if it is only about the hat?
-6. **Marianne and the tricolour** on 14 July: allowed as plain symbols, or left out as for the flag in other sets?
-7. **Regional variants of existing shows** (Easter bells, the Saint Nicholas donkey, Saint Barbara's wheat): variants inside the existing shows, or shows of their own as was decided for Serbian Christmas?
-8. **Saint John's fires**: one national show, or the Canigou flame as its own regional show? The Catalan one has the better story and a political edge (the entry leaves out the flag).
-9. **Second pass**, if wanted, in this order: 11 November and the Bleuet, the Bessières giant omelette (Easter Monday), Schieweschlawe (burning discs in Alsace), a second source for the beet lanterns of Moselle, Guadeloupe.
+The maintainer asked the researcher to decide as a local would. These are judgement, not sourced fact; each is also in the entry's `decision` object in the JSON, beside the evidence-based `window` proposal. The order differs from the top picks above on purpose: the picks rank by how well a holiday draws, the decisions by what a French household actually keeps.
+
+**Shows to build, in order, with lead-up and afterglow days:**
+
+| # | Holiday | Lead | After | Why |
+|---|---|---|---|---|
+| 1 | La Chandeleur | 0 | 0 | Crêpes in every home, and sayings that read the real sky. |
+| 2 | Le 14 juillet | 1 | 0 | The firemen's ball on the eve; nothing follows. |
+| 3 | Poisson d'avril | 0 | 0 | One day; the joke is over by evening. |
+| 4 | Le 1er mai (lily of the valley) | 0 | 0 | Given on this one day and on no other. |
+| 5 | Fête de la musique | 0 | 0 | The evening only; rain is the story. |
+| 6 | Le 8 décembre (Lyon) | 1 | 0 | One day to set out the candles; no statue. |
+| 7 | Saint Martin's lantern walk (Dunkirk, Flanders) | 1 | 0 | Children, beet lanterns and the donkey; the saint is not shown. |
+| 8 | La Saint-Médard | 0 | 3 | Three days after, so the 11th can confirm or cancel the verdict. |
+| 9 | The Ice Saints | 0 | 1 | The three days, and the morning after for planting out. |
+| 10 | Carnaval de Dunkerque | 1 | 0 | One day to dress up; herrings and rows, no drink, no darkened faces. |
+| 11 | Flama del Canigó (Northern Catalonia) | 2 | 0 | Two days for carrying the bundles up; no flag. |
+| 12 | Olentzero (Basque Country) | 1 | 0 | Takes turns with Christmas on 24 December. |
+| 13 | Noël provençal | 7 | 2 | The wheat grows day by day; village figures only in the crib. |
+| 14 | Matari'i i ni'a (French Polynesia) | 1 | 0 | Stars, flowers and fire, without the ceremony; a Polynesian reader first. |
+| 15 | Carnival of Martinique | 0 | 0 | Four days of colours and the puppet king; a Martinican reader first. |
+| 16 | Épiphanie | 0 | 0 | After the Sunday rule exists; then it ranks third. |
+| 17 | Fêtes de Gayant (Douai) | 2 | 1 | After the Sunday rule exists. |
+
+**Later, in this order:** Toussaint, the Saint John's fires, Mother's Day, Sainte-Catherine, the Braderie de Lille, the carnival of French Guiana, Sant'Andria, Rommelbootzennaat, 22 May in Martinique, 20 December in La Réunion. Toussaint waits for a rule for a quiet show, and 11 November joins it once it is verified. Sant'Andria and Rommelbootzennaat wait for better sources. The carnival of French Guiana and the two abolition days wait for a reader from the community; the abolition days are not for an outsider to design alone.
+
+**Existing shows, kept with their windows:** New Year, Easter (on the Western date), Christmas, Saint Nicholas.
+
+**Not building:** Mardi gras as a national show of its own. The regional carnivals carry the day, and the shared Mardi Gras show from the USA set can be switched on in France.
+
+**The other questions:**
+
+- **Devils and Death in the Creole carnivals:** no devil mask and no Death mask, as for Halloween in the USA set. In Martinique the red of Shrove Tuesday carries the day without the mask.
+- **Soot-darkened faces:** a standing rule. Never a darkened face; at most a smudge on a cheek, with the soot on clothes, hands and sack. Père Fouettard and the blackened carnival costumes are left out entirely. Olentzero keeps his sack and beret and loses his pipe and wine.
+- **Sainte-Catherine:** acceptable as a show about the hat alone, with no word about marriage. Low priority, because the custom is fading.
+- **14 July:** the three colours as bunting only. No Marianne, no flag as a flag, no army. The fireworks are slow and soft, under the no-flash rule.
+- **Variants or shows of their own:** the Easter bells, the Saint Nicholas donkey and the French Christmas details are variants inside the existing shows. Provençal Christmas is a show of its own, as for Serbian Christmas, because the growing wheat needs its own run-up.
+- **Saint John's fires:** the Canigou flame is its own regional show and comes first. A national bonfire show can follow later and share its fire.
+- **Épiphanie** is not moved to 6 January to avoid the new rule: families keep it on the Sunday.
+- **Windows:** where the sources were silent the day stands alone; nothing was given a default length to fill it. The decided lengths match the evidence table above.
+- **A "France" template** preselects the eight national shows above (numbers 1 to 5, 8, 9 and, once built, Épiphanie), plus the existing New Year, Easter and Christmas. Regional shows are switched on by hand or by small regional templates: the North (Saint Martin, Dunkirk, Gayant, and later the Braderie), Lyon, the north-east (Saint Nicholas), Provence, the Basque Country, Northern Catalonia, Martinique, French Polynesia.
+- **Same-date pairs** (Olentzero and Provençal Christmas with Christmas, the Canigou flame with the existing midsummer show) stay separate shows and take turns under the card's existing overlap rule.
+- **Second pass**, when wanted, in this order: 11 November and the Bleuet, a second source for the beet lanterns of Moselle and for Sant'Andria, the Bessières giant omelette, Schieweschlawe, Guadeloupe.
+
+Left for the maintainer: nothing blocks a build of numbers 1 to 13. The readers for the Polynesian, Martinican, Guianese and Réunionese shows are the one thing the research cannot supply.

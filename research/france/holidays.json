@@ -1288,7 +1288,16 @@
     "distinct": 1,
     "note": "Covered by the existing New Year show (anul-nou). Only the French differences are recorded: mistletoe at midnight, étrennes at the door, wishes until 31 January. The foods of the supper rest on one press source and are left out."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "existing",
+    "rank": null,
+    "lead_days": null,
+    "after_days": null,
+    "reason": "Keep the existing show and its window.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "epiphanie",
@@ -1531,7 +1540,16 @@
     "distinct": 3,
     "note": "A complete little comedy with a built-in secret and a crown. No weather hook. Needs the Sunday rule; 6 January fixed would be an honest fallback."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build-after-core",
+    "rank": 16,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "One of the most kept customs in France; it ranks third as soon as the Sunday rule exists. The Sunday only. Not on 6 January: families keep it on the Sunday.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "chandeleur",
@@ -1773,7 +1791,16 @@
     "distinct": 3,
     "note": "Top pick. One clear action with suspense (will the crêpe land?), and the tradition itself reads the sky: sun, dew, rain and snow each have a rhyme, so the card's real weather can pick the outcome."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 1,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "Every French household makes crêpes on this day, and the sayings read the real sky. The day only.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "mardi-gras",
@@ -2016,7 +2043,16 @@
     "distinct": 1,
     "note": "Sound but ordinary next to the regional carnivals, and the USA research already has a Mardi Gras. Its strength is the dozen regional fritters, which could vary by region."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "no",
+    "rank": null,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "No show of its own: the regional carnivals carry the day, and the shared Mardi Gras show from the USA set can be switched on in France.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "poisson-d-avril",
@@ -2218,7 +2254,16 @@
     "distinct": 3,
     "note": "Top pick. Harmless, instantly readable, and the fish could ride on the backs of the dashboard cards themselves. Rain could turn the paper fish soggy or make it 'swim'."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 3,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "Every child in France does it. One day, and the joke is over by evening.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "paques",
@@ -2487,7 +2532,16 @@
     "distinct": 2,
     "note": "Covered by the existing Easter show (paste), which follows the Orthodox date; France needs the Western date. The flying bells are a ready-made character that no other set has and could be a French variant of that show. The Bessières omelette rests on English-language sources only (see unverified)."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "existing",
+    "rank": null,
+    "lead_days": null,
+    "after_days": null,
+    "reason": "Keep the existing show and its window, on the Western date, with the flying bells as a French variant; not a second show.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "premier-mai",
@@ -2674,7 +2728,16 @@
     "distinct": 2,
     "note": "A gentle one-day show. Serbia's research also has a 1 May (the dawn picnic); the two could share a date with different scenes."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 4,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "Lily of the valley is given in every town on this one day and on no other.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "saints-de-glace",
@@ -2871,7 +2934,16 @@
     "distinct": 3,
     "note": "Top pick for the card's purpose: the whole tradition is 'will it freeze tonight?', which the card can answer from the real temperature. Few objects, but the plot is the weather."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 9,
+    "lead_days": 0,
+    "after_days": 1,
+    "reason": "Every gardener's rule. The three days, and the morning after for planting out.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "fete-des-meres",
@@ -3063,7 +3135,16 @@
     "distinct": 0,
     "note": "Weak: the USA research has the same day on another date and found the same thin evidence. Recorded mainly for the date rule, which needs the Pentecost exception."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 20,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Universal but thin, and it needs the Pentecost exception in the core.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "saint-medard",
@@ -3272,7 +3353,16 @@
     "distinct": 3,
     "note": "Top pick for the card's purpose, like Groundhog Day in the USA set: the card knows whether it rained on 8 June and again on 11 June, so the story writes itself. Few props."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 8,
+    "lead_days": 0,
+    "after_days": 3,
+    "reason": "A saying every French person can finish. Three days after, so the 11th can confirm or cancel the verdict.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "fete-de-la-musique",
@@ -3480,7 +3570,16 @@
     "distinct": 3,
     "note": "Secular, modern, full of characters and instruments, and it starts at dusk, which the card can read from the sun. Rain is the natural twist (musicians under an awning). No lead-up at all."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 5,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "Kept in every town and village; the evening of the day only, and rain is the story.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "saint-jean",
@@ -3756,7 +3855,16 @@
     "distinct": 2,
     "note": "Strong and well sourced. The existing show for 24 June (sanziene) has different customs (flower crowns), so this is a new scene on a date the card already knows. Rain on the pyre is the obvious weather twist."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 19,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Known everywhere but kept mostly in villages; the Canigou flame comes first, and this one can share its fire.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "quatorze-juillet",
@@ -3994,7 +4102,16 @@
     "distinct": 2,
     "note": "The firemen's ball and the village band make a warm, non-military national day. Close in form to the USA's 4 July and to the existing national-day show; fireworks are the constraint."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 2,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "The national day. The firemen's ball is on the eve; nothing follows.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "toussaint",
@@ -4212,7 +4329,16 @@
     "distinct": 2,
     "note": "Drawable as flowers and candles (wind and rain against the candle), but it is a day of mourning. Comparable to the memorial entries in the other sets."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 18,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Kept by nearly every family, but it is a day of mourning; it waits for a rule for a quiet show, with 11 November.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "sainte-catherine",
@@ -4434,7 +4560,16 @@
     "distinct": 3,
     "note": "Very drawable (a hat that can be as absurd as pixel art allows, in two fixed colours) and unlike anything in the set. Wind could take the hat. The social premise needs the maintainer's view."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 21,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Acceptable as a show about the hat alone, but the custom is fading; low priority.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "noel",
@@ -4725,7 +4860,16 @@
     "distinct": 0,
     "note": "Covered by the existing Christmas show. French differences only: the shoes under the tree, the bûche, the supper on the 24th. The strongest French material is regional (Provence, Lorraine and Alsace, the Basque Country) and has its own entries."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "existing",
+    "rank": null,
+    "lead_days": null,
+    "after_days": null,
+    "reason": "Keep the existing show and its window; shoes under the tree and the log cake as French details.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   }
  ],
  "regional": [
@@ -5006,7 +5150,16 @@
     "distinct": 1,
     "note": "Covered by the existing Saint Nicholas show (mos-nicolae). French differences: the donkey and its carrot, gingerbread and an orange, brioche men. The donkey is the stand-in the tradition itself supplies."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "existing",
+    "rank": null,
+    "lead_days": null,
+    "after_days": null,
+    "reason": "Keep the existing show and its window, with the donkey and its carrot as a variant for the north-east. Père Fouettard is left out.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "saint-martin",
@@ -5240,7 +5393,16 @@
     "distinct": 3,
     "note": "Top regional pick. A search story with a real plot, moving lights at dusk, and wind, rain or fog can each change the walk. The donkey gives a character with no saint needed. Steady glows only."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 7,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "The best story of the set and safe to draw: the children, the lanterns and the donkey. The saint is not shown.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "carnaval-de-dunkerque",
@@ -5560,7 +5722,16 @@
     "distinct": 2,
     "note": "Very drawable and nothing like the Louisiana carnival in the USA set: no floats, the crowd is the show. The herring throw and the umbrellas are unique. Needs care, as above."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 10,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Known nationwide from the north. One day to dress up; the herrings and the arm-in-arm rows, no drink and no darkened faces.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "gayant",
@@ -5862,7 +6033,16 @@
     "distinct": 3,
     "note": "Top regional pick. Ready-made characters that are neither people nor sacred, with a comic three-day plot ending in a crowd that will not let them go home. Scale suits a dashboard: a giant behind a card. Needs the 'Sunday after a date' rule."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build-after-core",
+    "rank": 17,
+    "lead_days": 2,
+    "after_days": 1,
+    "reason": "Build once the Sunday rule exists. Two days for dressing the giants and the collectors' round; one more day of fair.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "braderie-de-lille",
@@ -6084,7 +6264,16 @@
     "distinct": 3,
     "note": "A secular late-summer show with a running gag that grows over two days (the shell heap). Rain is a real hazard for the stalls. The date is an organiser's, but the rule has held for decades apart from the named exceptions."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 22,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Loved in one city and needs a new date rule; build with a northern template.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "fete-des-lumieres",
@@ -6317,7 +6506,16 @@
     "distinct": 3,
     "note": "Top regional pick. It sits on the dashboard's own geometry (rows of lights on ledges, that is, on card edges), and the origin is a storm clearing at dusk, which the card can replay from the real sky."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 6,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "Known across France and loved in Lyon. One day to set out the candles; the windowsill candles only, without the statue.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "rommelbootzennaat",
@@ -6537,7 +6735,16 @@
     "distinct": 2,
     "note": "Charming and safe, with faces that can react to wind and rain. It rests on two sources only, an encyclopedia article and a folklore blog, and no institutional source was found; a second pass should look for a Moselle museum or archive. The beet lantern also appears in Saint Martin's walk ten days later."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 25,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "Charming, but it rests on two weak sources; it waits for a second pass.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "noel-provencal",
@@ -6865,7 +7072,16 @@
     "distinct": 2,
     "note": "A variant of the existing Christmas show, but the richest one in France: the wheat is a living countdown that could grow on the dashboard for three weeks. Could be a regional part of that show."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 13,
+    "lead_days": 7,
+    "after_days": 2,
+    "reason": "Its own regional show, as for Serbian Christmas: the wheat growing day by day is a countdown no other show has. Village figures only in the crib.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "olentzero",
@@ -7128,7 +7344,16 @@
     "distinct": 2,
     "note": "A gift-bringer we may show, with a walk down the mountain at dusk and a door-to-door scene. Shares 24 December with the existing Christmas show and with Provence."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 12,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "The Basque pick, taking turns with Christmas on 24 December. Sooty clothes and sack, a smudge at most on the face.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "flamme-du-canigou",
@@ -7417,7 +7642,16 @@
     "distinct": 3,
     "note": "A relay story over three days with a moving light: mountain, path, village. The best-documented regional form of the midsummer fire. If only one Saint John show is built, this one has the plot."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 11,
+    "lead_days": 2,
+    "after_days": 0,
+    "reason": "Its own regional show: the mountain relay is a better story than a plain bonfire. Two days for carrying the bundles up; no flag.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "sant-andria",
@@ -7662,7 +7896,16 @@
     "distinct": 2,
     "note": "A kind-hearted answer to Halloween with a clear last scene (the sharing). The existing Saint Andrew show (sf-andrei) is on the same date with entirely different customs, so this would be a regional scene on a date the card already has."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 24,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "A good story on thin sources; it waits for a second pass.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "vaval",
@@ -8018,7 +8261,16 @@
     "distinct": 3,
     "note": "The clearest day-by-day script in the whole file: four days, four colour schemes, a character who arrives and is burned. High risk of getting a living Creole culture wrong."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 15,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "The Martinique pick: the four days carry it with their colours and the puppet king. No devil mask; a Martinican reader sees it before release.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "touloulou",
@@ -8370,7 +8622,16 @@
     "distinct": 3,
     "note": "The best single character in the file. A whole season with a weekly beat, which the card cannot yet express; the four fat days alone are computable today. No weather hook."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 23,
+    "lead_days": 2,
+    "after_days": 0,
+    "reason": "Worth having, with the weekly rhythm it needs, after a reader from French Guiana has seen the design. No Death mask and no devil mask.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "vingt-deux-me",
@@ -8592,7 +8853,16 @@
     "distinct": 3,
     "note": "Recorded because it is a legal holiday with living customs of its own. A quiet drum-and-torch scene is possible in principle; the decision needs local advice."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 26,
+    "lead_days": 0,
+    "after_days": 0,
+    "reason": "It deserves a show, but only with a reader from Martinique; not for an outsider to design alone.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "fet-kaf",
@@ -8811,7 +9081,16 @@
     "distinct": 3,
     "note": "A day that is openly a celebration as well as a memorial, which makes a show more plausible than for 22 May. Falls five days before Christmas."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "later",
+    "rank": 27,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "It deserves a show, but only with a reader from La Réunion; not for an outsider to design alone.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   },
   {
    "id": "matarii-i-nia",
@@ -9110,7 +9389,16 @@
     "distinct": 3,
     "note": "Top overseas pick and a natural fit for the card: a holiday that is literally about the sky at dusk and the coming of rain. Stars rising on a clear evening, rain welcomed as abundance, planting after. Unlike anything else in any set."
    },
-   "confidence": "V"
+   "confidence": "V",
+   "decision": {
+    "show": "build",
+    "rank": 14,
+    "lead_days": 1,
+    "after_days": 0,
+    "reason": "The Polynesian pick: the stars, the flowers and the fire on the beach, without the ceremony. A Polynesian reader sees it before release.",
+    "decided_by": "researcher, at the maintainer's request",
+    "date": "2026-12-03"
+   }
   }
  ],
  "skipped": [
