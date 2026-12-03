@@ -49,6 +49,8 @@ Also worth a look: **Allerheiligen** (`allerheiligen`), a still scene of grave l
 
 ## Questions for the maintainer
 
+Answered in `decisions.md`.
+
 1. **Martinstag without the rider?** The man on the horse plays a saint, so he is marked as not shown. Is a riderless white horse at the head of the lanterns acceptable, or should the horse go too?
 2. **Carnival: one show or two?** The Rhenish parade and the south-western masks share their dates and little else. One slot with a regional switch, or two shows?
 3. **Witches.** Costumed witches are part of Walpurgis night and the south-western carnival. The entries allow them as costumes and never on a fire. Is that the line you want, or none at all?
