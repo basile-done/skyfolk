@@ -1,11 +1,13 @@
 // Karneval on the mock dashboard: Thursday's tie-cutters (the man, the
-// snip, the cut ends on their string, the doll and the streamers), the
-// great parade on Rosenmontag (band, float, sweets caught), Shrove Tuesday
-// (the doll taken down at dusk; carried to the heap at night, which glows
-// only once the doll is out of sight), Ash Wednesday (the fountain, the
-// washer, the fish supper), snow and rain, every day played through once in
-// a spread of weathers, the real dates, and the stroll along the bottom
-// edge without cards. Scrolling, dialogs and teardown: the conformance suites.
+// snip, the cut ends on their string, the doll and the streamers) and their
+// walk home at dusk, Friday's doughnut handed to a spectator, Sunday's small
+// float, the great parade on Rosenmontag (band, float, sweets caught),
+// Shrove Tuesday (the doll taken down at dusk by two neighbours standing
+// apart; carried to the heap at night, which glows only once the doll is
+// out of sight and is dark again before it leaves; the cat walking home in
+// the small hours), Ash Wednesday (the fountain, the washer, the fish
+// supper), snow, rain and heat, every day played through once in a spread of
+// weathers, the real dates, and the stroll along the bottom edge without cards. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -51,6 +53,35 @@ describe("Karneval", () => {
     }, null, 5000);
   }, opts(`${ID}:day`, SUNNY, { timeout: 90000 }));
 
+  h.test("Thursday at dusk: after the snip the two women walk home, the key still held up", async (p) => {
+    await p.evaluate(() => {
+      // every woman who holds the key, once each: the snip's leader, then the one walking home
+      const keys = new WeakSet();
+      window.__keys = 0;
+      window.__kt = setInterval(() => __vis("woman").forEach((w) => { if (w.querySelector('[data-look="key"]') && !keys.has(w)) { keys.add(w); __keys++; } }), 40);
+    });
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="woman"] [data-look="scissors"]'), null, 60000);
+    await until(p, () => __keys >= 2 && __vis("tie-man").length === 0 && __vis("woman").length >= 2, null, 60000);
+  }, opts(`${ID}:day`, { condition: "cloudy", phase: "dusk" }, { timeout: 150000 }));
+
+  h.test("Friday: the strollers carry doughnuts; one is handed to the spectator, who hops", async (p) => {
+    await until(p, () => T.decor("spectators").length >= 1, null, 20000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor] [data-look="doughnut"]'), null, 30000);
+    await until(p, () => T.decor("spectators").some((b) => __fr(b.querySelector("img")) === 3), null, 60000);
+  }, opts(`${ID}:day:1`, SUNNY, { timeout: 120000 }));
+
+  h.test("Sunday in the heat: the small float with the thrower's glasses only; dark glasses on the band and the spectators", async (p) => {
+    await until(p, () => T.decor("spectators").length >= 1, null, 20000);
+    const S = (k) => p.evaluate((k) => sfTest.season("karneval").internals.sprites()[k].url, k);
+    const spec = [await S("specShades"), await S("kidShades")];
+    assert.ok(await p.evaluate((spec) => T.decor("spectators").every((b) => [...b.querySelectorAll("[data-spot] img")].some((i) => spec.includes(i.getAttribute("src")))), spec), "the spectators wear glasses");
+    await seen(p, "drummer");
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="drummer"] [data-look="shades"]')));
+    await seen(p, "float", 1, 40000);
+    const [small, glasses] = [await S("floatSmall"), await S("floatSmallShades")];
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="float"] img.st')].map((i) => i.getAttribute("src"))), [small, glasses]);
+  }, opts(`${ID}:day:3`, { condition: "sunny", phase: "afternoon", band: "hot" }, { timeout: 120000 }));
+
   h.test("Rosenmontag: the band (drummer, trumpeter), then the float with the prince; sweets reach the spectators", async (p) => {
     await until(p, () => T.decor("spectators").length >= 2, null, 20000);
     await p.evaluate(() => {
@@ -79,14 +110,32 @@ describe("Karneval", () => {
       return { dolls: dolls.length };
     }, null, 60000)).jsonValue();
     assert.deepEqual(r, { dolls: 0 }, "never the doll on the glowing heap");
+    // the glow fades down before the heap leaves
+    await p.evaluate(() => {
+      window.__hg = null;
+      window.__ht = setInterval(() => { const g = T.decor("heap")[0]; const e = g && g.querySelector(".kv-hg"); if (e) __hg = +getComputedStyle(e).opacity; }, 40);
+    });
+    await until(p, () => __hg > 0.5, null, 10000);
+    await until(p, () => T.decor("heap").length === 0, null, 60000);
+    assert.ok(await p.evaluate(() => __hg) < 0.1, "dark before it leaves");
   }, opts(`${ID}:day:5`, { condition: "clear-night", phase: "night", rising: false }, { timeout: 120000 }));
 
   h.test("Shrove Tuesday at dusk: two neighbours with candles take the doll down from its corner", async (p) => {
     await until(p, () => T.decor("nubbel").length === 1, null, 20000);
     await seen(p, "candler", 2);
-    await until(p, () => T.decor("nubbel").length === 0, null, 60000);
+    // as the doll is taken, the two stand apart (never on one spot)
+    const xs = await (await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="candler"] [data-look="doll"]') && __vis("candler").map((a) => { const r = __rect(a); return (r.left + r.right) / 2; }), null, 60000)).jsonValue();
+    assert.equal(xs.length, 2);
+    assert.ok(Math.abs(xs[0] - xs[1]) >= 18, `${xs}`);
+    await until(p, () => T.decor("nubbel").length === 0, null, 20000);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="candler"] [data-look="doll"]')), "carried off");
   }, opts(`${ID}:day:5`, { condition: "cloudy", phase: "dusk" }, { timeout: 120000 }));
+
+  h.test("Shrove Tuesday in the small hours: a cat walks home alone; the doll still hangs", async (p) => {
+    await until(p, () => T.decor("nubbel").length === 1, null, 20000);
+    await seen(p, "cat", 1, 40000);
+    assert.equal(await p.evaluate(() => __vis("candler").length), 0);
+  }, opts(`${ID}:day:5`, { condition: "clear-night", phase: "night", rising: true }, { timeout: 90000 }));
 
   h.test("Ash Wednesday: a fountain on a card, the washer holds up an empty purse; at dusk the fish supper; only scraps of streamers", async (p) => {
     await until(p, () => T.decor("fountain").length === 1, null, 20000);

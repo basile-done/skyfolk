@@ -116,7 +116,8 @@ describe("the story", () => {
     assert.equal(I.plan(ctx("day", 2)).throws, 2);
     assert.equal(I.plan(ctx("day", 5, { phase: "morning" })).throws, 1);
     assert.equal(I.plan(ctx("day", 3)).floatThrows, 2);
-    for (const r of [0, 0.5, 0.99]) { const n = I.plan(ctx("day", 4), () => r).floatThrows; assert.ok(n >= 6 && n <= 8, `${n}`); }
+    for (const r of [0, 0.5, 0.99]) for (const phase of ["morning", "dusk"]) { const n = I.plan(ctx("day", 4, { phase }), () => r).floatThrows; assert.ok(n >= 6 && n <= 8, `${n}`); }
+    assert.equal(I.plan(ctx("day", 4, { phase: "afternoon" }), () => 0).floatThrows, 8, "the afternoon's eight throws");
     const storm = I.plan(ctx("day", 4, { family: "storm", condition: "lightning-rainy" }));
     assert.equal(storm.floatThrows, 4);
     assert.ok(storm.floatSpeed > I.plan(ctx("day", 4)).floatSpeed);
@@ -160,11 +161,23 @@ describe("the sprites", () => {
       assert.equal(f.length, 8, k);
       for (const fr of f) assert.deepEqual([fr[0].length, fr.length], [14, 20], k);
     }
-    for (const [body, strip] of [["clown", "clownSnow"], ["pirate", "pirateSnow"], ["ladybird", "ladySnow"], ["cat", "catSnow"], ["drummer", "clownSnow"], ["trumpeter", "trumpSnow"], ["tieMan", "tieSnow"], ["candlerA", "candlerSnow"], ["washer", "washerSnow"], ["clown", "revShades"], ["trumpeter", "revShades"], ["tieMan", "tieShades"], ["washer", "smallShades"], ["candlerA", "smallShades"], ["float", "floatSnow"], ["float", "floatShades"]]) {
+    for (const [body, strip] of [["clown", "clownSnow"], ["pirate", "pirateSnow"], ["ladybird", "ladySnow"], ["cat", "catSnow"], ["drummer", "clownSnow"], ["trumpeter", "trumpSnow"], ["tieMan", "tieSnow"], ["candlerA", "candlerSnow"], ["washer", "washerSnow"], ["clown", "revShades"], ["trumpeter", "revShades"], ["tieMan", "tieShades"], ["washer", "smallShades"], ["candlerA", "smallShades"], ["float", "floatSnow"], ["float", "floatShades"], ["floatSmall", "floatSmallShades"],
+      ["specA", "specSnow"], ["specB", "specShades"], ["kid", "kidSnow"], ["kid", "kidShades"]]) {
       const b = I.ART[body].frames, s = I.ART[strip].frames;
       assert.ok(s.length >= b.length, `${strip} covers ${body}`);
       assert.deepEqual([s[0][0].length, s[0].length], [b[0][0].length + 2, b[0].length + 2], `${strip} on ${body}'s outlined grid`);
     }
+  });
+  test("the carried doll: the same scale as the hanging one, clearly smaller than its carrier, no mouth", () => {
+    assert.equal(I.ART.dollCarried.scale, undefined, "not drawn at a smaller scale");
+    const [d] = I.DOLL_CARRIED, c = I.CANDLER[0];
+    assert.ok(d.length <= c.length * 0.7 && d[0].length < c[0].length, `${d[0].length} × ${d.length} against ${c[0].length} × ${c.length}`);
+    for (const y of [2, 3, 4]) assert.ok(!/[rd]/.test(d[y]), d[y]);
+  });
+  test("dark glasses on Sunday's float are the thrower's only; on Monday's the prince's too", () => {
+    const dark = (f) => f.flatMap((r, y) => [...r].map((ch, x) => (ch === "k" ? x : -1)).filter((x) => x >= 0));
+    assert.ok(I.ART.floatSmallShades.frames.every((f) => dark(f).every((x) => x > 24)), "nothing on the back half");
+    assert.ok(I.ART.floatShades.frames.every((f) => dark(f).some((x) => x < 24) && dark(f).some((x) => x > 24)));
   });
   test("the straw doll has no mouth (no red in its face rows); the heap has no figure (at most 7 rows, straw only)", () => {
     for (const f of I.NUBBEL) for (const y of [6, 7, 8]) assert.ok(!/[rd]/.test(f[y]), f[y]);

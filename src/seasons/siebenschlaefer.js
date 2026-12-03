@@ -14,7 +14,9 @@
 //   rounds (night, dawn)  out on its night: it drops onto the cards and walks
 //          them to its nest on the last card (lively and off again in the
 //          evening; slow, with a yawn, and home to sleep in the small hours;
-//          home at dawn), reads the sky by the nest, reacts.
+//          home at dawn), reads the sky by the nest, reacts. The nest keeps
+//          its card for the window; when the dormouse is in it, the next
+//          sequence starts there instead (as woken).
 // The reactions (the weather now, nothing assumed from the date): a happy
 // sprawl in sun (watching the moon at night), a shrug and a nod-off under
 // broken cloud, pressed flat in wind, an enormous yawn under grey (and back
@@ -274,13 +276,8 @@ function plan(ctx, later = false) {
     zEvery: f === "snow" ? 2600 : warm || hot ? 2000 : 1600,
   };
 }
-// The beats a plan plays, in order (for the tests: every sequence reads the sky).
-function beatsOf(p) {
-  if (p.short) return ["snooze", "peek", "read", "weeks", "sleep"];
-  return [...(p.scene === "woken" ? ["sleep", "stir"] : ["walk"]), "read", "weeks", "react", "end"];
-}
 
-// ---- the nest (one decoration for the window, on one card; it moves with the scene)
+// ---- the nest (one decoration for the window, on one card; it moves only when that card is gone)
 const NEST_ID = "siebenschlaefer-nest", WEEKS_ID = "siebenschlaefer-weeks";
 const atOn = (c, x) => Math.min(0.9, Math.max(0.1, (x - c.left) / (c.width || 1)));
 function nestOn(run, st, c, at, frame) {
@@ -320,9 +317,8 @@ function zzz(run, st) {
   st.zzz = true;
   (async () => {
     while (await run.sleep(st.zEvery || 1600)) {
-      const d = st.nest;
-      if (!d || d.dead || ![NF.home, NF.roof, NF.snowed].includes(d.data.frame)) continue;
-      for (const b of boxesOf(d)) rise(run, b.el, sprites().zed, b.w / 2 + 6, 6, { up: 26, ms: 2000, cls: "zed" });
+      if (!asleep(st)) continue;
+      for (const b of boxesOf(st.nest)) rise(run, b.el, sprites().zed, b.w / 2 + 6, 6, { up: 26, ms: 2000, cls: "zed" });
     }
   })();
 }
@@ -332,7 +328,7 @@ const GAP = 2;
 function weeksOn(run, st, c, at, icon) {
   const sp = sprites().weekIcon, step = sp.w + GAP, wk = { gone: false };
   const d = run.decorate({
-    id: WEEKS_ID, zone: "centre-top", at, w: 7 * step - GAP, h: sp.h, inset: 6, sink: 1,
+    id: WEEKS_ID, zone: "centre-top", at, w: 7 * step - GAP, h: sp.h, inset: STRIP_INSET, sink: 1,
     data: { card: c.el, icon, n: 0, alpha: 1, faded: 0, sway: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     keep: () => !wk.gone,
@@ -388,9 +384,13 @@ function dressOf(run, S, look, P) {
   };
 }
 const bubbleOf = (a) => a.el.querySelector('[data-look="bubble"]');
+// Shown above its head on the side it faces; the picture itself is never
+// mirrored (its inner layer turns back when the body faces left).
 const showBubble = (run, a, on, ms = 400) => {
   const b = bubbleOf(a);
-  if (b) run.fx(b, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: ms, fill: "forwards" });
+  if (!b) return;
+  if (on && b.firstElementChild) b.firstElementChild.style.transform = a.d < 0 ? "scaleX(-1)" : "";
+  run.fx(b, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: ms, fill: "forwards" });
 };
 const fade = (C, a, to, ms = 300) => C.move(a.el, [{ opacity: to ? 0 : 1 }, { opacity: to ? 1 : 0 }], ms);
 const sq = (run, a, kf, ms) => run.fx(a.el.sq, kf, { duration: ms, easing: "ease-in-out" });
@@ -402,11 +402,12 @@ async function hop(C, a) {
   C.pose(a, F.up, d);
   return C.wait(150);
 }
-// A walk on leg L to x: the slip on ice once (frame 5, a 30 px slide), a
-// droop between steps in the rain.
+// A walk on leg L to x: the slip on ice once, on the first walk on a card
+// of 60 px or more (frame 5, a 30 px slide), a droop between steps in the rain.
+const SLIP_MIN = 60;
 async function walkTo(C, st, P, a, L, x, speed = P.speed) {
   const dist = Math.abs(x - a.x), d = Math.sign(x - a.x) || a.d;
-  if (P.slip && !st.slipped && L && L.c && dist >= 120) {
+  if (P.slip && !st.slipped && L && L.c && dist >= SLIP_MIN) {
     st.slipped = true;
     if (!(await C.walk(a, L, a.x + (x - a.x) * 0.35, speed))) return false;
     C.pose(a, F.slip, d);
@@ -441,7 +442,7 @@ async function reading(run, C, a, P, dir) {
 // bubble fades with the last. Without a strip the bubble's picture pulses.
 async function counting(run, C, a, P, d) {
   const n = P.weeks;
-  if (!d || d.dead) return pulse(run, C, a, n);
+  if (!d || d.dead || !firstBox(d)) return pulse(run, C, a, n);
   if (P.fog) d.data.alpha = 0.45;
   for (let i = 0; i < n; i++) {
     popWeek(run, d);
@@ -552,34 +553,49 @@ async function woken(run, st, ctx, P, look, side) {
     if (!(await C.wait(P.yawnMs))) return;
     if (P.stretch && !(await C.hold([[a, F.stretch]], 800))) return;
     if (!(await walkTo(C, st, P, a, L, nx + toward * 26))) return;
-    const d = stripFor(run, st, c, toward, P.icon);
+    const d = stripFor(run, st, c, a, toward, P.icon);
     if (!(await reading(run, C, a, P, toward)) || !(await counting(run, C, a, P, d)) || !(await react(run, C, a, P, d, ctx))) return;
     if (P.end === "nest") { await goHome(run, C, st, P, a, L, c); return; }
+    retireWeeks(st); // read: it goes off the way the weeks lay, so they go first
     const end = toward > 0 ? c.r - 26 : c.l + 26;
     if (!(await walkTo(C, st, P, a, L, end))) return;
     await C.exit(a, toward);
   });
 }
-// The strip: on the nest's card beside the nest when it is wide enough, else on another card.
-function stripFor(run, st, c, toward, icon) {
+// The strip: on the nest's card, beside the dormouse a (standing at a.x)
+// on the side it faces (dir; the nest is behind it), when it fits there
+// clear of it; else on another card it fits on; else none (the bubble pulses).
+const STRIP_INSET = 6, STRIP_GAP = 4;
+const stripW = () => 7 * (sprites().weekIcon.w + GAP) - GAP;
+function stripFor(run, st, c, a, dir, icon) {
   retireWeeks(st);
-  if (c.width >= 220) return weeksOn(run, st, c, toward > 0 ? 0.68 : 0.32, icon);
-  const o = pickCard(DECOR.forPass(run.owner), 140, { avoid: [c.el] });
-  if (o) return weeksOn(run, st, o, 0.5, icon);
-  return c.width >= 150 ? weeksOn(run, st, c, toward > 0 ? 0.7 : 0.3, icon) : null;
+  const W = stripW(), near = a.x + dir * (a.w / 2 + STRIP_GAP), lo = dir > 0 ? near : near - W;
+  if (lo >= c.left + STRIP_INSET && lo + W <= c.left + c.width - STRIP_INSET) return weeksOn(run, st, c, (lo + W / 2 - c.left) / c.width, icon);
+  const o = pickCard(DECOR.forPass(run.owner), W + 2 * STRIP_INSET, { avoid: [c.el] });
+  return o ? weeksOn(run, st, o, 0.5, icon) : null;
+}
+const asleep = (st) => !!st.nest && !st.nest.dead && [NF.home, NF.roof, NF.snowed].includes(st.nest.data.frame);
+// A route that ends on the nest's card el (cut after it), or null.
+function routeHome(run, side, el) {
+  const legs = routeVia(run, { side, score: (L) => legOnCard(L, el), enough: 1, tries: 12 });
+  const k = legs ? legOnCard(legs, el) : -1;
+  return k >= 0 ? legs.slice(0, k + 1) : null;
 }
 
+// The nest stays on its card for the window: the route is cut at that card;
+// from an occupied nest the dormouse wakes there (woken) instead.
 async function rounds(run, st, ctx, P, look, side) {
   const S = sprites(), snow = ctx.family === "snow";
-  if (P.short && st.nest && !st.nest.dead && firstBox(st.nest)) {
-    const c = DECOR.forPass(run.owner).find((k) => k.el === st.nest.data.card);
-    if (c) return snooze(run, st, ctx, P, look, c);
-  }
-  return castPass(run, { side, pad: 26 }, async (C, legs) => {
+  const home = st.nest && !st.nest.dead && st.home === st.nest.data.card && DECOR.forPass(run.owner).find((k) => k.el === st.home);
+  if (home && P.short && firstBox(st.nest)) return snooze(run, st, ctx, P, look, home);
+  if (home && asleep(st)) return woken(run, st, ctx, P, look, side);
+  const toHome = home && routeHome(run, side, home.el);
+  return castPass(run, { side, pad: 26, ...(toHome ? { legs: toHome } : {}) }, async (C, legs) => {
     const a = C.actor(S[P.sheet], ACTOR.name, { speed: P.speed, dress: dressOf(run, S, look, P) });
     if (!legs) return bare(run, C, a, st, P, ctx, side);
-    const last = legs[legs.length - 1], c = last.c, ld = legDir(last);
-    nestOn(run, st, c, atOn(c, last.x1), snow ? NF.emptySnow : NF.empty);
+    const last = legs[legs.length - 1], c = last.c;
+    if (st.nest && !st.nest.dead && st.nest.data.card === c.el) setNest(st, snow ? NF.emptySnow : NF.empty);
+    else nestOn(run, st, c, atOn(c, last.x1), snow ? NF.emptySnow : NF.empty);
     st.home = c.el;
     if (!(await C.drop(a, legs[0], legs[0].x0, side))) return;
     for (let i = 0; i < legs.length; i++) {
@@ -589,33 +605,36 @@ async function rounds(run, st, ctx, P, look, side) {
         if (!(await C.jump(a, L.x0, L.y, 30 + 0.15 * gap))) return;
         C.land(a, L);
       }
-      const stop = i === legs.length - 1 ? onLeg(L, nestX(st, c) - ld * 40) : L.x1;
       if (i === 0 && (P.hop || P.sleepy)) {
         // the evening's extra hop, the small hours' yawn, halfway along the first card
         if (!(await walkTo(C, st, P, a, L, (L.x0 + L.x1) / 2))) return;
         if (P.hop) { if (!(await C.jump(a, a.x + dl * 24, L.y, 22))) return; C.land(a, L); }
         else if (!(await C.hold([[a, F.yawn, dl]], 1000))) return;
       }
-      if (!(await walkTo(C, st, P, a, L, stop))) return;
+      if (i < legs.length - 1 && !(await walkTo(C, st, P, a, L, L.x1))) return;
     }
-    const d = stripFor(run, st, c, -ld, P.icon);
-    if (!(await reading(run, C, a, P, -ld)) || !(await counting(run, C, a, P, d)) || !(await react(run, C, a, P, d, ctx))) return;
+    // on the nest's card: stop 40 px short of the nest, on the side it came from
+    const nx = nestX(st, c), dn = Math.sign(nx - a.x) || legDir(last);
+    if (!(await walkTo(C, st, P, a, last, onLeg(cardLeg(c), nx - dn * 40)))) return;
+    const d = stripFor(run, st, c, a, -dn, P.icon);
+    if (!(await reading(run, C, a, P, -dn)) || !(await counting(run, C, a, P, d)) || !(await react(run, C, a, P, d, ctx))) return;
     if (P.end === "nest") { await goHome(run, C, st, P, a, last, c); return; }
-    if (!(await walkTo(C, st, P, a, last, last.x1))) return;
-    await C.exit(a, ld);
+    if (!(await walkTo(C, st, P, a, last, dn > 0 ? c.r - 26 : c.l + 26))) return; // on past the nest
+    await C.exit(a, dn);
   });
 }
-// No cards: along the bottom edge to the middle, the bubble and the
-// reaction's poses only, then curled up with two Zs, or off the far side.
+// No cards: along the bottom edge (edgeLeg) to the middle, the bubble and
+// the reaction's poses only, then curled up with two Zs, or off the far side.
 function noCards(run, st, ctx, P, look, side) {
   const S = sprites();
   return castPass(run, { side, legs: null }, (C) => bare(run, C, C.actor(S[P.sheet], ACTOR.name, { speed: P.speed, dress: dressOf(run, S, look, P) }), st, P, ctx, side));
 }
 async function bare(run, C, a, st, P, ctx, side) {
-  const at = (u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round(-u * a.w)}px),calc(100vh - ${a.h}px))` });
-  const from = side > 0 ? 0 : 1;
-  C.pose(a, -1, side);
-  if (!(await C.move(a.el, [at(from - side * 0.05), at(0.5)], 4000))) return;
+  const E = edgeLeg(side, Math.ceil(a.w / 2)), mid = innerWidth / 2;
+  const speed = Math.max(P.speed, Math.abs(mid - E.x0) / 4); // to the middle in 4 s at most
+  C.place(a, E.x0, E.y, side);
+  a.el.style.opacity = "";
+  if (!(await C.walk(a, E, mid, speed))) return;
   if (!(await reading(run, C, a, P, side)) || !(await pulse(run, C, a, P.weeks)) || !(await react(run, C, a, P, null, ctx, true))) return;
   if (P.end === "nest") {
     C.pose(a, F.ball);
@@ -624,8 +643,7 @@ async function bare(run, C, a, st, P, ctx, side) {
     await fade(C, a, false, 600);
     return;
   }
-  C.pose(a, -1, side);
-  await C.move(a.el, [at(0.5), at(side > 0 ? 1.05 : -0.05)], 4000);
+  await C.walk(a, E, E.x1, speed);
 }
 // A later sequence in snow: it sleeps through it. Slow Zs; once an ear and
 // an eye peek out, it pops up for a look at seven snowflakes and drops back in.
@@ -688,5 +706,5 @@ defineSeason({
     actor: { name: "the dormouse", select: '[data-sf-actor="dormouse"]' },
     decor: { name: "the nest", id: "siebenschlaefer-nest", min: 1 },
   },
-  internals: { SS_PAL, NIGHT_PAL, BUBBLE_PAL, DORMOUSE, DORMOUSE_WIND, DORMOUSE_SNOW, DORMOUSE_SHADES, NEST, ICONS, WEEK, BUBBLE, ZED, F, NF, ICON, ART, sprites, sheetOf, plan, beatsOf },
+  internals: { SS_PAL, NIGHT_PAL, BUBBLE_PAL, DORMOUSE, DORMOUSE_WIND, DORMOUSE_SNOW, DORMOUSE_SHADES, NEST, ICONS, WEEK, BUBBLE, ZED, F, NF, ICON, ART, sprites, sheetOf, plan },
 });
