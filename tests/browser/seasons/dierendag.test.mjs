@@ -2,7 +2,8 @@
 // people on card tops, the basket and the hutch, the plate eaten down,
 // hearts), the long walk across the cards, the short walk in rain (the
 // shake, the cat's huff, an umbrella for the owner and none for the dog),
-// no walk in a storm, the buried bone in snow, the evening and the small
+// no walk in a storm (and at dusk in a storm the dog and the owner still
+// seen), the buried bone in snow, the evening and the small
 // hours, the bottom edge without cards, and its real date. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -85,6 +86,13 @@ describe("Dierendag", () => {
     await until(p, () => __vis("owner").length === 0 && __vis("dog").length === 0, null, 60000); // the sequence ends
     assert.equal(await count(p, "walkers"), 0);
   }, opts({ condition: "lightning-rainy", phase: "afternoon", temperature: 14 }));
+
+  for (const condition of ["lightning-rainy", "exceptional"]) {
+    h.test(`dusk, ${condition}: no walk home, but the dog and the owner are seen`, async (p) => {
+      await until(p, () => __vis("dog").length >= 1 && __vis("owner").length >= 1, null, 30000);
+      assert.equal(await count(p, "walkers"), 0);
+    }, opts({ condition, phase: "dusk", temperature: 14 }));
+  }
 
   h.test("snow: caps on the cards, snow on the dog and the cat, the bone buried and dug up", async (p) => {
     await until(p, () => T.capsEl() && T.capsEl().querySelectorAll("[data-sf-decor]").length > 0, null, 20000);

@@ -44,8 +44,9 @@ const DOG_SIT = [
   "..............ttt.", ".............jtktt", ".............jjttk", ".............jjttt", "............jjjtt.", "...........ttjrr..",
   "..........tttnny..", "........ttttttnn..", ".......tttttttnn..", "......ttttttj.tt..", "......tttttj..tt..", ".....jjjjjj...jj..",
 ];
+// Lying with its head up: the ear hangs dark brown against the head, the red collar behind it, white chest and forepaws.
 const DOG_LIE = [
-  ...EMPTY(18, 6), "..............ttt.", ".............jtktt", "....ttttttttjjjttk", "...tttttttttttjttt", ".ttttttttttttnnn..", "tjjjjjjjjjjjttttjj",
+  ...EMPTY(18, 5), "............tttt..", "...........aattkt.", "...........aattttk", "....tttttttraattt.", "...ttttttttrttnnn.", ".ttttttttttttnnnn.", "tjjjjjjjjjjjjnnnnn",
 ];
 const DOG = [
   ...DOG_TROT.map(dogLegs), // 0–3 trot
@@ -55,11 +56,11 @@ const DOG = [
   put(DOG_SIT, [[5, 10, "t"], [2, 11, "t"], [3, 11, "t"], [4, 11, "t"]]), // 7 sit, tail down
   fr(DOG_SIT, { 4: "............jjjttt", 5: "...........ttjrrtt", 6: "..........tttnnyj.", 7: "........ttttttnn..", 8: ".......tttttttnn..", 9: "......ttttttj.....", 10: "......tttttj......", 11: "..ttjjjjjjjj......" }), // 8 beg
   DOG_LIE, // 9 lie, chin on paws
-  fr(DOG_LIE, { 6: "..................", 7: "..............ttt.", 8: "....ttttttttjjtkt.", 9: "...tttttttttttjjtt", 10: ".ttttttttttttnn.tk" }), // 10 gnaw: head down, mouth open
+  fr(DOG_LIE, { 5: "..................", 6: "..................", 7: "............ttt...", 8: "....tttttttraatkt.", 9: "...ttttttttraatttt", 10: ".tttttttttttrtt.tk" }), // 10 gnaw: head down, mouth open
   put(fr(dogLegs(DOG_STAND), { 0: "............jj.tt.", 1: "t...........jjtktt", 2: ".t............jttk", 3: ".tt...........jttt" }), [[0, 5, "n"], [0, 8, "n"], [17, 6, "n"], [17, 8, "n"]]), // 11 shake A: ear flung up-left
   put(fr(dogLegs(DOG_STAND), { 0: "..............ttjj", 1: "t............ttktj", 2: ".t............tttk" }), [[1, 4, "n"], [0, 7, "n"], [16, 7, "n"], [17, 9, "n"]]), // 12 shake B: ear up-right
   put(fr(DOG_SIT, { 3: ".............jjtkt" }), [[3, 6, "t"], [4, 7, "t"], [5, 8, "t"], [6, 8, "t"], [16, 4, "p"], [16, 5, "p"]]), // 13 pant: mouth open, tongue out
-  [...EMPTY(18, 6), ".....tttttt.......", "....ttttttttt.....", "...tttttttttttj...", "...ttttttttjjtt...", "...tttnnntttjttt..", "....jjjjjjjjjjj..."], // 14 sleep, curled
+  [...EMPTY(18, 6), "......tttttt......", "....tttttttttaa...", "...tttttttttraatt.", "...ttttttttraatttt", "...tnnttttrtkkttk.", "....nnjjjjjjjjjj.."], // 14 sleep, curled: ear, collar, eye shut, tail tip round the front
   null, // 15 sniff, below
   null, // 16 dig, below
 ];
@@ -184,13 +185,14 @@ const CARROT = [
 const TOY = ["yy...yy", "yununuy", "yy...yy"];
 const HEART = [".p.p.", "ppppp", ".ppp.", "..p.."];
 const ZEE = ["zzz", "..z", ".z.", "zzz"];
-// The dog's basket, 20 × 6: wicker rim, a checked cushion; with the bone, the toy, both.
-const BASKET_B = ["....................", "..rnrnrnrnrnrnrnrn..", ".mnrnrnrnrnrnrnrnrm.", "mmbmmbmmbmmbmmbmmbmm", "mbmmbmmbmmbmmbmmbmmm", ".mmmmmmmmmmmmmmmmmm."];
+// The dog's basket, 20 × 6: a checked cushion in a dark-rimmed wicker basket; with the bone, the toy, both.
+const rim = (mid) => `aa${mid}aa`; // the cushion row between the rim's raised ends
+const BASKET_B = ["....................", rim("rnrnrnrnrnrnrnrn"), "aaaaaaaaaaaaaaaaaaaa", "ambmmbmmbmmbmmbmmbma", "abmmbmmbmmbmmbmmbmma", ".aaaaaaaaaaaaaaaaaa."];
 const BASKET = [
   BASKET_B,
-  fr(BASKET_B, { 0: "...n.....n..........", 1: "..nnnnnnnnnnnrnrnrn..".slice(0, 20) }),
-  fr(BASKET_B, { 0: "...........yy...yy..", 1: "..rnrnrnrnryununuyn..".slice(0, 20) }),
-  fr(BASKET_B, { 0: "...n.....n.yy...yy..", 1: "..nnnnnnnnnyununuyn..".slice(0, 20) }),
+  fr(BASKET_B, { 0: "...n.....n..........", 1: rim("nnnnnnnnnnnrnrnr") }),
+  fr(BASKET_B, { 0: "...........yy...yy..", 1: rim("rnrnrnrnryununuy") }),
+  fr(BASKET_B, { 0: "...n.....n.yy...yy..", 1: rim("nnnnnnnnnyununuy") }),
 ];
 const BASKET_SNOW = BASKET.map((f) => fr(f, { 2: ".n" + f[2].slice(2, 18) + "n.", 3: "nn" + f[3].slice(2, 18) + "nn" }));
 // The rabbit's hutch, 16 × 14: a slanted roof, planks, a wire door on its left half; open: the door swung out, straw inside.
@@ -237,10 +239,10 @@ const KD = { crouch: 7, cheer: 8, hush: 9 };
 const WK = { slip: 5, sniff: 6 };
 // Pins and looks per character (px on the outlined sprite): the umbrella's
 // top-left (its shaft in the hand), the mouth for breath (from the centre
-// towards the way it faces, from the top); cold: breath in the cold band too.
+// towards the way it faces, from the top; LOOKS breathes it in a frost).
 const DRESS = {
-  owner: { u: [6, -16], m: [6, 10], cold: 1 }, child: { u: [0, -16], m: [6, 10], cold: 1 }, walkers: { u: [6, -16], m: [-16, 10], cold: 1 },
-  dog: { m: [8, 4], cold: 1 }, cat: { m: [7, 3] }, rabbit: { m: [5, 5] },
+  owner: { u: [6, -16], m: [6, 10] }, child: { u: [0, -16], m: [6, 10] }, walkers: { u: [6, -16], m: [-16, 10] },
+  dog: { m: [8, 4] }, cat: { m: [7, 3] }, rabbit: { m: [5, 5] },
 };
 const PIN = { bone: [13, 14], plate: [-6, 18], carrot: [8, 16], kidToy: [12, 16], ownToy: [17, 16], dogToy: [28, 8], dogBone: [20, 16] };
 
@@ -310,7 +312,6 @@ function mk(X, who, o = {}) {
     ...o,
     dress: (el) => {
       LOOKS.dress(run, el, X.look, { umbrella: D.u, strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: D.u ? 90 : 0, sweat: D.u ? undefined : false, mouth: D.m });
-      if (X.ctx.band === "cold" && D.cold) follow(run, el, breather(run, D.m, { every: 1300 }), 150);
     },
   });
 }
@@ -667,11 +668,13 @@ async function homecoming(X) {
   X.dog = X.dog || mk(X, "dog", { speed: 100, cycle: 360 });
   X.own = mk(X, "owner", { speed: P.speed });
   X.dog.dy = X.edge ? 0 : -6;
-  X.own.el.style.opacity = X.dog.el.style.opacity = 0;
   if (P.walk === "none") {
+    X.own.el.style.opacity = X.dog.el.style.opacity = "";
     await appear(X, X.dog, "A", G.basket, -side, DG.lie, true);
     return enter(X, X.own, "A", X.edge ? G.basket - side * 34 : onLeg(G.L.A, G.basket - side * 34), side);
   }
+  // on the lead: both come in as the walkers and only show when unclipped
+  X.own.el.style.opacity = X.dog.el.style.opacity = 0;
   const w = (X.walkers = mk(X, "walkers", { speed: 60 * (P.hurry ? LOOKS.HURRY : 1), cycle: 560 })), g = G.L.A, stop = G.basket - side * 16;
   let legs = X.edge || P.walk === "short" ? null : routeVia(X.run, { side: -side, max: 2, start: G.cardsOf.A.el });
   w.k = "A";

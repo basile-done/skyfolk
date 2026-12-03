@@ -25,6 +25,7 @@ const DW_PAL = {
   E: "#6fb83f", // fresh grass
   G: "#2f6b2f", // grass shadow, a trodden blade, jacket seams
   f: "#e6f2fb", // rime
+  F: "#a9bfd3", // rime in the shade
   h: "#d9c27a", // straw, the guide's vest
   D: "#b59a6a", // dust
   c: "#c98a4b", // krakeling
@@ -180,7 +181,7 @@ const GRASS = [
   dots(GRASS0, [[1, 1, "v"], [5, 1, "v"], [1, 0, "n"], [7, 2, "v"], [2, 2, "v"]]),
   dots(GRASS0, [[1, 1, "v"], [5, 1, "v"]]),
   dots(GRASS_WET, [[2, 3, "u"], [3, 4, "u"], [6, 3, "u"]]),
-  dots(fr(tips(GRASS0, "f"), { 3: "ffG.fGff", 4: "fEEGEfEE" }), [[1, 2, "g"], [6, 3, "g"]]),
+  [...GRASS0.slice(0, 2), ".f...f..", "fff.ffff", "ffFfffFf", "FFfFFFfF"], // whole blades rimed white, blue-grey at the roots
   dots(tips(GRASS0, "h"), [[3, 5, "D"]]),
   dots(GRASS0, [[1, 1, "v"], [5, 1, "v"], [7, 2, "v"], [0, 0, "M"], [3, 0, "M"], [6, 1, "M"], [3, 1, "M"]]),
 ];
@@ -248,6 +249,12 @@ function grassOf(ctx) {
   if (f === "cloudy") return "damp";
   return "dew";
 }
+// Dew sparkles: at dawn on dewy or frosted grass under a clear or partly
+// cloudy sky (gone if rain starts mid-window).
+function glintOf(ctx) {
+  const g = grassOf(ctx);
+  return ctx.phase === "dawn" && (g === "dew" || g === "frost") && (ctx.family === "clear" || ctx.family === "partly");
+}
 const SCENES = { dawn: ["walk", "ride", "guided"], morning: ["breakfast", "walk", "guided"] };
 // One sequence. s: { step (the sequence in the window), r (a chance) } → {
 //   scene: walk | ride | guided | breakfast | hurry | careful,
@@ -269,7 +276,7 @@ function plan(ctx, s = {}) {
     child: scene === "walk" ? step % 2 === 0 : scene !== "ride" && scene !== "careful",
     barefoot: scene === "walk" && dry && r < bare,
     grass,
-    glint: dawn && (grass === "dew" || grass === "frost") && (f === "clear" || f === "partly"),
+    glint: glintOf(ctx),
     cloth: f === "rain" || f === "snow" || f === "storm" || f === "exceptional" ? null : 0,
     steam: cold,
     lamp: dawn || f === "fog",
@@ -353,7 +360,7 @@ function sparkles(run, st, S) {
   return run.decorate({
     id: "dauw-glint", zone: "top", h: sp.h, inset: 16, sink: 0,
     pick: (cards) => { const g = grassCards(st); return cards.filter((c) => g.has(c.el)); },
-    keep: () => run.ctx().phase === "dawn",
+    keep: () => glintOf(run.ctx()),
     draw: (box) => {
       box.el.innerHTML = [0.18, 0.52, 0.83].map((u) => imgHtml(sp, Math.round(u * (box.w - sp.w)), 0, { style: "opacity:0" })).join("");
       [...box.el.children].forEach((img, i) => img.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 2800, delay: i * 700 + box.i * 350, iterations: Infinity, easing: "ease-in-out" }));
@@ -491,14 +498,14 @@ function guided(run, st, S, ctx, P, side, r) {
 // Breakfast after sunrise: on the picnic card the cloth is spread, the
 // walker drinks, the child eats a krakeling, both look at the morning, then
 // pack up and walk on; in rain or snow they eat standing.
-function breakfast(run, st, S, ctx, P, side, r) {
+async function breakfast(run, st, S, ctx, P, side, r) {
   const cards = DECOR.forPass(run.owner), g = grassCards(st);
   if (!st.picnic || !cards.some((c) => c.el === st.picnic)) {
     const c = byTop(cards, (q) => g.has(q.el) && q.width >= 200)[0] || pickCard(cards, 200);
     st.picnic = c ? c.el : null;
   }
   const swap = r < 0.5, childFirst = Math.random() < 1 / 3;
-  return pass(run, st, S, ctx, P, side, {
+  const done = await pass(run, st, S, ctx, P, side, {
     kinds: ["walker", "child"], start: st.picnic || undefined,
     stop: (route, A, C) => {
       const W = A.walker, K = A.child;
@@ -542,12 +549,20 @@ function breakfast(run, st, S, ctx, P, side, r) {
           const b = firstBox(st.cloth);
           if (b) { b.data.f = 1; setFrame(b.el.firstChild, S.cloth, 1); }
           if (!(await C.wait(700))) return false;
-          DECOR.retire(st.cloth);
+          dropCloth(st);
           return C.wait(300);
         },
       };
     },
   });
+  dropCloth(st); // a scroll, resize or dialog hopped them out mid-breakfast
+  return done;
+}
+// The cloth goes with its breakfast: retired when it is packed up, when the
+// pass ends early, and at the start of every sequence.
+function dropCloth(st) {
+  if (st.cloth && !st.cloth.dead) DECOR.retire(st.cloth);
+  st.cloth = null;
 }
 // A storm: the pair hurry across under umbrellas; exceptional weather: the
 // walker alone, slowly, no stops.
@@ -561,6 +576,7 @@ const FORCE = { r: null, step: null };
 async function play(run, ctx) {
   const S = sprites();
   const st = run.dw || (run.dw = { step: 0, grass: null, glint: null, prints: new Map(), picnic: null, cloth: null });
+  dropCloth(st);
   const step = st.step++, side = step % 2 ? -1 : 1;
   const r = FORCE.r != null ? FORCE.r : Math.random();
   const P = plan(ctx, { step: FORCE.step != null ? FORCE.step : step, r });
@@ -594,6 +610,6 @@ defineSeason({
   },
   internals: {
     DW_PAL, WALKER, WALKER_BARE, CHILD, GUIDE, CYCLIST_A, CYCLIST_B, GRASS, PRINT, GLINT, CLOTH, STEAM, NOTE, SHOES,
-    ART, GRASS_OF, PRINT_OF, FR, FORCE, sprites, grassOf, plan,
+    ART, GRASS_OF, PRINT_OF, FR, FORCE, sprites, grassOf, glintOf, plan,
   },
 });
