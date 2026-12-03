@@ -51,14 +51,21 @@ describe("Independence Day on the calendar: lead-up 3 Jul, the day 4 Jul, no aft
 describe("the story", () => {
   const ctx = (part, phase, family = "clear", o = {}) => ({ part, phase, family, band: "mild", rising: null, ...o });
   const scene = (...a) => I.plan(ctx(...a)).scene;
-  test("lead-up: the child strings bunting in every phase; in the small hours a parent checks it", () => {
-    for (const ph of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(scene("lead", ph), "string", ph);
-    assert.equal(I.plan(ctx("lead", "night", "clear", { rising: true })).scene, "check");
-    assert.equal(I.plan(ctx("lead", "night", "clear", { rising: false })).scene, "string");
-    assert.equal(I.plan(ctx("lead", "morning")).bunting.auto, false, "strung by the child, card by card");
-    assert.equal(I.plan(ctx("lead", "night", "clear", { rising: true })).bunting.auto, true, "already up");
+  test("lead-up: small hours before dawn, nothing strung yet (a parent's lantern walk); dawn to dusk the child strings; at night the bunting is up and checked", () => {
+    const small = I.plan(ctx("lead", "night", "clear", { rising: true }));
+    assert.equal(small.scene, "check");
+    assert.equal(small.bunting.auto, false, "the small hours come before the day's stringing: no bunting yet");
+    for (const ph of ["dawn", "morning", "afternoon", "dusk"]) {
+      assert.equal(scene("lead", ph), "string", ph);
+      assert.equal(I.plan(ctx("lead", ph)).bunting.auto, false, `${ph}: strung by the child, card by card`);
+    }
+    for (const rising of [false, null]) {
+      const eve = I.plan(ctx("lead", "night", "clear", { rising }));
+      assert.equal(eve.scene, "check", `evening (rising ${rising})`);
+      assert.deepEqual(eve.bunting, { auto: true, max: 4 }, "up after the day's stringing");
+    }
   });
-  test("the day: parade at dawn and in the morning, cookout in the afternoon, the blanket at dusk, fireworks at night, home in the small hours", () => {
+  test("the day: the quiet check in the small hours, parade at dawn and in the morning, cookout in the afternoon, the blanket at dusk, fireworks at night", () => {
     assert.equal(scene("day", "dawn"), "parade");
     assert.deepEqual(I.plan(ctx("day", "dawn")).band, ["drummer", "bike"]);
     assert.equal(scene("day", "morning"), "parade");
@@ -67,7 +74,11 @@ describe("the story", () => {
     assert.equal(scene("day", "dusk"), "wait");
     assert.equal(scene("day", "night"), "fireworks");
     assert.equal(I.plan(ctx("day", "night", "clear", { rising: false })).scene, "fireworks", "the evening");
-    assert.equal(I.plan(ctx("day", "night", "clear", { rising: true })).scene, "home", "the small hours: no fireworks");
+    const small = I.plan(ctx("day", "night", "clear", { rising: true }));
+    assert.equal(small.scene, "check", "the small hours before the parade: the bunting is checked, no fireworks");
+    assert.equal(small.bunting.auto, true);
+    assert.deepEqual(small.decor, [], "no blanket before the day has happened");
+    for (const fam of ["rain", "storm", "fog", "snow"]) assert.equal(I.plan(ctx("day", "night", fam, { rising: true })).scene, "check", fam);
     for (const ph of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(I.plan(ctx("day", ph)).bunting.auto, true, ph);
   });
   test("rain and storms put the fireworks off: the porch, no rockets", () => {
@@ -89,18 +100,32 @@ describe("the story", () => {
     const fams = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
     for (const part of ["lead", "day"]) for (const phase of ["dawn", "morning", "afternoon", "dusk", "night"]) for (const family of fams) for (const rising of [null, false, true]) {
       const p = I.plan({ part, phase, family, band: "mild", rising });
-      assert.ok(["string", "check", "parade", "cookout", "wait", "fireworks", "porch", "home"].includes(p.scene), `${part} ${phase} ${family}`);
+      assert.ok(["string", "check", "parade", "cookout", "wait", "fireworks", "porch"].includes(p.scene), `${part} ${phase} ${family}`);
       if (p.scene === "fireworks") assert.ok(!I.wet({ family }) && !(phase === "night" && rising === true));
     }
   });
   test("the fireworks: red, white and blue one at a time, then one in all three; small, under the strip, above a lower strip", () => {
     assert.deepEqual(I.BURSTS, [["R"], ["W"], ["B"], ["R", "W", "B"]]);
-    assert.ok(I.REACH <= 60, "a small burst");
+    assert.ok(I.RADIUS <= 70 && I.REACH <= 90, "a small burst");
+    assert.equal(I.burstRadius(1280), I.RADIUS, "full size on a desktop");
+    assert.ok(I.burstRadius(390) < 55, "smaller on a phone");
+    assert.equal(I.RINGS.length, 2, "two rings");
+    assert.equal(I.SPARKS_PER_BURST, I.RINGS.reduce((a, g) => a + 2 * g.n, 0), "a head and a tail per spark");
+    const wide = I.burstBand({ y: 60, floor: Infinity }, 800, I.REACH);
+    assert.ok(wide[1] - wide[0] >= 800 * 0.3, "a tall band: bursts open at different heights");
     const b = I.burstBand({ y: 80, floor: Infinity }, 800, I.REACH);
     assert.ok(b[0] >= 80 + I.REACH && b[1] <= 800 * 0.6 && b[1] > b[0]);
     const lower = I.burstBand({ y: 50, floor: 400 }, 800, I.REACH);
     assert.ok(lower[0] >= 50 + I.REACH && lower[1] <= 400 - I.REACH);
     assert.equal(I.burstBand({ y: 300, floor: 380 }, 800, I.REACH), null, "no room: no bursts");
+  });
+  test("the parade is spread out: about a second between marchers, the bikes last with more room", () => {
+    const band = ["horn", "flag", "bike", "bike"], lags = band.map((_, i) => I.marchLag(band, i));
+    assert.ok(lags[0] >= 850, "the first follower clear of the drummer");
+    for (let i = 1; i < lags.length; i++) assert.ok(lags[i] - lags[i - 1] >= I.MARCH_GAP, `${band[i]}: ${lags[i] - lags[i - 1]} ms`);
+    assert.ok(lags[2] - lags[1] > I.MARCH_GAP, "room before the first bike");
+    // at the drummer's 50 px/s the gap is wider than the widest marcher (bike: 44 px)
+    assert.ok((I.MARCH_GAP / 1000) * 50 > I.ART.bike.frames[0][0].length * 2 + 4);
   });
   test("bunting: pennants red, white, blue from the left, spaced; the flapping grows with the wind", () => {
     const all = I.pennants(300);
@@ -138,9 +163,18 @@ describe("sprite data", () => {
     assert.deepEqual(I.HAND_FLAG.slice(0, 7).map((r) => r.slice(1)), I.FLAG);
     assert.ok(I.HAND_FLAG.slice(7).every((r) => r.slice(1) === "........"));
   });
-  test("flag colours only in the palette's flag keys; no other flag", () => {
+  test("the flag palette; the flag appears only where FLAG is stamped (the hand flag and the porch), nowhere else in the art", () => {
     assert.deepEqual([I.ID_PAL.R, I.ID_PAL.B, I.ID_PAL.W].map((c) => c.toLowerCase()), ["#b22234", "#3c3b6e", "#f2f2f2"]);
     assert.ok(I.pennant("R", true)[0][0].startsWith("n"), "snow on top");
+    // a canton next to stripes: a blue cell with red or white to its right on the same row
+    const flagLike = (f) => f.some((r) => /B[RW]/.test(r) && /B{2}/.test(r));
+    const withFlag = new Set(["handFlag", "porch"]);
+    for (const [k, a] of Object.entries(I.ART)) {
+      if (a.ring === false) continue; // overlays
+      for (const f of a.frames) assert.equal(flagLike(f), withFlag.has(k), k);
+    }
+    // where it is, it is the FLAG itself
+    for (const f of I.PORCH) assert.ok(I.FLAG.every((row) => f.some((r) => r.includes(row))), "the porch carries FLAG unchanged");
   });
   test("overlays: snow and sunglasses on the outlined grid of their walker", () => {
     for (const k of ["kid", "kid2", "drummer", "horn", "bike", "adult"]) {
@@ -154,12 +188,26 @@ describe("sprite data", () => {
       for (const f of I.ART[k + "Shades"].frames) assert.ok(f.some((r) => r.includes("k")), `${k}: glasses on every frame`);
     }
   });
-  test("the scenes: the porch has its flag upright on a pole, the family under the roof", () => {
+  test("the scenes: the porch has its flag upright on a pole under the roof, the family under the roof; snow on heads and the roof", () => {
     for (const f of I.PORCH) {
       const rows = f.filter((r) => r.includes("BBBB"));
       assert.equal(rows.length, 2);
       assert.ok(f.slice(5, 12).every((r) => r[25] === "k"), "the pole");
+      const flagCols = f.slice(5, 12).flatMap((r) => [...r].map((c, x) => ("RWBn".includes(c) ? x : -1)).filter((x) => x >= 0));
+      assert.ok(flagCols.every((x) => f[2][x] === "d"), "the roof reaches over the flag");
     }
+    for (const k of ["cook", "blanket", "porch"]) {
+      const snow = I.ART[k + "Snow"];
+      assert.equal(snow.ring, false, k);
+      assert.equal(snow.frames.length, I.ART[k].frames.length, k);
+      assert.ok(snow.frames.every((f) => f.join("").includes("n")), `${k}: snow on every frame`);
+    }
+    // the porch's snow is on the roof only (rows 0–4 of its outlined grid), the people under it stay dry
+    for (const f of I.ART.porchSnow.frames) assert.ok(f.slice(5).every((r) => !r.includes("n")));
+    // the blanket: snow on both heads (the adult on the left, the child on the right)
+    const bs = I.ART.blanketSnow.frames[0];
+    assert.ok(bs.some((r) => r.slice(0, 16).includes("n")) && bs.some((r) => r.slice(16).includes("n")));
+    for (const k of ["cook", "blanket", "porch"]) assert.ok(I.MOUTHS[k].length >= 1, `${k}: breath in a frost`);
     assert.notDeepEqual(I.PORCH[0], I.PORCH[1], "a hand out to the rain");
     assert.notDeepEqual(I.BLANKET[0], I.BLANKET[1], "the child points up");
     assert.notDeepEqual(I.COOK[0], I.COOK[1], "the spatula moves");

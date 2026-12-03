@@ -1,7 +1,9 @@
-// Independence Day on the mock dashboard: the lead-up (a child strings the
-// bunting card by card; in the small hours a parent checks it), the day (the
-// morning parade, the afternoon cookout, the night's fireworks, the porch in
-// rain, the walk home in the small hours) and the real date. Scrolling,
+// Independence Day on the mock dashboard: the lead-up (in the small hours a
+// parent walks the bare cards with a lantern; by day a child strings the
+// bunting card by card; at night the parent checks it), the day (the small
+// hours' check before the parade, the morning parade, the afternoon cookout
+// and the porch in a storm, the night's fireworks, glows in fog, the porch in
+// rain) and the real date. Scrolling,
 // dialogs, the keep-clear zone and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -11,6 +13,7 @@ import { until, only } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "independence-day";
 const cfg = (pv, wx) => ({ ...only(ID), seasonal_preview: pv, preview: { date: "2026-01-15", ...wx } });
+const PER_BURST = 2 * (26 + 13); // SPARKS_PER_BURST: two rings, a head and a tail per spark
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 // an actor standing on a card top (feet within a few px of a card's top edge)
 const onCard = (p, name, timeout) => until(p, (sel) => {
@@ -29,12 +32,19 @@ describe("Independence Day", () => {
     assert.ok(r.pennants >= 2);
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
-  h.test("lead-up, small hours: the bunting is already up; a parent walks along it with a lantern", async (p) => {
-    await until(p, () => T.decor("bunting").length >= 1, null, 15000);
+  h.test("lead-up, small hours (before the day's dawn): no bunting yet; a parent walks the cards with a lantern", async (p) => {
     await onCard(p, "parent", 20000);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"] .glow')));
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]').length), 0);
+    assert.equal(await p.evaluate(() => T.decor("bunting").length), 0, "nothing strung yet");
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  h.test("lead-up, evening night: the bunting is up (1–4 cards); the parent checks it with a lantern", async (p) => {
+    await until(p, () => T.decor("bunting").length >= 1, null, 15000);
+    await onCard(p, "parent", 20000);
+    assert.ok(await p.evaluate(() => T.decor("bunting").length <= 4));
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"] .glow')));
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
   h.test("the day, morning: bunting up; the parade marches over the cards (drummer, horn, the flag child, a bike)", async (p) => {
     await until(p, () => T.decor("bunting").length >= 1, null, 15000);
@@ -42,6 +52,23 @@ describe("Independence Day", () => {
     // the followers come in on the drummer's trail
     for (const name of ["horn", "flag", "bike"]) await onCard(p, name, 20000);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="flag"] img[data-look="handFlag"]')), "the small flag in the child's hand");
+    // spread out: on the same card row, neighbours on the trail barely overlap
+    const worst = await p.evaluate(async () => {
+      let w = 0;
+      const names = ["drummer", "horn", "flag", "bike"];
+      for (let i = 0; i < 30; i++) {
+        const r = names.map((n) => { const a = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return a && +getComputedStyle(a).opacity > 0.5 && T.rect(a); });
+        for (let j = 1; j < r.length; j++) {
+          const a = r[j - 1], b = r[j];
+          if (!a || !b || Math.abs(a.b - b.b) > 3) continue;
+          const lo = Math.max(a.l, b.l), hi = Math.min(a.l + a.w, b.l + b.w);
+          w = Math.max(w, (hi - lo) / Math.min(a.w, b.w));
+        }
+        await T.sleep(150);
+      }
+      return w;
+    });
+    assert.ok(worst < 0.5, `neighbours overlap by ${Math.round(worst * 100)} %`);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
   h.test("the day, afternoon: the cook at the grill and the picnic table on two cards; a child carries a plate", async (p) => {
@@ -57,6 +84,11 @@ describe("Independence Day", () => {
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="child"] img[data-look="plate"]')));
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
 
+  h.test("the day, afternoon in a storm: the cookout moves under the porch", async (p) => {
+    await until(p, () => T.decor("porch").length === 1, null, 15000);
+    assert.equal(await p.evaluate(() => T.decor("cook").length + T.decor("table").length), 0);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 60000 });
+
   h.test("the day, afternoon in rain: the cook grills under an umbrella; the child carries one too", async (p) => {
     await until(p, () => T.decor("cook").length === 1 && T.decor("cook")[0].querySelector("img.umbrella"), null, 15000);
     await onCard(p, "child", 20000);
@@ -67,13 +99,19 @@ describe("Independence Day", () => {
     await until(p, () => T.decor("blanket").length === 1, null, 15000);
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="rocket"]'), null, 20000);
     await until(p, () => document.querySelectorAll("#skyfolk-show [data-burst]").length >= 10, null, 10000);
-    // small: every spark within ~70 px of the burst's centre, never more than two bursts' worth at once
-    const most = await p.evaluate(async () => {
-      let n = 0;
-      for (let i = 0; i < 40; i++) { n = Math.max(n, document.querySelectorAll("#skyfolk-show [data-burst]").length); await T.sleep(100); }
-      return n;
+    // one burst at a time (a burst: two rings, a head and a tail per spark), at least three rockets
+    const seen = await p.evaluate(async () => {
+      let most = 0;
+      const rockets = new Set();
+      for (let i = 0; i < 260 && rockets.size < 3; i++) {
+        most = Math.max(most, document.querySelectorAll("#skyfolk-show [data-burst]").length);
+        for (const r of document.querySelectorAll('#skyfolk-show [data-sf-actor="rocket"]')) rockets.add(r);
+        await T.sleep(100);
+      }
+      return { most, rockets: rockets.size };
     });
-    assert.ok(most <= 36, `${most} sparks at once`);
+    assert.ok(seen.most <= PER_BURST, `${seen.most} sparks at once`);
+    assert.ok(seen.rockets >= 3, `${seen.rockets} rockets`);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night" }), timeout: 90000 });
 
   h.test("the day at night in rain: the fireworks are put off; the family waits under the porch", async (p) => {
@@ -87,10 +125,28 @@ describe("Independence Day", () => {
     assert.equal(await p.evaluate(() => T.decor("blanket").length), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "night" }), timeout: 90000 });
 
-  h.test("the day, small hours: it is over; a parent walks home with the folded blanket, no fireworks", async (p) => {
+  h.test("the day at night in fog: rockets go up and open as soft glows, no sparks", async (p) => {
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="rocket"]'), null, 20000);
+    await until(p, () => document.querySelectorAll("#skyfolk-show [data-burst]").length >= 1, null, 10000);
+    const r = await p.evaluate(async () => {
+      let most = 0, small = 0;
+      for (let i = 0; i < 25; i++) {
+        const all = [...document.querySelectorAll("#skyfolk-show [data-burst]")];
+        most = Math.max(most, all.length);
+        small += all.filter((e) => e.offsetWidth < 50).length;
+        await T.sleep(100);
+      }
+      return { most, small };
+    });
+    assert.ok(r.most <= 3, `${r.most} glows at once`);
+    assert.equal(r.small, 0, "no sparks in fog");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "night" }), timeout: 90000 });
+
+  h.test("the day, small hours (before the parade): the bunting is up, a parent checks it; no blanket, no fireworks", async (p) => {
+    await until(p, () => T.decor("bunting").length >= 1, null, 15000);
     await onCard(p, "parent", 20000);
-    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"] img[data-look="folded"]')));
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="rocket"]').length), 0);
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"] .glow')));
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="rocket"], #skyfolk-show [data-burst]').length + T.decor("blanket").length), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
   h.test("on its real date (4 July 2027, this show alone): the day plays", async (p) => {
