@@ -68,6 +68,9 @@ describe("every holiday plays something in every phase of every simulated day", 
         for (const st of steps) {
           T.TURN.at = due.id; // the turn starts from the first of the shows due (else the clock gives it)
           const el = cardAt(n, st, every), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
+          // A part tied to some phases (dauwtrappen's day: dawn and morning)
+          // plays nothing in the others, and nothing else plays in its place.
+          if (due.phases && !due.phases.includes(st.phase)) { assert.equal(b, null, `${where}: outside the part's phases nothing plays`); checked++; continue; }
           assert.ok(b, `${where}: nothing may play`);
           assert.deepEqual([b.id, b.part, b.dayIndex], [due.id, due.part, due.dayIndex], where);
           assert.equal(T.SHOW.still({ owner: el, pick: b }), true, `${where}: a window would go on`);
