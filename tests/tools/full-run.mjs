@@ -3,7 +3,7 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 32 shards, all at once
+//   npm run test:full                     # everything: 32 shards, 8 at a time on 24 threads
 //   npm run test:full -- --count 16       # the workflow's 16 shards instead
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
@@ -67,12 +67,14 @@ export const UNIT_STEPS = [
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// The shows play in real time, so a shard's two browsers mostly wait (8
-// shards used under 10% of 24 threads). LOCAL_COUNT shards, and by default
-// all at once up to two per CPU thread. keep-clear.test.mjs is one file of
-// ~20 minutes, so more shards do not make the run shorter than that.
+// LOCAL_COUNT shards, by default one at a time per three CPU threads. The
+// timing checks (frame times, fades after a scroll, page loads) need spare
+// CPU: on 24 threads with Playwright's Chromium, 16 shards at once (about
+// 70% CPU) and 32 at once failed many of them, each passing alone.
+// keep-clear.test.mjs is one file of ~20 minutes, so more shards do not make
+// the run shorter than that.
 export const LOCAL_COUNT = 32;
-export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length) => Math.max(1, Math.min(count, cpus * 2));
+export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length) => Math.max(1, Math.min(count, Math.floor(cpus / 3)));
 
 // Test counts and failing tests from node:test output (spec or TAP reporter).
 export function parseLog(text) {
