@@ -37,7 +37,7 @@ export const FILE_SECONDS = {
   "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 1200,
   "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 240,
   "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
-  "show-files.test.mjs": 80, "sleigh.test.mjs": 95, "sleigh-gifts.test.mjs": 73, "tree.test.mjs": 40, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
+  "show-files.test.mjs": 80, "sleigh.test.mjs": 95, "sleigh-gifts.test.mjs": 73, "tree.test.mjs": 40, "fireworks.test.mjs": 106, "midnight.test.mjs": 59, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 500, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/chandeleur-fr.test.mjs": 130, "seasons/fete-de-la-musique-fr.test.mjs": 120, "seasons/poisson-d-avril-fr.test.mjs": 110, "seasons/premier-mai-fr.test.mjs": 130, "seasons/quatorze-juillet-fr.test.mjs": 130, "seasons/bozic-rs.test.mjs": 105, "seasons/prvi-maj-rs.test.mjs": 165, "seasons/sretenje-rs.test.mjs": 120, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/christmas-us.test.mjs": 150, "seasons/noel-fr.test.mjs": 80, "seasons/cucii.test.mjs": 76, "seasons/weihnachten-de.test.mjs": 70,
@@ -63,7 +63,7 @@ export const SEASON_SECONDS = {
   paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
   "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
   "karneval-de": [480, 12], "martinstag-de": [450, 12], "siebenschlaefer-de": [380, 10],
-  "test-hello": [170, 6], "test-tree-sleigh": [435, 30], "christmas-us": [450, 12], "noel-fr": [480, 12], "unu-iunie": [270, 7], "ziua-nationala": [385, 6], "weihnachten-de": [360, 12], "kerst-nl": [465, 32],
+  "test-hello": [170, 6], "test-tree-sleigh": [435, 30], "christmas-us": [450, 12], "noel-fr": [480, 12], "unu-iunie": [270, 7], "ziua-nationala": [385, 6], "weihnachten-de": [360, 12], "test-midnight-fireworks": [340, 34], "kerst-nl": [465, 32],
   "thanksgiving-us": [450, 12], "halloween-us": [450, 12], "independence-day-us": [400, 12], "groundhog-day-us": [400, 12],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
