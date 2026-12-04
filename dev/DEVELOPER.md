@@ -50,7 +50,8 @@ deterministic) writes the shipped files into `dist/`:
   (sorted; first line `// <family>: <summary>`), after the show files;
   left-over helper files are deleted the same way. The build fails when a
   helper name is also a core name or another family's, when a family uses
-  another family's name, or when a helper file declares a top-level `let`.
+  another family's name (a word in a comment counts too), or when a helper
+  file declares a top-level `let`; it warns about a helper file above 40 KB.
 - `dist/skyfolk-selftest.js` is hand-written and not touched by the build.
 
 The calendar facts come from each season file itself: the build runs it in a
@@ -325,6 +326,13 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   `skyfolk-helpers-<family>.js` (`NAMES.helperFile`; the dev build's
   `skyfolk-dev-helpers-<family>.js`) next to the core, with its query
   string, as a show file.
+- **The families today:** `route`, `fireflies`, `tiles`, `wind`, `spots`,
+  `trail`, `tree` and `sleigh` (`dev/SEASONS.md`, "The toolkit"). `tree` and
+  `sleigh` are named by no shipped show yet: the test-only show
+  `tests/fixtures/seasons/test-tree-sleigh.js` proves them (their own unit
+  and browser suites run on the fixtures build), and they ship in `dist/`
+  with the rest. The build warns about a helper file above 40 KB
+  (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is
   missing, the show waits (not ready, not off; its imported module is kept,

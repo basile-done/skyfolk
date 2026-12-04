@@ -5,7 +5,7 @@ export const id = "sf-maria";
 export const helpers = ["wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, out, px, route, sharedArt, shown, snowTop, sweat, windOf } = K;
+const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, out, px, route, sharedArt, shown, snowTop, sweat, windOf } = K;
 { // the show's own code
 // sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims set out over the cards with bundles and flowers, lanterns from dusk; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers go home)
 //

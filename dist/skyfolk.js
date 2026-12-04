@@ -2163,6 +2163,20 @@ const LOOKS = {
   },
 };
 
+// ---- the evening, the small hours, lamps lit (by the sun, never the clock)
+// Small checks several helper families and shows share (a family may use
+// only core names). The evening: dusk, or a night whose sun is not on its
+// way up (rising false, or unknown, which counts as the evening): Christmas
+// Eve's "from dusk". The small hours: a night whose sun is rising (after
+// solar midnight, already the next day's date).
+const evening = (ctx) => !!ctx && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
+const smallHours = (ctx) => !!ctx && ctx.phase === "night" && ctx.rising === true;
+// Lamps lit (a tree's lights, a lantern on a decoration): dusk, night or
+// fog. Its own name, not LOOKS.of(ctx).glow: a character's lantern glow is
+// night and fog only, and lamps are lit from dusk; one rule for both would
+// change either every character's look at dusk or every lamp's.
+const lampsLit = (ctx) => !!ctx && (ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog");
+
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
@@ -2662,7 +2676,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -3000,7 +3014,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, upperCards, wearFrame, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, KEEP, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lampsLit, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, safely, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, upperCards, wearFrame, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
