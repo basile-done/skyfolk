@@ -61,7 +61,12 @@ const LIST = () => {
   window.$list = (i = 0) => window.ed.shadowRoot.querySelectorAll(".lists > *:not([data-slot]):not(h4):not(p)")[i].shadowRoot;
   window.$rows = (i = 0) => [...$list(i).querySelectorAll("li:not([hidden])")].map((li) => li.dataset.id);
   window.$last = () => window.changes[window.changes.length - 1];
+  // The build's counts, for any number of calendars: every holiday, those of
+  // the default calendar (Romania), the nationwide ones, the everyday shows.
+  const H = sfTest.SEASONS.filter((s) => !sfTest.isEveryday(s));
+  window.$n = { all: H.length, romania: H.filter((s) => s.cultures.includes("romania")).length, nationwide: H.filter((s) => (s.region || []).includes("nationwide")).length, everyday: sfTest.SEASONS.length - H.length };
 };
+const counts = (p) => p.evaluate(() => window.$n);
 const helpers = (p) => p.evaluate(LIST);
 
 for (const haform of [true, false]) {
@@ -80,10 +85,11 @@ for (const haform of [true, false]) {
       }));
       assert.equal(got.chips, false, "every holiday has a region fact: the chips show");
       assert.deepEqual(got.sections, ["weather", "shows", "sky", "adv", "note"]);
-      assert.equal(got.label, "Romania · 26 of 26 holidays · 2 everyday shows");
+      const n = await counts(p);
+      assert.equal(got.label, `Romania · ${n.romania} of ${n.all} holidays · 2 everyday shows`, "only the default calendar's holidays are on");
       assert.equal(got.changes, 0, "opening writes nothing");
       assert.equal(got.form, haform ? "ha-form" : "sf-form");
-      assert.equal(got.rows, 26);
+      assert.equal(got.rows, n.all, "every holiday of every calendar is listed");
       assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
       assert.equal(got.also, true);
       assert.equal(got.note, true, "no reduced-motion note on this device");
@@ -97,7 +103,9 @@ for (const haform of [true, false]) {
         assert.deepEqual(got.weather.schema, [{ name: "entity", selector: { entity: { domain: "weather" } } }, { name: "feels_like", selector: { boolean: {} } }]);
         assert.deepEqual(got.weather.data, { entity: "", feels_like: true });
         assert.deepEqual(got.seasonal.schema, [{ name: "seasonal", selector: { boolean: {} } }]);
-        assert.deepEqual(got.cultures.schema, [{ name: "cultures", selector: { select: { multiple: true, mode: "list", options: [{ value: "romania", label: "Romania" }] } } }]);
+        const cultures = await p.evaluate(() => Object.entries(sfTest.CULTURES).map(([value, label]) => ({ value, label })));
+        assert.deepEqual(cultures[0], { value: "romania", label: "Romania" }, "Romania first");
+        assert.deepEqual(got.cultures.schema, [{ name: "cultures", selector: { select: { multiple: true, mode: "list", options: cultures } } }]);
         assert.deepEqual(got.cultures.data, { cultures: ["romania"] });
         assert.deepEqual(got.rhythm.schema[0].schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.mode]), [["seasonal_run", 0.25, 10, "box"], ["seasonal_pause", 0.5, 240, "box"]]);
         assert.deepEqual(got.rhythm.data, { seasonal_run: 0.8, seasonal_pause: 3 });
@@ -128,7 +136,7 @@ for (const haform of [true, false]) {
         // calendars: none
         await p.evaluate(() => haForm("cultures").fire({ cultures: [] }));
         await helpers(p);
-        assert.deepEqual(await p.evaluate(() => [$last().config.shows, $ed(".lbl").textContent]), [{ cultures: [] }, "custom · 0 of 26 holidays · 2 everyday shows"]);
+        assert.deepEqual(await p.evaluate(() => [$last().config.shows, $ed(".lbl").textContent]), [{ cultures: [] }, `custom · 0 of ${(await counts(p)).all} holidays · 2 everyday shows`]);
       }, { haform, cfg: { type: "custom:skyfolk-card", seasonal_run: 0.8, intensity: 0.8 } });
     } else {
       edTest("the editor's own form: entity list, switch, slider and calendars work and write the canonical config", async (p) => {
@@ -151,7 +159,7 @@ for (const haform of [true, false]) {
         assert.equal(read.helper, "Empty: follows the first weather entity (now weather.backyard)");
         assert.deepEqual(read.range, [["intensity", "0.3", "1.5", "0.05", "1"], ["band_strength", "0.5", "1.6", "0.05", "1"], ["phase_strength", "0.3", "1.5", "0.05", "1"]]);
         assert.deepEqual(read.boxes, [["seasonal_run", "1"], ["seasonal_pause", "3"]]);
-        assert.deepEqual(read.cultures, [["romania", true]]);
+        assert.deepEqual(read.cultures, await p.evaluate(() => Object.keys(sfTest.CULTURES).map((c) => [c, c === "romania"])), "every calendar, Romania alone ticked");
         const weather = p.locator("sf-form").first();
         await weather.locator("select").selectOption("weather.home");
         await p.getByRole("checkbox", { name: "Colour the sky by the \"feels like\" temperature" }).uncheck();
@@ -167,16 +175,18 @@ for (const haform of [true, false]) {
           { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.7, feels_like: false, shows: { cultures: [] } },
         ]);
         assert.deepEqual(await p.evaluate(() => window.leaks), []);
-        assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), "custom · 0 of 26 holidays · 2 everyday shows");
+        await helpers(p);
+        assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), `custom · 0 of ${(await counts(p)).all} holidays · 2 everyday shows`);
       }, { haform });
     }
 
     edTest("the holiday list: search with accents, sort, check all on what is visible, Back to Romania, the label", async (p) => {
       await ready(p);
       await helpers(p);
+      const n = await counts(p);
       const search = p.getByRole("searchbox", { name: "Search holidays" });
       await search.fill("SANZ");
-      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene"], "1 of 26 shown", "polite"]);
+      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene"], `1 of ${n.all} shown`, "polite"]);
       await search.fill("mos nic");
       assert.deepEqual(await p.evaluate(() => $rows(0)), ["mos-nicolae"]);
       await search.fill("sf");
@@ -184,7 +194,7 @@ for (const haform of [true, false]) {
       await p.getByRole("button", { name: "Uncheck all 3" }).click();
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { holidays: { "sf-andrei": false, "sf-ilie": false, "sf-maria": false } } });
       await p.evaluate(() => window.ed.setConfig($last().config));
-      assert.equal(await p.evaluate(() => $ed(".lbl").textContent), "Romania (custom) · 23 of 26 holidays · 2 everyday shows");
+      assert.equal(await p.evaluate(() => $ed(".lbl").textContent), `Romania (custom) · ${n.romania - 3} of ${n.all} holidays · 2 everyday shows`);
       assert.equal(await p.evaluate(() => $list(0).querySelectorAll("li:not([hidden]) .chg:not([hidden])").length), 3, "changed rows say so");
       await p.getByRole("button", { name: "Back to Romania" }).click();
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" });
@@ -195,7 +205,7 @@ for (const haform of [true, false]) {
       assert.equal(byName[0], "ziua-nationala", "1 Decembrie first by name");
       await p.getByLabel("Sort").first().selectOption("date");
       const byDate = await p.evaluate(() => $rows(0));
-      assert.equal(byDate.length, 26);
+      assert.equal(byDate.length, n.all);
       assert.notDeepEqual(byDate, byName);
       // ON NOW and the second line come from the core's calendar
       const row = await p.evaluate(() => { const li = $list(0).querySelector('li[data-id="mos-nicolae"]'); return { line: li.querySelector(".line").textContent, tags: [...li.querySelectorAll(".tag")].map((t) => t.textContent) }; });
@@ -217,9 +227,10 @@ for (const haform of [true, false]) {
       await p.getByRole("button", { name: "Maramureș" }).click();
       assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), ["sambra-oilor", "tanjaua"]);
       await p.getByRole("button", { name: "Nationwide" }).click();
-      assert.equal((await p.evaluate(() => $rows(0))).length, 18);
+      const n = await counts(p);
+      assert.equal((await p.evaluate(() => $rows(0))).length, n.nationwide);
       await p.getByRole("button", { name: "All", exact: true }).click();
-      assert.equal((await p.evaluate(() => $rows(0))).length, 26);
+      assert.equal((await p.evaluate(() => $rows(0))).length, n.all);
       // every checkbox has the show's name and a description, and works from the keyboard
       const box = p.getByRole("checkbox", { name: "Moș Nicolae" });
       assert.equal(await box.count(), 1);
@@ -294,7 +305,8 @@ for (const haform of [true, false]) {
       const got = await p.evaluate(() => ({ note: !$ed(".note").hidden, text: $ed(".note").textContent, pv: [...$list(0).querySelectorAll(".pv"), ...$list(1).querySelectorAll(".pv")].map((b) => b.disabled) }));
       assert.equal(got.note, true);
       assert.match(got.text, /Animations are turned off on this device \(reduced motion\).*preview still plays, with motion forced/);
-      assert.ok(got.pv.length === 28 && got.pv.every((d) => !d));
+      const n = await counts(p);
+      assert.ok(got.pv.length === n.all + n.everyday && got.pv.every((d) => !d));
     }, { haform, reduced: true });
   });
 }
@@ -394,7 +406,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(0).length === 26);
+    await until(p, () => $rows(0).length === $n.all);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
     assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae"] .menu button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .menu button[data-part="day"]').click());
@@ -420,7 +432,7 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(0).length === 26);
+    await until(p, () => $rows(0).length === $n.all);
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
     assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
