@@ -1,0 +1,290 @@
+// Skyfolk 0.2.6, show file "noel-fr": built from src/seasons/noel-fr.js by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
+export const version = "0.2.6";
+export const id = "noel-fr";
+export const helpers = ["sleigh","tree"];
+export default function (K) {
+"use strict";
+const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lampsLit, lazyArt, shown, smallHours, snowTop, sweat, treeOn, wrapsOn } = K;
+{ // the show's own code
+// noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with his basket and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
+//
+// The cards are the rooms of one home. Only what the sources record (their
+// ids in the show's research notes): the Advent calendar, a window a day
+// (s54, s53), the tree with the shoes at its foot, lined up by the children
+// before bed and filled by Père Noël (s54), the long supper of the 24th at a
+// laid table ending with the bûche carried in (s54, s53), the presents found
+// in and around the shoes in the morning (s54), presents for the wider
+// family in the days after (s54, s1). Père Noël is the show's own figure: a
+// long hooded robe in wine red tied with a cord, white fur round the hood
+// only, a long beard, a wicker basket on his back; not the card's other
+// Santas, not any company's. No sleigh (none in the sources), no crib, no
+// clergy, no foie gras, no wine: plain glasses and a plain jug.
+//
+// The story, by part and phase (plan() decides; the unit tests pin it down):
+//   lead, 22–23 Dec: the calendar (the child walks to it and opens the day's
+//     window: the sleigh family's bringerPass, the calendar its stop).
+//   day, 24 Dec: by day and in the small hours the last window, the table
+//     laid; from dusk, in turns: the supper (the parent brings the bûche to
+//     the table; the child lines up the shoes at the foot of the tree) and
+//     Père Noël (he fills the shoes: a present in each, two boxes beside).
+//   day, 25 Dec: in the small hours (still the night of the 24th) Père Noël;
+//     else the presents (full shoes, wrappings; the child takes a box).
+//   after, 26 Dec: the visit (the grandmother sets a present under the tree).
+// Weather (LOOKS on every walker, weatherOf() for the rest): umbrellas in
+// rain and storm, snow on heads and on the tree, lantern glow at night and in
+// fog, a hurry in storms, one slip on ice, breath in a frost, sweat in the
+// heat; the bûche under a glass cover in rain, storm and snow; the table's
+// candles and the tree's lights lit at dusk, at night and in fog, steady.
+
+// ---- art
+const NF_PAL = {
+  ...PAL,
+  x: "#8e1f3a", z: "#5e1428", m: "#2b3a67", c: "#f1e6c8", q: "#c09050", h: "#7d5a2c", j: "#3a3446", f: "#3f6b4a", G: "#c9c9cf", t: "#ffd65a",
+}; // x wine robe, z its shadow, m navy, c cream, q h wicker, j dark coat, f green coat, G grey hair, t flame
+// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
+const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
+
+// The child, 10 × 14, facing right: H cap, A hair, S scarf, C coat, L
+// trousers, B boots. Front hand (8, 7). Frames: walk 0–3, jump 4, slip 5,
+// stand 6, reach 7 (up, to a calendar window), kneel 8.
+const KID_TOP = ["...HHHH...", "..HHHHHH..", "..AAssss..", "..Asssks..", "...ssss...", "..SSSSSS..", "..SCCCCC..", "..CCCCCCs.", "..CCCCCC..", "..CCCCCC..", "...LLLL..."];
+const KID_LEGS = [
+  ["..LL..LL..", ".LL....LL.", ".BB....BBB"], ["...LLL....", "...LL.....", "...BBB...."], ["..LL..LL..", "..LL...LL.", "..BB...BBB"], ["...LLL....", "....LL....", "....BBB..."],
+  [".LL...LL..", ".BB....BB.", ".........."], ["LL......LL", "LL......LL", "BB......BB"], ["..LL..LL..", "..LL..LL..", ".BBB..BBB."], ["..LL..LL..", "..LL..LL..", ".BBB..BBB."],
+];
+const KID_ARMS = [{}, { 7: "..CCCCCCC.", 8: ".sCCCCC..." }, {}, { 7: "..CCCCCCC.", 8: ".sCCCCC..." }, { 7: "sCCCCCCCCs" }, { 7: "sCCCCCCCCs", 8: "..CCCCCC.." }, {}, { 3: "..Asssks.s", 4: "...ssss.C.", 5: "..SSSSSSC.", 6: "..SCCCCCC.", 7: "..CCCCCC.." }];
+const KID = [...KID_LEGS.map((legs, i) => [...fr(KID_TOP, KID_ARMS[i]), ...legs]), ["..........", "..........", ...fr(KID_TOP.slice(0, 9), { 7: "..CCCCCCCs" }), "..LLLLLL..", "..LL..LLL.", ".BB....BB."]];
+// The parent and the grandmother, 12 × 17: H hair, C coat, J jumper, L
+// legs, B shoes. Front hand (9, 8). Frames: walk 0–3, jump 4, slip 5, stand 6, give 7.
+const AD_TOP = ["....HHHH....", "...HHHHHH...", "..HHHsssss..", "..HHsssks...", "...HHssss...", "....ssss....", "...CCCCCC...", "..CCJJJJCC..", "..CCJJJJCs..", "..sCJJJJC...", "...CJJJJC...", "...CCCCCC...", "...CCCCCC..."];
+const AD_LEGS = [
+  ["...LL..LL...", "..LL....LL..", "..LL....LL..", ".BB......BBB"], ["....LLLL....", "....LLL.....", "....LL......", "....BBB....."],
+  ["...LL..LL...", "...LL...LL..", "..LL.....LL.", "..BB.....BBB"], ["....LLLL....", ".....LL.....", ".....LL.....", ".....BBB...."],
+  ["..LL...LL...", ".LL.....LL..", ".BB......BB.", "............"], [".LL......LL.", "LL........LL", "BB........BB", "............"],
+  ["...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."], ["...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."],
+];
+const AD_ARMS = [{}, { 8: "..CCJJJJCC..", 9: ".sCJJJJC...." }, {}, { 8: "..CCJJJJCC..", 9: ".sCJJJJC...." }, { 6: ".s.CCCCCC.s.", 7: "..CCJJJJCC.." }, { 8: "sCCCJJJJCCCs", 9: "...CJJJJC..." }, {}, { 8: "..CCJJJJCCCs", 9: "...CJJJJC..." }];
+const ADULT = AD_LEGS.map((legs, i) => [...fr(AD_TOP, AD_ARMS[i]), ...legs]);
+const PEOPLE = {
+  kid: [KID, { H: "r", A: "a", S: "r", C: "m", L: "k", B: "a" }],
+  parent: [ADULT, { H: "k", C: "j", J: "c", L: "j", B: "a" }],
+  granny: [ADULT.map((f) => fr(f, { 0: "..HH.HHH....", 1: ".HHHHHHHH..." })), { H: "G", C: "f", J: "c", L: "f", B: "a" }],
+};
+const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
+const STAND = 6, REACH = 7, KNEEL = 8, GIVE = 7;
+
+// Père Noël, 16 × 22, facing right: the hood with its fur edge, a long white
+// beard, the wine-red robe to the ankles tied with a gold cord, the wicker
+// basket on his back with presents at its top, brown boots. Frames: walk
+// 0–3, jump 4, slip 5, give 6 (bending to the shoes).
+const PN_TOP = [
+  "......xxxx......", ".....xxxxxxx....", ".ry.xxnnnnnnn...", "qyuqxxnsssssn...", "qhqqxxnssskss...", "qqhqxxnnsssss...",
+  "qhqqxxxnnnnnnn..", "qqhqxxxnnnnnnn..", "qhqqxxxxnnnnnxs.", "qqhqxxxxxnnnxx..", ".qqqxxxxxxnnxx..", "....xyyyyyyyyx..",
+  "....xxxxxxxxxx..", "....xxxxxxxxzx..", "....xxxxxxxxzx..", "...xxxxxxxxxzxx.", "...xxxxxxxxxzxx.", "...xxxxxxxxxxzx.", "...zzzzzzzzzzzz.", "..zzzzzzzzzzzzz.",
+];
+const PN_FEET = [
+  ["...aa.....aa....", "..aaa......aaa.."], ["......aaa.......", ".....aaaa......."], ["....aa....aa....", "...aaa.....aaa.."], [".......aaa......", "......aaaa......"],
+  ["...aa......aa...", "................"], [".aa.........aa..", "aaa..........aaa"], ["....aa...aa.....", "...aaa..aaa....."],
+];
+const PN_ARMS = [
+  {}, { 8: "qhqqxxxxnnnnnx..", 9: "qqhqxxxxxnnnxxs." }, {}, { 8: "qhqqxxxxnnnnnx..", 9: "qqhqxxxxxnnnxxs." },
+  { 6: "qhqqxxxnnnnnnnxs", 8: "qhqqxxxxnnnnnx.." }, { 8: "qhqqxxxxnnnnnxxs", 9: "qqhqxxxxxnnnxx.." },
+  { 8: "qhqqxxxxnnnnnxx.", 9: "qqhqxxxxxnnnxxx.", 10: ".qqqxxxxxxnnxxxs" },
+];
+const PERE_NOEL = PN_FEET.map((feet, i) => [...fr(PN_TOP, PN_ARMS[i]), ...feet]);
+const PN_FRAMES = { walk: 4, jump: 4, slip: 5, give: 6 };
+
+// The Advent calendar, 19 × 17: a little roof, a dark red board, 24 small
+// doors in four rows of six, shut gold; frame k: the first 21 + k open (cream,
+// a sweet behind each). The child's stop: waiting at the doors open so far, filled one more.
+const CAL_DOOR_X = [1, 4, 7, 10, 13, 16], CAL_DOOR_Y = [5, 8, 11, 14];
+const CALENDAR = [21, 22, 23, 24].map((open) => {
+  let g = ["........xxx........", "......xxxxxxx......", "....xxxxxxxxxxx....", "..xxxxxxxxxxxxxxx..", ...Array.from({ length: 13 }, () => "d".repeat(19))];
+  for (let i = 0; i < 24; i++) {
+    const x = CAL_DOOR_X[i % 6], y = CAL_DOOR_Y[Math.floor(i / 6)], o = i < open;
+    g = dots(g, [[x, y, o ? "c" : "y"], [x + 1, y, o ? "r" : "y"], [x, y + 1, o ? "c" : "q"], [x + 1, y + 1, o ? "c" : "q"]]);
+  }
+  return g;
+});
+
+// The table, 26 × 11: a red cloth with a gold edge, plates, plain glasses, a plain jug, two
+// candles. Frames: 0 laid, 1 the bûche on it, 2 and 3 the same with the
+// candles lit (a steady flame). The parent's stop.
+const TABLE_ROWS = [
+  ".....F..............F.....", ".....w.....HR........w....", ".g...w....BDBBDB..v.w...g.", ".gww.w...BBBDBBBE.vv.wwgg.",
+  "yyyyyyyyyyyyyyyyyyyyyyyyyy", "rdrrrrrrrrrrrrrrrrrrrrrrdr", "rdrrrrrrrrrrrrrrrrrrrrrrdr", ".a......................a.", ".a......................a.", ".a......................a.", ".a......................a.",
+];
+const TABLE = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([lit, buche]) => tint([TABLE_ROWS], { F: lit ? "t" : "", ...(buche ? { B: "b", D: "a", E: "l", H: "e", R: "r" } : {}) })[0]);
+const LAID = 0, BUCHE = 1, LIT = 2;
+
+// The bûche, 10 × 6, carried on its board: plain (0), under a glass cover (1).
+const BUCHE_CARRY = [
+  ["..........", "....er....", ".bbabbbbl.", ".babbbabl.", ".bbbbbbbl.", "wwwwwwwwww"],
+  ["...vvvv...", ".vv.er.vv.", "vbbabbbblv", "vbabbbablv", "vbbbbbbblv", "wwwwwwwwww"],
+];
+// A pair of shoes, 9 × 6 (S the leather): 0 not there yet (clear), 1 empty,
+// 2 a little present in each.
+const SHOE = ["SS...SS..", "SSSS.SSSS", "kkkk.kkkk"];
+const SHOES = [blank(9, 6), [...blank(9, 3), ...SHOE], [".........", "r....y...", "yy...ee..", ...SHOE]];
+const SHOE_INK = ["a", "r", "v"]; // a grown-up's, a child's, the little one's
+const SHOES_CARRY = ["rr.aa.", "rrraaa", "kkkkkk"]; // in the child's arms
+const NOT_YET = 0, EMPTY = 1, FILLED = 2;
+
+const NF = (frames, o = {}) => ({ frames, pal: NF_PAL, ...o });
+const snowOf = (frames) => NF(snowTop(frames, { rel: true }), { ring: false });
+const ART = {
+  ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, NF(people(who))], [`${who}Snow`, snowOf(people(who))]])),
+  pereNoel: NF(PERE_NOEL), pereNoelSnow: snowOf(PERE_NOEL),
+  calendar: NF(CALENDAR), table: NF(TABLE), buche: NF([BUCHE_CARRY[0]]), bucheCovered: NF([BUCHE_CARRY[1]]),
+  ...Object.fromEntries(SHOE_INK.map((ink, i) => [`shoes${i}`, NF(tint(SHOES, { S: ink }))])), shoesCarry: NF([SHOES_CARRY]),
+};
+const sprites = lazyArt(ART);
+
+// ---- the plan (pure; the unit tests pin it down)
+const NF_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "n"] }; // i: the family's light green, never its fir green
+const GIFTS = [["y", "r"], ["u", "n"], ["e", "y"]];
+function weatherOf(ctx) {
+  const f = ctx.family;
+  return { covered: f === "rain" || f === "storm" || f === "snow" };
+}
+// n: the sequence of the window (0, 1, …). The scene, and what the scenery
+// shows as it starts: cal (the calendar's frame, or null), table (its frame,
+// or null), shoes (their frame, or null: put away), gifts (boxes by the
+// tree), wraps (the wrappings on the cards).
+function plan(ctx, n = 0) {
+  const lit = lampsLit(ctx) ? LIT : 0, eve = evening(ctx), small = smallHours(ctx);
+  const base = { cal: null, table: null, shoes: NOT_YET, gifts: 0, wraps: false };
+  if (ctx.part === "lead") return { ...base, scene: "calendar", cal: Math.max(0, Math.min(1, 2 - (ctx.daysToDay || 2))) };
+  if (ctx.part === "after") return { ...base, scene: "visit", shoes: null, gifts: 2, wraps: true };
+  if (!ctx.dayIndex) {
+    if (!eve) return { ...base, scene: "calendar", cal: 2, table: lit + LAID };
+    return n % 2 ? { ...base, scene: "pereNoel", table: lit + BUCHE, shoes: EMPTY } : { ...base, scene: "supper", table: lit + LAID };
+  }
+  if (small) return { ...base, scene: "pereNoel", table: lit + BUCHE, shoes: EMPTY };
+  return { ...base, scene: "presents", shoes: FILLED, gifts: 2, wraps: true };
+}
+// What stands at the foot of the tree: the three pairs of shoes (frame s,
+// or none when s is null) and k boxes.
+const row = (S, s, k) => [...(s == null ? [] : SHOE_INK.map((_, i) => ({ sprite: S[`shoes${i}`], frame: s }))), ...GIFTS.slice(0, k).map((g) => giftArt(...g))];
+
+// ---- the scenery: the tree, the row at its foot, the table, the calendar, the wrappings
+function scenery(run, ctx, p) {
+  const S = sprites(), tree = treeOn(run, NF_TREE);
+  const under = tree ? giftsUnder(run, tree, row(S, p.shoes, p.gifts), { room: row(S, FILLED, 2) }) : null;
+  run.nfUnder = under && !under.dead ? under : null;
+  const keep = [tree, run.nfUnder].filter(Boolean).map((d) => d.data.el);
+  if (p.wraps && tree) wrapsOn(run, { tree, cards: run.nfUnder && run.nfUnder.data.el !== tree.data.el ? 1 : 2 });
+  if (p.table != null) keep.push(...onceStop(run, { sprite: S.table, id: "table", from: p.table & LIT, avoid: keep.slice() }, p.table, S.parent.h));
+  if (p.cal != null) onceStop(run, { sprite: S.calendar, id: "calendar", from: p.cal, avoid: keep.slice() }, p.cal, S.kid.h);
+  return tree;
+}
+// A stop of the show's own picture, put on one card the first time (by the
+// family, where a walker of height h can go), shown in frame f. → its cards.
+function onceStop(run, st, f, h) {
+  const key = `nf:${st.id}`, d = bringerStops(run, st, { frame: f, n: run[key] ? 0 : 1, h });
+  if (d && d.data.spots.length) run[key] = true;
+  return d ? d.data.spots.map((s) => s.el) : [];
+}
+// The row at the foot of the tree as the stop of a walk (no picture of the family's: giftsUnder draws it).
+function rowStop(run) {
+  const st = { id: "row", from: 0, n: 0, ms: 1300 };
+  if (run.nfUnder) bringerStops(run, st, { at: [{ decor: run.nfUnder }], frame: 0 });
+  return st;
+}
+
+// ---- the walkers
+const FIT = { kid: { umbrella: [2, -18], mouth: [4, 10], glow: 70 }, adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80 }, pn: { umbrella: [8, -14], mouth: [10, 12], glow: 96 } };
+const HOLD = { kid: [10, 8], adult: [12, 10] };
+const FRAMES = (give) => ({ walk: 4, jump: 4, slip: 5, stand: STAND, give });
+function walker(run, ctx, who, o) {
+  const S = sprites(), look = LOOKS.of(ctx), fit = FIT[who === "kid" ? "kid" : who === "pereNoel" ? "pn" : "adult"];
+  return bringerPass(run, {
+    sprite: S[who], name: o.name, look, side: run.nfSide, speed: o.speed, frames: o.frames, stops: o.stops, onStop: o.onStop,
+    dress: (el) => {
+      LOOKS.dress(run, el, look, { umbrella: fit.umbrella, strips: { snow: S[`${who}Snow`] }, glow: fit.glow, mouth: fit.mouth });
+      if (o.prop) run.wear(el, o.prop, ...HOLD[who === "kid" ? "kid" : "adult"], "prop");
+    },
+  });
+}
+const drop = (a) => { const img = a.el.querySelector('img[data-look="prop"]'); if (img) img.remove(); };
+
+// ---- the scenes
+async function calendar(run, ctx, p) {
+  const S = sprites();
+  await walker(run, ctx, "kid", { name: "kid", speed: 58, frames: FRAMES(REACH), stops: { sprite: S.calendar, id: "calendar", from: p.cal, n: 0, ms: 1500 } });
+  await run.sleep(1400);
+}
+async function supper(run, ctx, p, tree) {
+  const S = sprites(), cover = weatherOf(ctx).covered;
+  const r = await walker(run, ctx, "parent", {
+    name: "parent", speed: 54, frames: FRAMES(GIVE), prop: cover ? S.bucheCovered : S.buche,
+    stops: { sprite: S.table, id: "table", from: p.table, n: 0, ms: 1200 }, onStop: (spot, a) => drop(a),
+  });
+  if (run.dead || !r.done || !(await run.sleep(900)) || !tree) return;
+  await walker(run, ctx, "kid", {
+    name: "kid", speed: 56, frames: FRAMES(KNEEL), prop: S.shoesCarry, stops: rowStop(run),
+    onStop: (spot, a) => { drop(a); giftsUnder(run, tree, row(S, EMPTY, 0)); },
+  });
+  await run.sleep(1400);
+}
+async function pereNoel(run, ctx, p, tree) {
+  const S = sprites();
+  await walker(run, ctx, "pereNoel", {
+    name: "pere-noel", speed: 52, frames: PN_FRAMES, stops: rowStop(run),
+    onStop: () => { if (tree) giftsUnder(run, tree, row(S, FILLED, 2)); },
+  });
+  await run.sleep(1500);
+}
+async function presents(run, ctx, p, tree) {
+  const S = sprites();
+  await walker(run, ctx, "kid", {
+    name: "kid", speed: 58, frames: FRAMES(KNEEL), stops: rowStop(run),
+    onStop: (spot, a) => { if (tree) giftsUnder(run, tree, row(S, FILLED, 1)); run.wear(a.el, giftArt(...GIFTS[1]), ...HOLD.kid, "prop"); },
+  });
+  await run.sleep(1400);
+}
+async function visit(run, ctx, p, tree) {
+  const S = sprites();
+  await walker(run, ctx, "granny", {
+    name: "granny", speed: 46, frames: FRAMES(GIVE), prop: giftArt(...GIFTS[2]), stops: rowStop(run),
+    onStop: (spot, a) => { drop(a); if (tree) giftsUnder(run, tree, row(S, null, 3)); },
+  });
+  await run.sleep(1500);
+}
+const SCENES = { calendar, supper, pereNoel, presents, visit };
+
+// ---- one sequence
+async function noelFr(run, ctx) {
+  const n = run.nfN || 0;
+  run.nfN = n + 1;
+  run.nfSide = -(run.nfSide || -1); // alternate the side
+  const p = plan(ctx, n);
+  if (!(await run.settle(1500))) return;
+  const tree = scenery(run, ctx, p);
+  await SCENES[p.scene](run, ctx, p, tree);
+}
+
+defineSeason({
+  id: "noel-fr",
+  name: "Noël",
+  cultures: ["france"],
+  date: DATE.fixed(12, 24, 12, 25),
+  region: "nationwide",
+  parts: { lead: { days: 2 }, after: { days: 1 } },
+  snowCaps: true,
+  play: noelFr,
+  art: ART,
+  selftest: {
+    part: "day",
+    weather: { condition: "sunny", phase: "morning" },
+    actor: { name: "a child", select: '[data-sf-actor="kid"]' },
+    decor: { name: "the tree", id: "tree", min: 1 },
+  },
+  internals: {
+    ART, NF_PAL, PEOPLE, KID, ADULT, PERE_NOEL, PN_FRAMES, CALENDAR, TABLE, BUCHE_CARRY, SHOES, SHOE_INK, SHOES_CARRY,
+    NF_TREE, GIFTS, LAID, BUCHE, LIT, NOT_YET, EMPTY, FILLED, STAND, REACH, KNEEL, GIVE, plan, weatherOf, people, sprites,
+  },
+});
+} // end of the show's own code
+}
