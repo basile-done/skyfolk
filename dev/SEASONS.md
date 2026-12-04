@@ -233,10 +233,13 @@ condition holds; nothing is remembered.
   toolkit does this for you (below, "The keep-clear zone"); the conformance
   suite and the live self-test check it.
 - **Animate `transform` and `opacity` only** (GPU-cheap on phones).
-- **Content.** Always a character, unless showing it would be offensive;
-  then a stand-in from the tradition that cannot be mistaken for the figure
-  left out. No clergy or sacred figures, no copyrighted characters, no flags
-  of other countries, no real people. Keep it light and charming.
+- **Content.** Always a character, and nothing controversial or insulting.
+  Religious and traditional figures, symbols and pageant roles that are part
+  of how the holiday is celebrated are in scope, drawn respectfully, never as
+  the joke; the rite itself is not acted out. A stand-in only where showing a
+  figure would offend, mock or be contested, and never mistakable for it. No
+  copyrighted characters, no flags of other countries, no real people. Keep
+  it light and charming. The full rule is in docs/DECISIONS.md, "Content rules".
 
 ## Step by step
 
@@ -1048,7 +1051,7 @@ seasons; you can run it for yours in the console of the mock:
 1. The three file paths, and that nothing else changed (`git status`).
 2. The story: what each part shows, how it reacts to weather, daylight and
    temperature, and why it keeps the spirit of the holiday; the character
-   (or the stand-in, and why).
+   (or the stand-in, and why the figure itself could not be shown).
 3. Dates: the rule, lead/after lengths, any overlaps you saw with
    the other holidays.
 4. Test results: `SF_SKIP_BUILT_CHECK=1 npm run test:unit` totals; your own suites.

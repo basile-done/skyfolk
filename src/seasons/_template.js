@@ -22,10 +22,12 @@
 //   - The host stays idle: no Home Assistant calls, no fetch, no storage,
 //     no timers or listeners outside `run` (they would outlive the window).
 //   - Original pixel art only, embedded below as rows of palette characters.
-//     Always a character, unless showing it would be offensive; then a
-//     stand-in from the tradition that cannot be mistaken for the figure
-//     left out. No clergy or sacred figures, no copyrighted characters, no
-//     flags of other countries, no real people.
+//     Always a character, and nothing controversial or insulting. Religious
+//     and traditional figures and pageant roles that are part of how the day
+//     is celebrated are in scope, drawn respectfully; the rite is not acted
+//     out. A stand-in only where a figure would offend, mock or be contested,
+//     never mistakable for it. No copyrighted characters, no flags of other
+//     countries, no real people.
 //   - Tell a different beat in lead / day / after; keep the spirit of the
 //     holiday rather than a one-day doodle.
 //   - Animate transform and opacity only. Card-tied things go through
