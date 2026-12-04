@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("noel-fr");
 const I = S.internals;
-const { ART, KID, ADULT, PERE_NOEL, PN_FRAMES, CALENDAR, TABLE, BUCHE_CARRY, SHOES, LAID, BUCHE, LIT, NOT_YET, EMPTY, FILLED, plan, weatherOf } = I;
+const { ART, KID, ADULT, PERE_NOEL, PN_FRAMES, CALENDAR, TABLE, BUCHE_CARRY, SHOES, LAID, BUCHE, NOT_YET, EMPTY, FILLED, plan, weatherOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const c = (part, phase, o = {}, n = 0) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o }, n);
@@ -49,28 +49,31 @@ describe("noel-fr on the calendar", () => {
 });
 
 describe("noel-fr: the scene per part, phase and sequence", () => {
-  test("22–23 Dec: the Advent calendar in every phase, one more window each day; nothing at the tree's foot yet", () => {
+  test("22–23 Dec: the Advent calendar in every phase but the small hours, one more window each day; nothing at the tree's foot yet", () => {
     for (const phase of PHASES) for (const rising of [null, true, false]) {
-      assert.deepEqual([c("lead", phase, { ...D22, rising }).scene, c("lead", phase, { ...D22, rising }).cal], ["calendar", 0]);
-      assert.deepEqual([c("lead", phase, { ...D23, rising }).scene, c("lead", phase, { ...D23, rising }).cal], ["calendar", 1]);
+      const scene = phase === "night" && rising === true ? "quiet" : "calendar";
+      assert.deepEqual([c("lead", phase, { ...D22, rising }).scene, c("lead", phase, { ...D22, rising }).cal], [scene, 0]);
+      assert.deepEqual([c("lead", phase, { ...D23, rising }).scene, c("lead", phase, { ...D23, rising }).cal], [scene, 1]);
       assert.equal(c("lead", phase, D22).shoes, NOT_YET);
       assert.equal(c("lead", phase, D22).table, null);
     }
   });
-  test("24 Dec by day and in the small hours: the last window, the table laid (its candles lit only when lamps are)", () => {
-    for (const phase of ["dawn", "morning", "afternoon"]) assert.deepEqual(c("day", phase, D24), { scene: "calendar", cal: 2, table: LAID, shoes: NOT_YET, gifts: 0, wraps: false });
-    assert.deepEqual(c("day", "night", { ...D24, rising: true }), { scene: "calendar", cal: 2, table: LIT + LAID, shoes: NOT_YET, gifts: 0, wraps: false });
-    assert.equal(c("day", "morning", { ...D24, family: "fog" }).table, LIT + LAID, "lamps lit in fog");
+  test("24 Dec by day: the last window, the table laid; in the small hours a quiet walk, the window shut, no table yet", () => {
+    for (const phase of ["dawn", "morning", "afternoon"]) for (const family of ["clear", "fog"]) assert.deepEqual(c("day", phase, { ...D24, family }), { scene: "calendar", cal: 2, table: LAID, shoes: NOT_YET, gifts: 0, wraps: false });
+    assert.deepEqual(c("day", "night", { ...D24, rising: true }), { scene: "quiet", cal: 2, table: null, shoes: NOT_YET, gifts: 0, wraps: false });
+  });
+  test("nobody opens a window in the small hours", () => {
+    for (const [part, o] of [["lead", D22], ["lead", D23], ["day", D24]]) assert.equal(c(part, "night", { ...o, rising: true }).scene, "quiet");
   });
   test("24 Dec from dusk: the supper and Père Noël take turns, the supper first", () => {
     for (const o of [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }]) {
-      assert.deepEqual(c("day", o.phase, { ...D24, ...o }, 0), { scene: "supper", cal: null, table: LIT + LAID, shoes: NOT_YET, gifts: 0, wraps: false });
-      assert.deepEqual(c("day", o.phase, { ...D24, ...o }, 1), { scene: "pereNoel", cal: null, table: LIT + BUCHE, shoes: EMPTY, gifts: 0, wraps: false });
+      assert.deepEqual(c("day", o.phase, { ...D24, ...o }, 0), { scene: "supper", cal: null, table: LAID, shoes: NOT_YET, gifts: 0, wraps: false });
+      assert.deepEqual(c("day", o.phase, { ...D24, ...o }, 1), { scene: "pereNoel", cal: null, table: BUCHE, shoes: EMPTY, gifts: 0, wraps: false });
       assert.deepEqual([2, 3, 4].map((n) => c("day", o.phase, { ...D24, ...o }, n).scene), ["supper", "pereNoel", "supper"]);
     }
   });
   test("25 Dec: Père Noël in the small hours (still the night of the 24th); the presents in every other phase", () => {
-    assert.deepEqual(c("day", "night", { ...D25, rising: true }), { scene: "pereNoel", cal: null, table: LIT + BUCHE, shoes: EMPTY, gifts: 0, wraps: false });
+    assert.deepEqual(c("day", "night", { ...D25, rising: true }), { scene: "pereNoel", cal: null, table: BUCHE, shoes: EMPTY, gifts: 0, wraps: false });
     for (const phase of PHASES) for (const rising of phase === "night" ? [null, false] : [null, true, false]) {
       assert.deepEqual(c("day", phase, { ...D25, rising }, 1), { scene: "presents", cal: null, table: null, shoes: FILLED, gifts: 2, wraps: true });
     }
@@ -104,7 +107,7 @@ describe("noel-fr: sprites and content", () => {
     assert.deepEqual([size(KID), KID.length], [[10, 14], 9]);
     assert.deepEqual([size(ADULT), ADULT.length], [[12, 17], 8]);
     assert.deepEqual([size(PERE_NOEL), PERE_NOEL.length], [[16, 22], 7]);
-    assert.deepEqual([size(CALENDAR), CALENDAR.length, size(TABLE), TABLE.length, size(SHOES), SHOES.length], [[19, 17], 4, [26, 11], 4, [9, 6], 3]);
+    assert.deepEqual([size(CALENDAR), CALENDAR.length, size(TABLE), TABLE.length, size(SHOES), SHOES.length], [[19, 17], 4, [26, 10], 2, [9, 6], 3]);
     assert.equal(PN_FRAMES.give, 6);
   });
   test("the Advent calendar: 24 doors, 21 to 24 of them open", () => {
@@ -112,11 +115,9 @@ describe("noel-fr: sprites and content", () => {
     assert.deepEqual(CALENDAR.map(open), [21, 22, 23, 24]);
     assert.deepEqual(CALENDAR.map((g) => open(g) + shut(g)), [24, 24, 24, 24]);
   });
-  test("the table: the bûche only in its frames, the lit frames differ from the unlit only in the two flames (steady)", () => {
-    const diff = (a, b) => a.flatMap((r, y) => [...r].map((ch, x) => (ch !== b[y][x] ? `${x},${y}` : null)).filter(Boolean));
-    assert.deepEqual(diff(TABLE[LAID], TABLE[LIT + LAID]), ["5,0", "20,0"]);
-    assert.deepEqual(diff(TABLE[BUCHE], TABLE[LIT + BUCHE]), ["5,0", "20,0"]);
+  test("the table: laid, and the bûche on it; no candles or flames (none is recorded for France)", () => {
     assert.ok(!TABLE[LAID].join("").includes("b") && TABLE[BUCHE].join("").includes("b"));
+    for (const g of TABLE) assert.ok(!g.join("").includes("t"), "no flame");
   });
   test("no wine on the table: plain glasses and a plain jug only (no red or dark red liquid)", () => {
     for (const g of TABLE) assert.ok(!g.slice(1, 4).some((r) => /[d]/.test(r)));
@@ -138,8 +139,9 @@ describe("noel-fr: sprites and content", () => {
       assert.ok(f.slice(12, 20).every((r) => !r.includes("n")), "no white hem");
     }
   });
-  test("the tree's lights are never the fir's own green", () => {
+  test("the tree's lights are never the fir's own green; no topper (none is recorded)", () => {
     assert.ok(!I.NF_TREE.lightColours.some((col) => col === "e" || col === "j"));
+    assert.equal(I.NF_TREE.topper, "none");
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.NF_PAL, `${k}: ${ch}`);

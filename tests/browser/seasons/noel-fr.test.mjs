@@ -40,7 +40,7 @@ describe("noel-fr", () => {
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.daysToDay]; }), ["lead", 2]);
   }, { mode: "window", cfg: cfg("lead", "sunny", "afternoon"), timeout: 90000 });
 
-  h.test("24 Dec by day: the last window, the table laid with its candles unlit", async (p) => {
+  h.test("24 Dec by day: the last window, the table laid", async (p) => {
     await until(p, () => T.decor("calendar").length === 1 && T.decor("table").length === 1, null, 15000);
     assert.deepEqual(await stops(p, "table"), [0]);
     assert.deepEqual(await stops(p, "calendar"), [2]);
@@ -54,12 +54,12 @@ describe("noel-fr", () => {
     assert.ok(!cards.slice(2).includes(cards[0]) && !cards.slice(2).includes(cards[1]), `not on the tree's or the row's card: ${cards}`);
   }, { mode: "window", cfg: cfg("day", "cloudy", "morning"), timeout: 90000 });
 
-  h.test("24 Dec at dusk: the parent carries the bûche to the lit table, the child lines up the shoes at the foot of the tree", async (p) => {
+  h.test("24 Dec at dusk: the parent carries the bûche to the table, the child lines up the shoes at the foot of the tree", async (p) => {
     await until(p, () => T.decor("table").length === 1 && T.decor("tree-under").length === 1, null, 15000);
-    assert.deepEqual(await stops(p, "table"), [2], "laid, the candles lit");
+    assert.deepEqual(await stops(p, "table"), [0], "laid");
     await seen(p, actor("parent"));
     assert.ok(await holds(p, "parent"), "the bûche in the parent's hands");
-    await until(p, () => T.decor("table").some((b) => b.querySelector('[data-frame="3"]')), null, 60000);
+    await until(p, () => T.decor("table").some((b) => b.querySelector('[data-frame="1"]')), null, 60000);
     await seen(p, actor("kid"), 30000);
     await rowIs(p, [1, 1, 1]);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="pere-noel"]')), false, "not yet");
@@ -68,7 +68,7 @@ describe("noel-fr", () => {
   h.test("the night of the 24th: Père Noël walks to the shoes and fills them, two boxes beside; no sleigh", async (p) => {
     await until(p, () => T.decor("tree-under").length === 1 && T.decor("table").length === 1, null, 15000);
     assert.deepEqual(await row(p), [1, 1, 1], "the shoes lined up, empty");
-    assert.deepEqual(await stops(p, "table"), [3], "the bûche on the table");
+    assert.deepEqual(await stops(p, "table"), [1], "the bûche on the table");
     await seen(p, actor("pere-noel"));
     await rowIs(p, [2, 2, 2, 0, 0]);
     assert.deepEqual(await ctxOf(p), ["day", 1, "night"]);
@@ -87,7 +87,8 @@ describe("noel-fr", () => {
       while (performance.now() - t0 < 3000) { most = Math.max(most, shoes()); await T.sleep(50); }
       return { most };
     }, actor("pere-noel"));
-    if (!r.early) assert.ok(r.most <= 3, `the shoes alone (${r.most})`);
+    assert.ok(!r.early, "the scroll came after he had filled the shoes: nothing was checked");
+    assert.ok(r.most <= 3, `the shoes alone (${r.most})`);
   }, { mode: "window", cfg: cfg("day:1", "clear-night", "night", { rising: true }), timeout: 120000 });
 
   h.test("the 25th: the shoes full, two boxes beside, the wrappings on the cards; the child takes a present", async (p) => {
