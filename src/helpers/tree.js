@@ -177,21 +177,30 @@ function treeDress(run, d, stage) {
 // The show's pictures (list: painted sprites, or { sprite, frame }: gifts,
 // shoes) side by side at the tree's foot, on its card, left of it; on a card
 // of their own (top-left) when the tree's card has no room. Called again
-// with another list, the same decoration shows the new one. → the
-// decoration, or null (no tree, no room).
+// with another list, the same decoration shows the new one, its box sized
+// to it; a list that no longer fits where it stands moves (the old box
+// leaves, a new one comes where it fits). → the decoration, or null (no
+// tree, no room).
 function giftsUnder(run, d, list) {
   const items = (list || []).map((x) => (x && x.sprite ? x : { sprite: x, frame: 0 })).filter((x) => x.sprite);
-  const key = `sfUnder:${d && d.id}`;
-  if (run[key] && !run[key].dead) {
-    run[key].data.items = items;
-    DECOR.redraw(run[key]);
-    return run[key];
+  const key = `sfUnder:${d && d.id}`, old = run[key] && !run[key].dead ? run[key] : null;
+  if (!d || d.dead || !items.length) {
+    if (old) { old.data.items = items; DECOR.redraw(old); }
+    return old;
   }
-  if (!d || d.dead || !items.length) return null;
   const S = d.sfTreeArt, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   const w = items.reduce((s, x) => s + x.sprite.w, 0) + 2 * (items.length - 1), h = Math.max(...items.map((x) => x.sprite.h));
   const tc = cards.find((c) => c.el === d.data.el), inset = TREE_INSET + S.tree.w + 2, onTree = tc && tc.width >= w + 2 * inset;
   const c = onTree ? tc : cards.find((k) => k.el !== d.data.el);
+  if (old) {
+    old.data.items = items;
+    if (!c || (old.data.el === c.el && old.zone === (onTree ? "top-right" : "top-left"))) {
+      Object.assign(old, { w, h });
+      DECOR.redraw(old);
+      return old;
+    }
+    DECOR.retire(old);
+  }
   if (!c) return null;
   return treeLive(run[key] = run.decorate({
     id: `${d.id}-under`, keep: d.keep, zone: onTree ? "top-right" : "top-left", w, h, inset: onTree ? inset : 14, sink: 2,
@@ -200,7 +209,7 @@ function giftsUnder(run, d, list) {
     draw(box) {
       let x = 0;
       box.el.innerHTML = box.data.items.map((it, i) => {
-        const html = frameHtml(it.sprite, it.frame || 0, x, h - it.sprite.h, { foot: true, attrs: `data-under="${i}"` });
+        const html = frameHtml(it.sprite, it.frame || 0, x, box.h - it.sprite.h, { foot: true, attrs: `data-under="${i}"` });
         x += it.sprite.w + 2;
         return html;
       }).join("");

@@ -26,7 +26,7 @@ after(() => { document.createElement = realCreate; });
 describe("sleigh: the family", () => {
   test("loaded with the show that names it; its names in the toolkit; every name carries the family's prefix", () => {
     assert.ok(T.LOADER.helpers.get("sleigh"), "loaded");
-    for (const n of ["bringerPass", "sleighArt", "sleighPass", "sleighAway"]) {
+    for (const n of ["bringerPass", "bringerStops", "sleighArt", "sleighPass", "sleighAway"]) {
       assert.ok(NAMES.includes(n), n);
       assert.equal(typeof K[n], "function", n);
     }
@@ -108,5 +108,32 @@ describe("sleigh: where the bringer stops", () => {
     const s = K.sleighStopsOn(d, [leg(A, 30, 270), leg(B, 350, 590)], 2, 28);
     assert.deepEqual(s.map((x) => [x.leg, x.spot === waiting, !!x.fresh]), [[0, true, false]], "the waiting one, no new one on a card that has one");
     assert.deepEqual(K.sleighStopsOn(d, [leg(A, 200, 270)], 2, 28), [], "behind the bringer's start on that leg: not visited");
+  });
+  test("from: stops that wait in another frame (filled twice by two walkers: hung, then full); new ones start in it", () => {
+    const hung = { el: "a", frac: 0.5, frame: 1 }, bare = { el: "b", frac: 0.5, frame: 0 };
+    const d = { data: { spots: [hung, bare] } };
+    const s = K.sleighStopsOn(d, [leg(A, 30, 270), leg(B, 350, 590), leg(c("c", 640, 300), 660, 900)], 2, 28, 1);
+    assert.deepEqual(s.map((x) => [x.leg, x.spot === hung, !!x.fresh, x.spot.frame]), [[0, true, false, 1], [2, false, true, 1]], "the hung one, a new one at frame 1; the bare one is not this walker's");
+    assert.deepEqual(K.sleighStopsOn(d, [leg(B, 350, 590)], 2, 28).map((x) => x.spot === bare), [true], "from 0 by default");
+    assert.deepEqual(K.sleighStopsOn({ data: { spots: [] } }, [leg(A, 30, 270), leg(B, 350, 590)], 2, 28, 0, ["a"]).map((x) => x.leg), [1], "no new stop on a card to avoid");
+  });
+  test("bringerStops: the show's stops put up without a walk; every stop shows the frame asked for; n new cards, top rows first, room for the bringer", () => {
+    const forPass = T.DECOR.forPass, redraw = T.DECOR.redraw, drawn = [];
+    const card = (el, top, left, width, room = 200) => ({ el, top, left, width, l: left, r: left + width, room });
+    T.DECOR.forPass = () => [card("low", 400, 0, 300), card("top", 120, 0, 300), card("tight", 120, 320, 300, 10), card("top2", 120, 640, 300)];
+    T.DECOR.redraw = (x) => drawn.push(x);
+    try {
+      const run = { owner: {}, decorate: (spec) => Object.assign(spec, { dead: false, boxes: new Map(), data: spec.data }) };
+      const sp = { w: 30, h: 22 }, st = { sprite: sp, id: "socks", from: 1 };
+      const d = K.bringerStops(run, st, { frame: 1 });
+      assert.equal(d.id, "socks");
+      assert.deepEqual(d.data.spots.map((s) => [s.el, s.frame]), [["top", 1], ["top2", 1]], "top rows first, not a card without room");
+      assert.equal(K.bringerStops(run, st, { frame: 2, n: 0 }), d, "the same decoration");
+      assert.deepEqual(d.data.spots.map((s) => s.frame), [2, 2], "every stop at the frame asked for, no new card");
+      assert.equal(d.data.from, 1);
+      assert.equal(drawn.length, 2);
+      const r2 = { owner: {}, decorate: run.decorate };
+      assert.deepEqual(K.bringerStops(r2, { ...st, avoid: ["top"] }, { frame: 1 }).data.spots.map((s) => s.el), ["top2", "low"], "none on a card to avoid");
+    } finally { T.DECOR.forPass = forPass; T.DECOR.redraw = redraw; }
   });
 });

@@ -203,6 +203,17 @@ describe("tree: on the cards", () => {
     const u2 = K.giftsUnder(r2, d2, Array(5).fill(g));
     assert.deepEqual([u2.zone, u2.inset, u2.data.el], ["top-left", 14, "a"], "no room by the tree: another card");
     assert.equal(K.giftsUnder(fakeRun(CARDS), null, [g]), null, "no tree");
+    // a longer list: the box grows where it fits, or moves to a card where it does
+    const r3 = fakeRun(CARDS), d3 = K.treeOn(r3, {}), retired = [], realRetire = DECOR.retire;
+    DECOR.retire = (x) => retired.push(x);
+    try {
+      const u3 = K.giftsUnder(r3, d3, [g]);
+      assert.equal(K.giftsUnder(r3, d3, [g, g, g]), u3, "grows in place");
+      assert.equal(u3.w, 3 * 18 + 4);
+      const u4 = K.giftsUnder(r3, d3, Array(12).fill(g));
+      assert.notEqual(u4, u3);
+      assert.deepEqual([retired.length, u4.zone, u4.data.el, u4.w], [1, "top-left", "a", 12 * 18 + 22], "the old box leaves, a new one where it fits");
+    } finally { DECOR.retire = realRetire; }
   });
   test("wrapsOn: once per window, on the tree's card first, then the next cards (o.cards of them)", () => {
     const run = fakeRun(CARDS), d = K.treeOn(run, {}), w = K.wrapsOn(run, { tree: d, cards: 2 });

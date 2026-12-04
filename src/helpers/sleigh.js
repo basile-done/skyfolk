@@ -1,4 +1,4 @@
-// sleigh: a gift-bringer's walk with stops, and the sleigh's fly-past (bringerPass, sleighArt, sleighPass, sleighAway)
+// sleigh: a gift-bringer's walk with stops, and the sleigh's fly-past (bringerPass, bringerStops, sleighArt, sleighPass, sleighAway)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Gift-bringers and the sleigh".
 //
 // No country's figure: the bringer is the show's sprite, the sleigh's rider
@@ -95,20 +95,21 @@ function sleighAway(run, ctx, o = {}) {
 
 // ---- the bringer's walk
 // The stops of a window (per o.stops.id): [{ el (the card), frac (along its
-// top), frame (0 waiting, 1 filled) }], drawn as one decoration of the
-// show's pictures. → the decoration (dead when there is no owner).
+// top), frame (st.from waiting, st.from + 1 filled) }], drawn as one
+// decoration of the show's pictures. → the decoration (dead when there is
+// no owner).
 function sleighStopsOf(run, st) {
-  const key = `sfStops:${st.id || "bringer-stops"}`;
-  if (run[key] && !run[key].dead) return run[key];
+  const key = `sfStops:${st.id || "bringer-stops"}`, from = st.from || 0;
+  if (run[key] && !run[key].dead) { run[key].data.from = from; return run[key]; }
   const sp = st.sprite;
   return (run[key] = run.decorate({
     id: st.id || "bringer-stops", keep: st.keep, zone: "top", h: sp.h, inset: 6, sink: st.sink != null ? st.sink : 2,
-    data: { spots: [] },
+    data: { spots: [], from },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
     draw(box) {
       box.el.innerHTML = box.data.spots.filter((s) => s.el === box.card.el).map((s) => {
         const left = Math.round(Math.max(0, Math.min(box.w - sp.w, s.frac * box.card.width - 6 - sp.w / 2)));
-        return frameHtml(sp, s.frame, left, box.h - sp.h, { foot: true, attrs: `data-stop="${s.frame ? "filled" : "waiting"}"` });
+        return frameHtml(sp, s.frame, left, box.h - sp.h, { foot: true, attrs: `data-stop="${s.frame > box.data.from ? "filled" : "waiting"}" data-frame="${s.frame}"` });
       }).join("");
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }),
@@ -116,21 +117,42 @@ function sleighStopsOf(run, st) {
 }
 // Up to n new stops on the legs of this route (one per card, on the walked
 // part of the leg, clear of the leg's ends) and the stops already there on
-// its cards that wait. → [{ leg (index), x, spot }] in walking order.
-function sleighStopsOn(d, legs, n, w) {
+// its cards that wait (in frame from, 0); no new one on a card in avoid
+// (card elements: where the show has something of its own). → [{ leg
+// (index), x, spot }] in walking order.
+function sleighStopsOn(d, legs, n, w, from = 0, avoid = []) {
   const out = [];
   legs.forEach((g, i) => {
     const span = Math.abs(g.x1 - g.x0), c = g.c, have = d.data.spots.find((s) => s.el === c.el);
     if (have) {
       const x = c.left + 6 + have.frac * c.width - 6;
-      if (!have.frame && (x - g.x0) * (g.x1 - g.x0) > 0 && Math.abs(x - g.x0) > w / 2 + 10 && Math.abs(x - g.x0) < span) out.push({ leg: i, x, spot: have });
+      if (have.frame === from && (x - g.x0) * (g.x1 - g.x0) > 0 && Math.abs(x - g.x0) > w / 2 + 10 && Math.abs(x - g.x0) < span) out.push({ leg: i, x, spot: have });
       return;
     }
-    if (out.filter((s) => s.fresh).length >= n || span < w + 40) return;
+    if (out.filter((s) => s.fresh).length >= n || span < w + 40 || avoid.includes(c.el)) return;
     const x = g.x0 + (g.x1 - g.x0) * (0.55 + 0.1 * (i % 2));
-    out.push({ leg: i, x, spot: { el: c.el, frac: Math.max(0.05, Math.min(0.95, (x - c.left) / c.width)), frame: 0 }, fresh: true });
+    out.push({ leg: i, x, spot: { el: c.el, frac: Math.max(0.05, Math.min(0.95, (x - c.left) / c.width)), frame: from }, fresh: true });
   });
   return out;
+}
+// The show's stops put up without a walk (made once per window and
+// stops.id; the same decoration a later bringerPass with that stops.id
+// stops at): every stop already there shows frame o.frame (stops.from, 0),
+// and new ones go on up to o.n cards (2; 0: none) a bringer of o.h px
+// (stops.sprite.h) can walk on, top rows first, none in stops.avoid: things already hung or
+// already filled when a window opens, or emptied again for the next walk.
+// → the decoration, or null without an owner.
+function bringerStops(run, st, o = {}) {
+  const d = sleighStopsOf(run, st);
+  if (!d || d.dead) return null;
+  const frame = o.frame != null ? o.frame : st.from || 0, h = o.h || st.sprite.h;
+  const avoid = st.avoid || [], cards = byTop(DECOR.forPass(run.owner), (c) => c.room >= h && c.width >= st.sprite.w + 40 && !avoid.includes(c.el));
+  for (const c of cards.slice(0, o.n != null ? o.n : 2)) {
+    if (!d.data.spots.some((s) => s.el === c.el)) d.data.spots.push({ el: c.el, frac: 0.4 + 0.2 * (d.data.spots.length % 2), frame });
+  }
+  for (const s of d.data.spots) s.frame = frame;
+  DECOR.redraw(d);
+  return d;
 }
 // A gift-bringer (the show's sprite) walks the card tops on the core's
 // route, stopping at the show's things on the cards and filling them (shoes,
@@ -141,9 +163,13 @@ function sleighStopsOn(d, legs, n, w) {
 // (62 px/s), cycle (480 ms), frames ({ walk: 4 (frames 0–3), jump: 4, stand,
 // give, slip }: give is held at a stop, a frame or a list stepped every
 // 420 ms), dress(el) (default LOOKS.dress with o.wear), stops ({ sprite (the
-// show's picture: frame 0 waiting, 1 filled), n (new stops a pass, 2), id,
-// keep, ms (held at each, 1400) }; none: it only walks), onStop(spot) (when
-// one is filled). → the direction it left in.
+// show's picture: frame from waiting, from + 1 filled), from (0: the frame
+// its stops wait in, so that one decoration can be filled twice, by two
+// walkers), avoid (card elements that get no new stop: where the show has
+// something of its own), n (new stops a pass, 2), id, keep, ms (held at
+// each, 1400) };
+// none: it only walks), onStop(spot) (when one is filled). → the direction
+// it left in.
 async function bringerPass(run, o) {
   const sp = o.sprite, look = o.look || {}, k = look.hurry ? LOOKS.HURRY : 1, side = o.side || 1;
   const F = { walk: 4, jump: 4, stand: null, give: null, slip: null, ...o.frames };
@@ -157,7 +183,7 @@ async function bringerPass(run, o) {
         return;
       }
       const st = o.stops && o.stops.sprite ? o.stops : null, d = st ? sleighStopsOf(run, st) : null;
-      const stops = d && !d.dead ? sleighStopsOn(d, legs, st.n != null ? st.n : 2, a.w) : [];
+      const stops = d && !d.dead ? sleighStopsOn(d, legs, st.n != null ? st.n : 2, a.w, st.from || 0, st.avoid || []) : [];
       if (stops.some((s) => s.fresh)) { d.data.spots.push(...stops.filter((s) => s.fresh).map((s) => s.spot)); DECOR.redraw(d); }
       const long = legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 && !stops.some((s) => s.leg === i) ? i : -1)).filter((i) => i >= 0);
       const slipLeg = look.slip && F.slip != null && long.length ? long[Math.floor(Math.random() * long.length)] : -1;
@@ -185,7 +211,7 @@ async function bringerPass(run, o) {
 async function sleighFill(run, C, a, d, s, F, st, o) {
   const give = F.give != null ? F.give : F.stand != null ? F.stand : 0;
   if (!(await C.hold([[a, give, a.d]], st.ms || 1400))) return false;
-  s.spot.frame = 1;
+  s.spot.frame = (st.from || 0) + 1;
   DECOR.redraw(d);
   const box = d.boxes.get(s.spot.el), el = box && box.el.querySelector('[data-stop="filled"]');
   if (el) {
