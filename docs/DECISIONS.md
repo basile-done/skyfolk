@@ -187,7 +187,7 @@ split, the harder it gets.
 - **Sâmbra oilor: the first Sunday of May, except when that Sunday is Orthodox Easter; then the Sunday after** (2027, 2032, 2040, 2043, 2051, 2054, 2059, …), as the real gathering moves. The core's date rule says it as data: `DATE.nthWeekday(5, 0, 1, 1, 7)`, the n-th weekday moved by a number of days when it falls on Orthodox Easter Sunday. Decided 1 December 2026.
 - **Armindeni in Holy Week** plays the full show as usual; no special case. Where its eve and day meet Paște's lead-up they win it, being nearer their main day (Good Friday and Holy Saturday in 2027 and 2032; Holy Thursday and Good Friday in 2043 and 2054). When 1 May is Easter Monday or Tuesday (2035, 2046, 2057) it takes turns with Paște's main day like any shared day. Whoever does not want it switches it off. Decided 1 December 2026.
 - **Every show is on by default,** Cucii and Lăzărelul included, although each hides a neighbour's part while both are on (Maslenița's afterglow behind Cucii's day; Florii's lead-up behind Lăzărelul, and Lăzărelul's afterglow behind Florii's day).
-- **Season ids start with a letter** (`opt-martie`, `unu-iunie`).
+- **Season ids start with a letter** (`opt-martie`, `unu-iunie`). A holiday of another country takes its own name and its country's code (`noel-fr`); see "Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia".
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 
 ## Everyday shows
@@ -347,3 +347,55 @@ Every published release becomes an update offer in each user's Home Assistant (a
 - Home Assistant's built-in Marketplace (the former community store) is the store for dashboard cards.
 - **Name: Skyfolk.** No culture, religion, hemisphere or season in it. A region template is a "Skyfolk calendar", community content a "Skyfolk pack".
 - **Licence: MIT.**
+
+## Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia
+
+Decided 4 December 2026, for release 0.2.7. Each decision below can be reopened; the reason is written next to it so that a change knows what it changes.
+
+- **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly three files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
+- **A holiday's id is `<its own name>-<country>`.** The name is what people in that country call the day, in their language; the country is its two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`): `christmas-us`, `noel-fr`, `weihnachten-de`, `kerst-nl`, `vaskrs-rs`. The rule, for every country:
+  1. The suffix is always there, not only when two ids clash: Austria and Switzerland also say Weihnachten, Belgium and Canada say Noël, and Canada has a Thanksgiving on another date. A suffix added only at the second country would leave the first one odd for good.
+  2. Lower-case ASCII letters and digits, words joined by hyphens, starting with a letter (as before). Accents are dropped (`paques`, `bozic`); where the language has its own plain spelling it is used (`siebenschlaefer` for ä, `djurdjevdan` for đ). Numbers are written as words (`quatorze-juillet`, `unu-iunie`). Leading articles are left out.
+  3. A regional holiday carries its country's code too, never a region's; the region stays the `region` fact.
+  4. A show that two calendars share keeps the id of the country whose custom it draws.
+  5. Everyday shows have no country and no suffix, and are named in English (`snowman`, `fireflies`).
+  6. Helper families are plain English nouns for what they draw (`tree`, `fireworks`), never a holiday's or a country's name.
+  7. The calendar keys (`romania`, `usa`, …) are a separate list and do not change.
+
+  Shows of other countries that are not yet in a release take the rule before they ship.
+- **The released Romanian ids are the one exception, for now.** Their ids (`christmas`, `anul-nou`, `paste`, …) are written in users' dashboards (`seasons:`, `shows.holidays`) and in preview links. They get the `-ro` form in one later release, with the old id still read as an alias (a small change in the core; `christmas` becomes `craciun-ro`), so that no dashboard breaks. Until then they keep today's ids.
+- **Fourteen ids are reserved** for these shows (ids are global: one registry for every calendar):
+
+  | Feast | France | Germany | Netherlands | USA | Serbia |
+  | --- | --- | --- | --- | --- | --- |
+  | Christmas | `noel-fr` | `weihnachten-de` | `kerst-nl` | `christmas-us` | (Božić, built) |
+  | New Year | `jour-de-l-an-fr` | `silvester-de` | `oud-en-nieuw-nl` | `new-year-us` | `nova-godina-rs` |
+  | Easter | `paques-fr` | `ostern-de` | `pasen-nl` | `easter-us` | `vaskrs-rs` |
+
+- **Five helper families carry what these shows would otherwise each draw again** ("Helper files"): `tree` (the fir by stages, its lights, what stands under it, the wrappings after), `sleigh` (a gift-bringer's walk with stops, the sleigh's fly-past and its far-away pass), `midnight` (the clock near twelve, the strike, confetti and the swept floor, the paper popper), `fireworks` (rockets, bursts and glows with one weather rule) and `eggs` (eggs, hiding, the hunt, the basket, the hare). A family carries no figure that belongs to one country and no colour rule of one flag: the show passes its sprites, palettes and counts, so each country's gift-bringer is its own and cannot be mistaken for another's. Every product rule (nothing flashes, keep clear of the weather strip, screen-fixed things ignore scrolling, card-tied things fade on scroll, taps pass through) is kept inside the family and tested there once, not per show. A family's names carry a short prefix of their own, so that a show does not shadow one by accident, and nothing in a family has to be called at a show's top level (the build's facts sandbox has only stand-ins for helper names).
+- **Three small checks join the core,** because several families and many shows need them and a family may use only core names: `evening(ctx)` (dusk, or a night whose sun is not on its way up: Christmas Eve's rule, without its date), `smallHours(ctx)` (a night whose sun is rising) and `lampsLit(ctx)` (dusk, night or fog: when lamps and tree lights glow). `LOOKS.of(ctx).glow` is night and fog only and stays as it is, because a character's lantern at dusk would change every show's look.
+- **Existing shows are not touched now.** Crăciun, Anul Nou and Paște, and the fireworks inside 1 Decembrie and the national days of other countries, keep their own code until the families have landed; then they move onto the families one at a time, each a small change with before-and-after screenshots and no visible change wanted. Reason: nothing already reviewed changes while several countries are being built at once. Until then the same fireworks exist in several shows and in the family; accepted for a few weeks.
+- **Fireworks only where midnight fireworks are what people do:** `silvester-de`, `new-year-us` and `nova-godina-rs`. None in `oud-en-nieuw-nl` (consumer fireworks are banned in the Netherlands from 2026, and the Dutch shows allow steady flames only) and none in `jour-de-l-an-fr` (a French New Year at home is the late supper and the kiss under the mistletoe). Every firework follows one house rule in the family: a burst is a one-off (see "Nothing flashes"), small, never white at its brightest, screen-fixed and kept clear of the weather strip.
+- **Lead-up and afterglow,** each day tied to a custom of that day; where nothing is recorded the window is 0 ("Lead-up and afterglow lengths are judged show by show"):
+
+  | Show | Main days | Lead | After | What the days are |
+  | --- | --- | --- | --- | --- |
+  | `noel-fr` | 24–25 Dec | 2 | 1 | 22–23 the Advent calendar window and the tree; 24 the long supper, the bûche, shoes under the tree, Père Noël from dusk; 25 presents in the morning; 26 presents for the wider family |
+  | `weihnachten-de` | 24–26 Dec | 2 | 0 | 22–23 the wreath with four candles, a calendar door; 24 the tree dressed in the afternoon, the closed door and the lit room in the evening; 25–26 the two feast days |
+  | `kerst-nl` | 25–26 Dec | 1 | 2 | 24 the box from work, the tree lit; 25 the long dinner by candlelight; 26 the visit or the walk; 27–28 the days after, as the Dutch research records them |
+  | `christmas-us` | 25 Dec | 2 | 0 | 23 baking, lights going up; 24 stockings, cookies and milk, Santa and the sleigh from dusk; 25 the morning's gifts |
+  | `jour-de-l-an-fr` | 31 Dec – 1 Jan | 0 | 1 | 31 the late supper, the kiss under the mistletoe; 1 Jan the envelope at the door; 2 Jan good wishes |
+  | `silvester-de` | 31 Dec – 1 Jan | 0 | 0 | 31 metal pouring, lucky charms, the mustard doughnut, fireworks at night; 1 Jan quiet, the firework paper swept |
+  | `oud-en-nieuw-nl` | 31 Dec – 1 Jan | 0 | 1 | 31 the oliebollen stall and the plate, the countdown, no fireworks; 1 Jan the New Year's dive; 2 Jan as the Dutch research records it |
+  | `new-year-us` | 31 Dec – 1 Jan | 0 | 0 | 31 the lit ball on its pole, paper hats, noisemakers, confetti, fireworks; 1 Jan quiet |
+  | `nova-godina-rs` | 31 Dec – 2 Jan | 0 | 0 | 31 the tree with its star, the countdown, fireworks; 1–2 Jan the two days off |
+  | `paques-fr` | Western Easter Sunday and Monday | 2 | 0 | Good Friday the bells fly away at dusk, calm; Saturday the silent belfry; Sunday the bells come back and drop eggs, the hunt; Monday the day off |
+  | `ostern-de` | Western Easter Sunday and Monday | 2 | 0 | Good Friday calm, only the twigs hung with blown eggs; Saturday the Easter fire at dusk (steady); Sunday the hare hides, the hunt, the lamb cake; Monday |
+  | `pasen-nl` | Western Easter Sunday and Monday | 2 | 0 | Good Friday calm; Saturday eggs painted at the kitchen table; Sunday the hare, the hunt, the Easter loaf; Monday |
+  | `easter-us` | Western Easter Sunday and Monday | 1 | 0 | Saturday nests made in hats; Sunday the hare leaves pastel eggs at dawn, the basket, the hunt; Monday the egg roll with long spoons |
+  | `vaskrs-rs` | Orthodox Easter Sunday to Tuesday | 2 | 0 | Good Friday the first red egg set on its shelf, quietly; Saturday the food; Sunday egg tapping, the wash-water bowl; Monday visits, the round Easter bread, children hunt hidden eggs; Tuesday |
+
+  The Western Easter date is the core's `DATE.westernEaster`, kept as data like the Orthodox one. Where these shows meet each other or the Romanian ones on a card with several calendars, the overlap rule decides as for any show: on 25 December every Christmas show picked takes turns, and `vaskrs-rs` takes turns with the Western Easter shows when the two Easters fall together (2028, 2031, 2034).
+- **The gift-bringers.** Germany: never seen; the closed door, the lit room and the little bell, which serves the Christkind of the south and the Weihnachtsmann of the north alike. France: Père Noël walks the card tops and fills the shoes, drawn unlike the card's Santa and unlike any advertising figure. USA: Santa and the sleigh. Netherlands: none at Christmas, since the Dutch evening of presents is Sinterklaas. Serbia: Deda Mraz in the older long coat, with a fur cap and a staff, not the red suit; he hands the presents over in person and has no sleigh.
+- **`nova-godina-rs` has 31 December to 2 January as its main days,** the eve included, so that another calendar's New Year cannot hide it behind a lead-up: in Serbia the decorated tree with its star belongs to the New Year, and the eve is the feast.
+- **`vaskrs-rs` has egg tapping and the round Easter bread,** with the dye pot, the first red egg kept on its shelf for the year, the bowl of wash-water with the red egg and spring plants, and the Monday hunt for hidden eggs. No hare: it is not part of the custom there. Paște's rule that nothing carries a light on Saturday or Sunday night stays Paște's and is not a family rule.
