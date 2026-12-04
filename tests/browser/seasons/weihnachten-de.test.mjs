@@ -19,6 +19,8 @@ const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector
 // The frame one of the show's things shows now (-1: not drawn).
 const frameOf = (p, id) => p.evaluate((id) => { const e = document.querySelector(`[data-wd="${id}"]`); return e ? +e.dataset.frame : -1; }, id);
 const frameIs = (p, id, f, timeout = 30000) => until(p, ([id, f]) => { const e = document.querySelector(`[data-wd="${id}"]`); return e && +e.dataset.frame === f; }, [id, f], timeout);
+// The pictures standing by the tree (their images' sources, in order).
+const under = (p) => p.evaluate(() => T.decor("tree-under").flatMap((b) => [...b.querySelectorAll("[data-under] img")].map((i) => i.src)));
 const stage = (p) => p.evaluate(() => { const d = sfTest.SHOW.run && sfTest.SHOW.run["sfTree:tree"]; return d && !d.dead ? d.data.stage : -1; });
 
 describe("weihnachten-de", () => {
@@ -35,7 +37,8 @@ describe("weihnachten-de", () => {
   h.test("23 Dec at dusk: the parent lights the wreath's four candles one by one", async (p) => {
     await frameIs(p, "wreath", 0, 15000);
     await seen(p, actor("parent"));
-    await frameIs(p, "wreath", 2, 60000);
+    // Each candle stays alone for under a second: wait for the first, then for all four.
+    await until(p, () => { const e = document.querySelector('[data-wd="wreath"]'); return e && +e.dataset.frame >= 1; }, null, 60000);
     await frameIs(p, "wreath", 4, 30000);
     assert.ok(await p.evaluate(() => !!T.decor("wreath")[0].querySelector(".glow")), "a soft glow round the lit candles");
   }, { mode: "window", cfg: cfg("lead:1", "clear-night", "dusk"), timeout: 120000 });
@@ -44,7 +47,7 @@ describe("weihnachten-de", () => {
     await until(p, () => T.decor("tree").length === 1 && T.decor("door").length === 1, null, 15000);
     assert.equal(await frameOf(p, "door"), 0, "shut, no light behind it yet");
     assert.equal(await frameOf(p, "barbara"), 1, "the branch in bloom on the Eve");
-    assert.ok((await stage(p)) <= 1, "bare when the parent comes");
+    assert.equal(await stage(p), 0, "bare when the parent comes");
     await seen(p, actor("parent"));
     await until(p, () => sfTest.SHOW.run["sfTree:tree"].data.stage === 3, null, 60000);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="kid"]')), false, "no children in the room");
@@ -56,9 +59,10 @@ describe("weihnachten-de", () => {
     assert.equal(await stage(p), 3, "the tree dressed");
     await seen(p, actor("kid"));
     await seen(p, actor("kid2"));
-    assert.equal(await p.evaluate(() => T.decor("tree-under").length), 0, "no presents seen before the door opens");
+    const places = await under(p);
+    assert.ok(places.length === 3 && new Set(places).size === 1, "three clear places by the tree, no presents seen before the door opens");
     await frameIs(p, "door", 2, 60000);
-    await until(p, () => T.decor("tree-under").flatMap((b) => [...b.querySelectorAll("[data-under]")]).length === 3, null, 10000);
+    await until(p, (blank) => T.decor("tree-under").flatMap((b) => [...b.querySelectorAll("[data-under] img")]).filter((i) => i.src !== blank).length === 3, places[0], 10000);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"]')), false, "nobody is seen bringing them");
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
 

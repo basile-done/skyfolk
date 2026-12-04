@@ -13,17 +13,19 @@
 // no bell (none is recorded), no crib, no church, no text, no numbers.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
-//   lead, 22–23 Dec: in the small hours, at dawn and in the morning a child
-//     opens the day's calendar door (the sleigh family's bringerPass with a
-//     stop at the calendar); in the afternoon the parent carries a tray of
-//     biscuits, a child follows, a tray cools on a card; from dusk the
-//     parent lights the wreath's four candles one by one (later sequences:
-//     the parent and a child stroll past the lit wreath).
-//   day, 24 Dec: the last door in the morning; in the afternoon the parent
-//     dresses the bare tree beside the closed door (candles, baubles); from
-//     dusk two children wait at the door, light under it, until it opens on
-//     the lit room: the presents stand by the tree and they sing; later
-//     sequences: the wrappings, the supper carried in.
+//   lead, 22–23 Dec: in the small hours a parent walks quietly past; at
+//     dawn and in the morning a child opens the day's calendar door (the
+//     sleigh family's bringerPass with a stop at the calendar; the door
+//     stays open for the rest of the day); in the afternoon the parent
+//     carries a tray of biscuits, a child follows, a tray cools on a card;
+//     from dusk the parent lights the wreath's four candles one by one (once
+//     that has begun: the parent and a child stroll past the lit wreath).
+//   day, 24 Dec: the quiet walk in the small hours; the last door at dawn
+//     and in the morning; in the afternoon the parent dresses the bare tree
+//     beside the closed door (candles, baubles); from dusk two children wait
+//     at the door, light under it, until it opens on the lit room: the
+//     presents stand by the tree and they sing (once the door has opened:
+//     the wrappings, the supper carried in).
 //   day, 25 Dec: in the small hours (the Eve's night) the supper; else the
 //     parent carries the roast goose to the table, a child follows.
 //   day, 26 Dec: the family walks over the cards past the tree.
@@ -31,7 +33,7 @@
 // rain and storm, snow on heads and on the tree, lantern glow at night and
 // in fog, a hurry in storms, one slip on ice, breath in a frost, sweat in
 // the heat; the biscuits under a cloth in rain, storm and snow; steam only
-// below the warm band; the candles burn at dusk, at night and in fog, steady;
+// below the warm band, and not in rain, storm or snow; the candles burn at dusk, at night and in fog, steady;
 // a short wait at the door in a storm.
 
 // ---- art
@@ -115,6 +117,7 @@ const OPEN = 2, LIT = 1, SHUT = 0;
 const TRAY = [".c..c..c..", "cccccccccc", "iiiiiiiiii"];
 const BOWL = ["..mmmm..", ".mmemme.", "uuuuuuuu", ".uuuuuu.", "..uuuu.."];
 const PLATTER = ["....zzzz......", "..zzzzczzz....", ".zzzzzzzzzzn..", ".zzzzzzzzzz...", "nnnnnnnnnnnnnn", ".nnnnnnnnnnnn."];
+const SPACE = blank(7, 7); // a present's place, kept clear until the door opens (18 × 18, like the tree family's gift)
 const NOTE = ["..kk.", "..k.k", "..k..", "..k..", "kkk..", "kkk..", ".k..."];
 const STEAM = [".i.", "i..", ".i.", "..i", ".i."];
 
@@ -123,7 +126,7 @@ const snowOf = (frames) => WD(snowTop(frames, { rel: true }), { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, WD(people(who))], [`${who}Snow`, snowOf(people(who))]])),
   wreath: WD(WREATH), calendar: WD(CALENDAR), barbara: WD(BARBARA), biscuits: WD(BISCUITS), supper: WD([SUPPER]), goose: WD([GOOSE]), door: WD(DOOR),
-  tray: WD([TRAY]), bowl: WD([BOWL]), platter: WD([PLATTER]), note: WD([NOTE]), steam: WD([STEAM], { ring: false }),
+  tray: WD([TRAY]), bowl: WD([BOWL]), platter: WD([PLATTER]), space: WD([SPACE]), note: WD([NOTE]), steam: WD([STEAM], { ring: false }),
 };
 const sprites = lazyArt(ART);
 
@@ -137,20 +140,25 @@ function weatherOf(ctx) {
   return { covered: f === "rain" || f === "storm" || f === "snow", steam: !(ctx.band === "warm" || ctx.band === "hot"), rush: f === "storm" || f === "exceptional" };
 }
 const dayOf = (ctx) => (ctx.part === "day" ? Math.min(2, ctx.dayIndex || 0) : -1);
-// n: the sequence of the window (0, 1, …). door: the calendar's door to open
-// (the day of the month); tree: its stage (null: none); entry: the door's
-// frame (null: none); under: what is by the tree.
-function plan(ctx, n = 0) {
-  const eve = evening(ctx), early = smallHours(ctx) || ctx.phase === "dawn" || ctx.phase === "morning", day = dayOf(ctx);
-  const base = { day, bloom: day >= 0, tree: day >= 0 ? 3 : null, entry: null, under: null };
+// st: what has already been seen this window (wreathLit: the wreath's
+// lighting has begun; opened: the door has opened). door: the calendar's
+// door of the day (the day of the month); doors: how many stand open as the
+// sequence starts (the day's from the morning's opening on); tree: its
+// stage (null: none); entry: the door's frame (null: none); under: what is
+// by the tree.
+function plan(ctx, st = {}) {
+  const eve = evening(ctx), small = smallHours(ctx), early = small || ctx.phase === "dawn" || ctx.phase === "morning", day = dayOf(ctx);
+  const door = day < 0 ? 24 - Math.max(1, Math.min(2, ctx.daysToDay || 1)) : day === 0 ? 24 : null;
+  const base = { day, bloom: day >= 0, tree: day >= 0 ? 3 : null, entry: null, under: null, door, doors: door == null ? null : early ? door - 1 : door };
   if (day < 0) {
-    const door = 24 - Math.max(1, Math.min(2, ctx.daysToDay || 1));
-    if (eve) return { ...base, scene: n ? "candles" : "wreath", door };
-    return { ...base, scene: early ? "calendar" : "baking", door };
+    if (small) return { ...base, scene: "quiet" };
+    if (eve) return { ...base, scene: st.wreathLit ? "candles" : "wreath" };
+    return { ...base, scene: early ? "calendar" : "baking" };
   }
   if (day === 0) {
-    if (eve) return n ? { ...base, scene: "supper", entry: OPEN, under: "wraps" } : { ...base, scene: "door", entry: LIT };
-    return early ? { ...base, scene: "calendar", door: 24, tree: 0 } : { ...base, scene: "dressing", tree: 0, entry: SHUT };
+    if (eve) return st.opened ? { ...base, scene: "supper", entry: OPEN, under: "wraps" } : { ...base, scene: "door", entry: LIT };
+    if (small) return { ...base, scene: "quiet", tree: 0 };
+    return early ? { ...base, scene: "calendar", tree: 0 } : { ...base, scene: "dressing", tree: 0, entry: SHUT };
   }
   if (day === 1) return smallHours(ctx) ? { ...base, scene: "supper", entry: OPEN, under: "wraps" } : { ...base, scene: "goose", under: "wraps" };
   return { ...base, scene: "walk" };
@@ -158,16 +166,22 @@ function plan(ctx, n = 0) {
 
 // ---- the scenery
 const giftList = () => GIFTS.map((g) => giftArt(...g));
-// Where things stand this window (once): the tree's card and the presents'
-// card kept free, the door on the tree's card when it is wide enough (else
-// another), the rest in the free top corners in WANT's order.
-function layout(run, tree, day) {
+// Where things stand this window (once): the tree's card and, on the Eve,
+// the presents' card kept free (their places put down now, clear, by the
+// tree family, which chooses the card), the door, when it is drawn this
+// window, on the tree's card when it is wide enough (else another), the
+// rest in the free top corners in WANT's order.
+function layout(run, tree, day, door) {
   const cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8), keep = [], out = { door: null };
   if (tree) {
-    const tc = DECOR.forDecor(run.owner).find((c) => c.el === tree.data.el), room = 3 * 18 + 4;
+    const tc = DECOR.forDecor(run.owner).find((c) => c.el === tree.data.el);
     keep.push(tree.data.el);
-    if (!(tc && tc.width >= room + 92)) { const pc = cards.find((k) => k.el !== tree.data.el && k.width >= room + 28); if (pc) keep.push(pc.el); }
-    if (day <= 1) {
+    if (day === 0) {
+      const u = giftsUnder(run, tree, GIFTS.map(() => sprites().space), { room: giftList() });
+      run.wd.under = u;
+      if (u && !keep.includes(u.data.el)) keep.push(u.data.el);
+    }
+    if (door) {
       const dc = tc && tc.width >= 230 ? tc : cards.find((k) => !keep.includes(k.el) && k.width >= 120);
       if (dc) { out.door = dc.el; if (!keep.includes(dc.el)) keep.push(dc.el); }
     }
@@ -200,13 +214,13 @@ function setProp(run, d, data) {
 }
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
-  const W = run.wd || (run.wd = {});
+  const W = run.wd;
   const tree = p.tree != null ? treeOn(run, { ...WD_TREE, stage: p.tree }) : null;
-  if (!W.at) W.at = layout(run, tree, p.day);
+  if (!W.at) W.at = layout(run, tree, p.day, p.day === 0 || p.entry != null);
   if (tree && p.tree > tree.data.stage && p.scene !== "dressing") treeDress(run, tree, p.tree);
   prop(run, "wreath", { frame: candlesLit, glow: (box, f) => (f ? 26 : 0), gy: () => 9 });
   setProp(run, prop(run, "barbara"), { f: p.bloom ? 1 : 0 });
-  if (p.day <= 0) prop(run, "calendar", { frame: (box) => box.data.open, data: { open: (p.door || 25) - 1 } });
+  if (p.day <= 0) setProp(run, prop(run, "calendar", { frame: (box) => box.data.open, data: { open: p.doors } }), { open: p.doors });
   if (p.scene === "baking") setProp(run, prop(run, "biscuits"), { f: weatherOf(ctx).covered ? 1 : 0 });
   if (p.entry != null) setProp(run, prop(run, "door", { glow: (box, f) => (f === OPEN ? 56 : 0) }), { f: p.entry });
   if (tree && p.under === "wraps") {
@@ -277,6 +291,11 @@ async function calendar(run, ctx, p) {
   });
   await run.sleep(1400);
 }
+// The small hours: a parent walks quietly past; nobody opens a door.
+async function quiet(run, ctx) {
+  await visit(run, ctx, "parent", null, "quiet", () => true);
+  await run.sleep(1600);
+}
 async function baking(run, ctx) {
   const d = run.wd.biscuits, w = weatherOf(ctx);
   if (!w.covered && w.steam) steam(run, d);
@@ -288,6 +307,7 @@ async function wreath(run, ctx) {
   const d = run.wd.wreath;
   setProp(run, d, { lit: 0 });
   await visit(run, ctx, "parent", d, "wreath-candles", async (a, C) => {
+    run.wd.wreathLit = true;
     for (let i = 1; i <= 4; i++) {
       if (!(await C.hold([[a, REACH]], 650))) return false;
       setProp(run, d, { lit: i });
@@ -315,14 +335,16 @@ async function dressing(run, ctx, p, tree) {
 }
 // The children wait at the closed door; it opens on the lit room and the presents; they go in and sing.
 async function door(run, ctx, p, tree) {
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), dd = run.wd.door, box = dd && !dd.dead && firstBox(dd);
+  const dd = run.wd.door;
+  const open = () => {
+    run.wd.opened = true;
+    setProp(run, dd, { f: OPEN });
+    if (tree && !tree.dead) run.wd.under = giftsUnder(run, tree, giftList(), { room: giftList() });
+  };
+  if (!(await run.settle(1500))) { if (!run.dead) open(); return; }
+  const S = sprites(), look = LOOKS.of(ctx), box = dd && !dd.dead && firstBox(dd);
   const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= S.kid.h);
   const legs = c ? [{ c, x0: c.l + 26, x1: c.r - 26, y: c.top - (c.cap ? 2 : 0) }] : null;
-  const open = () => {
-    setProp(run, dd, { f: OPEN });
-    if (tree && !tree.dead) giftsUnder(run, tree, giftList(), { room: giftList() });
-  };
   await castPass(run, { side: 1, legs, speed: 56, stand: STAND }, async (C, L) => {
     const [a, b] = ["kid", "kid2"].map((who) => C.actor(S[who], who, { dress: (el) => LOOKS.dress(run, el, look, wearOf(who)) }));
     if (!L) {
@@ -335,7 +357,9 @@ async function door(run, ctx, p, tree) {
     if (!(await C.hold([[a, [STAND, REACH, STAND, STAND]], [b, [STAND, STAND, 4, STAND]]], weatherOf(ctx).rush ? 1300 : 3200, 500))) return;
     open();
     if (!(await C.wait(900))) return;
-    const tb = tree && !tree.dead && tree.boxes.get(c.el), stop = Math.max(at(0) + 30, Math.min(g.x1, tb ? tb.x - 8 : dx + box.w));
+    // They stop short of the presents when these stand on the door's card, else short of the tree.
+    const u = run.wd.under, ub = u && !u.dead && u.boxes.get(c.el), tb = tree && !tree.dead && tree.boxes.get(c.el);
+    const stop = Math.max(at(0) + 30, Math.min(g.x1, ub ? ub.x - 8 : tb ? tb.x - 8 : dx + box.w));
     await Promise.all([C.walk(a, g, stop), C.wait(500).then((ok) => ok && C.walk(b, g, stop - 22))]);
     sing(run, a);
     sing(run, b, 2);
@@ -350,7 +374,8 @@ async function dish(run, ctx, id, carry) {
   const W = run.wd, had = W[id] && !W[id].dead;
   const ok = await family(run, ctx, ["kid"], had ? { speed: 50 } : { prop: carry, speed: 56 });
   if (!had && ok !== false && !run.dead) prop(run, id);
-  if (weatherOf(ctx).steam) steam(run, W[id], 3);
+  const w = weatherOf(ctx);
+  if (w.steam && !w.covered) steam(run, W[id], 3); // no steam in rain, storm and snow, as with the biscuits
   await run.sleep(1500);
 }
 const supper = (run, ctx) => dish(run, ctx, "supper", "bowl");
@@ -359,15 +384,14 @@ async function walk(run, ctx) {
   await family(run, ctx, ["kid", "kid2"], { speed: 48, cycle: 560 });
   await run.sleep(1600);
 }
-const SCENES = { calendar, baking, wreath, candles, dressing, door, supper, goose, walk };
+const SCENES = { calendar, quiet, baking, wreath, candles, dressing, door, supper, goose, walk };
 
 // ---- one sequence
 async function weihnachtenDe(run, ctx) {
-  const n = run.wdN || 0;
-  run.wdN = n + 1;
+  const W = run.wd || (run.wd = {});
   run.wdSide = -(run.wdSide || -1); // alternate the side
-  const p = plan(ctx, n);
   if (!(await run.settle(1500))) return;
+  const p = plan(ctx, { wreathLit: !!W.wreathLit, opened: !!W.opened }); // by what was seen, not by a count of sequences
   const tree = scenery(run, ctx, p);
   await SCENES[p.scene](run, ctx, p, tree);
 }

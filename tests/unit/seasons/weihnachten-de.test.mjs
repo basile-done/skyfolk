@@ -13,9 +13,10 @@ const I = S.internals;
 const { ART, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, DOOR, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, WANT, plan, weatherOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
-const c = (part, phase, o = {}, n = 0) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o }, n);
-const lead = (date, phase, o = {}, n = 0) => c("lead", phase, { daysToDay: 24 - date, dayIndex: date - 22, ...o }, n);
-const day = (date, phase, o = {}, n = 0) => c("day", phase, { dayIndex: date - 24, ...o }, n);
+// st: what has been seen this window ({ wreathLit, opened }).
+const c = (part, phase, o = {}, st = {}) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o }, st);
+const lead = (date, phase, o = {}, st = {}) => c("lead", phase, { daysToDay: 24 - date, dayIndex: date - 22, ...o }, st);
+const day = (date, phase, o = {}, st = {}) => c("day", phase, { dayIndex: date - 24, ...o }, st);
 
 describe("weihnachten-de on the calendar", () => {
   test("lead-up 22–23 Dec, the days 24–26 Dec, nothing on 21 or 27 Dec, 2026–2045", () => {
@@ -48,11 +49,14 @@ describe("weihnachten-de on the calendar", () => {
 describe("weihnachten-de: the scene per day and phase", () => {
   test("22–23 Dec: the day's calendar door early, the baking in the afternoon, the wreath lit from dusk, then a stroll past it", () => {
     for (const date of [22, 23]) {
-      for (const phase of ["dawn", "morning"]) assert.deepEqual([lead(date, phase).scene, lead(date, phase).door], ["calendar", date]);
-      assert.equal(lead(date, "night", { rising: true }).scene, "calendar", "the small hours: the children are up before the sun");
+      for (const phase of ["dawn", "morning"]) assert.deepEqual([lead(date, phase).scene, lead(date, phase).door, lead(date, phase).doors], ["calendar", date, date - 1]);
+      assert.deepEqual([lead(date, "night", { rising: true }).scene, lead(date, "night", { rising: true }).doors], ["quiet", date - 1], "the small hours: a quiet walk, the day's door still shut");
       assert.equal(lead(date, "afternoon").scene, "baking");
-      for (const o of [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }]) assert.equal(lead(date, o.phase, o).scene, "wreath");
-      assert.equal(lead(date, "dusk", {}, 1).scene, "candles");
+      for (const o of [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }]) {
+        assert.equal(lead(date, o.phase, o).scene, "wreath");
+        assert.equal(lead(date, o.phase, o, { wreathLit: true }).scene, "candles", "once the lighting has begun");
+        assert.equal(lead(date, o.phase, o, { opened: true }).scene, "wreath", "only the wreath's own beat counts");
+      }
       for (const phase of PHASES) {
         const p = lead(date, phase);
         assert.deepEqual([p.tree, p.entry, p.bloom], [null, null, false], "no tree, no door, the branch in bud");
@@ -60,14 +64,23 @@ describe("weihnachten-de: the scene per day and phase", () => {
     }
   });
   test("24 Dec: the last door early, the bare tree dressed in the afternoon behind the shut door, from dusk the door (lit, then open) and the supper", () => {
-    for (const phase of ["dawn", "morning"]) assert.deepEqual([day(24, phase).scene, day(24, phase).door, day(24, phase).tree], ["calendar", 24, 0]);
-    assert.equal(day(24, "night", { rising: true }).scene, "calendar");
+    for (const phase of ["dawn", "morning"]) assert.deepEqual([day(24, phase).scene, day(24, phase).door, day(24, phase).doors, day(24, phase).tree], ["calendar", 24, 23, 0]);
+    assert.deepEqual([day(24, "night", { rising: true }).scene, day(24, "night", { rising: true }).doors, day(24, "night", { rising: true }).tree], ["quiet", 23, 0]);
     assert.deepEqual([day(24, "afternoon").scene, day(24, "afternoon").tree, day(24, "afternoon").entry], ["dressing", 0, SHUT]);
     for (const o of [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }]) {
       assert.deepEqual([day(24, o.phase, o).scene, day(24, o.phase, o).entry, day(24, o.phase, o).tree], ["door", LIT, 3]);
-      assert.deepEqual([day(24, o.phase, o, 1).scene, day(24, o.phase, o, 1).entry, day(24, o.phase, o, 1).under], ["supper", OPEN, "wraps"]);
+      assert.deepEqual([day(24, o.phase, o, { wreathLit: true }).scene], ["door"], "the door until it has opened");
+      assert.deepEqual([day(24, o.phase, o, { opened: true }).scene, day(24, o.phase, o, { opened: true }).entry, day(24, o.phase, o, { opened: true }).under], ["supper", OPEN, "wraps"]);
     }
     for (const phase of PHASES) assert.equal(day(24, phase).bloom, true, "the Barbara branch in bloom on the Eve");
+  });
+  test("the calendar keeps the morning: the day's door open in the baking, the wreath's, the dressing's and the door's scenes", () => {
+    for (const date of [22, 23]) for (const [phase, o] of [["afternoon", {}], ["dusk", {}], ["night", { rising: false }]]) assert.equal(lead(date, phase, o).doors, date, `${date} ${phase}`);
+    for (const [phase, o] of [["afternoon", {}], ["dusk", {}], ["night", { rising: false }]]) assert.equal(day(24, phase, o).doors, 24);
+    for (const date of [25, 26]) assert.equal(day(date, "morning").doors, null, "no calendar after the Eve");
+  });
+  test("nobody opens a calendar door in the small hours", () => {
+    for (const p of [lead(22, "night", { rising: true }), lead(23, "night", { rising: true }), day(24, "night", { rising: true })]) assert.equal(p.scene, "quiet");
   });
   test("25 Dec: the supper in the small hours (still the Eve's night), the roast goose otherwise; 26 Dec: the walk", () => {
     assert.equal(day(25, "night", { rising: true }).scene, "supper");
@@ -77,7 +90,7 @@ describe("weihnachten-de: the scene per day and phase", () => {
     for (const phase of PHASES) for (const rising of [null, true, false]) assert.deepEqual([day(26, phase, { rising }).scene, day(26, phase, { rising }).tree, day(26, phase, { rising }).entry], ["walk", 3, null]);
   });
   test("every day plays something in every phase, by the sun alone", () => {
-    const scenes = ["calendar", "baking", "wreath", "candles", "dressing", "door", "supper", "goose", "walk"];
+    const scenes = ["calendar", "quiet", "baking", "wreath", "candles", "dressing", "door", "supper", "goose", "walk"];
     for (const p of [(ph, o) => lead(22, ph, o), (ph, o) => lead(23, ph, o), ...[24, 25, 26].map((d) => (ph, o) => day(d, ph, o))]) {
       for (const phase of PHASES) for (const rising of [null, true, false]) assert.ok(scenes.includes(p(phase, { rising }).scene));
     }
