@@ -911,7 +911,7 @@ colours (or a candle flame's warm tone), never a light going dark.
 
 (Helper family `sleigh`.)
 
-A gift-bringer's walk and the sleigh. The bringer is your sprite, the
+A walk with stops (a gift-bringer's or anyone's) and the sleigh. The bringer is your sprite, the
 sleigh's rider your pixels and the gifts your pictures, so each country's
 bringer is its own; a bringer needs no sleigh. The walk is card-tied (a
 scroll, resize or dialog hops it out, and the things it fills fade with the
