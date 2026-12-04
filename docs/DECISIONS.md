@@ -139,19 +139,20 @@ split, the harder it gets.
   `fireworks`, December 2026; the unit tests check each family's source):
   only core names, never another family's, and no other family's name even
   in a comment; every top-level name carries the family's prefix (`fw…`,
-  `FW_…`; `clock…`, `confetti…`, `popper…`, `midnight…`, `MIDNIGHT_…`
-  and the one name `eveBeat`); no top-level `let` (a family's
-  state lives on the run, so two windows never share it); nothing a show
-  must call at its top level; and adding a family changes no existing
-  show's file (a show that declares a name of its own, such as `ignat`'s
-  `eveBeat`, keeps it, and the build does not count it as the family's).
+  `FW_…`; `clock…`, `confetti…`, `popper…`, `midnight…`, `MIDNIGHT_…`);
+  no top-level `let` (a family's state lives on the run, so two windows
+  never share it); nothing a show must call at its top level; and adding
+  a family changes no existing show's file (a show that declares a name of
+  its own at its top level keeps it, and the build does not count it as
+  the family's).
   A product rule a family touches is kept inside the family, with its
   limits clamped there and unit-tested once, not passed to the show to
   keep: for `fireworks` the burst a one-off, a radius of 62 px at most, the
   bloom at 0.3 opacity at most and never white, every opacity ramp 400 ms
   or longer, at most two rockets or bursts alive, nothing full-screen,
-  everything fixed to the screen and under the weather strip, nothing over
-  the show's watchers, and the weather's rule (none in a storm or
+  everything fixed to the screen and under the weather strip (a rocket's
+  start above a lower strip), nothing over the show's watchers nor a
+  rocket through them, and the weather's rule (none in a storm or
   exceptional weather, glows in fog, every third rocket fizzling in rain).
 
 ## Rules for every show

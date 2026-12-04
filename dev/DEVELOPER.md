@@ -335,8 +335,9 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   the tree's foot with a hand-over in person); their own unit and browser
   suites run on the fixtures build. `midnight` and `fireworks` are named by
   `silvester-de`, and `tests/fixtures/seasons/test-midnight-fireworks.js`
-  proves the rest (the clock and its strike, the popper, every burst shape,
-  the show's rocket picture, a near-white colour swapped) the same way. They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
+  proves the rest (the clock and its strike, falling confetti, the popper,
+  every burst shape, the show's rocket picture, a near-white colour
+  swapped) the same way. They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
   (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is

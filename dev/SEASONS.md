@@ -404,10 +404,10 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 **trail** (`followTrail`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
-the sleigh"), **midnight** (`eveBeat`, `clockOn`, `clockHands`,
-`clockStrike`, `confettiOn`, `confettiSweep`, `popperBurst`: "Midnight")
-and **fireworks** (`fwVolley`, `fwRocket`, `fwBurst`, `fwGlow`, `fwSky`:
-"Fireworks"). You use them the same way: the build sees the names and your
+the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
+`clockStrike`, `confettiOn`, `confettiSweep`, `confettiFall`,
+`popperBurst`: "Midnight") and **fireworks** (`fwVolley`, `fwRocket`,
+`fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -973,23 +973,36 @@ is "before", the small hours of the next date (`smallHours(ctx)`) are
 these beats do not play and the rest of the show does. The clock and the
 confetti are decorations (card-tied, under the keep-clear line, faded while
 scrolling, gone with the window); the popper's paper is card-tied
-particles. Nothing flashes: the strike is a wobble and a few sparks. The
-colours, the density and whether there is a clock at all are the show's.
+particles; falling confetti is particles too, slow, in a band under the
+line. Nothing flashes: the strike is a wobble and a few sparks. The
+colours, the density, the clock's picture and whether there is a clock at
+all are the show's. A colour is `"#rrggbb"`; any other value throws when
+the call is made, before anything is drawn (as in `fireworks`).
+
+The family's names are prefixed `clock…`, `confetti…`, `popper…`,
+`midnight…` and `MIDNIGHT_…`, so a show's own top-level names do not pull
+it in. One known cost: the build counts any of the family's names on a
+code line, so a show that uses such a name inside a function or a string
+(not declared at its top level) loads the family for nothing. Pick other
+names for your own helpers.
 
 | Helper | Contract |
 | --- | --- |
-| `eveBeat(ctx, eveIndex)` | `"before"`, `"after"` or `null` for this sequence. `eveIndex`: the eve's `dayIndex` among the main days (0, the default: the first; -1: the last lead-up day). The next date must be in the window too. Pure |
-| `clockOn(run, o)` | the window's clock (once per window and `o.id`, `"clock"`) in a card's top corner. `o`: `frame` (`"almost"` (default), `"midnight"`, `"past"`), `card` (a measured card at least 100 px wide; default the first upper card not in `o.avoid`), `avoid`, `zone` (`"top-right"` or `"top-left"`), `bells`, `face` (`"#rrggbb"`), `keep`. → the decoration (`data: { el, frame }`) or `null` (asked again, it tries again). `clockArt(o)` paints it (3 frames, cached), `clockFrame(f)` names a frame |
+| `midnightBeat(ctx, eveIndex)` | `"before"`, `"after"` or `null` for this sequence. `eveIndex`: the eve's `dayIndex` among the main days (0, the default: the first; -1: the last lead-up day). The next date must be in the window too. Pure |
+| `clockOn(run, o)` | the window's clock (once per window and `o.id`, `"clock"`) in a card's top corner. `o`: `frame` (`"almost"` (default), `"midnight"`, `"past"`), `card` (a measured card at least 100 px wide; default the first upper card not in `o.avoid`), `avoid`, `zone` (`"top-right"` or `"top-left"`), `bells`, `face` (`"#rrggbb"`), `sprite` (the show's own clock, painted, its frames almost, twelve and past; with fewer frames the last stands for the rest), `id`, `keep`. → the decoration (`data: { el, frame }`) or `null` (asked again, it tries again). `clockArt(o)` paints it (3 frames, cached), `clockFrame(f)` names a frame |
 | `clockHands(run, d, frame)` | the hands to `frame`, with a soft dip on view |
-| `clockStrike(run, d, o)` | the hands up, then `o.rings` (3) wobbles with warm sparks, `o.ms` (650) apart. → `false` once the window has ended |
-| `confettiOn(run, density, colours, o)` | pieces along the top of every card (once per window and `o.id`, `"confetti"`), the same on every redraw, raised onto the snow while it snows. `density` 0–1.5 (1: a piece every 7 px, a streamer every 140); `colours` the show's `"#rrggbb"`; `o`: `streamers` (`false`: paper scraps only), `max` (cards), `avoid` (card elements), `keep`. → the decoration (`data: { density, colours, swept }`). `confettiBits` is the pure part |
+| `clockStrike(run, d, o)` | the hands up, then `o.rings` (3) wobbles with sparks, `o.ms` (650) apart. `o.sparks`: their colour (`"#rrggbb"`, warm yellow), or `false` for none (a strike with nothing like fire). → `false` once the window has ended |
+| `confettiOn(run, density, colours, o)` | pieces along the top of every card (once per window and `o.id`, `"confetti"`), the same on every redraw, raised onto the snow while it snows. `density` 0–1.5 (1: a piece every 7 px, a streamer every 140); `colours` the show's `"#rrggbb"`; `o`: `id`, `streamers` (`false`: paper scraps only), `max` (cards), `avoid` (card elements), `keep`. Asked again in the window with another density (a window that crosses into the evening), it is redrawn with that density, the swept part still swept. → the decoration (`data: { density, colours, swept }`). `confettiBits` is the pure part |
 | `confettiSweep(d, el, x0, x1)` | the pieces on card `el` between `x0` and `x1` (viewport px: a broom's reach as a walker passes) go, and stay gone through redraws and scrolls for the window. → how many went now |
+| `confettiFall(run, colours, o)` | confetti falling slowly for about `o.ms` (6000, at most 20000): `o.n` pieces (24, at most 60), 22–48 px a second, swinging and turning, each fading in and out over 400 ms or more, through `o.band` (`{ l, r, top, bottom }`, viewport px; the whole width from the line to the bottom), held under the line and above a lower strip. `o.fixed`: fixed to the screen; otherwise card-tied particles (they fade with a scroll); decided once per shower. → a Promise, when the last piece is down. `confettiFallPlan` is the pure part |
 | `popperBurst(run, x, y, colours, o)` | a paper popper at (x, y): pieces fly up `o.up` px (34), tumble and fall, fading. `o`: `n` (14), `dir` (-1, 0, 1), `parent` (a decoration's group). → a Promise, when the paper is down |
 
-`silvester-de` uses `eveBeat` for its evening, `confettiOn` with its paper
-colours and `streamers: false`, and `confettiSweep` behind a broom; the
-test-only show `tests/fixtures/seasons/test-midnight-fireworks.js` uses the
-clock, its strike and the popper.
+`silvester-de` uses `midnightBeat` for its evening, `confettiOn` with its
+paper colours and `streamers: false`, and `confettiSweep` behind a broom;
+the test-only show `tests/fixtures/seasons/test-midnight-fireworks.js` uses
+the clock, its strike, falling confetti and the popper. A show whose eve is
+the last lead-up day and whose next date is in the afterglow cannot have an
+"after" from `midnightBeat` (the next date must be a main day).
 
 ### Fireworks
 
@@ -1010,29 +1023,44 @@ people do"). Every option is clamped to it:
 - at most two rockets or bursts alive at once (a slot per rocket and what
   it opens into);
 - everything is fixed to the screen (`data-sf-fixed`) and held under the
-  weather strip (the bloom, the glow, the rocket and its trail included),
-  counted by the keep-clear checks; the volley never opens a burst over the
-  rects `avoid` gives.
+  weather strip (the bloom, the glow, the rocket and its trail included)
+  and, when the shows play above a lower strip, a rocket starts wholly
+  above it (a climb shorter than 60 px is no rocket); counted by the
+  keep-clear checks;
+- the volley never opens a burst over the rects `avoid` gives, nor sends a
+  rocket up through them. When they stand under every free place (a wide
+  crowd), a rocket rises from beside them, aslant, or from just above
+  their heads (let off behind them); a rocket with no place at all is
+  dropped and the result's `dropped` counts it. `avoid` is asked at each
+  launch and again as the rocket arrives: a burst that would now cover a
+  watcher who walked under it (moved on at the pace seen since the launch,
+  for the burst's life) does not open, and counts as dropped. A figure may
+  walk during a volley.
 
 Every spark has a dark rim and two tail dots, so a burst reads on a white
 card and on the night sky. The weather (`fwSky`): nothing in a storm or
-exceptional weather, a soft glow instead of a burst in fog, every third
-rocket fizzling and falling back in rain (smaller bursts), bursts
-otherwise; a sideways drift in wind, a lower sky under cloud.
+exceptional weather, a soft glow instead of a burst in fog (its core and
+its ring never near white), every third rocket fizzling in rain (it stops
+at 70 % of its climb, puffs grey with rimmed dots and falls back; smaller
+bursts), bursts otherwise; a sideways drift in wind, a lower sky under
+cloud. A colour is `"#rrggbb"`; any other value throws when the call is
+made: `fwVolley` checks every rocket's colours before the first launch, so
+nothing has flown and no slot is kept.
 
 | Helper | Contract |
 | --- | --- |
-| `fwVolley(run, ctx, o)` | rockets one after another from the bottom of the screen, each opening where there is room under the strip, then a finale. `o`: `colours` (a pair `["#rrggbb", "#rrggbb"]`, a list of pairs taken in turn, or `(i) → pair`; gold), `shape` (`"ring"`, `"double"`, `"willow"`, a list or `(i) → shape`), `n` (1–8; 4 or 5), `finale` (`{ n, colours, shape }`: gold willows; none by default), `avoid` (`() → [{ l, t, r, b }]` in viewport px: the watchers, asked at each launch), `sprite` (the show's painted rocket), `onBurst(x, y, i)`, `wait` (1200 ms before the first), `sky` (force `fwSky`'s answer). → `{ sky, fired, burst, fizzled, done }` (`done` false: the window ended) |
-| `fwRocket(run, x, y0, yTop, o)` | one rocket in a slot of its own: `o.colour` or `o.sprite`, `o.trail`, `o.fizzle`, `o.ms` (1200–2600). → `true` if it reached the top |
+| `fwVolley(run, ctx, o)` | rockets one after another from the bottom of the screen, each opening where there is room under the strip, then a finale. `o`: `colours` (a pair `["#rrggbb", "#rrggbb"]`, a list of pairs taken in turn, or `(i) → pair`; gold), `shape` (`"ring"`, `"double"`, `"willow"`, a list or `(i) → shape`), `n` (1–8; 4 or 5), `finale` (`{ n, colours, shape }`: gold willows; none by default), `avoid` (`() → [{ l, t, r, b }]` in viewport px: the watchers, asked at each launch and as each rocket arrives; `fwRects` makes them), `sprite` (the show's painted rocket), `colour` (the streak's, without a sprite), `trail` (its trail's colour), `onBurst(x, y, i)`, `wait` (1200 ms before the first), `sky` (force `fwSky`'s answer for the whole volley: `"burst"`, `"glow"`, `"fizzle"` (every third), `"none"`). → `{ sky, fired, burst, fizzled, dropped, done }` (`dropped`: rockets with no free place, or held back over a watcher; `done` false: the window ended) |
+| `fwRocket(run, x, y0, yTop, o)` | one rocket in a slot of its own, its start held above a lower strip (wholly, a painted rocket's height included) and its top under the strip's line; no rocket when that leaves a climb under 60 px. `o.colour` or `o.sprite`, `o.trail`, `o.from` (the launch x; aslant from there), `o.fizzle`, `o.ms` (1200–2600). → `true` if it reached the top |
 | `fwBurst(run, x, y, o)` | one burst in a slot of its own: `o.colours`, `o.shape`, `o.r`, `o.sparks` (8–24), `o.droop`, `o.drift`, `o.ms` (1200–2400). → `true` when it played out |
 | `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`. → `true` when it played out |
 | `fwSky(ctx, i)` | `"burst"`, `"glow"`, `"fizzle"` or `"none"`; with `i`, the i-th rocket's fate. Pure |
+| `fwRects(things, o)` | the rects for `avoid` from actors (an element, or an object with `.el`), decorations (each box on view) and rects; gone ones left out. `o.pad` (px each side and under), `o.up` (px above: a raised glass, a hat). Pure but for measuring |
 
 The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
-`fwRisePlan`, `fwRoom`, `fwPlace`). A one-line volley:
+`fwRisePlan`, `fwRoom`, `fwPlace`, `fwAhead`). A one-line volley:
 
 ```js
-await fwVolley(run, ctx, { colours: [["#e8423f", "#ffc94a"]], finale: { n: 2 }, avoid: () => rectsOf(watchers) });
+await fwVolley(run, ctx, { colours: [["#e8423f", "#ffc94a"]], finale: { n: 2 }, avoid: () => fwRects([...people, myDecoration], { pad: 12, up: 30 }) });
 ```
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
