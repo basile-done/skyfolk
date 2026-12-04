@@ -11,6 +11,7 @@ const S = T.season("paste");
 const {
   ART, EGG, HAND_EGG, HARE, HARE_WIND, BASKET, BASKET_WIND, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, POT, COZONAC, BOWL, FRIENDS, PAIRS, KID_COLOURS,
   WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, JUMP, SNIFF, REST, ASLEEP, HOLD, CHEER, SAD, FULL, BAKED, DYE_EGGS,
+  WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt, easterNight, candlePlan,
   weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
@@ -79,7 +80,33 @@ describe("Paște: the beat per part", () => {
   test("Holy Saturday: painting (the grandmother and the child), the hen wanders except at night and in the rain", () => {
     assert.deepEqual([c("lead", 1).scene, c("lead", 1).characters, c("lead", 1).hen], ["paint", true, true]);
     assert.equal(c("lead", 1, "afternoon", { family: "rain" }).hen, false);
-    assert.deepEqual([c("lead", 1, "night").characters, c("lead", 1, "night").hen], [false, false]);
+    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(c("lead", 1, phase).scene, "paint", phase);
+  });
+  test("Easter night: Holy Saturday's evening and Sunday's small hours carry the light home; the small hours after Good Friday stay quiet", () => {
+    for (const rising of [false, null, undefined]) {
+      const p = c("lead", 1, "night", { rising });
+      assert.deepEqual([p.scene, p.characters, p.eve], ["candles", true, true], `Saturday evening, rising ${rising}`);
+    }
+    const sat = c("lead", 1, "night", { rising: true });
+    assert.deepEqual([sat.scene, sat.characters, sat.hen], ["paint", false, false], "Saturday's small hours follow Good Friday");
+    const sun = c("day", 0, "night", { rising: true });
+    assert.deepEqual([sun.scene, sun.characters, sun.eve], ["candles", true, false], "Sunday's small hours: the walk home");
+    for (const rising of [false, null]) assert.deepEqual([c("day", 0, "night", { rising }).scene, c("day", 0, "night", { rising }).characters], ["knock", false], "Sunday evening: the lamb asleep");
+    for (const [part, i] of [["lead", 0], ["day", 1], ["day", 2], ["after", 0], ["after", 1]]) for (const rising of [true, false]) assert.notEqual(c(part, i, "night", { rising }).scene, "candles", `${part} ${i}`);
+    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(easterNight({ part: "lead", dayIndex: 1, phase, rising: false }), false, phase);
+  });
+  test("the candles in the weather: shielded in the rain (hands cupped, the child's in a jam jar); in wind or a storm one goes out and is lit again", () => {
+    const k = (family, condition, band = "mild") => candlePlan({ family, condition, band, phase: "night" });
+    const dry = k("clear", "clear-night");
+    assert.deepEqual([dry.kinds.woman, dry.kinds.man, dry.kinds.child, dry.gust, dry.out], [LIT, LIT, LIT, false, -1]);
+    assert.equal(dry.unlit, 1, "the man's candle is lit from hers");
+    const wet = k("rain", "rainy");
+    assert.deepEqual([wet.kinds.woman, wet.kinds.man, wet.kinds.child, wet.gust], [CUPPED, CUPPED, JAR, false]);
+    const windy = k("partly", "windy");
+    assert.deepEqual([windy.gust, windy.out], [true, 2], "the child's goes out; the man lights it again");
+    const storm = k("storm", "lightning-rainy");
+    assert.deepEqual([storm.gust, storm.out, storm.kinds.child], [true, 1, JAR], "in a storm the man's goes out (the jar keeps the child's)");
+    for (const p of [dry, wet, windy, storm]) assert.ok(p.out < 0 || p.out >= 1, "a neighbour in front lights it again");
   });
   test("Sunday: egg knocking and the lamb; at night only the table and the lamb asleep", () => {
     assert.deepEqual([c("day", 0).scene, c("day", 0).characters, c("day", 0).lamb], ["knock", true, true]);
@@ -256,6 +283,33 @@ describe("Paște: sprites", () => {
     assert.ok(FRIENDS.every((f) => count(f, "n") > 40 && has(f, "h")));
     assert.ok(FRIENDS[4].join("") !== FRIENDS[0].join(""), "a jump frame of their own");
     assert.equal(JUMP, 4);
+  });
+  test("Easter night: the villagers (walk, jump, slip, standing) hold a candle out in the front hand; the candle (lit with a small flame, out, cupped, in a jam jar)", () => {
+    for (const [f, w, h] of [[WOMAN, 12, 18], [MAN, 12, 19], [CHILD, 10, 15]]) { assert.equal(f.length, 7); assert.deepEqual(size(f), [w, h]); }
+    assert.equal(STAND, 6);
+    for (const [k, f] of [["woman", WOMAN], ["man", MAN], ["child", CHILD]]) {
+      const [x, y] = HANDS[k];
+      assert.ok(f.every((fr) => fr[y][x] === "s"), `${k}: the hand at ${x},${y}`);
+    }
+    assert.equal(CANDLE.length, 7);
+    assert.deepEqual(size(CANDLE), [7, 15]);
+    for (const f of [LIT, LIT + 1, CUPPED, CUPPED + 1, JAR, JAR + 1]) assert.ok(has(CANDLE[f], "y") && count(CANDLE[f], "y") + count(CANDLE[f], "n") <= 8, `frame ${f}: a small flame`);
+    assert.ok(!has(CANDLE[OUT], "y") && has(CANDLE[OUT], "k"), "out: the wick only");
+    assert.ok(has(CANDLE[CUPPED], "s") && has(CANDLE[JAR], "g"), "a cupped hand; a glass jar");
+    for (const f of [LIT, CUPPED]) assert.ok(CANDLE[f].slice(8).every((r) => r === "......."), "held up from the hand");
+    assert.ok(CANDLE[JAR].slice(0, 8).every((r) => r === "......."), "the jar hangs from the hand");
+    assert.deepEqual(candleAt([10, 8]), [14, 0]);
+    for (const k of ["woman", "man", "child"]) { assert.equal(ART[`${k}Snow`].ring, false); assert.ok(ART[k]); }
+  });
+  test("Easter night: a small far church (a plain outline, a small plain cross, one window lit) and the houses whose windows warm", () => {
+    assert.deepEqual(size([CHURCH]), [19, 23]);
+    assert.equal(count(CHURCH, "L"), 2, "one lit window");
+    assert.ok(count(CHURCH, "C") <= 5, "a small plain cross");
+    assert.ok(/^[.CVUKL]+$/.test(CHURCH.join("")), "an outline only: walls, roof, openings");
+    assert.equal(HOUSE.length, 2);
+    assert.deepEqual(size(HOUSE), [14, 9]);
+    assert.ok(!has(HOUSE[0], "L") && count(HOUSE[1], "L") === 6, "dark, then a warm window");
+    assert.deepEqual(HOUSE[0].map((r) => r.replace(/L/g, "K")), HOUSE[1].map((r) => r.replace(/L/g, "K")), "only the window changes");
   });
   test("the self-test looks for the Sunday table and the lamb", () => {
     assert.equal(S.selftest.part, "day");
