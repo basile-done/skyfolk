@@ -4,6 +4,9 @@
 //   - the bringer (a plain stand-in figure) walks the card tops, card-tied,
 //     stops at the show's baskets and fills them; it needs no sleigh (the
 //     lead-up has none); a scroll hops it out and fades the baskets;
+//   - on the day it walks to a stop the show placed at the tree's foot,
+//     with no picture of the family's, and waits there while the show's
+//     own beat (a second figure of the cast taking a present) is awaited;
 //   - the sleigh is fixed to the screen (data-sf-fixed), stays under the
 //     weather strip all the way, its glow and trail too, and keeps flying
 //     through a scroll; the gifts it drops land on card tops, card-tied;
@@ -106,6 +109,34 @@ describe("the bringer", () => {
     assert.ok(r.gone !== null && r.gone < 600, `hopped out in ${r.gone} ms`);
     assert.ok(r.low < 0.05, "the baskets faded");
     assert.equal(r.back, true, "a new pass");
+  }, O);
+
+  h.test("the day: it walks to a stop the show placed at the tree's foot (no picture of the family's) and waits there while the show's own beat plays: a second figure, of the same cast, takes a present from it in person", async (p) => {
+    await play(p, "day", CLEAR_DAY);
+    const r = await p.evaluate(async () => {
+      const box = () => { const b = document.querySelector('[data-sf-decor="tree-under"] .db'); return b ? __rect(b) : null; };
+      await T.until(() => T.actor("receiver"), 90000, 20);
+      const out = { xs: [], at: null, foot: null, gifts: 0, tied: false, sameCard: false };
+      const a = T.actor("bringer"), k = T.actor("receiver");
+      if (!a || !k) return out;
+      const q = __rect(a), u = box();
+      out.foot = u && { l: u.left, r: u.right, b: u.bottom };
+      out.at = { x: q.left + q.width / 2, b: q.bottom };
+      out.tied = "sfTied" in k.dataset;
+      out.sameCard = !!u && T.cards().some((c) => Math.abs(q.bottom - c.t) <= 3 && u.left >= c.l - 1 && u.right <= c.r + 1 && out.at.x >= c.l && out.at.x <= c.r);
+      while (k.isConnected && +getComputedStyle(k).opacity > 0.05) {
+        out.xs.push(Math.round(__rect(a).left));
+        out.gifts = Math.max(out.gifts, document.querySelectorAll('[data-sf-decor="tree-under"] [data-under]').length);
+        await T.sleep(40);
+      }
+      return out;
+    });
+    assert.ok(r.at && r.foot, "the second figure came while the bringer was there");
+    assert.ok(r.sameCard, `on the card of the tree's foot (${JSON.stringify(r)})`);
+    assert.ok(Math.abs(r.at.x - (r.foot.l + r.foot.r) / 2) < 60, `beside the presents (${r.at.x} by ${r.foot.l}–${r.foot.r})`);
+    assert.ok(r.xs.length > 5 && r.xs.every((x) => Math.abs(x - r.xs[0]) <= 1), "the bringer waits while the show's beat plays (awaited)");
+    assert.equal(r.tied, true, "the second figure is one of the cast: card-tied, hopped out with it");
+    assert.equal(r.gifts, 4, "one more present under the tree");
   }, O);
 
   h.test("the screenshot shows the figure (its coat)", async (p) => {

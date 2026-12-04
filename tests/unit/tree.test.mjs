@@ -111,10 +111,36 @@ describe("tree: the fir's frames", () => {
   test("the topper: none, or the show's own pixels centred in the top rows (no star twinkle then)", () => {
     const none = K.treeFrames({ topper: "none" }).frames;
     assert.deepEqual(none[6].slice(0, 3), none[4].slice(0, 3), "none: stage 3 adds no topper");
-    const own = K.treeFrames({ topper: ["ccc", ".c."], pal: { c: "#ff8800" } });
-    assert.deepEqual(own.frames[6].slice(0, 3), [".".repeat(15), "......ccc......", ".......c......."]);
+    const own = K.treeFrames({ topper: ["ccc", ".c."], pal: { c: "#ff8800" } }), dig = Object.keys(own.pal).find((k) => own.pal[k] === "#ff8800");
+    assert.ok(/^[0-9]$/.test(dig), "the show's c, another colour than the family's, gets a digit of its own");
+    assert.deepEqual(own.frames[6].slice(0, 3), [".".repeat(15), `......${dig.repeat(3)}......`, `.......${dig}.......`]);
     assert.deepEqual(own.frames[7].slice(0, 3), own.frames[6].slice(0, 3), "no twinkle on a show's own topper");
-    assert.equal(own.pal.c, "#ff8800");
+    assert.equal(own.pal.c, K.TREE_PAL.c, "the family's c (the default bauble orange) is not recoloured");
+  });
+  test("the show's pal never recolours the fir: its letters that differ from the family's get digits of their own", () => {
+    const f = K.treeFrames({ pal: { e: "#0000ff", j: "#0000aa", y: "#ff00ff", u: K.TREE_PAL.u }, baubles: ["y", "u"], topper: ["y"] });
+    assert.equal(f.pal.e, K.TREE_PAL.e);
+    assert.equal(f.pal.j, K.TREE_PAL.j);
+    assert.deepEqual(f.frames[0], K.TREE_FIR, "the fir in its own greens");
+    const y = Object.keys(f.pal).find((k) => f.pal[k] === "#ff00ff");
+    assert.equal(at(f.frames[4], ...K.TREE_BAUBLE_AT[0]), y, "the show's y for its baubles");
+    assert.equal(at(f.frames[4], ...K.TREE_BAUBLE_AT[1]), "u", "a letter in the family's own colour stays");
+    assert.equal(f.pal.y, K.TREE_PAL.y, "the default lights' yellow is the family's");
+  });
+  test("a light never in the fir's own green (it would vanish in turn as the lights chase); the shows' options pass", () => {
+    for (const lightColours of [["y", "e"], ["j", "r"], [K.TREE_PAL.e.toUpperCase(), "r"]]) assert.throws(() => K.treeFrames({ lightColours }), /fir's own green/, String(lightColours));
+    assert.throws(() => K.treeFrames({ lightColours: ["x", "r"], pal: { x: K.TREE_PAL.j } }), /fir's own green/, "by the show's pal too");
+    assert.doesNotThrow(() => K.treeFrames({ lights: "candles", lightColours: ["e"] }), "candles take no light colours");
+    const fir = new Set([K.TREE_PAL.e, K.TREE_PAL.j]);
+    const opts = [T.season("christmas-us").internals.XU_TREE, ...Object.values(T.season("test-tree-sleigh").internals.TTS_TREE)];
+    for (const o of opts) {
+      const f = K.treeFrames(o);
+      if (o.lights === "candles") continue;
+      for (const st of [1, 2, 3]) for (const [x, y] of K.TREE_LIGHT_AT) for (const k of [0, 1]) {
+        const ch = at(f.frames[2 * st + k], x, y);
+        assert.ok(!fir.has(f.pal[ch]), `${JSON.stringify(o.lightColours)}: stage ${st} ${x},${y}`);
+      }
+    }
   });
   test("treeArt: painted once per set of options (34 × 46 px, 8 frames), the snow too", () => {
     const a = K.treeArt({ lights: "candles" }), b = K.treeArt({ lights: "candles" });
@@ -125,20 +151,20 @@ describe("tree: the fir's frames", () => {
 });
 
 describe("tree: gifts and wrappings", () => {
-  test("giftFrames / giftArt: the box and ribbon in the show's colours (18 × 18 px, cached)", () => {
-    const g = K.giftFrames("u", "#abcdef");
+  test("treeGiftFrames / giftArt: the box and ribbon in the show's colours (18 × 18 px, cached)", () => {
+    const g = K.treeGiftFrames("u", "#abcdef");
     const dig = Object.keys(g.pal).find((k) => g.pal[k] === "#abcdef");
     assert.deepEqual(g.frames[0], K.TREE_GIFT.map((r) => r.replace(/x/g, "u").replace(/z/g, dig)));
     const a = K.giftArt("r", "y");
     assert.equal(a, K.giftArt("r", "y"));
     assert.deepEqual([a.w, a.h, a.n], [18, 18, 1]);
   });
-  test("wrapsFrames: up to three colourways, the papers and ribbons in the show's colours", () => {
-    const w = K.wrapsFrames([["u", "n"], ["#010203", "y", "e", "r", "n"]]);
+  test("treeWrapFrames: up to three colourways, the papers and ribbons in the show's colours", () => {
+    const w = K.treeWrapFrames([["u", "n"], ["#010203", "y", "e", "r", "n"]]);
     assert.equal(w.frames.length, 2);
     assert.ok(w.frames.every((f) => f.length === 5 && f.every((r) => r.length === 16 && !/[ABCab]/.test(r))));
     assert.ok(w.frames[1].join("").includes(Object.keys(w.pal).find((k) => w.pal[k] === "#010203")));
-    assert.equal(K.wrapsFrames().frames.length, 3, "three by default");
+    assert.equal(K.treeWrapFrames().frames.length, 3, "three by default");
   });
 });
 
@@ -150,9 +176,24 @@ describe("tree: on the cards", () => {
     assert.deepEqual([d.id, d.zone, d.w, d.h, d.inset, d.sink, d.data.el, d.data.stage], ["tree", "top-right", 34, 46, 10, 3, "b", 1]);
     assert.deepEqual(d.pick(CARDS, d).map((c) => c.el), ["b"], "kept on its card across redraws");
     assert.notEqual(K.treeOn(run, { id: "tree2", card: "c", stage: 9 }), d, "another id: another tree");
-    assert.equal(run.specs[1].data.el, "c", "o.card: on that card");
+    assert.equal(run.specs[1].data.el, "c", "o.card: on that card, the lower one too");
     assert.equal(run.specs[1].data.stage, 3, "the stage is clamped");
     assert.equal(K.treeOn(fakeRun([CARDS[0]]), {}), null, "fewer than two cards: no tree");
+  });
+  test("treeOn: o.card is any measured card wide enough, else no tree (asked again, it tries again); o.zone puts it in the top-left corner", () => {
+    const cards = [...CARDS, card("thin", 120, 640, 80)], run = fakeRun(cards);
+    assert.equal(K.treeOn(run, { card: "thin" }), null, "too narrow: no tree, not another card");
+    assert.equal(K.treeOn(run, { card: "nowhere" }), null, "not a card");
+    const d = K.treeOn(run, { card: "c", zone: "top-left" });
+    assert.deepEqual([d.data.el, d.zone], ["c", "top-left"]);
+    assert.equal(K.treeOn(fakeRun(CARDS), { zone: "middle" }).zone, "top-right", "the default corner");
+  });
+  test("a redraw stops the last drawing's twinkle (no endless animation left behind)", () => {
+    const run = fakeRun(CARDS), d = K.treeOn(run, { stage: 3 }), cancelled = [];
+    run.fx = (el, kf, o) => { const a = { o, cancel: () => cancelled.push(a) }; run.fxs.push(a); return a; };
+    d.draw(boxOf(d, CARDS[1], { phase: "dusk", family: "clear" }));
+    d.draw(boxOf(d, CARDS[1], { phase: "dusk", family: "clear" }));
+    assert.deepEqual(cancelled, [run.fxs[0]]);
   });
   test("the lights glow at dusk, at night and in fog (lampsLit), never by day; they twinkle faster when lit; a bare tree neither glows nor twinkles", () => {
     for (const [ctx, lit] of [[{ phase: "afternoon", family: "clear" }, false], [{ phase: "dusk", family: "clear" }, true], [{ phase: "night", family: "rain" }, true], [{ phase: "morning", family: "fog" }, true], [{ phase: "dawn", family: "snow" }, false]]) {
@@ -202,6 +243,10 @@ describe("tree: on the cards", () => {
     const narrow = [card("a", 120, 0, 300), card("b", 120, 320, 150)], r2 = fakeRun(narrow), d2 = K.treeOn(r2, {});
     const u2 = K.giftsUnder(r2, d2, Array(5).fill(g));
     assert.deepEqual([u2.zone, u2.inset, u2.data.el], ["top-left", 14, "a"], "no room by the tree: another card");
+    const tight = [card("a", 120, 0, 110), card("b", 120, 320, 150), card("w", 120, 640, 300)], r5 = fakeRun(tight), d5 = K.treeOn(r5, { card: "b" });
+    assert.equal(K.giftsUnder(r5, d5, Array(5).fill(g)).data.el, "w", "only a card the list fits on (5 × 18 + 8 + 2 × 14)");
+    const r6 = fakeRun(tight.slice(0, 2));
+    assert.equal(K.giftsUnder(r6, K.treeOn(r6, { card: "b" }), Array(5).fill(g)), null, "no card it fits on: nothing");
     assert.equal(K.giftsUnder(fakeRun(CARDS), null, [g]), null, "no tree");
     // a longer list: the box grows where it fits, or moves to a card where it does
     const r3 = fakeRun(CARDS), d3 = K.treeOn(r3, {}), retired = [], realRetire = DECOR.retire;
@@ -214,6 +259,27 @@ describe("tree: on the cards", () => {
       assert.notEqual(u4, u3);
       assert.deepEqual([retired.length, u4.zone, u4.data.el, u4.w], [1, "top-left", "a", 12 * 18 + 22], "the old box leaves, a new one where it fits");
     } finally { DECOR.retire = realRetire; }
+  });
+  test("giftsUnder o.room: the place is chosen for the longest list to come, so nothing moves later; a shorter list dips softly", () => {
+    const run = fakeRun(CARDS), d = K.treeOn(run, {}), g = K.giftArt("r", "y"), retired = [], realRetire = DECOR.retire;
+    DECOR.redraw = () => {};
+    DECOR.retire = (x) => retired.push(x);
+    try {
+      const u = K.giftsUnder(run, d, [g], { room: Array(12).fill(g) });
+      assert.deepEqual([u.data.el, u.zone, u.w], ["a", "top-left", 18], "on the card the twelve fit on, sized to the one");
+      assert.equal(K.giftsUnder(run, d, Array(12).fill(g), { room: Array(12).fill(g) }), u, "the long list: the same place");
+      assert.equal(retired.length, 0);
+      Object.assign(u, { g: "group", boxes: new Map([["a", {}]]) });
+      const n = run.fxs.length;
+      K.giftsUnder(run, d, [g], { room: Array(12).fill(g) });
+      assert.deepEqual([run.fxs.length - n, run.fxs.at(-1).el, run.fxs.at(-1).o.duration], [1, "group", 300], "back to one: a soft dip");
+    } finally { DECOR.retire = realRetire; }
+  });
+  test("a tree in the top-left corner: what stands under it to its right, on its card; the wrappings in the other corner", () => {
+    const run = fakeRun(CARDS), d = K.treeOn(run, { zone: "top-left" }), g = K.giftArt("r", "y");
+    const u = K.giftsUnder(run, d, [g, g]);
+    assert.deepEqual([u.zone, u.inset, u.data.el], ["top-left", 10 + 34 + 2, "b"]);
+    assert.equal(K.wrapsOn(run, { tree: d }).zone, "top-right");
   });
   test("wrapsOn: once per window, on the tree's card first, then the next cards (o.cards of them)", () => {
     const run = fakeRun(CARDS), d = K.treeOn(run, {}), w = K.wrapsOn(run, { tree: d, cards: 2 });
