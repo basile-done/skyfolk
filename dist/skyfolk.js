@@ -77,8 +77,9 @@
  *   koningsdag-nl, lazarelul, martinstag-de, martisor, maslenita, mos-nicolae,
  *   noel-fr, opt-martie, paparuda, paste, poisson-d-avril-fr, premier-mai-fr,
  *   prvi-maj-rs, quatorze-juillet-fr, rusalii, sambra-oilor, sanziene,
- *   sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, snowman, sretenje-rs,
- *   tanjaua, thanksgiving-us, unu-iunie, weihnachten-de, ziua-nationala
+ *   sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, silvester-de, snowman,
+ *   sretenje-rs, tanjaua, thanksgiving-us, unu-iunie, weihnachten-de,
+ *   ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -2867,6 +2868,7 @@ const SHOW_FACTS = [
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
   {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"]},
@@ -3058,7 +3060,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ CALENDAR, CAPS, CSS, DATE, DECOR, FIREFLY, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, UMBRELLA, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, evening, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lampsLit, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, smallHours, snowTop, stamp, sweat, upperCards, wearFrame, westernEaster, zoneBox });
+const kit = () => ({ CALENDAR, CAPS, CSS, DATE, DECOR, FIREFLY, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, UMBRELLA, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, evening, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, kit, lampsLit, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, smallHours, snowTop, stamp, sweat, upperCards, wearFrame, westernEaster, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
