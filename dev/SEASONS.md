@@ -38,7 +38,9 @@ src/
                             legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
                             spots (cardSpots), trail (followTrail), tree (the fir, the
                             gifts, the wrappings), sleigh (bringerPass, bringerStops,
-                            the sleigh)
+                            the sleigh), midnight (the beat around midnight, the clock,
+                            confetti and the sweep, the popper), fireworks (rockets,
+                            bursts, fog glows, the volley)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -402,7 +404,10 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 **trail** (`followTrail`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
-the sleigh"). You use them the same way: the build sees the names and your
+the sleigh"), **midnight** (`eveBeat`, `clockOn`, `clockHands`,
+`clockStrike`, `confettiOn`, `confettiSweep`, `popperBurst`: "Midnight")
+and **fireworks** (`fwVolley`, `fwRocket`, `fwBurst`, `fwGlow`, `fwSky`:
+"Fireworks"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -954,6 +959,81 @@ a scroll hops out with it, `C.place`, `C.walk(actor, null, x)`, `C.hold`,
 | `sleighArt(o)` | the sleigh painted → `{ sleigh, far }` (2 gallop frames; about 100 × 30 px with two reindeer, `far` at half size). `o`: `rider` (your rows, up to 7 × 10, in the seat; the body hides its legs; default a sack), `deer` (0–2; 2), `body`, `trim`, `wood` (colours: red, gold, dark red), `pal` (your letters for the rider and the colours: as in the tree family, a letter your `pal` gives another colour gets a digit of its own, so the reindeer and the sleigh keep theirs; at most ten). `sleighFrames(o)` is the same unpainted |
 | `sleighPass(run, o)` | the sleigh crosses once on the core's arc, dropping 1–3 of `o.gifts` (painted sprites; none: nothing falls) onto cards under its path; a glow round the rider at night and in fog, a trail in snow and at night. `o`: `look`, `dir`, `gifts`, `sprite` (default `sleighArt(o).sleigh`), `name` (`"sleigh"`), `ms`, `glow: false`, and the art options. → `true` if it flew the whole way |
 | `sleighAway(run, ctx, o)` | the sleigh far away and small, climbing off (a slow flyby; sparkles at night). `o`: `dir`, `sprite` (default `sleighArt(o).far`), `name` (`"sleigh-far"`), `ms` (9000), the art options |
+
+### Midnight
+
+(Helper family `midnight`.)
+
+The beat around midnight, a clock near twelve, confetti or paper lying on
+the cards and the part swept away, the paper popper. No show reads the
+clock's hour, and the day rolls over at solar midnight: the evening of the
+eve (the core's `evening(ctx)`: dusk, or a night whose sun is not rising)
+is "before", the small hours of the next date (`smallHours(ctx)`) are
+"after". A show never waits for midnight; where no night comes (polar day)
+these beats do not play and the rest of the show does. The clock and the
+confetti are decorations (card-tied, under the keep-clear line, faded while
+scrolling, gone with the window); the popper's paper is card-tied
+particles. Nothing flashes: the strike is a wobble and a few sparks. The
+colours, the density and whether there is a clock at all are the show's.
+
+| Helper | Contract |
+| --- | --- |
+| `eveBeat(ctx, eveIndex)` | `"before"`, `"after"` or `null` for this sequence. `eveIndex`: the eve's `dayIndex` among the main days (0, the default: the first; -1: the last lead-up day). The next date must be in the window too. Pure |
+| `clockOn(run, o)` | the window's clock (once per window and `o.id`, `"clock"`) in a card's top corner. `o`: `frame` (`"almost"` (default), `"midnight"`, `"past"`), `card` (a measured card at least 100 px wide; default the first upper card not in `o.avoid`), `avoid`, `zone` (`"top-right"` or `"top-left"`), `bells`, `face` (`"#rrggbb"`), `keep`. → the decoration (`data: { el, frame }`) or `null` (asked again, it tries again). `clockArt(o)` paints it (3 frames, cached), `clockFrame(f)` names a frame |
+| `clockHands(run, d, frame)` | the hands to `frame`, with a soft dip on view |
+| `clockStrike(run, d, o)` | the hands up, then `o.rings` (3) wobbles with warm sparks, `o.ms` (650) apart. → `false` once the window has ended |
+| `confettiOn(run, density, colours, o)` | pieces along the top of every card (once per window and `o.id`, `"confetti"`), the same on every redraw, raised onto the snow while it snows. `density` 0–1.5 (1: a piece every 7 px, a streamer every 140); `colours` the show's `"#rrggbb"`; `o`: `streamers` (`false`: paper scraps only), `max` (cards), `avoid` (card elements), `keep`. → the decoration (`data: { density, colours, swept }`). `confettiBits` is the pure part |
+| `confettiSweep(d, el, x0, x1)` | the pieces on card `el` between `x0` and `x1` (viewport px: a broom's reach as a walker passes) go, and stay gone through redraws and scrolls for the window. → how many went now |
+| `popperBurst(run, x, y, colours, o)` | a paper popper at (x, y): pieces fly up `o.up` px (34), tumble and fall, fading. `o`: `n` (14), `dir` (-1, 0, 1), `parent` (a decoration's group). → a Promise, when the paper is down |
+
+`silvester-de` uses `eveBeat` for its evening, `confettiOn` with its paper
+colours and `streamers: false`, and `confettiSweep` behind a broom; the
+test-only show `tests/fixtures/seasons/test-midnight-fireworks.js` uses the
+clock, its strike and the popper.
+
+### Fireworks
+
+(Helper family `fireworks`.)
+
+Rockets, bursts and fog glows with one weather rule and one sequencer.
+The colours, the shapes, the counts and a rocket picture are the show's;
+the house rule is the family's and cannot be passed around (`docs/DECISIONS.md`,
+"Nothing flashes" and "Fireworks only where midnight fireworks are what
+people do"). Every option is clamped to it:
+- a burst is a one-off: it opens, droops and fades; nothing repeats;
+- a radius of 62 px at most (`FW_R_MAX`), no element over 110 px, nothing
+  full-screen;
+- the bloom behind a burst at 0.3 opacity at most, a fog glow at 0.5, never
+  white (a near-white first colour, every channel at least `c0`, is swapped
+  with the second, or gold when both are);
+- every opacity change takes 400 ms at least, from nothing and back;
+- at most two rockets or bursts alive at once (a slot per rocket and what
+  it opens into);
+- everything is fixed to the screen (`data-sf-fixed`) and held under the
+  weather strip (the bloom, the glow, the rocket and its trail included),
+  counted by the keep-clear checks; the volley never opens a burst over the
+  rects `avoid` gives.
+
+Every spark has a dark rim and two tail dots, so a burst reads on a white
+card and on the night sky. The weather (`fwSky`): nothing in a storm or
+exceptional weather, a soft glow instead of a burst in fog, every third
+rocket fizzling and falling back in rain (smaller bursts), bursts
+otherwise; a sideways drift in wind, a lower sky under cloud.
+
+| Helper | Contract |
+| --- | --- |
+| `fwVolley(run, ctx, o)` | rockets one after another from the bottom of the screen, each opening where there is room under the strip, then a finale. `o`: `colours` (a pair `["#rrggbb", "#rrggbb"]`, a list of pairs taken in turn, or `(i) → pair`; gold), `shape` (`"ring"`, `"double"`, `"willow"`, a list or `(i) → shape`), `n` (1–8; 4 or 5), `finale` (`{ n, colours, shape }`: gold willows; none by default), `avoid` (`() → [{ l, t, r, b }]` in viewport px: the watchers, asked at each launch), `sprite` (the show's painted rocket), `onBurst(x, y, i)`, `wait` (1200 ms before the first), `sky` (force `fwSky`'s answer). → `{ sky, fired, burst, fizzled, done }` (`done` false: the window ended) |
+| `fwRocket(run, x, y0, yTop, o)` | one rocket in a slot of its own: `o.colour` or `o.sprite`, `o.trail`, `o.fizzle`, `o.ms` (1200–2600). → `true` if it reached the top |
+| `fwBurst(run, x, y, o)` | one burst in a slot of its own: `o.colours`, `o.shape`, `o.r`, `o.sparks` (8–24), `o.droop`, `o.drift`, `o.ms` (1200–2400). → `true` when it played out |
+| `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`. → `true` when it played out |
+| `fwSky(ctx, i)` | `"burst"`, `"glow"`, `"fizzle"` or `"none"`; with `i`, the i-th rocket's fate. Pure |
+
+The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
+`fwRisePlan`, `fwRoom`, `fwPlace`). A one-line volley:
+
+```js
+await fwVolley(run, ctx, { colours: [["#e8423f", "#ffc94a"]], finale: { n: 2 }, avoid: () => rectsOf(watchers) });
+```
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 
