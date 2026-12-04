@@ -662,8 +662,8 @@ for experiments in the console. Shows never run with
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 15 parallel shards,
-~17 min) when a branch `test/<name>` is pushed, on a pull request to `main`
+runs on GitHub Actions (`.github/workflows/tests.yml`, 16 parallel shards,
+~25 min) when a branch `test/<name>` is pushed, on a pull request to `main`
 or by hand, and that run is the gate before a release or a merge to `main`:
 `main` changes only through a pull request whose "Skyfolk tests" check
 passed, and a release tag is refused unless a successful run tested its files.

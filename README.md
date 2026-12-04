@@ -3,12 +3,15 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 28 small pixel-art shows
+temperature and the time of day. Around holidays, 46 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
-from card to card and leave things behind. Today there are 26 Romanian
-holidays (eight of them regional customs, such as the Cucii of Muntenia or the
-Tânjaua of Maramureș), a snowman for snowy days and fireflies for clear, mild
-nights without a holiday; calendars for other cultures are planned.
+from card to card and leave things behind. Today there are six calendars: 26
+Romanian holidays (eight of them regional customs, such as the Cucii of
+Muntenia or the Tânjaua of Maramureș), five French, four American, three
+Serbian, three German and three Dutch (the lantern walk of 11 November is in
+both the German and the Dutch calendar), plus a snowman for snowy days and
+fireflies for clear, mild nights without a holiday. More calendars are
+planned.
 
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
@@ -167,7 +170,7 @@ All options:
 | `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`[romania]`, the only one so far; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`; for example `[romania]` or `[france, germany]`; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
 | `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
@@ -185,10 +188,13 @@ Dates are the window in which a show plays: lead-up, the day, afterglow.
 When two windows meet, the day itself beats a lead-up, which beats an
 afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Caloianul and Paparuda share
-a Thursday every year). A regional custom names its region; every show is on
-by default, so switch off any you do not want. In the YAML a holiday's id
+a Thursday every year). A regional custom names its region. Every show of
+the calendars you pick is on by default (Romania's when you pick none), so
+switch off any you do not want; any show of any calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
+
+**Romania** (`romania`, the calendar a card plays without `shows:`):
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -218,6 +224,53 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
 | `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
 | `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+**France** (`france`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, and the real sky read for winter's end | 2 Feb |
+| `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
+| `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
+| `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
+| `quatorze-juillet-fr` | Le 14 juillet: the firemen's ball on the eve, the village band, a long table, a torchlit walk and slow soft fireworks | 13–14 Jul (day 14 Jul) |
+
+**Germany** (`germany`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
+| `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
+| `martinstag-de` | Martinstag: lanterns, a goose, the riderless white horse, the bonfire and bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+
+**Netherlands** (`netherlands`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
+| `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
+| `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+
+**Serbia** (`serbia`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth and the first visitor | 6–9 Jan (days 7–9 Jan) |
+| `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
+| `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
+
+**United States** (`usa`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `groundhog-day-us` | Groundhog Day: a groundhog looks for its shadow under the real sky | 2 Feb |
+| `independence-day-us` | Independence Day: bunting, a hometown parade, a cookout and small fireworks | 3–4 Jul (day 4 Jul) |
+| `halloween-us` | Halloween: pumpkins carved, then trick-or-treating card to card | 29 Oct – 1 Nov (day 31 Oct) |
+| `thanksgiving-us` | Thanksgiving: the journey home and the pies, the dinner, then the leftovers | Tuesday to Friday (day the fourth Thursday of November) |
+
+**Everyday shows:**
+
+| Id | Show | When |
+| --- | --- | --- |
 | `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
 | `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
 
@@ -310,8 +363,11 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Romanian calendar only** for now. Calendars for other cultures and
-  regions are planned.
+- **Six calendars** so far (Romania, France, Germany, the Netherlands,
+  Serbia, the United States). A card without `shows:` plays the Romanian
+  calendar; pick others in the editor. The new calendars do not yet have
+  their own Christmas, New Year or Easter; more holidays and calendars are
+  planned.
 - **Layout:** shows play from the second row of cards down (with the weather
   card lower on the page, on the cards above it); with a single row of cards
   in view, characters walk along the bottom of the screen.

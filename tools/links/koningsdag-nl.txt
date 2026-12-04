@@ -1,0 +1,18 @@
+The eve, morning: tape and chalk claim a spot | koningsdag-nl:lead,sunny,morning,14
+The eve, rain: the chalk washes away, the tape holds | koningsdag-nl:lead,rainy,afternoon,11
+The eve, dusk: the blanket goes down, chair and lamp | koningsdag-nl:lead,clear-night,dusk,12
+The eve, evening: keeping watch by the lamp | koningsdag-nl:lead,clear-night,night,rising:0,10
+The eve, small hours (before its dawn): a quiet street | koningsdag-nl:lead,clear-night,night,rising,8
+The day, small hours: the night market, the neighbour dozes by it | koningsdag-nl:day,clear-night,night,rising,8
+The day, dawn: setting out, the flag runs up | koningsdag-nl:day,sunny,dawn,10
+The day, morning: the market, a trade and a tompouce | koningsdag-nl:day,sunny,morning,16
+The day, afternoon: a seller at every blanket, koekhappen | koningsdag-nl:day,sunny,afternoon,18
+The day, dusk: packing up, the blanket rolled | koningsdag-nl:day,sunny,dusk,14
+The day, evening: the walk home by lamp | koningsdag-nl:day,clear-night,night,rising:0,12
+The day, wind and rain: tarpaulin, limp flag, umbrellas | koningsdag-nl:day,rainy,morning,12
+The day, wind: bricks on the blankets, the flag streams | koningsdag-nl:day,windy,morning,14
+The day, storm: tarpaulins and bricks, no trading | koningsdag-nl:day,lightning-rainy,morning,12
+The day, snow: snow on the tarpaulin | koningsdag-nl:day,snowy,morning,freezing,-3
+The day, heat: parasols | koningsdag-nl:day,sunny,morning,hot,32
+The day, fog: lamps at every blanket | koningsdag-nl:day,fog,morning,9
+The day, exceptional weather: tarpaulins, no trading | koningsdag-nl:day,exceptional,morning,12

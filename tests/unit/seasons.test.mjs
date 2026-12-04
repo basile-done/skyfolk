@@ -197,8 +197,9 @@ describe("which season plays (seasonFor)", () => {
     assert.equal(id(T.seasonFor(owner({ seasons: { christmas: false }, seasonal_preview: "christmas" }, NOV))), "christmas");
     assert.equal(id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC })), "christmas", "junk means the defaults");
   });
-  test("defaultOn: every shipped season is on by default; false is off unless switched on", () => {
-    for (const s of T.SEASONS) assert.equal(T.seasonOn(s, {}), true, s.id);
+  test("defaultOn: every shipped season is on by default in its own calendar; false is off unless switched on", () => {
+    for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), true, s.id);
+    for (const s of T.SEASONS) if (s.cultures) assert.equal(T.seasonOn(s, {}), s.cultures.some((c) => T.DEFAULT_CULTURES.includes(c)), `${s.id}: on without settings only in the default calendar`);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, {}), false);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, { seasons: { x: true } }), true);
   });

@@ -1,6 +1,6 @@
-// Skyfolk 0.2.3-beta.1, show file "boboteaza": built from src/seasons/boboteaza.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.6, show file "boboteaza": built from src/seasons/boboteaza.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.3-beta.1";
+export const version = "0.2.6";
 export const id = "boboteaza";
 export const helpers = [];
 export default function (K) {

@@ -1,0 +1,21 @@
+Eve, small hours: a firefighter on night duty, a lantern, a rag on the engine, a yawn | quatorze-juillet-fr:lead,clear-night,night,rising,16
+Eve, dawn: the engine polished, a rolled string of bunting carried in | quatorze-juillet-fr:lead,sunny,dawn,mild,15
+Eve, morning: two firefighters tie bunting on three cards | quatorze-juillet-fr:lead,sunny,morning,mild,20
+Eve, afternoon: more bunting, lantern strings tied on the ball cards | quatorze-juillet-fr:lead,sunny,afternoon,warm,25
+Eve, dusk: the lanterns lit one by one, the accordion starts, a first waltz | quatorze-juillet-fr:lead,partlycloudy,dusk,mild,20
+Eve, night: the firemen's ball under lit lanterns | quatorze-juillet-fr:lead,clear-night,night,warm,22
+Eve, night, rain: umbrellas over the couples, a parasol over the accordion, the engine's locker open | quatorze-juillet-fr:lead,rainy,night,mild,17
+Eve, night, storm: couples hurry across under umbrellas, no accordion | quatorze-juillet-fr:lead,lightning-rainy,night
+Eve, night, heat: shades; at the ball (only there) a firefighter throws a fine mist over the dancers | quatorze-juillet-fr:lead,clear-night,night,hot,33
+Day, small hours: the last waltz, the lanterns go dark one by one | quatorze-juillet-fr:day,clear-night,night,rising,15
+Day, dawn: the dance floor swept, the lantern strings taken down | quatorze-juillet-fr:day,sunny,dawn,cool,12
+Day, morning: the village band strolls the cards under bunting | quatorze-juillet-fr:day,sunny,morning,mild,21
+Day, morning, snow: the band plays on, snowy bunting | quatorze-juillet-fr:day,snowy,morning,freezing,-2
+Day, morning, windy: the bunting streams | quatorze-juillet-fr:day,windy,morning,mild,18
+Day, afternoon: the long table, the band plays beside it | quatorze-juillet-fr:day,sunny,afternoon,warm,27
+Day, afternoon, rain: a parasol over the table, umbrellas on the band | quatorze-juillet-fr:day,rainy,afternoon,mild,17
+Day, dusk: the torchlit walk, the child's paper lantern | quatorze-juillet-fr:day,partlycloudy,dusk,mild,20
+Day, night: slow soft fireworks over the watchers | quatorze-juillet-fr:day,clear-night,night,warm,22
+Day, night, rain: every third rocket fizzles, the watchers under a parasol | quatorze-juillet-fr:day,rainy,night,mild,16
+Day, night, fog: the bursts become soft glows | quatorze-juillet-fr:day,fog,night,cool,11
+Day, night, storm: no fireworks, a hurried walk with hand lanterns | quatorze-juillet-fr:day,lightning-rainy,night
