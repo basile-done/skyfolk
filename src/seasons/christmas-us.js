@@ -1,4 +1,4 @@
-// christmas-us: Christmas in the United States, 25 Dec (lead-up 23 Dec: cakes cool and the lights along the houses come on at dusk while a family walks round to see them; 24 Dec: a child hangs a stocking at each fireplace and cookies and milk wait by the tree, then from dusk Santa walks the roofs, fills the stockings, eats a cookie and flies off in his sleigh dropping gifts; the day: full stockings, a tricycle and a toy wagon by the tree, a child riding or pulling one over the cards; the lights again in the evening)
+// christmas-us: Christmas in the United States, 25 Dec (lead-up 23 Dec: cakes cool and the lights along the houses come on at dusk while a family walks round to see them; 24 Dec: a child hangs the stockings at each fireplace and cookies and milk wait by the tree, then from dusk Santa walks the roofs, fills the stockings, eats a cookie and flies off in his sleigh dropping gifts; the day: full stockings, a tricycle and a toy wagon by the tree, a child riding or pulling one over the cards; the lights again in the evening)
 //
 // Every card is a house. Only what the sources record (their ids in the
 // show's research notes): the baking (s35), the strings of coloured
@@ -18,7 +18,7 @@
 //     mixing bowl); at dusk and in the evening the lights (the parent and
 //     the child stroll over the cards to look at them).
 //   lead, 24 Dec: by day the stockings (the plate of cookies and milk by
-//     the tree; the child hangs a stocking at each fireplace it passes: the
+//     the tree; the child hangs two stockings at each fireplace it passes: the
 //     sleigh family's bringerPass, fireplaces bare → hung); from dusk Santa
 //     (the stockings hung; Santa fills them, hung → full; the plate is eaten
 //     and presents stand by the tree once he has gone; the sleigh with
@@ -110,7 +110,7 @@ const TRIKE_KID = (k) => {
 };
 const TRIKE_RIDE = [0, 1, 0, 1, 0, 1].map((k) => TRIKE_KID(k));
 // The child pulling the wagon, 26 × 15: the wagon behind on its handle.
-const WAGON = ["k..............", ".k.............", "..rrrrrrrrrrrrr", "..rnrrrrrrrrrnr", "..rrrrrrrrrrrrr", "...kkk.....kkk.", "...kyk.....kyk.", "...kkk.....kkk."];
+const WAGON = ["k..............", ".k.............", "..rrrrrrrrrrrrr", "..rrrrrrrrrrrrr", "..rrrrrrrrrrrrr", "...kkk.....kkk.", "...kyk.....kyk.", "...kkk.....kkk."];
 const WAGON_KID = KID.slice(0, 6).map((f) => stamp(stamp(blank(26, 15), f, 16, 0), WAGON.map((r) => r.slice(1)), 0, 7));
 // The handle from the back hand down to the wagon's front.
 const WAGON_PULL = WAGON_KID.map((g) => dots(g, [[17, 9, "k"], [16, 10, "k"], [15, 10, "k"], [14, 11, "k"]]));
@@ -119,16 +119,16 @@ const TRIKE = ["......kk.....", ".......k.....", ".rrrr..k.....", "..r..r.k.....
 const BOW = ["..y.y..", "...y..."];
 const WAGON_GIFT = stamp(WAGON, BOW, 5, 0);
 
-// A fireplace with its mantel, 14 × 11: bare (0), a stocking hung (1), the
-// stocking full: a toy and an orange at its top (2). The sleigh family's
-// stops: the child hangs them (from 0), Santa fills them (from 1).
+// A fireplace with its mantel, 14 × 11: bare (0), two stockings hung from
+// the shelf, one for each child (1), the stockings full: a toy and an
+// orange at their tops (2). The sleigh family's stops: the child hangs them
+// (from 0), Santa fills them (from 1).
 const HEARTH = [
   "aaaaaaaaaaaaaa", ".bbbbbbbbbbbb.", ".qhqhqhqhqhqh.", ".hq........qh.", ".qh.kkkkkk.hq.", ".hq.kkkkkk.qh.",
   ".qh.kkkkkk.hq.", ".hq.kkkkkk.qh.", ".qh.kbbbbk.hq.", ".hq.kkkkkk.qh.", "llllllllllllll",
 ];
-const STOCKING = [["k.", "nnnn", "nnnn", "rrrr", "rrrr", "rrrr", "rrrrr", ".rrrr"].map((r) => r.padEnd(5, ".")),
-  ["ecy", "nnnn", "nnnn", "rrrrr", "rrrrr", "rrrrr", "rrrrr", ".rrrr"].map((r) => r.padEnd(5, "."))];
-const FIREPLACE = [HEARTH, stamp(HEARTH, STOCKING[0], 5, 2), stamp(HEARTH, STOCKING[1], 5, 2)];
+const STOCKING = (top, ink) => [top, "nnn", "nnn", "rrr", "rrr", "rrr", "rrrr", "rrrr"].map((r, i) => (i ? r.replace(/r/g, ink) : r).padEnd(4, "."));
+const FIREPLACE = [HEARTH, ...[[".k", ".k"], ["ecy", "ycr"]].map(([a, b]) => stamp(stamp(HEARTH, STOCKING(a, "r"), 2, 2), STOCKING(b, "e"), 8, 2))];
 const BARE = 0, HUNG = 1, FULL = 2;
 
 // Cookies and a glass of milk on a plate, 12 × 6: for Santa (0), eaten (1).
@@ -171,7 +171,7 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
-const XU_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "e"], baubles: ["r", "y", "u"] };
+const XU_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "u"] }; // i: the family's light green, never its fir green
 const GIFTS = [["r", "y"], ["e", "n"], ["u", "y"]];
 function weatherOf(ctx) {
   const f = ctx.family;
@@ -193,16 +193,18 @@ function plan(ctx, n = 0) {
 }
 
 // ---- the scenery: the tree, the lights, the cakes, the stockings, what is by the tree
-// The fireplaces: none on the tree's card (what stands by the tree is there).
-const STOPS = (run, S, from) => ({ sprite: S.fireplace, id: "stockings", from, n: 2, ms: 1300, avoid: run.xuTreeEl ? [run.xuTreeEl] : [] });
+// The fireplaces: none on the tree's card, none on the card of what stands
+// by the tree (it is placed first, for the longest list of the show).
+const STOPS = (run, S, from) => ({ sprite: S.fireplace, id: "stockings", from, n: 2, ms: 1300, avoid: run.xuKeep || [] });
 function underList(S, keys, plate) {
   let g = 0;
   return keys.map((k) => (k === "plate" ? { sprite: S.plate, frame: plate } : k === "gift" ? giftArt(...GIFTS[g++ % 3]) : S[`${k}Gift`]));
 }
 function scenery(run, ctx, p) {
   const S = sprites(), tree = treeOn(run, XU_TREE);
-  if (tree && !tree.dead) run.xuTreeEl = tree.data.el;
-  const free = (c) => !tree || tree.dead || c.el !== tree.data.el;
+  const under = p.under.length && tree ? giftsUnder(run, tree, underList(S, p.under, p.plate), { room: underList(S, presents(null), 1) }) : null;
+  run.xuKeep = [tree, under].filter((d) => d && !d.dead).map((d) => d.data.el); // the tree's card, the presents' card
+  const free = (c) => !run.xuKeep.includes(c.el);
   const upper = upperCards(DECOR.forDecor(run.owner), 120, 0.8);
   if (!run.xuLights) {
     const els = (run.xuLightEls = upper.filter(free).slice(0, 2).map((c) => c.el));
@@ -216,8 +218,8 @@ function scenery(run, ctx, p) {
       draw: (box) => { box.el.innerHTML = frameHtml(S.cakes, box.data.frame, 0, 0, { foot: true, attrs: "data-cakes" }); },
     });
   }
-  if (p.stockings != null) bringerStops(run, STOPS(run, S, Math.min(p.stockings, HUNG)), { frame: p.stockings, n: p.stockings === BARE ? 0 : 2 });
-  if (p.under.length && tree) giftsUnder(run, tree, underList(S, p.under, p.plate));
+  // the fireplaces where a walker can reach them: room for Santa, the tallest
+  if (p.stockings != null) bringerStops(run, STOPS(run, S, Math.min(p.stockings, HUNG)), { frame: p.stockings, n: p.stockings === BARE ? 0 : 2, h: S.santa.h });
   return tree;
 }
 
@@ -282,27 +284,28 @@ async function stockings(run, ctx) {
 async function santa(run, ctx, p, tree) {
   const S = sprites(), look = LOOKS.of(ctx);
   if (!(await run.settle(1500))) return;
-  const d = await bringerPass(run, {
+  const r = await bringerPass(run, {
     sprite: S.santa, name: "santa", look, side: run.xuSide, speed: 56, frames: SANTA_FRAMES,
     wear: { umbrella: FIT.santa.umbrella, strips: { snow: S.santaSnow }, glow: FIT.santa.glow, mouth: FIT.santa.mouth },
     stops: STOPS(run, S, HUNG),
   });
-  if (run.dead) return;
+  // a scroll hopped him out before he had been round: nothing has happened yet
+  if (run.dead || !r.done) return;
   // he has been: the cookie bitten, the glass empty, the presents by the tree
   if (tree && !tree.dead) giftsUnder(run, tree, underList(S, presents(null), 1));
   if (!(await run.sleep(1500))) return;
-  await sleighPass(run, { look, dir: d, rider: SANTA_RIDER, pal: XU_PAL, gifts: GIFTS.map((g) => giftArt(...g)) });
+  await sleighPass(run, { look, dir: r.dir, rider: SANTA_RIDER, pal: XU_PAL, gifts: GIFTS.map((g) => giftArt(...g)) });
   await run.sleep(1200);
 }
 async function morning(run, ctx, p, tree) {
   const S = sprites(), look = LOOKS.of(ctx), who = p.toy === "trike" ? "trike" : "wagonKid";
-  if (tree && !tree.dead && (await run.sleep(900))) giftsUnder(run, tree, underList(S, presents(p.toy), 1)); // a child takes it
+  if (tree && !tree.dead && (await run.sleep(900))) giftsUnder(run, tree, underList(S, presents(p.toy), 1), { room: underList(S, presents(null), 1) }); // a child takes it
   if (!(await run.settle(1500))) return;
   await cardPass(run, {
     sprite: S[who], name: "kid", side: run.xuSide, look, speed: who === "trike" ? 74 : 56, cycle: who === "trike" ? 360 : 480,
     dress: (el) => dress(run, el, look, who, who === "trike" ? { ...FIT.kid, umbrella: [4, -18] } : { ...FIT.kid, umbrella: [34, -18], mouth: [-6, 10] }),
   });
-  if (tree && !tree.dead) giftsUnder(run, tree, underList(S, presents(null), 1)); // put back by the tree
+  if (tree && !tree.dead) giftsUnder(run, tree, underList(S, presents(null), 1), { room: underList(S, presents(null), 1) }); // put back by the tree
   await run.sleep(1400);
 }
 const SCENES = { baking, lights, stockings, santa, morning };
@@ -320,7 +323,7 @@ async function christmasUs(run, ctx) {
 
 defineSeason({
   id: "christmas-us",
-  name: "Christmas",
+  name: "Christmas (United States)",
   cultures: ["usa"],
   date: DATE.fixed(12, 25),
   region: "nationwide",

@@ -101,10 +101,25 @@ describe("christmas-us: sprites and content", () => {
     assert.deepEqual([size(FIREPLACE), FIREPLACE.length, PLATE.length, CAKES.length, LIGHTS.length], [[14, 11], 3, 2, 2, 2]);
     assert.equal(SANTA_FRAMES.give, 6);
   });
-  test("the fireplace: bare, a stocking hung, the stocking full (something at its top)", () => {
+  test("the fireplace: bare, two stockings hung from the shelf (one each), the stockings full (something at both tops)", () => {
     assert.notDeepEqual(FIREPLACE[BARE], FIREPLACE[HUNG]);
     assert.ok(FIREPLACE[HUNG].join("").includes("r") && !FIREPLACE[BARE].join("").includes("r"));
-    assert.ok(/[ecy]/.test(FIREPLACE[FULL][2]) && !/[ecy]/.test(FIREPLACE[HUNG][2]));
+    const cuffs = (g) => (g[3].match(/n+/g) || []).length;
+    assert.deepEqual([cuffs(FIREPLACE[BARE]), cuffs(FIREPLACE[HUNG]), cuffs(FIREPLACE[FULL])], [0, 2, 2], "two white cuffs under the shelf");
+    const tops = (g) => (g[2].slice(1, 13).match(/[ecy]+/g) || []).length;
+    assert.deepEqual([tops(FIREPLACE[HUNG]), tops(FIREPLACE[FULL])], [0, 2], "full: both");
+    assert.ok(FIREPLACE.every((g) => g.length === 11 && g.every((r) => r.length === 14)));
+  });
+  test("the toy wagon carries no maker's mark (plain red sides)", () => {
+    assert.ok(!I.WAGON_GIFT.join("").includes("n"));
+    assert.ok(I.WAGON_GIFT.slice(2, 5).every((r) => /^\.*r+$/.test(r.replace(/[y]/g, "r"))));
+  });
+  test("the tree's lights are never the fir's own green (they would vanish in turn as they chase)", () => {
+    assert.ok(!I.XU_TREE.lightColours.some((c) => c === "e" || c === "j"));
+  });
+  test("a name for people that is not the Romanian show's", () => {
+    assert.equal(S.name, "Christmas (United States)");
+    assert.notEqual(S.name, T.season("christmas").name);
   });
   test("Santa in the sleigh's seat fits the family's rider (up to 7 × 10)", () => {
     assert.ok(SANTA_RIDER.length <= 7 && SANTA_RIDER.every((r) => r.length <= 10));
