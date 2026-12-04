@@ -39,7 +39,7 @@ export const FILE_SECONDS = {
   "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 80, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
-  "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/bozic.test.mjs": 105, "seasons/prvi-maj.test.mjs": 165, "seasons/sretenje.test.mjs": 120, "seasons/caloianul.test.mjs": 103,
+  "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
   "seasons/dauwtrappen.test.mjs": 165, "seasons/dierendag.test.mjs": 110, "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
   "seasons/junii-brasovului.test.mjs": 105, "seasons/koningsdag.test.mjs": 115, "seasons/lazarelul.test.mjs": 92,
