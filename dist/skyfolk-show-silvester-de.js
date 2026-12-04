@@ -5,7 +5,7 @@ export const id = "silvester-de";
 export const helpers = ["fireworks","midnight","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, dots, eveBeat, evening, firstBox, followTrail, fr, frameHtml, fwVolley, glowHtml, kit, lazyArt, out, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, upperCards } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, upperCards } = K;
 { // the show's own code
 // silvester-de: Silvester, New Year in Germany, 31 Dec–1 Jan (31 Dec: a child sets out the lucky charms in the morning, the host carries in the plate of doughnuts in the afternoon; in the evening tin is melted in a spoon over a candle and poured into water, glasses are raised and fireworks go up above the cards, and a guest bites the doughnut filled with mustard; 1 Jan: the firework paper lies on the cards, the guest walks home in the small hours, the host sweeps by day, a quiet stroll in the evening)
 //
@@ -16,9 +16,12 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringer
 // doughnuts with one filled with mustard (s10), glasses raised at midnight
 // (s9; plain glasses, the child's hands empty), private fireworks at
 // midnight (s9, s10; one-off bursts within the fireworks family's limits,
-// decision D4), the quiet first of January with the firework paper in the
-// streets (s9, s10). No clock (none is recorded), no television, no brand,
-// no pope, no text.
+// docs/DECISIONS.md, "Fireworks only where midnight fireworks are what
+// people do"), the quiet first of January with the firework paper in the
+// streets (s9, s10). The show's own, not the sources': the charms are
+// handed round in the sources, here a child sets them out; the sources
+// record the littered streets, the sweeping is the show's. No clock (none
+// is recorded), no television, no brand, no pope, no text.
 //
 // The story, by day and phase (plan() decides; the unit tests pin it down):
 //   31 Dec: in the small hours the host walks quietly past; at dawn and in
@@ -26,10 +29,18 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringer
 //     one by one; in the afternoon the host carries the plate of doughnuts
 //     over the cards, the child follows, the plate appears; in the evening
 //     (the midnight family's "before": dusk, or a night whose sun is not
-//     rising) in the order of what this window has seen: the pouring (at
-//     dusk first), the midnight (at night first: three on a card, glasses
-//     up, a volley and a gold finale never over them), then the late scene
-//     (the guest takes the mustard doughnut and hops; a late rocket or two).
+//     rising) three scenes: the pouring, the midnight (three on a card,
+//     glasses up, a volley and a gold finale never over them nor over the
+//     show's things) and the late scene (the guest takes the mustard
+//     doughnut and hops; a late rocket or two), each once a round, the
+//     round kept on the card across the evening's windows: a window opens
+//     with the first scene the round has not had (the pouring first at
+//     dusk, the midnight first at night), and the midnight, while the round
+//     has not had it, comes first or second in every window. What has
+//     happened stays for the date (the charms out, the plate in, the tin
+//     poured, the doughnut bitten): a scene seen again is a quiet look (the
+//     child at the charms, the host at the tin's shape, the guest passing
+//     the plate).
 //   1 Jan: the paper along the card tops; in the small hours ("after") the
 //     guest walks home; by day the host sweeps it where the broom passes;
 //     at dusk and in the evening a little is left, the host and the child
@@ -133,33 +144,49 @@ const SV_PAPER = ["#c8323c", "#8e2320", "#9aa0a6", "#b98a55"];
 const WANT = ["charms", "plate", "pour"];
 
 // ---- the plan (pure; the unit tests pin it down)
-// st: what this window has seen (poured: the tin is in the water; struck: midnight's volley).
-// → { day, scene, charms, plate, pour, paper }: a prop's frame (null: not drawn), paper's density (0: none).
+// The evening's three scenes, by preference: at dusk the pouring first, at night the midnight.
+const EVE = { dusk: ["pouring", "midnight", "late"], night: ["midnight", "pouring", "late"] };
+// st: what this date has seen, kept on the card (charmed, served, poured,
+// bitten; round: the evening scenes of this round), and the evening
+// sequences this window has played (k).
+// → { day, scene, again, charms, plate, pour, paper }: again: the scene's
+// work is done already (a quiet look); a prop's frame (null: not drawn),
+// paper's density (0: none).
 function plan(ctx, st = {}) {
-  const day = Math.min(1, Math.max(0, ctx.dayIndex || 0)), beat = eveBeat(ctx, 0), small = smallHours(ctx);
-  const none = { day, charms: null, plate: null, pour: null, paper: 0 };
+  const day = Math.min(1, Math.max(0, ctx.dayIndex || 0)), beat = midnightBeat(ctx, 0), small = smallHours(ctx);
+  const none = { day, again: false, charms: null, plate: null, pour: null, paper: 0 };
   if (day === 1) {
     if (beat === "after" || small) return { ...none, scene: "home", paper: 1 };
     return evening(ctx) ? { ...none, scene: "stroll", paper: 0.35 } : { ...none, scene: "sweep", paper: 1 };
   }
   if (beat === "before") {
-    const order = ctx.phase === "dusk" ? ["pouring", "midnight"] : ["midnight", "pouring"];
-    const scene = order.find((s) => !(s === "pouring" ? st.poured : st.struck)) || "late";
-    return { ...none, scene, charms: 4, plate: 0, pour: st.poured ? POUR_DONE : POUR_REST };
+    const left = EVE[ctx.phase === "dusk" ? "dusk" : "night"].filter((x) => !(st.round || []).includes(x));
+    const scene = (st.k || 0) >= 1 && left.includes("midnight") ? "midnight" : left[0];
+    return { ...none, scene, again: scene === "pouring" ? !!st.poured : scene === "late" ? !!st.bitten : false, charms: 4, plate: st.bitten ? 1 : 0, pour: st.poured ? POUR_DONE : POUR_REST };
   }
   if (small) return { ...none, scene: "quiet" };
-  if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "charms", charms: 0 };
-  return { ...none, scene: "doughnuts", charms: 4 };
+  if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "charms", again: !!st.charmed, charms: st.charmed ? 4 : 0 };
+  return { ...none, scene: "doughnuts", again: !!st.served, charms: 4, plate: st.served ? 0 : null };
+}
+// What a scene that played out leaves for the rest of the date (pure): its
+// mark, and an evening scene in the round (a new round once all three
+// have played). → the new st
+const DONE = { charms: "charmed", doughnuts: "served", pouring: "poured", late: "bitten" };
+function marked(st, scene) {
+  const out = DONE[scene] ? { ...st, [DONE[scene]]: true } : { ...st };
+  if (EVE.night.includes(scene)) { const r = [...(st.round || []), scene]; out.round = r.length >= 3 ? [] : r; }
+  return out;
 }
 
 // ---- the scenery
-// The corners for the 31st's things (once per window): the free top corners of the upper cards in WANT's order.
-function layout(run) {
-  const cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8), out = {};
+// The corners for the 31st's things (pure): the free top corners of the
+// upper cards (two on a card 200 px wide or more) in WANT's order; null for
+// a thing without a corner (the story goes on without it).
+function corners(cards) {
   const slots = cards.flatMap((c) => (c.width >= 200 ? [{ el: c.el, zone: "top-left" }, { el: c.el, zone: "top-right" }] : [{ el: c.el, zone: "top-left" }]));
-  WANT.forEach((id, i) => { out[id] = slots[i] || null; });
-  return out;
+  return Object.fromEntries(WANT.map((id, i) => [id, slots[i] || null]));
 }
+const layout = (run) => corners(upperCards(DECOR.forDecor(run.owner), 100, 0.8));
 // One of the show's things in its corner (made once per window).
 function prop(run, id) {
   const W = run.sv, sp = sprites()[id], at = W.at && W.at[id];
@@ -229,9 +256,9 @@ async function visit(run, ctx, who, d, id, beat) {
     wear: wearOf(who), stops, onStop: (spot, a, C) => beat(a, C),
   });
 }
-// Where the actors are on screen, a little taller (the fireworks keep off them).
-const rectsOf = (list) => list.filter((a) => a && a.el && a.el.isConnected).map((a) => { const r = a.el.getBoundingClientRect(); return { l: r.left - 12, t: r.top - 30, r: r.right + 12, b: r.bottom }; });
-const volley = (run, ctx, list, o) => fwVolley(run, ctx, { colours: SV_SKY, shape: ["ring", "double", "ring", "willow"], avoid: () => rectsOf(list), ...o });
+// A volley that keeps off the people (a little wider and taller: a raised
+// glass) and off the show's own things in their corners.
+const volley = (run, ctx, list, o) => fwVolley(run, ctx, { colours: SV_SKY, shape: ["ring", "double", "ring", "willow"], avoid: () => fwRects([...list, ...WANT.map((id) => run.sv[id])], { pad: 12, up: 30 }), ...o });
 
 // ---- the scenes
 // The small hours of the 31st: the host walks quietly past.
@@ -239,9 +266,14 @@ async function quiet(run, ctx) {
   await visit(run, ctx, "host", null, "quiet", () => true);
   await run.sleep(1600);
 }
-// The child sets out the four charms one by one.
-async function charms(run, ctx) {
+// The child sets out the four charms one by one; when they are out already, looks at them.
+async function charms(run, ctx, p) {
   const d = run.sv.charms;
+  if (p.again) {
+    await visit(run, ctx, "kid", d, "charms", async (a, C) => { if (!(await C.hold([[a, STAND]], 1200))) return false; sparkle(run, d, 0.5); return C.hold([[a, STAND]], 700); });
+    await run.sleep(1400);
+    return;
+  }
   setProp(run, d, 0);
   await visit(run, ctx, "kid", d, "charms", async (a, C) => {
     for (let n = 1; n <= 4; n++) {
@@ -255,29 +287,33 @@ async function charms(run, ctx) {
   await run.sleep(1400);
 }
 // The host carries the plate in, the child follows; the plate appears on its card once they have passed.
-async function doughnuts(run, ctx) {
-  const had = run.sv.plate && !run.sv.plate.dead;
-  const ok = await together(run, ctx, had ? { speed: 50 } : { carry: "dish", speed: 56 });
+async function doughnuts(run, ctx, p) {
+  const ok = await together(run, ctx, p.again ? { speed: 50 } : { carry: "dish", speed: 56 });
   if (ok !== false && !run.dead) setProp(run, prop(run, "plate"), 0);
   await run.sleep(1500);
 }
-// The tin melted over the candle and poured into the water; the shape is read.
-async function pouring(run, ctx) {
+// The tin melted over the candle and poured into the water; the shape is
+// read. Poured already: the host looks at the shape again.
+async function pouring(run, ctx, p) {
   const d = run.sv.pour;
+  if (p.again) {
+    await visit(run, ctx, "host", d, "pouring", async (a, C) => { if (!(await C.hold([[a, STAND]], 1200))) return false; sparkle(run, d, 0.75); return C.hold([[a, STAND]], 700); });
+    await run.sleep(1200);
+    return;
+  }
   setProp(run, d, POUR_REST);
   await visit(run, ctx, "host", d, "pouring", async (a, C) => {
     for (const [f, ms] of [[POUR_LIT, 700], [POUR_MOLTEN, 1400], [POUR_DONE, 1100]]) {
       if (!(await C.hold([[a, REACH]], ms))) return false;
       setProp(run, d, f);
     }
-    run.sv.poured = true;
     const box = d && !d.dead && firstBox(d);
     if (box) for (let k = 0; k < 3; k++) rise(run, box.el, sprites().steam, (BOWL_AT + 3 + k) * 2, 6, { up: 12, ms: 1300, delay: k * 250, dx: 3 });
     if (!(await C.hold([[a, STAND]], 900))) return false;
     sparkle(run, d, 0.75);
     return C.hold([[a, STAND]], 700);
   });
-  if (!run.dead && d && !d.dead) { run.sv.poured = true; setProp(run, d, POUR_DONE); }
+  if (!run.dead) setProp(run, d, POUR_DONE);
   await run.sleep(1200);
 }
 // Midnight: three stand on a card, glasses up, the child cheers; fireworks above, never over them.
@@ -292,7 +328,6 @@ async function midnight(run, ctx) {
     list.push(h, g, k);
     if (!L) {
       const v = volley(run, ctx, list, { n: 3, finale: SV_FINALE });
-      run.sv.struck = true;
       await Promise.all([C.stroll(h, run.svSide, 8000), C.wait(700).then((ok) => ok && C.stroll(g, run.svSide, 8000)), C.wait(1400).then((ok) => ok && C.stroll(k, run.svSide, 8000))]);
       return v;
     }
@@ -304,18 +339,26 @@ async function midnight(run, ctx) {
       C.wait(1200).then((ok) => ok && C.drop(k, lg, lg.x0, d)).then((ok) => ok && C.walk(k, lg, mid - d * 28)),
     ]);
     if (run.dead) return;
-    run.sv.struck = true;
+    // the glasses stay up for four rounds at least, also when no rocket goes up (a storm, no room)
     const v = volley(run, ctx, list, { n: 5, finale: SV_FINALE }).then((r) => { over = true; return r; });
-    do { if (!(await C.hold([[h, TOAST], [g, TOAST], [k, [CHEER, JUMP]]], 900, 450))) break; } while (!over);
+    for (let i = 0; i < 4 || !over; i++) if (!(await C.hold([[h, TOAST], [g, TOAST], [k, [CHEER, JUMP]]], 900, 450))) break;
     await v;
     if (!(await C.hold([[h, STAND], [g, STAND], [k, STAND]], 600))) return;
     await Promise.all([h, g, k].map((a, i) => C.wait(i * 400).then((ok) => ok && C.walk(a, lg, lg.x1)).then((ok) => ok && C.exit(a, d))));
   });
   await run.sleep(1200);
 }
-// Later: the guest takes a doughnut; it is the mustard one (a puff of yellow, a hop: luck). A late rocket or two.
-async function late(run, ctx) {
+// Later: the guest takes a doughnut; it is the mustard one (a puff of
+// yellow, a hop: luck). Bitten already: the guest passes the plate of three
+// round. A late rocket or two.
+async function late(run, ctx, p) {
   const d = run.sv.plate, list = [];
+  if (p.again) {
+    await visit(run, ctx, "guest", d, "doughnut", async (a, C) => { list.push(a); if (!(await C.hold([[a, REACH]], 900))) return false; return C.hold([[a, STAND]], 900); });
+    if (!run.dead) await volley(run, ctx, list, { n: 1, wait: 600 });
+    await run.sleep(1200);
+    return;
+  }
   setProp(run, d, 0);
   await visit(run, ctx, "guest", d, "doughnut", async (a, C) => {
     list.push(a);
@@ -365,13 +408,21 @@ async function stroll(run, ctx) {
 const SCENES = { quiet, charms, doughnuts, pouring, midnight, late, home, sweep, stroll };
 
 // ---- one sequence
+// What this date has seen, kept on the card for the windows that follow
+// (a new date starts afresh).
+function dateState(run) {
+  const o = run.owner, had = o.svDate;
+  return had && had.day === run.day ? had : (o.svDate = { day: run.day, st: {} });
+}
 async function silvesterDe(run, ctx) {
-  const W = run.sv || (run.sv = {});
+  const W = run.sv || (run.sv = { k: 0 });
   run.svSide = -(run.svSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const p = plan(ctx, { poured: !!W.poured, struck: !!W.struck }); // by what was seen, not by a count of sequences
+  const D = dateState(run), p = plan(ctx, { ...D.st, k: W.k });
+  if (midnightBeat(ctx, 0) === "before") W.k++;
   scenery(run, ctx, p);
   await SCENES[p.scene](run, ctx, p);
+  if (!run.dead) D.st = marked(D.st, p.scene);
 }
 
 defineSeason({
@@ -392,7 +443,7 @@ defineSeason({
   },
   internals: {
     ART, SV_PAL, PEOPLE, KID, ADULT, POUR, CHARMS, CHARM, PLATE, DISH, BROOM, SV_SKY, SV_FINALE, SV_PAPER, WANT,
-    POUR_REST, POUR_LIT, POUR_MOLTEN, POUR_DONE, BOWL_AT, JUMP, STAND, REACH, TOAST, CHEER, plan, people, sprites,
+    POUR_REST, POUR_LIT, POUR_MOLTEN, POUR_DONE, BOWL_AT, JUMP, STAND, REACH, TOAST, CHEER, EVE, plan, marked, corners, people, sprites,
   },
 });
 } // end of the show's own code
