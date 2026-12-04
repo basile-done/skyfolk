@@ -44,9 +44,9 @@ describe("build", () => {
     assert.ok(ids.includes("christmas") && ids.includes("snowman"), ids.join());
     assert.deepEqual(ids, ids.slice().sort(), "sorted");
     const s = build();
-    assert.doesNotMatch(s, /season _template|test-hello/);
+    assert.doesNotMatch(s, /season _template|test-hello|test-tree-sleigh/);
     assert.ok(fs.existsSync(path.join(ROOT, "src/seasons/_template.js")), "the template exists (not shipped)");
-    assert.deepEqual(seasonFiles([FIXTURE_SEASONS]).map((s) => s.id), [...ids, "test-hello"], "extra folders come after seasons/");
+    assert.deepEqual(seasonFiles([FIXTURE_SEASONS]).map((s) => s.id), [...ids, "test-hello", "test-tree-sleigh"], "extra folders come after seasons/");
   });
   test("the header lists every show of the build, and documents seasons: and the preview syntax", () => {
     const head = build({ extra: [FIXTURE_SEASONS] }).split("*/")[0];

@@ -563,3 +563,27 @@ describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every 
     }
   });
 });
+
+describe("evening, smallHours, lampsLit: by the sun, the same for every show and family", () => {
+  const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+  test("the evening: dusk, or a night whose sun is not rising (false or unknown); the small hours: a night whose sun is rising", () => {
+    for (const phase of SF.PHASES) for (const rising of [true, false, null, undefined]) {
+      const ctx = { phase, rising, family: "clear" };
+      assert.equal(K.evening(ctx), phase === "dusk" || (phase === "night" && rising !== true), `${phase} ${rising}`);
+      assert.equal(K.smallHours(ctx), phase === "night" && rising === true, `${phase} ${rising}`);
+      assert.ok(!(K.evening(ctx) && K.smallHours(ctx)), "never both");
+    }
+    assert.equal(K.evening({ phase: "dusk", rising: true }), true, "dusk is the evening whatever the sun's way (a dusk without a dawn too)");
+    for (const f of [K.evening, K.smallHours, K.lampsLit]) assert.equal(f(null), false, "no context: no");
+  });
+  test("lamps lit: dusk, night or fog; a character's lantern (LOOKS glow) is night and fog only, so the two differ only at dusk", () => {
+    for (const family of FAMILIES) for (const phase of SF.PHASES) for (const band of SF.ORDER) {
+      const ctx = { family, phase, band, rising: false };
+      assert.equal(K.lampsLit(ctx), phase === "dusk" || phase === "night" || family === "fog", `${family} ${phase}`);
+      if (phase !== "dusk") assert.equal(K.lampsLit(ctx), looks(ctx).glow, `${family} ${phase} ${band}: as the lantern`);
+    }
+  });
+  test("handed to shows and families like the other toolkit names", () => {
+    for (const n of ["evening", "smallHours", "lampsLit"]) assert.equal(typeof K[n], "function", n);
+  });
+});

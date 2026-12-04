@@ -36,7 +36,8 @@ src/
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
                             legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
-                            spots (cardSpots), trail (followTrail)
+                            spots (cardSpots), trail (followTrail), tree (the fir, the
+                            gifts, the wrappings), sleigh (bringerPass, the sleigh)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -349,7 +350,12 @@ any moment, e.g. between steps):
 `rising` for anything that depends on the time of day ("from dusk", "the
 evening, not the small hours"); `date` is for the calendar day. A unit test
 (`tests/unit/clock.test.mjs`) fails on `getHours()` and the like anywhere in
-`src/`.
+`src/`. Three core checks say it the same way in every show and family:
+`evening(ctx)` (dusk, or a night whose sun is not rising: "from dusk" on an
+eve), `smallHours(ctx)` (a night whose sun is rising: after solar midnight,
+already the next date) and `lampsLit(ctx)` (dusk, night or fog: when lamps and
+tree lights glow; a character's lantern, `LOOKS.of(ctx).glow`, is night and
+fog only).
 
 React to the weather through `LOOKS.of(ctx)` (the same looks for every
 character) and your own choices, e.g. lanterns from dusk, a scarf when
@@ -391,9 +397,14 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legOnCard`, `routeVia`, `routeStops`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
-(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
-**trail** (`followTrail`). You use them the same way: the build sees the
-names and your show file names the family.
+(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
+**trail** (`followTrail`), **tree** (`treeArt`, `treeOn`, `treeDress`,
+`giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
+(`bringerPass`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
+the sleigh"). You use them the same way: the build sees the names and your
+show file names the family. Call a helper inside your `play` (or a function
+it calls), never at your file's top level: there the build's facts sandbox
+has only stand-ins for helper names.
 
 ### Pixel art
 
@@ -865,6 +876,47 @@ for every show"). Never draw a firefly of your own.
 | `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
 | `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
 | `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
+
+### Trees and gifts
+
+(Helper family `tree`.)
+
+A fir on one card, dressed by stages (0 bare, 1 lights, 2 baubles, 3 the
+topper), what stands at its foot and the wrappings after. Nothing in it is a
+country's: the show gives the topper, the lights, the colours and the
+pictures under the tree. A colour is a palette letter (`PAL`, or your
+`pal`'s) or `"#rrggbb"` (at most ten of your own per picture). The family
+paints its pictures itself, the first time you ask inside `play`, and keeps
+them in a small cache. Its lights glow at dusk, at night and in fog
+(`lampsLit`), the same in every show, and their twinkle is a chase of
+colours (or a candle flame's warm tone), never a light going dark.
+
+| Helper | Contract |
+| --- | --- |
+| `treeArt(o)` | the fir painted → `{ tree, treeSnow }` (34 × 46 px, 8 frames: `2 × stage + twinkle`; `treeSnow` with snow on the branches). `o`: `topper` (`"star"` (default), `"none"`, or your own rows: up to 3 rows of up to 15 art px, centred over the tip, in your `pal`'s letters), `lights` (`"coloured"` (default) or `"candles"`: warm candles with a steady flame), `lightColours` (the coloured lights chase through them; `["y", "r", "v", "i"]`), `baubles` (their colours, `["d", "u", "c"]`), `pal`. `treeFrames(o)` is the same unpainted (pure: `{ frames, snow, pal }`) |
+| `treeOn(run, o)` | the window's tree (made once per window and `o.id`, `"tree"`), on one wide card's top-right corner (the second of `upperCards(…, 150, 0.8)`, or `o.card`), from `o.stage` (default 3, the finished tree); the art options as `treeArt`; `o.keep` as a decoration's. → the decoration (`data: { el, stage }`), or `null` without two cards |
+| `treeDress(run, d, stage)` | one step further, up to `stage`: a small bounce and a sparkle; nothing when it is there already |
+| `giftArt(box, ribbon)` | a gift box in your colours, painted (18 × 18 px, cached): stand it under your tree, or let the sleigh drop it (`sleighPass`, `gifts`). `giftFrames(box, ribbon)` is the same unpainted |
+| `giftsUnder(run, d, list)` | your pictures (painted sprites, or `{ sprite, frame }`: gifts, shoes) side by side at the tree's foot, on its card, left of it; on a card of their own when the tree's card has no room. Called again with another list, the same decoration shows it. → the decoration (`"<tree's id>-under"`) or `null` |
+| `wrapsOn(run, o)` | the wrappings of the opened presents, once per window: on `o.cards` cards (2), the tree's first when `o.tree` is given (beside its foot); `o.colours`: up to three colourways `[paper, ribbon, paper, paper, ribbon]`; `o.id` (`"gift-wraps"`), `o.keep`. → the decoration or `null` |
+
+### Gift-bringers and the sleigh
+
+(Helper family `sleigh`.)
+
+A gift-bringer's walk and the sleigh. The bringer is your sprite, the
+sleigh's rider your pixels and the gifts your pictures, so each country's
+bringer is its own; a bringer needs no sleigh. The walk is card-tied (a
+scroll, resize or dialog hops it out, and the things it fills fade with the
+decorations); the sleigh is a `flyby`, fixed to the screen and lowered under
+the weather strip, and what it drops lands through `dropOnCards`.
+
+| Helper | Contract |
+| --- | --- |
+| `bringerPass(run, o)` | the bringer walks the card tops on the core's route (a cast pass), stops at your things on the cards and fills them, then jumps off; without two cards it strolls along the bottom of the screen. `o`: `sprite`, `name` (`"bringer"`), `look` (`LOOKS.of(ctx)`: a hurry in storms; a slip on ice when `frames.slip` is given), `side` (1: from the left), `speed` (62), `cycle` (480), `frames` (`{ walk: 4, jump: 4, stand, give, slip }`; `give`, a frame or a list, is held at each stop), `dress(el)` (default `LOOKS.dress(run, el, look, o.wear)`), `stops` (`{ sprite` (frame 0 waiting, 1 filled)`, n` (new stops a pass, 2)`, id, keep, ms` (held at each, 1400)` }`: one decoration per window; filled ones stay filled), `onStop(spot)`. → the direction it left in |
+| `sleighArt(o)` | the sleigh painted → `{ sleigh, far }` (2 gallop frames; about 100 × 30 px with two reindeer, `far` at half size). `o`: `rider` (your rows, up to 7 × 10, in the seat; the body hides its legs; default a sack), `deer` (0–2; 2), `body`, `trim`, `wood` (colours: red, gold, dark red), `pal`. `sleighFrames(o)` is the same unpainted |
+| `sleighPass(run, o)` | the sleigh crosses once on the core's arc, dropping 1–3 of `o.gifts` (painted sprites; none: nothing falls) onto cards under its path; a glow round the rider at night and in fog, a trail in snow and at night. `o`: `look`, `dir`, `gifts`, `sprite` (default `sleighArt(o).sleigh`), `name` (`"sleigh"`), `ms`, `glow: false`, and the art options. → `true` if it flew the whole way |
+| `sleighAway(run, ctx, o)` | the sleigh far away and small, climbing off (a slow flyby; sparkles at night). `o`: `dir`, `sprite` (default `sleighArt(o).far`), `name` (`"sleigh-far"`), `ms` (9000), the art options |
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 

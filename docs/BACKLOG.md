@@ -34,7 +34,7 @@ Not in 2.2.3: minifying (deferred). Paște's night lantern hunt was dropped.
 Fourteen shows and five helper families, decided in `DECISIONS.md`, "Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia". Built in this order, by the calendar (the first of these feasts comes first); each step is built with its unit tests, reviewed, fixed, and then runs the full browser suites once on GitHub from a `test/…` branch:
 
 0. **Before any show:** the five countries' own shows in their release, under the ids of the naming rule; a short research top-up, under the two-source rule, for the props not yet sourced (the American stockings, cookies and milk and house lights; Deda Mraz; the details of the Dutch New Year's dive). Without it those props are left out.
-1. **Families for Christmas:** `tree` and `sleigh`, with the core's `evening`, `smallHours` and `lampsLit`, a test-only show that uses both, and their tests.
+1. **Families for Christmas:** `tree` and `sleigh`, with the core's `evening`, `smallHours` and `lampsLit`, a test-only show that uses both, and their tests: built (`tests/fixtures/seasons/test-tree-sleigh.js`; `dev/SEASONS.md`, "Trees and gifts" and "Gift-bringers and the sleigh").
 2. **The pilot show:** `christmas-us`, the one that uses both families; reviewed together with them, and where a family's interface is corrected, once.
 3. **The other Christmas shows:** `noel-fr`, `weihnachten-de`, `kerst-nl`, three files each, no shared file touched.
 4. **Families for New Year:** `midnight` and `fireworks` (from the fireworks of 14 juillet, with the limits checked inside the family). Pilot: `silvester-de` (it uses both). Then `new-year-us`, `nova-godina-rs`, `jour-de-l-an-fr` and `oud-en-nieuw-nl`.
