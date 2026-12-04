@@ -1,18 +1,18 @@
 # Tests for dist/skyfolk.js (unit + browser), see tests/README.md.
 #
-# WHAT RUNS WHERE: this workflow runs the whole browser suite (~500 tests),
-# and that run is the gate before a release or a merge to main. Locally you
-# run the unit tests and the browser suites your change touches. It runs on
-# test/** branches, on pull requests to main and by hand; never on a push to
-# main (main changes only through a pull request that passed this run).
+# WHAT RUNS WHERE: the full run (unit tests and the whole browser suite,
+# ~500 tests) is done on your own machine with npm run test:full
+# (tests/tools/full-run.mjs): the same steps, the same shards and the same
+# time limits as this workflow, as a plain script. This workflow runs only
+# for merges to main: on pull requests to main (every push to one runs
+# again) and when started by hand. Pushes to test/<name> branches start
+# nothing here; they keep the work on GitHub. Never on a push to main (main
+# changes only through a pull request that passed this run).
 #
 # HOW TO START A RUN:
-#   - push a branch named test/<name> (git push origin HEAD:test/<name>);
-#     every later push to it runs again and cancels the run still going;
-#   - open a pull request to main (every push to it runs again); its branch
-#     need not be named test/<name>, which would start a second, identical
-#     run on every push;
-#   - or Actions tab -> Skyfolk tests -> Run workflow (any branch).
+#   - open a pull request to main once the local full run has passed;
+#   - or Actions tab -> Skyfolk tests -> Run workflow (any branch), for
+#     example to test a beta's commit before tagging it.
 #
 # THE GATE: the last job, named "Skyfolk tests", passes only when "unit" and
 # every browser shard passed. It is the one check the ruleset on main
@@ -26,8 +26,8 @@
 # balanced by their measured duration, the two conformance files split by
 # season (SF_SEASON=<list>). Every shard reports (fail-fast off); a failing
 # shard uploads its screenshots (tests/artifacts/) as
-# skyfolk-test-artifacts-shard-<n>. To repeat one shard locally:
-# npm run test:shard -- 3/16
+# skyfolk-test-artifacts-shard-<n>. npm run test:full runs the same plan
+# locally; to repeat one shard: npm run test:shard -- 3/16
 #
 # EXPECTED TIME: ~35 min from push to result (unit ~12 min with 46
 # shows, then each
@@ -41,9 +41,6 @@
 name: Skyfolk tests
 
 on:
-  push:
-    branches:
-      - "test/**"
   pull_request:
     branches:
       - main

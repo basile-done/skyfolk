@@ -36,10 +36,12 @@
 #      (unit and all browser shards)
 #   5. merge the pull request, then tag the merge on main:
 #      git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z
-#   A beta can be tagged on a commit of a test/<name> branch instead, once the
-#   run of that push has passed (a pull request's run tests the branch merged
-#   with main, not the branch's own commit). A tag pushed before its run
-#   passed fails here without a release: re-run this workflow once it passes.
+#   A beta can be tagged on a commit of a test/<name> branch instead, once a
+#   run started by hand on that branch has passed (Actions tab -> Skyfolk
+#   tests -> Run workflow; a pull request's run tests the branch merged with
+#   main, not the branch's own commit, and pushes to test/<name> start no
+#   run). A tag pushed before its run passed fails here without a release:
+#   re-run this workflow once it passes.
 name: Release
 
 on:
@@ -74,7 +76,7 @@ jobs:
             --jq ".workflow_runs[] | select(.head_sha == \"$sha\" or .head_commit.tree_id == \"$tree\") | \"\(.html_url) (\(.event), \(.head_branch), \(.head_sha))\"")
           if [ -z "$runs" ]; then
             echo "No successful \"Skyfolk tests\" run among the latest 100 has tested these files."
-            echo "Push the commit to a test/<name> branch or open a pull request, and tag once the run passes."
+            echo "Open a pull request to main, or start \"Skyfolk tests\" by hand on the branch, and tag once the run passes."
             exit 1
           fi
           echo "Tested by:"

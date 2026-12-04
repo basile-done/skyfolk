@@ -1,0 +1,257 @@
+// The full test run on your own machine: the same steps and the same shards
+// as the GitHub Actions workflow (.github/workflows/tests.yml), run as a
+// plain script. It is the run to do before a merge to main or a release;
+// GitHub Actions then runs it once more on the pull request to main.
+//
+//   npm run test:full                     # everything: 32 shards, all at once
+//   npm run test:full -- --count 16       # the workflow's 16 shards instead
+//   npm run test:full -- --jobs 8         # at most 8 shards at once
+//   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
+//   npm run test:full -- --skip-unit      # browser shards only
+//   npm run test:full -- --no-post        # no commit status on GitHub
+//
+// Steps: the workflow's own commands (WORKFLOW below), in its order:
+//   1. npm run build:check ("dist/ is what src/ builds");
+//   2. npm run test:unit (25-minute limit, as the workflow's "unit" job);
+//      when 1 or 2 fails, the browser shards do not run (the workflow's
+//      "browser" job needs "unit");
+//   3. npm run test:shard -- <n>/<count> for every shard of
+//      tests/tools/shards.mjs, --jobs of them at a time, each with its two
+//      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
+//      runs even when another fails (fail-fast off). The plan is the
+//      workflow's, cut into LOCAL_COUNT shards instead of its 16 (one machine
+//      with many threads runs more at once than GitHub gives a free
+//      repository); --count 16 gives exactly the workflow's shards.
+// The setup the workflow does on every runner (SETUP) is done once by hand.
+//
+// Output: test-results/full-run/<date>_<time>/ (git-ignored) holds
+// summary.md and summary.json (every step: passed or failed, minutes, test
+// counts, the failing tests), one log per step (build-check.log, unit.log,
+// shard-01.log, ...) and artifacts/, the failure screenshots this run left in
+// tests/artifacts/. The console shows one line per step, not the tests. The
+// exit code is 0 only when every step passed.
+//
+// GitHub: a whole run then sets the commit status "local-full-suite" on the
+// tested commit (tests/tools/post-status.mjs, through the gh command line
+// and its sign-in; no token is stored), with a failed run's summary in a
+// secret gist once it passed the privacy check. Not for uncommitted changes
+// or a commit GitHub does not have yet: push it, then
+// node tests/tools/post-status.mjs test-results/full-run/<date>_<time>.
+//
+// Browser: the tests' own choice (tests/browser/lib/browser.mjs): the system
+// Chrome when it launches, else Playwright's Chromium; SF_BROWSER=chromium
+// forces Playwright's Chromium, as on GitHub Actions.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { plan, ROOT } from "./shards.mjs";
+import { postStatus } from "./post-status.mjs";
+
+export const UNIT_MINUTES = 25, SHARD_MINUTES = 35;
+// What the workflow's jobs run, word for word; the full run runs the same
+// commands (the shard expression filled in), and tests/unit/shards.test.mjs
+// fails when the workflow's "run:" lines differ from these. SETUP is the
+// runner's own setup, done once by hand on a machine (npm ci, a browser).
+export const WORKFLOW_SHARD = "${{ matrix.shard }}/${{ strategy.job-total }}";
+export const WORKFLOW = {
+  unit: ["npm ci", "npm run build:check", "npm run test:unit"],
+  browser: ["npm ci", "npx playwright install --with-deps chromium", `npm run test:shard -- ${WORKFLOW_SHARD}`],
+};
+export const SETUP = ["npm ci", "npx playwright install --with-deps chromium"];
+// The full run's steps: [name, command, log, minutes].
+export const UNIT_STEPS = [
+  ["dist is what src builds", WORKFLOW.unit[1], "build-check.log"],
+  ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
+];
+export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
+// The shows play in real time, so a shard's two browsers mostly wait (8
+// shards used under 10% of 24 threads). LOCAL_COUNT shards, and by default
+// all at once up to two per CPU thread. keep-clear.test.mjs is one file of
+// ~20 minutes, so more shards do not make the run shorter than that.
+export const LOCAL_COUNT = 32;
+export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length) => Math.max(1, Math.min(count, cpus * 2));
+
+// Test counts and failing tests from node:test output (spec or TAP reporter).
+export function parseLog(text) {
+  const counts = {};
+  for (const m of text.matchAll(/^[#ℹ]\s+(tests|suites|pass|fail|cancelled|skipped|todo)\s+(\d+)\s*$/gmu)) counts[m[1]] = (counts[m[1]] || 0) + +m[2];
+  const failing = new Set();
+  // spec: the "✖ failing tests:" block at the end lists each failing test
+  const block = text.split(/^✖ failing tests:\s*$/mu)[1];
+  // ("test at <file>:<line>:<col>" before each)
+  let file = "";
+  if (block) for (const line of block.split(/\r?\n/)) {
+    const at = /^test at (.+?):\d+:\d+\s*$/.exec(line);
+    // the harness (tests/browser/lib/) names no test file
+    if (at) { file = /[\\/]lib[\\/]/.test(at[1]) ? "" : at[1].replace(/\\/g, "/").replace(/^.*?tests\/browser\//, "").replace(/^.*?tests\//, ""); continue; }
+    const m = /^\s*✖ (.+?)(?: \([\d.]+m?s\))?\s*$/u.exec(line);
+    if (m) failing.add(file ? `${m[1]} (${file})` : m[1]);
+  }
+  // TAP
+  for (const m of text.matchAll(/^\s*not ok \d+ - (.+?)(?: # .*)?$/gm)) failing.add(m[1]);
+  return { counts, failing: [...failing] };
+}
+
+function parseArgs(argv) {
+  const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+  const count = at("--count") ? +at("--count") : LOCAL_COUNT;
+  if (!Number.isInteger(count) || count < 1) throw new Error(`--count needs a positive integer, not ${at("--count")}`);
+  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count), skipUnit: argv.includes("--skip-unit"), shards: null };
+  if (!Number.isInteger(o.jobs) || o.jobs < 1) throw new Error(`--jobs needs a positive integer, not ${at("--jobs")}`);
+  if (at("--shards")) {
+    o.shards = at("--shards").split(",").map((x) => +x);
+    if (o.shards.some((n) => !Number.isInteger(n) || n < 1 || n > count)) throw new Error(`--shards takes numbers from 1 to ${count}`);
+  }
+  return o;
+}
+
+const stamp = (d = new Date()) => {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+};
+const clock = () => new Date().toTimeString().slice(0, 8);
+const mins = (ms) => (ms / 60000).toFixed(1);
+
+// Kill a process and everything it started (node --test starts one process
+// per file, each with its browser).
+function killTree(child) {
+  if (child.exitCode !== null) return;
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  else try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+}
+
+async function browserVersion() {
+  try { const b = await chromium.launch(); const v = b.version(); await b.close(); return v; } catch { return "(did not launch)"; }
+}
+
+const running = new Set();
+// "npm run x -- y" → [command, args, spawn options]: npm's own script when
+// the run was started with npm run (no shell), else npm through the shell.
+function npm(cmd) {
+  const words = cmd.split(" ");
+  if (words[0] !== "npm") throw new Error(`not an npm command: ${cmd}`);
+  if (process.env.npm_execpath) return [process.execPath, [process.env.npm_execpath, ...words.slice(1)], {}];
+  return ["npm", words.slice(1), { shell: process.platform === "win32" }];
+}
+function step(name, cmd, { log, env = process.env, minutes }) {
+  return new Promise((resolve) => {
+    const out = fs.createWriteStream(log);
+    const t0 = Date.now();
+    out.write(`[full-run] ${cmd}\n`);
+    const [bin, args, extra] = npm(cmd);
+    const child = spawn(bin, args, { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", ...extra });
+    running.add(child);
+    child.stdout.pipe(out, { end: false });
+    child.stderr.pipe(out, { end: false });
+    let timedOut = false;
+    const timer = minutes ? setTimeout(() => { timedOut = true; out.write(`\n[full-run] ${name}: over its ${minutes}-minute limit, stopped\n`); killTree(child); }, minutes * 60000) : null;
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      running.delete(child);
+      out.end(() => {
+        const ms = Date.now() - t0;
+        const { counts, failing } = parseLog(fs.readFileSync(log, "utf8"));
+        resolve({ name, ok: code === 0 && !timedOut, code, timedOut, minutes: +mins(ms), counts, failing, log: path.basename(log) });
+      });
+    });
+  });
+}
+
+function report(r) {
+  const c = r.counts.tests != null ? `, ${r.counts.pass ?? 0}/${r.counts.tests} tests passed` : "";
+  console.log(`[${clock()}] ${r.name}: ${r.ok ? "passed" : r.timedOut ? "TIMED OUT" : "FAILED"} (${r.minutes} min${c})${r.ok ? "" : `, see ${r.log}`}`);
+}
+
+function summaryMd(s) {
+  const lines = [`# Full test run, ${s.started}`, "", `Result: **${s.ok ? "passed" : "FAILED"}** in ${s.minutes} min. Commit ${s.commit}${s.dirty ? " (with uncommitted changes)" : ""}, ${s.shardCount} shards, ${s.jobs} at a time, Node ${process.versions.node}, ${os.availableParallelism?.() ?? os.cpus().length} CPU threads. Browser: ${s.browser}.`, ""];
+  lines.push("| Step | Result | Minutes | Estimate | Tests | Failed | Log |", "|---|---|---|---|---|---|---|");
+  for (const r of s.steps) lines.push(`| ${r.name} | ${r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "FAILED"} | ${r.minutes ?? ""} | ${r.est ?? ""} | ${r.counts?.tests ?? ""} | ${(r.counts?.fail ?? 0) + (r.counts?.cancelled ?? 0) || ""} | ${r.log ?? ""} |`);
+  const bad = s.steps.filter((r) => r.failing?.length || (!r.ok && !r.skipped));
+  if (bad.length) {
+    lines.push("", "## Failing");
+    for (const r of bad) {
+      lines.push("", `### ${r.name} (${r.log})`);
+      if (r.timedOut) lines.push(`- stopped at its time limit`);
+      for (const f of r.failing || []) lines.push(`- ${f}`);
+      if (!r.failing?.length && !r.timedOut) lines.push(`- exit code ${r.code}, no failing test named: read the log`);
+    }
+  }
+  if (s.artifacts.length) lines.push("", `Screenshots of failing tests: artifacts/ (${s.artifacts.length} files).`);
+  return lines.join("\n") + "\n";
+}
+
+async function main(argv) {
+  const o = parseArgs(argv);
+  const t0 = Date.now(), started = new Date();
+  const dir = path.join(ROOT, "test-results", "full-run", stamp(started));
+  fs.mkdirSync(dir, { recursive: true });
+  const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
+  // The workflow's browser: Playwright's Chromium (npx playwright install
+  // chromium, once). Without it, the system Chrome, which some timing
+  // checks do not suit: the summary says which one ran.
+  if (!process.env.SF_BROWSER && fs.existsSync(chromium.executablePath())) process.env.SF_BROWSER = "chromium";
+  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}` : process.env.SF_BROWSER === "chrome" ? "the system Chrome" : "the system Chrome if it launches (Playwright's Chromium is not installed: npx playwright install chromium)";
+  const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
+  console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
+
+  const stopAll = () => { for (const c of running) killTree(c); process.exit(130); };
+  process.on("SIGINT", stopAll);
+  process.on("SIGTERM", stopAll);
+
+  // Each step runs only when the ones before it passed. npm run test:unit
+  // writes the test builds (tests/.build/); with --skip-unit they are written
+  // here. Each shard writes them again, which then changes no file.
+  const steps = o.skipUnit ? [["test builds", "npm run build:test", "test-build.log"]] : UNIT_STEPS;
+  let ok = true;
+  for (const [name, cmd, log, minutes] of steps) {
+    if (!ok) { s.steps.push({ name, ok: false, skipped: true }); continue; }
+    const r = await step(name, cmd, { log: path.join(dir, log), minutes });
+    report(r); s.steps.push(r); ok = r.ok;
+  }
+
+  const shards = plan({ count: o.count }).filter((p) => !o.shards || o.shards.includes(p.shard));
+  if (!ok) {
+    for (const p of shards) s.steps.push({ name: `shard ${p.shard}/${o.count}`, ok: false, skipped: true });
+    console.log(`[${clock()}] browser shards not run: a step before them failed`);
+  } else {
+    // longest first, so the pool ends together
+    const queue = [...shards].sort((a, b) => b.est - a.est || a.shard - b.shard);
+    const results = [];
+    const worker = async () => {
+      for (let p; (p = queue.shift());) {
+        const name = `shard ${p.shard}/${o.count}`;
+        const r = await step(name, shardCommand(p.shard, o.count), { log: path.join(dir, `shard-${String(p.shard).padStart(2, "0")}.log`), minutes: SHARD_MINUTES });
+        r.shard = p.shard; r.est = +mins(p.est * 1000);
+        report(r); results.push(r);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(o.jobs, queue.length) }, worker));
+    results.sort((a, b) => a.shard - b.shard);
+    s.steps.push(...results);
+    ok = results.every((r) => r.ok);
+  }
+
+  // the failure screenshots this run wrote
+  const art = path.join(ROOT, "tests", "artifacts");
+  if (fs.existsSync(art)) for (const f of fs.readdirSync(art)) {
+    const src = path.join(art, f);
+    if (fs.statSync(src).isFile() && fs.statSync(src).mtimeMs >= t0) {
+      fs.mkdirSync(path.join(dir, "artifacts"), { recursive: true });
+      fs.copyFileSync(src, path.join(dir, "artifacts", f));
+      s.artifacts.push(f);
+    }
+  }
+
+  s.ok = ok; s.minutes = +mins(Date.now() - t0);
+  fs.writeFileSync(path.join(dir, "summary.json"), JSON.stringify(s, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "summary.md"), summaryMd(s));
+  console.log(`[${clock()}] full run ${ok ? "PASSED" : "FAILED"} in ${s.minutes} min: ${path.relative(ROOT, path.join(dir, "summary.md"))}`);
+  if (o.post && !o.shards && !o.skipUnit) postStatus(dir);
+  else if (o.post) console.log(`[${clock()}] no commit status: only a whole run (no --shards, no --skip-unit) reports one`);
+  return ok ? 0 : 1;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

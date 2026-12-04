@@ -32,24 +32,88 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally (two at a time), ~25 min on CI (16 shards) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards at once) about 25 min; ~35 min on CI |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
-**The GitHub Actions run is the required gate** before a release or a merge
-to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 16 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 25 minutes. It runs when you push a branch named
-`test/<name>` (every later push to it runs again and cancels the run still
-going), on every pull request to `main`, or when started by hand (Actions
-tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
+**The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
+It does what the GitHub Actions workflow does, as a plain script on your own
+machine: "dist/ is what src/ builds", the unit tests, then the whole browser
+suite cut from the workflow's plan into 32 shards (each with two browsers, a
+35-minute limit per shard, every shard runs even when another fails), all at
+once. The shows play in real time, so the browsers mostly wait: 16 shards
+used under 10% of a 24-thread CPU. `keep-clear.test.mjs` is one file of about
+20 minutes, so no shard count makes the browser part shorter than that. Run it before a merge to `main` or a release. Pushing a `test/<name>`
+branch only keeps the work on GitHub; it starts no run.
+
+**GitHub Actions runs only for merges to `main`**: `.github/workflows/tests.yml`
+runs on every pull request to `main` (every push to one runs again) and when
+started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
+to `main` or to a `test/<name>` branch. It runs the same steps on 16 runners in
+parallel (Playwright's Chromium), in about 35 minutes. Its last job,
 "Skyfolk tests", passes only when the unit tests and every shard passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
 unless a successful run tested its files. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
-**Locally** run the unit tests and the browser suites your change touches
-(see Running); the full local run (`npm test`, over two hours) still works but is
-no longer required.
+**While working** run the unit tests and the browser suites your change touches
+(see Running).
+
+### The local full run
+
+```sh
+npm run test:full                    # everything: 32 shards, all at once (up to two per CPU thread)
+npm run test:full -- --count 16      # exactly the workflow's 16 shards
+npm run test:full -- --jobs 8        # at most 8 shards at once
+npm run test:full -- --no-post       # no commit status on GitHub
+node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
+npm run test:full -- --shards 3,7    # only these shards, after the unit tests
+npm run test:full -- --skip-unit     # the browser shards only
+```
+
+It writes `test-results/full-run/<date>_<time>/` (git-ignored):
+
+- `summary.md` and `summary.json`: every step (build check, unit tests, each
+  shard) with passed or failed, minutes (and each shard's estimate), test
+  counts and the names of the failing tests;
+- one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
+  `--skip-unit`),
+  `shard-01.log` … `shard-32.log` (the full test output);
+- `artifacts/`: the screenshots of the tests that failed in this run.
+
+The console shows one line per finished step, not the tests, and the exit
+code is 0 only when everything passed. The steps run in the workflow's
+order: when the build check or the unit tests fail, no shard runs. The unit
+step writes the test builds (`tests/.build/`); each shard's own build then
+changes no file, so shards running side by side never disturb each other.
+The browser is the workflow's, Playwright's Chromium, when it is installed
+(`npx playwright install chromium`, once; the run sets `SF_BROWSER=chromium`),
+else the system Chrome, which fails the scroll-fade timing check of
+`scroll.test.mjs` (the fade lands 300 to 1,000 ms late); `summary.md` says
+which browser ran. A set `SF_BROWSER` is kept.
+
+**It stays in step with the workflow.** The commands it runs are the
+workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
+`npm run build:check`, `npm run test:unit`, `npm run test:shard -- <n>/<count>`,
+the same shard plan from `tests/tools/shards.mjs`), with the same time limits;
+only the setup each runner does (`npm ci`, installing Chromium) is done once
+by hand. `tests/unit/shards.test.mjs` fails when the workflow's `run:` lines,
+its shard matrix or its time limits differ from the runner's.
+
+**It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`)
+it sets the commit status `local-full-suite` on the tested commit, success or
+failure with a one-line description, through the `gh` command line and the
+account signed in there (no token is stored; `tests/tools/post-status.mjs`).
+For a failed run the status links a secret gist (not listed, readable by
+whoever has the link) holding `summary.md` alone, and only when
+`tools/privacy-check.sh` finds nothing in it; otherwise the status says the
+summary was withheld. Nothing is posted for a run with uncommitted changes or
+for a commit GitHub does not have yet: push it, then run
+`node tests/tools/post-status.mjs <the run's folder>`. The status is
+information; the check a pull request must pass is still "Skyfolk tests".
+
+After a failure, read `summary.md`, then the failing shard's log; repeat one
+shard with `npm run test:shard -- <n>/32` (the number and count from the
+summary).
 
 ## Running
 
@@ -64,16 +128,17 @@ npm run test:unit       # always, before every push (builds tests/.build/ first)
 node --test tests/browser/caps.test.mjs   # the browser suites your change touches
 SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
 SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
-npm test                # everything, unit then browser (over 2 h; CI does this, see above)
+npm run test:full       # the full run: unit, then the browser shards side by side (see above)
+npm test                # everything, unit then browser, one file pair at a time (over 2 h)
 npm run test:browser    # the whole browser suite
 ```
 
-The full run on GitHub Actions:
+The shards:
 
 ```sh
-git push origin HEAD:test/<name>     # starts the workflow on that branch
 node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/15           # repeat one CI shard locally
+npm run test:shard -- 3/16           # repeat one shard locally
+git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
@@ -90,7 +155,11 @@ seasons>`) and balances the shards by the durations in its table (a file or
 season missing from the table gets a default estimate, so nothing is left
 out; `tests/unit/shards.test.mjs` checks that every file and every season
 lands in exactly one shard). Refresh the table when a file's duration
-changes a lot.
+changes a lot: the `summary.md` of a local full run lists each shard's
+minutes next to its estimate. The shard count is `DEFAULT_COUNT` there and the
+matrix of the workflow; `tests/unit/shards.test.mjs` checks that they agree,
+that the local run's time limits are the workflow's, and that the workflow
+runs only for pull requests to `main` and by hand.
 
 Options (environment variables):
 

@@ -391,9 +391,10 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 `npm ci` once, `npm run build` to build `dist/skyfolk.js` and the show files
 from `src/`, and
-`npm run test:unit` plus the browser suites you touched locally; the full
-browser suite runs on GitHub Actions when you push a `test/<name>` branch or
-open a pull request to `main`, which needs it to pass before merging
+`npm run test:unit` plus the browser suites you touched locally, and
+`npm run test:full` (the whole suite in parallel shards) before you open a
+pull request to `main`; GitHub Actions runs the same full suite on that pull
+request, which needs it to pass before merging
 (see [tests/README.md](tests/README.md)).
 
 ## Licence
