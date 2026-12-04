@@ -5,7 +5,7 @@ export const id = "poisson-d-avril-fr";
 export const helpers = ["route","spots","wind"];
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, snowTop, spotFrame, stamp, stretchLeg, sweat, wearFrame, windOf } = K;
+const { CSS, DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, snowTop, spotFrame, stamp, stretchLeg, sweat, wearFrame, windOf } = K;
 { // the show's own code
 // poisson-d-avril-fr: Poisson d'avril (1 April, France, nationwide; one day, no lead-up or afterglow): a child cuts paper fish at dawn and spends the day sticking them, unseen, on the backs of a newspaper reader and a postie and on the faces of the cards; each fish is found with a laugh and given back; at dusk the fish come down, and in the evening the last one is kept on a card
 //

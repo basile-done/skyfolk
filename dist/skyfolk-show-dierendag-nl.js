@@ -5,7 +5,7 @@ export const id = "dierendag-nl";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, fr, lazyArt, legDir, onLeg, out, puff, px, rise, routeVia, shadesOn, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame } = K;
+const { DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, evening, fr, lazyArt, legDir, onLeg, out, puff, px, rise, routeVia, shadesOn, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame } = K;
 { // the show's own code
 // dierendag-nl: Dierendag, 4 Oct (one day: a household spoils its pets: the owner gives the dog a bone and sets down a plate of fish for the cat, a child gives the rabbit a carrot; a new rope toy in the morning, the longer walk on the lead in the afternoon, home and dinner at dusk, a bedtime round at night and the pets asleep with their treats in the small hours; rain cuts the walk short and the wet dog shakes itself dry beside the cat)
 //

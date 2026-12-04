@@ -5,7 +5,7 @@ export const id = "halloween-us";
 export const helpers = ["spots","trail","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, UMBRELLA, actorNamed, blank, breath, cardPass, cardSpots, defineSeason, dots, flyby, follow, followTrail, fr, frameHtml, glowHtml, lazyArt, mirror, out, puff, px, snowTop, spotFrame, stamp, sway, sweat, upperCards, windOf } = K;
+const { DATE, DECOR, LOOKS, PAL, UMBRELLA, actorNamed, blank, breath, cardPass, cardSpots, defineSeason, dots, evening, flyby, follow, followTrail, fr, frameHtml, glowHtml, lazyArt, mirror, out, puff, px, snowTop, spotFrame, stamp, sway, sweat, upperCards, windOf } = K;
 { // the show's own code
 // halloween-us: Halloween, 29 Oct – 1 Nov (lead-up 29: a child carves the pumpkins on the cards and lights them from dusk; 30: paper bats and cobwebs go up on the porches; the day 31: by day a small costume parade, from dusk children in costume go trick-or-treating card to card past glowing jack-o'-lanterns; late that night, the small hours of 1 Nov, a black cat and a few bats keep watch; afterglow 1 Nov: two children count and swap their sweets while the pumpkins slump)
 //
