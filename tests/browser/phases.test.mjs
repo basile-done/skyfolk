@@ -29,15 +29,12 @@ describe("every holiday draws something at every step of every simulated day", (
     const dates = await p.evaluate((id) => {
       const s = sfTest.season(id);
       if (s.kind !== "date") return [];
-      // Every calendar in force, so each holiday is due on its own dates.
-      wb.setConfig({ ...wb._config, shows: { cultures: Object.keys(sfTest.CULTURES) } });
       const on = sfTest.SEASONS.filter((x) => sfTest.seasonOn(x, wb._config)), [o] = s.date.occ(2027), out = [];
-      for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) { const b = sfTest.resolveAll(n, on)[0]; out.push([sfTest.DAY.iso(n), b.id, b.phases]); }
+      for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) out.push([sfTest.DAY.iso(n), sfTest.resolveAll(n, on)[0].id]);
       return out;
     }, id);
     if (!dates.length) return; // an everyday show has no dates
-    for (const [date, due, phases] of dates) for (const [name, steps] of Object.entries(DAYS)) for (const st of steps) {
-      if (phases && !phases.includes(st.phase)) continue; // a part tied to some phases: tested below
+    for (const [date, due] of dates) for (const [name, steps] of Object.entries(DAYS)) for (const st of steps) {
       await p.evaluate((d) => { sfTest.TURN.at = d; }, due); // shows taking turns: start from the first (else the clock picks)
       const got = await look(p, date, st, false);
       assert.deepEqual(got, { id: due, part: got.part, phase: st.phase, rising: st.rising, drawn: true, played: true }, `${date}, day ${name}, at ${at(st)}`);
