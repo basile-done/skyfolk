@@ -42,7 +42,7 @@ export const FILE_SECONDS = {
   "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/chandeleur-fr.test.mjs": 130, "seasons/fete-de-la-musique-fr.test.mjs": 120, "seasons/poisson-d-avril-fr.test.mjs": 110, "seasons/premier-mai-fr.test.mjs": 130, "seasons/quatorze-juillet-fr.test.mjs": 130, "seasons/bozic-rs.test.mjs": 105, "seasons/prvi-maj-rs.test.mjs": 165, "seasons/sretenje-rs.test.mjs": 120, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/christmas-us.test.mjs": 150, "seasons/noel-fr.test.mjs": 80, "seasons/cucii.test.mjs": 76, "seasons/weihnachten-de.test.mjs": 70,
   "seasons/dauwtrappen-nl.test.mjs": 165, "seasons/dierendag-nl.test.mjs": 110, "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
-  "seasons/junii-brasovului.test.mjs": 105, "seasons/karneval-de.test.mjs": 120, "seasons/koningsdag-nl.test.mjs": 115, "seasons/martinstag-de.test.mjs": 120, "seasons/siebenschlaefer-de.test.mjs": 110, "seasons/lazarelul.test.mjs": 92,
+  "seasons/junii-brasovului.test.mjs": 105, "seasons/karneval-de.test.mjs": 120, "seasons/kerst-nl.test.mjs": 60, "seasons/koningsdag-nl.test.mjs": 115, "seasons/martinstag-de.test.mjs": 120, "seasons/siebenschlaefer-de.test.mjs": 110, "seasons/lazarelul.test.mjs": 92,
   "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
   "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
@@ -63,7 +63,7 @@ export const SEASON_SECONDS = {
   paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
   "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
   "karneval-de": [480, 12], "martinstag-de": [450, 12], "siebenschlaefer-de": [380, 10],
-  "test-hello": [170, 6], "test-tree-sleigh": [435, 30], "christmas-us": [450, 12], "noel-fr": [480, 12], "unu-iunie": [270, 7], "ziua-nationala": [385, 6], "weihnachten-de": [360, 12],
+  "test-hello": [170, 6], "test-tree-sleigh": [435, 30], "christmas-us": [450, 12], "noel-fr": [480, 12], "unu-iunie": [270, 7], "ziua-nationala": [385, 6], "weihnachten-de": [360, 12], "kerst-nl": [465, 32],
   "thanksgiving-us": [450, 12], "halloween-us": [450, 12], "independence-day-us": [400, 12], "groundhog-day-us": [400, 12],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
