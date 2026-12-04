@@ -116,6 +116,28 @@ describe("date rules", () => {
     assert.deepEqual(DATE[r.how[0]](...r.how.slice(1)).occ(2027), r.occ(2027), "made again from its data");
     assert.deepEqual(DATE.nthWeekday(5, 0, 2, 1, 0).how, ["nthWeekday", 5, 0, 2, 1], "0: no move, and nothing more recorded");
   });
+  test("DATE.weekdayOnOrAfter(m, d, weekday, days, offset): the first Sunday of Advent, kept as data", () => {
+    const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
+    const advent = DATE.weekdayOnOrAfter(11, 27, 0);
+    for (const [y, d] of [[2026, "11-29"], [2027, "11-28"], [2028, "12-03"], [2029, "12-02"], [2030, "12-01"], [2033, "11-27"]]) assert.deepEqual(o(advent, y), [[`${y}-${d}`, `${y}-${d}`]], `${y}`);
+    for (let y = 1950; y <= 2100; y++) {
+      const s = advent.occ(y)[0].start;
+      assert.equal(DAY.weekday(s), 0, `${y}: a Sunday`);
+      assert.equal(DAY.num(y, 12, 25) - s >= 22 && DAY.num(y, 12, 25) - s <= 28, true, `${y}: four Sundays before Christmas`);
+    }
+    assert.deepEqual(o(DATE.weekdayOnOrAfter(11, 16, 3), 2026), [["2026-11-18", "2026-11-18"]], "the Wednesday on or after 16 Nov");
+    assert.deepEqual(o(DATE.weekdayOnOrAfter(11, 27, 0, 2, -1), 2027), [["2027-11-27", "2027-11-28"]], "an offset and a day count");
+    assert.deepEqual(advent.how, ["weekdayOnOrAfter", 11, 27, 0, 1, 0]);
+    assert.deepEqual(DATE[advent.how[0]](...advent.how.slice(1)).occ(2028), advent.occ(2028), "made again from its data");
+  });
+  test("DATE.fixedMoved(m, d, weekday, by): King's Day, 27 April, the 26th when the 27th is a Sunday", () => {
+    const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
+    const kd = DATE.fixedMoved(4, 27, 0, -1);
+    for (const [y, d] of [[2014, "04-26"], [2025, "04-26"], [2026, "04-27"], [2027, "04-27"], [2031, "04-26"], [2036, "04-26"]]) assert.deepEqual(o(kd, y), [[`${y}-${d}`, `${y}-${d}`]], `${y}`);
+    for (let y = 1950; y <= 2100; y++) assert.notEqual(DAY.weekday(kd.occ(y)[0].start), 0, `${y}: never a Sunday`);
+    assert.deepEqual(kd.how, ["fixedMoved", 4, 27, 0, -1, 1]);
+    assert.deepEqual(DATE[kd.how[0]](...kd.how.slice(1)).occ(2031), kd.occ(2031), "made again from its data");
+  });
 });
 
 describe("beats and the resolver", () => {

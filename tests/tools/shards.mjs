@@ -41,8 +41,8 @@ export const FILE_SECONDS = {
   "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
-  "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
-  "seasons/junii-brasovului.test.mjs": 105, "seasons/karneval.test.mjs": 120, "seasons/martinstag.test.mjs": 120, "seasons/siebenschlaefer.test.mjs": 110, "seasons/lazarelul.test.mjs": 92,
+  "seasons/dauwtrappen.test.mjs": 165, "seasons/dierendag.test.mjs": 110, "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
+  "seasons/junii-brasovului.test.mjs": 105, "seasons/karneval.test.mjs": 120, "seasons/koningsdag.test.mjs": 115, "seasons/martinstag.test.mjs": 120, "seasons/siebenschlaefer.test.mjs": 110, "seasons/lazarelul.test.mjs": 92,
   "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
   "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
@@ -56,7 +56,7 @@ export const FILE_SECONDS = {
 // the others scaled by that factor. The nine regional shows' parts measured
 // in December 2026 (both files at once).
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
+  "anul-nou": [375, 7], dauwtrappen: [300, 12], dierendag: [420, 12], koningsdag: [450, 12], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
   cucii: [400, 18], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
   lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
   paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
