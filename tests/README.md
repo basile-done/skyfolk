@@ -85,11 +85,12 @@ code is 0 only when everything passed. The steps run in the workflow's
 order: when the build check or the unit tests fail, no shard runs. The unit
 step writes the test builds (`tests/.build/`); each shard's own build then
 changes no file, so shards running side by side never disturb each other.
-The browser is the workflow's, Playwright's Chromium, when it is installed
-(`npx playwright install chromium`, once; the run sets `SF_BROWSER=chromium`),
-else the system Chrome, which fails the scroll-fade timing check of
-`scroll.test.mjs` (the fade lands 300 to 1,000 ms late); `summary.md` says
-which browser ran. A set `SF_BROWSER` is kept.
+The browser is the workflow's, Playwright's Chromium (`npm run test:setup`
+once after `npm ci`; the run sets `SF_BROWSER=chromium`). Without it the run
+stops at once and says so. `SF_BROWSER=chrome` runs it in the system Chrome
+on purpose, which can fail the scroll-fade timing check of `scroll.test.mjs`
+(a system Chrome 158 delayed the fade by 300 to 1,000 ms); `summary.md` says
+which browser ran.
 
 **It stays in step with the workflow.** The commands it runs are the
 workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
@@ -117,10 +118,11 @@ summary).
 
 ## Running
 
-Needs Node 22 or newer.
+Needs Node 22 or newer, then once `npm ci` and `npm run test:setup` (Playwright and its Chromium).
 
 ```sh
 npm ci                  # once: installs Playwright (dev dependency only; nothing is deployed)
+npm run test:setup      # once: Playwright's Chromium, the browser of the workflow and of test:full
 npm run hooks           # once: the pre-push hook (the privacy check, below)
 npm run build           # src/ -> dist/skyfolk.js + dist/skyfolk-show-<id>.js (reviewer / main branch)
 npm run build:check     # exit 1 when any file of dist/ is not what src/ builds

@@ -673,6 +673,10 @@ GitHub). `main` changes only through a pull request whose "Skyfolk tests"
 check passed, and a release tag is refused unless a successful run tested its
 files.
 
+**Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
+only dev dependency, and its Chromium, the browser the browser tests run in
+on GitHub Actions and in `npm run test:full`).
+
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
 which runs the privacy check (`tools/privacy-check.sh --commit`) on every

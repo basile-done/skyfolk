@@ -189,11 +189,16 @@ async function main(argv) {
   const dir = path.join(ROOT, "test-results", "full-run", stamp(started));
   fs.mkdirSync(dir, { recursive: true });
   const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
-  // The workflow's browser: Playwright's Chromium (npx playwright install
-  // chromium, once). Without it, the system Chrome, which some timing
-  // checks do not suit: the summary says which one ran.
-  if (!process.env.SF_BROWSER && fs.existsSync(chromium.executablePath())) process.env.SF_BROWSER = "chromium";
-  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}` : process.env.SF_BROWSER === "chrome" ? "the system Chrome" : "the system Chrome if it launches (Playwright's Chromium is not installed: npx playwright install chromium)";
+  // The workflow's browser: Playwright's Chromium (npm run test:setup, once).
+  // The run stops when it is missing, rather than test in another browser;
+  // SF_BROWSER=chrome runs in the system Chrome on purpose (some timing
+  // checks do not suit it).
+  if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium";
+  if (process.env.SF_BROWSER === "chromium" && !fs.existsSync(chromium.executablePath())) {
+    console.error(`Playwright's Chromium is not installed (${chromium.executablePath()}).\nRun once: npm run test:setup   (or set SF_BROWSER=chrome to use the system Chrome)`);
+    return 2;
+  }
+  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}` : `SF_BROWSER=${process.env.SF_BROWSER}`;
   const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
   console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
 
