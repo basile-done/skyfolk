@@ -1,0 +1,16 @@
+1 May, morning: the seller and her full bucket; a sprig bought, given and pinned | premier-mai:day,sunny,morning,mild,16
+1 May, afternoon: the bucket half full; sometimes the grown-up buys it for the child | premier-mai:day,sunny,afternoon,warm,21
+1 May, dusk: the last sprig; the seller folds her stool and goes | premier-mai:day,partlycloudy,dusk,cool,12
+1 May, dawn: picking muguet on the card tops, the basket fills | premier-mai:day,sunny,dawn,cool,9
+1 May, night: by lantern, the sprig goes in a glass of water | premier-mai:day,clear-night,night,mild,14
+1 May, small hours: the pair slower, the glass | premier-mai:day,clear-night,night,rising,cool,8
+1 May, rain: the seller under the umbrella, a drop on the sprig | premier-mai:day,rainy,morning,cool,11
+1 May, storm: no stall, a quick hand-over on the move (no flash) | premier-mai:day,lightning-rainy,afternoon
+1 May, snow: snow on the bunches, she brushes them | premier-mai:day,snowy,morning,freezing,-2
+1 May, freeze: frost on the bucket, she rubs her hands | premier-mai:day,sunny,morning,freezing,-5
+1 May, heat: she sprinkles the bunches, shades on everyone | premier-mai:day,sunny,afternoon,hot,33
+1 May, wind: a hand on the bunches | premier-mai:day,windy,morning,mild,15
+1 May, wind at dawn: the clumps sway | premier-mai:day,windy,dawn,cool,10
+1 May, fog: a soft glow at the seller's feet | premier-mai:day,fog,morning,cool,9
+1 May, exceptional: the sprig handed over in passing | premier-mai:day,exceptional,afternoon
+1 May, snow in the afternoon: snow on the half-full bucket | premier-mai:day,snowy,afternoon,freezing,-1
