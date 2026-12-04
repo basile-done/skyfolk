@@ -6,7 +6,7 @@ export default function (K) {
 "use strict";
 const { DECOR, LOOKS, PAL, SEASONS, blank, byTop, cast, castPass, dropOnCards, firstBox, flyby, frameHtml, out, paint, puff, px, route, stamp } = K;
 { // the helpers' own code
-// sleigh: a gift-bringer's walk with stops, and the sleigh's fly-past (bringerPass, bringerStops, sleighArt, sleighPass, sleighAway)
+// sleigh: a walk with stops (a gift-bringer's or anyone's), and the sleigh's fly-past (bringerPass, bringerStops, sleighArt, sleighPass, sleighAway)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Gift-bringers and the sleigh".
 //
 // No country's figure: the bringer is the show's sprite, the sleigh's rider

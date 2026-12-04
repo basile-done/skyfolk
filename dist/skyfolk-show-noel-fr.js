@@ -5,7 +5,7 @@ export const id = "noel-fr";
 export const helpers = ["sleigh","tree"];
 export default function (K) {
 "use strict";
-const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lampsLit, lazyArt, shown, smallHours, snowTop, sweat, treeOn, wrapsOn } = K;
+const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lazyArt, shown, smallHours, snowTop, sweat, treeOn, wrapsOn } = K;
 { // the show's own code
 // noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with his basket and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
 //
@@ -23,9 +23,10 @@ const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, de
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
 //   lead, 22–23 Dec: the calendar (the child walks to it and opens the day's
-//     window: the sleigh family's bringerPass, the calendar its stop).
-//   day, 24 Dec: by day and in the small hours the last window, the table
-//     laid; from dusk, in turns: the supper (the parent brings the bûche to
+//     window: the sleigh family's bringerPass, the calendar its stop); in the
+//     small hours a parent walks quietly past, the window still shut.
+//   day, 24 Dec: in the small hours the quiet walk; by day the last window,
+//     the table laid; from dusk, in turns: the supper (the parent brings the bûche to
 //     the table; the child lines up the shoes at the foot of the tree) and
 //     Père Noël (he fills the shoes: a present in each, two boxes beside).
 //   day, 25 Dec: in the small hours (still the night of the 24th) Père Noël;
@@ -34,8 +35,10 @@ const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, de
 // Weather (LOOKS on every walker, weatherOf() for the rest): umbrellas in
 // rain and storm, snow on heads and on the tree, lantern glow at night and in
 // fog, a hurry in storms, one slip on ice, breath in a frost, sweat in the
-// heat; the bûche under a glass cover in rain, storm and snow; the table's
-// candles and the tree's lights lit at dusk, at night and in fog, steady.
+// heat; the bûche under a glass cover in rain, storm and snow; the tree's
+// lights lit at dusk, at night and in fog, steady. The tree has the tree
+// family's generic lights and balls and no topper; the table no candles
+// (neither is recorded for France).
 
 // ---- art
 const NF_PAL = {
@@ -108,15 +111,15 @@ const CALENDAR = [21, 22, 23, 24].map((open) => {
   return g;
 });
 
-// The table, 26 × 11: a red cloth with a gold edge, plates, plain glasses, a plain jug, two
-// candles. Frames: 0 laid, 1 the bûche on it, 2 and 3 the same with the
-// candles lit (a steady flame). The parent's stop.
+// The table, 26 × 10: a red cloth with a gold edge, plates, plain glasses, a
+// plain jug; no candles (the sources have the laid table only). Frames: 0
+// laid, 1 the bûche on it. The parent's stop.
 const TABLE_ROWS = [
-  ".....F..............F.....", ".....w.....HR........w....", ".g...w....BDBBDB..v.w...g.", ".gww.w...BBBDBBBE.vv.wwgg.",
+  "...........HR.............", ".g........BDBBDB..v.....g.", ".gww.....BBBDBBBE.vv.wwgg.",
   "yyyyyyyyyyyyyyyyyyyyyyyyyy", "rdrrrrrrrrrrrrrrrrrrrrrrdr", "rdrrrrrrrrrrrrrrrrrrrrrrdr", ".a......................a.", ".a......................a.", ".a......................a.", ".a......................a.",
 ];
-const TABLE = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([lit, buche]) => tint([TABLE_ROWS], { F: lit ? "t" : "", ...(buche ? { B: "b", D: "a", E: "l", H: "e", R: "r" } : {}) })[0]);
-const LAID = 0, BUCHE = 1, LIT = 2;
+const TABLE = [0, 1].map((buche) => tint([TABLE_ROWS], buche ? { B: "b", D: "a", E: "l", H: "e", R: "r" } : {})[0]);
+const LAID = 0, BUCHE = 1;
 
 // The bûche, 10 × 6, carried on its board: plain (0), under a glass cover (1).
 const BUCHE_CARRY = [
@@ -142,7 +145,8 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
-const NF_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "n"] }; // i: the family's light green, never its fir green
+// The family's generic lights and balls; no topper (none is recorded for France). i: the family's light green, never its fir green.
+const NF_TREE = { stage: 3, topper: "none", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "n"] };
 const GIFTS = [["y", "r"], ["u", "n"], ["e", "y"]];
 function weatherOf(ctx) {
   const f = ctx.family;
@@ -153,15 +157,16 @@ function weatherOf(ctx) {
 // or null), shoes (their frame, or null: put away), gifts (boxes by the
 // tree), wraps (the wrappings on the cards).
 function plan(ctx, n = 0) {
-  const lit = lampsLit(ctx) ? LIT : 0, eve = evening(ctx), small = smallHours(ctx);
+  const eve = evening(ctx), small = smallHours(ctx);
   const base = { cal: null, table: null, shoes: NOT_YET, gifts: 0, wraps: false };
-  if (ctx.part === "lead") return { ...base, scene: "calendar", cal: Math.max(0, Math.min(1, 2 - (ctx.daysToDay || 2))) };
+  if (ctx.part === "lead") return { ...base, scene: small ? "quiet" : "calendar", cal: Math.max(0, Math.min(1, 2 - (ctx.daysToDay || 2))) };
   if (ctx.part === "after") return { ...base, scene: "visit", shoes: null, gifts: 2, wraps: true };
   if (!ctx.dayIndex) {
-    if (!eve) return { ...base, scene: "calendar", cal: 2, table: lit + LAID };
-    return n % 2 ? { ...base, scene: "pereNoel", table: lit + BUCHE, shoes: EMPTY } : { ...base, scene: "supper", table: lit + LAID };
+    if (small) return { ...base, scene: "quiet", cal: 2 };
+    if (!eve) return { ...base, scene: "calendar", cal: 2, table: LAID };
+    return n % 2 ? { ...base, scene: "pereNoel", table: BUCHE, shoes: EMPTY } : { ...base, scene: "supper", table: LAID };
   }
-  if (small) return { ...base, scene: "pereNoel", table: lit + BUCHE, shoes: EMPTY };
+  if (small) return { ...base, scene: "pereNoel", table: BUCHE, shoes: EMPTY };
   return { ...base, scene: "presents", shoes: FILLED, gifts: 2, wraps: true };
 }
 // What stands at the foot of the tree: the three pairs of shoes (frame s,
@@ -175,7 +180,7 @@ function scenery(run, ctx, p) {
   run.nfUnder = under && !under.dead ? under : null;
   const keep = [tree, run.nfUnder].filter(Boolean).map((d) => d.data.el);
   if (p.wraps && tree) wrapsOn(run, { tree, cards: run.nfUnder && run.nfUnder.data.el !== tree.data.el ? 1 : 2 });
-  if (p.table != null) keep.push(...onceStop(run, { sprite: S.table, id: "table", from: p.table & LIT, avoid: keep.slice() }, p.table, S.parent.h));
+  if (p.table != null) keep.push(...onceStop(run, { sprite: S.table, id: "table", from: LAID, avoid: keep.slice() }, p.table, S.parent.h));
   if (p.cal != null) onceStop(run, { sprite: S.calendar, id: "calendar", from: p.cal, avoid: keep.slice() }, p.cal, S.kid.h);
   return tree;
 }
@@ -215,6 +220,11 @@ async function calendar(run, ctx, p) {
   await walker(run, ctx, "kid", { name: "kid", speed: 58, frames: FRAMES(REACH), stops: { sprite: S.calendar, id: "calendar", from: p.cal, n: 0, ms: 1500 } });
   await run.sleep(1400);
 }
+// The small hours before a day with a window: a parent walks quietly past, nobody opens anything.
+async function quiet(run, ctx) {
+  await walker(run, ctx, "parent", { name: "parent", speed: 44, frames: FRAMES(GIVE) });
+  await run.sleep(1600);
+}
 async function supper(run, ctx, p, tree) {
   const S = sprites(), cover = weatherOf(ctx).covered;
   const r = await walker(run, ctx, "parent", {
@@ -252,15 +262,15 @@ async function visit(run, ctx, p, tree) {
   });
   await run.sleep(1500);
 }
-const SCENES = { calendar, supper, pereNoel, presents, visit };
+const SCENES = { calendar, quiet, supper, pereNoel, presents, visit };
 
 // ---- one sequence
 async function noelFr(run, ctx) {
-  const n = run.nfN || 0;
-  run.nfN = n + 1;
   run.nfSide = -(run.nfSide || -1); // alternate the side
-  const p = plan(ctx, n);
   if (!(await run.settle(1500))) return;
+  const n = run.nfN || 0;
+  run.nfN = n + 1; // counted once a sequence plays, so that a lost one does not hand the turn on
+  const p = plan(ctx, n);
   const tree = scenery(run, ctx, p);
   await SCENES[p.scene](run, ctx, p, tree);
 }
@@ -283,7 +293,7 @@ defineSeason({
   },
   internals: {
     ART, NF_PAL, PEOPLE, KID, ADULT, PERE_NOEL, PN_FRAMES, CALENDAR, TABLE, BUCHE_CARRY, SHOES, SHOE_INK, SHOES_CARRY,
-    NF_TREE, GIFTS, LAID, BUCHE, LIT, NOT_YET, EMPTY, FILLED, STAND, REACH, KNEEL, GIVE, plan, weatherOf, people, sprites,
+    NF_TREE, GIFTS, LAID, BUCHE, NOT_YET, EMPTY, FILLED, STAND, REACH, KNEEL, GIVE, plan, weatherOf, people, sprites,
   },
 });
 } // end of the show's own code

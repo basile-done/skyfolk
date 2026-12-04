@@ -15,7 +15,7 @@ const { DATE, DECOR, LOOKS, PAL, blank, breath, castPass, defineSeason, dots, ev
 // day (s57, s58); a second dinner or a visit on the second (s57, s58); the
 // box of food from work, unpacked on the 24th (s58); the tree hung with
 // balls and topped with a spike (s58); the tree carried out after the days,
-// a trail of needles (s58, s42). No gift-bringer: the Dutch evening of
+// a trail of needles (s58). No gift-bringer: the Dutch evening of
 // presents is Sinterklaas. No crib, no clergy, no shop, no text, no food
 // named on the table. The candles are steady, their glow still.
 //
@@ -70,19 +70,21 @@ const STAND = 6, SIT = 7;
 // Carried: the box from work (plain cardboard, a tape stripe, no mark), the plates, the candlesticks.
 const BOX = ["qqqqqqqqqq", ...Array(6).fill("ppppccpppp")];
 const PLATES = [".nnnnnn.", "gggggggg", ".nnnnnn."];
-const STICKS = [".c..c.", ".c..c.", ".c..c.", ".x..x.", ".x..x.", "xxxxxx"];
+const STICKS = ["cc..cc", "cc..cc", "cc..cc", "xx..xx", "xx..xx", "xxxxxx"]; // two pixels wide, so the wax is not lost in the outline
 // The box on its card, 24 × 10: closed (0), opened with two tins and a jar beside it (1).
 const TIN = [".iii.", "iiiii", "irrri", "irrri", "iiiii"], JAR = [".rr.", "gggg", "gyyg", "gyyg", "gyyg", "gggg"];
 const OPEN = ["q........q", ".q......q.", "qqqqqqqqqq", ...Array(6).fill("ppppccpppp"), "pppppppppp"].map((r, i) => (i === 3 ? "paaaaaaaap" : r));
 const WORK_BOX = [stamp(blank(24, 10), BOX, 7, 3), stamp(stamp(stamp(stamp(blank(24, 10), OPEN, 7, 0), TIN, 1, 0), TIN, 1, 5), JAR, 19, 4)];
 // The long table, 40 × 13, a chair at each end (seat row 9): the cloth only
 // (0), laid with plates, glasses and two candlesticks (1), the candles lit (2).
+// Each candle is two pixels wide, its flame the two pixels above the wax.
 const CHAIR = ["b.....", "b.....", "b.....", "b.....", "b.....", "bbbbbb", "b....b", "b....b", "b....b"];
 const CLOTH = ["nnnnnnnnnnnnnnnnnnnnnnnnnn", "nnnnnnnnnnnnnnnnnnnnnnnnnn", "gnnnnnnnnnnnnnnnnnnnnnnnng", "..b....................b..", "..b....................b..", "..b....................b..", "..b....................b.."];
 const TABLE_BASE = stamp(stamp(stamp(blank(40, 13), CHAIR, 0, 4), mirror(CHAIR), 34, 4), CLOTH, 7, 6);
 const LAID = [[11, 5, "g"], [12, 5, "g"], [13, 5, "g"], [26, 5, "g"], [27, 5, "g"], [28, 5, "g"], [15, 4, "v"], [15, 5, "v"], [24, 4, "v"], [24, 5, "v"],
-  [18, 1, "c"], [18, 2, "c"], [18, 3, "c"], [18, 4, "x"], [17, 5, "x"], [18, 5, "x"], [19, 5, "x"], [21, 1, "c"], [21, 2, "c"], [21, 3, "c"], [21, 4, "x"], [20, 5, "x"], [21, 5, "x"], [22, 5, "x"]];
-const FLAMES = [[18, 0], [21, 0]];
+  ...[17, 18, 21, 22].flatMap((x) => [[x, 1, "c"], [x, 2, "c"], [x, 3, "c"], [x, 4, "x"], [x, 5, "x"]])];
+const FLAMES = [[17, 0], [18, 0], [21, 0], [22, 0]];
+const GLOWS = [[17.5, 0], [21.5, 0]]; // the middle of each flame
 const TABLE = [TABLE_BASE, dots(TABLE_BASE, LAID), dots(TABLE_BASE, [...LAID, ...FLAMES.map(([x, y]) => [x, y, "z"])])];
 // The front door in a bit of wall, 14 × 20: closed (0), open with a pale light inside (1), open and lit (2).
 const DOOR_SHUT = [...Array(3).fill("44444444444444"), ...Array.from({ length: 16 }, (_, i) => `444${i > 1 && i < 5 ? "11vvvv11" : i === 8 ? "11111y11" : "11111111"}444`), "iiiiiiiiiiiiii"];
@@ -136,7 +138,7 @@ const stillGlow = (size, x, y) => `<div class="glow" style="width:${size}px;heig
 function thing(run, kind, f) {
   const S = sprites(), sp = S[kind], D = (run.knD = run.knD || {}), old = D[kind];
   if (old && !old.dead) {
-    if (old.data.frame !== f) { old.data.frame = f; DECOR.redraw(old); }
+    setThing(run, kind, f);
     return old;
   }
   if (!run.knHome || old) return null;
@@ -147,12 +149,19 @@ function thing(run, kind, f) {
       let k = box.data.frame;
       if (k < 0) { box.el.innerHTML = ""; return; }
       if (kind === "door" && k === 1 && lampsLit(box.ctx)) k = 2;
-      box.el.innerHTML = (kind === "table" && k === 2 ? FLAMES.map(([x, y]) => stillGlow(22, 3 + 2 * x, 3 + 2 * y)).join("") : "")
+      box.el.innerHTML = (kind === "table" && k === 2 ? GLOWS.map(([x, y]) => stillGlow(22, 3 + 2 * x, 3 + 2 * y)).join("") : "")
         + frameHtml(sp, k, 0, 0, { foot: true, attrs: `data-thing="${kind}" data-frame="${k}"` });
     },
   }));
 }
-const setThing = (run, kind, f) => { const d = run.knD && run.knD[kind]; if (d && !d.dead && d.data.frame !== f) { d.data.frame = f; DECOR.redraw(d); } };
+// Show frame f of a thing, with a soft dip when it was on view (no pop).
+function setThing(run, kind, f) {
+  const d = run.knD && run.knD[kind];
+  if (!d || d.dead || d.data.frame === f) return;
+  d.data.frame = f;
+  DECOR.redraw(d);
+  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
+}
 // The needles where the tree stood (on the tree's card, in its corner).
 function needles(run, el) {
   const sp = sprites().needles;
@@ -278,7 +287,7 @@ async function visit(run, ctx) {
 async function carryOut(run, ctx, p, tree) {
   if (!tree) return walk(run, ctx, { decor: run.knNeedles, stop: lookAt });
   const S = sprites(), storm = weatherOf(ctx).storm;
-  await walk(run, ctx, {
+  const r = await walk(run, ctx, {
     decor: tree,
     stop: (L, j, box, C, M) => {
       const g = L[j], d = legDir(g), x = reach(g, box.x + box.w / 2 - d * 16);
@@ -294,6 +303,11 @@ async function carryOut(run, ctx, p, tree) {
       } };
     },
   });
+  if (!r.met && !run.dead && !tree.dead) { // taken out all the same where no walk could reach it
+    DECOR.retire(tree);
+    run.knTreeGone = true;
+    needles(run, tree.data.el);
+  }
 }
 const SCENES = { tree: treeScene, box: boxScene, laying, dinner, visit, out: carryOut };
 
@@ -323,7 +337,7 @@ defineSeason({
     actor: { name: "the parent", select: '[data-sf-actor="parent"]' },
     decor: { name: "the tree", id: "tree", min: 1 },
   },
-  internals: { ART, KN_PAL, KN_TREE, KID, ADULT, BOX, WORK_BOX, TABLE, FLAMES, DOOR, FIR, NEEDLES, STAND, SIT, plan, weatherOf, people, sprites },
+  internals: { ART, KN_PAL, KN_TREE, KID, ADULT, BOX, WORK_BOX, TABLE, FLAMES, STICKS, DOOR, FIR, NEEDLES, STAND, SIT, plan, weatherOf, people, sprites },
 });
 } // end of the show's own code
 }
