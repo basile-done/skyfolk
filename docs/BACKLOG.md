@@ -118,6 +118,7 @@ Released in 0.2.6: **Koningsdag** (27 April, 26 April when the 27th is a Sunday;
 
 ## Features
 
+- **La Saint-Nicolas** (`saint-nicolas-fr`, 6 December, regional: the north-east of France): children leave carrots for the saint's donkey and find gingerbread and an orange. Moș Nicolae's polished boots and twig are Romanian, so it is a show of its own; the saint is shown by a stand-in, as Moș Nicolae is. A candidate for a shared shoe-and-boot family with `nikolaus` and `sinterklaas-nl`, taken out of Moș Nicolae.
 - **The German calendar reuses Romanian shows that do not fit.** Released for Germany in 0.2.6: Martinstag (also the Netherlands' 11 November), Siebenschläfertag and Karneval. The German set was planned to take eight Romanian shows as they are; seen with German eyes:
   - **Nikolaus (`mos-nicolae`)** fits: boots cleaned and set out on the evening of 5 December, filled in the night, a twig for the naughty. Keep it.
   - **Kindertag (`unu-iunie`)** fits as a regional pick (1 June in the eastern states): kites, bubbles and balloons are not Romanian in particular.
