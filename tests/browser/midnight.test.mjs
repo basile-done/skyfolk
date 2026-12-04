@@ -3,8 +3,9 @@
 // (tests/fixtures/seasons/test-midnight-fireworks.js, the fixtures build):
 // in the evening of the eve ("before") the clock stands on a card top a
 // little before twelve and strikes; in the small hours of the next date
-// ("after") it is a little past twelve, confetti lies on the cards and a
-// sweeper sweeps away what it passes, which stays swept through a scroll;
+// ("after") it is a little past twelve, confetti falls and lies on the
+// cards and a sweeper sweeps away what it passes, which stays swept
+// through a scroll;
 // by day paper poppers go off on the card tops; all of it card-tied (faded
 // while scrolling) and under the keep-clear line, and nothing is left when
 // the window ends.
@@ -52,16 +53,31 @@ describe("midnight", () => {
   h.test("the evening of the eve (before): the clock on a card top a little before twelve, then it strikes twelve; under the strip throughout", async (p) => {
     await play(p, "day:0", { condition: "clear-night", phase: "night", rising: false }, 1);
     await until(p, () => T.clock() === 0, null, LATER);
+    assert.equal(await p.evaluate(() => sfTest.TOOLKIT.midnightBeat(sfTest.SHOW.run.ctx(), 0)), "before");
     const r = await watch(p, 15000);
     assert.deepEqual(r.bad, []);
     assert.ok(r.clocks.includes(1), `struck twelve (${r.clocks})`);
-    assert.equal(await p.evaluate(() => sfTest.TOOLKIT.eveBeat(sfTest.SHOW.run.ctx(), 0)), "before");
   }, O);
 
   h.test("the small hours after (after): past twelve, confetti on the cards, swept away where the sweeper passes; it fades on a scroll and comes back still swept", async (p) => {
     await play(p, "day:1", { condition: "clear-night", phase: "night", rising: true });
     await until(p, () => T.clock() === 2 && T.decor("confetti").length >= 2, null, LATER);
-    assert.equal(await p.evaluate(() => sfTest.TOOLKIT.eveBeat(sfTest.SHOW.run.ctx(), 0)), "after");
+    assert.equal(await p.evaluate(() => sfTest.TOOLKIT.midnightBeat(sfTest.SHOW.run.ctx(), 0)), "after");
+    // confetti falling over the cards: card-tied pieces, under the line
+    const fall = await p.evaluate(async () => {
+      let most = 0;
+      const bad = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 4000) {
+        const on = [...document.querySelectorAll("#skyfolk-show [data-confetti-fall]")].filter((e) => +getComputedStyle(e).opacity > 0.05);
+        most = Math.max(most, on.length);
+        for (const e of on) { if ("sfFixed" in e.dataset) bad.add("fixed"); if (__rect(e).top < Math.max(56, __rect(wb.shadowRoot.querySelector("ha-card")).bottom)) bad.add("over the line"); }
+        for (const x of T.zoneHits()) bad.add(x);
+        await T.sleep(100);
+      }
+      return { most, bad: [...bad] };
+    });
+    assert.ok(fall.most >= 5, `confetti in the air (${fall.most})`);
+    assert.deepEqual(fall.bad, []);
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="sweeper"]'), null, LATER);
     await until(p, () => T.swept() >= 5, null, 60000);
     const r = await p.evaluate(async () => {

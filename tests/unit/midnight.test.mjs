@@ -1,7 +1,8 @@
 // The midnight helper family (src/helpers/midnight.js): the clock's frames
 // and colours, the clock on one card (made once per window, its hands, its
 // strike), the confetti's pieces (seeded, in the show's colours) and the
-// swept part that stays swept through redraws, the paper popper held under
+// swept part that stays swept through redraws, confetti falling (slow, in
+// a band under the line, card-tied or fixed), the paper popper held under
 // the keep-clear line, and the beat around midnight (the evening of the eve
 // is "before", the small hours of the next date "after", nothing in between
 // or where no night comes). On a page: tests/browser/midnight.test.mjs. Runs
@@ -56,11 +57,11 @@ after(() => { DECOR.redraw = realRedraw; DECOR.forDecor = realForDecor; });
 describe("midnight: the family", () => {
   test("loaded with the show that names it; its names in the toolkit; every name carries one of the family's prefixes", () => {
     assert.ok(T.LOADER.helpers.get("midnight"), "loaded");
-    for (const n of ["clockOn", "clockHands", "clockStrike", "confettiOn", "confettiSweep", "popperBurst", "eveBeat"]) {
+    for (const n of ["clockOn", "clockHands", "clockStrike", "confettiOn", "confettiSweep", "confettiFall", "popperBurst", "midnightBeat"]) {
       assert.ok(NAMES.includes(n), n);
       assert.equal(typeof K[n], "function", n);
     }
-    for (const n of NAMES) assert.match(n, /^(MIDNIGHT_|midnight[A-Z]|clock[A-Z]|confetti[A-Z]|popper[A-Z]|eveBeat$)/, `${n}: prefixed, so a show does not shadow it by accident`);
+    for (const n of NAMES) assert.match(n, /^(MIDNIGHT_|midnight[A-Z]|clock[A-Z]|confetti[A-Z]|popper[A-Z])/, `${n}: prefixed, so a show does not shadow it by accident`);
   });
   test("source rules: no top-level let, no clock reads (the beat comes from the sun: evening, smallHours), everything through the run", () => {
     const src = fs.readFileSync(`${HELPERS_SRC}/midnight.js`, "utf8");
@@ -83,12 +84,17 @@ describe("midnight: the clock", () => {
     assert.deepEqual(hand(f[K.MIDNIGHT_TWELVE]), [5, 5], "twelve: straight up");
     assert.ok(hand(f[K.MIDNIGHT_PAST])[0] > 5, "after: to the right");
   });
-  test("its frame by name; its colours the show's (cached by colour, a bad colour falls back)", () => {
+  test("its frame by name; its colours the show's (cached by colour; a bad colour throws, as everywhere in the family)", async () => {
     assert.deepEqual(["almost", "midnight", "past", undefined, 1, 9, "x"].map(K.clockFrame), [0, 1, 2, 0, 1, 2, 0]);
     const a = K.clockArt({ bells: "#c0392b" }), b = K.clockArt({ bells: "#c0392b" }), c = K.clockArt({ bells: "#2d5ea8" });
     assert.equal(a, b);
     assert.notEqual(a, c);
-    assert.equal(K.clockArt({ bells: "red" }), K.clockArt(), "not #rrggbb: brass");
+    assert.throws(() => K.clockArt({ bells: "red" }), /#rrggbb/);
+    assert.throws(() => K.clockOn(fakeRun(CARDS), { face: "white" }), /#rrggbb/);
+    assert.throws(() => K.confettiOn(fakeRun(CARDS), 1, ["#aa0000", "pink"]), /#rrggbb/);
+    assert.throws(() => K.popperBurst(fakeRun(CARDS), 300, 300, ["gold"]), /#rrggbb/);
+    assert.throws(() => K.confettiFall(fakeRun(CARDS), ["#aa0000", "x"]), /#rrggbb/);
+    await assert.rejects(K.clockStrike(fakeRun(CARDS), null, { sparks: "orange" }), /#rrggbb/);
   });
   test("on a card: made once per window, on the first upper card not avoided (or the one asked for), in a top corner; null without a card", () => {
     let run = fakeRun(CARDS);
@@ -122,6 +128,32 @@ describe("midnight: the clock", () => {
     run.dead = true;
     assert.equal(await K.clockStrike(run, d), false, "the window ended");
   });
+  test("the strike's sparks: warm yellow, the show's colour, or none (o.sparks false)", async () => {
+    const sparks = async (o) => {
+      const run = fakeRun(CARDS), d = K.clockOn(run, {}), box = boxOf(d, CARDS[0], {});
+      d.g = { appendChild: (el) => { (d.g.kids = d.g.kids || []).push(el); return el; } };
+      d.draw(box);
+      await K.clockStrike(run, d, { rings: 1, ...o });
+      return (d.g.kids || []).map((p) => p.style.background);
+    };
+    const warm = await sparks({}), blue = await sparks({ sparks: "#2d5ea8" }), none = await sparks({ sparks: false });
+    assert.ok(warm.length === 4 && warm.every((c) => /#ffe27a|255, 226, 122/.test(c)), warm.join());
+    assert.ok(blue.length === 4 && blue.every((c) => /#2d5ea8|45, 94, 168/.test(c)), blue.join());
+    assert.equal(none.length, 0, "a strike with nothing like fire");
+  });
+  test("the show's own clock picture (o.sprite) instead of the family's; with fewer frames, the last stands for the rest", () => {
+    const sp = { url: "data:image/png;base64,own", w: 30, h: 34, n: 3 }, run = fakeRun(CARDS), d = K.clockOn(run, { sprite: sp, frame: "past" });
+    const box = boxOf(d, CARDS[0], {});
+    d.draw(box);
+    assert.equal(d.w, 30);
+    assert.equal(d.h, 34);
+    assert.match(box.el.innerHTML, /base64,own/);
+    assert.match(box.el.innerHTML, /data-clock="2"/);
+    const one = { url: "data:image/png;base64,one", w: 20, h: 20, n: 1 }, r2 = fakeRun(CARDS), d2 = K.clockOn(r2, { sprite: one, frame: "midnight" }), b2 = boxOf(d2, CARDS[0], {});
+    d2.draw(b2);
+    assert.match(b2.el.innerHTML, /base64,one/);
+    assert.doesNotMatch(b2.el.innerHTML, /translateX\(-/, "frame 0 of a one-frame picture");
+  });
 });
 
 describe("midnight: confetti and the swept part", () => {
@@ -150,6 +182,19 @@ describe("midnight: confetti and the swept part", () => {
     d.draw(snowy);
     assert.equal(y(snowy), low - 4, "4 px up on the snow");
   });
+  test("asked again with another density (a window into the evening): redrawn with it, the swept part still swept", () => {
+    const run = fakeRun(CARDS), d = K.confettiOn(run, 1, ["#aa0000", "#0000aa"]), a = boxOf(d, CARDS[0], {});
+    d.draw(a);
+    const full = a.el.rects.length;
+    K.confettiSweep(d, "a", a.x + 40, a.x + 100);
+    assert.equal(K.confettiOn(run, 0.35, ["#aa0000"]), d, "the same decoration");
+    assert.equal(d.data.density, 0.35);
+    assert.ok(a.el.rects.length < full * 0.5, `${a.el.rects.length} of ${full}`);
+    assert.ok(a.el.rects.filter((r) => r.style.display === "none").every((r) => +r.a.x + +r.a.width > 40 && +r.a.x < 100));
+    const n = run.fxs.length;
+    K.confettiOn(run, 0.35, []);
+    assert.equal(run.fxs.length, n, "the same density: nothing redrawn");
+  });
   test("a sweep hides the pieces in its reach, and they stay gone through redraws; another card is not touched", () => {
     const run = fakeRun(CARDS), d = K.confettiOn(run, 1, ["#aa0000", "#0000aa"]);
     const a = boxOf(d, CARDS[0], {}), b = boxOf(d, CARDS[1], {});
@@ -164,6 +209,39 @@ describe("midnight: confetti and the swept part", () => {
     const more = K.confettiSweep(d, "a", a.x + 20, a.x + 60);
     assert.ok(more > 0 && gone(a) === n + more, "the swept part grows");
     assert.equal(K.confettiSweep(d, "nowhere", 0, 10), 0);
+  });
+});
+
+describe("midnight: confetti falling", () => {
+  const band = { l: 100, r: 500, top: 120, bottom: 520 };
+  test("the plan: slow (MIDNIGHT_FALL_MAX px a second at most), in the band, the show's colours, fading in and out over 400 ms at least, once", () => {
+    for (const o of [{}, { n: 999, ms: 1 }, { n: -4, ms: 1e9 }]) {
+      const plan = K.confettiFallPlan(band, ["#aa0000", "#00aa00"], o);
+      assert.ok(plan.length >= 4 && plan.length <= K.MIDNIGHT_FALL_N, `${plan.length}`);
+      for (const s of plan) {
+        assert.ok((s.y1 - s.y0) / (s.dur / 1000) <= K.MIDNIGHT_FALL_MAX + 1e-6, `${(s.y1 - s.y0) / (s.dur / 1000)} px/s`);
+        assert.ok(s.x >= band.l && s.x <= band.r && s.y0 === band.top && s.y1 === band.bottom);
+        assert.ok(["#aa0000", "#00aa00"].includes(s.c) && s.w <= 4 && s.h <= 4);
+        assert.deepEqual([s.kf[0].opacity, s.kf[s.kf.length - 1].opacity], [0, 0]);
+        assert.ok(s.kf[1].offset * s.dur >= K.MIDNIGHT_RAMP - 1e-6 && (1 - s.kf[3].offset) * s.dur >= K.MIDNIGHT_RAMP - 1e-6);
+        for (const k of s.kf) { const [x, y] = /translate\((-?\d+)px,(-?\d+)px\)/.exec(k.transform).slice(1).map(Number); assert.ok(y >= band.top && y <= band.bottom && x >= band.l - 16 && x <= band.r + 16); }
+      }
+    }
+  });
+  test("on the stage: held under the keep-clear line however high the band; card-tied, or fixed to the screen when asked (decided once)", async () => {
+    let run = fakeRun(CARDS);
+    await K.confettiFall(run, ["#aa0000"], { n: 10, band: { l: 0, r: 400, top: -200, bottom: 600 } });
+    let kids = run.stage.kids;
+    assert.equal(kids.length, 10);
+    assert.ok(kids.every((p) => "confettiFall" in p.dataset && !("sfFixed" in p.dataset)));
+    const ys = run.fxs.flatMap((f) => f.kf.map((k) => +/translate\(-?\d+px,(-?\d+)px\)/.exec(k.transform)[1]));
+    assert.ok(Math.min(...ys) >= T.KEEP.y, `${Math.min(...ys)}, the line ${T.KEEP.y}`);
+    assert.ok(run.fxs.every((f) => !f.o.iterations && f.o.duration >= 800));
+    run = fakeRun(CARDS);
+    await K.confettiFall(run, [], { n: 6, fixed: true });
+    kids = run.stage.kids;
+    assert.ok(kids.length === 6 && kids.every((p) => "sfFixed" in p.dataset));
+    assert.ok(kids.every((p) => K.MIDNIGHT_COLOURS.some((c) => p.style.cssText.includes(c))), "no colours: bright paper");
   });
 });
 
@@ -184,28 +262,28 @@ describe("midnight: the paper popper", () => {
 describe("midnight: the beat around midnight", () => {
   const c = (part, i, phase, rising, o = {}) => ({ part, dayIndex: part === "day" ? i : 0, daysToDay: part === "lead" ? i : 0, phase, rising, ...o });
   test("the eve's evening is before, the next date's small hours after; nothing else", () => {
-    assert.equal(K.eveBeat(c("day", 0, "dusk", false)), "before");
-    assert.equal(K.eveBeat(c("day", 0, "night", false)), "before");
-    assert.equal(K.eveBeat(c("day", 0, "night", null)), "before", "an unknown rising counts as the evening");
-    assert.equal(K.eveBeat(c("day", 0, "night", true)), null, "the small hours of the eve's own date are the night before");
-    for (const ph of ["dawn", "morning", "afternoon"]) assert.equal(K.eveBeat(c("day", 0, ph, true)), null, ph);
-    assert.equal(K.eveBeat(c("day", 1, "night", true)), "after");
-    assert.equal(K.eveBeat(c("day", 1, "dusk", false)), null, "the next evening");
-    assert.equal(K.eveBeat(c("day", 1, "morning", true)), null);
-    assert.equal(K.eveBeat(c("day", 2, "night", true)), null);
-    assert.equal(K.eveBeat(c("after", 0, "night", true, { daysFromDay: 1 })), null);
-    assert.equal(K.eveBeat(null), null);
+    assert.equal(K.midnightBeat(c("day", 0, "dusk", false)), "before");
+    assert.equal(K.midnightBeat(c("day", 0, "night", false)), "before");
+    assert.equal(K.midnightBeat(c("day", 0, "night", null)), "before", "an unknown rising counts as the evening");
+    assert.equal(K.midnightBeat(c("day", 0, "night", true)), null, "the small hours of the eve's own date are the night before");
+    for (const ph of ["dawn", "morning", "afternoon"]) assert.equal(K.midnightBeat(c("day", 0, ph, true)), null, ph);
+    assert.equal(K.midnightBeat(c("day", 1, "night", true)), "after");
+    assert.equal(K.midnightBeat(c("day", 1, "dusk", false)), null, "the next evening");
+    assert.equal(K.midnightBeat(c("day", 1, "morning", true)), null);
+    assert.equal(K.midnightBeat(c("day", 2, "night", true)), null);
+    assert.equal(K.midnightBeat(c("after", 0, "night", true, { daysFromDay: 1 })), null);
+    assert.equal(K.midnightBeat(null), null);
   });
   test("an eve elsewhere in the window: the last lead-up day (-1), the third main day (2)", () => {
-    assert.equal(K.eveBeat(c("lead", 1, "dusk", false), -1), "before");
-    assert.equal(K.eveBeat(c("day", 0, "night", true), -1), "after");
-    assert.equal(K.eveBeat(c("lead", 2, "dusk", false), -1), null);
-    assert.equal(K.eveBeat(c("day", 2, "night", false), 2), "before");
-    assert.equal(K.eveBeat(c("day", 3, "night", true), 2), "after");
+    assert.equal(K.midnightBeat(c("lead", 1, "dusk", false), -1), "before");
+    assert.equal(K.midnightBeat(c("day", 0, "night", true), -1), "after");
+    assert.equal(K.midnightBeat(c("lead", 2, "dusk", false), -1), null);
+    assert.equal(K.midnightBeat(c("day", 2, "night", false), 2), "before");
+    assert.equal(K.midnightBeat(c("day", 3, "night", true), 2), "after");
   });
   test("polar day: no evening and no small hours come, so neither beat plays; polar night: both by the sun's rising", () => {
-    for (const ph of ["dawn", "morning", "afternoon"]) for (const i of [0, 1]) assert.equal(K.eveBeat(c("day", i, ph, ph !== "afternoon")), null);
-    assert.equal(K.eveBeat(c("day", 0, "night", false)), "before");
-    assert.equal(K.eveBeat(c("day", 1, "night", true)), "after");
+    for (const ph of ["dawn", "morning", "afternoon"]) for (const i of [0, 1]) assert.equal(K.midnightBeat(c("day", i, ph, ph !== "afternoon")), null);
+    assert.equal(K.midnightBeat(c("day", 0, "night", false)), "before");
+    assert.equal(K.midnightBeat(c("day", 1, "night", true)), "after");
   });
 });

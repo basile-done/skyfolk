@@ -51,7 +51,7 @@ function everyBurst() {
 describe("fireworks: the family", () => {
   test("loaded with the show that names it; its names in the toolkit; every name carries the family's prefix", () => {
     assert.ok(T.LOADER.helpers.get("fireworks"), "loaded");
-    for (const n of ["fwRocket", "fwBurst", "fwGlow", "fwSky", "fwVolley"]) {
+    for (const n of ["fwRocket", "fwBurst", "fwGlow", "fwSky", "fwVolley", "fwRects"]) {
       assert.ok(NAMES.includes(n), n);
       assert.equal(typeof K[n], "function", n);
     }
@@ -146,17 +146,20 @@ describe("fireworks: a burst's plan", () => {
 });
 
 describe("fireworks: the glow, the rocket, its trail and the fizzle", () => {
-  test("the fog glow: one soft disc of FW_SIZE_MAX px at most, at most FW_GLOW_MAX, slow, never white at its core", () => {
-    for (const cs of [["#ff7aa8", "#ffc94a"], ["#fff1c9", "#8fc8ff"]]) {
+  test("the fog glow: one soft disc of FW_SIZE_MAX px at most, at most FW_GLOW_MAX, slow, never white at its core nor in its ring", () => {
+    const stops = (css) => [...css.matchAll(/(#[0-9a-f]{6})[0-9a-f]{2} /gi)].map((m) => m[1]);
+    for (const cs of [["#ff7aa8", "#ffc94a"], ["#fff1c9", "#8fc8ff"], ["#8fc8ff", "#fff1c9"], ["#ffffff", "#f7f7f2"]]) {
       const [g] = K.fwGlowPlan(300, 300, { colours: cs });
       assert.equal(K.fwGlowPlan(300, 300, { colours: cs }).length, 1);
       assert.ok(g.w <= K.FW_SIZE_MAX && peak(g) <= K.FW_GLOW_MAX);
       assert.ok(shortestRamp(g) >= 800, "slower than any ramp's minimum");
       assert.equal(K.fwWhite(gradientFirst(g.css)), false);
+      assert.equal(stops(g.css).length, 3, g.css);
+      for (const c of stops(g.css)) assert.equal(K.fwWhite(c), false, `${cs}: ${c} in ${g.css}`);
       assert.deepEqual([g.kf[0].opacity, g.kf[g.kf.length - 1].opacity], [0, 0]);
     }
   });
-  test("the rocket: fades in as it leaves and out as it arrives, 400 ms each at least; a fizzle stops at 45 % and stays lit for its fall", () => {
+  test("the rocket: fades in as it leaves and out as it arrives, 400 ms each at least; a fizzle stops at 70 % and stays lit for its fall", () => {
     for (let s = 1; s <= 10; s++) for (const ms of [undefined, 10, 99999]) {
       const r = K.fwRisePlan(300, 800, 200, { ms }, seeded(s));
       assert.ok(r.ms >= 1200 && r.ms <= 2600);
@@ -164,14 +167,15 @@ describe("fireworks: the glow, the rocket, its trail and the fizzle", () => {
       assert.deepEqual([r.el.kf[0].opacity, r.el.kf[r.el.kf.length - 1].opacity], [0, 0]);
       assert.equal(r.top, 200);
       const f = K.fwRisePlan(300, 800, 200, { ms, fizzle: true }, seeded(s));
-      assert.equal(f.top, 800 - 600 * 0.45);
+      assert.equal(f.top, 800 - 600 * K.FW_FIZZLE);
+      assert.equal(K.FW_FIZZLE, 0.7);
       assert.equal(f.el.kf[f.el.kf.length - 1].opacity, 0.9, "lit at the top of a fizzle");
       const fall = K.fwFallPlan(300, f.top, {}, seeded(s));
       assert.equal(fall[0].kf[0].opacity, 0.9, "the fall goes on from there (no jump)");
       for (const e of fall) {
         assert.equal(e.kf[e.kf.length - 1].opacity, 0);
         assert.ok(shortestRamp(e) >= K.FW_RAMP - 1e-6, `${e.kind} ${shortestRamp(e)}`);
-        if (e.kind === "puff") assert.equal(e.kf[0].opacity, 0);
+        if (e.kind === "puff") { assert.equal(e.kf[0].opacity, 0); assert.ok(e.w >= 4 && /box-shadow:0 0 0 1px/.test(e.css), "a puff dot with the dark rim"); }
       }
     }
   });
@@ -181,6 +185,13 @@ describe("fireworks: the glow, the rocket, its trail and the fizzle", () => {
     assert.deepEqual([r.el.w, r.el.h], [10, 16]);
     assert.match(r.el.html, /<img/);
     assert.doesNotMatch(K.fwRisePlan(300, 800, 200, { colour: "#ffffff" }).el.css, /#ffffff/);
+  });
+  test("a rocket launched from beside (o.from) climbs aslant to its burst; a fizzle stops on the way", () => {
+    const r = K.fwRisePlan(500, 800, 200, { from: 380 }, seeded(1)), first = centre(r.el, r.el.kf[0]), lastAt = centre(r.el, r.el.kf[r.el.kf.length - 1]);
+    assert.deepEqual([Math.round(first[0]), Math.round(lastAt[0])], [380, 500]);
+    assert.deepEqual([r.from, r.x], [380, 500]);
+    const f = K.fwRisePlan(500, 800, 200, { from: 380, fizzle: true }, seeded(1));
+    assert.equal(Math.round(f.x), Math.round(380 + 120 * K.FW_FIZZLE));
   });
   test("a trail dot comes and goes in 800 ms (400 each way)", () => {
     const t = K.fwTrailPlan(10, 20);
@@ -200,6 +211,7 @@ describe("fireworks: the weather rule", () => {
     assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => K.fwSky(ctx("rain"), i)), ["burst", "burst", "fizzle", "burst", "burst", "fizzle"]);
     assert.deepEqual([0, 1, 2].map((i) => K.fwSky(ctx("fog"), i)), ["glow", "glow", "glow"]);
     assert.equal(K.fwSky(null), "burst", "no context: no weather to stop it");
+    assert.deepEqual([0, 1, 2].map((i) => K.fwFate("fizzle", i)), ["burst", "burst", "fizzle"], "a forced fizzling sky: the same rule");
   });
 });
 
@@ -210,6 +222,7 @@ describe("fireworks: where a burst goes", () => {
     assert.equal(K.fwRoom({ y: 420, floor: Infinity }, 1280, 800), null, "a tall strip: no room under it");
     const low = K.fwRoom({ y: 58, floor: 600 }, 1280, 800);
     assert.deepEqual(low, { y0: 58 + K.FW_EDGE, y1: 440, bottom: 590 }, "above a lower strip: launched over it");
+    assert.equal(K.fwRoom({ y: 58, floor: 600 }, 1280, 800, 0, 16).bottom, 580, "a taller rocket picture starts higher, wholly above the strip");
     assert.equal(K.fwRoom(kc, 100, 800), null, "too narrow");
   });
   test("never over the watchers, never in the same tenth as the last two, inside the room", () => {
@@ -223,16 +236,53 @@ describe("fireworks: where a burst goes", () => {
       for (const q of avoid) {
         const apart = at.x + K.FW_EDGE <= q.l || at.x - K.FW_EDGE >= q.r || at.y + K.FW_EDGE + 48 <= q.t || at.y - K.FW_EDGE >= q.b;
         assert.ok(apart, `burst ${JSON.stringify(at)} over watchers ${JSON.stringify(q)}`);
-        assert.ok(!(at.x >= q.l && at.x <= q.r && q.b > at.y), "nor its rocket through them");
+        assert.ok(K.fwClimbClear(at.from, at.y0, at.x, at.y, q), "nor its rocket through them");
+        assert.ok(at.y0 - at.y >= 2 * K.FW_CLIMB_MIN, "a climb");
+        if (at.from !== at.x) assert.ok(Math.abs(at.from - at.x) <= K.FW_SLANT * (room.bottom - at.y) + 1e-6, "aslant, not sideways");
       }
     }
     assert.equal(K.fwPlace(room, 1280, [{ l: 0, t: 0, r: 1280, b: 800 }], [], rnd), null, "no room left: none");
   });
+  test("a wide crowd under the sky: the rockets rise from beside it, or from just above the heads, and open above it, never through it or over it", () => {
+    const room = K.fwRoom(kc, 1280, 800), rnd = seeded(4);
+    for (const crowd of [[{ l: 140, t: 620, r: 1140, b: 700 }], [{ l: 0, t: 520, r: 1280, b: 600 }], [{ l: 200, t: 300, r: 1100, b: 360 }]]) {
+      let found = 0, beside = 0;
+      for (let i = 0; i < 200; i++) {
+        const at = K.fwPlace(room, 1280, crowd, [], rnd);
+        if (!at) continue;
+        found++;
+        const q = crowd[0];
+        if (at.from !== at.x) beside++;
+        assert.ok(at.y0 === room.bottom || at.y0 <= q.t - 20, `from the bottom or above the heads (${at.y0})`);
+        assert.ok(K.fwClimbClear(at.from, at.y0, at.x, at.y, q) && K.fwApart(at.x, at.y, q), JSON.stringify(at));
+      }
+      if (crowd[0].t > 400) assert.ok(found > 150, `${JSON.stringify(crowd)}: ${found} of 200 placed (${beside} aslant)`);
+      else assert.ok(found > 0, "a crowd high on the screen: beside it");
+    }
+  });
+  test("the watchers ahead: one walking is swept on at its pace for a burst's life; a changed list is widened", () => {
+    const before = [{ l: 100, t: 500, r: 130, b: 540 }], now = [{ l: 154, t: 500, r: 184, b: 540 }];
+    assert.deepEqual(K.fwAhead(before, now, 1000), [{ l: 154, t: 500, r: 184 + 54 * K.FW_LIFE / 1000, b: 540 }]);
+    assert.deepEqual(K.fwAhead(before, before, 1000), before, "standing still: where it is");
+    assert.deepEqual(K.fwAhead([], now, 1000), [{ l: 94, t: 500, r: 244, b: 540 }]);
+  });
+  test("fwRects: actors, decorations and rects alike, gone ones left out, with a pad and room above", () => {
+    const el = (l, t, r, b, on = true) => ({ isConnected: on, getBoundingClientRect: () => ({ left: l, top: t, right: r, bottom: b }) });
+    const deco = { dead: false, boxes: new Map([["a", { x: 10, y: 20, w: 30, h: 40 }]]) };
+    assert.deepEqual(K.fwRects([el(1, 2, 3, 4), { el: el(5, 6, 7, 8) }, deco, { l: 0, t: 0, r: 9, b: 9 }, el(1, 1, 2, 2, false), { ...deco, dead: true }, null, { el: null }]), [
+      { l: 1, t: 2, r: 3, b: 4 }, { l: 5, t: 6, r: 7, b: 8 }, { l: 10, t: 20, r: 40, b: 60 }, { l: 0, t: 0, r: 9, b: 9 },
+    ]);
+    assert.deepEqual(K.fwRects([el(100, 200, 120, 240)], { pad: 12, up: 30 }), [{ l: 88, t: 170, r: 132, b: 252 }]);
+    assert.deepEqual(K.fwRects(), []);
+  });
 });
 
-// A run that records what goes on the stage; its animations end after a tick.
-function fakeRun() {
-  const stage = document.createElement("div"), run = { owner: {}, stage, dead: false, puts: [], maxAlive: 0, ids: new Set() };
+// A run that records what goes on the stage; its animations end after a
+// tick. strip: the card's strip ({ top, bottom } px; low on the screen: the
+// shows play above it).
+function fakeRun(strip) {
+  const owner = strip ? { getBoundingClientRect: () => ({ left: 0, right: 600, width: 600, height: strip.bottom - strip.top, ...strip }) } : {};
+  const stage = document.createElement("div"), run = { owner, stage, dead: false, puts: [], maxAlive: 0, ids: new Set() };
   stage.appendChild = (el) => { run.puts.push(el); return el; };
   run.fx = (el, kf, o) => {
     run.maxAlive = Math.max(run.maxAlive, run.fwAlive || 0);
@@ -260,6 +310,23 @@ describe("fireworks: on the stage (a recording run)", () => {
     }
     assert.ok(["bloom", "spark", "tail", "glow", "rocket", "trail"].every((k) => fwOf(run, k).length), "bloom, sparks, tails, glow, rocket and trail");
   });
+  test("a rocket asked to start in or under a lower strip starts above it, the rocket and its trail wholly over the strip; too short a climb: none", async () => {
+    const H = globalThis.innerHeight;
+    globalThis.innerHeight = 800;
+    try {
+      const run = fakeRun({ top: 640, bottom: 720 }), floor = T.keepClear(run.owner).floor;
+      assert.ok(floor < 640 && floor > 600, `a lower strip (${floor})`);
+      assert.equal(await K.fwRocket(run, 300, 800, 200), true);
+      for (const el of run.puts) for (const k of el.kf) { const [, y] = xy(k.transform), h = +/height:\s*(\d+)px/.exec(el.style.cssText)[1]; assert.ok(y + h <= floor, `${el.dataset.fw} at ${y}+${h}, floor ${floor}`); }
+      const sp = { url: "data:x", w: 6, h: 16, n: 1 }, tall = fakeRun({ top: 640, bottom: 720 });
+      assert.equal(await K.fwRocket(tall, 300, 900, 200, { sprite: sp }), true);
+      const r = tall.puts.find((e) => e.dataset.fw === "rocket");
+      assert.ok(xy(r.kf[0].transform)[1] + 16 <= floor, "a painted rocket too");
+      const short = fakeRun({ top: 640, bottom: 720 });
+      assert.equal(await K.fwRocket(short, 300, 800, floor - 40), false);
+      assert.equal(short.puts.length, 0, "no rocket for a climb of 40 px");
+    } finally { globalThis.innerHeight = H; }
+  });
   test("a fizzling rocket: no burst, a grey puff, the fall", async () => {
     const run = fakeRun();
     assert.equal(await K.fwRocket(run, 300, 820, 300, { fizzle: true }), false);
@@ -278,13 +345,62 @@ describe("fireworks: on the stage (a recording run)", () => {
     let asked = 0;
     const r = await K.fwVolley(run, { family: "clear", condition: "sunny" }, { n: 3, wait: 0, colours: [["#ff7aa8", "#ffc94a"], ["#6fdc9a", "#b48cff"]], shape: ["ring", "double", "willow"], finale: { n: 2 }, avoid: () => { asked++; return []; } });
     assert.deepEqual([r.sky, r.fired, r.burst, r.fizzled, r.done], ["burst", 5, 5, 0, true]);
-    assert.equal(asked, 5);
+    assert.equal(asked, 10, "asked at each launch and as each rocket arrives");
     assert.ok(run.maxAlive <= 2);
     assert.ok(fwOf(run, "spark").some((e) => e.style.cssText.includes("#6fdc9a")), "the second pair");
   });
+  test("the volley passes the streak's and the trail's colours to its rockets", async () => {
+    const run = fakeRun();
+    await K.fwVolley(run, { family: "clear" }, { n: 1, wait: 0, colour: "#e8423f", trail: "#3355ff" });
+    assert.ok(fwOf(run, "rocket")[0].style.cssText.includes("#e8423f") || fwOf(run, "rocket")[0].style.background.includes("232, 66, 63"), fwOf(run, "rocket")[0].style.cssText);
+    assert.ok(fwOf(run, "trail").length && fwOf(run, "trail").every((e) => /#3355ff|51, 85, 255/.test(e.style.cssText)));
+  });
+  test("a bad colour throws when the volley is asked for, before anything flies, and no slot is kept", async () => {
+    for (const o of [{ colours: [["red", "#ffffff"]] }, { colours: () => ["#ff0000", "blue"] }, { colours: () => { throw new Error("the show's own"); } }, { finale: { colours: ["gold"] } }, { trail: "orange" }]) {
+      const run = fakeRun();
+      await assert.rejects(K.fwVolley(run, { family: "clear" }, { n: 2, wait: 0, ...o }));
+      assert.equal(run.puts.length, 0);
+      assert.equal(run.fwAlive || 0, 0, "no slot leaked");
+    }
+    assert.throws(() => K.fwBurst(fakeRun(), 300, 300, { colours: ["nope"] }), /#rrggbb/);
+    assert.throws(() => K.fwRocket(fakeRun(), 300, 800, 200, { colour: "red" }), /#rrggbb/);
+  });
+  test("a wide crowd: the volley still fires, from beside it; with no free place at all the rockets are dropped and the result says so", async () => {
+    const W = globalThis.innerWidth, H = globalThis.innerHeight;
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    try {
+      let run = fakeRun();
+      const crowd = [{ l: 140, t: 620, r: 1140, b: 700 }];
+      const r = await K.fwVolley(run, { family: "clear" }, { n: 4, wait: 0, avoid: () => crowd });
+      assert.ok(r.burst >= 3 && r.fired + r.dropped === 4, JSON.stringify(r));
+      for (const e of fwOf(run, "rocket")) { const [x, y] = centre({ w: 2, h: 6 }, e.kf[0]), q = crowd[0]; assert.ok(x < q.l - 8 || x > q.r + 8 || y < q.t, `launched beside or above the crowd (${x}, ${y})`); }
+      run = fakeRun();
+      const all = await K.fwVolley(run, { family: "clear" }, { n: 2, wait: 0, avoid: () => [{ l: 0, t: 0, r: 1280, b: 800 }] });
+      assert.deepEqual([all.fired, all.burst, all.dropped], [0, 0, 2]);
+    } finally { globalThis.innerWidth = W; globalThis.innerHeight = H; }
+  });
+  test("avoid is asked again as each rocket arrives: a watcher who walked under the burst's place is not covered (the burst does not open)", async () => {
+    const run = fakeRun();
+    let asked = 0;
+    // at launch nobody is there; on arrival someone stands everywhere
+    const r = await K.fwVolley(run, { family: "clear" }, { n: 1, wait: 0, avoid: () => (asked++ === 0 ? [] : [{ l: -1e4, t: -1e4, r: 1e4, b: 1e4 }]) });
+    assert.equal(asked, 2, "asked at launch and on arrival");
+    assert.deepEqual([r.fired, r.burst, r.dropped], [1, 0, 1]);
+    assert.ok(fwOf(run, "rocket").length === 1 && fwOf(run, "spark").length + fwOf(run, "bloom").length === 0, "the rocket rose, no burst opened");
+  });
+  test("a forced sky: fizzle makes every third rocket fizzle (smaller bursts) whatever the weather; an unknown one is ignored", async () => {
+    let run = fakeRun();
+    const r = await K.fwVolley(run, { family: "clear", condition: "sunny" }, { n: 6, wait: 0, sky: "fizzle" });
+    assert.deepEqual([r.sky, r.fired, r.burst, r.fizzled], ["fizzle", 6, 4, 2]);
+    run = fakeRun();
+    assert.equal((await K.fwVolley(run, { family: "clear" }, { n: 1, wait: 0, sky: "bogus" })).sky, "burst");
+    run = fakeRun();
+    const g = await K.fwVolley(run, { family: "clear" }, { n: 2, wait: 0, sky: "glow" });
+    assert.ok(g.burst === 2 && fwOf(run, "glow").length === 2);
+  });
   test("the volley in the weather: nothing in a storm, only glows in fog, every third fizzles in rain; nothing without room", async () => {
     let run = fakeRun();
-    assert.deepEqual(await K.fwVolley(run, { family: "storm", condition: "lightning" }, { wait: 0 }), { sky: "none", fired: 0, burst: 0, fizzled: 0, done: true });
+    assert.deepEqual(await K.fwVolley(run, { family: "storm", condition: "lightning" }, { wait: 0 }), { sky: "none", fired: 0, burst: 0, fizzled: 0, dropped: 0, done: true });
     assert.equal(run.puts.length, 0);
     run = fakeRun();
     await K.fwVolley(run, { family: "fog", condition: "fog" }, { n: 3, wait: 0 });

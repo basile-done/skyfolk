@@ -4,7 +4,7 @@
 // while a volley plays, everything of it (the bloom, the sparks and their
 // tails, the fog glow, the rocket and its trail, a fizzle's puff) is fixed
 // to the screen and under the keep-clear line, at most two rockets or
-// bursts are alive, and no burst opens over the watchers; a scroll leaves
+// bursts are alive, and no burst, rocket or trail is over the watchers; a scroll leaves
 // the sky where it is while the card-tied things fade; the weather's rule
 // (glows in fog, fizzles in rain, nothing in a storm); nothing is left when
 // the window ends; and a screenshot at a burst's peak shows its sparks on a
@@ -52,7 +52,7 @@ const play = (p, part, w, ms = 600000) => p.evaluate(async ([id, part, w, ms]) =
       ids.add(e.dataset.fwId);
       if (!("sfFixed" in e.dataset)) bad.push(`${e.dataset.fw}: not fixed`);
       if (r.top < T.line() + 2 - 0.5) bad.push(`${e.dataset.fw} at ${Math.round(r.top)}, the line ${T.line()}`);
-      if (/^(bloom|spark|tail|glow)$/.test(e.dataset.fw)) for (const q of boxes) if (r.right > q.left && r.left < q.right && r.bottom > q.top && r.top < q.bottom) bad.push(`${e.dataset.fw} over the watchers`);
+      if (/^(bloom|spark|tail|glow|rocket|trail)$/.test(e.dataset.fw)) for (const q of boxes) if (r.right > q.left && r.left < q.right && r.bottom > q.top && r.top < q.bottom) bad.push(`${e.dataset.fw} over the watchers`);
     }
     seen.alive = Math.max(seen.alive, ids.size, sfTest.SHOW.run ? sfTest.SHOW.run.fwAlive || 0 : 0);
     bad.push(...T.zoneHits());
@@ -67,20 +67,21 @@ const watch = (p, ms) => p.evaluate(async (ms) => {
   while (performance.now() - t0 < ms && !T.done) { bad.push(...T.sample(seen)); await T.sleep(100); }
   return { kinds: [...seen.kinds].sort(), alive: seen.alive, bad: [...new Set(bad)] };
 }, ms);
-// Count the pixels of a screenshot of rect r that pass ok([r, g, b]).
-async function pixels(p, r, ok) {
+// One screenshot of rect r → count(ok): its pixels that pass ok([r, g, b]).
+async function shot(p, r) {
   const img = decodePng(await p.screenshot({ clip: { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.ceil(r.width), height: Math.ceil(r.height) } }));
-  let n = 0;
-  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (ok(img.px(x, y))) n++;
-  return n;
+  return (ok) => { let n = 0; for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (ok(img.px(x, y))) n++; return n; };
 }
+const pixels = async (p, r, ok) => (await shot(p, r))(ok);
 const near = (c, d = 40) => ([r, g, b]) => Math.abs(r - c[0]) + Math.abs(g - c[1]) + Math.abs(b - c[2]) < d;
 const PINK = [0xff, 0x7a, 0xa8], GREEN = [0x6f, 0xdc, 0x9a];
 const rimDark = ([r, g, b]) => r + g + b < 3 * 150;
-// A burst of the family's at (x, y) in the window playing now; resolves at its peak (the ring open, full).
+// A burst of the family's at (x, y) in the window playing now; resolves
+// inside its peak (the ring is open and full from 400 to 900 ms: the shot
+// is taken at about 650).
 const burstAt = (p, x, y) => p.evaluate(async ([x, y]) => {
   sfTest.TOOLKIT.fwBurst(sfTest.SHOW.run, x, y, { colours: ["#ff7aa8", "#6fdc9a"], r: 50, sparks: 20 });
-  await T.sleep(950);
+  await T.sleep(650);
 }, [x, y]);
 
 describe("fireworks", () => {
@@ -147,7 +148,7 @@ describe("fireworks", () => {
     assert.ok(ground >= 60, `the card is white there (${ground} of 64)`);
     await burstAt(p, day.x, day.y);
     const clip = { left: day.x - 70, top: day.y - 70, width: 140, height: 140 };
-    const pd = await pixels(p, clip, near(PINK)), gd = await pixels(p, clip, near(GREEN)), rd = await pixels(p, clip, rimDark);
+    const at = await shot(p, clip), pd = at(near(PINK)), gd = at(near(GREEN)), rd = at(rimDark);
     assert.ok(pd > 40 && gd > 40, `pink ${pd}, green ${gd} on the white card`);
     assert.ok(rd > 60, `the dark rims (${rd})`);
     // the night sky: a point clear of every card
@@ -160,7 +161,7 @@ describe("fireworks", () => {
     assert.ok(dark >= 60, `the night sky behind it (${dark} of 64 darker pixels)`);
     await burstAt(p, sky.x, sky.y);
     const clip2 = { left: sky.x - 70, top: sky.y - 70, width: 140, height: 140 };
-    const pn = await pixels(p, clip2, near(PINK)), gn = await pixels(p, clip2, near(GREEN));
+    const night = await shot(p, clip2), pn = night(near(PINK)), gn = night(near(GREEN));
     assert.ok(pn > 40 && gn > 40, `pink ${pn}, green ${gn} on the night sky`);
   }, O);
 });

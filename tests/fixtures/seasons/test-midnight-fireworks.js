@@ -15,8 +15,9 @@
 //                   turn, a pair whose first colour is near white, and a
 //                   gold finale
 //   day 1 (21 Sep): confetti on the cards; in the small hours ("after") the
-//                   clock a little past twelve; a sweeper walks the cards
-//                   and sweeps away the confetti it passes
+//                   clock a little past twelve; confetti falls over the
+//                   cards; a sweeper walks the cards and sweeps away the
+//                   confetti it passes
 //   after (22 Sep): less confetti, swept again
 
 // The watchers, 16 × 12 art: two figures side by side, faces up.
@@ -43,9 +44,9 @@ const TMF_BELLS = "#b8863b";
 
 // Pure: the scene of a sequence. → { scene, beat, clock, confetti }
 function tmfPlan(ctx) {
-  if (ctx.part === "lead") return { scene: "poppers", beat: eveBeat(ctx, 0), clock: "almost", confetti: 0 };
+  if (ctx.part === "lead") return { scene: "poppers", beat: midnightBeat(ctx, 0), clock: "almost", confetti: 0 };
   if (ctx.part === "after") return { scene: "sweep", beat: null, clock: null, confetti: 0.5 };
-  const beat = eveBeat(ctx, 0);
+  const beat = midnightBeat(ctx, 0);
   if (ctx.dayIndex === 0) return { scene: "eve", beat, clock: "almost", confetti: 0 };
   return { scene: "sweep", beat, clock: beat === "after" ? "past" : null, confetti: 1 };
 }
@@ -61,7 +62,6 @@ function tmfWatchers(run, avoid) {
     draw: (box) => { box.el.innerHTML = frameHtml(S.watchers, 0, 0, 0, { foot: true }); },
   }));
 }
-const tmfRects = (d) => (d && !d.dead ? [...d.boxes.values()].map((b) => ({ l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h })) : []);
 
 // Paper poppers on the two top cards (at the bottom edge without cards).
 async function tmfPoppers(run) {
@@ -101,11 +101,14 @@ async function tmfPlay(run, ctx) {
   const clock = p.clock ? clockOn(run, { frame: p.clock, bells: TMF_BELLS }) : null;
   const conf = p.confetti ? confettiOn(run, p.confetti, TMF_CONFETTI) : null;
   if (p.scene === "poppers") await tmfPoppers(run);
-  else if (p.scene === "sweep") await tmfSweep(run, ctx, conf);
+  else if (p.scene === "sweep") {
+    if (p.beat === "after") confettiFall(run, TMF_CONFETTI, { n: 30, ms: 5000 });
+    await tmfSweep(run, ctx, conf);
+  }
   else {
     const w = tmfWatchers(run, clock ? [clock.data.el] : []);
     if (p.beat === "before" && clock && !((await run.sleep(1500)) && (await clockStrike(run, clock)))) return;
-    await fwVolley(run, ctx, { n: 3, colours: TMF_PAIRS, shape: ["ring", "double", "willow"], finale: TMF_FINALE, sprite: tmfSprites().rocket, avoid: () => tmfRects(w) });
+    await fwVolley(run, ctx, { n: 3, colours: TMF_PAIRS, shape: ["ring", "double", "willow"], finale: TMF_FINALE, sprite: tmfSprites().rocket, avoid: () => fwRects([w]) });
   }
   await run.sleep(1000);
 }
