@@ -31,7 +31,7 @@ describe("Groundhog Day on the calendar", () => {
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["nationwide"]);
   });
-  test("through the card with the others switched off; seasons: { "groundhog-day-us": false } turns it off", () => {
+  test("through the card with the others switched off; seasons: { 'groundhog-day-us': false } turns it off", () => {
     const go = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
     assert.deepEqual(go("2027-02-02"), [ID, "day"]);
     assert.equal(go("2027-02-02", { seasons: { ...only(ID).seasons, [ID]: false } }), null);

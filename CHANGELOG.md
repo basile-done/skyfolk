@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.6
+
+**Manual installs: copy every `.js` file of the release, now including the
+18 new show files (`skyfolk-show-chandeleur-fr.js`, `-poisson-d-avril-fr.js`,
+`-premier-mai-fr.js`, `-fete-de-la-musique-fr.js`, `-quatorze-juillet-fr.js`,
+`-karneval-de.js`, `-siebenschlaefer-de.js`, `-martinstag-de.js`,
+`-koningsdag-nl.js`, `-dauwtrappen-nl.js`, `-dierendag-nl.js`,
+`-bozic-rs.js`, `-sretenje-rs.js`, `-prvi-maj-rs.js`,
+`-groundhog-day-us.js`, `-independence-day-us.js`, `-halloween-us.js` and
+`-thanksgiving-us.js`),** and bump `?v=`. Marketplace installs need nothing.
+
+The first stable release with calendars beyond Romania, and the stable
+release of everything in 0.2.3-beta.1 (the "what's on today" card, the
+editor's previews, the helper files). A dashboard that does not pick a
+calendar keeps playing the Romanian shows only; nothing changes until you
+pick another calendar in the editor or under `shows: cultures:`.
+
+- Five new calendars, 18 new shows:
+  - **France** (`france`): La Chandeleur, Poisson d'avril, Le 1er mai, Fête
+    de la musique, Le 14 juillet.
+  - **Germany** (`germany`): Karneval, Siebenschläfertag, Martinstag.
+  - **Netherlands** (`netherlands`): Koningsdag, Dauwtrappen, Dierendag, and
+    the lantern walk of 11 November shared with Germany's Martinstag.
+  - **Serbia** (`serbia`): Božić, Sretenje, Prvi maj.
+  - **United States** (`usa`): Groundhog Day, Independence Day, Halloween,
+    Thanksgiving.
+- Holiday ids of the new calendars are the holiday's own name plus the
+  country code (`koningsdag-nl`, `halloween-us`). The Romanian ids stay as
+  they are in this release.
+- These calendars do not have their own Christmas, New Year or Easter yet;
+  they are planned for the next release.
+
 ## 0.2.3-beta.1
 
 **Manual installs: copy every `.js` file of the release, now including the

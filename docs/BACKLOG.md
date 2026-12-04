@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 31 shows. Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 46 shows (44 holidays in six calendars, and two everyday shows). Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
@@ -29,8 +29,13 @@ Added by the maintainer on 2 December 2026:
 
 Not in 2.2.3: minifying (deferred). Paște's night lantern hunt was dropped.
 
+## 0.2.7: shared Christmas, New Year and Easter (its own development branch)
+
+Planned for the release after 0.2.6. Fourteen country shows on five shared helper families: Christmas (`noel-fr`, `weihnachten-de`, `kerst-nl`, `christmas-us`), New Year (`jour-de-l-an-fr`, `silvester-de`, `oud-en-nieuw-nl`, `new-year-us`, `nova-godina-rs`) and Easter (`paques-fr`, `ostern-de`, `pasen-nl`, `easter-us`, `vaskrs-rs`). Each country keeps its own customs and gift-bringer (in Germany none is seen; Serbia's Deda Mraz wears the older long coat), Vaskrs has egg tapping and the round Easter bread, and fireworks play only where the country's New Year has them. The existing Romanian Christmas, Anul Nou and Paște are not touched now; they move onto the families later. Some props wait for a second source first (American stockings, cookies and house lights; Deda Mraz; the Dutch New Year's dive). Replaces the Western Easter entry (#28) and the per-country Christmas, New Year and Easter notes below once built.
+
 ## Next
 
+- **Romanian ids in the naming rule** (`DECISIONS.md`, "A holiday's id is its own name plus its country's code"): the 26 released Romanian holidays get their `-ro` ids in one release (`christmas` becomes `craciun-ro`), the old id still read as an alias in `seasons:`, `shows.holidays` and preview links.
 - **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Live self-test on the Marketplace install:** 0.1.0 installs from the Marketplace by link; run the live self-test from the install folder (the self-test URL is unit-tested, not yet seen on a real install) and confirm the validation workflow passes on GitHub.
@@ -89,11 +94,11 @@ Each is built one way today and waits for a yes or a change.
 5. **Taste, small.** Ignat's dream bubble: the dark silhouette reads slightly ominous; soften.
 8. **Mismatched weather, small.** 1 Iunie's chalk drawings stay fully visible in snow. (The snowman at a hot feels-like temperature is not a problem: it cannot snow at 25 °C; the snowman is listed under lying snow instead.)
 
-## Netherlands calendar (branch `build/netherlands`)
+## Netherlands calendar
 
-Built and reviewed: **Koningsdag** (27 April, 26 April when the 27th is a Sunday; the eve, then the street market of children's blankets), **dauwtrappen** (Ascension Day; dawn and morning only: a walk through the dew, cyclists, breakfast on a cloth), **Dierendag** (4 October; the dog's bone, the cat's fish, the rabbit's carrot, and a walk). Next, in order:
+Released in 0.2.6: **Koningsdag** (27 April, 26 April when the 27th is a Sunday; the eve, then the street market of children's blankets), **dauwtrappen** (Ascension Day; dawn and morning only: a walk through the dew, cyclists, breakfast on a cloth), **Dierendag** (4 October; the dog's bone, the cat's fish, the rabbit's carrot, and a walk). Next, in order:
 
-- **Sint-Maarten** (11 November): one show with the German Martinstag lantern walk, which adds `netherlands` to its calendars once both are merged; no Dutch show of its own.
+- **Sint-Maarten** (11 November): done; the German Martinstag lantern walk (`martinstag-de`) is in both calendars, and there is no Dutch show of its own.
 - **IJsheiligen** (11–14 May, after 1) and **Bevrijdingsdag** (5 May; nothing on the evening of 4 May). IJsheiligen is shared with the German and French Ice Saints: one show or several is to be settled with those calendars.
 - Regional (Limburg and Noord-Brabant; Gelderland; …): Carnaval, the Vierdaagse, the Easter fires, 1 April in Brielle, Driekoningen, Luilak, the Zundert flower parade, Leidens Ontzet, then midwinter horn blowing (first Sunday of Advent, `DATE.weekdayOnOrAfter(11, 27, 0)`).
 - **The Dutch family feasts, next** (none of the Romanian shows fits; `DECISIONS.md`, "The Netherlands calendar"): **Sinterklaas** (5 Dec, lead 7, after 1; the saint never seen, no helper), **Kerst** (25–26 Dec, after 2), **Oud en Nieuw** (31 Dec–1 Jan, after 1; no fireworks), **Pasen** (Western Easter Sunday and Monday, lead 2; one show with the German Easter show if it fits, else #28).
@@ -102,7 +107,7 @@ Built and reviewed: **Koningsdag** (27 April, 26 April when the 27th is a Sunday
 
 ## Features
 
-- **The German calendar reuses Romanian shows that do not fit.** Built so far for Germany: Martinstag (also the Netherlands' 11 November), Siebenschläfertag and Karneval. The German set was planned to take eight Romanian shows as they are; seen with German eyes:
+- **The German calendar reuses Romanian shows that do not fit.** Released for Germany in 0.2.6: Martinstag (also the Netherlands' 11 November), Siebenschläfertag and Karneval. The German set was planned to take eight Romanian shows as they are; seen with German eyes:
   - **Nikolaus (`mos-nicolae`)** fits: boots cleaned and set out on the evening of 5 December, filled in the night, a twig for the naughty. Keep it.
   - **Kindertag (`unu-iunie`)** fits as a regional pick (1 June in the eastern states): kites, bubbles and balloons are not Romanian in particular.
   - **Weihnachten (`christmas`)** needs its own show: carollers with the star and covrigi before, Santa's sleigh in the night of the 24th and the goat and bear dances after are Romanian. In Germany the Advent wreath counts down, the presents come on the evening of the 24th (the Christkind or the Weihnachtsmann), and the 25th and 26th are quiet family days around the tree.

@@ -1,6 +1,6 @@
-// Skyfolk 0.2.3-beta.1, show file "independence-day-us": built from src/seasons/independence-day-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.6, show file "independence-day-us": built from src/seasons/independence-day-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.3-beta.1";
+export const version = "0.2.6";
 export const id = "independence-day-us";
 export const helpers = ["trail","wind"];
 export default function (K) {
