@@ -113,6 +113,10 @@ describe("kerst-nl: sprites and content", () => {
     assert.deepEqual(diff(TABLE[1], TABLE[2]).sort(), FLAMES.map(([x, y]) => `${x},${y}`).sort());
     assert.ok(FLAMES.every(([x, y]) => TABLE[2][y][x] === "z" && TABLE[2][y + 1][x] === "c"), "a flame over each candle's wax");
   });
+  test("the candles are two pixels wide, on the table and in the hands (one pixel reads as a dark stick)", () => {
+    for (const r of TABLE[2].slice(0, 4)) assert.ok(!/(^|[^cz])[cz]([^cz]|$)/.test(r), r);
+    for (const r of I.STICKS.slice(0, 3)) assert.ok(!/(^|[^c])c([^c]|$)/.test(r), r);
+  });
   test("the box from work and the box opened carry no text or mark: plain cardboard, a tape stripe", () => {
     assert.ok(BOX.join("").replace(/[pqc]/g, "") === "");
     assert.ok(WORK_BOX[1].join("").includes("i") && WORK_BOX[1].join("").includes("g"), "tins and a jar beside it");
