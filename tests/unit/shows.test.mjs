@@ -47,6 +47,15 @@ describe("which shows are on (seasonOn)", () => {
     assert.equal(on("snowman", { shows: { holidays: { snowman: false } } }), true, "an everyday show is not a holiday");
     assert.equal(on("rusalii", { shows: { everyday: { rusalii: false } } }), true, "a holiday is not an everyday show");
   });
+  test("a calendar preselects its nationwide holidays only; Romania's regional ones stay preselected", () => {
+    const mk = (id, cultures, region) => T.makeSeason({ id, date: T.DATE.fixed(9, 9), cultures, region });
+    const nat = mk("zz-nat", ["portugal"], "nationwide"), reg = mk("zz-reg", ["portugal"], "Lisbon"), ro = mk("zz-ro", ["romania"], "Muntenia");
+    assert.equal(T.seasonOn(nat, { shows: { cultures: ["portugal"] } }), true);
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"] } }), false, "a regional holiday waits to be switched on");
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"], holidays: { "zz-reg": true } } }), true);
+    assert.equal(T.seasonOn(ro, {}), true, "Romania's released regional holidays stay on");
+    assert.equal(T.seasonOn(T.season("cucii"), {}), true);
+  });
   test("a holiday that names no culture follows its defaultOn", () => {
     const s = T.makeSeason({ id: "zz-nocult", date: T.DATE.fixed(9, 9), defaultOn: false });
     assert.equal(T.seasonOn(s, {}), false);

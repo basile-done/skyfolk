@@ -124,7 +124,7 @@ const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // The calendars a show can name, with their names for people.
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", serbia: "Serbia", usa: "United States" });
+const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
 // In force without shows.cultures: the first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
@@ -137,9 +137,13 @@ function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : DEFAULT_CULTURES;
 }
-// A show the card names nowhere: a holiday with cultures follows them; any
-// other show its defaultOn.
-const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
+// A show the card names nowhere: a holiday with cultures follows them, a
+// calendar preselecting only its nationwide holidays (a regional one waits
+// to be switched on; Romania's released regional holidays stay preselected,
+// so no dashboard changes); any other show its defaultOn.
+const ROMANIA_REGIONAL_ON = "romania";
+const nationwide = (s) => !s.region || s.region.includes("nationwide") || s.cultures.includes(ROMANIA_REGIONAL_ON);
+const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) && nationwide(s) : s.defaultOn !== false);
 // Is a show switched on for this card? shows.holidays / shows.everyday
 // first, then the old seasons: (anything but false is on), then the
 // preselection. (seasonal: false is the scheduler's.)
