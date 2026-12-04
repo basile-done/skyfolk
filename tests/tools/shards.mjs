@@ -56,7 +56,7 @@ export const FILE_SECONDS = {
 // the others scaled by that factor. The nine regional shows' parts measured
 // in December 2026 (both files at once).
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], bozic: [450, 12], "prvi-maj": [450, 12], sretenje: [400, 12], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
+  "anul-nou": [375, 7], dauwtrappen: [300, 12], dierendag: [420, 12], koningsdag: [450, 12], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
   cucii: [400, 18], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
   lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
   paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
