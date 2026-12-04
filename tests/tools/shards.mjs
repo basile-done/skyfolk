@@ -47,6 +47,7 @@ export const FILE_SECONDS = {
   "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
   "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
   "seasons/snowman.test.mjs": 49, "seasons/tanjaua.test.mjs": 97, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
+  "seasons/thanksgiving.test.mjs": 160, "seasons/halloween.test.mjs": 125, "seasons/independence-day.test.mjs": 150, "seasons/groundhog-day.test.mjs": 140,
 };
 // [conformance-parts, conformance-rules] seconds for one season. Since every
 // part plays in every condition family and temperature band (8 runs a part,
@@ -63,6 +64,7 @@ export const SEASON_SECONDS = {
   "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
   karneval: [480, 12], martinstag: [450, 12], siebenschlaefer: [380, 10],
   "test-hello": [170, 6], "unu-iunie": [270, 7], "ziua-nationala": [385, 6],
+  thanksgiving: [450, 12], halloween: [450, 12], "independence-day": [400, 12], "groundhog-day": [400, 12],
 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7];
 const START = 2; // per file: browser launch and test build
