@@ -374,6 +374,7 @@ Decided 4 December 2026, for release 0.2.7. Each decision below can be reopened;
 
   Shows of other countries that are not yet in a release take the rule before they ship.
 - **The released Romanian ids are the one exception, for now.** Their ids (`christmas`, `anul-nou`, `paste`, …) are written in users' dashboards (`seasons:`, `shows.holidays`) and in preview links. They get the `-ro` form in one later release, with the old id still read as an alias (a small change in the core; `christmas` becomes `craciun-ro`), so that no dashboard breaks. Until then they keep today's ids.
+- **A show's name for people** (`name`: the editor's list, the self-test) is what the day is called in its country, as its id is, without the country, unless another show already has that name: then the calendar's name follows in brackets, so that a card with both calendars never lists the same name twice. `christmas-us` is "Christmas (United States)", because Crăciun is listed as "Christmas" until its `-ro` rename; Noël, Weihnachten, Kerst, New Year, Easter and the rest need no brackets today.
 - **Fourteen ids are reserved** for these shows (ids are global: one registry for every calendar):
 
   | Feast | France | Germany | Netherlands | USA | Serbia |
@@ -392,11 +393,11 @@ Decided 4 December 2026, for release 0.2.7. Each decision below can be reopened;
   | --- | --- | --- | --- | --- |
   | `noel-fr` | 24–25 Dec | 2 | 1 | 22–23 the Advent calendar window and the tree; 24 the long supper, the bûche, shoes under the tree, Père Noël from dusk; 25 presents in the morning; 26 presents for the wider family |
   | `weihnachten-de` | 24–26 Dec | 2 | 0 | 22–23 the wreath with four candles, a calendar door; 24 the tree dressed in the afternoon, the closed door and the lit room in the evening; 25–26 the two feast days |
-  | `kerst-nl` | 25–26 Dec | 1 | 2 | 24 the box from work, the tree lit; 25 the long dinner by candlelight; 26 the visit or the walk; 27–28 the days after, as the Dutch research records them |
-  | `christmas-us` | 25 Dec | 2 | 0 | 23 baking, lights going up; 24 stockings, cookies and milk, Santa and the sleigh from dusk; 25 the morning's gifts |
+  | `kerst-nl` | 25–26 Dec | 1 | 2 | 24 the box from work, the tree lit; 25 the long dinner by candlelight; 26 the visit or the walk; 27–28 |
+  | `christmas-us` | 25 Dec | 2 | 0 | 23 baking, the lights on the houses lit from dusk; 24 stockings, cookies and milk, Santa and the sleigh from dusk; 25 the morning's gifts |
   | `jour-de-l-an-fr` | 31 Dec – 1 Jan | 0 | 1 | 31 the late supper, the kiss under the mistletoe; 1 Jan the envelope at the door; 2 Jan good wishes |
   | `silvester-de` | 31 Dec – 1 Jan | 0 | 0 | 31 metal pouring, lucky charms, the mustard doughnut, fireworks at night; 1 Jan quiet, the firework paper swept |
-  | `oud-en-nieuw-nl` | 31 Dec – 1 Jan | 0 | 1 | 31 the oliebollen stall and the plate, the countdown, no fireworks; 1 Jan the New Year's dive; 2 Jan as the Dutch research records it |
+  | `oud-en-nieuw-nl` | 31 Dec – 1 Jan | 0 | 1 | 31 the oliebollen stall and the plate, the countdown, no fireworks; 1 Jan the New Year's dive; 2 Jan |
   | `new-year-us` | 31 Dec – 1 Jan | 0 | 0 | 31 the lit ball on its pole, paper hats, noisemakers, confetti, fireworks; 1 Jan quiet |
   | `nova-godina-rs` | 31 Dec – 2 Jan | 0 | 0 | 31 the tree with its star, the countdown, fireworks; 1–2 Jan the two days off |
   | `paques-fr` | Western Easter Sunday and Monday | 2 | 0 | Good Friday the bells fly away at dusk, calm; Saturday the silent belfry; Sunday the bells come back and drop eggs, the hunt; Monday the day off |

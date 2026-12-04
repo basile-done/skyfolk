@@ -328,10 +328,11 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   string, as a show file.
 - **The families today:** `route`, `fireflies`, `tiles`, `wind`, `spots`,
   `trail`, `tree` and `sleigh` (`dev/SEASONS.md`, "The toolkit"). `tree` and
-  `sleigh` are named by no shipped show yet: the test-only show
-  `tests/fixtures/seasons/test-tree-sleigh.js` proves them (their own unit
-  and browser suites run on the fixtures build), and they ship in `dist/`
-  with the rest. The build warns about a helper file above 40 KB
+  `sleigh` are named by `christmas-us`, and the test-only show
+  `tests/fixtures/seasons/test-tree-sleigh.js` proves what no shipped show
+  uses yet (candles, `treeDress`, `wrapsOn`, `sleighAway`, a stop placed at
+  the tree's foot with a hand-over in person); their own unit and browser
+  suites run on the fixtures build. They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
   (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is

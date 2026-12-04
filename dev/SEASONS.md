@@ -37,7 +37,8 @@ src/
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
                             legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
                             spots (cardSpots), trail (followTrail), tree (the fir, the
-                            gifts, the wrappings), sleigh (bringerPass, the sleigh)
+                            gifts, the wrappings), sleigh (bringerPass, bringerStops,
+                            the sleigh)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -400,7 +401,7 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 (`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
 **trail** (`followTrail`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
-(`bringerPass`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
+(`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
 the sleigh"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
@@ -885,7 +886,13 @@ A fir on one card, dressed by stages (0 bare, 1 lights, 2 baubles, 3 the
 topper), what stands at its foot and the wrappings after. Nothing in it is a
 country's: the show gives the topper, the lights, the colours and the
 pictures under the tree. A colour is a palette letter (`PAL`, or your
-`pal`'s) or `"#rrggbb"` (at most ten of your own per picture). The family
+`pal`'s) or `"#rrggbb"` (at most ten of your own per picture). Your `pal`
+never recolours the family's own letters (the fir's greens, the trunk, the
+star): a letter of yours that your `pal` gives another colour than the
+family's palette is drawn with a digit of its own, so pass your show's
+whole palette if you like. A light may not be the fir's own green (`e`,
+`j`, or the same colour): it would vanish in turn as the lights chase, and
+`treeFrames` throws; the family's light green is `i`. The family
 paints its pictures itself, the first time you ask inside `play`, and keeps
 them in a small cache. Its lights glow at dusk, at night and in fog
 (`lampsLit`), the same in every show, and their twinkle is a chase of
@@ -893,12 +900,12 @@ colours (or a candle flame's warm tone), never a light going dark.
 
 | Helper | Contract |
 | --- | --- |
-| `treeArt(o)` | the fir painted → `{ tree, treeSnow }` (34 × 46 px, 8 frames: `2 × stage + twinkle`; `treeSnow` with snow on the branches). `o`: `topper` (`"star"` (default), `"none"`, or your own rows: up to 3 rows of up to 15 art px, centred over the tip, in your `pal`'s letters), `lights` (`"coloured"` (default) or `"candles"`: warm candles with a steady flame), `lightColours` (the coloured lights chase through them; `["y", "r", "v", "i"]`), `baubles` (their colours, `["d", "u", "c"]`), `pal`. `treeFrames(o)` is the same unpainted (pure: `{ frames, snow, pal }`) |
-| `treeOn(run, o)` | the window's tree (made once per window and `o.id`, `"tree"`), on one wide card's top-right corner (the second of `upperCards(…, 150, 0.8)`, or `o.card`), from `o.stage` (default 3, the finished tree); the art options as `treeArt`; `o.keep` as a decoration's. → the decoration (`data: { el, stage }`), or `null` without two cards |
+| `treeArt(o)` | the fir painted → `{ tree, treeSnow }` (34 × 46 px, 8 frames: `2 × stage + twinkle`; `treeSnow` with snow on the branches). `o`: `topper` (`"star"` (default), `"none"`, or your own rows: up to 3 rows of up to 15 art px, centred over the tip, in your `pal`'s letters), `lights` (`"coloured"` (default) or `"candles"`: warm candles with a steady flame), `lightColours` (the coloured lights chase through them; `["y", "r", "v", "i"]`; never the fir's green), `baubles` (their colours, `["d", "u", "c"]`), `pal`. `treeFrames(o)` is the same unpainted (pure: `{ frames, snow, pal }`) |
+| `treeOn(run, o)` | the window's tree (made once per window and `o.id`, `"tree"`), in one card's top corner, from `o.stage` (default 3, the finished tree). `o.card`: a card element, any measured card at least 100 px wide (the door's card, a lower one); default the second of `upperCards(…, 150, 0.8)`. `o.zone`: `"top-right"` (default) or `"top-left"`. The art options as `treeArt`; `o.keep` as a decoration's. → the decoration (`data: { el, stage }`, `zone`), or `null` without two cards or when `o.card` is not a card wide enough (no other card is taken; called again, it tries again) |
 | `treeDress(run, d, stage)` | one step further, up to `stage`: a small bounce and a sparkle; nothing when it is there already |
-| `giftArt(box, ribbon)` | a gift box in your colours, painted (18 × 18 px, cached): stand it under your tree, or let the sleigh drop it (`sleighPass`, `gifts`). `giftFrames(box, ribbon)` is the same unpainted |
-| `giftsUnder(run, d, list)` | your pictures (painted sprites, or `{ sprite, frame }`: gifts, shoes) side by side at the tree's foot, on its card, left of it; on a card of their own when the tree's card has no room. Called again with another list, the same decoration shows it. → the decoration (`"<tree's id>-under"`) or `null` |
-| `wrapsOn(run, o)` | the wrappings of the opened presents, once per window: on `o.cards` cards (2), the tree's first when `o.tree` is given (beside its foot); `o.colours`: up to three colourways `[paper, ribbon, paper, paper, ribbon]`; `o.id` (`"gift-wraps"`), `o.keep`. → the decoration or `null` |
+| `giftArt(box, ribbon)` | a gift box in your colours, painted (18 × 18 px, cached): stand it under your tree, or let the sleigh drop it (`sleighPass`, `gifts`). `treeGiftFrames(box, ribbon)` is the same unpainted |
+| `giftsUnder(run, d, list, o)` | your pictures (painted sprites, or `{ sprite, frame }`: gifts, shoes, a plate) side by side at the tree's foot, on its card, beside it (towards the card's middle); when the tree's card has no room, on the first upper card they fit on (top-left), or nowhere. Called again with another list, the same decoration shows it, its box sized to it (change a shoe's `frame` to fill it); a list that no longer fits where it stands moves; a shorter one comes with a soft dip, not a pop. `o.room`: the longest list you will stand there in this window: the place is chosen for it at once, so nothing moves later and you know the card to keep free (`data.el`). → the decoration (`"<tree's id>-under"`, `data: { el, items }`) or `null`. A bringer's stop at the tree's foot: `bringerStops(run, stops, { at: [{ decor: <this> }] })` |
+| `wrapsOn(run, o)` | the wrappings of the opened presents, once per window: on `o.cards` cards (2), the tree's first when `o.tree` is given (in the corner the tree leaves free); `o.colours`: up to three colourways `[paper, ribbon, paper, paper, ribbon]` (`treeWrapFrames(colours)` unpainted); `o.id` (`"gift-wraps"`), `o.keep`. → the decoration or `null` |
 
 ### Gift-bringers and the sleigh
 
@@ -911,10 +918,40 @@ scroll, resize or dialog hops it out, and the things it fills fade with the
 decorations); the sleigh is a `flyby`, fixed to the screen and lowered under
 the weather strip, and what it drops lands through `dropOnCards`.
 
+**Stops.** A stop is a place on a card where the bringer stops: `{ el
+(the card), frac (along its top), frame }`. One set per window and
+`stops.id`. A stop waits in frame `stops.from` (0) and the bringer fills
+it to `from + 1`. With `stops.sprite` (your picture: a fireplace with
+stockings, a basket) the family draws them as one decoration and a fill
+shows the next frame with a hop and a sparkle; without one nothing of the
+family's is drawn: the stop is only where the bringer stops, and you draw
+what is there (shoes under your tree through `giftsUnder`) or nothing (a
+present handed over in person). Where they are:
+- **placed by the family:** `stops.n` new ones a pass on the legs it walks
+  (2), none on a card in `stops.avoid`; or `bringerStops(…, { n })` on the
+  top cards before any walk;
+- **placed by you:** `bringerStops(run, stops, { at })`, on a card where
+  you choose (`{ el, frac }`) or at one of your decorations (`{ decor }`:
+  its middle, followed wherever it is drawn, such as the foot of the tree);
+- **filled twice:** two walkers with one `stops.id`, the second with
+  `from` one higher (the child hangs the stockings, 0 → 1; Santa fills
+  them, 1 → 2).
+
+The walk is made for its stops: the route starts on a card with a stop
+waiting, a leg on such a card is stretched to pass it, and of a few routes
+the one that passes the most is kept, so a stop you placed off the core's
+usual route (a lower card, the tree's card) is still visited. At each stop
+the bringer holds its `give` pose, the stop is filled, then your
+`onStop(spot, a, C)` is awaited: your own beat with the bringer `a` and the
+cast `C` (`C.actor(sprite, name, { dress })` for a figure of yours that
+a scroll hops out with it, `C.place`, `C.walk(actor, null, x)`, `C.hold`,
+`C.wait`); return `false` when one of them returns `false` (halted).
+
 | Helper | Contract |
 | --- | --- |
-| `bringerPass(run, o)` | the bringer walks the card tops on the core's route (a cast pass), stops at your things on the cards and fills them, then jumps off; without two cards it strolls along the bottom of the screen. `o`: `sprite`, `name` (`"bringer"`), `look` (`LOOKS.of(ctx)`: a hurry in storms; a slip on ice when `frames.slip` is given), `side` (1: from the left), `speed` (62), `cycle` (480), `frames` (`{ walk: 4, jump: 4, stand, give, slip }`; `give`, a frame or a list, is held at each stop), `dress(el)` (default `LOOKS.dress(run, el, look, o.wear)`), `stops` (`{ sprite` (frame 0 waiting, 1 filled)`, n` (new stops a pass, 2)`, id, keep, ms` (held at each, 1400)` }`: one decoration per window; filled ones stay filled), `onStop(spot)`. → the direction it left in |
-| `sleighArt(o)` | the sleigh painted → `{ sleigh, far }` (2 gallop frames; about 100 × 30 px with two reindeer, `far` at half size). `o`: `rider` (your rows, up to 7 × 10, in the seat; the body hides its legs; default a sack), `deer` (0–2; 2), `body`, `trim`, `wood` (colours: red, gold, dark red), `pal`. `sleighFrames(o)` is the same unpainted |
+| `bringerPass(run, o)` | the bringer walks the card tops (a cast pass) on a route made for the stops that wait, stops at each and fills it, then jumps off; without two cards it strolls along the bottom of the screen. `o`: `sprite`, `name` (`"bringer"`), `look` (`LOOKS.of(ctx)`: a hurry in storms; a slip on ice when `frames.slip` is given), `side` (1: from the left), `speed` (62), `cycle` (480), `frames` (`{ walk: 4, jump: 4, stand, give, slip }`; `give`, a frame or a list, is held at each stop), `dress(el)` (default `LOOKS.dress(run, el, look, o.wear)`), `stops` (`{ sprite` (optional: your picture, frame `from` waiting, `from + 1` filled)`, from` (0)`, n` (new stops a pass, 2)`, avoid` (card elements: no new stop there)`, id, keep, ms` (held at each, 1400)` }`; none: it only walks), `onStop(spot, a, C)` (awaited after each fill; see "Stops"). → `{ dir` (the direction it left in)`, done` (`false`: a scroll, resize or dialog hopped it out, or the window ended: skip what would follow its visit)`, filled` (the stops it filled)` }` |
+| `bringerStops(run, stops, o)` | the stops of `stops.id` put up without a walk, before one (already hung when the window opens, already full the morning after, emptied again for the next walk): every stop shows `o.frame` (`stops.from`); `o.at` places yours (`[{ el, frac }` or `{ decor }]`); `o.n` new ones on the top cards (2; 0 when `o.at` is given) where a bringer of `o.h` px can walk (give the tallest bringer's height; default the picture's), none in `stops.avoid`. A change of frames on view dips softly. → the decoration (or, without `stops.sprite`, its plain record `{ data: { spots } }`), or `null` without an owner. `sleighLegs`, `sleighStopsOn` and `sleighStopX` are the pure parts, unit-tested |
+| `sleighArt(o)` | the sleigh painted → `{ sleigh, far }` (2 gallop frames; about 100 × 30 px with two reindeer, `far` at half size). `o`: `rider` (your rows, up to 7 × 10, in the seat; the body hides its legs; default a sack), `deer` (0–2; 2), `body`, `trim`, `wood` (colours: red, gold, dark red), `pal` (your letters for the rider and the colours: as in the tree family, a letter your `pal` gives another colour gets a digit of its own, so the reindeer and the sleigh keep theirs; at most ten). `sleighFrames(o)` is the same unpainted |
 | `sleighPass(run, o)` | the sleigh crosses once on the core's arc, dropping 1–3 of `o.gifts` (painted sprites; none: nothing falls) onto cards under its path; a glow round the rider at night and in fog, a trail in snow and at night. `o`: `look`, `dir`, `gifts`, `sprite` (default `sleighArt(o).sleigh`), `name` (`"sleigh"`), `ms`, `glow: false`, and the art options. → `true` if it flew the whole way |
 | `sleighAway(run, ctx, o)` | the sleigh far away and small, climbing off (a slow flyby; sparkles at night). `o`: `dir`, `sprite` (default `sleighArt(o).far`), `name` (`"sleigh-far"`), `ms` (9000), the art options |
 
