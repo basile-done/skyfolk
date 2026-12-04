@@ -12,11 +12,11 @@ import { T, card, only } from "../env.mjs";
 const ID = "silvester-de";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, KID, ADULT, POUR, CHARMS, CHARM, PLATE, SV_SKY, SV_PAPER, WANT, POUR_REST, POUR_LIT, POUR_MOLTEN, POUR_DONE, STAND, REACH, TOAST, CHEER, plan } = I;
+const { ART, KID, ADULT, POUR, CHARMS, CHARM, PLATE, SV_SKY, SV_PAPER, WANT, POUR_REST, POUR_LIT, POUR_MOLTEN, POUR_DONE, STAND, REACH, TOAST, CHEER, EVE, plan, marked, corners } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const EVENING = [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }];
-// st: what has been seen this window ({ poured, struck }).
+// st: what the date has seen ({ charmed, served, poured, bitten }), the evening's window (win) and its sequences so far (k).
 const day = (dayIndex, phase, o = {}, st = {}) => plan({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex, daysToDay: 0, daysFromDay: 0, partDays: 2, ...o }, st);
 const PROPS = (p) => [p.charms, p.plate, p.pour, p.paper];
 
@@ -52,20 +52,63 @@ describe("silvester-de: the scene per day and phase", () => {
     for (const phase of ["dawn", "morning"]) assert.deepEqual([day(0, phase).scene, ...PROPS(day(0, phase))], ["charms", 0, null, null, 0]);
     assert.deepEqual([day(0, "afternoon").scene, ...PROPS(day(0, "afternoon"))], ["doughnuts", 4, null, null, 0], "the plate appears when it has been carried in");
   });
-  test("31 Dec in the evening (the midnight family's \"before\"): at dusk the pouring first, at night midnight first, then the late doughnut", () => {
-    const seq = (o) => [{}, { poured: true }, { struck: true }, { poured: true, struck: true }].map((st) => day(0, o.phase, o, st).scene);
-    assert.deepEqual(seq({ phase: "dusk" }), ["pouring", "midnight", "pouring", "late"]);
-    for (const o of EVENING.slice(1)) assert.deepEqual(seq(o), ["midnight", "midnight", "pouring", "late"]);
+  test("31 Dec in the evening (the midnight family's \"before\"): at dusk the pouring first, at night the midnight first; each scene once a round, then round again", () => {
+    // one long window: k counts its evening sequences, the round is kept by marked()
+    const seq = (o, n) => { let st = {}; return Array.from({ length: n }, (_, k) => { const p = day(0, o.phase, o, { ...st, k }); st = marked(st, p.scene); return p.scene; }); };
+    assert.deepEqual(seq({ phase: "dusk" }, 4), ["pouring", "midnight", "late", "midnight"], "a new round inside a window: the midnight second at once");
+    for (const o of EVENING.slice(1)) assert.deepEqual(seq(o, 4), ["midnight", "pouring", "late", "midnight"]);
     for (const o of EVENING) {
       assert.deepEqual(PROPS(day(0, o.phase, o)), [4, 0, POUR_REST, 0], "the charms out, the plate full, the kit at rest, no paper yet");
-      assert.equal(day(0, o.phase, o, { poured: true }).pour, POUR_DONE, "the tin stays poured for the window");
+      assert.equal(day(0, o.phase, o, { poured: true }).pour, POUR_DONE, "the tin stays poured for the date");
+      assert.equal(day(0, o.phase, o, { bitten: true }).plate, 1, "three doughnuts left once one is bitten");
     }
+  });
+  // Windows of n evening sequences each, the round kept across them → the scenes, window by window.
+  const windows = (o, n, count, st0 = {}) => {
+    let st = st0;
+    return Array.from({ length: count }, () => Array.from({ length: n }, (_, k) => { const p = day(0, o.phase, o, { ...st, k }); st = marked(st, p.scene); return p.scene; }));
+  };
+  test("later windows of the evening go on where the round is: the midnight, while the round has not had it, first or second in every window; every scene comes within three short windows", () => {
+    for (const o of [{ phase: "dusk" }, ...EVENING]) for (const n of [1, 2, 3]) {
+      const ws = windows(o, n, 6), flat = ws.flat();
+      assert.deepEqual([...new Set(flat.slice(0, 3))].sort(), ["late", "midnight", "pouring"], `${o.phase} ${n} a window: ${JSON.stringify(ws)}`);
+      let round = [];
+      for (const w of ws) w.forEach((sc, k) => {
+        if (k === 1 && !round.includes("midnight")) assert.equal(sc, "midnight", `${o.phase} ${n}: ${JSON.stringify(ws)}`);
+        round = [...round, sc];
+        if (round.length >= 3) round = [];
+      });
+    }
+  });
+  test("the mustard doughnut in short windows, also on a dashboard with one card (no corner for the plate or the pouring kit): the date remembers what was done", () => {
+    const at = corners([{ el: "one", width: 180 }]);
+    assert.deepEqual([at.charms && at.charms.el, at.plate, at.pour], ["one", null, null], "one corner: the charms only");
+    for (const o of [{ phase: "dusk" }, ...EVENING]) for (const n of [1, 2]) {
+      const ws = windows(o, n, Math.ceil(3 / n));
+      assert.ok(ws.flat().includes("late"), `${o.phase}: ${JSON.stringify(ws)}`);
+    }
+    const st = ["pouring", "midnight", "late"].reduce(marked, {});
+    assert.deepEqual([st.poured, st.bitten, st.round], [true, true, []], "a new round");
+  });
+  test("a scene seen again is a quiet look, with nothing undone: the charms stay out, the plate stays in, the tin stays poured, the bitten doughnut stays gone", () => {
+    const st = ["charms", "doughnuts", "pouring", "late"].reduce(marked, {});
+    assert.deepEqual(st, { charmed: true, served: true, poured: true, bitten: true, round: ["pouring", "late"] });
+    for (const phase of ["dawn", "morning"]) assert.deepEqual([day(0, phase, {}, st).again, day(0, phase, {}, st).charms], [true, 4]);
+    assert.deepEqual([day(0, "afternoon", {}, st).again, day(0, "afternoon", {}, st).plate], [true, 0]);
+    assert.equal(day(0, "afternoon").plate, null, "the plate appears once carried in");
+    for (const o of EVENING) for (let k = 0; k < 3; k++) {
+      const p = day(0, o.phase, o, { ...st, k });
+      assert.equal(p.again, p.scene !== "midnight", `${p.scene}`);
+      assert.deepEqual([p.plate, p.pour], [1, POUR_DONE]);
+    }
+    assert.equal(day(0, "dusk", { phase: "dusk" }, { k: 0 }).again, false);
+    assert.deepEqual(marked({}, "midnight"), { round: ["midnight"] }, "the midnight leaves only its place in the round");
   });
   test("the fireworks only at the \"before\" beat: never by day, never in the small hours, never on the 1st", () => {
     const fire = ["midnight", "late"];
     for (const phase of ["dawn", "morning", "afternoon"]) for (const d of [0, 1]) assert.ok(!fire.includes(day(d, phase).scene));
     for (const d of [0, 1]) assert.ok(!fire.includes(day(d, "night", { rising: true }).scene));
-    for (const o of EVENING) assert.ok(!fire.includes(day(1, o.phase, o, { poured: true }).scene));
+    for (const o of EVENING) for (let k = 0; k < 3; k++) assert.ok(!fire.includes(day(1, o.phase, o, { poured: true, k }).scene));
   });
   test("1 Jan: the paper lies; the guest walks home in the small hours, the host sweeps by day, a quiet stroll in the evening with a little left", () => {
     assert.deepEqual([day(1, "night", { rising: true }).scene, day(1, "night", { rising: true }).paper], ["home", 1]);
@@ -74,7 +117,7 @@ describe("silvester-de: the scene per day and phase", () => {
   });
   test("every day plays something in every phase, by the sun alone (polar day and night included)", () => {
     const scenes = Object.keys({ quiet: 1, charms: 1, doughnuts: 1, pouring: 1, midnight: 1, late: 1, home: 1, sweep: 1, stroll: 1 });
-    for (const d of [0, 1]) for (const phase of PHASES) for (const rising of [null, true, false]) for (const st of [{}, { poured: true, struck: true }]) {
+    for (const d of [0, 1]) for (const phase of PHASES) for (const rising of [null, true, false]) for (const st of [{}, { poured: true, bitten: true, charmed: true, served: true, round: ["late"], k: 2 }]) {
       const p = day(d, phase, { rising }, st);
       assert.ok(scenes.includes(p.scene), `${d} ${phase} ${rising}`);
       assert.equal(p.day, d);
