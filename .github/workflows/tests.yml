@@ -29,7 +29,8 @@
 # skyfolk-test-artifacts-shard-<n>. To repeat one shard locally:
 # npm run test:shard -- 3/16
 #
-# EXPECTED TIME: ~25 min from push to result (unit ~1 min, then each
+# EXPECTED TIME: ~35 min from push to result (unit ~12 min with 46
+# shows, then each
 # shard ~2 min of setup and up to ~21 min of tests, as the plan
 # estimates them: every part of every show plays in every weather; 46
 # shows); ~500 runner minutes per run (~470 of tests, ~32 of setup).
@@ -58,7 +59,7 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0

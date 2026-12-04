@@ -604,6 +604,14 @@ function layFire(run, S, P, st, c, d) {
   const bs = S.basket;
   st.basket = onCard(run, c, { id: "basket", at: d > 0 ? 0.35 : 0.65, w: bs.w, h: bs.h, draw: (box) => { box.el.innerHTML = frameHtml(bs, 0, 0, 0); } });
 }
+// A route's score for a fire on leg i (-1: none): i, and 10 more when the
+// leg before it runs the same way and ends short of the fire's card's far
+// end, so the line behind the horse stays on the children's side of the fire.
+function straight(ls, i) {
+  if (i < 1) return i;
+  const L = ls[i], g = ls[i - 1], d = legDir(L), near = (v) => (L.x1 - v) * d > 0;
+  return i + (legDir(g) === d && near(g.x0) && near(g.x1) ? 10 : 0);
+}
 // The walk's route, with the bonfire on its last card: laid there the first
 // time (the last card that can take it, at least the second), the same card
 // walked the same way later in the window. → { legs, k (the fire's leg) } or null.
@@ -611,12 +619,12 @@ function fireRoute(run, S, P, st, side) {
   const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null;
   if (fe) {
     const fd = st.fire.data.d, at = (ls) => { const i = legOnCard(ls, fe); return i > 0 && legDir(ls[i]) === fd ? i : -1; };
-    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 3, score: at });
+    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, at(ls)) });
     if (legs) { const k = at(legs); return { legs: legs.slice(0, k + 1), k }; }
     for (const q of ["fire", "basket"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; }
   }
   const last = (ls) => { for (let i = ls.length - 1; i > 0; i--) if (fireFits(ls[i].c)) return i; return -1; };
-  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 3, score: last });
+  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, last(ls)) });
   if (!legs) return null;
   let k = last(legs);
   if (k > 1 && fireFits(legs[k - 1].c) && legs[k - 1].c.width > legs[k].c.width) k--; // the wider of the last two
@@ -872,7 +880,12 @@ async function walk(run, S, ctx, P, st, side) {
     x = centre(box) - d * (reach + S.horse.w / 2 + P.back);
     stretchLeg(L, x - d * 60, x + d * 4);
     x = onLeg(L, x);
-    const room = legs.slice(0, k).reduce((t, g) => t + Math.abs(g.x1 - g.x0), Math.abs(x - L.x0));
+    // the line counts only the legs before the stop that run the same way
+    // and lie wholly on the children's side of the fire: a line that went
+    // back past the turn would stand beyond the fire
+    const fx = centre(box), near = (v) => (fx - v) * d > 0;
+    let room = Math.abs(x - L.x0);
+    for (let i = k - 1; i >= 0 && legDir(legs[i]) === d && near(legs[i].x0) && near(legs[i].x1); i--) room += Math.abs(legs[i].x1 - legs[i].x0);
     n = kidsFor(room, n, { horse: S.horse.w, kid: S.kid0.w, goose: S.goose.w }, P.goose === "close");
   }
   const ds = designs(n), kids = ds.map((design) => ["kid", { pal: rndPal(), design }]);

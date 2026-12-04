@@ -598,7 +598,8 @@ async function rounds(run, st, ctx, P, look, side) {
   const home = st.nest && !st.nest.dead && st.home === st.nest.data.card && DECOR.forPass(run.owner).find((k) => k.el === st.home);
   if (home && P.short && firstBox(st.nest)) return snooze(run, st, ctx, P, look, home);
   if (home && asleep(st)) return woken(run, st, ctx, P, look, side);
-  const toHome = home && routeHome(run, side, home.el);
+  // no route found to the nest's card: it drops straight onto that card, so the nest never moves
+  const toHome = home && (routeHome(run, side, home.el) || [cardLeg(home, side)]);
   return castPass(run, { side, pad: 26, ...(toHome ? { legs: toHome } : {}) }, async (C, legs) => {
     const a = C.actor(S[P.sheet], ACTOR.name, { speed: P.speed, dress: dressOf(run, S, look, P) });
     if (!legs) return bare(run, C, a, st, P, ctx, side);
@@ -628,6 +629,7 @@ async function rounds(run, st, ctx, P, look, side) {
     const d = stripFor(run, st, c, a, -dn, P.icon);
     if (!(await reading(run, C, a, P, -dn)) || !(await counting(run, C, a, P, d)) || !(await react(run, C, a, P, d, ctx))) return;
     if (P.end === "nest") { await goHome(run, C, st, P, a, last, c); return; }
+    retireWeeks(st); // read: the weeks go first, so its way off never crosses them (they may lie on another card)
     if (!(await walkTo(C, st, P, a, last, dn > 0 ? c.r - 26 : c.l + 26))) return; // on past the nest
     await C.exit(a, dn);
   });
