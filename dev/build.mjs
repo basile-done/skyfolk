@@ -83,7 +83,8 @@ export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-edi
 export const TODAY_FILE = { release: "skyfolk-today.js", dev: "skyfolk-dev-today.js" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
-const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
+// Sorted by name without ".js", so that an id sorts before its longer forms ("christmas" before "christmas-us").
+const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).map((f) => f.slice(0, -3)).sort().map((f) => `${f}.js`) : []).map((f) => path.join(dir, f));
 const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 // The season files of a build: [{ file, id, summary }].
