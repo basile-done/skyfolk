@@ -7,8 +7,8 @@
 //   b: morning and afternoon only, never dawn, dusk or night
 //   c: night -> dawn -> dusk -> night, never morning or afternoon
 //   d: dawn -> morning -> afternoon -> dusk, never night
-// - every holiday, on every date of its lead-up, day and afterglow, at every
-//   step of every day: the scheduler's look starts the show due on that date
+// - every holiday (every calendar picked), on every date of its lead-up, day
+//   and afterglow, at every step of every day: the scheduler's look starts the show due on that date
 //   and it draws something;
 // - two test holidays, one whose day plays only at dawn and one only at
 //   dusk, on days with the other phase and not their own.
@@ -29,7 +29,7 @@ describe("every holiday draws something at every step of every simulated day", (
     const dates = await p.evaluate((id) => {
       const s = sfTest.season(id);
       if (s.kind !== "date") return [];
-      // Every calendar in force, so each holiday is due on its own dates.
+      // Every calendar picked: every holiday is on, and the most shows meet.
       wb.setConfig({ ...wb._config, shows: { cultures: Object.keys(sfTest.CULTURES) } });
       const on = sfTest.SEASONS.filter((x) => sfTest.seasonOn(x, wb._config)), [o] = s.date.occ(2027), out = [];
       for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) { const b = sfTest.resolveAll(n, on)[0]; out.push([sfTest.DAY.iso(n), b.id, b.phases]); }
