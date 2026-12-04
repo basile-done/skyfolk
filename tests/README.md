@@ -32,13 +32,13 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally (two at a time), ~17 min on CI (15 shards) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally (two at a time), ~25 min on CI (16 shards) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The GitHub Actions run is the required gate** before a release or a merge
 to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 15 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 17 minutes. It runs when you push a branch named
+whole browser suite in 16 parallel shards (Playwright's Chromium, two browsers
+per runner), in about 25 minutes. It runs when you push a branch named
 `test/<name>` (every later push to it runs again and cancels the run still
 going), on every pull request to `main`, or when started by hand (Actions
 tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,

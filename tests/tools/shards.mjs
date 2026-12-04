@@ -28,17 +28,17 @@ import { seasonFiles, FIXTURE_SEASONS } from "../../dev/build.mjs";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const DEFAULT_COUNT = 15;
+export const DEFAULT_COUNT = 16;
 
 // Seconds per file and per season, from a full local run (Node 24, system
 // Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
 // balance the shards. Refresh them when a file changes a lot.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 850,
+  "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28, "keep-clear.test.mjs": 1200,
   "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 240,
   "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
   "show-files.test.mjs": 80, "sleigh-gifts.test.mjs": 73, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
-  "phases.test.mjs": 360, "phases-sequences.test.mjs": 160,
+  "phases.test.mjs": 500, "phases-sequences.test.mjs": 160,
   "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/chandeleur-fr.test.mjs": 130, "seasons/fete-de-la-musique-fr.test.mjs": 120, "seasons/poisson-d-avril-fr.test.mjs": 110, "seasons/premier-mai-fr.test.mjs": 130, "seasons/quatorze-juillet-fr.test.mjs": 130, "seasons/bozic-rs.test.mjs": 105, "seasons/prvi-maj-rs.test.mjs": 165, "seasons/sretenje-rs.test.mjs": 120, "seasons/caloianul.test.mjs": 103,
   "seasons/christmas.test.mjs": 113, "seasons/cucii.test.mjs": 76,
   "seasons/dauwtrappen-nl.test.mjs": 165, "seasons/dierendag-nl.test.mjs": 110, "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
