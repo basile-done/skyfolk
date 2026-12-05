@@ -23,10 +23,10 @@
  *   type: custom:skyfolk-card
  *   entity: weather.home              # optional; default: the first weather.* entity (alphabetical)
  *   sun: sun.sun                      # optional, default sun.sun (time of day)
- *   intensity: 1                      # optional 0.3–1.5, speed/strength of the animation
+ *   intensity: 100                    # optional, percent 30–150, speed/strength of the animation
  *   feels_like: true                  # optional; false = colour by the raw temperature
- *   band_strength: 1                  # optional 0.5–1.6, how far the temperature pushes the colours
- *   phase_strength: 1                 # optional 0.3–1.5, strength of the dawn/dusk tint
+ *   band_strength: 100                # optional, percent 50–160, how far the temperature pushes the colours
+ *   phase_strength: 100               # optional, percent 30–150, strength of the dawn/dusk tint
  *   bands:                            # optional upper bounds in °C (defaults shown)
  *     freezing: 0
  *     cold: 8
@@ -44,7 +44,7 @@
  *   breaks: false                     # optional; true = rest between windows (default: continuous play)
  *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
  *   break_minutes: 3                  # optional 1–99 (whole), with breaks: minutes of rest between those
- *   versions: { breaks: 2 }           # written by the editor for a setting above version 1
+ *   versions: { intensity: 2 }        # written by the editor for a setting above version 1; by hand with the sky's three strengths
  *
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.

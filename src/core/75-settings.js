@@ -1,20 +1,25 @@
 // ---------------------------------------------------------------- settings
 // The card's options as settings (docs/DECISIONS.md, "Options and developer
-// switches"): each has a version in this table, all 1 today. A release that
+// switches"): each has a version in this table. A release that
 // changes what a setting means bumps its version here and gives it a
 // default; a value stored under another version then has no effect (the
 // default applies) until somebody saves in the editor, which drops it.
 // Nothing is converted and an old meaning is never read; other settings are
 // untouched. The three parts of `shows` are three settings.
+// Version 2 of the sky's three strengths (0.2.8, decided 5 December 2026):
+// whole percents (SKY_PERCENT); a decimal of version 1 is not read.
 // The stored side: `versions: { <setting>: n }` in the card's YAML, only for
 // a setting whose version is above 1 (no entry means 1).
 const SETTINGS = Object.freeze({
-  entity: 1, sun: 1, intensity: 1, feels_like: 1, band_strength: 1, phase_strength: 1, bands: 1,
+  entity: 1, sun: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
   seasonal: 1, "shows.cultures": 1, "shows.holidays": 1, "shows.everyday": 1,
   breaks: 1, play_minutes: 1, break_minutes: 1, puddles: 1, seasonal_preview: 1, preview: 1,
 });
 // The options' defaults (setConfig fills them in; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+// The sky's three strengths: whole percents from lowest to highest (100 is
+// the sky as drawn). The card turns them into its factors (percent / 100).
+const SKY_PERCENT = Object.freeze({ intensity: Object.freeze([30, 150]), band_strength: Object.freeze([50, 160]), phase_strength: Object.freeze([30, 150]) });
 // The three parts of `shows`, each a setting of its own ("shows.<part>").
 const SHOWS_PARTS = Object.freeze(["cultures", "holidays", "everyday"]);
 // The version a stored setting was chosen under: its `versions` entry, else
@@ -87,14 +92,14 @@ function bandsOf(v) {
 }
 // The options a card plays by: the stored configuration gated by version
 // (settingsGate), the defaults filled in, and the numbers checked again
-// (whole minutes 1 to 99, whole-degree bands; the sky's three strengths keep
-// their ranges, limited where they are read). `breaks` is on only when it is
-// true. Never throws on a value; the shape of `shows` is checked by setConfig.
+// (whole minutes 1 to 99, whole-degree bands, the sky's three strengths
+// whole percents in SKY_PERCENT). `breaks` is on only when it is true. Never throws on a value; the shape of `shows` is checked by setConfig.
 function cardSettings(raw, table = SETTINGS) {
   const c = { ...CONFIG_DEFAULTS, ...settingsGate(raw, table).config };
   c.breaks = c.breaks === true;
   c.play_minutes = wholeIn(c.play_minutes, CONFIG_DEFAULTS.play_minutes);
   c.break_minutes = wholeIn(c.break_minutes, CONFIG_DEFAULTS.break_minutes);
+  for (const k of Object.keys(SKY_PERCENT)) c[k] = wholeIn(c[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]);
   if (c.bands !== undefined) { const b = bandsOf(c.bands); if (b) c.bands = b; else delete c.bands; }
   return c;
 }

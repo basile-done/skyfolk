@@ -231,8 +231,16 @@ card it edits (or why it cannot), see "The today card's editor".
 
 ### Sky (collapsed)
 
-Three sliders: `intensity` (0.3–1.5), `band_strength` (0.5–1.6),
-`phase_strength` (0.3–1.5), each with a one-line helper from the README.
+Three sliders in whole percents, step 1: `intensity` (30–150),
+`band_strength` (50–160), `phase_strength` (30–150), each with a one-line
+helper from the README and `%` as its unit; 100 is the default and is not
+written. Home Assistant's slider comes with a number box: a value that is
+not a whole number in the range (a decimal typed there, say) changes
+nothing. Each of the three is at version 2 (decided 5 December 2026: they
+were decimals, 0.3–1.5, 0.5–1.6 and 0.3–1.5, before 0.2.8), so a value the
+editor writes always comes with its entry, e.g. `intensity: 80` and
+`versions: { intensity: 2 }`, and a decimal stored before is "reset by an
+update".
 
 ### Advanced (collapsed)
 
@@ -310,7 +318,7 @@ drift apart:
 Before that, a stored value counts only when its recorded version
 (`versions`, 1 when absent) equals the installed version of its setting
 (`settingsGate`, `cardSettings`; `SETTINGS` in `core/75-settings.js`, all 1
-today). The card plays by the gated configuration (`card._config`); the
+but `intensity`, `band_strength` and `phase_strength`, at 2 since 0.2.8). The card plays by the gated configuration (`card._config`); the
 editor must gate what Home Assistant hands it before it asks `seasonOn`.
 
 An id the build does not know (a typo, a show from a newer release) is
@@ -323,8 +331,8 @@ it. On every change it fires `config-changed` with the whole configuration
 in its **canonical form**:
 
 - A key whose value equals its default is removed: `sun: sun.sun`,
-  `intensity: 1`, `feels_like: true`, `band_strength: 1`,
-  `phase_strength: 1`, `seasonal: true`, `breaks: false`,
+  `intensity: 100`, `feels_like: true`, `band_strength: 100`,
+  `phase_strength: 100`, `seasonal: true`, `breaks: false`,
   `play_minutes: 1`, `break_minutes: 3`. The defaults come from the one
   table `setConfig` uses (`CONFIG_DEFAULTS`).
 - `entity` is removed when the picker is cleared.
@@ -340,6 +348,11 @@ in its **canonical form**:
   (`settingsGate(cfg)` → `{ config, reset }`: `reset` names the settings an
   update reset, for the "reset by an update" line), and `versions` is
   written by `versionsFor(cfg)`: only settings above version 1, or no key.
+  A value the editor sets is chosen under the installed version (its
+  entry is set before the configuration is gated), so `intensity: 80`
+  is written with `versions: { intensity: 2 }`. The sky's three strengths
+  are written as the card reads them: whole percents, limited to their
+  ranges.
   An entry for a setting this build does not know (a newer release's, after
   a downgrade) is kept as long as its key is still there (`shows.<part>`: a
   key of `shows`).
@@ -449,9 +462,9 @@ break_minutes: 3    # with breaks: minutes of rest, a whole number 1–99 (defau
 [{ name: "seasonal", selector: { boolean: {} } }]
 // Sky
 [
-  { name: "intensity", selector: { number: { min: 0.3, max: 1.5, step: 0.05, mode: "slider" } } },
-  { name: "band_strength", selector: { number: { min: 0.5, max: 1.6, step: 0.05, mode: "slider" } } },
-  { name: "phase_strength", selector: { number: { min: 0.3, max: 1.5, step: 0.05, mode: "slider" } } },
+  { name: "intensity", selector: { number: { min: 30, max: 150, step: 1, mode: "slider", unit_of_measurement: "%" } } },
+  { name: "band_strength", selector: { number: { min: 50, max: 160, step: 1, mode: "slider", unit_of_measurement: "%" } } },
+  { name: "phase_strength", selector: { number: { min: 30, max: 150, step: 1, mode: "slider", unit_of_measurement: "%" } } },
 ]
 // Advanced
 [{ name: "sun", selector: { entity: { domain: "sun" } } }]

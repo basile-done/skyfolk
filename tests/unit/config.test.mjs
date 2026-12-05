@@ -16,7 +16,7 @@ describe("setConfig", () => {
   });
   test("defaults, and given keys win", () => {
     const el = card();
-    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
+    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
     assert.equal(card({ sun: "sun.other", seasonal: false })._config.sun, "sun.other");
     assert.equal(card({ seasonal: false })._config.seasonal, false);
   });
@@ -87,24 +87,40 @@ describe("default weather entity", () => {
 
 describe("clamps", () => {
   const KEY = "rainy|afternoon|false|cool", SUNNY = "sunny|dusk|false|hot";
-  test("intensity 0.3–1.5; junk and 0 mean the default 1", () => {
-    assert.deepEqual(paint({ intensity: 9 }, KEY), paint({ intensity: 1.5 }, KEY));
-    assert.deepEqual(paint({ intensity: 0.1 }, KEY), paint({ intensity: 0.3 }, KEY));
-    assert.deepEqual(paint({ intensity: "x" }, KEY), paint({ intensity: 1 }, KEY));
-    assert.deepEqual(paint({ intensity: 0 }, KEY), paint({ intensity: 1 }, KEY), "0 is falsy: treated as unset");
-    assert.deepEqual(paint({ intensity: "1.5" }, KEY), paint({ intensity: 1.5 }, KEY));
-    assert.notDeepEqual(paint({ intensity: 1.2 }, KEY), paint({ intensity: 1 }, KEY));
+  // The sky's three strengths: whole percents (version 2 of each, decided
+  // 5 December 2026), turned into the card's factors (percent / 100).
+  const V2 = { versions: { intensity: 2, band_strength: 2, phase_strength: 2 } };
+  const read = (cfg) => { const c = card(cfg)._config; return [c.intensity, c.band_strength, c.phase_strength]; };
+  test("the sky's strengths are whole percents of version 2: a decimal stored before is not read", () => {
+    assert.deepEqual(T.SKY_PERCENT, { intensity: [30, 150], band_strength: [50, 160], phase_strength: [30, 150] });
+    assert.deepEqual([T.SETTINGS.intensity, T.SETTINGS.band_strength, T.SETTINGS.phase_strength], [2, 2, 2]);
+    assert.deepEqual(read({}), [100, 100, 100], "the defaults");
+    assert.deepEqual(read({ intensity: 0.8, band_strength: 1.2, phase_strength: 0.5 }), [100, 100, 100], "decimals of version 1 (no versions): the defaults");
+    assert.deepEqual(read({ intensity: 80, band_strength: 120 }), [100, 100, 100], "a percent without its version entry is not read either");
+    assert.deepEqual(read({ intensity: 80, band_strength: 120, phase_strength: 50, ...V2 }), [80, 120, 50]);
+    assert.deepEqual(read({ intensity: 80, versions: { intensity: 2 } }), [80, 100, 100], "each setting by its own entry");
+    assert.deepEqual(read({ intensity: 80, versions: { intensity: 1 } }), [100, 100, 100]);
+    assert.deepEqual(T.settingsGate({ intensity: 0.8, phase_strength: 0.4, play_minutes: 4 }).reset, ["intensity", "phase_strength"], "the editor's note names them");
   });
-  test("band_strength 0.5–1.6", () => {
-    assert.deepEqual(paint({ band_strength: 5 }, SUNNY), paint({ band_strength: 1.6 }, SUNNY));
-    assert.deepEqual(paint({ band_strength: 0.1 }, SUNNY), paint({ band_strength: 0.5 }, SUNNY));
-    assert.deepEqual(paint({ band_strength: null }, SUNNY), paint({ band_strength: 1 }, SUNNY));
-    assert.notDeepEqual(paint({ band_strength: 1.3 }, SUNNY).bg, paint({ band_strength: 1 }, SUNNY).bg);
+  test("limited to their ranges, rounded; junk means the default", () => {
+    assert.deepEqual(read({ intensity: 9, band_strength: 500, phase_strength: 0.1, ...V2 }), [30, 160, 30], "out of range: limited");
+    assert.deepEqual(read({ intensity: 900, band_strength: 0, phase_strength: -5, ...V2 }), [150, 50, 30], "0 is a number: limited, not the default");
+    assert.deepEqual(read({ intensity: 79.6, band_strength: "120", phase_strength: " 64.4 ", ...V2 }), [80, 120, 64], "rounded; a numeric text read as its number");
+    assert.deepEqual(read({ intensity: "x", band_strength: null, phase_strength: true, ...V2 }), [100, 100, 100], "not a number: the default");
   });
-  test("phase_strength 0.3–1.5", () => {
-    assert.deepEqual(paint({ phase_strength: 5 }, SUNNY), paint({ phase_strength: 1.5 }, SUNNY));
-    assert.deepEqual(paint({ phase_strength: 0.1 }, SUNNY), paint({ phase_strength: 0.3 }, SUNNY));
-    assert.notDeepEqual(paint({ phase_strength: 1.2 }, SUNNY).bg, paint({ phase_strength: 1 }, SUNNY).bg);
+  test("the card's factors: the percent over 100", () => {
+    const sky = (b, ph) => T.SF.sky("clear", "hot", "dusk", { bandStrength: b, phaseStrength: ph }).css;
+    assert.equal(paint({ band_strength: 80 }, SUNNY).bg, sky(0.8, 1));
+    assert.equal(paint({ phase_strength: 130 }, SUNNY).bg, sky(1, 1.3));
+    assert.equal(paint({}, SUNNY).bg, sky(1, 1));
+    const fam = T.SF.FAMILY.rainy, wet = T.SF.sky(fam, "cool", "afternoon", { bandStrength: 1, phaseStrength: 1 });
+    assert.ok(paint({ intensity: 80 }, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 0.8)), "intensity 80: the layers at 0.8");
+    assert.ok(paint({}, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 1)));
+    assert.notDeepEqual(paint({ intensity: 120 }, KEY), paint({}, KEY));
+    // _paint limits again what it is given (cardSettings did already)
+    assert.deepEqual(paint({ intensity: 900 }, KEY), paint({ intensity: 150 }, KEY));
+    assert.deepEqual(paint({ band_strength: 5 }, SUNNY), paint({ band_strength: 50 }, SUNNY));
+    assert.deepEqual(paint({ phase_strength: "x" }, SUNNY), paint({ phase_strength: 100 }, SUNNY));
   });
   test("paint sets the layer key, class and the view background variables", () => {
     const r = paint({}, "snowy|night|false|freezing");

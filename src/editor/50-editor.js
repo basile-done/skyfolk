@@ -20,7 +20,7 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
-  sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider") })),
+  sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider", "%") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.

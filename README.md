@@ -220,10 +220,11 @@ A fuller example:
 type: custom:skyfolk-card
 entity: weather.home
 sun: sun.sun
-intensity: 0.8
+intensity: 80
 shows:
   holidays: { rusalii: false }
   everyday: { snowman: false }
+versions: { intensity: 2 }
 ```
 
 All options:
@@ -232,10 +233,10 @@ All options:
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
 | `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. |
-| `intensity` | `1` | Speed and strength of the sky's animation, 0.3–1.5. |
+| `intensity` | `100` | Speed and strength of the sky's animation, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { intensity: 2 }` (below). |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
-| `band_strength` | `1` | How far the temperature pushes the colours, 0.5–1.6. |
-| `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
+| `band_strength` | `100` | How far the temperature pushes the colours, in percent: a whole number from 50 to 160. Set by hand, it needs `versions: { band_strength: 2 }`. |
+| `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
 | `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
@@ -246,7 +247,7 @@ All options:
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
 | `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
-| `versions` | none | Written by the visual editor, never by hand: the version of a setting chosen under a version above 1, e.g. `{ breaks: 2 }`. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. |
+| `versions` | none | The version of each setting chosen under a version above 1, written by the visual editor. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. The sky's three strengths are at version 2 since 0.2.8 (whole percents; they were decimals before): when you set one by hand, give its entry too, e.g. `versions: { intensity: 2, phase_strength: 2 }`; nothing else needs one by hand. |
 
 `seasonal_run` and `seasonal_pause` (the old rhythm) are no longer read:
 the shows play without a pause unless you set `breaks: true`.

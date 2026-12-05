@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**If you had tuned the sky's animation strength, temperature colour
+strength or dawn and dusk tint, set them again.** `intensity`,
+`band_strength` and `phase_strength` are now whole percents: `intensity`
+from 30 to 150, `band_strength` from 50 to 160, `phase_strength` from 30 to
+150, 100 by default (0.8 is now 80). A value set before this update is
+ignored and the default applies; the visual editor says "Reset by an
+update" and drops the old value when you save. Set them again with the
+editor's sliders; in YAML, give each one you set its version too, for
+example `intensity: 80` with `versions: { intensity: 2 }`.
+
 **Shows now play without a pause.** `seasonal_run` and `seasonal_pause` are
 no longer read; to keep a rest between shows, set `breaks: true` (then
 `play_minutes`, default 1, and `break_minutes`, default 3, whole minutes

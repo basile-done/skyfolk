@@ -290,8 +290,9 @@ describe("writing the choices", () => {
 // value counts only when its recorded version equals the installed one.
 describe("settings versions", () => {
   const bumped = (o) => ({ ...T.SETTINGS, ...o });
-  test("every setting is at version 1; the three parts of shows are three settings", () => {
-    for (const [k, v] of Object.entries(T.SETTINGS)) assert.equal(v, 1, k);
+  test("every setting is at version 1 but the sky's three strengths (whole percents since 0.2.8); the three parts of shows are three settings", () => {
+    const TWO = ["band_strength", "intensity", "phase_strength"];
+    for (const [k, v] of Object.entries(T.SETTINGS)) assert.equal(v, TWO.includes(k) ? 2 : 1, k);
     for (const p of ["cultures", "holidays", "everyday"]) assert.ok(`shows.${p}` in T.SETTINGS);
     for (const k of ["entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "breaks", "play_minutes", "break_minutes", "puddles"]) assert.ok(k in T.SETTINGS, k);
     for (const k of Object.keys(T.CONFIG_DEFAULTS)) assert.ok(k in T.SETTINGS, `${k} has a version`);
@@ -302,10 +303,10 @@ describe("settings versions", () => {
     assert.equal(T.versionsFor(cfg), null);
   });
   test("a bump resets that setting only: its stored value has no effect, the default applies", () => {
-    const table = bumped({ breaks: 2 }), cfg = { breaks: true, play_minutes: 5, intensity: 0.5 };
+    const table = bumped({ breaks: 2 }), cfg = { breaks: true, play_minutes: 5, feels_like: false };
     const g = T.settingsGate(cfg, table);
     assert.deepEqual(g.reset, ["breaks"]);
-    assert.deepEqual(g.config, { play_minutes: 5, intensity: 0.5 });
+    assert.deepEqual(g.config, { play_minutes: 5, feels_like: false });
     const c = T.cardSettings(cfg, table);
     assert.equal(c.breaks, false, "the new version's default");
     assert.equal(c.play_minutes, 5);
@@ -338,8 +339,9 @@ describe("settings versions", () => {
   });
   test("the versions map: only settings above version 1 that are stored, sorted", () => {
     const table = bumped({ breaks: 2, "shows.holidays": 3, bands: 2 });
-    assert.deepEqual(T.versionsFor({ breaks: true, shows: { holidays: { paste: false } }, intensity: 0.5 }, table), { breaks: 2, "shows.holidays": 3 });
-    assert.equal(T.versionsFor({ intensity: 0.5 }, table), null);
+    assert.deepEqual(T.versionsFor({ breaks: true, shows: { holidays: { paste: false } }, feels_like: false }, table), { breaks: 2, "shows.holidays": 3 });
+    assert.equal(T.versionsFor({ feels_like: false }, table), null);
+    assert.deepEqual(T.versionsFor({ phase_strength: 60, intensity: 80, feels_like: false }), { intensity: 2, phase_strength: 2 }, "the sky's strengths, version 2");
   });
   test("the card plays by the gated settings (setConfig)", () => {
     const el = new T.SkyfolkCard();

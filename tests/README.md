@@ -380,7 +380,8 @@ the next solar midnight, every phase in order on an ordinary day, polar day
 and night; the card's fallback from a missing or unavailable entity to the
 home's location, and without either), the 15 conditions → families,
 colour mixing, `sky()` and `layersFor()`, config defaults and clamps
-(`intensity`, `band_strength`, `phase_strength`; `breaks`, `play_minutes`,
+(`intensity`, `band_strength`, `phase_strength` as whole percents of
+version 2, a decimal of before ignored; `breaks`, `play_minutes`,
 `break_minutes` and the `bands` as whole numbers), the settings' versions
 (a bumped version resets its setting), the scene from states (°F, mph, missing data), strip text,
 preview merge rules, the effective date (several time zones, `Date` input,

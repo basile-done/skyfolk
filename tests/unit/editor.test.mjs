@@ -256,8 +256,8 @@ describe("the editor preview (core)", () => {
 const CASES = [
   {},
   { type: "custom:skyfolk-card" },
-  { type: "custom:skyfolk-card", entity: "weather.x", sun: "sun.other", intensity: 0.8, feels_like: false, band_strength: 1.2, phase_strength: 0.5, seasonal: false, breaks: true, play_minutes: 2, break_minutes: 10 },
-  { type: "custom:skyfolk-card", sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "" },
+  { type: "custom:skyfolk-card", entity: "weather.x", sun: "sun.other", intensity: 80, feels_like: false, band_strength: 120, phase_strength: 50, seasonal: false, breaks: true, play_minutes: 2, break_minutes: 10, versions: { band_strength: 2, intensity: 2, phase_strength: 2 } },
+  { type: "custom:skyfolk-card", sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "" },
   { shows: {} },
   { shows: { cultures: [] } },
   { shows: { cultures: ["romania"] } },
@@ -335,8 +335,8 @@ describe("the canonical form", () => {
       assert.equal(CHANGE.clear(c), c);
       assert.equal(CHANGE.toggle(c, "rusalii"), c);
       assert.equal(summary(c), null);
-      const r = CHANGE.option(c, "intensity", 0.5);
-      assert.deepEqual(r, { ...c, intensity: 0.5 }, "other options still change");
+      const r = CHANGE.option(c, "intensity", 50);
+      assert.deepEqual(r, { ...c, intensity: 50, versions: { intensity: 2 } }, "other options still change");
       assert.equal(text(r.shows), text(c.shows));
     }
   });
@@ -457,12 +457,17 @@ describe("the changes", () => {
   test("options: a default is left out, a cleared entity is removed, sliders in range; the old rhythm keys are dropped on Save", () => {
     assert.equal(text(CHANGE.option(start, "entity", "")), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(CHANGE.option(start, "entity", undefined)), '{"type":"custom:skyfolk-card"}');
-    assert.equal(text(CHANGE.option(start, "intensity", 1)), text(start));
-    assert.equal(CHANGE.option(start, "intensity", 0.83).intensity, 0.83, "taken as typed: the card clamps what it reads");
-    assert.equal(CHANGE.option(start, "intensity", 3), start, "out of range: nothing changes");
+    assert.equal(text(CHANGE.option(start, "intensity", 100)), text(start), "the default, 100 %");
+    assert.deepEqual(CHANGE.option(start, "intensity", 83), { ...start, intensity: 83, versions: { intensity: 2 } }, "a whole percent, with its version");
+    assert.equal(CHANGE.option(start, "intensity", "83").intensity, 83, "a number box's text: its number");
+    for (const v of [0.83, 82.5, 29, 151, 3, "", "x"]) assert.equal(CHANGE.option(start, "intensity", v), start, `${v}: not a whole percent in 30–150, nothing changes`);
+    assert.equal(CHANGE.option(start, "band_strength", 160).band_strength, 160);
+    assert.equal(CHANGE.option(start, "band_strength", 161), start);
+    assert.equal(CHANGE.option(start, "phase_strength", 30).phase_strength, 30);
+    assert.equal(CHANGE.option(start, "phase_strength", 1.5), start, "the old decimal scale: nothing changes");
     assert.equal(text(CHANGE.option(start, "sun", "")), text(start), "the sun cleared: sun.sun, not written");
     assert.equal(text(CHANGE.option(start, "seasonal", false)), '{"type":"custom:skyfolk-card","entity":"weather.home","seasonal":false}');
-    assert.equal(text(CHANGE.option({ type: "custom:skyfolk-card", break_minutes: 5 }, "intensity", 0.5)), '{"type":"custom:skyfolk-card","intensity":0.5,"break_minutes":5}', "a new key goes where the README puts it");
+    assert.equal(text(CHANGE.option({ type: "custom:skyfolk-card", break_minutes: 5 }, "intensity", 50)), '{"type":"custom:skyfolk-card","intensity":50,"break_minutes":5,"versions":{"intensity":2}}', "a new key goes where the README puts it");
     assert.equal(text(CHANGE.option({ ...start, seasonal_run: 2, seasonal_pause: 9 }, "breaks", true)), '{"type":"custom:skyfolk-card","entity":"weather.home","breaks":true}');
   });
   test("a setting reset by an update: shown at its default, named, dropped from the text on the first write", () => {
@@ -472,16 +477,32 @@ describe("the changes", () => {
     assert.equal(text(canonical(old)), '{"type":"custom:skyfolk-card","shows":{"cultures":["france"]}}');
     assert.deepEqual(P.resetBy({ type: "custom:skyfolk-card" }), []);
   });
+  test("the sky's strengths, whole percents of version 2: a decimal of before is reset, a percent is written with its version", () => {
+    const old = { type: "custom:skyfolk-card", intensity: 0.8, band_strength: 1.2, phase_strength: 0.5, play_minutes: 4 };
+    assert.deepEqual(P.resetBy(old), ["band_strength", "intensity", "phase_strength"], "named in the note");
+    assert.deepEqual([P.effective(old).intensity, P.effective(old).band_strength, P.effective(old).phase_strength], [100, 100, 100], "the sliders show the defaults");
+    assert.equal(text(CHANGE.option(old, "seasonal", false)), '{"type":"custom:skyfolk-card","seasonal":false,"play_minutes":4}', "the first change drops the old values");
+    const set = CHANGE.option(CHANGE.option(CHANGE.option(old, "intensity", 80), "band_strength", 120), "phase_strength", 60);
+    assert.equal(text(set), '{"type":"custom:skyfolk-card","intensity":80,"band_strength":120,"phase_strength":60,"play_minutes":4,"versions":{"band_strength":2,"intensity":2,"phase_strength":2}}');
+    assert.deepEqual(P.resetBy(set), []);
+    assert.deepEqual(T.cardSettings(set).intensity, 80, "the card reads what the editor wrote");
+    assert.equal(text(CHANGE.option(set, "intensity", 100)), '{"type":"custom:skyfolk-card","band_strength":120,"phase_strength":60,"play_minutes":4,"versions":{"band_strength":2,"phase_strength":2}}', "back to the default: the value and its version entry go");
+    // stored by hand: written as the card reads them
+    const V = { versions: { intensity: 2, band_strength: 2, phase_strength: 2 } };
+    assert.deepEqual(canonical({ type: "custom:skyfolk-card", intensity: 79.6, band_strength: "500", phase_strength: 0, ...V }), { type: "custom:skyfolk-card", intensity: 80, band_strength: 160, phase_strength: 30, ...V });
+    assert.deepEqual(canonical({ type: "custom:skyfolk-card", intensity: 80 }), { type: "custom:skyfolk-card" }, "a percent without its version entry is of version 1: dropped");
+  });
   test("the old seasons: moves on the first change, and is untouched without one", () => {
     const old = { type: "custom:skyfolk-card", seasons: { snowman: false, christmas: false, ignat: true } };
-    const next = CHANGE.option(old, "intensity", 0.5);
-    assert.equal(text(next), '{"type":"custom:skyfolk-card","intensity":0.5,"shows":{"holidays":{"christmas":false},"everyday":{"snowman":false}}}');
-    assert.deepEqual(behaviour({ ...next, intensity: 1 }).all, behaviour(old).all);
+    const next = CHANGE.option(old, "intensity", 50);
+    assert.equal(text(next), '{"type":"custom:skyfolk-card","intensity":50,"shows":{"holidays":{"christmas":false},"everyday":{"snowman":false}},"versions":{"intensity":2}}');
+    assert.deepEqual(behaviour({ ...next, intensity: 100 }).all, behaviour(old).all);
     assert.equal(text(old), '{"type":"custom:skyfolk-card","seasons":{"snowman":false,"christmas":false,"ignat":true}}', "the given object is not changed");
   });
   test("effective values for the fields: the defaults filled in, numbers as the card reads them", () => {
-    const e = P.effective({ intensity: 0.5, play_minutes: 250, bands: { cold: 5 } });
-    assert.equal(e.intensity, 0.5);
+    const e = P.effective({ intensity: 50, versions: { intensity: 2 }, play_minutes: 250, bands: { cold: 5 } });
+    assert.equal(e.intensity, 50);
+    assert.deepEqual([P.effective({ intensity: 0.5 }).intensity, P.effective({ phase_strength: 900, versions: { phase_strength: 2 } }).phase_strength], [100, 150], "a decimal of before: the default; out of range: limited");
     assert.equal(e.feels_like, true);
     assert.equal(e.entity, "");
     assert.equal(e.play_minutes, 99, "the card's limit");
@@ -500,14 +521,14 @@ describe("what the editor writes back", () => {
     assert.equal(text(canonical({ ...S, play_minutes: "abc" })), text(S), "not a number: the default, left out");
     assert.deepEqual(canonical({ ...S, bands: { cold: "5", warm: 80, cool: 16, mild: "x", other: "kept" } }).bands, { cold: 5, warm: 60, other: "kept" });
     assert.equal(text(canonical({ ...S, bands: { cool: 16.2 } })), text(S), "a band rounded to its default: the map goes");
-    const c = CHANGE.option({ ...S, play_minutes: "7" }, "intensity", 0.5);
+    const c = CHANGE.option({ ...S, play_minutes: "7" }, "intensity", 50);
     assert.equal(c.play_minutes, 7, "any write normalises");
   });
   test("versions of settings this build does not know are kept while their key is there (after a downgrade)", () => {
     const cfg = { ...S, sparkle: 3, shows: { cultures: ["france"], comets: { x: 1 } }, versions: { sparkle: 2, "shows.comets": 4, gone: 5, "shows.gone": 2, breaks: 1 } };
     assert.deepEqual(canonical(cfg).versions, { sparkle: 2, "shows.comets": 4 });
     assert.equal(canonical({ ...S, versions: { gone: 5 } }).versions, undefined);
-    assert.deepEqual(canonical(CHANGE.option(cfg, "intensity", 0.5)).versions, { sparkle: 2, "shows.comets": 4 });
+    assert.deepEqual(canonical(CHANGE.option(cfg, "intensity", 50)).versions, { intensity: 2, "shows.comets": 4, sparkle: 2 });
   });
   test("a band takes the true minus sign (U+2212) too; bounds out of order are noted (the card copes)", () => {
     assert.equal(P.digits("\u221212", true), "-12");

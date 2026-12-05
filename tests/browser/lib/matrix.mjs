@@ -43,9 +43,12 @@ export function scenes() {
   }
   // 3. Options, clamps, units and missing data.
   const base = () => weather("rainy", { temperature: 10, humidity: 80, wind_speed: 12 });
-  for (const intensity of [0.3, 1.5, 0.1, 9, "x", 0]) add(`intensity ${intensity}`, { intensity }, base(), sun("afternoon"));
-  for (const band_strength of [0.5, 1.6, 0.1, 5]) add(`band_strength ${band_strength}`, { band_strength }, weather("sunny", { temperature: 35, humidity: 30, wind_speed: 5 }), sun("afternoon"));
-  for (const phase_strength of [0.3, 1.5, 0.1, 5]) add(`phase_strength ${phase_strength}`, { phase_strength }, weather("sunny", { temperature: 12 }), sun("dusk"));
+  // the sky's strengths: whole percents, version 2 of each (a decimal of before is not read)
+  const v2 = (k, v) => ({ [k]: v, versions: { [k]: 2 } });
+  for (const intensity of [30, 150, 10, 900, "x", 0]) add(`intensity ${intensity}`, v2("intensity", intensity), base(), sun("afternoon"));
+  add("intensity 0.3 (before version 2)", { intensity: 0.3 }, base(), sun("afternoon"));
+  for (const band_strength of [50, 160, 10, 500]) add(`band_strength ${band_strength}`, v2("band_strength", band_strength), weather("sunny", { temperature: 35, humidity: 30, wind_speed: 5 }), sun("afternoon"));
+  for (const phase_strength of [30, 150, 10, 500]) add(`phase_strength ${phase_strength}`, v2("phase_strength", phase_strength), weather("sunny", { temperature: 12 }), sun("dusk"));
   add("custom bands", { bands: { freezing: -10, cold: 0, cool: 5, mild: 10, warm: 15 }, feels_like: false }, weather("sunny", { temperature: 12 }), sun("afternoon"));
   add("custom bands partial", { bands: { warm: 20 }, feels_like: false }, weather("sunny", { temperature: 22 }), sun("afternoon"));
   add("fahrenheit mph", {}, { state: "sunny", attributes: { temperature: 95, temperature_unit: "°F", humidity: 40, wind_speed: 5, wind_speed_unit: "mph" } }, sun("afternoon"));

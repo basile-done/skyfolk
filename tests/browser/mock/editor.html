@@ -164,7 +164,7 @@ window.openEditor = (cfg = CFG) => {
 };
 if (Q.get("today") === "1") {
   const tag = TAG.replace("skyfolk-card", "skyfolk-today-card"), TODAY_TYPE = `custom:${tag}`;
-  const dash0 = JSON.parse(Q.get("dash") || JSON.stringify({ views: [{ title: "Home", cards: [{ type: TODAY_TYPE }, { type: `custom:${TAG}`, intensity: 0.8 }] }] }));
+  const dash0 = JSON.parse(Q.get("dash") || JSON.stringify({ views: [{ title: "Home", cards: [{ type: TODAY_TYPE }, { type: `custom:${TAG}`, intensity: 80, versions: { intensity: 2 } }] }] }));
   window.saves = [];
   const lovelace = {
     config: dash0, mode: Q.get("mode") || "storage",

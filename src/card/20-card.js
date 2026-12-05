@@ -320,11 +320,10 @@ class SkyfolkCard extends HTMLElement {
     const layer = SkyfolkCard._layer();
     const family = SF.FAMILY[condition] || "cloudy";
     const cfg = this._config;
-    const sky = SF.sky(family, band, phase, {
-      bandStrength: Math.min(1.6, Math.max(0.5, Number(cfg.band_strength) || 1)),
-      phaseStrength: Math.min(1.5, Math.max(0.3, Number(cfg.phase_strength) || 1)),
-    });
-    const intensity = Math.min(1.5, Math.max(0.3, Number(cfg.intensity) || 1));
+    // the sky's strengths: whole percents, already limited (cardSettings)
+    const factor = (k) => wholeIn(cfg[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]) / 100;
+    const sky = SF.sky(family, band, phase, { bandStrength: factor("band_strength"), phaseStrength: factor("phase_strength") });
+    const intensity = factor("intensity");
     layer.dataset.key = key;
     layer.style.background = sky.css;
     layer.className = `${sky.night ? "night" : "day"} ${phase}${band === "freezing" ? " frozen" : ""}`;

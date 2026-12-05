@@ -110,25 +110,28 @@ for (const haform of [true, false]) {
         assert.deepEqual(got.weather.schema, [{ name: "entity", selector: { entity: { domain: "weather" } } }, { name: "feels_like", selector: { boolean: {} } }]);
         assert.deepEqual(got.weather.data, { entity: "", feels_like: true });
         assert.deepEqual(got.seasonal.schema, [{ name: "seasonal", selector: { boolean: {} } }]);
-        assert.deepEqual(got.sky.schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.step, f.selector.number.mode]), [["intensity", 0.3, 1.5, 0.05, "slider"], ["band_strength", 0.5, 1.6, 0.05, "slider"], ["phase_strength", 0.3, 1.5, 0.05, "slider"]]);
-        assert.deepEqual(got.sky.data, { intensity: 0.8, band_strength: 1, phase_strength: 1 });
+        assert.deepEqual(got.sky.schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.step, f.selector.number.mode, f.selector.number.unit_of_measurement]), [["intensity", 30, 150, 1, "slider", "%"], ["band_strength", 50, 160, 1, "slider", "%"], ["phase_strength", 30, 150, 1, "slider", "%"]], "whole percents");
+        assert.deepEqual(got.sky.data, { intensity: 80, band_strength: 100, phase_strength: 100 });
         assert.deepEqual(got.advanced.schema, [{ name: "sun", selector: { entity: { domain: "sun" } } }]);
         assert.deepEqual(got.advanced.data, { sun: "sun.sun" });
         const words = await p.evaluate(() => [haForm("weather").computeLabel({ name: "entity" }, {}), haForm("weather").computeHelper({ name: "entity" }), haForm("sky").computeHelper({ name: "intensity" })]);
-        assert.deepEqual(words, ["Weather entity", "Empty: follows the first weather entity (now weather.backyard)", "Speed and strength of the sky's animation, 0.3 to 1.5"]);
-        await p.evaluate(() => haForm("sky").fire({ intensity: 0.5, band_strength: 1, phase_strength: 1 }));
+        assert.deepEqual(words, ["Weather entity", "Empty: follows the first weather entity (now weather.backyard)", "Speed and strength of the sky's animation, in percent: 30 to 150"]);
+        // the slider's number box with a decimal: not taken
+        await p.evaluate(() => haForm("sky").fire({ intensity: 62.5, band_strength: 100, phase_strength: 100 }));
+        assert.equal(await p.evaluate(() => window.changes.length), 0, "a decimal is not a whole percent: nothing changes");
+        await p.evaluate(() => haForm("sky").fire({ intensity: 50, band_strength: 100, phase_strength: 100 }));
         const c = await p.evaluate(() => ({ changes: window.changes, leaks: window.leaks }));
         assert.equal(c.changes.length, 1);
-        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 0.5, play_minutes: 2 }, bubbles: true, composed: true });
+        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } }, bubbles: true, composed: true });
         assert.deepEqual(c.leaks, [], "the form's own value-changed stays inside the editor");
         await p.evaluate(() => window.ed.setConfig(window.changes[0].config));
-        assert.deepEqual(await p.evaluate(() => haForm("sky").data), { intensity: 0.5, band_strength: 1, phase_strength: 1 });
+        assert.deepEqual(await p.evaluate(() => haForm("sky").data), { intensity: 50, band_strength: 100, phase_strength: 100 });
         await p.evaluate(() => haForm("weather").fire({ entity: "weather.home", feels_like: true }));
         await p.evaluate(() => haForm("weather").fire({ entity: undefined, feels_like: true }));
         const last = await p.evaluate(() => window.changes.map((x) => x.config));
-        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.5, play_minutes: 2 });
-        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 0.5, play_minutes: 2 });
-      }, { haform, cfg: { type: "custom:skyfolk-card", play_minutes: 2, intensity: 0.8 } });
+        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
+        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
+      }, { haform, cfg: { type: "custom:skyfolk-card", play_minutes: 2, intensity: 80, versions: { intensity: 2 } } });
     } else {
       edTest("the editor's own form: entity list, switch and slider work and write the canonical config", async (p) => {
         await ready(p);
@@ -146,18 +149,18 @@ for (const haform of [true, false]) {
         assert.deepEqual(read.suns, ["", "sun.sun"]);
         assert.deepEqual(read.labels, ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
         assert.equal(read.helper, "Empty: follows the first weather entity (now weather.backyard)");
-        assert.deepEqual(read.range, [["intensity", "0.3", "1.5", "0.05", "1"], ["band_strength", "0.5", "1.6", "0.05", "1"], ["phase_strength", "0.3", "1.5", "0.05", "1"]]);
+        assert.deepEqual(read.range, [["intensity", "30", "150", "1", "100"], ["band_strength", "50", "160", "1", "100"], ["phase_strength", "30", "150", "1", "100"]], "whole percents");
         const weather = p.locator("sf-form").first();
         await weather.locator("select").selectOption("weather.home");
         await p.getByRole("checkbox", { name: "Colour the sky by the \"feels like\" temperature" }).uncheck();
         await p.getByText("Sky", { exact: true }).click();
-        await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').fill("0.7");
+        await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').fill("70");
         await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').dispatchEvent("change");
         const changes = await p.evaluate(() => window.changes.map((c) => c.config));
         assert.deepEqual(changes, [
           { type: "custom:skyfolk-card", entity: "weather.home" },
           { type: "custom:skyfolk-card", entity: "weather.home", feels_like: false },
-          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.7, feels_like: false },
+          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 70, feels_like: false, versions: { intensity: 2 } },
         ]);
         assert.deepEqual(await p.evaluate(() => window.leaks), []);
       }, { haform });
@@ -331,8 +334,8 @@ describe("the editor, other cases", () => {
     await ready(p);
     await helpers(p);
     assert.deepEqual(await p.evaluate(() => [$ed(".bad").hidden, $ed(".bad").textContent, $ed(".lists").hidden, $ed(".lbl").textContent]), [false, "This part was written by hand in a form the editor does not know; edit it in YAML.", true, ""]);
-    await p.evaluate(() => haForm("sky").fire({ intensity: 0.5, band_strength: 1, phase_strength: 1 }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 0.5, shows: { holidays: { christmas: "no" } }, preview: { phase: "night" } });
+    await p.evaluate(() => haForm("sky").fire({ intensity: 50, band_strength: 100, phase_strength: 100 }));
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 50, shows: { holidays: { christmas: "no" } }, preview: { phase: "night" }, versions: { intensity: 2 } });
     assert.equal(await p.evaluate(() => $ed(".also").textContent), "Also set in YAML: preview");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { christmas: "no" } }, preview: { phase: "night" } } });
 
@@ -341,20 +344,20 @@ describe("the editor, other cases", () => {
     await helpers(p);
     const got = await p.evaluate(() => ({ unk: [...window.ed.shadowRoot.querySelectorAll(".unk li")].map((li) => li.firstChild.textContent), reset: $ed(".rs").textContent, first: window.changes[0] && window.changes[0].config }));
     assert.deepEqual(got.unk, ["country atlantis", "holiday zz-future"]);
-    assert.match(got.reset, /^Reset by an update: Take breaks\. The value stored before has no effect now; it is dropped when you change any setting and save\.$/);
+    assert.match(got.reset, /^Reset by an update: Take breaks and Animation strength\. The value stored before has no effect now; it is dropped when you change any setting and save\.$/, "a decimal of before the percents (intensity 0.5) too");
     assert.equal(got.first, undefined, "opening hands the dialog nothing, so Cancel asks nothing");
     await p.getByRole("button", { name: "Remove country atlantis" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, shows: { holidays: { "zz-future": true } } }, "the first change: the old value goes from the text too");
-    assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: Take breaks\./, "the note stays");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
+    assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: .*Take breaks/, "the note stays");
     await p.evaluate(() => window.ed.setConfig($last().config));
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     assert.match(await p.evaluate(() => $ed(".rst .ask").textContent), /Every setting of the card goes back to its default\. Nothing is stored until you press Save\./);
     await p.getByRole("button", { name: "Keep", exact: true }).click();
-    assert.equal(await p.evaluate(() => $last().config.intensity), 0.5);
+    assert.equal(await p.evaluate(() => $last().config.feels_like), false);
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
     assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 } }, "type alone, and Home Assistant's own keys");
-  }, { haform: true, cfg: { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, breaks: true, versions: { breaks: 9 }, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } } });
+  }, { haform: true, cfg: { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, feels_like: false, breaks: true, versions: { breaks: 9 }, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } } });
 
   edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong", async (p) => {
     const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
@@ -447,12 +450,12 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     const ch = await p.evaluate(() => $last().config);
     assert.equal(ch.type, T);
     assert.deepEqual(ch.save_to_skyfolk_card.path, ["views", 0, "cards", 1]);
-    assert.deepEqual(ch.save_to_skyfolk_card.config, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } });
+    assert.deepEqual(ch.save_to_skyfolk_card.config, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } });
     await p.evaluate(() => window.save());
     await until(p, () => window.saves.length === 2);
     const [first, second] = await p.evaluate(() => window.saves);
     assert.ok(first.views[0].cards[0].save_to_skyfolk_card, "the dialog's own save holds the key");
-    assert.deepEqual(second.views[0].cards, [{ type: T }, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }], "moved: the Skyfolk card has the settings, the today card is back to its type");
+    assert.deepEqual(second.views[0].cards, [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }], "moved: the Skyfolk card has the settings, the today card is back to its type");
     await new Promise((r) => setTimeout(r, 2000));
     assert.equal(await p.evaluate(() => window.saves.length), 2, "no third save");
     assert.equal(await pw(p), "");
@@ -474,7 +477,7 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await saving;
     await until(p, () => window.saves.length === 2);
     assert.equal(await p.evaluate(() => window.sfTest.DIALOG.edit), false);
-    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards), [{ type: T }, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }]);
+    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards), [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }]);
   }, { haform: true, query: { today: "1", slow: "1" } });
 
   edTest("Cancel: nothing is saved and nothing moves", async (p) => {
@@ -482,7 +485,7 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await p.getByLabel("Add a country").selectOption("france");
     await p.evaluate(() => window.cancel());
     await new Promise((r) => setTimeout(r, 2500));
-    assert.deepEqual(await p.evaluate(() => [window.saves.length, window.lovelace.config.views[0].cards]), [0, [{ type: T }, { type: S, intensity: 0.8 }]]);
+    assert.deepEqual(await p.evaluate(() => [window.saves.length, window.lovelace.config.views[0].cards]), [0, [{ type: T }, { type: S, intensity: 80, versions: { intensity: 2 } }]]);
   }, { haform: true, query: { today: "1" } });
 
   edTest("several Skyfolk cards: the first that draws is edited, and the editor says so", async (p) => {
@@ -492,8 +495,8 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await p.evaluate(() => window.save());
     await until(p, () => window.saves.length === 2);
     const cards = await p.evaluate(() => window.saves[1].views[0].cards);
-    assert.deepEqual(cards.slice(1), [{ type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }, { type: S, intensity: 0.4 }]);
-  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ cards: [{ type: T }, { type: S, intensity: 0.8 }, { type: S, intensity: 0.4 }] }] }) } });
+    assert.deepEqual(cards.slice(1), [{ type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }, { type: S, intensity: 40, versions: { intensity: 2 } }]);
+  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ cards: [{ type: T }, { type: S, intensity: 80, versions: { intensity: 2 } }, { type: S, intensity: 40, versions: { intensity: 2 } }] }] }) } });
 
   edTest("the Skyfolk card on another view (inside a section): named, and saved there", async (p) => {
     await opened(p);
@@ -511,10 +514,10 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     const t = await tgt(p);
     assert.match(t.text, /^This dashboard is kept in YAML, so the editor cannot save it\./);
     assert.equal(t.shows, false);
-    assert.equal(t.yaml, "type: custom:skyfolk-card\nintensity: 0.8");
+    assert.equal(t.yaml, "type: custom:skyfolk-card\nintensity: 80\nversions:\n  intensity: 2");
     await p.getByLabel("Add a country").selectOption("france");
     assert.equal(await p.evaluate(() => window.changes.length), 0, "nothing for the dialog to save");
-    assert.match((await tgt(p)).yaml, /\nshows:\n {2}cultures: \[romania, france\]$/);
+    assert.match((await tgt(p)).yaml, /\nshows:\n {2}cultures: \[romania, france\]\nversions:\n {2}intensity: 2$/);
   }, { haform: true, query: { today: "1", mode: "yaml" } });
 
   for (const [what, query, re] of [
@@ -554,7 +557,7 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     assert.deepEqual(await p.evaluate(() => $last().config.save_to_skyfolk_card.config.shows), { cultures: ["romania", "france"] }, "changed and changed back: the waiting settings, with this editor's key");
     await p.evaluate(() => window.save());
     await until(p, () => window.saves.length === 4);
-    assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards), [{ type: T }, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }]);
+    assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards), [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }]);
   }, { haform: true, query: { today: "1", fail: "1" } });
 });
 

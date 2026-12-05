@@ -3,7 +3,7 @@
 export const version = "0.2.6";
 export default function (K) {
 "use strict";
-const { BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -43,9 +43,9 @@ const TEXT = {
   "help.breaks": "Off: the shows play without a pause",
   "help.play_minutes": "Minutes a show plays in one go, 1 to 99",
   "help.break_minutes": "Minutes of rest between two runs, 1 to 99",
-  "help.intensity": "Speed and strength of the sky's animation, 0.3 to 1.5",
-  "help.band_strength": "How far the temperature pushes the colours, 0.5 to 1.6",
-  "help.phase_strength": "Strength of the dawn and dusk tint, 0.3 to 1.5",
+  "help.intensity": "Speed and strength of the sky's animation, in percent: 30 to 150",
+  "help.band_strength": "How far the temperature pushes the colours, in percent: 50 to 160",
+  "help.phase_strength": "Strength of the dawn and dusk tint, in percent: 30 to 150",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
@@ -218,8 +218,9 @@ const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_str
 const UNCONTROLLED = ["preview", "seasonal_preview"];
 // Options no longer read (docs/DECISIONS.md, "Schedule"): dropped on Save.
 const DROPPED = ["seasonal_run", "seasonal_pause"];
-// The sliders: [lowest, highest, step], the card's own ranges.
-const NUMBERS = { intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05] };
+// The sliders: [lowest, highest, step], the card's own ranges: the sky's
+// three strengths in whole percents (SKY_PERCENT, version 2 of each).
+const NUMBERS = Object.fromEntries(Object.entries(SKY_PERCENT).map(([k, [lo, hi]]) => [k, [lo, hi, 1]]));
 // The whole-number fields (docs/DECISIONS.md, "Input rules"): [lowest,
 // highest]; two digits, a minus sign only where the range goes below 0.
 const WHOLE = { play_minutes: [1, 99], break_minutes: [1, 99] };
@@ -287,12 +288,14 @@ function canonical(cfg, had) {
   return ordered(out, had || Object.keys(src));
 }
 // A stored number as the card reads it, so the text says what plays: the
-// rhythm's minutes whole from 1 to 99 (wholeIn; what is not a number gives
-// the default, which is left out), the bands whole degrees in BAND_RANGE
+// rhythm's minutes whole from 1 to 99 and the sky's strengths whole percents
+// in their ranges (wholeIn; what is not a number gives the default, which is
+// left out), the bands whole degrees in BAND_RANGE
 // (bandsOf; a band at its default, or not a number, is left out). Keys of
 // bands that are not bands are kept as they are. Other values unchanged.
 function numbersAsRead(k, v) {
   if (hasOwn(WHOLE, k)) return wholeIn(v, CONFIG_DEFAULTS[k], ...WHOLE[k]);
+  if (hasOwn(SKY_PERCENT, k)) return wholeIn(v, CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]);
   if (k !== "bands" || !isPlainMap(v)) return v;
   const known = bandsOf(v), out = {};
   for (const [b, x] of Object.entries(v)) {
@@ -339,12 +342,13 @@ function wholeOf(text, lo, hi) {
   const n = Number(s);
   return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
 }
-// A slider's value, when it is a number in its range; else null.
+// A slider's value, when it is a whole number in its range (whatever the
+// slider's number box was given: a decimal is not taken); else null.
 function fit(key, v) {
   const r = NUMBERS[key];
   if (!r) return v;
   const n = typeof v === "number" ? v : v === "" || v == null ? NaN : Number(v);
-  return Number.isFinite(n) && n >= r[0] && n <= r[1] ? n : null;
+  return Number.isInteger(n) && n >= r[0] && n <= r[1] ? n : null;
 }
 
 // A holiday's state in the list (the four checkbox states of the plan):
@@ -357,6 +361,14 @@ function rowState(s, cfg) {
   return on ? (pre ? "inherited" : "added") : pre ? "excluded" : "off";
 }
 
+// A value the editor writes is chosen under the installed version of its
+// setting: its `versions` entry says so before the configuration is gated
+// (canonical then keeps an entry only for a version above 1).
+function chosen(c, key) {
+  if (hasOwn(SETTINGS, key)) c.versions = { ...(isPlainMap(c.versions) ? c.versions : {}), [key]: SETTINGS[key] };
+  return c;
+}
+
 // The changes the editor makes: each takes the configuration and returns
 // the new one in canonical form.
 const CHANGE = {
@@ -365,7 +377,7 @@ const CHANGE = {
     const c = { ...cfg }, v = fit(key, value);
     if (v === null) return cfg; // a number not (yet) usable: nothing changes
     if (v === undefined || v === "") delete c[key];
-    else c[key] = v;
+    else chosen(c, key)[key] = v;
     return canonical(c, Object.keys(cfg));
   },
   // A whole-number field's text (play_minutes, break_minutes): written as a
@@ -382,7 +394,7 @@ const CHANGE = {
     const b = { ...(isPlainMap(cfg.bands) ? cfg.bands : {}) };
     if (n === SF.BANDS_DEFAULT[key]) delete b[key];
     else b[key] = n;
-    const c = { ...cfg, bands: b };
+    const c = chosen({ ...cfg, bands: b }, "bands");
     if (!Object.keys(b).length) delete c.bands;
     return canonical(c, Object.keys(cfg));
   },
@@ -1145,7 +1157,7 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
-  sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider") })),
+  sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider", "%") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.

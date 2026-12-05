@@ -23,10 +23,10 @@
  *   type: custom:skyfolk-card
  *   entity: weather.home              # optional; default: the first weather.* entity (alphabetical)
  *   sun: sun.sun                      # optional, default sun.sun (time of day)
- *   intensity: 1                      # optional 0.3–1.5, speed/strength of the animation
+ *   intensity: 100                    # optional, percent 30–150, speed/strength of the animation
  *   feels_like: true                  # optional; false = colour by the raw temperature
- *   band_strength: 1                  # optional 0.5–1.6, how far the temperature pushes the colours
- *   phase_strength: 1                 # optional 0.3–1.5, strength of the dawn/dusk tint
+ *   band_strength: 100                # optional, percent 50–160, how far the temperature pushes the colours
+ *   phase_strength: 100               # optional, percent 30–150, strength of the dawn/dusk tint
  *   bands:                            # optional upper bounds in °C (defaults shown)
  *     freezing: 0
  *     cold: 8
@@ -44,7 +44,7 @@
  *   breaks: false                     # optional; true = rest between windows (default: continuous play)
  *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
  *   break_minutes: 3                  # optional 1–99 (whole), with breaks: minutes of rest between those
- *   versions: { breaks: 2 }           # written by the editor for a setting above version 1
+ *   versions: { intensity: 2 }        # written by the editor for a setting above version 1; by hand with the sky's three strengths
  *
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.
@@ -2769,21 +2769,26 @@ const TOOLKIT = { evening, smallHours, lampsLit, byTop, upperCards, keepChoice, 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
 // The card's options as settings (docs/DECISIONS.md, "Options and developer
-// switches"): each has a version in this table, all 1 today. A release that
+// switches"): each has a version in this table. A release that
 // changes what a setting means bumps its version here and gives it a
 // default; a value stored under another version then has no effect (the
 // default applies) until somebody saves in the editor, which drops it.
 // Nothing is converted and an old meaning is never read; other settings are
 // untouched. The three parts of `shows` are three settings.
+// Version 2 of the sky's three strengths (0.2.8, decided 5 December 2026):
+// whole percents (SKY_PERCENT); a decimal of version 1 is not read.
 // The stored side: `versions: { <setting>: n }` in the card's YAML, only for
 // a setting whose version is above 1 (no entry means 1).
 const SETTINGS = Object.freeze({
-  entity: 1, sun: 1, intensity: 1, feels_like: 1, band_strength: 1, phase_strength: 1, bands: 1,
+  entity: 1, sun: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
   seasonal: 1, "shows.cultures": 1, "shows.holidays": 1, "shows.everyday": 1,
   breaks: 1, play_minutes: 1, break_minutes: 1, puddles: 1, seasonal_preview: 1, preview: 1,
 });
 // The options' defaults (setConfig fills them in; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+// The sky's three strengths: whole percents from lowest to highest (100 is
+// the sky as drawn). The card turns them into its factors (percent / 100).
+const SKY_PERCENT = Object.freeze({ intensity: Object.freeze([30, 150]), band_strength: Object.freeze([50, 160]), phase_strength: Object.freeze([30, 150]) });
 // The three parts of `shows`, each a setting of its own ("shows.<part>").
 const SHOWS_PARTS = Object.freeze(["cultures", "holidays", "everyday"]);
 // The version a stored setting was chosen under: its `versions` entry, else
@@ -2856,14 +2861,14 @@ function bandsOf(v) {
 }
 // The options a card plays by: the stored configuration gated by version
 // (settingsGate), the defaults filled in, and the numbers checked again
-// (whole minutes 1 to 99, whole-degree bands; the sky's three strengths keep
-// their ranges, limited where they are read). `breaks` is on only when it is
-// true. Never throws on a value; the shape of `shows` is checked by setConfig.
+// (whole minutes 1 to 99, whole-degree bands, the sky's three strengths
+// whole percents in SKY_PERCENT). `breaks` is on only when it is true. Never throws on a value; the shape of `shows` is checked by setConfig.
 function cardSettings(raw, table = SETTINGS) {
   const c = { ...CONFIG_DEFAULTS, ...settingsGate(raw, table).config };
   c.breaks = c.breaks === true;
   c.play_minutes = wholeIn(c.play_minutes, CONFIG_DEFAULTS.play_minutes);
   c.break_minutes = wholeIn(c.break_minutes, CONFIG_DEFAULTS.break_minutes);
+  for (const k of Object.keys(SKY_PERCENT)) c[k] = wholeIn(c[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]);
   if (c.bands !== undefined) { const b = bandsOf(c.bands); if (b) c.bands = b; else delete c.bands; }
   return c;
 }
@@ -4429,11 +4434,10 @@ class SkyfolkCard extends HTMLElement {
     const layer = SkyfolkCard._layer();
     const family = SF.FAMILY[condition] || "cloudy";
     const cfg = this._config;
-    const sky = SF.sky(family, band, phase, {
-      bandStrength: Math.min(1.6, Math.max(0.5, Number(cfg.band_strength) || 1)),
-      phaseStrength: Math.min(1.5, Math.max(0.3, Number(cfg.phase_strength) || 1)),
-    });
-    const intensity = Math.min(1.5, Math.max(0.3, Number(cfg.intensity) || 1));
+    // the sky's strengths: whole percents, already limited (cardSettings)
+    const factor = (k) => wholeIn(cfg[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]) / 100;
+    const sky = SF.sky(family, band, phase, { bandStrength: factor("band_strength"), phaseStrength: factor("phase_strength") });
+    const intensity = factor("intensity");
     layer.dataset.key = key;
     layer.style.background = sky.css;
     layer.className = `${sky.night ? "night" : "day"} ${phase}${band === "freezing" ? " frozen" : ""}`;
@@ -4556,7 +4560,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -4814,7 +4818,7 @@ export const __test = Object.freeze({
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, sunOf, culturesOf, preselected, showsProblem, isEveryday,
-  SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings,
+  SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
