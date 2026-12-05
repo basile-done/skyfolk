@@ -5,7 +5,9 @@
 // near twelve; on the 1st the postal worker brings a calendar and leaves with
 // the envelope; in the small hours of the 1st the table is left and the clock
 // past twelve; on the 2nd a neighbour hands over a greeting card. Never a
-// firework or confetti. Scrolling, dialogs, keep-clear and teardown: the
+// firework or confetti. The door stands in a card's top-right corner, off
+// the icon and name of the card above; at night a later sequence's kiss
+// comes without a second strike. Scrolling, dialogs, keep-clear and teardown: the
 // conformance suites and the families' own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -26,6 +28,17 @@ const holds = (p, who, what) => p.evaluate(([s, w]) => !!document.querySelector(
 const noFire = (p) => p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-fw], [data-popper], [data-confetti-fall], [data-confetti]").length);
 // The door's frames: 0 closed, 1 open with the envelope, 2 open with the calendar; + 3 with the sprig.
 const SPRIG = 3;
+// What the date has seen (kept on the card).
+const dateSt = (p) => p.evaluate(() => ({ ...sfTest.SHOW.run.owner.jlDate.st }));
+// The cards one of the show's things covers the left part of (a tile's icon
+// and name): every card it reaches into but its own.
+const covers = (p, id) => p.evaluate((id) => {
+  const b = T.decor(id)[0], r = b && __rect(b);
+  if (!r) return null;
+  let cs = T.deepAll((n) => n.localName === "ha-card" && !/^skyfolk-card/.test((n.getRootNode().host || {}).localName || "")).map((e) => __rect(e)).filter((c) => c.width >= 80 && c.height >= 28);
+  cs = cs.filter((a) => !cs.some((c) => c !== a && c.left >= a.left - 1 && c.right <= a.right + 1 && c.top >= a.top - 1 && c.bottom <= a.bottom + 1));
+  return cs.filter((c) => c.bottom > r.top && c.top < r.bottom - 6 && r.left < c.left + c.width * 0.4 && r.right > c.left).map((c) => ({ l: c.left, t: c.top, w: c.width, h: c.height, box: [r.left, r.top, r.width, r.height] }));
+}, id);
 
 describe("jour-de-l-an-fr", () => {
   h.test("31 Dec in the morning: a parent hangs the sprig of mistletoe over the door", async (p) => {
@@ -34,6 +47,7 @@ describe("jour-de-l-an-fr", () => {
     await seen(p, actor("parent"));
     await frameIs(p, "door", SPRIG, 60000);
     assert.deepEqual([await frameOf(p, "table"), await clockOf(p), await noFire(p)], [-1, -1, 0], "no table yet, no clock by day, nothing like fire");
+    assert.deepEqual(await covers(p, "door"), [], "the door in a top-right corner, off the icon and name of the card above");
   }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
 
   h.test("31 Dec in the afternoon: the sprig hangs; the parent lays the table", async (p) => {
@@ -67,6 +81,27 @@ describe("jour-de-l-an-fr", () => {
     assert.deepEqual(out.fire, []);
     assert.equal(await clockOf(p), 2, "the hands stay past twelve");
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
+
+  h.test("31 Dec at night, three sequences: the strike, the supper, then the kiss again without a second strike, the hands staying past twelve", async (p) => {
+    await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run.owner.jlDate && sfTest.SHOW.run.owner.jlDate.st.struck === true, null, 60000);
+    // the midnight played to the end, then the supper: a new round
+    await until(p, () => sfTest.SHOW.run && (sfTest.SHOW.run.owner.jlDate.st.round || []).includes("midnight"), null, 60000);
+    await until(p, () => sfTest.SHOW.run && (sfTest.SHOW.run.owner.jlDate.st.round || []).length === 0, null, 90000);
+    const out = await p.evaluate(async () => {
+      const clocks = new Set(), kiss = new Set(), t0 = performance.now();
+      const frame = (n) => { const img = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] img.st`); return img ? img.style.transform : ""; };
+      while (performance.now() - t0 < 60000 && kiss.size < 2) {
+        const c = document.querySelector("[data-clock]");
+        if (c) clocks.add(+c.dataset.clock);
+        for (const n of ["parent", "partner"]) if (frame(n) === "translateX(-224px)") kiss.add(n);
+        await T.sleep(100);
+      }
+      return { clocks: [...clocks], kiss: [...kiss].sort() };
+    });
+    assert.deepEqual(out.kiss, ["parent", "partner"], "the kiss again");
+    assert.deepEqual(out.clocks, [2], "no second strike: the hands stay past twelve");
+    assert.equal(await noFire(p), 0);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 240000 });
 
   h.test("31 Dec at dusk: the long supper, the three at the laid table, the clock near twelve", async (p) => {
     await until(p, () => document.querySelector("[data-clock]") && document.querySelector('[data-jl="table"]'), null, 15000);

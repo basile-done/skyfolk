@@ -31,8 +31,9 @@
 //   1 Jan: in the small hours ("after") the table left laid, the clock past
 //     twelve, a parent walks past; else, until it has been seen, the
 //     étrennes at the door (the caller's calendar for the household's
-//     envelope); then by day the wishes (a neighbour hands a greeting card),
-//     in the evening a quiet walk.
+//     envelope), by day and at dusk (at night only when the date has had
+//     no day: in the polar night; nobody calls at 23:00); then by day the
+//     wishes (a neighbour hands a greeting card), in the evening a quiet walk.
 //   2 Jan (afterglow): the wishes; a quiet walk past in the small hours.
 // Weather: LOOKS on every walker (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, one slip on
@@ -133,9 +134,11 @@ const ART = {
   door: JL(DOOR), table: JL(TABLE), envelope: JL([ENVELOPE]), calendar: JL([CALENDAR]), greeting: JL([GREETING]),
 };
 const sprites = lazyArt(ART);
-// The clock's face (the midnight family's clock); what stands in the free top corners, in this order (the door always top-left).
+// The clock's face (the midnight family's clock); what stands in the free
+// top corners, in this order; the tall things (the door, and the clock, in
+// the family's own corner) take a card's top-right corner where they can.
 const JL_FACE = "#f1e6c8";
-const WANT = ["door", "table", "clock"];
+const WANT = ["door", "table", "clock"], TALL = ["door", "clock"];
 
 // ---- the plan (pure; the unit tests pin it down)
 // The evening's two scenes, by preference: at dusk the supper first, at night the midnight.
@@ -151,7 +154,7 @@ function plan(ctx, st = {}) {
   const day = Math.min(1, Math.max(0, ctx.dayIndex || 0)), none = { day, again: false, sprig: true, table: null, clock: null };
   if (day === 1) {
     if (beat === "after" || small) return { ...none, scene: "quiet", table: LAID, clock: "past" };
-    if (!st.given) return { ...none, scene: "etrennes" };
+    if (!st.given && (ctx.phase !== "night" || ctx.rising == null)) return { ...none, scene: "etrennes" };
     return { ...none, scene: evening(ctx) ? "stroll" : "wishes" };
   }
   if (beat === "before") {
@@ -174,11 +177,20 @@ function marked(st, scene) {
 
 // ---- the scenery
 // The corners for the show's things (pure): the free top corners of the
-// upper cards (two on a card 200 px wide or more, the left one first) in
-// WANT's order; null for a thing without a corner (the story goes on without it).
+// upper cards (two on a card 200 px wide or more, one on a narrower card)
+// in WANT's order; a tall thing takes the top-right one where it can (it
+// rises over the bottom of the card above, and a tile's right half is
+// usually empty, its icon and name on the left), the others the top-left
+// one; null for a thing without a corner (the story goes on without it).
 function corners(cards) {
-  const slots = cards.flatMap((c) => (c.width >= 200 ? [{ el: c.el, zone: "top-left" }, { el: c.el, zone: "top-right" }] : [{ el: c.el, zone: "top-left" }]));
-  return Object.fromEntries(WANT.map((id, i) => [id, slots[i] || null]));
+  const free = cards.map((c) => ({ el: c.el, zones: c.width >= 200 ? ["top-left", "top-right"] : ["one"] }));
+  return Object.fromEntries(WANT.map((id) => {
+    const s = free.find((f) => f.zones.length);
+    if (!s) return [id, null];
+    const like = TALL.includes(id) ? "top-right" : "top-left", zone = s.zones.includes(like) || s.zones[0] === "one" ? like : s.zones[0];
+    s.zones = s.zones[0] === "one" ? [] : s.zones.filter((z) => z !== zone);
+    return [id, { el: s.el, zone }];
+  }));
 }
 const live = (d) => (d && !d.dead ? d : null);
 // One of the show's things in its corner (made once per window).
@@ -235,21 +247,27 @@ function dress(run, el, look, who, what) {
 }
 const castOf = (C, run, look, list) => list.map(([who, what]) => C.actor(sprites()[who], who, { dress: (el) => dress(run, el, look, who, what) }));
 // A walk to a stop and a beat there (the sleigh family's walk, the stop
-// placed by the show): at one of its things, or beside the door (on its
-// right, where the householder looks out). → the pass's { done, … }
-async function visit(run, ctx, who, at, beat, what) {
+// placed by the show, and no other: stops without a picture get none of
+// the family's): at one of its things, or beside the door (on the side
+// towards the card's middle, where the householder looks out). Each place
+// has its own stops ("visit-door", "visit-table"), so a window that goes on from
+// one scene to the next never stops at the other's place. → the pass's { done, … }
+async function visit(run, ctx, who, at, beat, what, place) {
   if (!(await run.settle(1500))) return { done: false };
-  // n: 0, the one stop the show places and no other (a beat at another card would open the door from afar)
-  const look = LOOKS.of(ctx), stops = at ? { id: "visit", ms: 500, n: 0 } : null;
+  const look = LOOKS.of(ctx), stops = at ? { id: `visit-${place}`, ms: 500 } : null;
   if (stops) bringerStops(run, stops, { at: [at], frame: 0 });
   return bringerPass(run, {
     sprite: sprites()[who], name: who, look, side: run.jlSide, speed: who === "caller" ? 58 : 54, frames: { walk: 4, jump: JUMP, slip: 5, stand: STAND, give: GIVE },
     dress: (el) => dress(run, el, look, who, what), stops, onStop: (spot, a, C) => beat(a, C),
   });
 }
+// The stop beside the door, on its side towards the card's middle → { el,
+// frac, face (the way to the door: -1 left) }, or null without the door.
 function besideDoor(run) {
   const box = live(run.jl.door) && firstBox(run.jl.door), c = box && box.card;
-  return c ? { el: c.el, frac: Math.max(0.05, Math.min(0.95, (box.x + box.w + 16 - c.left) / c.width)) } : null;
+  if (!c) return null;
+  const face = box.x + box.w / 2 > c.left + c.width / 2 ? 1 : -1, x = face > 0 ? box.x - 16 : box.x + box.w + 16;
+  return { el: c.el, frac: Math.max(0.05, Math.min(0.95, (x - c.left) / c.width)), face };
 }
 // A follower's frame from its movement on the trail: walking, jumping or standing.
 function trailPose(run, s, m) {
@@ -271,16 +289,16 @@ async function quiet(run, ctx) {
 }
 // The parent hangs the sprig over the door; hung already: looks up at it.
 async function sprig(run, ctx, p, D) {
-  const d = run.jl.door;
-  const r = await visit(run, ctx, "parent", besideDoor(run), async (a, C) => {
+  const d = run.jl.door, at = besideDoor(run), f = at ? at.face : -1;
+  const r = await visit(run, ctx, "parent", at, async (a, C) => {
     if (!p.again) {
-      if (!(await C.hold([[a, GIVE, -1]], 800))) return false;
+      if (!(await C.hold([[a, GIVE, f]], 800))) return false;
       setProp(run, d, doorFrame(CLOSED, true));
       see(D, "hung");
-    } else if (!(await C.hold([[a, STAND, -1]], 1200))) return false;
+    } else if (!(await C.hold([[a, STAND, f]], 1200))) return false;
     sprigSparkle(run, d);
-    return C.hold([[a, STAND, -1]], 800);
-  });
+    return C.hold([[a, STAND, f]], 800);
+  }, null, "door");
   await run.sleep(1400);
   return r.done;
 }
@@ -293,7 +311,7 @@ async function table(run, ctx, p, D) {
     see(D, "laid");
     sparkle(run, d, 26, 6);
     return C.hold([[a, STAND]], 600);
-  });
+  }, null, "table");
   await run.sleep(1400);
   return r.done;
 }
@@ -321,9 +339,11 @@ async function midnight(run, ctx, p, D) {
   if (!on) { await strike(); clockHands(run, live(clock), "past"); return walkOn(run, null, null); }
   return walkOn(run, on, async (C, lg) => {
     const [h, q, k] = castOf(C, run, look, [["parent"], ["partner"], ["kid"]]);
-    const cx = on.box ? on.box.x + on.box.w / 2 : (lg.c.l + lg.c.r) / 2, d = -1, from = Math.max(cx + 40, lg.c.r - 26);
-    if (!(await enter(C, lg, [[h, cx - 9], [q, cx + 9], [k, Math.min(from, cx + 38)]], from, d))) return false;
-    const pose = (fh, fk) => [[h, fh, -d], [q, fh, d], [k, fk, d]];
+    // they come from the side of the card away from the door's corner (s: 1 from the right) and walk on that way
+    const cx = on.box ? on.box.x + on.box.w / 2 : (lg.c.l + lg.c.r) / 2, s = cx > (lg.c.l + lg.c.r) / 2 ? -1 : 1, d = -s;
+    const from = s > 0 ? Math.max(cx + 40, lg.c.r - 26) : Math.min(cx - 40, lg.c.l + 26), kx = s > 0 ? Math.min(from, cx + 38) : Math.max(from, cx - 38);
+    if (!(await enter(C, lg, [[h, cx - s * 9], [q, cx + s * 9], [k, kx]], from, d))) return false;
+    const pose = (fh, fk) => [[h, fh, s], [q, fh, -s], [k, fk, -s]];
     const [ok] = await Promise.all([C.hold(pose(STAND, STAND), p.again ? 600 : 2400), strike()]);
     if (!ok) return false;
     C.wait(700).then((go) => go && sprigSparkle(run, door));
@@ -337,19 +357,19 @@ async function midnight(run, ctx, p, D) {
 // the householder holds out the envelope; they change hands; the door
 // closes and the caller goes on with the envelope.
 async function etrennes(run, ctx, p, D) {
-  const d = run.jl.door, at = besideDoor(run);
+  const d = run.jl.door, at = besideDoor(run), f = at ? at.face : -1;
   const r = await visit(run, ctx, "caller", at, async (a, C) => {
-    if (!(await C.hold([[a, STAND, -1]], 500))) return false;
+    if (!(await C.hold([[a, STAND, f]], 500))) return false;
     setProp(run, d, doorFrame(OPEN_ENVELOPE, true));
-    if (!(await C.hold([[a, GIVE, -1]], 1100))) return false;
+    if (!(await C.hold([[a, GIVE, f]], 1100))) return false;
     drop(a.el, "calendar");
     carry(run, a.el, "envelope");
     setProp(run, d, doorFrame(OPEN_CALENDAR, true));
     see(D, "given");
-    if (!(await C.hold([[a, STAND, -1]], 1000))) return false;
+    if (!(await C.hold([[a, STAND, f]], 1000))) return false;
     setProp(run, d, doorFrame(CLOSED, true));
-    return C.hold([[a, STAND, -1]], 400);
-  }, "calendar");
+    return C.hold([[a, STAND, f]], 400);
+  }, "calendar", "door");
   setProp(run, d, doorFrame(CLOSED, true));
   await run.sleep(1400);
   return r.done && !!at;
@@ -445,7 +465,7 @@ defineSeason({
     decor: { name: "the door", id: "door", min: 1 },
   },
   internals: {
-    ART, JL_PAL, PEOPLE, KID, ADULT, DOOR, TABLE, SPRIG, ENVELOPE, CALENDAR, GREETING, WANT, EVE, DONE,
+    ART, JL_PAL, PEOPLE, KID, ADULT, DOOR, TABLE, SPRIG, ENVELOPE, CALENDAR, GREETING, WANT, TALL, EVE, DONE,
     CLOSED, OPEN_ENVELOPE, OPEN_CALENDAR, DOOR_SPRIG, BARE, LAID, JUMP, STAND, GIVE, KISS, WAVE, CHEER, plan, marked, corners, doorFrame, people, sprites,
   },
 });

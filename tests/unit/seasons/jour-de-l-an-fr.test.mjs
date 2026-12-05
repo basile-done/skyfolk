@@ -12,8 +12,9 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "jour-de-l-an-fr";
 const S = T.season(ID);
+const SRC = fs.readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
 const I = S.internals;
-const { ART, KID, ADULT, DOOR, TABLE, SPRIG, ENVELOPE, CALENDAR, GREETING, WANT, EVE, CLOSED, OPEN_ENVELOPE, OPEN_CALENDAR, DOOR_SPRIG, BARE, LAID, STAND, GIVE, KISS, CHEER, plan, marked, corners, doorFrame } = I;
+const { ART, KID, ADULT, DOOR, TABLE, SPRIG, ENVELOPE, CALENDAR, GREETING, WANT, TALL, EVE, CLOSED, OPEN_ENVELOPE, OPEN_CALENDAR, DOOR_SPRIG, BARE, LAID, STAND, GIVE, KISS, CHEER, plan, marked, corners, doorFrame } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const EVENING = [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }];
@@ -92,13 +93,14 @@ describe("jour-de-l-an-fr: the scene per day and phase", () => {
     assert.deepEqual(marked({}, "supper"), { round: ["supper"] }, "the supper leaves only its place in the round");
     assert.deepEqual(marked({}, "wishes"), {}, "the wishes leave nothing");
   });
-  test("1 Jan: the small hours (\"after\") quiet with the table left and the clock past twelve; then the étrennes until seen; then wishes by day, a walk in the evening", () => {
+  test("1 Jan: the small hours (\"after\") quiet with the table left and the clock past twelve; then the étrennes until seen, by day and at dusk (at night only when the date has had no day: rising unknown); then wishes by day, a walk in the evening", () => {
     const sm = day(1, "night", { rising: true });
     assert.deepEqual([sm.scene, ...PROPS(sm)], ["quiet", true, LAID, "past"]);
     for (const phase of ["dawn", "morning", "afternoon", "dusk", "night"]) {
-      const p = day(1, phase, { rising: phase === "night" ? false : null });
+      const p = day(1, phase, { rising: null });
       assert.deepEqual([p.scene, ...PROPS(p)], ["etrennes", true, null, null], phase);
     }
+    assert.equal(day(1, "night", { rising: false }).scene, "stroll", "nobody calls at the door late in the evening");
     const given = marked({}, "etrennes");
     assert.deepEqual(given, { given: true });
     for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(day(1, phase, {}, given).scene, "wishes");
@@ -132,7 +134,8 @@ describe("jour-de-l-an-fr: the scene per day and phase", () => {
     assert.ok(!polarDay.some((s) => ["supper", "midnight"].includes(s)));
     for (const s of ["sprig", "table", "etrennes", "wishes"]) assert.ok(polarDay.includes(s), s);
     const polarNight = [0, 1].flatMap((d) => [true, false].map((rising) => day(d, "night", { rising }).scene));
-    assert.deepEqual(polarNight, ["quiet", "midnight", "quiet", "etrennes"]);
+    assert.deepEqual(polarNight, ["quiet", "midnight", "quiet", "stroll"]);
+    assert.equal(day(1, "night", { rising: null }).scene, "etrennes", "a night with no day known: the étrennes");
     assert.equal(day(0, "night", { rising: false }).sprig, true, "the sprig hangs at the kiss, seen hung or not");
   });
   test("the weather does not change the plan (LOOKS carries it)", () => {
@@ -141,10 +144,17 @@ describe("jour-de-l-an-fr: the scene per day and phase", () => {
       assert.equal(day(1, o.phase, { ...o, family }).scene, day(1, o.phase, o).scene);
     }
   });
-  test("the corners: the door top-left on the first card, then the table, then the clock", () => {
-    assert.deepEqual(WANT, ["door", "table", "clock"]);
-    assert.deepEqual(corners([{ el: "a", width: 300 }, { el: "b", width: 150 }]), { door: { el: "a", zone: "top-left" }, table: { el: "a", zone: "top-right" }, clock: { el: "b", zone: "top-left" } });
-    assert.deepEqual(corners([{ el: "a", width: 150 }]), { door: { el: "a", zone: "top-left" }, table: null, clock: null });
+  test("the corners: the door on the first card, then the table, then the clock; the tall door and the clock top-right (a tile's right half is usually empty), the table top-left", () => {
+    assert.deepEqual([WANT, TALL], [["door", "table", "clock"], ["door", "clock"]]);
+    assert.deepEqual(corners([{ el: "a", width: 300 }, { el: "b", width: 150 }]), { door: { el: "a", zone: "top-right" }, table: { el: "a", zone: "top-left" }, clock: { el: "b", zone: "top-right" } });
+    assert.deepEqual(corners([{ el: "a", width: 150 }]), { door: { el: "a", zone: "top-right" }, table: null, clock: null });
+    assert.deepEqual(corners([{ el: "a", width: 150 }, { el: "b", width: 150 }, { el: "c", width: 150 }]), { door: { el: "a", zone: "top-right" }, table: { el: "b", zone: "top-left" }, clock: { el: "c", zone: "top-right" } });
+  });
+  test("each place has its own stops (the door's, the table's): a window going from one scene to the next never plays a beat at the other's place; no n: the family puts up none of its own", () => {
+    assert.match(SRC, /id: `visit-\$\{place\}`, ms: 500 \}/);
+    assert.doesNotMatch(SRC.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"), /n: 0/);
+    assert.equal((SRC.match(/, "door"\);/g) || []).length, 2, "the sprig and the étrennes at the door");
+    assert.match(SRC, /\}, null, "table"\);/);
   });
   test("the evening's round has both scenes, in the order of the phase", () => {
     assert.deepEqual(EVE, { dusk: ["supper", "midnight"], night: ["midnight", "supper"] });
@@ -200,7 +210,7 @@ describe("jour-de-l-an-fr: sprites and content", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/jour-de-l-an-fr.js", import.meta.url), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
     assert.ok(!/\bfw[A-Z]\w*|\bconfetti\w*|\bpopperBurst\b/.test(src));
     assert.ok(/\bclockStrike\(run, [^;]*\{ sparks: false \}/.test(src), "the strike without sparks");
-    assert.ok(/stops = at \? \{ id: "visit", ms: \d+, n: 0 \}/.test(src), "a walk stops only where the show places its stop (no beat at the door from another card)");
+    assert.ok(/stops = at \? \{ id: `visit-\$\{place\}`, ms: \d+ \}/.test(src), "a walk stops only where the show places its stop (stops without a picture: none of the family's)");
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.JL_PAL, `${k}: ${ch}`);
