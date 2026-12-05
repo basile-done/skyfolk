@@ -150,6 +150,8 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
     const at = corners([{ el: "a", width: 300 }, { el: "b", width: 150 }], WANT.eve);
     assert.deepEqual(at, { stall: { el: "a", zone: "top-left" }, plate: { el: "a", zone: "top-right" }, clock: { el: "b", zone: "top-left" } });
     assert.deepEqual(corners([{ el: "one", width: 150 }], WANT.eve), { stall: { el: "one", zone: "top-left" }, plate: null, clock: null }, "one corner: the stall only");
+    assert.deepEqual(corners([{ el: "a", width: 150 }, { el: "b", width: 290 }, { el: "c", width: 150 }], WANT.newYear),
+      { sea: { el: "b", zone: "top-left" }, clock: { el: "a", zone: "top-left" } }, "the sea on the widest card, for the swimmers' run");
     assert.deepEqual(Object.keys(EVE), ["dusk", "night"]);
   });
 });

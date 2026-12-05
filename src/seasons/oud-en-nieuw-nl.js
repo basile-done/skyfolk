@@ -192,9 +192,14 @@ const rough = (ctx) => !!ctx && (ctx.family === "storm" || /windy/.test(ctx.cond
 // ---- the scenery
 // The corners (pure): the free top corners of the upper cards (two on a
 // card 200 px wide or more) in want's order; null for a thing without one.
+// The sea takes a corner of the widest card, so the swimmers have a run.
 function corners(cards, want) {
-  const slots = cards.flatMap((c) => (c.width >= 200 ? [{ el: c.el, zone: "top-left" }, { el: c.el, zone: "top-right" }] : [{ el: c.el, zone: "top-left" }]));
-  return Object.fromEntries(want.map((id, i) => [id, slots[i] || null]));
+  const free = cards.flatMap((c) => (c.width >= 200 ? [{ el: c.el, zone: "top-left", w: c.width }, { el: c.el, zone: "top-right", w: c.width }] : [{ el: c.el, zone: "top-left", w: c.width }]));
+  const widest = Math.max(0, ...free.map((s) => s.w));
+  return Object.fromEntries(want.map((id) => {
+    const s = free.splice(Math.max(0, id === "sea" ? free.findIndex((f) => f.w === widest) : 0), 1)[0];
+    return [id, s ? { el: s.el, zone: s.zone } : null];
+  }));
 }
 const wantOf = (ctx) => (ctx.part === "after" ? WANT.after : ctx.dayIndex ? WANT.newYear : WANT.eve);
 // A still glow (no breathing: the lamp is steady).
