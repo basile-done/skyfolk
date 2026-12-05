@@ -855,6 +855,220 @@ describe("toolkit: an ember fire (family embers)", () => {
   }));
 });
 
+describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and sky, small moves)", () => {
+  test("line: both ends included, rounded; outside the grid ignored", () => {
+    const g = K.grid(5, 3);
+    K.line(g, 0, 0, 4, 2, "x");
+    assert.deepEqual(K.out(g), ["x....", ".xx..", "...xx"]);
+    const h = K.grid(3, 3);
+    K.line(h, 1, -2, 1, 5, "y");
+    assert.deepEqual(K.out(h), [".y.", ".y.", ".y."]);
+    const one = K.grid(2, 1);
+    K.line(one, 1, 0, 1, 0, "z");
+    assert.deepEqual(K.out(one), [".z"], "a single point");
+  });
+  test("eyesOf: the lowest row with sksks → [y, first eye, last eye]; one: a profile's sks counts; none: null", () => {
+    const face = ["..sksks..", ".sksksk..", "..sss...."];
+    assert.deepEqual(K.eyesOf(face), [1, 2, 4], "the lowest such row");
+    assert.equal(K.eyesOf(["..sks..", "..sss.."]), null, "one eye does not count by default");
+    assert.deepEqual(K.eyesOf(["..sks..", "..sss.."], true), [0, 3, 3]);
+    assert.deepEqual(K.eyesOf([".sksks.", "..sks.."], true), [1, 3, 3], "the lowest row wins");
+  });
+  test("shadesAt: shadesOn's at, one pixel past each outer eye; none on the frames in skip", () => {
+    const F = ["......", ".sksks", ".sssss"], at = K.shadesAt([1]);
+    assert.deepEqual(at(F, 0), [1, 1, 5]);
+    assert.equal(at(F, 1), null, "skipped");
+    assert.equal(at(["....", "...."], 0), null, "no face");
+    assert.deepEqual(K.shadesAt([], true)(["..sks"], 0), [0, 2, 4], "a profile");
+    assert.deepEqual(K.shadesOn([F], K.shadesAt())[0][2], "..kkkkk.", "on the outlined grid");
+  });
+  test("pinOn: the mark down rows under the collar, its right edge one pixel inside the coat's front; o.out, o.row; no coat: none", () => {
+    const F = ["..ss..", ".cccc.", ".cccc.", ".cccc.", ".cccc."], M = ["ab", "cd"];
+    const [g] = K.pinOn([F], "c", M);
+    assert.deepEqual([g.length, g[0].length], [7, 8], "the outlined grid");
+    assert.deepEqual(g.slice(4, 6), ["...ab...", "...cd..."], "rows 3-4 of the frame, right edge at column 3");
+    assert.deepEqual(K.pinOn([F], "c", M, { out: 1, down: 1 })[0].slice(3, 5), ["....ab..", "....cd.."]);
+    assert.deepEqual(K.pinOn([F], "c", M, { row: (r) => r.includes("s") && r.includes("c") })[0], K.blank(8, 7), "no such collar row: none");
+    assert.deepEqual(K.pinOn([["....", "...."]], "c", M)[0], K.blank(6, 4));
+  });
+  test("basilPot and CLAY_JUG: shared rows in the show's palette; the pot's three frames, more on the flagged ones", () => {
+    const pot = K.basilPot();
+    assert.equal(pot.length, 3);
+    for (const f of pot) assert.deepEqual([f.length, f[0].length], [14, 9]);
+    assert.ok(!/[fH]/.test(pot[0].join("")) && /f/.test(pot[1].join("")), "the flag only on frames 1 and 2");
+    assert.notDeepEqual(pot[1], pot[2], "2: the dome stroked");
+    assert.deepEqual(pot[1].slice(3), pot[0].slice(3), "the same pot under the flag");
+    const more = K.basilPot((P, H) => { P(0, 0, "K"); H(1, 2, 1, "K"); });
+    assert.equal(more[0][0][0], ".", "not on the bare pot");
+    assert.deepEqual([more[1][0][0], more[2][1].slice(1, 3)], ["K", "KK"]);
+    assert.deepEqual([K.CLAY_JUG.length, K.CLAY_JUG[0].length], [8, 6]);
+    assert.ok(K.CLAY_JUG.every((r) => /^[.Ttf]+$/.test(r)));
+  });
+  test("cell: 0 the small hours, 1 dawn … 5 night, 3 without a phase; WILD: a storm or the exceptional", () => {
+    assert.deepEqual(["dawn", "morning", "afternoon", "dusk", "night"].map((phase) => K.cell({ phase })), [1, 2, 3, 4, 5]);
+    assert.equal(K.cell({ phase: "night", rising: true }), 0);
+    assert.equal(K.cell({ phase: "night", rising: false }), 5);
+    assert.equal(K.cell({}), 3);
+    assert.deepEqual(["clear", "partly", "cloudy", "fog", "rain", "storm", "snow", "exceptional"].filter(K.WILD), ["storm", "exceptional"]);
+  });
+  test("skyLook: palm under rain, a storm, snow or the exceptional, else nod; o.warm in the cold, o.grey under a grey sky", () => {
+    const fams = ["clear", "partly", "cloudy", "fog", "rain", "storm", "snow", "exceptional"];
+    assert.deepEqual(fams.map((family) => K.skyLook({ family, band: "cold" })), ["nod", "nod", "nod", "nod", "palm", "palm", "palm", "palm"]);
+    assert.deepEqual(fams.map((family) => K.skyLook({ family, band: "freezing" }, { warm: true })), ["warm", "warm", "warm", "warm", "palm", "palm", "palm", "palm"]);
+    assert.equal(K.skyLook({ family: "clear", band: "mild" }, { warm: true }), "nod");
+    assert.deepEqual(fams.map((family) => K.skyLook({ family }, { grey: true })), ["nod", "nod", "shrug", "shrug", "palm", "palm", "palm", "palm"]);
+  });
+  test("onCardEl: a pick of the one card", () => {
+    assert.deepEqual(K.onCardEl("b")([{ el: "a" }, { el: "b" }, { el: "c" }]).map((c) => c.el), ["b"]);
+  });
+  const fxRun = () => { const fx = []; return { fx, run: { fx: (el, kf, o) => { fx.push({ el, kf, o }); return { el }; } } }; };
+  test("bob, nod: translate through ys on a cast actor's body or an element; ms or options; none without one", () => {
+    const { run, fx } = fxRun(), sq = {}, a = { el: { sq } }, el = {};
+    K.bob(run, a, [0, -3, 0], 380);
+    K.bob(run, el, [0, 2], { duration: 900, easing: "ease-in-out" }, "X");
+    K.nod(run, a);
+    assert.equal(K.nod(run, null), null);
+    assert.deepEqual(fx.map((f) => [f.el, f.kf.map((k) => k.transform), f.o]), [
+      [sq, ["translateY(0px)", "translateY(-3px)", "translateY(0px)"], { duration: 380 }],
+      [el, ["translateX(0px)", "translateX(2px)"], { duration: 900, easing: "ease-in-out" }],
+      [sq, ["translateY(0px)", "translateY(2px)", "translateY(0px)"], { duration: 450 }],
+    ]);
+  });
+  test("rise: o.frame, o.op at the fullest, o.clear held under the keep-clear line", () => {
+    const keep = document.createElement, made = [], fx = [];
+    document.createElement = () => ({ set innerHTML(html) { this.content = { firstChild: { html } }; } });
+    const run = { fx: (el, kf, o) => { fx.push({ kf, o }); return { finished: new Promise(() => {}) }; } }, parent = { appendChild: (e) => made.push(e) };
+    const sp = { url: "data:x", w: 8, h: 6, n: 3 };
+    try {
+      K.rise(run, parent, sp, 100, 500, { frame: 2, op: 0.7, dx: 0, up: 20 });
+      assert.match(made[0].html, /left:96px;top:494px;/);
+      assert.match(made[0].html, /translateX\(-16px\)/, "frame 2");
+      assert.equal(fx[0].kf[1].opacity, 0.7);
+      K.rise(run, parent, sp, 100, T.KEEP.y, { clear: true, up: 20 });
+      assert.match(made[1].html, new RegExp(`top:${Math.round(T.KEEP.y + 6 + 20 + 4 - 6)}px;`), "held so it never rises into the zone");
+      K.rise(run, parent, sp, 100, T.KEEP.y);
+      assert.match(made[2].html, new RegExp(`top:${Math.round(T.KEEP.y - 6)}px;`), "without clear: where asked");
+      assert.match(made[2].html, /translateX\(-0px\)|translateX\(0px\)/, "frame 0 by default");
+    } finally { document.createElement = keep; }
+  });
+  test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
+    const keep = [T.DECOR.redraw, T.DECOR.state];
+    const fx = [], run = { dead: false, fx: (el, kf, o) => { const a = { el, kf, o }; a.finished = new Promise((ok) => { a.end = ok; }); fx.push(a); return a; } };
+    const mk = (tag) => ({ tag, removed: false, remove() { this.removed = true; } });
+    const g = { kids: [], insertBefore(e, b) { this.kids.splice(this.kids.indexOf(b), 0, e); } };
+    const d = { dead: false, data: { f: 0 }, g, boxes: new Map([["c", { el: mk("old0") }]]) };
+    let n = 0;
+    T.DECOR.redraw = (x) => { const el = mk(`new${++n}`); x.boxes = new Map([["c", { el }]]); g.kids = [el]; };
+    T.DECOR.state = "shown";
+    try {
+      const p1 = K.fadeFrame(run, d, 2, 1200), p2 = K.fadeFrame(run, d, 3);
+      assert.equal(d.data.f, 2, "the new value from the start");
+      assert.deepEqual(g.kids.map((e) => e.tag), ["old0", "new1"], "the old box under the new one, both shown");
+      assert.deepEqual(fx.map((a) => [a.el.tag, a.kf, a.o.duration]), [["old0", [{ opacity: 1 }, { opacity: 0 }], 1200], ["new1", [{ opacity: 0 }, { opacity: 1 }], 1200]]);
+      fx.forEach((a) => a.end());
+      assert.equal(await p1, true);
+      assert.equal(fx[0].el.removed, true, "the old box removed");
+      assert.equal(await Promise.race([p2, new Promise((ok) => setTimeout(() => ok("waiting"), 20))]), "waiting", "the second waits, then fades");
+      assert.equal(d.data.f, 3);
+      fx.slice(2).forEach((a) => a.end());
+      assert.equal(await p2, true);
+      assert.equal(await K.fadeFrame(run, d, 3), true, "nothing to do");
+      T.DECOR.state = "faded";
+      assert.equal(await K.fadeFrame(run, d, 4), true);
+      assert.deepEqual([d.data.f, fx.length], [4, 4], "not shown: at once, no fade");
+      assert.equal(await K.fadeFrame(run, null, 1), true);
+    } finally { [T.DECOR.redraw, T.DECOR.state] = keep; }
+  });
+  const castWith = () => {
+    const loops = [], run = { dead: false, fx: (el, kf, o) => { loops.push({ el, kf, o }); return { cancel() {} }; },
+      wear: (el, sp, x, y, look) => { const img = { style: {}, dataset: { look } }; el.imgs.push(img); return img; },
+      actor: () => { const el = { imgs: [{ style: {} }], dataset: {}, style: {}, fl: { style: {} }, querySelectorAll: () => el.imgs }; return el; } };
+    return { C: K.cast(run, true), loops };
+  };
+  test("C.pose: the walk cycle; a.carry two frames from it at half the cycle; a.still a frame held", () => {
+    const { C, loops } = castWith(), a = C.actor({ w: 10, h: 10 }, "x", { cycle: 400 });
+    const kf = () => loops[loops.length - 1].kf.map((k) => k.transform);
+    C.pose(a, -1);
+    assert.deepEqual([kf(), loops[0].o.duration], [["translateX(0px)", "translateX(-40px)"], 400]);
+    a.carry = 8;
+    C.pose(a, -1);
+    assert.deepEqual([kf(), loops[1].o.duration], [["translateX(-80px)", "translateX(-100px)"], 200]);
+    a.still = 6;
+    C.pose(a, -1);
+    assert.deepEqual([loops.length, a.strips[0].style.transform], [2, "translateX(-60px)"], "held, no cycle");
+    C.pose(a, 3);
+    assert.equal(a.strips[0].style.transform, "translateX(-30px)", "a frame is a frame");
+  });
+  test("C.wear: one more strip on the body, on the body's frame now, stepping with it from the next pose", () => {
+    const { C } = castWith(), a = C.actor({ w: 10, h: 10 }, "x");
+    C.pose(a, 5);
+    const img = C.wear(a, { url: "u" }, "smudge");
+    assert.deepEqual([img.dataset.look, img.style.transform, a.strips.length], ["smudge", "translateX(-50px)", 2]);
+    C.pose(a, 2);
+    assert.equal(img.style.transform, "translateX(-20px)");
+  });
+});
+
+describe("toolkit: one tile, a mirrored spot, the sea (families tiles, spots, sea)", () => {
+  test("setTile: one tile to a frame; f < 0 hides it; true when it shows and did not before", () => {
+    const t = { dataset: {}, style: {}, firstChild: { style: {} } }, sp = { w: 32 };
+    assert.equal(K.setTile(t, sp, 2), true, "never set");
+    assert.deepEqual([t.style.opacity, t.firstChild.style.transform], [1, "translateX(-64px)"]);
+    assert.equal(K.setTile(t, sp, 3), false, "already shown");
+    assert.equal(K.setTile(t, sp, -1), false);
+    assert.equal(t.style.opacity, 0);
+    assert.equal(K.setTile(t, sp, 0), true, "shown again");
+  });
+  test("cardSpots, spotFrame: a spot with flip is mirrored; spotFrame turns it either way", () => {
+    let spec;
+    const run = { decorate: (s) => (spec = Object.assign(s, { boxes: new Map(), dead: false })), fx: () => {} };
+    const sp = { url: "data:x", w: 10, h: 8, n: 3 }, s1 = { el: "c", frac: 0, frame: 1, flip: true };
+    const d = K.cardSpots(run, "pots", [s1], { h: 8, sprite: () => sp });
+    const el = { set innerHTML(v) { this.html = v; } }, box = { el, card: { el: "c", top: 50 }, x: 0, y: 0, w: 100, h: 8, data: spec.data };
+    spec.draw(box);
+    assert.match(el.html, /transform:scaleX\(-1\)/);
+    const inner = { style: {} }, spot = { style: { width: "10px" }, firstChild: inner, querySelector: () => ({ style: {} }) };
+    d.boxes.set("c", { el: { querySelector: () => spot } });
+    assert.equal(K.spotFrame(d, s1, 2, false), spot);
+    assert.deepEqual([s1.frame, s1.flip, inner.style.transform], [2, false, ""]);
+    K.spotFrame(d, s1, 0, true);
+    assert.equal(inner.style.transform, "scaleX(-1)");
+    K.spotFrame(d, s1, 1);
+    assert.equal(inner.style.transform, "scaleX(-1)", "kept when not given");
+  });
+  test("seaOn: the show's tile by the time and the weather, rolling, fixed, fading in; remove fades it out", async () => {
+    const S = { waves: { url: "w", w: 16, h: 10 }, wavesNight: { url: "n", w: 16, h: 12 }, wavesFog: { url: "f", w: 16, h: 9 } }, fx = [];
+    const run = { dead: false, stage: { appendChild() {} }, fx: (el, kf, o) => { fx.push({ el, kf, o }); return { finished: Promise.resolve() }; } };
+    const keep = document.createElement;
+    document.createElement = () => ({ dataset: {}, style: {}, remove() { this.gone = true; }, set innerHTML(v) { this.html = v; this.firstChild = { tag: "row" }; } });
+    try {
+      const sea = K.seaOn(run, { phase: "dusk", family: "clear" }, S, { ms: 700, cls: "my-sea" });
+      assert.deepEqual([sea.H, sea.el.className, "sfFixed" in sea.el.dataset], [12, "my-sea", true]);
+      assert.match(sea.el.html, /url\(n\)/);
+      assert.deepEqual([fx[0].kf[1].transform, fx[0].o.duration, fx[0].o.iterations], ["translateX(-16px)", 700, Infinity]);
+      assert.deepEqual(fx[1].kf, [{ opacity: 0 }, { opacity: 1 }]);
+      assert.equal(K.seaOn(run, { phase: "morning", family: "fog" }, S).H, 9);
+      assert.equal(K.seaOn(run, { phase: "morning", family: "rain" }, S).H, 10);
+      assert.equal(fx[fx.length - 2].o.duration, 1600, "1600 ms a tile by default");
+      await sea.remove();
+      assert.equal(sea.el.gone, true);
+    } finally { document.createElement = keep; }
+  });
+  test("cruise: across the way dir goes in ms, lift px up; dx, span, bob; still: in place", async () => {
+    const fx = [], run = { fx: (el, kf, o) => { fx.push({ kf: kf.map((k) => k.transform), o }); return { finished: Promise.resolve() }; } };
+    assert.equal(await K.cruise(run, {}, 20, 10, 1, 5000, { lift: 6 }), true);
+    assert.deepEqual([fx[0].kf[0], fx[0].kf[8], fx[0].o.duration, fx[0].o.easing], ["translate(calc(0.00vw + -20px),calc(100vh - 16px))", "translate(calc(100.00vw + 0px),calc(100vh - 16px))", 5000, "linear"]);
+    await K.cruise(run, {}, 20, 10, -1, 5000, { dx: 4, span: 40 });
+    assert.deepEqual([fx[1].kf[0], fx[1].kf[8]], ["translate(calc(100.00vw + 4px),calc(100vh - 10px))", "translate(calc(0.00vw + -36px),calc(100vh - 10px))"]);
+    await K.cruise(run, {}, 20, 10, 1, 5000, { still: 0.5 });
+    assert.ok(fx[2].kf.every((k) => k === "translate(calc(50.00vw + -10px),calc(100vh - 10px))"), "moored");
+    await K.cruise(run, {}, 20, 10, 1, 5000, { bob: 6 });
+    assert.notEqual(fx[3].kf[1].split(",")[1], fx[3].kf[0].split(",")[1], "bobs");
+    const cut = { fx: () => ({ finished: Promise.reject(new Error("cancelled")) }) };
+    assert.equal(await K.cruise(cut, {}, 20, 10, 1, 100), false);
+  });
+});
+
 describe("toolkit: doors (family doors)", () => {
   test("DOOR_PAL: three paints of the door, its frame, the band and the host", () => {
     assert.deepEqual(Object.keys(K.DOOR_PAL), ["portaAzul", "portaVerde", "portaCastanha"]);

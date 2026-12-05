@@ -58,7 +58,7 @@ function emberFire(run, card, o) {
   const d = run.decorate({
     id: o.id || "fire", zone: o.zone || "centre-top", at: o.at, w, h, inset: o.inset != null ? o.inset : 6, sink: o.sink != null ? o.sink : 3,
     data: { ...o.data, f: f0, scale, glow: o.glow || 0 },
-    pick: o.pick || ((cards) => cards.filter((c) => c.el === card.el)), grow: o.grow, leave: o.leave, ember,
+    pick: o.pick || onCardEl(card.el), grow: o.grow, leave: o.leave, ember,
     draw: (box) => {
       const b = box.data;
       box.el.innerHTML = `<div class="ember-w" style="position:absolute;left:${Math.round((w - sp.w) / 2)}px;top:${h - sp.h}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%;transform:scale(${b.scale})">`

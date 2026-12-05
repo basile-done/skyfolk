@@ -78,6 +78,58 @@ function snowTop(frames, o = {}) {
     return g.map((r) => r.join(""));
   });
 }
+// A straight line of pixels on grid g from (x0, y0) to (x1, y1), both ends included.
+function line(g, x0, y0, x1, y1, ch) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
+}
+// A face's eyes on a frame: the lowest row holding skin, eye, skin, eye,
+// skin ("sksks") → [y, first eye x, last eye x]; one: a row holding "sks"
+// (a face in profile, one eye) counts too, [y, x, x]. None: null.
+function eyesOf(f, one = false) {
+  for (let y = f.length - 1; y >= 0; y--) {
+    const i = f[y].indexOf("sksks");
+    if (i >= 0) return [y, i + 1, i + 3];
+    const j = one ? f[y].indexOf("sks") : -1;
+    if (j >= 0) return [y, j + 1, j + 1];
+  }
+  return null;
+}
+// shadesOn's at for faces found by eyesOf: the dark line one pixel past each
+// outer eye; none on the frames in skip (a bow, a face hidden).
+const shadesAt = (skip = [], one = false) => (f, i) => { if (skip.includes(i)) return null; const e = eyesOf(f, one); return e && [e[0], e[1] - 1, e[2] + 1]; };
+// A small mark pinned on a figure's coat (a buttonhole flower, a badge): per
+// frame an overlay on its outlined grid (paint it with ring: false). The
+// mark's rows go `down` (2) rows under the collar (the first row that
+// o.row(r) says, default the first holding the coat colour), its right edge
+// one pixel inside the coat's front (right) edge on that row and the next
+// (o.out: that many pixels further out). No coat on a frame: none.
+function pinOn(frames, coat, mark, o = {}) {
+  const down = o.down != null ? o.down : 2, row = o.row || ((r) => r.includes(coat));
+  return frames.map((f) => {
+    const g = blank(f[0].length + 2, f.length + 2), y = f.findIndex(row);
+    if (y < 0) return g;
+    const xr = Math.min(f[y + down].lastIndexOf(coat), f[y + down + 1].lastIndexOf(coat));
+    return xr < 0 ? g : stamp(g, mark, xr + (o.out || 0) - mark[0].length + 1, y + down + 1);
+  });
+}
+// The basil pot of the June saints (manjerico), 9 × 14: 0 bare, 1 with its
+// folded paper flag on a stick, 2 the flag and the dome stroked flat on the
+// left. Colours of the show's palette: B basil, m its dapple, T clay, t its
+// shade, f the paper, H the verse on it, a the stick. more(P, H): pixels
+// added to the flagged frames (pen's pixel and row: a paper carnation).
+function basilPot(more) {
+  return [0, 1, 2].map((k) => {
+    const g = grid(9, 14), [P, H] = pen(g);
+    [5, 7, 9, 9, 9, 7, 5].forEach((w, i) => { const a = (9 - w) / 2; for (let x = a; x < a + w; x++) if (!(k === 2 && x < 4 && i === 0)) P(x, 3 + i, (x + i) % 3 ? "B" : "m"); });
+    H(1, 7, 10, "T"); for (let y = 11; y <= 13; y++) { H(2, 5, y, "T"); P(6, y, "t"); }
+    if (k) { P(6, 2, "a"); H(6, 8, 0, "f"); H(6, 8, 1, "f"); P(7, 1, "H"); if (more) more(P, H); }
+    return out(g);
+  });
+}
+// A clay jug (jarro), 6 × 8, its handle on the right: T clay, t its shade,
+// f the glaze's light.
+const CLAY_JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 // Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
 // character can carry it (LOOKS.dress).
 const UMBRELLA = [

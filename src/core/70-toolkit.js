@@ -119,6 +119,16 @@ function windOf(ctx) {
   if (ctx.family === "rain") return 0;
   return 1;
 }
+// A family of wild weather (a storm, the exceptional), for a show's plan.
+const WILD = (f) => f === "storm" || f === "exceptional";
+// The time of day as one of six cells: 0 the small hours (night before
+// sunrise: ctx.rising), 1 dawn … 5 night (DAY_PHASES); 3 without a phase.
+const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : DAY_PHASES.indexOf(ctx.phase) + 1 || 3);
+// How a figure answers the sky: "palm" (a hand out: rain, a storm, snow,
+// the exceptional), else "nod"; o.warm: "warm" (hands rubbed) in the cold
+// and freezing bands; o.grey: "shrug" under a grey sky (cloudy, fog).
+const skyLook = (ctx, o = {}) => (["rain", "storm", "snow", "exceptional"].includes(ctx.family) ? "palm"
+  : o.warm && (ctx.band === "freezing" || ctx.band === "cold") ? "warm" : o.grey && (ctx.family === "cloudy" || ctx.family === "fog") ? "shrug" : "nod");
 
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
@@ -134,6 +144,8 @@ function keepChoice(cards, chosen, max, ok = () => true) {
   }
   return vis.slice(0, max);
 }
+// A decoration's pick: only the card whose element is el.
+const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 // A card for a scene need px wide; o: avoid, own, room (px free above it,
@@ -153,6 +165,27 @@ function pickCard(cards, need, o = {}) {
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
 // A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// A decoration's data[k] (k "f": its frame) to v by a cross-fade of ms
+// (2000): its boxes as they are fade out over the boxes drawn anew (data.k
+// is v from the start), never a cut; at once while the decorations are not
+// shown. A call while a fade runs waits for it. → Promise (false once the
+// decoration or the run is gone in it; true with nothing to do).
+function fadeFrame(run, d, v, ms = 2000, k = "f") {
+  if (!d || d.dead) return Promise.resolve(true);
+  if (d.fading) return d.fading.then(() => fadeFrame(run, d, v, ms, k));
+  if (d.data[k] === v) return Promise.resolve(true);
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  d.data[k] = v;
+  DECOR.redraw(d);
+  for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
+    const e = old.get(c);
+    if (!e || e === b.el) continue;
+    d.g.insertBefore(e, b.el);
+    fades.push(run.fx(e, [{ opacity: 1 }, { opacity: 0 }], o).finished, run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], o).finished);
+  }
+  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  return (d.fading = Promise.all(fades).then(done, done));
+}
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
 const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
@@ -197,12 +230,17 @@ function wearFrame(el, sp, x, y, look = "", f = 0) {
 }
 // A glow centred at (x, y) (bg: another gradient).
 const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
-// A picture floating up from (x, y) and fading; o: dx, up, ms, delay, cls.
+// A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
+// up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
+// fullest), clear (held low enough that it never rises into the keep-clear
+// zone: for a parent fixed at the stage's origin).
 function rise(run, parent, sp, x, y, o = {}) {
-  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  const up = o.up || 30;
+  if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -218,6 +256,11 @@ function actorAt(el) {
 // A point on an actor (a, or where actorAt says it is) from p = [x, y] in
 // its unmirrored box (viewport px).
 const onActor = (a, p) => ({ x: a.x + (a.d > 0 ? 1 : -1) * (p[0] - a.w / 2), y: a.y - a.h + 2 + p[1] });
+// A little up-and-down of an actor's body (a cast actor: its .sq layer) or
+// an element: translate(ax) through ys px (e.g. [0, 2, 0]); o: ms, or the
+// animation's options. → the Animation (none without one). nod: a nod, 2 px down and back.
+const bob = (run, a, ys, o = 450, ax = "Y") => { const el = a && (a.el ? a.el.sq : a); return el ? run.fx(el, ys.map((v) => ({ transform: `translate${ax}(${v}px)` })), typeof o === "number" ? { duration: o } : o) : null; };
+const nod = (run, a, ms = 450) => bob(run, a, [0, 2, 0], ms);
 // Is el on the page and shown (opacity 0.5 or more, as it is now)?
 const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
 // The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
@@ -401,12 +444,14 @@ function cast(run, tied, o = {}) {
     }
   };
   // frame: -1 walk cycle, a frame, or { from, n, ms }; dir: the facing.
+  // The walk cycle of an actor with a.still (a frame) is that frame held;
+  // with a.carry (a frame), two frames from it at half the cycle (laden).
   C.pose = (a, frame, dir = a.d) => {
     a.walk.forEach((w) => w.cancel());
     a.walk = [];
     a.d = dir;
     a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    const f = frame === -1 ? { from: 0, n: a.n, ms: a.cycle } : frame;
+    const f = frame !== -1 ? frame : a.still != null ? a.still : a.carry ? { from: a.carry, n: 2, ms: a.cycle / 2 } : { from: 0, n: a.n, ms: a.cycle };
     a.strips.forEach((img) => {
       if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
       const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
@@ -417,6 +462,15 @@ function cast(run, tied, o = {}) {
   C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
   // Another sheet of the same size for the body (a hat comes off).
   C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  // Pin one more strip on the body mid-scene (an overlay on its frame grid,
+  // data-look=name): it shows the body's frame now and steps with it from
+  // the next pose. → the img.
+  C.wear = (a, sp, name) => {
+    const img = run.wear(a.el, sp, null, null, name);
+    img.style.transform = a.strips[0] ? a.strips[0].style.transform : "";
+    a.strips = a.el.querySelectorAll("img.st");
+    return img;
+  };
   C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
   // Walk to x1 on leg g (footprints in its snow cap).
   C.walk = (a, g, x1, speed = a.speed) => {
@@ -656,4 +710,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { windOf, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
