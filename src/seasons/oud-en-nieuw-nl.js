@@ -476,6 +476,7 @@ defineSeason({
   id: "oud-en-nieuw-nl",
   name: "Oud en Nieuw",
   since: "0.2.7",
+  about: "The Dutch see the year out with oliebollen, round doughnuts fried in oil. On New Year's Day thousands run into the cold North Sea.",
   cultures: ["netherlands"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

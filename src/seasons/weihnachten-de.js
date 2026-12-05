@@ -418,6 +418,7 @@ defineSeason({
   id: "weihnachten-de",
   name: "Weihnachten",
   since: "0.2.7",
+  about: "German Christmas is prepared through four weeks of Advent. On the evening of 24 December the children wait outside a closed door until the tree is lit, then the presents are opened.",
   cultures: ["germany"],
   date: DATE.fixed(12, 24, 12, 26),
   region: "nationwide",

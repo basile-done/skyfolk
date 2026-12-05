@@ -1054,6 +1054,7 @@ defineSeason({
   id: "junii-brasovului",
   name: "Junii Brașovului",
   since: "0.2.2",
+  about: "On the Sunday after Easter the Junii of Brașov ride out in their old costumes. Seven groups of young men parade on horseback with their banners and dance the hora below the rocks.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
   region: "Transilvania", // the region's Romanian name, as the other shows name theirs

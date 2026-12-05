@@ -445,6 +445,7 @@ defineSeason({
   id: "vaskrs-rs",
   name: "Vaskrs",
   since: "0.2.7",
+  about: "Vaskrs, Orthodox Easter, is the biggest feast of the Serbian year. Eggs are dyed red, the first one is kept all year for the house, and at breakfast everyone taps eggs to see whose holds.",
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(0, 3),
   region: "nationwide",

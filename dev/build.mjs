@@ -218,6 +218,14 @@ export function sinceOf(spec) {
   if (typeof spec.since !== "string" || !/^\d+\.\d+\.\d+$/.test(spec.since)) throw new Error(`season ${spec.id}: since: the release the show first ships in, e.g. since: "0.2.8" (dev/SEASONS.md)`);
   return spec.since;
 }
+// A season's `about` (dev/SEASONS.md, "about"): what the holiday (or the
+// everyday show) is, in one or two short plain sentences of original text,
+// for the "what's on today" card. Asked for here, like `since`. → the text
+export function aboutOf(spec) {
+  const a = spec.about;
+  if (typeof a !== "string" || a !== a.trim() || a.length < 20 || a.length > 240 || /[\n<>]/.test(a)) throw new Error(`season ${spec.id}: about: what the holiday is, one or two short sentences of 20 to 240 characters, plain text (dev/SEASONS.md, "about")`);
+  return a;
+}
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
   const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
@@ -233,6 +241,7 @@ export function seasonFacts(seasons) {
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
     regionOf(got[0]);
     sinceOf(got[0]);
+    aboutOf(got[0]);
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm

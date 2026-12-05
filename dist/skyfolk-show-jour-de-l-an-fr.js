@@ -461,6 +461,7 @@ defineSeason({
   id: "jour-de-l-an-fr",
   name: "Jour de l'An",
   since: "0.2.7",
+  about: "The French see the year out with a long supper on 31 December and a kiss under the mistletoe at midnight. Good wishes for the new year go on all through January.",
   cultures: ["france"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

@@ -703,6 +703,7 @@ defineSeason({
   id: "siebenschlaefer-de",
   name: "Siebenschläfertag",
   since: "0.2.6",
+  about: "Siebenschläfertag, on 27 June, is Germany's best-known weather day. The saying goes that the weather of this day stays for the next seven weeks.",
   cultures: ["germany"],
   date: DATE.fixed(6, 27),
   region: "nationwide",

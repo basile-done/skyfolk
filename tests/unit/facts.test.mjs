@@ -72,4 +72,13 @@ describe("calendar facts", () => {
     assert.ok(T.SEASONS.every((s) => s.loaded === true));
     assert.throws(() => T.defineSeason({ id: "snowman", weather: () => true, play() {} }), /defined twice/);
   });
+  test("every show says what it is (about), plain text the today card shows; the facts stay under the 30 KB line", () => {
+    for (const f of FACTS) {
+      assert.equal(typeof f.about, "string", f.id);
+      assert.ok(f.about.length >= 20 && f.about.length <= 240 && !/[\n<>]/.test(f.about), f.id);
+      assert.equal(T.season(f.id).about, f.about, `${f.id}: the season carries it too`);
+    }
+    const size = Buffer.byteLength(JSON.stringify(FACTS));
+    assert.ok(size < 30 * 1024, `calendar facts ${(size / 1024).toFixed(1)} KB: above 30 KB they move to a file per calendar (docs/DECISIONS.md, "Show files")`);
+  });
 });

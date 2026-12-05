@@ -797,6 +797,7 @@ defineSeason({
   id: "paparuda",
   name: "Paparuda",
   since: "0.2.2",
+  about: "Paparuda is a rain-calling dance of the south. A child dressed in green leaves dances from house to house and the hosts pour water over them, so that the summer rain will come.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],

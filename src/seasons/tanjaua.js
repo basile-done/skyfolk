@@ -914,6 +914,7 @@ defineSeason({
   id: "tanjaua",
   name: "Tânjaua de pe Mara",
   since: "0.2.2",
+  about: "Tânjaua de pe Mara, in Maramureș, honours the first farmer to finish ploughing in spring. The village pulls him to the stream on a decorated cart and splashes him for a rich year.",
   cultures: ["romania"],
   // The second Sunday of May, as the organisers at Hoteni state it (the older
   // rules, Easter Monday and Sânjorz, would sit on Paște and on a saint's day).

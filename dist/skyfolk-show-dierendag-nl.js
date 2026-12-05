@@ -784,6 +784,7 @@ defineSeason({
   id: "dierendag-nl",
   name: "Dierendag",
   since: "0.2.6",
+  about: "On 4 October the Dutch spoil their pets: a bone for the dog, fish for the cat, an extra carrot for the rabbit and a longer walk.",
   cultures: ["netherlands"],
   date: DATE.fixed(10, 4),
   region: "nationwide",

@@ -798,6 +798,7 @@ defineSeason({
   id: "fete-de-la-musique-fr",
   name: "Fête de la musique",
   since: "0.2.6",
+  about: "On 21 June, the longest day, anyone in France may play music in the street. Bands and singers of every kind fill squares and corners until late at night.",
   cultures: ["france"],
   date: DATE.fixed(6, 21),
   region: "nationwide",

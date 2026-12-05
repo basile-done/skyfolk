@@ -42,6 +42,7 @@ defineSeason({
   id: "test-hello",
   name: "Test hello",
   since: "0.2.7",
+  about: "A test-only show that waves hello from the cards.",
   date: DATE.fixed(6, 15),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

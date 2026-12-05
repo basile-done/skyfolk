@@ -371,6 +371,7 @@ defineSeason({
   id: "pasen-nl",
   name: "Pasen",
   since: "0.2.7",
+  about: "Dutch Easter is a spring feast of eggs. Painted and chocolate eggs are hidden for the children, said to be brought by the Easter hare, and a sweet Easter loaf is on the table.",
   cultures: ["netherlands"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

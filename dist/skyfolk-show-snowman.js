@@ -101,6 +101,7 @@ defineSeason({
   id: "snowman",
   name: "Snowman",
   since: "0.1.0",
+  about: "An everyday show: whenever it snows on a day without a holiday, a snowman is built on the cards and melts when the snow stops.",
   weather: { family: "snow" }, // whenever it snows (and no holiday is on)
   snowCaps: true,
   play: snowman,

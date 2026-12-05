@@ -499,6 +499,7 @@ defineSeason({
   id: "ziua-nationala",
   name: "1 Decembrie",
   since: "0.1.0",
+  about: "1 December is Romania's National Day. Houses hang the flag, people dance the hora in folk costume, and a pot of beans with smoked meat is shared.",
   cultures: ["romania"],
   date: DATE.fixed(12, 1),
   region: "nationwide",

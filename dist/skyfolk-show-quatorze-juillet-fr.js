@@ -757,6 +757,7 @@ defineSeason({
   id: "quatorze-juillet-fr",
   name: "Le 14 juillet",
   since: "0.2.6",
+  about: "14 July is France's national day. Towns hold a ball on the eve, often at the fire station, then long tables, a torchlit walk and fireworks after dark.",
   cultures: ["france"],
   date: DATE.fixed(7, 14),
   region: "nationwide",

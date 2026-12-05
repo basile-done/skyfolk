@@ -798,6 +798,7 @@ defineSeason({
   id: "lazarelul",
   name: "Lăzărelul",
   since: "0.2.2",
+  about: "On the Saturday before Palm Sunday, girls in Dobrogea go from house to house singing the song of Lazarus. They dance in a chain and are given eggs, flour or a coin.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",

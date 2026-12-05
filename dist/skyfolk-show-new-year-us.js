@@ -365,6 +365,7 @@ defineSeason({
   id: "new-year-us",
   name: "New Year",
   since: "0.2.7",
+  about: "Americans count down the last minute of the year together. At midnight there are cheers, horns, confetti and paper hats, and in the South a plate of black-eyed peas for luck.",
   cultures: ["usa"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

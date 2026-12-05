@@ -125,6 +125,7 @@ defineSeason({
   id: "test-eggs",
   name: "Test eggs",
   since: "0.2.7",
+  about: "A test-only show for the eggs helper family.",
   date: DATE.fixed(9, 25),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

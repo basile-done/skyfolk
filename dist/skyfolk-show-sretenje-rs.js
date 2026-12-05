@@ -750,6 +750,7 @@ defineSeason({
   id: "sretenje-rs",
   name: "Sretenje",
   since: "0.2.6",
+  about: "Sretenje, on 15 February, is Serbia's Statehood Day and an old weather day. Folk belief says a bear that sees its shadow goes back to sleep, and winter lasts longer.",
   cultures: ["serbia"],
   date: DATE.fixed(2, 15, 2, 16),
   region: "nationwide",

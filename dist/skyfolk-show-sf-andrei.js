@@ -583,6 +583,7 @@ defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
   since: "0.1.0",
+  about: "Sfântul Andrei, on 30 November, is a night of old beliefs in Romania. Garlic is hung to keep wolves and spirits away, and wheat is sown in a dish to foretell the coming year.",
   cultures: ["romania"],
   date: DATE.fixed(11, 30),
   region: "nationwide",

@@ -1029,6 +1029,7 @@ defineSeason({
   id: "cucii",
   name: "Cucii",
   since: "0.2.2",
+  about: "Cucii opens Lent in a village of Muntenia. Young men in tall flowered masks run through the streets with bells on their belts to chase winter away and wish everyone health.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-48), // the Monday after Lăsata Secului, the first day of Lent
   region: "Muntenia",

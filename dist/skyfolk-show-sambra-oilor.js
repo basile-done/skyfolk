@@ -1164,6 +1164,7 @@ defineSeason({
   id: "sambra-oilor",
   name: "Sâmbra oilor",
   since: "0.2.2",
+  about: "Sâmbra oilor is the shepherds' spring feast of Maramureș and Oaș. The flocks gather before going up to the summer pasture, and the milk of each owner's ewes is measured on a notched stick.",
   cultures: ["romania"],
   // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
   // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering

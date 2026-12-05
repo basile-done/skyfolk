@@ -930,6 +930,7 @@ defineSeason({
   id: "chandeleur-fr",
   name: "La Chandeleur",
   since: "0.2.6",
+  about: "La Chandeleur, on 2 February, is crêpe day in France. Tradition says to toss the first crêpe with a coin in the other hand for a good year, and the day's sky is read for the rest of winter.",
   cultures: ["france"],
   date: DATE.fixed(2, 2), // Candlemas, forty days after Christmas
   region: "nationwide",

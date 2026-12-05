@@ -99,6 +99,7 @@ defineSeason({
   id: "test-tree-sleigh",
   name: "Test tree and sleigh",
   since: "0.2.7",
+  about: "A test-only show for the tree and sleigh helper families.",
   date: DATE.fixed(9, 10),
   region: "nationwide",
   parts: { lead: 1, after: 1 },
