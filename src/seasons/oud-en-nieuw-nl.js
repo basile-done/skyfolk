@@ -80,14 +80,15 @@ const ADULT = [...AD_LEGS.map((_, i) => adult(i)), dots(adult(6, { 8: "..CCRCCCC
 const WAVES = ["vnvvvnvvvnvv", "vvgvvvvgvvvg", "gvvvgvvvgvvv", "uuuuuuuuuuuu"];
 const SWIM = [...AD_LEGS.slice(0, 7).map((_, i) => adult(i)), [...adult(6).slice(0, 13), ...WAVES], [...adult(4, AD_ARMS[4]).slice(0, 13), ...WAVES],
   adult(6, { 6: "...TTTTTT...", 7: "..TTTTTTTT..", 8: "..UUUUUUUU..", 9: "..TTTTTTTT..", 10: "...UUUUUU..." })];
+// Who's who: the actor's name (the swimmers are the parent and the guest), the figure and its colours.
 const PEOPLE = {
-  parent: [ADULT, { H: "h", R: "r", C: "j", L: "t", B: "k" }],
-  guest: [ADULT, { H: "a", R: "m", C: "f", L: "t", B: "k" }],
-  kid: [KID, { P: "r", H: "r", C: "m", L: "t", B: "k" }],
-  parentSwim: [SWIM, { H: "h", R: "r", C: "r", L: "s", B: "s", T: "y", U: "n" }],
-  guestSwim: [SWIM, { H: "a", R: "u", C: "u", L: "s", B: "s", T: "y", U: "n" }],
+  parent: { name: "parent", frames: ADULT, tint: { H: "h", R: "r", C: "j", L: "t", B: "k" } },
+  guest: { name: "guest", frames: ADULT, tint: { H: "a", R: "m", C: "f", L: "t", B: "k" } },
+  kid: { name: "kid", frames: KID, tint: { P: "r", H: "r", C: "m", L: "t", B: "k" } },
+  parentSwim: { name: "parent", frames: SWIM, tint: { H: "h", R: "r", C: "r", L: "s", B: "s", T: "y", U: "n" } },
+  guestSwim: { name: "guest", frames: SWIM, tint: { H: "a", R: "u", C: "u", L: "s", B: "s", T: "y", U: "n" } },
 };
-const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
+const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint);
 const JUMP = 4, STAND = 6, REACH = 7, TOAST = 8, CHEER = 8, WADE = 7, SPLASH = 8, TOWEL = 9;
 
 // The oliebollen stall, 28 × 22: a striped awning, a seller in white behind
@@ -279,7 +280,7 @@ async function walk(run, ctx, cast, o = {}) {
   const box = firstBox(o.decor);
   const legs = box ? routeVia(run, { cards, side, max: 4, want: new Set([box.card.el]) }) : undefined;
   r.ok = await castPass(run, { side, cards, legs, speed: 60 * k, cycle: 480 / k, stand: STAND, halt: (C) => C.actors.forEach((a) => C.pose(a, STAND)) }, async (C, L) => {
-    const M = cast.map((name, i) => ({ i, a: C.actor(S[name], name, { dress: (el) => dress(run, el, look, name, o.carry && o.carry[i]) }) }));
+    const M = cast.map((name, i) => ({ i, a: C.actor(S[name], PEOPLE[name].name, { dress: (el) => dress(run, el, look, name, o.carry && o.carry[i]) }) }));
     const j = L && box ? legOnCard(L, box.card.el) : -1, s = j >= 0 && o.stop ? o.stop(L, j, box, C, M) : null;
     r.met = !!s;
     return groupPass(C, L, M, { side, gap: 30, stops: s ? [s] : [], stand: STAND, edge: 20, slip: look.slip && { who: (m) => m.i === 0, frame: 5 } });
@@ -363,7 +364,7 @@ async function midnight(run, ctx, p, D) {
   const legs = c ? [{ c, x0: c.l + 26, x1: c.r - 26, y: c.top - (c.cap ? 2 : 0) }] : null;
   let did = false;
   await castPass(run, { side: run.oenSide, legs, speed: 54, stand: STAND }, async (C, L) => {
-    const [h, g, k] = ["parent", "guest", "kid"].map((who) => C.actor(S[who], who, { dress: (el) => dress(run, el, look, who) }));
+    const [h, g, k] = ["parent", "guest", "kid"].map((who) => C.actor(S[who], PEOPLE[who].name, { dress: (el) => dress(run, el, look, who) }));
     const toast = (ms) => C.hold([[h, TOAST], [g, TOAST], [k, [CHEER, JUMP]]], ms, 450);
     if (!L) {
       did = true;
@@ -404,8 +405,8 @@ async function dive(run, ctx) {
   }
   const side = legs ? Math.sign(legs[0].x1 - legs[0].x0) : run.oenSide;
   await castPass(run, { side, legs, speed: 64 * k, cycle: 400 / k, stand: STAND, halt: (C) => C.actors.forEach((a) => C.pose(a, STAND)) }, async (C, L) => {
-    const kid = C.actor(S.kid, "kid", { dress: (el) => dress(run, el, look, "kid", "towels") });
-    const sw = ["parent", "guest"].map((who) => C.actor(S[`${who}Swim`], who, { dress: (el) => dress(run, el, look, `${who}Swim`) }));
+    const kid = C.actor(S.kid, PEOPLE.kid.name, { dress: (el) => dress(run, el, look, "kid", "towels") });
+    const sw = ["parent", "guest"].map((who) => C.actor(S[`${who}Swim`], PEOPLE[`${who}Swim`].name, { dress: (el) => dress(run, el, look, `${who}Swim`) }));
     if (!L) {
       await Promise.all([kid, ...sw].map((a, i) => C.wait(i * 700).then((ok) => ok && C.stroll(a, side, 8000))));
       return;
