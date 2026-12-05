@@ -126,6 +126,7 @@ describe("easter-us", () => {
     for (const [a, b] of out.ends) assert.ok(a < out.stake && b > a, `from the far end towards the stake: ${a} → ${b}, the stake at ${out.stake}`);
     assert.ok(out.rolling >= 1, "the eggs roll over as they go");
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="eggs"], [data-sf-decor^="nest"]').length), 0, "no eggs or nests on Monday");
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="basket"] [data-basket]').length), 1, "the hare's basket still standing");
   }, { mode: "window", cfg: cfg("day:1", "cloudy", "afternoon"), timeout: 60000 });
 
   // Two windows of one date, one sequence each, as the schedule plays them.

@@ -208,7 +208,7 @@ function scenery(run, p, D) {
   if (p.made) D.st = { ...D.st, made: [true, true] };
   if (p.there) D.st = { ...D.st, filled: [true, true], basket: true };
   if (p.hats) [0, 1].forEach((i) => nestOn(run, i, D));
-  if (p.basket && D.st.basket && !(p.lawn && W.at.lawn && W.at.basket && W.at.lawn.el === W.at.basket.el)) basketHere(run);
+  if (p.basket && (D.st.basket || p.lawn) && !(p.lawn && W.at.lawn && W.at.basket && W.at.lawn.el === W.at.basket.el)) basketHere(run);
   if (p.eggs) eggsFor(run, D, p.there);
   if (p.lawn) lawnOn(run);
 }
