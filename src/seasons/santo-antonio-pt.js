@@ -327,7 +327,7 @@ function layGrill(run, S, st, P, f) {
   if (!card) return;
   st.grill = emberFire(run, card, {
     id: "grelha", sprite: S.grelha, frames: GRILL_STATES, lit: GRELHA, state: f, glow: P.glow, at: 0.55, w: GW, h: GH, inset: 6, sink: 2,
-    ...GROW, lean: (c) => EMBER_LEAN[windOf(c)],
+    ...GROW,
   });
 }
 function grillSpot(run, st, P) {

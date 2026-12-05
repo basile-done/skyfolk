@@ -35,9 +35,9 @@ src/
   seasons/_template.js      the commented template (not shipped)
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
-                            legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
+                            legs), fireflies, tiles (edgeStrip), wind (sway),
                             spots (cardSpots), trail (followTrail), embers (emberFire,
-                            emberSet, EMBER, LIT)
+                            emberSet, emberSmoke, EMBER, LIT)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -394,9 +394,9 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
-(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
+(`WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
 **trail** (`followTrail`) and **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
-`emberLit`, `emberFrame`, `emberSteps`, `emberFire`, `emberSet`) and **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
+`emberLit`, `emberFrame`, `emberSteps`, `emberHeight`, `emberFire`, `emberSet`, `emberSmoke`) and **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
 `throughDoor`, `doorWaves`). You use them the same way: the build sees the
 names and your show file names the family.
 
@@ -848,7 +848,8 @@ nothing may assume the weather from the calendar.
 
 ### Wind: `windOf(ctx)`, `sway(el, wind, o)`
 
-(Helper family `wind`.)
+(`windOf` is the core's: the shows, the embers' smoke and the wind family
+all read it; `WIND_SWAY` and `sway` are the helper family `wind`.)
 
 The wind is a shared look too, for whatever cloth, ribbons, leaves, banners
 or poles a show has. `windOf(ctx)` → `0` wet and limp (the rain family), `1`
@@ -910,12 +911,14 @@ the glow is the core's steady `.glow`, and only opacity and transform move.
 | Helper | Does |
 | --- | --- |
 | `EMBER`, `LIT` | the ember colours `{ E, F, A, H }`; the lit test |
-| `EMBER_LEAN` | `[0, 4, 14, 20]`: how far (px) the smoke leans at each wind level; pass `lean: (ctx) => EMBER_LEAN[windOf(ctx)]` (the wind family's `windOf`) |
+| `EMBER_LEAN` | `[0, 4, 14, 20]`: how far (px) the smoke leans at each wind level (`windOf`), to the right; the default `lean` is `(ctx) => EMBER_LEAN[windOf(ctx)]`. A lean is signed: a show with a wind direction of its own multiplies by it (`lean: (ctx) => dir * EMBER_LEAN[windOf(ctx)]`, São João) |
 | `emberLit(lit)` | (pure) → `(f) => boolean`: is frame `f` lit, from the sprite's frames (rows: a `LIT` pixel) or a function of the frame; none: every frame |
 | `emberFrame(frames, s)` | (pure) a state's frame: a name of `frames` (a stepped state: its first frame) or a frame number as it is; → `null` for no such state |
 | `emberSteps(frames, f)` | (pure) the stepped state `[from, n]` (n ≥ 2) frame `f` is part of, or `null` (`!!emberSteps(…)`: "is a flame frame") |
-| `emberFire(run, card, o)` | one decoration on `card`: a box `o.w` × `o.h` (the sprite's size by default; give headroom for the glow and smoke) with the fire at its bottom centre, scaled by `data.scale` about its foot, a steady glow (`data.glow` px, at `o.glowAt` = `[x, y]` sprite px, default `[w / 2, 0.6 h]`) shown only on lit frames, a stepped state's frames every `o.step` (600) ms, and, while a lit frame shows, two pale ash puffs every 3 s from `o.smokeAt` (default `[w / 2, 0.4 h]`), leaning `o.lean(ctx)` px (steam too in rain and snow). `o`: `sprite` (painted), `frames`, `lit` (the sprite's rows, or a function), `state` (the first: a name or a frame), `id` (`"fire"`), `zone` (`"centre-top"`), `at`, `inset` (6), `sink` (3), `pick` (default: the card), `grow`, `leave`, `data` (more of the box's data), `scale` (1), `glow` (0), `smoke: false` (none), `more(box)` (HTML after the fire: props standing in the box, from `box.data`), `drawn(box)`. → the decoration (`data.f` the frame now) |
-| `emberSet(run, d, state, ms = 2000)` | the fire `d` to a state (a name or a frame): the new frame fades in over the old, the glow to the new frame's, never a cut; then `data.f` is set and the fire redrawn. At once while the decorations are not shown. → Promise (`false` once the run is dead; `true` with nothing to do) |
+| `emberHeight(sp, h, glow, gy, scale = 1)` | (pure) the box height a fire needs: `h`, raised so that the visible part of a glow `glow` px wide (pulse included), centred `gy` sprite px down, the sprite scaled about its foot, stays inside the box |
+| `emberFire(run, card, o)` | one decoration on `card`: a box `o.w` × `o.h` (the sprite's size by default, raised by `emberHeight` to hold the glow: give `o.glowMax` when `data.glow` grows later; give headroom for the smoke yourself) with the fire at its bottom centre, scaled by `data.scale` about its foot, a steady glow (`data.glow` px, at `o.glowAt` = `[x, y]` sprite px, default `[w / 2, 0.6 h]`) shown only on lit frames, a stepped state's frames every `o.step` (600) ms, and, while a lit frame shows, two pale ash puffs every 3 s from `o.smokeAt` (default `[w / 2, 0.4 h]`), leaning `o.lean(ctx)` px (signed; the wind's by default) (steam too in rain and snow). `o`: `sprite` (painted), `frames`, `lit` (the sprite's rows, or a function), `state` (the first: a name or a frame; an unknown one shows frame 0, with a warning in the dev build), `id` (`"fire"`), `zone` (`"centre-top"`), `at`, `inset` (6), `sink` (3), `pick` (default: the card), `grow`, `leave`, `data` (more of the box's data), `scale` (1), `glow` (0), `glowMax`, `smoke: false` (none), `more(box)` (HTML after the fire: props standing in the box, from `box.data`), `drawn(box)`. → the decoration (`data.f` the frame now) |
+| `emberSet(run, d, state, ms = 2000, glowMs = ms)` | the fire `d` to a state (a name or a frame): the new frame fades in over the old in `ms`, the glow to the new frame's in `glowMs`, never a cut. `data.f` is the new frame from the start, so a redraw during the fade (a scroll, a resize) shows it; the fire is redrawn when the fade ends, only if its box was not redrawn meanwhile. A call while a fade runs waits for it and goes on from there (no need to await one before the next; the same state twice is one fade). At once while the decorations are not shown. → Promise (`false` once the run is dead; `true` with nothing to do) |
+| `emberSmoke(run, d, o)` | one puff of the fire's pale ash smoke now, as its tick makes: from its `smokeAt` (`o.at`: `[x, y]` sprite px instead; `o.up`: px above the box's foot instead of its y), leaning its `lean` (`o.dx` instead); `o`: `n` (2), `spread` (8), `dy` (−8), `ms` (1600). Nothing while the decorations are not shown → the point `{ x, y }` or `null`. Madeiro's breath on the pile is the example |
 
 The box keeps the class names `ember-w` (the scaled wrapper), `ember-g`
 (the glow) and `ember-f` (the frame) for your browser test. São Martinho's

@@ -703,18 +703,85 @@ describe("toolkit: an ember fire (family embers)", () => {
     assert.deepEqual(o2.loops[0].slice(1), [48, 1200, 3, 1], "step");
     assert.deepEqual(later.map((l) => l[0]), [1500], "its smoke tick starts");
   });
-  test("emberFire's smoke: a tick every 3 s while it stands; none with smoke: false; it stops with the decoration", () => {
-    const { run, spec, later } = fake();
-    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers", lean: () => 14 });
+  test("emberFire: an unknown first state shows frame 0; the box is raised to hold the glow (o.glowMax or o.glow, scaled about the foot)", () => {
+    const { run, spec } = fake();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "lid", smoke: false });
+    assert.equal(spec.data.f, 0, "frame 0, never null");
+    const o2 = fake();
+    K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 60, glowAt: [24, 18], smoke: false });
+    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.35 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
+    const o3 = fake();
+    K.emberFire(o3.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 20, glowMax: 80, glowAt: [24, 18], scale: 2, h: 30, smoke: false });
+    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.35 * 1.06), "the largest glow, the sprite scaled");
+    assert.equal(K.emberHeight(SP, 90, 40, 18), 90, "a box tall enough is kept");
+  });
+  // A shown box of the fake: 100 × 50 at (200, 300); puffs and fades recorded.
+  const shownRun = (o = {}) => {
+    const t = fake(), puffs = [], fx = [];
+    Object.assign(t.run, {
+      stage: { appendChild() {} }, sleep: () => Promise.resolve(true), ctx: () => ({ family: o.family || "clear", condition: o.condition || "sunny" }),
+      fx: (el, kf, opt) => { const a = { el, kf, opt }; a.finished = new Promise((ok, no) => { a.end = ok; a.cancel = no; }); fx.push(a); if (el && el.made) puffs.push(a); return a; },
+    });
+    return { ...t, puffs, fx };
+  };
+  const showBox = (spec) => { const g = { appendChild: (p) => { p.made = true; } }; spec.g = g; spec.boxes.set("c", { x: 200, y: 300, w: 100, h: 50, data: spec.data, el: {} }); };
+  const withDecor = async (f) => {
+    const keep = [T.DECOR.state, T.DECOR.redraw], drawn = [];
+    T.DECOR.state = "shown";
+    T.DECOR.redraw = (d) => drawn.push(d.data.f);
+    const doc = globalThis.document.createElement;
+    globalThis.document.createElement = (t) => Object.assign(doc(t), { made: true });
+    try { await f(drawn); } finally { [T.DECOR.state, T.DECOR.redraw] = keep; globalThis.document.createElement = doc; }
+  };
+  test("emberFire's smoke: two pale ash puffs every 3 s from smokeAt while a lit frame shows, leaning o.lean (the wind's by default); steam in rain; none unlit, hidden, with smoke: false or once gone", () => withDecor(() => {
+    const { run, spec, later, puffs } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers", w: 100, h: 50, smokeAt: [34, 8], lean: () => -14 });
+    showBox(spec);
     later.shift()[1]();
+    assert.equal(puffs.length, 2, "two puffs");
+    for (const p of puffs) {
+      const m = /translate\(([-\d.]+)px,([-\d.]+)px\) translate\(0,0\)/.exec(p.kf[0].transform).slice(1).map(Number);
+      assert.deepEqual(m, [200 + 50 + 10 - 1, 300 + 50 - 20 - 2], "from smokeAt in the box");
+      const end = /translate\(([-\d.]+)px,([-\d.]+)px\) scale\(\.5\)/.exec(p.kf[1].transform).slice(1).map(Number);
+      assert.ok(end[0] >= -18 && end[0] <= -10, `leans ${end[0]}`);
+    }
     assert.deepEqual(later.map((l) => l[0]), [3000]);
+    spec.data.f = 6;
+    later.shift()[1]();
+    assert.equal(puffs.length, 2, "none on an unlit frame");
+    spec.data.f = 4;
+    T.DECOR.state = "faded";
+    later.shift()[1]();
+    assert.equal(puffs.length, 2, "none while the decorations are faded");
+    T.DECOR.state = "shown";
     spec.dead = true;
     later.shift()[1]();
     assert.equal(later.length, 0, "a gone fire stops ticking");
+    const wet = shownRun({ family: "rain", condition: "rainy" });
+    K.emberFire(wet.run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers" });
+    showBox(wet.spec);
+    wet.later.shift()[1]();
+    assert.equal(wet.puffs.length, 5, "three of steam more in rain");
+    const windy = shownRun({ family: "partly", condition: "windy" });
+    K.emberFire(windy.run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers" });
+    showBox(windy.spec);
+    windy.later.shift()[1]();
+    const dx = /translate\(([-\d.]+)px,[-\d.]+px\) scale\(\.5\)/.exec(windy.puffs[0].kf[1].transform)[1];
+    assert.ok(+dx >= 10 && +dx <= 18, `the default lean: EMBER_LEAN[windOf(ctx)], ${dx}`);
     const o2 = fake();
     K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, smoke: false });
     assert.equal(o2.later.length, 0);
-  });
+  }));
+  test("emberSmoke: one puff now from smokeAt, o.at or o.up above the foot; o.dx over the lean; null with no box shown", () => withDecor(() => {
+    const { run, spec, puffs } = shownRun();
+    const d = K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, w: 100, h: 50, smoke: false });
+    assert.equal(K.emberSmoke(run, d), null, "no box yet");
+    showBox(spec);
+    assert.deepEqual(K.emberSmoke(run, d, { up: 30, n: 3, dx: 0 }), { x: 250, y: 320 });
+    assert.equal(puffs.length, 3);
+    assert.deepEqual(K.emberSmoke(run, d, { at: [24, 28] }), { x: 250, y: 350 }, "at the sprite's foot");
+    assert.equal(K.emberSmoke(run, null), null);
+  }));
   test("emberSet: a name or a frame; nothing to do for the same frame, an unknown state or no fire; at once while nothing is shown", async () => {
     const { run, spec } = fake();
     K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
@@ -729,12 +796,63 @@ describe("toolkit: an ember fire (family embers)", () => {
     run.dead = true;
     assert.equal(await K.emberSet(run, spec, "ash"), false, "false once the run is dead");
   });
-  test("emberSet's cross-fade: the old frame out and the new in over ms, the glow to the new frame's, opacity only, never a cut", async () => {
-    const src = K.emberSet.toString();
-    assert.match(src, /\{ duration: ms, easing: "ease-in-out", fill: "forwards" \}/);
-    for (const m of src.matchAll(/run\.fx\([^,]+, \[([^\]]*)\]/g)) assert.doesNotMatch(m[1], /transform|filter|background|display|visibility/, "opacity only");
-    assert.equal((src.match(/run\.fx\(/g) || []).length, 3, "old out, glow, new in");
-  });
+  // A shown fire whose box holds a real-looking wrapper: frames stacked in it.
+  const fireBox = (spec) => {
+    const kids = [], el = (cls) => ({ cls, isConnected: true, querySelector: () => ({}) });
+    const w = {
+      kids, glow: el("ember-g"),
+      querySelector: (q) => (q === ".ember-g" ? w.glow : kids.find((k) => k.cls === "ember-f") || null),
+      insertAdjacentHTML: (_, html) => { const k = el(/class="ember-f"/.test(html) ? "ember-f" : ""); k.html = html; kids.push(k); },
+      get lastElementChild() { return kids[kids.length - 1]; },
+    };
+    kids.push(el("ember-f"));
+    spec.boxes.set("c", { x: 0, y: 0, w: 48, h: 28, data: spec.data, el: { querySelector: (q) => (q === ".ember-w" ? w : null) } });
+    return w;
+  };
+  const tick = () => new Promise((ok) => setImmediate(ok));
+  test("emberSet's cross-fade: the new frame in over the old, the glow from the old frame's to the new one's (glowMs), opacity only; data.f set at once, redrawn at the end", () => withDecor(async (drawn) => {
+    const { run, spec, fx } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    const w = fireBox(spec);
+    const p = K.emberSet(run, spec, "flames", 1200, 3000);
+    assert.equal(spec.data.f, 1, "a redraw during the fade shows the new frame");
+    assert.equal(fx.length, 3, "old out, glow, new in");
+    const [out, glow, inn] = fx;
+    assert.equal(out.el, w.kids[0]);
+    assert.deepEqual(out.kf, [{ opacity: 1 }, { opacity: 0 }]);
+    assert.deepEqual(glow.kf, [{ opacity: 0 }, { opacity: 1 }], "laid is unlit, the flames lit");
+    assert.deepEqual([out.opt.duration, glow.opt.duration, inn.opt.duration], [1200, 3000, 1200]);
+    assert.equal(inn.el, w.kids[1]);
+    assert.match(inn.el.html, /class="ember-f"/);
+    assert.deepEqual(inn.kf, [{ opacity: 0 }, { opacity: 1 }]);
+    for (const a of fx) for (const k of a.kf) assert.deepEqual(Object.keys(k), ["opacity"], "opacity only");
+    inn.end();
+    assert.equal(await p, true);
+    assert.deepEqual(drawn, [1], "redrawn once at the end");
+  }));
+  test("emberSet: a call during a fade waits for it, then fades on from there (never back to full); the same state twice is one fade; a redraw mid-fade is no cut", () => withDecor(async (drawn) => {
+    const { run, spec, fx } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    let w = fireBox(spec);
+    const red = T.DECOR.redraw;
+    T.DECOR.redraw = (d) => { red(d); w = fireBox(spec); }; // a redraw: the new frame alone
+    const p1 = K.emberSet(run, spec, "embers"), p2 = K.emberSet(run, spec, "embers"), p3 = K.emberSet(run, spec, "ash");
+    await tick();
+    assert.equal(fx.length, 3, "one fade running; the others wait");
+    fx[2].end();
+    assert.equal(await p1, true);
+    assert.equal(await p2, true, "the same state: nothing more to do");
+    assert.deepEqual(drawn, [4]);
+    await tick();
+    assert.equal(fx.length, 6, "one more fade, from the frame the first one ended on");
+    assert.deepEqual(fx[4].kf, [{ opacity: 1 }, { opacity: 0 }], "the glow from lit embers to unlit ash");
+    assert.equal(fx[3].el, w.kids[0]);
+    assert.equal(spec.data.f, 6);
+    fx[5].el.isConnected = false; // a scroll redrew the box mid-fade: it already shows ash
+    fx[5].cancel();
+    assert.equal(await p3, true);
+    assert.deepEqual(drawn, [4], "no second redraw: no jump");
+  }));
 });
 
 describe("toolkit: doors (family doors)", () => {

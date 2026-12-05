@@ -101,8 +101,12 @@ split, the harder it gets.
   Martinho's magusto, written so that São João's herb fires, Santo
   António's charcoal grill (no flame frames), the Madeiro's log pile (more
   named states, the glow low in a tall box) and the Nicolinas' chestnut
-  embers use it instead of a copy. The smoke's lean comes from the show
-  (`lean`), since a family uses no other family's names (`windOf`).
+  embers use it instead of a copy. The smoke leans with the wind
+  (`windOf`), which moved into the core for it (a family uses no other
+  family's names, and most shows read the wind); a show with a wind
+  direction of its own passes a signed `lean`. Martinstag's bonfire keeps its own
+  `layFire` and `lightFire`: a tall bonfire of flames, not embers on a
+  card, written before the family.
 - **One file per family, not per helper.** The helpers of a family call
   each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
   `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file

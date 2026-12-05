@@ -293,7 +293,7 @@ function layFire(run, S, st, card, P, f) {
   st.fire = emberFire(run, card, {
     id: "madeiro", sprite: sp, frames: PS, lit: PILHA, state: f, scale: P.scale * k, glow: P.glow,
     at: st.flip ? 0.58 : 0.42, w, h, glowAt: [sp.w / 2, sp.h * 0.72],
-    lean: (c) => EMBER_LEAN[windOf(c)], grow: fadeIn, leave: fadeOut, data: { jug: false },
+    grow: fadeIn, leave: fadeOut, data: { jug: false },
     more: (box) => (box.data.jug ? frameHtml(S.jarro, 0, st.flip ? 0 : w - S.jarro.w, h - S.jarro.h) : ""),
   });
 }
@@ -367,10 +367,8 @@ function fireX(run, st) {
   const c = fireCard(run, st);
   return c ? c.l + c.width * (st.flip ? 0.58 : 0.42) : null;
 }
-const smokeAt = (X, n = 2) => {
-  const b = firstBox(X.st.fire);
-  if (b) puff(X.run, b.x + b.w / 2, b.y + b.h - 30, { n, spread: 10, colour: EMBER.H, dy: -8, dx: EMBER_LEAN[windOf(X.ctx)], ms: 1800, parent: X.st.fire.g });
-};
+// A puff of the pile's smoke, 30 px above its foot (emberSmoke).
+const SMOKE = { spread: 10, up: 30, ms: 1800 };
 
 // ---- the people
 const NAMES = { moco: { name: "moco" }, velho: { name: "velho" }, mulher: { name: "mulher" }, crianca: { name: "crianca" }, carro: { name: "carro" } };
@@ -587,7 +585,7 @@ async function feedLog(X, flare) {
     const p = emberSet(run, st.fire, "flames", 1500);
     return flaring(X, p, async () => { await p; await $(C.wait(4500)); });
   }
-  smokeAt(X); await $(C.wait(500)); smokeAt(X);
+  emberSmoke(X.run, X.st.fire, SMOKE); await $(C.wait(500)); emberSmoke(X.run, X.st.fire, SMOKE);
   return true;
 }
 async function shortAct(X, M) {
@@ -684,7 +682,7 @@ const SCENES = {
       await $(toEdge(Y, lad));
       for (let i = 0; i < P.tries; i++) {
         await hold(C, lad, 1200, 7, toward(Y, lad));
-        if (i < P.tries - 1) { smokeAt(Y); await hold(C, lad, 700, 6); }
+        if (i < P.tries - 1) { emberSmoke(Y.run, Y.st.fire, SMOKE); await hold(C, lad, 700, 6); }
       }
     }
     st.lit = true;

@@ -107,6 +107,19 @@ const LOOKS = {
   },
 };
 
+// The wind, a shared look (in the core: the shows, the embers' smoke and the
+// wind family all read it): how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
@@ -643,4 +656,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { windOf, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

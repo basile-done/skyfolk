@@ -336,7 +336,7 @@ function layFire(run, S, st, card, P, ctx, at) {
   st.fireEl = card.el;
   st.fire = emberFire(run, card, {
     id: "magusto", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
-    at, w: W, h: FH, inset: 6, sink: 3, grow: (b) => fadeIn(b, 800), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    at, w: W, h: FH, inset: 6, sink: 3, grow: (b) => fadeIn(b, 800), leave: fadeOut,
     data: { basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5, W, kids: kidsFor(card.width), back: P.back },
     more: (box) => {
       const d = box.data, p = placesAt(d.W, d.kids, d.back), s = kidSide(d), pic = (sp, f, side, o) => frameHtml(sp, f, inBox(d.W, side, o, sp.w), FH - sp.h);

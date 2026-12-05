@@ -505,7 +505,7 @@ function leadDecor(X) {
     st.fornoEl = fc.el;
     st.forno = emberFire(run, fc, {
       id: "forno", sprite: S.forno, frames: OVEN, lit: FORNO, state: P.oven, glow: P.glow, at: fc === c1 ? 0.8 : 0.3,
-      glowAt: [21, 23], smokeAt: [29, 4], lean: (c) => EMBER_LEAN[windOf(c)],
+      glowAt: [21, 23], smokeAt: [29, 4],
       more: (box) => (box.ctx && box.ctx.family === "snow" ? frameHtml(S.fornoSnow, 0, 0, box.h - S.forno.h, { attrs: "data-snow" }) : ""),
     });
     const rc = c2 || c1, sp = S.sacos;

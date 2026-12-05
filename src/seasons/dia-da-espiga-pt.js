@@ -359,7 +359,7 @@ function laySaucer(run, S, st) {
   const at = (saucerX(c, S) - c.left) / c.width;
   st.saucer = emberFire(run, c, {
     id: "espiga-saucer", sprite: S.saucer, frames: { smoulder: 0 }, lit: [SAUCER], state: "smoulder", glow: 12, glowAt: [S.saucer.w * 0.65, S.saucer.h * 0.4],
-    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at, inset: 6, sink: 2, w: S.saucer.w + 8, grow: (b) => fadeIn(b, 800), lean: (cx) => EMBER_LEAN[windOf(cx)],
+    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at, inset: 6, sink: 2, w: S.saucer.w + 8, grow: (b) => fadeIn(b, 800),
   });
 }
 function setup(run, S, ctx, P, st) {

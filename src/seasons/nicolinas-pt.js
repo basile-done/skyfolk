@@ -335,7 +335,7 @@ function setup(X) {
     const card = all.find((c) => c.el === st.pEl);
     if (card) st.brasa = emberFire(run, card, {
       id: "brasa", sprite: S.brasa, frames: { embers: 0 }, lit: BRASA, state: "embers", at: sh ? 0.48 : 0.7, w: 72, h: 40, glow: 70, grow: (g) => fadeIn(g, 1200), leave: (g) => fadeOut(g, 1500),
-      lean: (c) => EMBER_LEAN[windOf(c)], more: () => imgHtml(S.jarro, 2, 40 - S.jarro.h) + [0, 1, 2].map((k) => imgHtml(S.cone, 56 + k * 5, 40 - S.cone.h)).join(""),
+      more: () => imgHtml(S.jarro, 2, 40 - S.jarro.h) + [0, 1, 2].map((k) => imgHtml(S.cone, 56 + k * 5, 40 - S.cone.h)).join(""),
     });
   }
 }
