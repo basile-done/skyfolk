@@ -3,11 +3,14 @@
 // belfry empties and they fly away, and it stays empty after; on Holy
 // Saturday the empty belfry and a child who walks to it and stands beside
 // it; on Easter Sunday morning the bells fly over and chocolate eggs land on
-// the cards under them, then the bells are home in the belfry; in the
-// afternoon a child finds eggs and the basket fills, and the found ones stay
-// found after a scroll; on Monday the full basket, the parent and the child;
-// over two windows of one date the bells come back once (the second window
-// hunts) and the eggs found stay found; and on its real dates. Scrolling,
+// the cards under them, then the bells are home in the belfry and swing a
+// moment; in the afternoon a child finds eggs and the basket fills, and the
+// found ones stay found after a scroll; on Monday the full basket, the
+// parent and the child; over two windows of one date the bells come back
+// once (the second window hunts) and the eggs found stay found; a window
+// ended while the bells fly back leaves the return for the next; over two
+// windows of Good Friday evening the belfry is empty from the start of the
+// second, with no second flight; and on its real dates. Scrolling,
 // dialogs, keep-clear and teardown: the conformance suites and the eggs
 // family's own tests.
 import { describe } from "node:test";
@@ -97,14 +100,21 @@ describe("paques-fr", () => {
         if (e && +e.dataset.frame === 0) break;
         await T.sleep(50);
       }
-      const e = document.querySelector('[data-pq="belfry"]');
-      return { start, during, flying, frame: e ? +e.dataset.frame : -1, end: n() };
+      const e = document.querySelector('[data-pq="belfry"]'), frame = e ? +e.dataset.frame : -1;
+      // the ringing: the bells swing in the belfry for a moment, then hang still
+      const swinging = () => { const i = document.querySelector('[data-pq="belfry"] img'); return !!i && i.getAnimations().some((a) => a.playState === "running"); };
+      let swung = false;
+      const t1 = performance.now();
+      while (performance.now() - t1 < 2500) { swung ||= swinging(); await T.sleep(50); }
+      await T.sleep(3000);
+      return { start, during, flying, frame, end: n(), swung, still: !swinging() };
     });
     assert.equal(out.start, 0, "no egg before the bells");
     assert.ok(out.flying > 0, "the bells flew");
     assert.ok(out.during >= 1, `eggs landed while they flew (${out.during})`);
     assert.equal(out.frame, BELLS, "home in the belfry");
     assert.ok(out.end >= out.during, "the eggs stay");
+    assert.deepEqual([out.swung, out.still], [true, true], "they swing a moment, then hang still");
   }, { mode: "window", cfg: cfg("day:0", "sunny", "morning"), timeout: 90000 });
 
   h.test("Easter Sunday afternoon: the bells home; a child finds eggs, each flies into the basket, which fills; the found ones stay found after a scroll", async (p) => {
@@ -178,6 +188,54 @@ describe("paques-fr", () => {
     assert.equal(r.drawnAtStart, r.spots.filter((s) => !s.found).length, "only those not found drawn");
     assert.ok(r.found >= 1, `found in the second (${r.found})`);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "morning" } }, timeout: 240000 });
+
+  h.test("a window ended while the bells fly back: they are not home; the next window plays their return", async (p) => {
+    const r = await p.evaluate(async () => {
+      sfTest.SHOW.stop();
+      sfTest.SHOW.FIRST = 1e9;
+      sfTest.SHOW.runMs = () => 1;
+      wb.pqDate = null;
+      wb.setPreview({ date: "2027-03-28", condition: "sunny", phase: "morning" });
+      await T.until(T.decorSettled, 30000, 50);
+      const first = wb.playSeasonal("paques-fr:day:0");
+      await T.until(() => document.querySelector('#skyfolk-show [data-sf-actor="bells"]'), 30000, 20);
+      sfTest.SHOW.stop(); // the window ends mid-flight
+      await first;
+      await T.until(() => !T.stage() && !document.querySelector('[data-sf-decor="belfry"]'), 10000);
+      const out = { back: !!wb.pqDate.st.back };
+      const second = wb.playSeasonal("paques-fr:day:0");
+      await T.until(() => document.querySelector('[data-pq="belfry"]'), 15000, 20);
+      out.frameAtStart = +document.querySelector('[data-pq="belfry"]').dataset.frame;
+      await T.until(() => document.querySelector('#skyfolk-show [data-sf-actor="bells"]'), 30000, 20);
+      out.again = true;
+      await second;
+      out.backAfter = !!wb.pqDate.st.back;
+      return out;
+    });
+    assert.deepEqual(r, { back: false, frameAtStart: EMPTY, again: true, backAfter: true });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "morning" } }, timeout: 240000 });
+
+  h.test("over two windows of Good Friday evening: the belfry empty from the start of the second, and no second flight", async (p) => {
+    const r = await p.evaluate(async () => {
+      sfTest.SHOW.stop();
+      sfTest.SHOW.FIRST = 1e9;
+      sfTest.SHOW.runMs = () => 1;
+      wb.pqDate = null;
+      wb.setPreview({ date: "2027-03-26", condition: "clear-night", phase: "dusk" });
+      await T.until(T.decorSettled, 30000, 50);
+      const first = await Promise.race([wb.playSeasonal("paques-fr:lead:0"), T.sleep(90000).then(() => "timeout")]);
+      await T.until(() => !T.stage() && !document.querySelector('[data-sf-decor="belfry"]'), 10000);
+      const out = { first, gone: !!wb.pqDate.st.gone, bells: false };
+      let done = false;
+      const second = wb.playSeasonal("paques-fr:lead:0").then(() => { done = true; });
+      await T.until(() => document.querySelector('[data-pq="belfry"]'), 15000, 20);
+      out.frameAtStart = +document.querySelector('[data-pq="belfry"]').dataset.frame;
+      while (!done) { out.bells ||= !!document.querySelector('#skyfolk-show [data-sf-actor="bells"]'); await T.sleep(50); }
+      await second;
+      return out;
+    });
+    assert.deepEqual(r, { first: true, gone: true, bells: false, frameAtStart: EMPTY });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-26", condition: "clear-night", phase: "dusk" } }, timeout: 240000 });
 
   h.test("on its real dates: Good Friday 2027 is the lead-up with the bells in the belfry", async (p) => {
     await until(p, () => document.querySelector('[data-pq="belfry"]'), null, 30000);

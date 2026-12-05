@@ -244,17 +244,21 @@ async function look(run, ctx) {
 }
 // Easter Sunday before the afternoon: the bells fly across and back,
 // letting an egg go over each card they pass well over; then they are
-// home and swing a moment (the ringing).
+// home and swing a moment (the ringing). Home only once a flight was seen
+// whole.
 async function ret(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), ms = flightMs(ctx);
+  let flew = false;
   for (const dir of [run.pqSide, -run.pqSide]) {
     const eggs = live(run.pq.eggs);
     if (eggs) eggsFall(run, eggs, { dir, ms, w: S.flight.w, h: S.flight.h, glint: true });
     if (!(await flyby(run, { sprite: S.flight, name: "bells", dir, ms, frames: 2, frameMs: 260 }))) break;
+    flew = true;
     if (!(await run.sleep(700))) break;
   }
-  see(D, "back"); // the bells are home, seen or not
+  if (!flew) return; // not one flight seen whole (the tab hidden, the window over): the return is left for the next window
+  see(D, "back"); // the bells are home
   setBelfry(run, BELLS, true);
   if (await run.sleep(3200)) setBelfry(run, BELLS);
   await run.sleep(1400);
