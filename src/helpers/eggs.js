@@ -1,25 +1,17 @@
 // eggs: eggs on and behind the cards, hiding, the hunt, the basket and the hare (eggArt, eggSpots, eggSpotsKept, eggsOn, eggSet, eggsFall, eggVisit, eggHunt, eggSense, basketArt, basketOn, basketFill, hareArt, hareDress, harePass)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Eggs and the hare".
 //
-// No country's Easter: the show gives the eggs' colours and patterns, the
-// seeker (a child, the hare), who brings the eggs (a hare that hides them,
-// bells that drop them, a family that dyes them) and when. A colour is
-// "#rrggbb"; any other value throws when the call is made, before anything
-// is drawn. The product rules are kept here, whatever the show passes:
-// eggs are decorations (drawn only under the keep-clear line, faded while
-// scrolling, gone with the window); the hare's pass, the hunt and every
-// visit are cast passes (card-tied: a scroll, resize or dialog hops them
-// out; taps pass through; only cards with room for the walker); an egg
-// flying into the basket is card-tied and removed on a halt; a glint is a
-// small soft fade, never a flash and nothing full-screen (a one-off glint
-// ramps over EGG_RAMP ms or longer; the looped glint of a hidden egg is a
-// light that goes dark and comes back, so it comes up and dies away over
-// EGG_LAMP ms each way, as docs/DECISIONS.md asks of such a light); an egg
-// falling onto a card falls inside its decoration, from no higher than the
-// keep-clear line. State lives on the run and in the spots the show keeps
-// (no top-level let), so two windows never share it; the family paints its
-// pictures the first time a show asks inside its play, and keeps a few in
-// a small cache.
+// No country's Easter: the show gives the colours, the seeker, who brings
+// the eggs and when. A colour is "#rrggbb" (else it throws at the call).
+// The product rules are kept here: eggs are decorations (under the
+// keep-clear line, faded while scrolling, gone with the window); the
+// passes are cast passes (card-tied, taps pass through, only cards with
+// room); an egg in the air is removed on a halt; a glint is small and soft
+// (a one-off ramps over EGG_RAMP ms or longer; the looped glint, a light
+// that goes dark and comes back, over EGG_LAMP ms each way: docs/
+// DECISIONS.md); a falling egg starts under the line. State lives on the
+// run and in the show's spots (no top-level let); pictures are painted on
+// first use and cached.
 
 const EGG_RAMP = 400; // ms: the shortest opacity change of a glint or an egg on a card
 const EGG_LAMP = 2000; // ms: a looped glint comes up over this, and dies away over this
@@ -152,13 +144,10 @@ const eggAside = (el, f, ends) => ends.reduce((f, e) => {
   if (e.el !== el || f < from || f > to) return f;
   return from >= 0.15 ? from - 0.06 : Math.min(0.95, to + 0.06);
 }, f);
-// Pure: the date's spots for this window's cards (eggSpots, with o.avoid),
-// each keeping what happened to the spot of the same number in old (the
-// spots the date kept from an earlier window: its egg, its frame, found),
-// so a found egg stays found and a hidden one hidden, whatever the cards
-// are now. o.there: an egg not there yet is there now (a window that
-// opens after the eggs were brought); o.egg(i): the frame of spot i's egg
-// (default i). → [{ el, frac, i, egg, frame, found }].
+// Pure: the date's spots for this window's cards (eggSpots, o.avoid), each
+// keeping the egg, frame and found of the same number in old. o.there:
+// those not there yet are now; o.egg(i): spot i's egg (i). → [{ el, frac,
+// i, egg, frame, found }].
 function eggSpotsKept(old, cards, n, o = {}) {
   const prev = old || [], egg = o.egg || ((i) => i);
   return eggSpots(cards, n, o.avoid).map((s) => {
@@ -177,18 +166,12 @@ const eggSense = (ctx) => {
 const eggLive = (d) => (d && !d.dead ? d : null);
 
 // ---- eggs on the cards
-// The window's eggs (once per window and o.id, "eggs"): spots are the
-// show's ({ el, frac, frame, found }, from eggSpots or eggSpotsKept; it
-// keeps them, and what happens to them is written into them as it
-// happens). frame: the egg's frame in o.sprite (-1: not there yet); found:
-// taken (not drawn; its frame stays, so the show knows which egg it was).
-// o.hidden: half behind the card, only a sliver peeking over its edge (a
-// little more in snow); else standing on it. Hidden eggs glint at dawn, at
-// dusk and at night (eggSense "glint"): a light that comes up and dies
-// away over EGG_LAMP ms each way, every egg on one clock (a redraw resumes
-// it where it was). o.sprite (default eggArt()), o.keep. → the decoration
-// (data: { spots, hidden, sprite }); each spot drawn gets cx, cy (viewport
-// px) and top.
+// The window's eggs (once per window and o.id, "eggs") at the show's spots
+// ({ el, frac, frame (-1: not there yet), found (taken: not drawn, its
+// frame kept) }; what happens is written into them). o.hidden: half behind
+// the card (a sliver over its edge, more in snow), glinting by eggSense on
+// one clock; else standing on it. o.sprite, o.keep. → the decoration
+// (data: { spots, hidden, sprite }); each spot drawn gets cx, cy, top.
 function eggsOn(run, spots, o = {}) {
   const key = `sfEggs:${o.id || "eggs"}`;
   if (run[key]) return eggLive(run[key]);
@@ -303,11 +286,9 @@ function eggSet(run, d, s, frame, o = {}) {
 }
 
 // ---- eggs from a flyby
-// Pure: when a flyer on path (as flyby has it: t → { u, yv }, the path
-// already kept under the strip) is over each spot still to be filled, and
-// how far above it the flyer is → [{ s, t, from }], at most n, in the
-// order it passes them; only spots it passes well inside the screen
-// (t 0.06–0.94) and at least 30 px under it. o: dir, w, h, path, vw, vh, n.
+// Pure: when a flyer on path (t → { u, yv }, kept under the strip) is over
+// each spot still to fill, and how high → [{ s, t, from }] in passing
+// order, at most o.n; only t 0.06–0.94 and 30 px under it or more.
 function eggFallPlan(spots, o) {
   const { w, h, path } = o, d = o.dir || 1, vw = o.vw, vh = o.vh;
   const yAt = (t) => (path(t).yv * vh) / 100 + h / 2 - 6; // under the flyer, px
@@ -317,15 +298,11 @@ function eggFallPlan(spots, o) {
     .filter((p) => p.t > 0.06 && p.t < 0.94 && p.from >= 30)
     .sort((a, b) => a.t - b.t).slice(0, o.n != null ? o.n : Infinity);
 }
-// Eggs let go by a flyer (bells) as it passes over the spots of d still to
-// be filled: call it beside flyby with the same dir, ms and path (and the
-// flyer's w and h), and each egg falls in (eggSet with fall) the moment
-// the flyer is over it, from under it (never from above the keep-clear
-// line). o: dir, ms (flyby's; give it to both), path (flyby's; its gentle
-// arc by default), high, w, h, n (at most this many), frame (a frame, or
-// (s) → frame; default s.egg, else its colourway's whole egg), glint,
-// onFall(s). Nothing falls while the page is not calm (as flyby's drops);
-// a scroll before an egg's moment leaves it for the next flyby. → the plan.
+// Eggs let go by a flyer over the spots of d still to be filled: call it
+// beside flyby with the same dir, ms and path (and its w, h, high); each
+// egg falls in (eggSet with fall) as the flyer is over it. o: n, frame (a
+// frame or (s) → frame; default s.egg), glint, onFall(s). Nothing while not
+// calm; a scroll first leaves an egg for the next flyby. → the plan.
 function eggsFall(run, d, o = {}) {
   if (!eggLive(d) || (run.calm && !run.calm())) return [];
   const dir = o.dir || 1, vw = innerWidth, vh = innerHeight, aspect = vh / vw, path0 = o.path || ARC(dir);
@@ -444,11 +421,9 @@ const HARE_PANNIER = [0, 8];
 const HARE_MOUTH = [14, 18];
 // The hare's frames for a walk or a hunt (eggVisit's and eggHunt's frames).
 const HARE_WALK = { walk: 4, jump: HARE_F.jump, stand: HARE_F.hop, stoop: HARE_F.sniff, slip: HARE_F.slip };
-// The hare dressed for the weather, as harePass has it, for a show's own
-// hare (a seeker in eggHunt, a visit with eggVisit): its ears stream in the
-// wind, snow on its back in snow, its breath in a frost, a pannier on its
-// back. o: art (hareArt's), pannier (a sprite from basketArt), fill (its
-// frame: 5). → { sprite, look, dress(el), fill(n) (the pannier to frame n) }.
+// The hare dressed for the weather as harePass has it (ears in the wind,
+// snow, breath, o.pannier from frame o.fill), for a show's own hare. →
+// { sprite, look, dress(el), fill(n) }.
 function hareDress(run, ctx, o = {}) {
   const A = o.art || hareArt(), windy = eggWindy(ctx), look = LOOKS.of(ctx), snow = !!ctx && ctx.family === "snow", psp = o.pannier || null;
   let pannier = null, now = o.fill != null ? o.fill : BASKET_FULL;
@@ -464,19 +439,14 @@ function hareDress(run, ctx, o = {}) {
 }
 
 // ---- walking to things on the cards
-// A walker visits things on the cards (targets [{ el (a card), x (viewport
-// px) }], in that order): it drops onto the first one's card, goes to each
-// in turn (a jump to another card, a walk or little hops along one), faces
-// it, awaits at(t, a, C, leg) (false stops), then jumps off. A cast pass:
-// card-tied, a scroll, resize or dialog hops it out; only cards with room
-// for the walker under the line (its dress included). On ice (o.look.slip)
-// it slips once a pass, on a walk of 120 px or more, if it has a slip
-// frame. One walker at a time: two visits at once share the run's card tie.
-// o: sprite, name, side, speed (70), cycle, frames ({ walk: 4, jump: 4,
-// stand, slip }), hop (px: a hopping gait), look (LOOKS.of(ctx)), dress(el,
-// a), halt(C) (things in the air removed), reach (px from the target it
-// stands; half its width and 4). → { dir, done, visited } or null (no
-// target on a card it can walk; nothing played).
+// A walker visits targets ([{ el (a card), x (viewport px) }]) in turn: it
+// drops in, jumps or walks (o.hop: hops) to each, faces it, awaits at(t,
+// a, C, leg) (false stops), then jumps off. A cast pass on cards with room
+// for it (dress included); one at a time. On ice (o.look.slip) one slip a
+// pass on a walk of 120 px or more, with frames.slip. o: sprite, name,
+// side, speed, cycle, frames ({ walk, jump, stand, slip }), hop, look,
+// dress(el, a), halt(C), reach. → { dir, done, visited } or null (no target
+// on a card it can walk).
 async function eggVisit(run, o, targets, at) {
   const sp = o.sprite, cards = DECOR.forPass(run.owner), byEl = new Map(cards.map((c) => [c.el, c]));
   const T = targets.map((t) => ({ t, c: byEl.get(t.el) })).filter((x) => x.c && Number.isFinite(x.t.x) && x.c.room >= sp.h - 2);
@@ -537,21 +507,15 @@ async function eggSlip(run, C, a, frame, d) {
 }
 
 // ---- the hunt
-// A seeker (the show's sprite: a child, the hare) walks to the eggs of d
-// still to be found, nearest first, and each one it reaches pops out and
-// flies into its basket. By daylight it goes straight to them ("sight"); at
-// dawn, dusk and night it stops to look before each, while the eggs glint
-// ("glint"); in fog it comes upon them and starts ("near"). The moment an
-// egg is taken it is marked (s.found; its frame stays) and o.onFind(s, n)
-// is called. One seeker at a time (several take turns, a pass each). o:
-// eggs (eggsOn's decoration), sprite, name ("seeker"), side, look
-// (LOOKS.of(ctx)), dress(el) (default LOOKS.dress with o.wear), wear, speed
-// (60), cycle, frames ({ walk: 4, jump: 4, stand, stoop, slip }; HARE_WALK
-// for the hare), hop, basket (a sprite from basketArt, worn at o.basketAt
-// [x, y] px on the seeker's grid, from frame o.fill), finds (at most this
-// many this pass: 3 by sight, else 2), onFind. Without an egg to find, or
-// without cards, it walks past with its basket. → { dir, done, found }
-// (done false: hopped out, or the window ended).
+// A seeker walks to the eggs of o.eggs still to be found, nearest first;
+// each one reached flies into its basket: straight by sight, a look first
+// by the glint, a start in fog (eggSense). Marked (s.found, frame kept) and
+// o.onFind(s, n) the moment it is taken. One seeker at a time. o: eggs,
+// sprite, name, side, look, dress(el) (LOOKS.dress with o.wear), speed
+// (60), cycle, frames ({ walk, jump, stand, stoop, slip }; HARE_WALK), hop,
+// basket (basketArt's, at o.basketAt [x, y] from frame o.fill), finds (3 by
+// sight, else 2), onFind. Nothing to find or no cards: a walk past with the
+// basket. → { dir, done, found }.
 async function eggHunt(run, ctx, o = {}) {
   const d = eggLive(o.eggs), sense = eggSense(ctx), F = o.frames || {}, look = o.look || LOOKS.of(ctx), side = o.side || 1;
   const left = d ? d.data.spots.filter((s) => s.frame >= 0 && !s.found && s.cx != null && d.boxes && d.boxes.has(s.el)) : [];
@@ -620,21 +584,14 @@ function eggFly(run, d, s, a, [bx, by], flying) {
 }
 
 // ---- the hare's pass
-// The plain hare hops over the cards: first to each egg of o.hide still to
-// be hidden (a spot with frame -1; it leaves s.egg, or its colourway's
-// whole egg), where it sniffs and leaves it (half behind the card when the
-// decoration's eggs are hidden; o.onHide(s, n) the moment it is there),
-// then to each of o.stops ([{ el, frac }] along the card, or [{ el, x }] in
-// viewport px), where o.onStop(stop, a, C) is awaited (leave a basket,
-// look round); with neither, it sniffs at o.sniffs places (1) and rests.
-// Dressed by hareDress: in the wind its ears stream, in snow it wears
-// snow, in a frost its breath shows; in the heat it rests after each
-// place; in a storm it hurries; on ice it slips once. o: art (hareArt),
-// name ("hare"), side, speed (70), hide (the decoration), n (at most this
-// many hidden a pass: 3), pannier (a sprite from basketArt, worn on its
-// back from frame o.fill, one egg fewer for each hidden), stops, onStop,
-// onHide, sniffs. → { dir, done, hidden } or, without cards, a walk along
-// the bottom of the screen ({ dir, done, hidden: 0 }).
+// The plain hare hops first to each egg of o.hide still to be hidden (frame
+// -1; it leaves s.egg, or its colourway's whole egg; o.onHide(s, n) the
+// moment it is there), at most o.n (3), then to each of o.stops ([{ el,
+// frac }] or [{ el, x }]: o.onStop(stop, a, C) awaited, else a rest); with
+// neither it sniffs at o.sniffs (1) places. Dressed by hareDress; a rest
+// after each place in the heat, a hurry in a storm, one slip on ice. o:
+// art, name, side, speed (70), pannier (from frame o.fill, one fewer each).
+// → { dir, done, hidden }; without cards a walk along the bottom.
 async function harePass(run, ctx, o = {}) {
   const H = hareDress(run, ctx, o), look = H.look, sp = H.sprite, side = o.side || 1, d = eggLive(o.hide);
   const fill = o.fill != null ? o.fill : BASKET_FULL;
