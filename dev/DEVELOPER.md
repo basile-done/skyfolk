@@ -339,7 +339,7 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   every burst shape, the show's rocket picture, a near-white colour
   swapped) the same way. `eggs` is named by `ostern-de`, and
   `tests/fixtures/seasons/test-eggs.js` proves the rest (pastel and
-  painted eggs, eggs falling in as from a bell, cracked eggs and shells). They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
+  painted eggs, eggs falling from a flyer, cracked eggs and shells). They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
   (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is
