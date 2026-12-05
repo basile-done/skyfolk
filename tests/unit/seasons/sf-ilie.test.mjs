@@ -1,7 +1,8 @@
 // Sfântul Ilie: the window on the calendar (lead-up 18–19 Jul, the day
 // 20 Jul, afterglow 21–22 Jul), the story's pure choices (bees, hives, the
 // chariot's ride in each weather, what each part puts on the cards, where
-// things go) and the sprite rules (the chariot has no rider).
+// things go, the driver's pose) and the sprite rules (the driver is a
+// silhouette with no face; the whip is dark).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -148,17 +149,58 @@ describe("sprite data", () => {
     for (const f of [...I.CHILD, ...I.CHILD_POSE]) assert.deepEqual(size(f), [12, 16]);
     assert.ok(ink(I.CHILD_POSE[1], /A/g) > 0, "holding the jar");
   });
-  test("the chariot: 4 frames of 50 × 17, the wheel turns and the legs gallop", () => {
-    assert.equal(I.CHARIOT.length, 4);
-    for (const f of I.CHARIOT) assert.deepEqual(size(f), [50, 17]);
-    assert.notDeepEqual(I.CHARIOT[0], I.CHARIOT[1]);
-    assert.deepEqual(I.CHARIOT[0].slice(6).map((r) => r.slice(3, 14)), I.CHARIOT[2].slice(6).map((r) => r.slice(3, 14)), "wheel A on frames 0 and 2");
+  test("the chariot: 12 frames of 50 × 25 (driving, whip arm up, shading his eyes: four each), the wheel turns and the legs gallop", () => {
+    assert.equal(I.CHARIOT.length, 12);
+    assert.deepEqual(I.POSES, { drive: 0, whip: 4, look: 8 });
+    for (const f of I.CHARIOT) assert.deepEqual(size(f), [50, 25]);
+    const T = I.DRIVER_TOP;
+    for (const k of [0, 4, 8]) {
+      assert.notDeepEqual(I.CHARIOT[k], I.CHARIOT[k + 1]);
+      assert.deepEqual(I.CHARIOT[k].slice(6 + T).map((r) => r.slice(3, 14)), I.CHARIOT[k + 2].slice(6 + T).map((r) => r.slice(3, 14)), `wheel A on frames ${k} and ${k + 2}`);
+      // from the car's rim down the three poses are the same chariot
+      for (let j = 0; j < 4; j++) assert.deepEqual(I.CHARIOT[k + j].slice(T + 3), I.CHARIOT[j].slice(T + 3), `frame ${k + j}`);
+    }
   });
-  test("nobody rides in the chariot: no skin, eyes or cloth in the car, only flame tips above its rim", () => {
+  test("the driver is a silhouette: dark, with firelight only on his back edge; no face, no skin, eyes or cloth colours", () => {
+    const T = I.DRIVER_TOP;
     for (const f of I.CHARIOT) {
       assert.equal(ink(f, /[swnHN]/g), 0, "no figure colours anywhere");
-      for (let y = 0; y < 3; y++) assert.match(f[y].slice(0, 18), /^[.FYRG]*$/, `row ${y} above the car's rim`);
+      const above = f.slice(0, T + 2).map((r) => r.slice(0, 16));
+      assert.match(above.join(""), /^[.SLG]*$/, "above the car's rim only his dark shape, its lit edge and the panel");
       assert.equal(ink(f.map((r) => r.slice(0, 18)), /k/g), 0, "no eyes in the car");
+      assert.ok(ink(above, /S/g) >= 20, "he stands in the car");
+      // the lit edge: each L has nothing (or the outline) to its left
+      above.forEach((r, y) => [...r].forEach((c, x) => { if (c === "L") assert.equal(x === 0 ? "." : r[x - 1], ".", `L at (${x}, ${y}) is on the back edge`); }));
+    }
+    // his head (rows 2–4, columns 9–12) is all dark or lit edge: no face drawn
+    for (const f of I.CHARIOT) for (let y = 2; y <= 4; y++) assert.match(f[y].slice(9, 13), /^[SL.]*$/, `head row ${y}`);
+  });
+  test("the whip: only in the whip frames, dark (it makes no light), raised up and back behind him, never forward over the horses", () => {
+    const top = (f) => f.slice(0, 2).join("");
+    I.CHARIOT.forEach((f, i) => {
+      if (i >= 4 && i < 8) { assert.ok(ink(f.slice(0, 2), /S/g) >= 3, `frame ${i}: the whip up`); assert.match(top(f), /^[.S]*$/, `frame ${i}: dark`); assert.ok(f.slice(0, 2).every((r) => r.slice(9).match(/^\.*$/)), `frame ${i}: behind his head`); }
+      else assert.match(top(f), /^\.*$/, `frame ${i}: no whip`);
+    });
+  });
+  test("the driver's pose: in a storm the whip arm only just before the sky's flash (and for a moment after); otherwise driving; in fair weather and rain he shades his eyes mid-sky", () => {
+    const storm = I.chariotPlan(ctx({ family: "storm", condition: "lightning-rainy" })), fair = I.chariotPlan(ctx()), rain = I.chariotPlan(ctx({ family: "rain", condition: "rainy" }));
+    assert.deepEqual([storm.whip, storm.look, fair.whip, fair.look, rain.look], [true, false, false, true, true]);
+    assert.equal(I.poseAt(storm, 0.5, 5000, 11000), "drive");
+    assert.equal(I.poseAt(storm, 0.5, 650, 11000), "whip");
+    assert.equal(I.poseAt(storm, 0.5, 10600, 11000), "whip", "the moment after it");
+    assert.equal(I.poseAt(storm, 0.5, null, 0), "drive", "no flash in the sky: no whip");
+    assert.deepEqual([0.1, 0.3, 0.5, 0.7, 0.9].map((t) => I.poseAt(fair, t, null, 0)), ["drive", "look", "look", "look", "drive"]);
+  });
+  test("in a storm the chariot sets off so that the sky's next flash comes mid-sky (it waits for the sky, never makes a flash)", () => {
+    const ms = 4600, mid = ms * I.FLASH_MID;
+    assert.equal(I.flashWait(null, ms), 0, "no flash in the sky: no wait");
+    assert.equal(Math.round(I.flashWait({ in: mid + 1000, period: 11000 }, ms)), 1000);
+    assert.equal(Math.round(I.flashWait({ in: 500, period: 11000 }, ms)), Math.round(11000 + 500 - mid), "too late for this flash: the next one");
+    for (const fin of [0, 300, 2600, 7000, 10999]) {
+      const w = I.flashWait({ in: fin, period: 11000 }, ms);
+      assert.ok(w >= 0 && w < 11000);
+      const r = (((fin - w - mid) % 11000) + 11000) % 11000;
+      assert.ok(r < 1 || r > 10999, `flash at ${fin} ms: mid-sky`);
     }
   });
   test("hives: open, covered, wrapped, the entrance in the same place; flowers, bees, honey, the cloud", () => {
