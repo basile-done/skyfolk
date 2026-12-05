@@ -569,6 +569,23 @@ describe("the editor file", () => {
   });
 });
 
+describe("what the card needs and does not find", () => {
+  const W = { state: "sunny", attributes: {} }, S = { state: "above_horizon", attributes: { elevation: 20, rising: true } };
+  test("a warning for no weather.* entity and for a missing or unavailable sun entity; none before hass", () => {
+    assert.deepEqual(P.missing({}, null), { weather: false, sun: null }, "nothing known yet: no warning");
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": S } }), { weather: false, sun: null });
+    assert.deepEqual(P.missing({}, { states: {} }), { weather: true, sun: "sun.sun" });
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unavailable", attributes: {} } } }), { weather: false, sun: "sun.sun" });
+    assert.deepEqual(P.missing({ sun: "sun.other" }, { states: { "weather.home": W, "sun.sun": S } }), { weather: false, sun: "sun.other" }, "the sun entity the card is set to");
+    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "sensor.weather": W, "sun.sun": S } }), { weather: true, sun: null }, "only the weather domain counts");
+  });
+  test("the warnings say what is missing and how to add it, in Home Assistant's menu names", () => {
+    for (const k of ["noSun", "noWeather"]) assert.match(P.tr(k, { id: "sun.sun" }), /Settings, Devices & services, Add integration/);
+    assert.match(P.tr("noSun", { id: "sun.sun" }), /sun\.sun.*Sun integration.*location/);
+    assert.match(P.tr("noWeather"), /clear sky/);
+  });
+});
+
 describe("scans of src/editor/", () => {
   const src = fs.readdirSync(EDITOR_SRC).filter((f) => f.endsWith(".js")).map((f) => [f, fs.readFileSync(path.join(EDITOR_SRC, f), "utf8")]);
   const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");

@@ -112,6 +112,34 @@ const SF = {
     if (el < 8) return a.rising ? "dawn" : "dusk";
     return a.rising ? "morning" : "afternoon";
   },
+  // The sun where the home is, for a card without a usable sun entity
+  // (docs/DECISIONS.md, "The sky"): from latitude and longitude (degrees,
+  // north and east positive) and a time (ms) → { elevation (degrees, the
+  // sun's centre without refraction: sun.sun's differs by under 0.6° at the
+  // horizon and by about 0.1° at the phases' 8° and -6°), rising (from solar midnight to solar noon, as sun.sun's `rising`),
+  // next_midnight (the next solar midnight, ISO) }, the attributes SF.phase,
+  // SF.rising and the solar date read. The Astronomical Almanac's
+  // low-precision formulas: within about 0.1° this century, enough for the
+  // phases' 8° and -6°. Polar day and night follow by themselves: the
+  // elevation simply never crosses a threshold.
+  sunAt(lat, lon, at) {
+    const R = Math.PI / 180, wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
+    // the hour angle (0 at solar noon, ±180 at solar midnight) and the declination at time t
+    const place = (t) => {
+      const n = t / 864e5 - 10957.5; // days from J2000.0 (1 Jan 2000, 12:00 UTC)
+      const g = (357.528 + 0.9856003 * n) * R, L = 280.46 + 0.9856474 * n;
+      const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, eps = (23.439 - 4e-7 * n) * R;
+      const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R;
+      return { h: wrap(280.46061837 + 360.98564736629 * n + lon - ra), dec: Math.asin(Math.sin(eps) * Math.sin(lam)) };
+    };
+    const p = place(at), phi = Math.max(-90, Math.min(90, lat)) * R;
+    const elevation = Math.asin(Math.max(-1, Math.min(1, Math.sin(phi) * Math.sin(p.dec) + Math.cos(phi) * Math.cos(p.dec) * Math.cos(p.h * R)))) / R;
+    // the next solar midnight: the hour angle turns about 360° a day; one correction step
+    let dt = ((180 - p.h) / 360) * 864e5;
+    dt -= (wrap(place(at + dt).h - 180) / 360) * 864e5;
+    if (dt <= 0) dt += 864e5;
+    return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
+  },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
   // with rising false is the evening's, with rising true the small hours'.

@@ -334,6 +334,22 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $list(0).querySelector('.chips button[aria-pressed="true"]').textContent), "All");
   }, { haform: true });
 
+  edTest("no sun.sun and no weather entity: a warning for each, saying how to add it; gone once they are there", async (p) => {
+    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { "sensor.temperature": window.hass.states["sensor.temperature"] } }; window.openEditor(); });
+    await ready(p);
+    const [nw, ns] = await warn();
+    assert.match(nw, /^No weather entity found\..*clear sky.*Settings, Devices & services, Add integration/);
+    assert.match(ns, /^No sun entity \(sun\.sun\) found.*Settings, Devices & services, Add integration, Sun\.$/);
+    const box = await p.evaluate(() => { const b = window.ed.shadowRoot.querySelector(".weather .warn").getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+    assert.equal(box, true, "seen in the Weather section");
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12 } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual((await warn()).map((w) => w && w.slice(0, 12)), [null, "No sun entit"], "the weather entity came: its warning goes");
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual(await warn(), [null, null]);
+    assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
+  }, { haform: true, query: { later: "1" } });
+
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);

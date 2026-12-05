@@ -226,8 +226,9 @@ function seasonFor(o, id, ok) {
 // for a phase that may never come (polar day, polar night, a day without a
 // dawn or a dusk): that part does not play, and nothing waits or stalls for
 // it; the show's other parts, and anything not tied to that phase, play as
-// usual. The phase is read from the sun as always; there is no solar
-// calculation and no stand-in phase (docs/DECISIONS.md).
+// usual. The phase is read from the sun as always (sun.sun, or the sun the
+// card computes without one: SF.sunAt) and there is no stand-in phase
+// (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
 // The window's own show among those due for card o now, also when it is not
 // its turn (then with `turns`, as takeTurn gives it), or null.

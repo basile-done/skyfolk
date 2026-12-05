@@ -186,6 +186,16 @@ function summary(cfg) {
 // The options present in the YAML that the editor has no control for.
 const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
+// What the card needs and the hass it is handed does not have: { weather:
+// true when there is no weather.* entity at all, sun: the sun entity's id
+// when that is not there (or unavailable) }. Nothing before hass arrives.
+function missing(cfg, h) {
+  const st = h && h.states;
+  if (!st) return { weather: false, sun: null };
+  const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
+  return { weather: !Object.keys(st).some((k) => k.startsWith("weather.")), sun: !s || s.state === "unavailable" || s.state === "unknown" ? id : null };
+}
+
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

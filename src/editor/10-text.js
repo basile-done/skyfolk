@@ -111,6 +111,9 @@ const TEXT = {
   copied: "Preview link copied.",
   showsOff: "Shows are switched off.",
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
+  // what the card needs and does not find (Home Assistant's own menu names)
+  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // what the editor cannot show
   unreadable: "This part was written by hand in a form the editor does not know; edit it in YAML.",
   alsoYaml: "Also set in YAML: {keys}",

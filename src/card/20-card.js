@@ -7,6 +7,22 @@ function weatherEntity(configured, states) {
   return first;
 }
 
+// The sun the card follows: its sun entity (`id`, default sun.sun) while
+// that is there and available; else, when Home Assistant knows the home's
+// location (hass.config.latitude and longitude), the sun computed in the
+// browser for time `at` (SF.sunAt: elevation, rising, next_midnight; no
+// request); else the entity as it is (missing or unavailable: the afternoon,
+// as before). → { sun, computed }.
+const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
+function sunOf(hass, id, at = Date.now()) {
+  const s = hass && hass.states && id ? hass.states[id] : undefined;
+  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false };
+  const c = (hass && hass.config) || {}, lat = finiteOf(c.latitude), lon = finiteOf(c.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(at)) return { sun: s, computed: false };
+  const a = SF.sunAt(lat, lon, at);
+  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true };
+}
+
 // Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
@@ -95,7 +111,7 @@ class SkyfolkCard extends HTMLElement {
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
     if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
-    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const now = at == null ? Date.now() : at, id = this._config && this._config.sun, sun = sunOf(this._hass, id, now).sun;
     const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
     if (d) { this._mid = { id, next }; return d; }
     return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
@@ -106,7 +122,8 @@ class SkyfolkCard extends HTMLElement {
     const o = this._overrides() || {};
     const entity = (this._entity = weatherEntity(this._config.entity, hass.states));
     let w = entity ? hass.states[entity] : undefined;
-    let sun = hass.states[this._config.sun];
+    const found = sunOf(hass, this._config.sun);
+    let sun = found.sun;
     if (o.condition || o.temperature != null || o.humidity != null || o.wind_speed != null) {
       const at = { ...(w && w.attributes) };
       for (const k of ["temperature", "humidity", "wind_speed"]) if (o[k] != null && o[k] !== "") at[k] = Number(o[k]);
@@ -118,7 +135,7 @@ class SkyfolkCard extends HTMLElement {
       if (o.rising != null) at.rising = !!o.rising;
       sun = { state: at.elevation < 0 ? "below_horizon" : "above_horizon", attributes: at };
     }
-    const condition = w ? w.state : "unavailable";
+    let condition = w ? w.state : "unavailable";
     const a = (w && w.attributes) || {};
     const temp = Number(a.temperature);
     const unitF = (a.temperature_unit || "°C").indexOf("F") >= 0;
@@ -132,8 +149,13 @@ class SkyfolkCard extends HTMLElement {
     const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
+    // No weather entity at all (none set, none found): a clear sky plays, and
+    // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
+    // entity that is missing or unavailable keeps the neutral sky.
+    const noWeather = !entity && !w;
+    if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -152,8 +174,8 @@ class SkyfolkCard extends HTMLElement {
     const icon = this.shadowRoot.querySelector("ha-icon");
     const t = this.shadowRoot.querySelector(".t");
     const s = this.shadowRoot.querySelector(".s");
-    icon.setAttribute("icon", ICONS[sc.condition] || "mdi:weather-cloudy-alert");
-    t.textContent = LABELS[sc.condition] || (sc.w ? sc.condition : sc.entity ? "Weather unavailable" : "No weather entity");
+    icon.setAttribute("icon", (!sc.noWeather && ICONS[sc.condition]) || "mdi:weather-cloudy-alert");
+    t.textContent = sc.noWeather ? "No weather entity" : LABELS[sc.condition] || (sc.w ? sc.condition : "Weather unavailable");
     if (Number.isFinite(sc.temp)) {
       const unit = (sc.w.attributes.temperature_unit || "°C");
       let text = `${Math.round(sc.temp * 10) / 10} ${unit}`;
@@ -172,6 +194,22 @@ class SkyfolkCard extends HTMLElement {
     PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
+    this._sunWatch();
+  }
+
+  // A sun computed in the browser (sunOf) moves without any state update:
+  // while the card follows one, it looks again every minute and renders when
+  // the phase or `rising` (and with it the solar date) has moved on. Timing
+  // only: the time of day still comes from the sun's elevation and rising.
+  _sunWatch() {
+    const want = !!(this._connected && this._sc && this._sc.sunComputed);
+    if (want === !!this._sunT) return;
+    clearInterval(this._sunT);
+    this._sunT = want ? setInterval(() => {
+      if (!this._hass || this._off || document.hidden) return;
+      const sc = this._scene(this._hass);
+      if (sc.phase !== this._sc.phase || sc.rising !== this._sc.rising || !sc.sunComputed) this.hass = this._hass;
+    }, 60000) : null;
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.
@@ -217,6 +255,7 @@ class SkyfolkCard extends HTMLElement {
     SHOW.arm();
     PUDDLES.note(this);
     DECOR.sync();
+    this._sunWatch();
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
@@ -255,6 +294,7 @@ class SkyfolkCard extends HTMLElement {
 
   disconnectedCallback() {
     this._connected = false;
+    this._sunWatch();
     clearTimeout(this._checkT);
     clearInterval(this._watch);
     SkyfolkCard._watched.delete(this);

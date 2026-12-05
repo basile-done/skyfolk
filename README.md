@@ -32,6 +32,24 @@ ever asked.
 
 The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
 
+## Requirements
+
+- **Home Assistant 2026.11 or later.**
+- **The Sun integration** (`sun.sun`): its elevation sets the time of day
+  (night, dawn, morning, afternoon, dusk) and the date of the shows, which
+  changes at the sun's lowest point. Most installs have it; if yours does
+  not, add it under **Settings → Devices & services → Add integration →
+  Sun**. Without it (or while it is unavailable) the card works out the
+  sun's position in the browser from the home's location (**Settings →
+  System → General**); without a location either, the sky stays in the
+  afternoon.
+- **A weather entity** (any `weather.*`, for example from the Met.no or
+  Open-Meteo integration: **Settings → Devices & services → Add
+  integration**). Without one the card plays a clear sky and its strip says
+  "No weather entity".
+
+The visual editor warns when it finds no `sun.sun` or no weather entity.
+
 ## What makes it different
 
 - **The cards are the stage.** Characters use your dashboard's cards as
@@ -115,7 +133,8 @@ type: custom:skyfolk-card
 
 Without `entity`, the card follows the first `weather.*` entity in
 alphabetical order. If there is none, the strip says "No weather entity" and
-the sky stays neutral. Dashboards written for the card's old name,
+a clear sky plays (a set entity that is missing or unavailable leaves a
+neutral sky). Dashboards written for the card's old name,
 `custom:weather-background`, keep working (an alias).
 
 **Without YAML:** add the card from the card picker ("Skyfolk") and open
@@ -163,7 +182,7 @@ All options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
-| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). |
+| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. |
 | `intensity` | `1` | Speed and strength of the sky's animation, 0.3–1.5. |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
 | `band_strength` | `1` | How far the temperature pushes the colours, 0.5–1.6. |

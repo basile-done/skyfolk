@@ -194,6 +194,15 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Without a sun entity** (missing, or `unavailable`/`unknown`), `sunOf()`
+  in card/20-card.js stands in a sun computed from `hass.config.latitude`
+  and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,
+  `next_midnight`), which the phase, `rising` and the date read like the
+  entity's; `_sc.sunComputed` says so, and such a card re-reads it once a
+  minute (`_sunWatch`). Without a location the old behaviour stays (the
+  afternoon, or night for `clear-night`). Without any weather entity the
+  scene's condition is `sunny` or `clear-night` (`_sc.noWeather`) and the
+  strip says "No weather entity".
 - **Shows that take turns.** When several shows are due on a date (main
   days on the same date, or lead-ups or afterglows as near to their main
   days), each window plays one of them, in turn by id: in the first window
