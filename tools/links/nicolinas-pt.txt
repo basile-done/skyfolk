@@ -15,4 +15,4 @@
 6 Dec, wind: the ribbons stream | nicolinas-pt:day:7,windy,afternoon,cool,9
 7 Dec, afternoon: the lance handed up, two dance turns | nicolinas-pt:day:8,sunny,afternoon,cool,11
 7 Dec, dusk: the ball | nicolinas-pt:day:8,clear-night,dusk,cold,7
-Heat: sweat, and everyone further from the embers | nicolinas-pt:day:5,sunny,afternoon,hot,33
+Heat: sweat, and everyone further from the embers | nicolinas-pt:day:5,sunny,dusk,hot,33

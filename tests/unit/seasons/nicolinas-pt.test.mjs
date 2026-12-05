@@ -82,6 +82,10 @@ describe("the story: a scene for every day and phase", () => {
       assert.equal(P.lamps, c.phase === "dusk" || c.phase === "night" || family === "fog");
     }
   });
+  test("every scene the table names is a scene the show plays", () => {
+    for (const row of Object.values(I.TABLE)) for (const sc of row) assert.ok(I.SCENES.includes(sc), sc);
+    assert.ok(I.SCENES.includes("raise"));
+  });
   test("the white ribbon exactly one sequence in four", () => {
     for (let i = 0; i < 16; i++) assert.equal(I.plan(ctx(7, 2027), i).ribbon === "white", i % 4 === 3, `${i}`);
   });
@@ -106,6 +110,7 @@ describe("the drummers", () => {
   test("no umbrella for a drummer (both hands on the sticks); the others take the shared one", () => {
     for (const k of ["caixaF", "caixaM", "velho", "bomboF", "bomboM"]) assert.equal(I.dressOf(k).umbrella, undefined, k);
     for (const k of ["nicolino", "moca"]) assert.ok(I.dressOf(k).umbrella, k);
+    assert.equal(I.dressOf("nicolino", "lanca").umbrella, undefined, "the boy with the lance");
   });
 });
 
@@ -138,6 +143,19 @@ describe("the art", () => {
     const touch = (f) => { const at = []; for (let y = 0; y < f.length; y++) for (let x = 0; x < f[y].length; x++) if (f[y][x] === "e") for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ((f[y + dy] || "")[x + dx] === "r") at.push(y); return at; };
     for (const n of ["caixaF", "caixaM", "velho", "bomboF", "bomboM", "nicolino"]) A[n].frames.forEach((f, i) => assert.ok(touch(f).every((y) => y <= 7), `${n} ${i}`));
     for (const n of ["casa", "team", "basket", "brasa", "jarro", "cone", "bench", "beat", "zed", "rail", "moca", "mae"]) A[n].frames.forEach((f, i) => assert.equal(touch(f).length, 0, `${n} ${i}`));
+  });
+  test("the parcel on the lance is brown paper with a white string off centre: no white field, no red, no centred cross", () => {
+    const f = A.tip.frames[1], c = chars(f);
+    assert.ok(!/r/.test(c));
+    assert.ok((c.match(/l/g) || []).length > (c.match(/w/g) || []).length);
+    assert.ok(f.slice(2).every((r) => r[2] !== "w"), "no string down the middle of the parcel");
+  });
+  test("the reader holds the paper at the chest, out from the body, not at the mouth", () => {
+    for (const k of [15, 16]) {
+      const f = A.nicolino.frames[k];
+      for (let y = 0; y < 8; y++) assert.ok(!/w/.test(f[y].slice(10)), `frame ${k} row ${y}`);
+      assert.ok(f.slice(8, 13).every((r) => r.slice(11) === "ww" || /x/.test(r.slice(11))), `frame ${k}`);
+    }
   });
   test("the scroll holds paper and grey squiggles only; the pan of embers is lit (the embers helper's colours)", () => {
     assert.ok(/^[wx.]+$/.test(chars(I.SCROLL[0])));

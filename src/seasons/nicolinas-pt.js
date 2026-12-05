@@ -81,7 +81,7 @@ function cape(o = {}) {
     case "pole": arm([[10, 9]], [11, 9]); arm([[10, 12]], [11, 12]); break;
     case "cheer": arm([[10, 7], [10, 6], [11, 5]], [11, 4]); break;
     case "out": arm([[10, 9], [11, 8]], [12, 7]); arm([[2, 9], [1, 8]], [0, 7]); break;
-    case "read": H(10, 12, 4 + dy, "w"); H(10, 12, 5 + dy, "w"); H(10, 12, 6 + dy, "w"); H(10, 12, 7 + dy, "w"); arm([[9, 8]], [10, 8]); if (o.wide) arm([[2, 9], [1, 8]], [0, 7]); break;
+    case "read": for (let y = 8; y <= 12; y++) H(11, 12, y + dy, "w"); P(11, 10 + dy, "x"); P(12, 9 + dy, "x"); arm([[10, 11]], [10, 10]); if (o.wide) arm([[2, 9], [1, 8]], [0, 7]); break;
   }
   return out(g);
 }
@@ -170,7 +170,7 @@ function lanca(cols, w) {
 }
 const RIB = { pink: ["r", "y", "v", "e", "p"], many: ["r", "y", "v", "e", "u"], white: ["n", "n", "n", "n", "n"] };
 const lances = (c) => [0, 1, 2].map((w) => lanca(c, w));
-const TIP = [rows("..e.. .rrr. rrrrd rrrdd .rdd."), rows("..r.. wwrww rrrrr wwrww wwrww"), rows("n...n nn.nn ..y.. nn.nn n...n")];
+const TIP = [rows("..e.. .rrr. rrrrd rrrdd .rdd."), rows("w.w.. .w... lwlla lwlla lwlla"), rows("n...n nn.nn ..y.. nn.nn n...n")];
 const SCROLL = [[...Array.from({ length: 33 }, (_, y) => ["wwwwww", "wxwxxw", "wwwwww", "wxxwxw"][y % 4]), "wwwwww", ".wwww.", "..ww.."]];
 const B_BODY = rows("lllllllll lbbbbbbbl lblblblbl .lblblbl. ..lllll..");
 const BASKET = [[".lll.....", "l...l....", ...B_BODY], [".lll.....", "l...l.ab.", ...B_BODY], [".lll.ab..", "l..lbaab.", ...B_BODY]];
@@ -281,7 +281,7 @@ function drawPine(S) {
   return (b) => {
     const d = b.data, sp = S.pine, top = PH0 - sp.h;
     let h = d.ang ? imgHtml(S.trestle, 30, PH0 - S.trestle.h) + imgHtml(S.trestle, 58, PH0 - S.trestle.h) : "";
-    if (d.f >= 2 && !d.ang) h += glowHtml(30, FOOT - 12 + 16, top + 24) + glowHtml(30, FOOT - 12 + 6, top + 42);
+    if (d.f >= 2 && d.lit && !d.ang) h += glowHtml(30, FOOT - 12 + 16, top + 24) + glowHtml(30, FOOT - 12 + 6, top + 42);
     h += `<div class="nic-pw" style="position:absolute;left:${FOOT - sp.w / 2}px;top:${top}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%;transform:${lie(d.ang)}">${frameHtml(sp, d.f, 0, 0, { cls: "nic-pf" })}</div>`;
     if (d.lance) {
       const ln = d.lance === "full" ? S[d.lsp] : S.pole, y = PH0 - ln.h, x = FOOT + 8;
@@ -310,11 +310,10 @@ function drawCasa(S) {
 // one fits); then what stands on them for the day and phase now.
 function setup(X) {
   const { run, st, P, S, ctx } = X, all = DECOR.forDecor(run.owner);
-  if (!st.picked) {
-    st.picked = 1;
-    const own = ownCard(run), a = pickCard(all, 150, { room: 64, own }), b = a && pickCard(all.filter((c) => c.room == null || c.room >= 92), 150, { room: 92, own, avoid: [a.el] });
+  if (!st.pEl) {
+    const own = ownCard(run), a = pickCard(all, 150, { room: PH0, own }), b = a && pickCard(all.filter((c) => c.room == null || c.room >= 92), 150, { room: 92, own, avoid: [a.el] });
     st.pEl = a ? a.el : null;
-    st.cEl = b ? b.el : st.pEl;
+    st.cEl = b ? b.el : a && (a.room != null ? a.room : a.top - KEEP.y) >= 92 ? a.el : null;
     st.share = !b;
   }
   const day = P.day === "S" || P.day === "R" ? 3 : +P.day, sh = st.share;
@@ -322,7 +321,7 @@ function setup(X) {
   if (day === 0 && !lying) off(X, "pine");
   else {
     const lnc = P.scene === "fitas" ? { lance: st.rib >= 5 ? "full" : "bare", rib: st.rib, lsp: "lanca", wind: P.wind } : { lance: null };
-    deco(X, "pine", st.pEl, sh ? 0.2 : 0.3, PW, PH0, drawPine(S), { ang: lying ? 90 : 0, f: day === 0 ? st.loadF : lying ? 2 : P.snow ? 3 : P.lamps ? 2 : 1, ...lnc });
+    deco(X, "pine", st.pEl, sh ? 0.2 : 0.3, PW, PH0, drawPine(S), { ang: lying ? 90 : 0, f: day === 0 ? st.loadF : lying ? 2 : P.snow ? 3 : P.lamps ? 2 : 1, lit: P.lamps, ...lnc });
   }
   if (day >= 5) {
     const fig = { posses: "mae", magusto: "mae", pregao: "nicolino", macas: P.ribbon === "white" ? "mae" : "moca", entrega: "moca" }[P.scene] || null;
@@ -335,7 +334,7 @@ function setup(X) {
   if (day === 5 && P.cell >= 3 && (!st.brasa || st.brasa.dead)) {
     const card = all.find((c) => c.el === st.pEl);
     if (card) st.brasa = emberFire(run, card, {
-      id: "brasa", sprite: S.brasa, frames: { embers: 0 }, lit: BRASA, state: "embers", at: sh ? 0.48 : 0.7, w: 72, h: 40, glow: 70, grow: fadeIn, leave: (g) => fadeOut(g, 1500),
+      id: "brasa", sprite: S.brasa, frames: { embers: 0 }, lit: BRASA, state: "embers", at: sh ? 0.48 : 0.7, w: 72, h: 40, glow: 70, grow: (g) => fadeIn(g, 1200), leave: (g) => fadeOut(g, 1500),
       lean: (c) => EMBER_LEAN[windOf(c)], more: () => imgHtml(S.jarro, 2, 40 - S.jarro.h) + [0, 1, 2].map((k) => imgHtml(S.cone, 56 + k * 5, 40 - S.cone.h)).join(""),
     });
   }
@@ -356,7 +355,7 @@ function mark(X, m, n = 2) {
   const x = p.x + p.d * (m.drum === 2 ? 6 : 10), y = p.y - 20, fixed = !!X.fixed;
   if (P.wet) puff(run, x, y, { n, spread: 6, colour: PAL.v, dy: -6, fixed });
   else if (P.snow) puff(run, x, y, { n, spread: 6, colour: PAL.n, dy: -4, fixed });
-  else rise(run, run.stage, S.beat, x, y, { up: 14, ms: 700, dx: p.d * 4 });
+  else rise(run, run.stage, S.beat, x, y, { up: 14, ms: 700, dx: p.d * 4, cls: "nic-beat" });
 }
 const drumOn = (X, m) => { let t = 0; follow(X.run, m.a.el, () => { if (m.moving && (m.drum === 1 || ++t % 2)) mark(X, m); }, 420); };
 const drummers = (M) => M.filter((m) => m.drum);
@@ -389,66 +388,68 @@ const N = "nicolino", DRUMMER = { name: "drummer" }; // data-sf-actor, as the se
 const lanceOf = (P) => (P.ribbon === "white" ? "lancaWhite" : P.ribbon === "many" ? "lancaMany" : "lanca");
 function mk(X, spec) {
   const { run, C, S, P, look } = X, o = typeof spec === "string" ? { k: spec } : spec, k = o.k, h = look.hurry ? LOOKS.HURRY : 1;
-  const a = C.actor(S[k], isDrum(k) ? DRUMMER.name : k, { speed: (o.tiptoe ? 40 : 50) * h, cycle: (o.tiptoe ? 620 : 480) / h, dress: (el) => LOOKS.dress(run, el, look, { ...dressOf(k, o.lance || o.carry), strips: { snow: S[snowOf(k)] } }) });
+  const a = C.actor(S[k], isDrum(k) ? DRUMMER.name : k, { speed: (o.tiptoe ? 40 : 50) * h, cycle: (o.tiptoe ? 620 : 480) / h, dress: (el) => LOOKS.dress(run, el, look, { ...dressOf(k, o.lance), strips: { snow: S[snowOf(k)] } }) });
   const m = { a, k, o, drum: isDrum(k) ? (k.startsWith("bombo") ? 2 : 1) : 0 };
   m.st = m.drum ? 8 : 6;
   if (o.carry) m.prop = wearFrame(a.el, S[o.carry[0]], o.carry[2], o.carry[3], o.carry[0], o.carry[1]);
   if (o.lance) { m.lance = wearFrame(a.el, S[o.lance], 18, 0, "lanca", P.wind); if (o.tip != null) m.tip = wearFrame(a.el, S.tip, 13, -12, "tip", o.tip); }
   if (o.tiptoe) C.swap(a, S.nicTip);
   if (o.glow && look.glow) run.glow(a.el.fl, 64, a.w / 2, 18);
-  drumOn(X, m);
+  if (m.drum) drumOn(X, m);
   return m;
 }
-// On along the route to x on leg g (dropped in first; the one slip), and off.
-const walkOn = (X, m, g, x) => $(walkRoute(X.C, X.legs, m, g, x, { slip: () => X.P.slip && !X.slipped && (X.slipped = 1) }));
-const leave = (X, m) => walkOff(X.C, X.legs, m, { slip: () => X.P.slip && !X.slipped && (X.slipped = 1) });
 const longest = (legs) => legs.reduce((b, L, g) => (Math.abs(L.x1 - L.x0) > Math.abs(legs[b].x1 - legs[b].x0) ? g : b), 0);
 // Where a scene gathers: the decoration's point on its card (viewport px).
 const ANCHOR = {
   pine: (st) => [st.pEl, st.pine, FOOT], casa: (st) => [st.cEl, st.casa, CW / 2], pile: (st) => [st.pEl, st.pile, 30], brasa: (st) => [st.pEl, st.brasa, 36],
 };
-// No cards: the day's drummers along the bottom edge, a nicolino with the
-// day's prop among them; the balcony figure waves from a stand-in card.
-function edge(X) {
-  const { run, side, P, S, i } = X;
+// No cards, or no box for the scene's own decoration: the day's drummers
+// along the bottom edge, a nicolino with the day's prop among them; the
+// balcony figure waves from a stand-in card.
+function edge(X, sc) {
+  const { run, side, P, i } = X;
+  if (sc && sc.onEdge) sc.onEdge(X);
   return castPass(run, { side, legs: null }, async (C) => {
-    Object.assign(X, { C, fixed: true });
+    Object.assign(X, { C, legs: null, fixed: true });
     const prop = { S: { k: N, carry: ["pot", 0, 16, 12] }, R: { k: N, lance: "lanca" }, 7: { k: N, lance: lanceOf(P), tip: 0 }, 8: { k: N, lance: "lanca" }, 5: { k: N, carry: ["basket", 2, 16, 18] } }[P.day];
     const M = (X.M = [...walkers(i, P.n, innerWidth).slice(0, 3), ...(prop ? [prop] : [])].map((s) => mk(X, s)));
-    if (X.st.casa) run.later(3000, () => fig(X, MF.wave));
-    await Promise.all(M.map((m, j) => C.wait(j * 700).then((ok) => { m.moving = ok; return ok && C.stroll(m.a, side, 11000); })));
+    if (BX(X.st.casa)) run.later(3000, () => fig(X, MF.wave));
+    return groupPass(C, null, M, { side, gap: 40, lag: 700, stand: null });
   });
 }
-// One scene: the cast walks the route to its places round the anchor
-// (offsets along the walk, or across the screen with abs), sc.act plays, they
-// walk on and off. sc: at, cast(X), spots, abs, place(X, M, legs, g, ax), act(X, M), pre(X).
+// One scene, one groupPass stop: the cast walks the route to its places
+// round the anchor (offsets along the walk, or across the screen with abs;
+// mirrored about mid when that keeps more of them off the card's ends),
+// sc.act plays, they walk on and off. sc: at, cast(X), spots, abs, mid,
+// lag, place(X, M, legs, g), arrive(X, m), act(X, M), pre(X), onEdge(X).
 async function stage(X, sc) {
   const { run, side, st } = X, fly = sc.pre ? sc.pre(X) : null;
   const [el, d0, dx] = sc.at ? ANCHOR[typeof sc.at === "function" ? sc.at(X) : sc.at](st) : [null, null, 0];
-  const b0 = BX(d0), want = new Set(el ? [el] : []);
-  let legs = routeVia(run, { side, room: 48, max: 3, ...(want.size ? { want } : {}) }), k = el && b0 ? legOnCard(legs, el) : -1;
-  if (el && b0 && k < 0) { legs = routeVia(run, { side, room: 48, max: 3, start: el }) || legs; k = legOnCard(legs, el); }
-  if (!legs) { await edge(X); return fly && fly; }
+  const b0 = BX(d0);
+  let legs = null, k = -1;
+  if (!sc.at || b0) {
+    legs = routeVia(run, { side, room: 48, max: 3, ...(el ? { want: new Set([el]) } : {}) });
+    k = el && legs ? legOnCard(legs, el) : -1;
+    if (el && k < 0) { legs = routeVia(run, { side, room: 48, max: 3, start: el }) || legs; k = legs ? legOnCard(legs, el) : -1; }
+  }
+  if (!legs) { await edge(X, sc); if (fly) await fly; return; }
   const air = new Set();
   await castPass(run, { side, legs, pad: 26, halt: () => { air.forEach((e) => e.remove()); air.clear(); } }, async (C, legs) => {
-    Object.assign(X, { C, legs, air, fixed: false });
+    Object.assign(X, { C, legs, air, fixed: false, more: [] });
     const M = (X.M = sc.cast(X).map((s) => mk(X, s)));
     const g = k >= 0 ? k : longest(legs), L = legs[g], d = legDir(L), b = BX(d0), ax = k >= 0 && b ? b.x + dx : (L.x0 + L.x1) / 2;
     X.ax = ax;
-    const sp = sc.spots || M.map((m, j) => -j * 34);
-    stretchLeg(L, ax - (sc.abs ? 90 : d * (Math.max(0, -Math.min(...sp)) + 30)), ax + (sc.abs ? 90 : d * (Math.max(0, ...sp) + 30)));
-    M.forEach((m, j) => { m.to = [g, onLeg(L, ax + (sc.abs ? 1 : d) * (sp[j] || 0))]; m.face = Math.sign(ax - m.to[1]) || d; });
+    const sp = sc.spots || M.map((m, j) => -j * 34), dir = sc.abs ? 1 : d, mid = sc.mid || 0, at = (s, f) => ax + dir * (mid + f * (s - mid));
+    const xs = [...sp.map((s) => at(s, 1)), ...sp.map((s) => at(s, -1))], lo = Math.min(...xs) - 30, hi = Math.max(...xs) + 30;
+    stretchLeg(L, d > 0 ? lo : hi, d > 0 ? hi : lo);
+    const miss = (f) => sp.filter((s) => Math.abs(onLeg(L, at(s, f)) - at(s, f)) > 2).length, f = miss(-1) < miss(1) ? -1 : 1;
+    M.forEach((m, j) => { m.to = [g, onLeg(L, at(sp[j] || 0, f))]; m.face = Math.sign(ax + dir * mid - m.to[1]) || d; });
     if (sc.place) sc.place(X, M, legs, g);
-    try {
-      await Promise.all(M.map((m, j) => C.wait(j * (sc.lag || 600)).then(async (ok) => {
-        if (!ok) return false;
-        await walkOn(X, m, m.to[0], m.to[1]);
-        C.pose(m.a, m.st, m.face);
-        return true;
-      })));
-      if ((await sc.act(X, M)) === false) return;
-      await Promise.all(M.map((m, j) => C.wait(j * 300).then((ok) => ok && leave(X, m))));
-    } catch (e) { if (e !== STOP) throw e; }
+    const stop = { leg: g, x: ax, spots: M.map((m) => ({ leg: m.to[0], x: m.to[1] })), action: () => safe(() => sc.act(X, M)) };
+    const arrive = (m) => { m.g = m.to[0]; C.pose(m.a, m.st, m.face); if (sc.arrive) sc.arrive(X, m); };
+    const r = await groupPass(C, legs, M, { side, stops: [stop], lag: sc.lag || 600, wait: 30000, arrive, ready: () => {}, slip: X.P.slip && { frame: 5 } });
+    await Promise.all(X.more);
+    return r;
   });
   if (fly) await fly;
 }
@@ -476,10 +477,12 @@ async function pineTo(X, f, ms = 1200) {
 }
 const hop = (X, m) => $(X.C.jump(m.a, m.a.x, m.a.y, 6, m.drum ? 8 : 6, 280));
 const nicsOf = (M) => M.filter((m) => m.k === N);
+const zed = (X, m) => { const p = actorAt(m.a.el); if (p) rise(X.run, X.run.stage, X.S.zed, p.x + p.d * 6, p.y - 30, { up: 20, ms: 2000, cls: "nic-zed" }); };
+const snore = async (X, m) => { m.zz = 1; while (m.zz) { zed(X, m); if (!(await X.C.wait(2400))) return; } };
 const SC = {
   oxen: { pre: (X) => convoy(X, 0), cast: (X) => [snareOf(X.i)], spots: [0], act: (X, M) => roll(X, M, 800) },
-  haul: { pre: (X) => convoy(X, 1), cast: (X) => drums(X).map((k, j) => (j ? k : { k, glow: 1 })), act: toque },
-  load: { at: "pine", abs: 1, cast: (X) => [N, N, snareOf(X.i)], spots: [22, 46, -30], async act(X, M) {
+  haul: { pre: (X) => convoy(X, 1), lag: 800, cast: (X) => drums(X).map((k, j) => (j ? k : { k, glow: 1 })), act: toque },
+  load: { at: "pine", abs: 1, mid: 30, cast: (X) => [N, N, snareOf(X.i)], spots: [-14, 72, -44], async act(X, M) {
     const [a, b] = nicsOf(M), st = X.st, f = st.loadF;
     const go = X.C.hold([[a.a, NF.kneel], [b.a, NF.kneel]], f < 2 ? 2200 : 1000);
     if (f < 2) { await pineTo(X, f + 1); st.loadF = f + 1; }
@@ -487,7 +490,7 @@ const SC = {
     a.st = b.st = NF.stand;
     return roll(X, M, 1200);
   } },
-  raise: { at: "pine", abs: 1, cast: (X) => [N, N, ...drums(X, 3)], spots: [24, 46, -30, -62, -94], async act(X, M) {
+  raise: { at: "pine", abs: 1, mid: 30, cast: (X) => [N, N, ...drums(X, 3)], spots: [-14, 72, -44, -76, -108], onEdge: (X) => { X.st.raised = true; setDecor(X.st.pine, "ang", 0); }, async act(X, M) {
     const { st, run } = X, w = q(st.pine, ".nic-pw"), ns = nicsOf(M), bs = M.filter((m) => m.drum === 2), steps = X.P.rush ? [90, 45, 0] : [90, 60, 30, 0];
     for (let s = 1; s < steps.length; s++) {
       hit(X, bs.length ? bs : drummers(M), 600).catch(() => {});
@@ -498,16 +501,16 @@ const SC = {
       ns.forEach((m) => X.C.pose(m.a, NF.stand));
     }
     st.raised = true;
-    if (st.pine && !st.pine.dead) st.pine.data.ang = 0;
+    setDecor(st.pine, "ang", 0); // the trestles go, the lanterns glow
     ns.forEach((m) => X.C.pose(m.a, NF.cheer));
     await roll(X, M, 2000);
     return true;
   } },
   watch: { at: "pine", cast: (X) => [snareOf(X.i)], spots: [-12], async act(X, [m]) {
-    const { C, run, S, P } = X, z = () => { const p = actorAt(m.a.el); if (p) rise(run, run.stage, S.zed, p.x + p.d * 6, p.y - 30, { up: 20, ms: 2000 }); };
+    const { C, run, P } = X;
     if (P.freezing) { for (let k = 0; k < 3; k++) { await hold(X, [[m.a, 8]], 1200); breath(run, m.a.x + m.a.d * 8, m.a.y - 30); await hit(X, [m], 400); } return true; }
     C.pose(m.a, 9);
-    for (let k = 0; k < 3; k++) { z(); await wait(X, 2500); }
+    for (let k = 0; k < 3; k++) { zed(X, m); await wait(X, 2500); }
     C.pose(m.a, 8);
     for (let k = 0; k < 2; k++) await hit(X, [m], 500);
     C.pose(m.a, 9);
@@ -515,7 +518,7 @@ const SC = {
     C.pose(m.a, 8);
     return true;
   } },
-  alvorada: { at: (X) => (X.st.casa ? "casa" : "pine"), cast: (X) => drums(X, 3).map((k, j) => (j ? k : { k, glow: 1 })), spots: [0, -34, -68], async act(X, M) {
+  alvorada: { at: (X) => (BX(X.st.casa) ? "casa" : "pine"), cast: (X) => drums(X, 3).map((k, j) => (j ? k : { k, glow: 1 })), spots: [0, -34, -68], async act(X, M) {
     await roll(X, M, 1800);
     const p = X.st.pile && BX(X.st.pile), m = M[M.length - 1];
     if (p) await hold(X, [[m.a, 8, Math.sign(p.x + 30 - m.a.x) || 1]], 600);
@@ -533,20 +536,27 @@ const SC = {
     return roll(X, [a, b], 1200);
   } },
   march: { at: "pine", cast: (X) => drums(X, 3).map((k, j) => (j ? k : { k, glow: 1 })), spots: [-10, -44, -78], act: toque },
-  sneak: { at: "pine", cast: (X) => [snareOf(X.i), { k: N, tiptoe: 1, carry: ["bench", 0, 2, 16] }, { k: N, tiptoe: 1, carry: ["pot", 0, 16, 12] }], spots: [-12, 40, 64], lag: 1800, async act(X, M) {
+  sneak: { at: "pine", cast: (X) => [snareOf(X.i), { k: N, tiptoe: 1, carry: ["bench", 0, 2, 16] }, { k: N, tiptoe: 1, carry: ["pot", 0, 16, 12] }], spots: [-12, 40, 64], lag: 1800, arrive(X, m) {
+    if (!m.drum) return;
+    m.st = 9; X.C.pose(m.a, 9, m.face);
+    snore(X, m);
+  }, async act(X, M) {
     const [s, a, b] = M, { C, st, S } = X;
-    C.pose(s.a, 9);
     C.swap(a.a, S.nicolino); C.swap(b.a, S.nicolino);
     await hold(X, [[a.a, NF.stand], [b.a, NF.stand]], 800);
+    s.zz = 0;
     await hold(X, [[s.a, 8]], 500);
     C.pose(s.a, 9);
+    snore(X, s);
     await hold(X, [[a.a, NF.kneel], [b.a, NF.kneel]], 900);
     a.prop.remove(); b.prop.remove();
     st.piled = true;
     deco(X, "pile", st.pEl, 0.72, 60, 36, (bx) => { bx.el.innerHTML = frameHtml(X.S.pile, bx.data.f, 0, 0); }, { f: X.P.lamps ? 1 : 0 });
     C.swap(a.a, S.nicTip); C.swap(b.a, S.nicTip);
     a.st = b.st = 0;
-    return wait(X, 600);
+    await wait(X, 600);
+    s.zz = 0;
+    return true;
   } },
   pile: { at: "pile", cast: (X) => drums(X, 2), spots: [-34, -66], async act(X, M) {
     await hold(X, M.map((m) => [m.a, 8]), 900);
@@ -603,12 +613,13 @@ const SC = {
   } },
   pregao: { at: "casa", cast: (X) => [...drums(X, 3), N], spots: [-36, -68, -100, -8], async act(X, M) {
     const { st, run, P, S } = X, el = q(st.casa, ".nic-si"), H = S.scroll.h, D = drummers(M);
-    const unroll = (to, ms) => { const d = st.casa, a = d.data.sc; d.data.sc = to; if (el) run.fx(el, [{ transform: `translateY(${a - H}px)` }, { transform: `translateY(${to - H}px)` }], { duration: ms, easing: "steps(8)", fill: "forwards" }); return wait(X, ms); };
+    const sc = () => (st.casa ? st.casa.data.sc : 0);
+    const unroll = (to, ms) => { const d = st.casa; if (!d || d.dead) return wait(X, ms); const a = d.data.sc; d.data.sc = to; if (el) run.fx(el, [{ transform: `translateY(${a - H}px)` }, { transform: `translateY(${to - H}px)` }], { duration: ms, easing: "steps(8)", fill: "forwards" }); return wait(X, ms); };
     await roll(X, M, 1000);
     await unroll(P.wet ? 26 : 34, 1600);
     for (let k = 0; k < P.flourish; k++) {
       for (let r = 0; r < 3; r++) { fig(X, NF.read + 1); await wait(X, 500); fig(X, NF.read); await wait(X, 400); }
-      if (!P.wet) await unroll(st.casa.data.sc + 14, 800);
+      if (!P.wet) await unroll(sc() + 14, 800);
       await Promise.all(M.map((m) => hop(X, m)));
       await hit(X, D.filter((m) => m.drum === 2).slice(0, 1), 500);
     }
@@ -657,17 +668,18 @@ const SC = {
     mo.st = MF.stand;
     if (!(await C.drop(mo.a, L, onLeg(L, n.a.x + n.face * 26), -n.face))) return false;
     mo.g = g;
-    M.push(mo);
-    return dance(X, n, mo, 1);
+    if (!(await dance(X, n, mo, 1))) return false;
+    X.more.push(safe(() => walkOff(C, X.legs, mo)));
+    return true;
   } },
   baile: { at: "casa", cast: (X) => [N, "moca", snareOf(X.i)], spots: [-12, 14, -60], async act(X, M) {
     const [n, mo, dr] = M;
     n.face = 1; mo.face = -1;
     if (n.a.x > mo.a.x) { n.face = -1; mo.face = 1; }
     X.C.pose(n.a, NF.stand, n.face); X.C.pose(mo.a, MF.stand, mo.face);
-    const t = dance(X, n, mo, X.P.rush ? 1 : 2);
+    const t = safe(() => dance(X, n, mo, X.P.rush ? 1 : 2));
     for (let k = 0; k < (X.P.rush ? 4 : 8) && !X.C.halted; k++) { if (k % 2) mark(X, dr, 1); await X.C.wait(1000); }
-    await t;
+    if (!(await t)) return false;
     X.C.pose(dr.a, 8);
     return true;
   } },
@@ -712,5 +724,5 @@ defineSeason({
     caps: true,
     actor: { name: "a drummer", select: '[data-sf-actor="drummer"]' },
   },
-  internals: { ART, sprites, NF, MF, TABLE, cell, secretDay, sceneOf, plan, lineup, walkers, dressOf, isDrum, BRASA, SCROLL },
+  internals: { ART, sprites, NF, MF, TABLE, SCENES: Object.keys(SC), cell, secretDay, sceneOf, plan, lineup, walkers, dressOf, isDrum, BRASA, SCROLL },
 });

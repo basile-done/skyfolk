@@ -6,7 +6,7 @@
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -23,6 +23,15 @@ const install = (p) => p.evaluate(() => {
   window.__frame = (img) => { if (!img) return null; const m = new DOMMatrixReadOnly(getComputedStyle(img).transform); return Math.round(-m.m41 / img.parentElement.offsetWidth); };
   window.__angle = () => { const w = __box("pine") && __box("pine").querySelector(".nic-pw"); if (!w) return null; const m = new DOMMatrixReadOnly(getComputedStyle(w).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); };
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // every drum mark as it appears, with the kind of the nearest actor
+  window.__marks = [];
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (!n.classList || !n.classList.contains("nic-beat")) return;
+    const r = __rect(n), x = (r.left + r.right) / 2;
+    let best = null, dist = Infinity;
+    for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) { const q = __rect(a), d = Math.abs((q.left + q.right) / 2 - x); if (d < dist) { dist = d; best = a.dataset.sfActor; } }
+    __marks.push(best);
+  }))).observe(document.querySelector("#skyfolk-show") || document.body, { childList: true, subtree: true });
 });
 const ctxOf = async (p) => {
   await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
@@ -54,6 +63,7 @@ describe("Nicolinas", () => {
     await until(p, () => __angle() === 0 && sfTest.SHOW.run.nic.raised, null, 60000);
     await until(p, () => sfTest.SHOW.run.nic.i >= 2, null, 60000);
     assert.equal(await p.evaluate(() => __angle()), 0);
+    assert.equal(await p.evaluate(() => [...__box("pine").querySelectorAll("img")].filter((i) => !i.closest(".nic-pw")).length), 0, "no trestle under the upright pine");
   }, { mode: "window", cfg: cfg(`${ID}:day:1`, { condition: "sunny", phase: "morning", rising: true }), timeout: 150000 });
 
   h.test("1 Dec, afternoon: two drummers call and answer", async (p) => {
@@ -61,24 +71,26 @@ describe("Nicolinas", () => {
     await until(p, () => __seen("drummer").length === 2, null, 30000);
   }, { mode: "window", cfg: cfg(`${ID}:day:2`, { condition: "sunny", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("the secret night's morning: the pile by the pine; its small hours: two students tiptoe past a sleeper", async (p) => {
+  h.test("the secret night's morning: the pile by the pine", async (p) => {
     await install(p);
     await until(p, () => !!__box("pile"), null, 15000);
   }, { mode: "window", cfg: cfg(`${ID}:day:3`, { condition: "sunny", phase: "morning", rising: true }), timeout: 60000 });
 
-  h.test("the secret night, small hours: two nicolinos and one drummer", async (p) => {
+  h.test("the secret night, small hours: two nicolinos tiptoe past a drummer already asleep", async (p) => {
     await install(p);
     await until(p, () => __seen("nicolino").length === 2 && __seen("drummer").length === 1, null, 40000);
+    await until(p, () => !__box("pile") && document.querySelector("#skyfolk-show .nic-zed") && __seen("nicolino").length === 2, null, 30000);
   }, { mode: "window", cfg: cfg(`${ID}:day:3`, { condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
 
-  h.test("4 Dec, dusk: the pan of embers glows; nothing fades faster than a second", async (p) => {
+  h.test("4 Dec, dusk: the pan of embers glows; nothing in it fades faster than a second", async (p) => {
     await install(p);
     await until(p, () => { const b = __box("brasa"), g = b && b.querySelector(".ember-g"); return g && +getComputedStyle(g).opacity > 0.5 && g.querySelector(".glow"); }, null, 20000);
-    const fast = await p.evaluate(() => document.getAnimations().filter((a) => {
+    const fast = await p.evaluate(() => document.getAnimations().map((a) => {
       const k = a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : [];
-      return k.some((f) => f.opacity != null) && a.effect.getTiming().duration < 300 && a.effect.target && a.effect.target.closest && a.effect.target.closest('[data-sf-decor="brasa"]');
-    }).length);
-    assert.equal(fast, 0);
+      const t = a.effect && a.effect.target;
+      return k.some((f) => f.opacity != null) && a.effect.getTiming().duration < 1000 && t && t.closest && t.closest('[data-sf-decor="brasa"]') && !t.matches("[data-sf-decor]") ? `${t.className || t.tagName} ${a.effect.getTiming().duration}` : null;
+    }).filter(Boolean));
+    assert.deepEqual(fast, []);
   }, { mode: "window", cfg: cfg(`${ID}:day:5`, { condition: "clear-night", phase: "dusk" }), timeout: 60000 });
 
   h.test("5 Dec, afternoon: the scroll runs past the house's foot, then rolls up again", async (p) => {
@@ -110,7 +122,35 @@ describe("Nicolinas", () => {
     await install(p);
     await until(p, () => __seen("drummer").length >= 3, null, 30000);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="drummer"] [data-look="umbrella"]').length), 0);
+    await until(p, () => [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => getComputedStyle(e).backgroundColor === "rgb(90, 143, 214)"), null, 30000); // a stroke throws a splash
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "dusk" }), timeout: 60000 });
+
+  h.test("6 Dec, morning: only the drummers throw drum marks", async (p) => {
+    await install(p);
+    await until(p, () => __seen("nicolino").length >= 1, null, 30000);
+    await until(p, () => __marks.length >= 4, null, 40000);
+    assert.deepEqual(await p.evaluate(() => [...new Set(__marks)]), ["drummer"]);
+  }, { mode: "window", cfg: cfg(`${ID}:day:7`, { condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
+
+  h.test("a 390 px phone, 1 Dec at dusk: the three drummers by the pine stand apart", async (p) => {
+    await install(p);
+    await until(p, () => {
+      const run = sfTest.SHOW.run, M = run && run.nic && sfTest.SHOW.run.nic && window.__seen("drummer");
+      if (!M || M.length !== 3) return false;
+      const xs = M.map((a) => { const r = __rect(a); return (r.left + r.right) / 2; }).sort((a, b) => a - b);
+      window.__xs = window.__xs || [];
+      window.__xs.push(xs.join());
+      const n = window.__xs.length;
+      return n > 8 && window.__xs[n - 1] === window.__xs[n - 8];
+    }, null, 60000);
+    const xs = await p.evaluate(() => window.__xs[window.__xs.length - 1].split(",").map(Number));
+    for (let k = 1; k < xs.length; k++) assert.ok(xs[k] - xs[k - 1] >= 14, `apart: ${xs}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day:2`, { condition: "clear-night", phase: "dusk" }), timeout: 90000 });
+
+  h.test("one usable card: 5 Dec plays two passes, with or without room for the house", async (p) => {
+    await install(p);
+    await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.nic && r.nic.i >= 3); }, null, 120000);
+  }, { mode: "window", cfg: cfg(`${ID}:day:6`, { condition: "sunny", phase: "afternoon" }), query: { sections: "1", tiles: "1", stack: "0" }, timeout: 150000 });
 
   h.test("no cards: 6 Dec plays along the bottom edge", async (p) => {
     await install(p);
