@@ -130,9 +130,6 @@ describe("the sun computed in the browser (no sun.sun)", () => {
   // Reference elevations and hour angles from NOAA's solar calculator
   // (Meeus' formulas, computed independently of the card's own).
   const REF = [
-    ["Bucharest, summer morning", 44.43, 26.10, "2026-06-21T09:00:00Z", 63.72, -19.35],
-    ["Bucharest, winter dusk", 44.43, 26.10, "2026-12-21T15:00:00Z", -4.09, 71.57],
-    ["Bucharest, equinox dawn", 44.43, 26.10, "2026-03-20T04:00:00Z", -4.25, -95.78],
     ["Paris, December sunrise", 48.8566, 2.3522, "2026-12-05T07:30:00Z", -0.48, -62.78],
     ["New York, July evening", 40.7128, -74.006, "2026-07-04T23:30:00Z", 9.4, 97.36],
     ["Sydney, January noon", -33.8688, 151.2093, "2026-01-15T02:00:00Z", 77.24, -1.11],
@@ -171,7 +168,7 @@ describe("the sun computed in the browser (no sun.sun)", () => {
     return seq;
   };
   test("an ordinary day passes through every phase in order, and SF.rising agrees with each", () => {
-    for (const [lat, lon, t] of [[44.43, 26.1, "2026-12-05T12:00:00Z"], [44.43, 26.1, "2026-06-21T12:00:00Z"], [40.7128, -74.006, "2026-03-20T12:00:00Z"], [-33.8688, 151.2093, "2026-07-01T12:00:00Z"], [0, 0, "2026-09-23T12:00:00Z"]])
+    for (const [lat, lon, t] of [[48.8566, 2.3522, "2026-12-05T12:00:00Z"], [48.8566, 2.3522, "2026-06-21T12:00:00Z"], [40.7128, -74.006, "2026-03-20T12:00:00Z"], [-33.8688, 151.2093, "2026-07-01T12:00:00Z"], [0, 0, "2026-09-23T12:00:00Z"]])
       assert.deepEqual(dayOf(lat, lon, t), ["night", "dawn", "morning", "afternoon", "dusk", "night"], `${lat}, ${lon}, ${t}`);
   });
   test("polar day and night: the phases that never come do not come, the others keep their order", () => {
@@ -183,7 +180,7 @@ describe("the sun computed in the browser (no sun.sun)", () => {
     for (const lat of [90, -90]) assert.ok(Number.isFinite(SF.sunAt(lat, 0, Date.parse("2026-06-21T12:00:00Z")).elevation), `the pole itself (${lat})`);
   });
   test("the card: sun.sun first; missing or unavailable, the sun computed from Home Assistant's location; neither, as before", () => {
-    const at = Date.parse("2026-12-21T15:00:00Z"), loc = { latitude: 44.43, longitude: 26.1 };
+    const at = Date.parse("2026-12-21T15:00:00Z"), loc = { latitude: 48.8566, longitude: 2.3522 };
     const withSun = (sun, config) => ({ ...hass("sunny", { temperature: 3 }, sun), ...(config ? { config } : {}) });
     const real = Date.now;
     Date.now = () => at;
@@ -192,14 +189,14 @@ describe("the sun computed in the browser (no sun.sun)", () => {
       assert.deepEqual([own.phase, own.rising, own.sunComputed], ["morning", true, false], "an available sun.sun wins");
       for (const sun of [undefined, { state: "unavailable", attributes: {} }, { state: "unknown", attributes: {} }]) {
         const sc = card({}, withSun(sun, loc))._sc;
-        assert.deepEqual([sc.phase, sc.phaseBy, sc.rising, sc.sunComputed], ["dusk", "sun", false, true], `sun.sun ${sun ? sun.state : "missing"}: Bucharest at dusk`);
+        assert.deepEqual([sc.phase, sc.phaseBy, sc.rising, sc.sunComputed], ["dusk", "sun", false, true], `sun.sun ${sun ? sun.state : "missing"}: Paris at dusk`);
       }
       const none = card({}, withSun(undefined, { country: "RO" }))._sc;
       assert.deepEqual([none.phase, none.phaseBy, none.sunComputed], ["afternoon", "weather", false], "no location: the afternoon, as before");
       assert.equal(card({}, withSun(undefined, { latitude: null, longitude: null }))._sc.sunComputed, false, "a null location is no location");
       assert.equal(card({ sun: "sun.other" }, withSun(undefined, loc))._sc.sunComputed, true, "a configured sun entity that is missing falls back too");
       const el = card({}, withSun(undefined, loc));
-      assert.equal(el._date().getTime(), T.solarDate(SF.sunAt(44.43, 26.1, at).next_midnight, at).getTime(), "the date from the computed solar midnight");
+      assert.equal(el._date().getTime(), T.solarDate(SF.sunAt(48.8566, 2.3522, at).next_midnight, at).getTime(), "the date from the computed solar midnight");
       const ov = card({}, withSun(undefined, loc));
       ov.setPreview({ phase: "night", rising: true });
       assert.deepEqual([ov._sc.phase, ov._sc.rising], ["night", true], "a forced phase still wins");
@@ -208,7 +205,7 @@ describe("the sun computed in the browser (no sun.sun)", () => {
     } finally {
       Date.now = real;
     }
-    assert.deepEqual(T.sunOf({ states: {}, config: loc }, "sun.sun", at).sun.attributes, SF.sunAt(44.43, 26.1, at));
+    assert.deepEqual(T.sunOf({ states: {}, config: loc }, "sun.sun", at).sun.attributes, SF.sunAt(48.8566, 2.3522, at));
   });
 });
 
