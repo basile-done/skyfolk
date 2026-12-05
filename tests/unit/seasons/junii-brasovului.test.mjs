@@ -240,9 +240,12 @@ describe("sprite data", () => {
       frames.forEach((f, k) => assert.equal(cross(f), false, `${name} ${k}`));
     }
   });
-  test("the church at dawn: a building outline only (walls, roofs, openings), a tower taller than a rider, no cross", () => {
-    assert.deepEqual(size([I.CHURCH]), [19, 34]);
-    assert.ok(/^[.UVK]+$/.test(I.CHURCH.join("")), "walls, roofs and openings only");
+  test("the church at dawn: a building outline (walls, roofs, openings) with the small plain cross on its tower, a tower taller than a rider", () => {
+    assert.deepEqual(size([I.CHURCH]), [19, 37]);
+    assert.ok(/^[.UVKC]+$/.test(I.CHURCH.join("")), "walls, roofs, openings and the cross only");
+    assert.equal(I.CHURCH.join("").split("C").length - 1, 5, "a small plain cross");
+    assert.ok(I.CHURCH.slice(0, 3).join("").replace(/\./g, "").split("").every((c) => c === "C"), "on top of the tower only");
+    assert.ok(I.CHURCH.slice(3).every((r) => !r.includes("C")), "nowhere else");
     assert.ok(I.CHURCH.length > 22 + 4, "the tower stands over the riders (22 px)");
     const top = I.CHURCH.findIndex((r) => r.includes("V")), nave = I.CHURCH.findIndex((r) => r.slice(8).includes("V"));
     assert.ok(nave - top >= 12, "a tall tower over the nave");

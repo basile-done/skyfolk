@@ -2,9 +2,10 @@
 //
 // A small story over three days. The Junii gather at the church in Șchei
 // and the ride comes down from the square there; the show draws the church
-// as a building outline only (a tall tower, the nave), and nothing of the
-// church's side of the day: no clergy, no service, no cross on the banners
-// and no banner pictures, nobody real; the seven groups are generic riders
+// as a building outline (a tall tower with the small plain cross on top, as
+// every church in the shows carries, the nave), and nothing of the church's
+// side of the day: no clergy, no service, no cross on the banners and no
+// banner pictures, nobody real; the seven groups are generic riders
 // told apart by their caps:
 //   lead 0 (Fri)   a plain banner planted on a card. Three young men walk on
 //                  with a rolled woollen blanket; two hold it, the third hops
@@ -58,6 +59,7 @@ const JB_PAL = {
   U: "#e2dacb", // the church's walls
   V: "#4f5a62", // its roofs
   K: "#2b2a2e", // its openings
+  C: "#4f5a62", // the plain cross on its tower
 };
 const B22 = ".".repeat(22);
 const rowsOf = (rows) => rows.map((r) => r.split(""));
@@ -314,31 +316,11 @@ const GATE = [
   ...Array(7).fill("hzzzhhkkkkkkkkhhzzzh"), "zzzzzzkkkkkkkkzzzzzz",
 ];
 // The church at the head of the ride, a town church seen from the side
-// (19 × 34): a tall bell tower at the west end with a pointed roof, the
-// nave, the lower apse. A building outline only. U wall, V roof, K an
-// opening. Built from its sizes, as Paște's and Florii's (without the cross
-// on top here).
-function churchRows(w, h, o = {}) {
-  const g = rowsOf(blank(w, h)), tx = 2, cx = tx + 2;
-  const put = (x, y, ch) => { if (y >= 0 && y < h && x >= 0 && x < w) g[y][x] = ch; };
-  const hl = (x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) put(x, y, ch); };
-  [0, 0, 1, 1, 2, 2, 3].forEach((hw, i) => hl(cx - hw, cx + hw, i, "V"));
-  const bt = 7;
-  for (let y = bt; y < h; y++) hl(tx, tx + 4, y, "U");
-  for (const [x, y] of [[tx + 1, bt + 1], [tx + 1, bt + 2], [tx + 3, bt + 1], [tx + 3, bt + 2]]) put(x, y, "K");
-  hl(tx - 1, tx + 5, bt + 4, "V");
-  for (const y of [bt + 8, bt + 9]) put(cx, y, "K"); // a slit window lower down the tower
-  put(cx, h - 4, "K");
-  for (let y = h - 3; y < h; y++) hl(cx - 1, cx + 1, y, "K");
-  const nx0 = tx + 5, nx1 = w - 4, rt = Math.max(bt + 5, h - (o.nave || 6) - 3);
-  hl(nx0, nx1 - 1, rt, "V"); hl(nx0, nx1, rt + 1, "V"); hl(nx0, nx1 + 1, rt + 2, "V");
-  for (let y = rt + 3; y < h; y++) hl(nx0, nx1, y, "U");
-  for (let x = nx0 + 2; x <= nx1 - 1; x += 4) { put(x, rt + 4, "K"); put(x, rt + 5, "K"); }
-  hl(nx1 + 1, w - 2, rt + 3, "V"); hl(nx1 + 1, w - 1, rt + 4, "V");
-  for (let y = rt + 5; y < h; y++) hl(nx1 + 1, w - 2, y, "U");
-  return join(g);
-}
-const CHURCH = churchRows(19, 34, { nave: 7 });
+// (19 × 37; churchRows, helper family church): a tall bell tower at the west
+// end with a pointed roof and the small plain cross on top, a slit window
+// lower down it, the nave, the lower apse. A building outline. U wall, V
+// roof, K an opening, C the cross.
+const CHURCH = churchRows(19, 37, { nave: 7, slit: true });
 const LANTERN = ["..k..", ".kkk.", "kLLLk", "kLyLk", "kLLLk", ".kkk.", "..k.."];
 const BUCKET = ["l....l", ".llll.", "bvvvvb", "bbbbbb", "blbblb", ".bbbb."];
 const NOTE = ["..kk.", "..k.k", "..k..", "kkk..", "kk..."];
