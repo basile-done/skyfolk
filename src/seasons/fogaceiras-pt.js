@@ -12,7 +12,7 @@ const FG_PAL = {
   ...PAL, ...EMBER,
   G: "#d5dae2", // shade on white cloth
   Q: "#c8873a", q: "#e8b866", // the loaf, golden brown; its highlight
-  S: "#c3cbd6", // silver paper (the two little flags)
+  S: "#c3cbd6", R: "#8e98a8", // silver paper (the two little flags); its shade, read on a white card
   U: "#2f6fc0", P: "#e58fb0", // blue and pink sashes
   t: "#9a9488", T: "#6f6a60", // stone; stone shade, the tower cones, the cross
   J: "#3f7a3a", // hill shade
@@ -154,17 +154,18 @@ const PEEL = [
   (() => { const g = grid(16, 12), [, H] = pen(g); H(0, 11, 6, "l"); H(12, 15, 5, "l"); H(12, 15, 6, "l"); return out(g); })(),
 ];
 
-// The two little silver-paper flags, 10 × 4 (sticks at columns 3 and 9),
-// trailing behind the way she walks: 0 limp, 1 out, 2 out with the tip
-// raised, 3 streaming.
+// The two little silver-paper flags, 10 × 5 (sticks at columns 3 and 9,
+// standing on the outer peaks), trailing behind the way she walks: 0 limp,
+// 1 out, 2 out with the tip raised, 3 streaming. Painted without the
+// outline ring, so the silver stands clear above the loaf's four peaks.
 const FLAGS = [0, 1, 2, 3].map((f) => {
-  const g = grid(10, 4), [P, H, V] = pen(g);
+  const g = grid(10, 5), [P, H, V] = pen(g);
   for (const x of [3, 9]) {
-    V(x, 1, 3, "T");
-    if (f === 0) { P(x - 1, 1, "S"); P(x - 1, 2, "n"); }
-    if (f === 1) { P(x - 2, 1, "S"); P(x - 1, 1, "n"); }
-    if (f === 2) { P(x - 2, 0, "S"); P(x - 1, 1, "n"); }
-    if (f === 3) { H(x - 3, x - 2, 1, "S"); P(x - 1, 1, "n"); }
+    V(x, 1, 4, "T");
+    if (f === 0) { P(x - 1, 1, "S"); P(x - 1, 2, "R"); }
+    if (f === 1) { P(x - 2, 1, "R"); P(x - 1, 1, "S"); }
+    if (f === 2) { P(x - 2, 0, "R"); P(x - 1, 1, "S"); }
+    if (f === 3) { P(x - 3, 1, "R"); H(x - 2, x - 1, 1, "S"); }
   }
   return out(g);
 });
@@ -237,7 +238,7 @@ const ART = {
   girlSnow: over(snowTop(FOG.girlA, { rel: true })), emptySnow: over(snowTop(FOG.emptyA, { rel: true })),
   andor: art(ANDOR), andorSnow: over(snowTop(ANDOR, { rel: true, maxRow: 8 })),
   baker: art(BAKER), bakerSnow: over(snowTop(BAKER, { rel: true })), peel: art(PEEL),
-  loaf: art([LOAF]), flags: art(FLAGS), steam: over([STEAM]), glint: over([GLINT]),
+  loaf: art([LOAF]), flags: over(FLAGS), steam: over([STEAM]), glint: over([GLINT]),
   castle: art(CASTLE), church: art(CHURCH), bakery: art(BAKERY), bakeryL: art(BAKERY_L),
 };
 const sprites = lazyArt(ART);
@@ -280,7 +281,7 @@ function plan(ctx, width = 1280, rnd = 0.5) {
 // ---- where things are (px in a painted box, outline included)
 const BW = 92; // the bakery's box: the oven's mouth at 17, the baker at 42, the table from 50
 const BAKER_AT = 42, GLOW_AT = [17, 30], SLOT = (i) => 52 + 10 * i, SLOT_Y = 14;
-const GIRL_UMB = [2, -20], BAKER_UMB = [6, -14], FLAGS_AT = [0, -4], GLINT_AT = [2, -3], GIRL_TRAY = [19, 24];
+const GIRL_UMB = [2, -20], BAKER_UMB = [6, -14], FLAGS_AT = [2, -4], GLINT_AT = [2, -3], GIRL_TRAY = [19, 24];
 const PEEL_UP = [22, 8], PEEL_IN = 26, PEEL_BACK = 18, PEEL_LOAF = [44, 8], HANDS = [28, 22], HANDS_PIN = [20, 10];
 const live = (d) => !!d && !d.dead && !d.leaving;
 const bx = (flip, x, w = 0) => (flip ? BW - x - w : x);
@@ -288,21 +289,24 @@ const bx = (flip, x, w = 0) => (flip ? BW - x - w : x);
 const slotPt = (b, i) => ({ x: b.x + bx(b.data.flip, SLOT(i) + 10), y: b.y + SLOT_Y + 12 });
 
 // ---- the cards: the castle on one, the church or the bakery on the next
+// (the castle at one end of its card, so the file can stop short of it).
+// → a promise: the oven's change, if any.
+const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
 function dressCards(run, S, P, st) {
   const D = st.d;
   for (const id of ["church", "bakery"]) if (live(D[id]) && !P.set.includes(id)) { DECOR.retire(D[id]); D[id] = null; }
   const own = ownCard(run), cards = upperCards(DECOR.forDecor(run.owner).filter((c) => c.el !== own), 140);
-  if (!cards.length) return;
-  const cc = keepChoice(cards, st.castleEls, 1)[0], second = keepChoice(cards, st.otherEls, 1, (c) => !st.castleEls.has(c.el))[0] || null;
+  if (!cards.length) return null;
+  const cc = keepChoice(cards, st.castleEls, 1, (c) => roomOf(c) >= P.room)[0] || keepChoice(cards, st.castleEls, 1)[0], second = keepChoice(cards, st.otherEls, 1, (c) => !st.castleEls.has(c.el))[0] || null;
   if (!live(D.castle)) {
     D.castle = run.decorate({
-      id: "castle", zone: "centre-top", at: second ? 0.6 : 0.78, w: S.castle.w, h: S.castle.h, inset: 6, sink: 2, data: { f: P.lit ? 1 : 0 },
+      id: "castle", zone: "centre-top", at: second && Math.random() < 0.5 ? 0.1 : 0.9, w: S.castle.w, h: S.castle.h, inset: 6, sink: 2, data: { f: P.lit ? 1 : 0 },
       pick: (cs) => cs.filter((c) => c.el === cc.el), grow: fadeIn, leave: (g) => fadeOut(g, 1800),
       draw: (box) => { box.el.innerHTML = (box.data.f ? glowHtml(44, 32, 22) : "") + frameHtml(S.castle, box.data.f, 0, 0); },
     });
   } else setDecor(D.castle, "f", P.lit ? 1 : 0);
   const oc = second || (cc.width >= 240 ? cc : null), at = second ? 0.5 : 0.26;
-  if (!oc) return;
+  if (!oc) return null;
   if (P.set.includes("church") && !live(D.church)) {
     D.church = run.decorate({
       id: "church", zone: "centre-top", at, w: S.church.w, h: S.church.h, inset: 6, sink: 2, data: { f: 0 },
@@ -310,7 +314,7 @@ function dressCards(run, S, P, st) {
       draw: (box) => { box.el.innerHTML = frameHtml(S.church, box.data.f, 0, 0); },
     });
   }
-  if (!P.set.includes("bakery")) return;
+  if (!P.set.includes("bakery")) return null;
   if (!live(D.bakery)) {
     const flip = Math.random() < 0.5;
     D.bakery = emberFire(run, oc, {
@@ -321,8 +325,9 @@ function dressCards(run, S, P, st) {
     });
   } else {
     if (D.bakery.data.glow !== P.glow) setDecor(D.bakery, "glow", P.glow);
-    if (D.bakery.data.f !== OVEN[P.oven]) emberSet(run, D.bakery, P.oven, 1200);
+    if (D.bakery.data.f !== OVEN[P.oven]) return emberSet(run, D.bakery, P.oven, 1200);
   }
+  return null;
 }
 
 // ---- the cast
@@ -330,7 +335,7 @@ function dressCards(run, S, P, st) {
 const NAMES = { girl: { name: "fogaceira" }, bearers: { name: "castle-bearers" }, baker: { name: "baker" } };
 const pass = (X, legs, side, script) => {
   const k = X.look.hurry ? LOOKS.HURRY : 1;
-  return castPass(X.run, { side, legs, speed: X.P.speed * k, cycle: 560 / k, halt: () => { X.air.forEach((e) => e.remove()); X.air.clear(); } }, async (C, L) => {
+  return castPass(X.run, { side, legs, speed: X.P.speed * k, cycle: 560 / k }, async (C, L) => {
     try { await script(C, L); } catch (e) { if (e !== STOP) throw e; }
   });
 };
@@ -377,22 +382,54 @@ function setPeel(X, m, f, x) {
   m.peel.style.left = `${x != null ? x : PEEL_UP[0]}px`;
   m.peel.style.top = `${PEEL_UP[1]}px`;
 }
-// A loaf carried level from one point to another (bottom centres).
-async function glide(X, from, to, ms) {
-  const sp = X.S.loaf, el = frameEl(sp, 0, 0, 0), at = (p) => ({ transform: `translate(${Math.round(p.x - sp.w / 2)}px,${Math.round(p.y - sp.h + 2)}px)` });
-  Object.assign(el.style, at(from));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  try {
-    const an = X.run.fx(el, [at(from), at(to)], { duration: ms, easing: "ease-in-out", fill: "forwards" });
-    return await an.finished.then(() => !X.run.dead && !X.run.halted, () => false);
-  } finally { el.remove(); X.air.delete(el); }
-}
+// A loaf carried level from one point to another (bottom centres), never
+// lifted: placed, not thrown. Gone at once on a halt.
+const place = (X, C, from, to) => C.toss(X.S.loaf, 0, { x: from.x, y: from.y + 2 }, { x: to.x, y: to.y + 2 }, 0, 500, { attrs: "data-air" });
 const kindsFor = (n) => { const s = Math.random() < 0.5 ? 0 : 1; return Array.from({ length: n }, (_, i) => ((i + s) % 2 ? "B" : "A")); };
 const cardOf = (d) => { const b = firstBox(d); return b ? b.card.el : null; };
 function routeFor(X, ids, side = X.side) {
   const want = new Set(ids.map((id) => cardOf(X.st.d[id])).filter(Boolean));
-  return routeVia(X.run, { side, want, pad: 26, room: X.P.room, max: 4 });
+  return clearCastle(X, routeVia(X.run, { side, want, pad: 26, room: X.P.room, max: 4 }));
+}
+// The castle stands on its card's top: a leg there stops CLEAR px short of
+// it, on the side with more room (or the side holding px `keep`), so the
+// file never walks through it. A leg with no room either side is left.
+const CLEAR = 34, MIN_LEG = 40;
+function clearCastle(X, legs, keep) {
+  const b = live(X.st.d.castle) && firstBox(X.st.d.castle);
+  if (!legs || !b) return legs;
+  const l = b.x - CLEAR, r = b.x + b.w + CLEAR;
+  for (const L of legs) {
+    if (!L.c || L.c.el !== b.card.el) continue;
+    const lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1), d = legDir(L);
+    if (hi <= l || lo >= r) continue;
+    const left = keep != null ? keep < b.x + b.w / 2 : l - lo >= hi - r;
+    if ((left ? l - lo : hi - r) < MIN_LEG) continue;
+    if (left) L[d > 0 ? "x1" : "x0"] = l; // the end with the higher x
+    else L[d > 0 ? "x0" : "x1"] = r;
+  }
+  return legs;
+}
+// Along the route: the distance of x on leg k from the start (the legs'
+// lengths; the hops between not counted, as trailSpot counts), and back.
+const lenOf = (L) => Math.abs(L.x1 - L.x0);
+const distOf = (legs, k, x) => legs.slice(0, k).reduce((s, G) => s + lenOf(G), 0) + Math.abs(onLeg(legs[k], x) - legs[k].x0);
+function spotAt(legs, s) {
+  for (let g = 0; g < legs.length; g++) {
+    const L = legs[g];
+    if (s <= lenOf(L) || g === legs.length - 1) return { leg: g, x: L.x0 + legDir(L) * Math.min(s, lenOf(L)) };
+    s -= lenOf(L);
+  }
+  return null;
+}
+// The halt: the litter (member iA) as near the castle (x on leg k) as the
+// route allows, jit px in along the leg, every member behind it on the
+// route; → the leader's { leg, x }, or null if the route is too short to
+// hold the whole file standing.
+function haltSpot(legs, k, x, backs, iA, jit = 0) {
+  const p0 = distOf(legs, k, legs[k].x0), p = distOf(legs, k, x), at = p - p0 < lenOf(legs[k]) / 2 ? p + jit : p - jit;
+  const total = legs.reduce((s, L) => s + lenOf(L), 0), want = Math.max(at + backs[iA], backs[backs.length - 1]);
+  return want <= total - 8 ? spotAt(legs, want) : null;
 }
 // Back px of each member behind the leader: the litter keeps more room.
 const backsOf = (M, gap) => M.reduce((acc, m, i) => { if (i) acc.push(acc[i - 1] + (m.kind === "andor" || M[i - 1].kind === "andor" ? 64 : gap)); return acc; }, [0]);
@@ -402,14 +439,15 @@ function fileOpts(X, C, legs, M) {
     side, gap: P.gap, stops: [], backs, lag: (i) => (backs[i] / speed) * 1000,
     spot: (s, m, i) => trailSpot(legs, s.leg, s.x, backs[i]),
     stand: (m) => (m.kind === "andor" ? 7 : m.kind === "baker" ? BK.stand : P.hold ? 7 : 6),
-    slip: P.slip && { frame: 5, min: 60, wobble: false, who: (m) => m.kind === "fogaceira" },
+    slip: P.slip && { frame: 5, min: 60, by: 20, wobble: false, who: (m) => m.kind === "fogaceira" },
   };
 }
 
 // ---- the scenes
 // Morning: the file walks to the church door and goes in; the bell.
 async function parade(X) {
-  const { run, P, st } = X, legs0 = routeFor(X, ["castle", "church"]);
+  const { P, st } = X, legs0 = routeFor(X, ["castle", "church"]);
+  if (live(st.d.church)) setDecor(st.d.church, "f", 0); // shut, the bell still, whatever a halt left
   return pass(X, legs0, X.side, async (C, legs) => {
     const M = kindsFor(P.file).map((k) => girlM(X, C, k)), o = fileOpts(X, C, legs, M), ch = st.d.church, cb = live(ch) && firstBox(ch);
     const k = cb ? legOnCard(legs, cb.card.el) : -1;
@@ -417,6 +455,7 @@ async function parade(X) {
       legs = legs.slice(0, k + 1);
       const L = legs[k], d = legDir(L), door = cb.x + cb.w / 2;
       stretchLeg(L, door - d * 70, door);
+      clearCastle(X, [L], door);
       L.x1 = onLeg(L, door);
       o.stops = [{ leg: k, x: L.x1 - d * 30, cue: true, action: () => { setDecor(ch, "f", 1); return true; } }];
       o.legEnd = async (m, g) => {
@@ -437,19 +476,25 @@ async function parade(X) {
 // Afternoon (and evening): the file with the model castle; the halt under
 // the castle on its hill.
 async function procession(X) {
-  const { run, P, st, S } = X, quiet = P.scene === "quiet";
-  return pass(X, routeFor(X, ["castle"]), X.side, async (C, legs) => {
+  const { run, P, st, S } = X, quiet = P.scene === "quiet", c0 = live(st.d.castle) && firstBox(st.d.castle);
+  // to a halt, the file walks towards the castle's end of its card
+  const side = P.halt && !quiet && c0 ? (c0.x + c0.w / 2 > (c0.card.l + c0.card.r) / 2 ? 1 : -1) : X.side;
+  return pass(X, routeFor(X, ["castle"], side), side, async (C, legs) => {
     const girls = kindsFor(P.file).map((k) => girlM(X, C, k)), A = andorM(X, C);
     const M = quiet ? [A, ...girls] : [...girls.slice(0, Math.ceil(girls.length / 2)), A, ...girls.slice(Math.ceil(girls.length / 2))];
-    const o = fileOpts(X, C, legs, M), cb = firstBox(st.d.castle);
-    if (legs && cb && P.halt && !quiet) {
+    const o = { ...fileOpts(X, C, legs, M), side }, cb = live(st.d.castle) && firstBox(st.d.castle);
+    // The halt: the litter set down beside the castle (the leg on its card
+    // ends short of it, so the end nearest is the place), the girls ahead
+    // and behind on the route, never piled on one spot.
+    const spot = legs && cb && P.halt && !quiet && (() => {
       const cx = cb.x + cb.w / 2;
       let k = legOnCard(legs, cb.card.el);
+      if (k >= 0) { const L = legs[k], mid = (L.x0 + L.x1) / 2; stretchLeg(L, cx, cx); clearCastle(X, [L], mid); } // on up to it
       if (k < 0) k = legs.reduce((b, L, i) => (Math.abs((L.x0 + L.x1) / 2 - cx) < Math.abs((legs[b].x0 + legs[b].x1) / 2 - cx) ? i : b), 0);
-      // the halt along the leg (0.35 to 0.65), far enough in for the whole file
-      const L = legs[k], len = Math.abs(L.x1 - L.x0), before = legs.slice(0, k).reduce((s, G) => s + Math.abs(G.x1 - G.x0), 0);
-      const at = Math.max(len * (0.35 + Math.random() * 0.3), Math.min(len, o.backs[M.length - 1] - before));
-      o.stops = [{ leg: k, x: L.x0 + legDir(L) * at, action: async () => {
+      return haltSpot(legs, k, cx, o.backs, M.indexOf(A), Math.random() * 16);
+    })();
+    if (spot) {
+      o.stops = [{ ...spot, action: async () => {
         C.pose(A.a, 6);
         if (P.glint) girls.forEach((m, i) => {
           const el = wearFrame(m.a.el, S.glint, GLINT_AT[0], GLINT_AT[1], "glint");
@@ -475,9 +520,9 @@ function walkAcross(X) {
 function bakeryLeg(X, side) {
   const { run, st, P } = X, el = cardOf(st.d.bakery);
   if (!el) return null;
-  let legs = routeVia(run, { side, want: new Set([el]), pad: 26, room: P.room, max: 4 }), k = legOnCard(legs, el);
-  if (k < 0) { legs = routeVia(run, { side, start: el, pad: 26, room: P.room, max: 3 }); k = legOnCard(legs, el); }
-  if (k < 0) { const c = DECOR.forPass(run.owner).find((q) => q.el === el && q.room >= P.room); if (!c) return null; legs = [cardLeg(c, side)]; k = 0; }
+  let legs = clearCastle(X, routeVia(run, { side, want: new Set([el]), pad: 26, room: P.room, max: 4 })), k = legOnCard(legs, el);
+  if (k < 0) { legs = clearCastle(X, routeVia(run, { side, start: el, pad: 26, room: P.room, max: 3 })); k = legOnCard(legs, el); }
+  if (k < 0) { const c = DECOR.forPass(run.owner).find((q) => q.el === el && q.room >= P.room); if (!c) return null; legs = clearCastle(X, [cardLeg(c, side)]); k = 0; }
   return { legs: legs.slice(0, k + 1), k };
 }
 // The baker lifts a loaf from the oven onto the shelf.
@@ -492,7 +537,7 @@ async function bakeOne(X, C, bk, B, ovenDir) {
   await $(C.wait(300));
   const b = firstBox(bk), n = bk.data.stock, from = onActor(a, [PEEL_LOAF[0] + 10, PEEL_LOAF[1] + 12]);
   lp.remove();
-  if (b) await $(glide(X, from, slotPt(b, n), 500));
+  if (b) await $(place(X, C, from, slotPt(b, n)));
   setDecor(bk, "stock", n + 1);
   const b2 = firstBox(bk);
   if (P.steam && b2) rise(run, b2.el, S.steam, bx(b2.data.flip, SLOT(n) + 10), SLOT_Y + 2, { up: 16, ms: 1800, dx: 0 });
@@ -507,7 +552,7 @@ async function handOver(X, C, bk, B, m, ovenDir) {
   C.pose(B.a, BK.give, toG);
   setDecor(bk, "stock", Math.max(0, bk.data.stock - 1));
   const to = onActor(m.a, GIRL_TRAY), from = { x: onActor(B.a, HANDS).x, y: to.y };
-  await $(glide(X, from, to, 500));
+  await $(place(X, C, from, to));
   await $(C.wait(700));
   loadGirl(X, C, m);
   C.pose(m.a, 6, -toG);
@@ -522,12 +567,14 @@ async function bake(X) {
   if (!b) return walkAcross(X);
   const flip = bk.data.flip, ovenDir = flip ? 1 : -1, side = ovenDir, r = bakeryLeg(X, side); // in from the table's side
   if (!r) return walkAcross(X);
-  if (bk.data.f !== OVEN.lit) emberSet(X.run, bk, "lit", 1200);
+  X.st.dark = false;
+  if (bk.data.f !== OVEN.lit && !(await emberSet(X.run, bk, "lit", 1200))) return;
   return pass(X, r.legs, side, async (C, legs) => {
     const L = legs[r.k], d = legDir(L), spot = b.x + bx(flip, BAKER_AT) - ovenDir * P.back;
     const stop = (flip ? b.x : b.x + BW) - ovenDir * 36; // on the table's side
     const lo = Math.min(stop - 70, spot - 40), hi = Math.max(stop + 70, spot + 40);
     stretchLeg(L, d > 0 ? lo : hi, d > 0 ? hi : lo);
+    clearCastle(X, [L], spot);
     const B = bakerM(X, C, true), G = kindsFor(P.scene === "firstLoaf" ? 2 : 1).map((k) => girlM(X, C, k, true));
     const bakes = P.scene === "bake" ? 2 : 1;
     const bakerPart = async () => {
@@ -557,16 +604,22 @@ async function bake(X) {
   });
 }
 // Dusk: three girls walk home past the bakery; the baker waves; the last
-// loaf goes home with him and the oven goes dark.
+// loaf goes home with him and the oven goes dark. Once in a window: after
+// that (st.dark) the girls pass a dark oven and the baker only waves.
 async function home(X) {
-  const { run, P, st, S } = X, bk = st.d.bakery, b = live(bk) && firstBox(bk);
+  const { run, P, st, S } = X, bk = st.d.bakery, b = live(bk) && firstBox(bk), dark = !!st.dark;
   const flip = b ? bk.data.flip : false, ovenDir = flip ? 1 : -1, side = b ? -ovenDir : X.side;
-  if (b) { if (bk.data.stock < 1) setDecor(bk, "stock", 1); if (bk.data.f !== OVEN.lit) emberSet(run, bk, "lit", 1200); }
+  if (b) {
+    setDecor(bk, "stock", dark ? 0 : Math.max(1, bk.data.stock));
+    const f = dark ? "dark" : "lit";
+    if (bk.data.f !== OVEN[f] && !(await emberSet(run, bk, f, 1200))) return;
+  }
   return pass(X, routeFor(X, ["castle", "bakery"], side), side, async (C, legs) => {
     const M = kindsFor(P.file).map((k) => girlM(X, C, k)), o = fileOpts(X, C, legs, M), k = b ? legOnCard(legs, b.card.el) : -1;
     if (k < 0) return groupPass(C, legs, M, o);
     const L = legs[k], d = legDir(L), spot = b.x + bx(flip, BAKER_AT) - ovenDir * P.back, B = bakerM(X, C, false);
     stretchLeg(L, spot - d * 70, spot + d * 40);
+    clearCastle(X, [L], spot);
     const last = M.length - 1, spots = [];
     spots[last] = { leg: k, x: onLeg(L, spot - d * 30) };
     o.stops = [{ leg: k, x: spot, who: (m, i) => i === last, spots, action: async (m) => {
@@ -577,12 +630,14 @@ async function home(X) {
     const bakerIn = async () => { await $(C.drop(B.a, L, onLeg(L, spot), -d)); C.pose(B.a, BK.stand, -d); return true; };
     await Promise.all([bakerIn(), C.wait(1000).then((ok) => ok && groupPass(C, legs, M, o))]);
     await $(C.wait(500));
+    if (dark) return C.exit(B.a, -d);
     const n = bk.data.stock, b2 = firstBox(bk);
     C.pose(B.a, BK.give, -ovenDir);
     if (n > 0 && b2) {
       const from = slotPt(b2, n - 1);
       setDecor(bk, "stock", n - 1);
-      await $(glide(X, from, onActor(B.a, [HANDS[0], HANDS[1] + 4]), 500));
+      if (n === 1) st.dark = true;
+      await $(place(X, C, from, onActor(B.a, [HANDS[0], HANDS[1] + 4])));
     }
     wearFrame(B.a.el, S.loaf, HANDS_PIN[0], HANDS_PIN[1], "loaf");
     await emberSet(run, bk, "dark", 1200);
@@ -598,8 +653,10 @@ async function play(run, ctx) {
   const P = plan(ctx, innerWidth, Math.random());
   st.side = -st.side;
   if (!(await run.settle(1500))) return;
-  dressCards(run, S, P, st);
-  const X = { run, S, ctx, P, st, side: st.side, look: LOOKS.of(ctx), air: new Set() };
+  if (st.dark && P.scene === "home") Object.assign(P, { oven: "dark", stock: 0 }); // the last loaf has gone
+  const fade = dressCards(run, S, P, st); // the oven's change done before the scene starts
+  if (fade && !(await fade)) return;
+  const X = { run, S, ctx, P, st, side: st.side, look: LOOKS.of(ctx) };
   await SCENES[P.scene](X);
   await run.sleep(1000);
 }
@@ -621,5 +678,5 @@ defineSeason({
     actor: { name: "the girls with the loaves", select: '[data-sf-actor="fogaceira"]' },
     decor: { name: "the castle on its hill", id: "castle", min: 1 },
   },
-  internals: { ART, sprites, LOAF, FOG, ANDOR, BAKER, BK, PEEL, FLAGS, CASTLE, CHURCH, BAKERY, OVEN, MODEL, SETS, sceneOf, plan, flagsOf, backsOf },
+  internals: { ART, sprites, LOAF, FOG, ANDOR, BAKER, BK, PEEL, FLAGS, CASTLE, CHURCH, BAKERY, OVEN, MODEL, SETS, sceneOf, plan, flagsOf, backsOf, haltSpot, spotAt, distOf },
 });

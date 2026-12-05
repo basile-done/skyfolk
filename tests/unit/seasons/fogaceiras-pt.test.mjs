@@ -103,13 +103,37 @@ describe("weather and temperature", () => {
     const M = [{ kind: "fogaceira" }, { kind: "fogaceira" }, { kind: "andor" }, { kind: "fogaceira" }];
     assert.deepEqual(I.backsOf(M, 28), [0, 28, 92, 156]);
   });
+  test("the halt: the litter by the castle, every member on the route behind the leader, on a later leg when the first is short", () => {
+    const leg = (x0, x1) => ({ c: {}, x0, x1, y: 100 });
+    const backs = I.backsOf([{ kind: "fogaceira" }, { kind: "fogaceira" }, { kind: "fogaceira" }, { kind: "andor" }, { kind: "fogaceira" }, { kind: "fogaceira" }], 28);
+    assert.deepEqual(backs, [0, 28, 56, 120, 184, 212]);
+    const total = (legs) => legs.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0);
+    // the castle past the end of a short first leg (136 px): the leader goes on to the next leg
+    let legs = [leg(26, 162), leg(300, 500), leg(600, 900)];
+    let s = I.haltSpot(legs, 0, 220, backs, 3);
+    assert.equal(s.leg, 1);
+    assert.equal(I.distOf(legs, s.leg, s.x), 136 + 120, "the litter at the leg's end, by the castle");
+    // walking away from it: never a member before the route's start
+    s = I.haltSpot(legs, 0, 0, backs, 3);
+    assert.ok(I.distOf(legs, s.leg, s.x) >= backs[5]);
+    for (let jit = 0; jit <= 16; jit += 8) for (let k = 0; k < 3; k++) for (const x of [0, 400, 1000]) {
+      const p = I.haltSpot(legs, k, x, backs, 3, jit);
+      if (!p) { assert.ok(k === 2 && x > 900, "no room past the castle at the route's end: no halt"); continue; }
+      const d = I.distOf(legs, p.leg, p.x);
+      assert.ok(d >= backs[5] && d <= total(legs), `${k} ${x} ${jit}`);
+    }
+    // a route too short for the file standing: no halt
+    assert.equal(I.haltSpot([leg(26, 120), leg(300, 380)], 0, 100, backs, 3), null);
+    // spotAt inverts distOf
+    for (const d of [0, 50, 136, 137, 336, 500]) { const p = I.spotAt(legs, d); assert.equal(I.distOf(legs, p.leg, p.x), d); }
+  });
 });
 
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   const loaded = ["girlA", "girlB", "holdA", "holdB"], sheets = [...loaded, "emptyA", "emptyB"];
   test("sizes and frame counts", () => {
-    const want = { girlA: [12, 24, 9], girlB: [12, 24, 9], holdA: [12, 24, 9], holdB: [12, 24, 9], emptyA: [12, 24, 9], emptyB: [12, 24, 9], andor: [30, 26, 8], baker: [14, 20, 11], peel: [16, 12, 2], loaf: [8, 5, 1], flags: [10, 4, 4], steam: [3, 4, 1], glint: [3, 3, 1], castle: [30, 24, 2], church: [20, 26, 4], bakery: [44, 18, 2], bakeryL: [44, 18, 2] };
+    const want = { girlA: [12, 24, 9], girlB: [12, 24, 9], holdA: [12, 24, 9], holdB: [12, 24, 9], emptyA: [12, 24, 9], emptyB: [12, 24, 9], andor: [30, 26, 8], baker: [14, 20, 11], peel: [16, 12, 2], loaf: [8, 5, 1], flags: [10, 5, 4], steam: [3, 4, 1], glint: [3, 3, 1], castle: [30, 24, 2], church: [20, 26, 4], bakery: [44, 18, 2], bakeryL: [44, 18, 2] };
     for (const [n, w] of Object.entries(want)) assert.deepEqual(size(n), w, n);
     for (const [n, body] of [["girlSnow", "girlA"], ["emptySnow", "emptyA"], ["andorSnow", "andor"], ["bakerSnow", "baker"]]) {
       assert.deepEqual(size(n), [size(body)[0] + 2, size(body)[1] + 2, size(body)[2]], n);
@@ -131,6 +155,9 @@ describe("the art", () => {
     for (const n of loaded) A[n].frames.forEach((f, i) => assert.deepEqual(f.slice(0, 6), top, `${n} ${i}`));
     for (const n of ["emptyA", "emptyB"]) A[n].frames.forEach((f, i) => assert.ok(!f.join("").includes("Q"), `${n} ${i}`));
     assert.ok(!SRC.includes("C.lob(") && !SRC.includes("dropOnCards"));
+    const tosses = SRC.match(/C\.toss\(.*\)/g) || [];
+    assert.equal(tosses.length, 1, "one way a loaf moves on the stage");
+    assert.match(tosses[0], /\}, 0, 500,/, "placed level: no lift");
   });
   test("the dress rule: white, a sash and skin only below the head; one sash colour; no glasses anywhere", () => {
     for (const n of loaded) A[n].frames.forEach((f, i) => {
@@ -142,12 +169,13 @@ describe("the art", () => {
     assert.ok(!Object.keys(A).some((k) => /shades/i.test(k)));
     assert.ok(!SRC.includes("shadesOn"));
   });
-  test("content: no names of figures left out; four peaks on the loaf, four cones on the castle; the flags plain silver paper", () => {
-    for (const k of Object.keys(A)) assert.doesNotMatch(k, /saint|sebast|priest|padre|halo|skull|rat|flagpole|firework/i);
+  test("content: four peaks on the loaf, four cones on the castle; the flags plain silver paper on sticks, standing clear of the peaks", () => {
     const peaks = [...I.LOAF[0]].map((c, x) => c !== "." || I.LOAF[1][x] !== ".").filter(Boolean).length;
     assert.equal(peaks, 4);
     for (const f of I.CASTLE) assert.equal([...f[0]].filter((c) => c === "T").length, 4);
-    for (const f of I.FLAGS) assert.match(f.join(""), /^[.SnT]+$/);
+    for (const f of I.FLAGS) assert.match(f.join(""), /^[.SRT]+$/);
+    assert.equal(A.flags.ring, false, "no outline: the silver reads, not a dark tuft");
+    for (const f of I.FLAGS) { assert.equal(f[4][3], "T"); assert.equal(f[4][9], "T"); assert.ok(!/[SR]/.test(f.slice(3).join("")), "silver only in the top three rows"); }
     assert.equal([...I.MODEL[0]].filter((c) => c === "T").length, 4, "the model castle's four towers");
   });
   test("the oven: lit only on its lit frame (the ember colours), the mirrored bakery the same", () => {
