@@ -173,12 +173,20 @@ describe("Dia de Reis", () => {
   h.test("storm: one door opens in the sequence", async (p) => {
     await install(p);
     await until(p, () => __doors().some((f) => f >= 2), null, 60000);
+    // Only this sequence: from its first open door (frames 2 to 4, or 5 to 7
+    // when the doorway is turned) till the band has gone; the next sequence
+    // opens a door of its own.
     const n = await p.evaluate(async () => {
       const seen = new Set();
-      for (let t = 0; t < 12000; t += 100) { T.decor("portas").forEach((b, i) => { if (__frame(b.querySelector("[data-spot]")) >= 2) seen.add(i); }); await new Promise((r) => setTimeout(r, 100)); }
-      return seen.size;
+      let t = 0;
+      for (let gone = 0; t < 40000 && gone < 3; t += 100) {
+        T.decor("portas").forEach((b, i) => { if (__frame(b.querySelector("[data-spot]")) >= 2) seen.add(i); });
+        gone = document.querySelector("#skyfolk-show [data-sf-actor]") ? 0 : gone + 1;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return [seen.size, t < 40000];
     });
-    assert.equal(n, 1);
+    assert.deepEqual(n, [1, true], "one door, and the band gone before the window's end");
   }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 90000 });
 
   h.test("6 Jan, morning in a storm: no door, the hurried table (one slice, the bean), the umbrellas put away at the table", async (p) => {

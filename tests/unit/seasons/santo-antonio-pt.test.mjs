@@ -169,13 +169,28 @@ describe("routes beside the altar", () => {
     assert.equal(I.overJump([leg(100, 330, 346), leg(560, 800, 346)], box), true, "across it on its row");
     assert.equal(I.overJump([leg(100, 330, 290), leg(560, 800, 290)], box), true, "just above its top");
     assert.equal(I.overJump([leg(100, 330, 150), leg(560, 800, 150)], box), false, "well above it");
-    assert.equal(I.overJump([leg(100, 380, 346), leg(380, 100, 600)], box), false, "beside it, down to the next row");
+    assert.equal(I.overJump([leg(100, 360, 346), leg(360, 100, 600)], box), false, "beside it, down to the next row");
     assert.equal(I.overJump([leg(100, 330, 700), leg(560, 800, 700)], box), false, "far below it");
     assert.equal(I.overJump([leg(100, 330, 346)], box), false, "one leg, no jump");
     assert.equal(I.overJump([leg(100, 330, 346), leg(560, 800, 346)], null), false, "no altar");
     assert.equal(I.overJump([leg(100, 330, 346)], box, { W: 1280 }), true, "the jump off the screen, on the way it walks");
     assert.equal(I.overJump([leg(330, 100, 346)], box, { W: 1280 }), false, "off the other side");
     assert.equal(I.overJump([{ x1: 330, y: 346 }], box, { W: 1280, dir: -1 }), false, "an exit the way given");
+  });
+  test("a drop just beside the box still crosses it: the marcher and its arch reach out to either side", () => {
+    // a phone: down from a card above to one below, passing 3 px left of the altar
+    const b = { x: 82, y: 310, w: 88, h: 48 };
+    assert.equal(I.overJump([leg(165, 55, 252), leg(79, 189, 406)], b), true);
+    assert.equal(I.overJump([leg(165, 30, 252), leg(50, 189, 406)], b), false, "a full reach clear of it");
+    // a giver on the altar's own leg, 14 px right of it, leaving: away from it, not across
+    assert.equal(I.overJump([{ x1: 184, y: 310 }], b, { W: 390, dir: 1 }), false, "away from it");
+    assert.equal(I.overJump([{ x1: 184, y: 310 }], b, { W: 390, dir: -1 }), true, "across it");
+  });
+  test("the bottom edge's walk runs through the altar only when the altar sits low on the screen", () => {
+    assert.equal(I.edgeOverAltar({ x: 82, y: 740, w: 88, h: 48 }, 800), true, "its box on the bottom lane");
+    assert.equal(I.edgeOverAltar({ x: 82, y: 650, w: 88, h: 48 }, 800), false, "well above it");
+    assert.equal(I.edgeOverAltar({ x: 82, y: 810, w: 88, h: 48 }, 800), false, "below the screen");
+    assert.equal(I.edgeOverAltar(null, 800), false, "no altar");
   });
 });
 

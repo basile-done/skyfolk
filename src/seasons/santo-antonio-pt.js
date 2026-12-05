@@ -281,11 +281,19 @@ function setAltar(run, st, k, v) {
 }
 const coinsNow = (st) => (live(st.trono) ? Math.min(3, st.trono.data.coins + st.trono.data.extra) : 0);
 const altarBox = (st) => live(st.trono) && (firstBox(st.trono) || st.box0);
-// A jump between legs, or off the screen (o.W, o.dir), over box b?
+// A jump between legs, or off the screen (o.W, o.dir), over box b? The legs'
+// x are the figures' middles: a marcher reaches JUMP_REACH to either side
+// (its arch), so a drop that lands just beside the box still crosses it. The
+// take-off is where the figure already stands (beside the box, on the
+// altar's own leg): only the landing counts that reach.
+const JUMP_REACH = 26;
 const overJump = (legs, b, o = {}) => !!b && !!legs && legs.some((L, i) => {
-  const N = legs[i + 1] || (o.W && { x0: (o.dir || legDir(L)) > 0 ? o.W + 40 : -40, y: L.y + 100 }), a = N && Math.min(L.x1, N.x0), z = N && Math.max(L.x1, N.x0);
+  const N = legs[i + 1] || (o.W && { x0: (o.dir || legDir(L)) > 0 ? o.W + 40 : -40, y: L.y + 100 }), a = N && Math.min(L.x1, N.x0 - JUMP_REACH), z = N && Math.max(L.x1, N.x0 + JUMP_REACH);
   return !!N && a < b.x + b.w && z > b.x && Math.min(L.y, N.y) - 30 - 0.15 * (z - a) - (o.h || 90) < b.y + b.h && Math.max(L.y, N.y) > b.y - 30;
 });
+// The bottom edge's walk (edgeLeg, feet at innerHeight - 2) through box b: a
+// figure and its arch stand up to 90 px tall.
+const edgeOverAltar = (b, H = innerHeight) => !!b && b.y < H - 2 && b.y + b.h > H - 2 - 90;
 // A card top (or garland foot y) across the altar's height.
 function overAltar(st, c, y = c.top) {
   const b = altarBox(st);
@@ -791,6 +799,8 @@ async function procession(X0) {
     while (L && L.length > 1 && bad(L)) L = L.slice(0, -1);
     if (L && !bad(L)) { legs = L; side = s; break; }
   }
+  // No route and the bottom edge runs through the altar: no pass this time.
+  if (!legs && edgeOverAltar(altarBox(st))) return;
   return castPass(run, { side, legs, stand: F.stand, speed: speed * k0, cycle: 480 / k0 }, async (C) => {
     const X = { ...X0, C, AL: legs && altarLeg(run, st), M: [] }, LL = legs || [edgeLeg(side, 24)], M = [], offs = [];
     const add = (key, off, o = {}) => { M.push(member(X, key, { speed, ...o })); offs.push(off); };
@@ -850,7 +860,7 @@ defineSeason({
     decor: { name: "the doorstep altar", id: "trono", min: 1 },
   },
   internals: {
-    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump,
+    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH,
     sceneOf, stageAt, stage0At, coinsAt, grillAt, tableAt, table0At, garlandsAt, garlands0At, potsAt, pots0At, plan,
   },
 });
