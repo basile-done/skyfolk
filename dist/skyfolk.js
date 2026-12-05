@@ -75,11 +75,12 @@
  *   fete-de-la-musique-fr, fireflies, florii, groundhog-day-us, halloween-us,
  *   ignat, independence-day-us, jour-de-l-an-fr, junii-brasovului,
  *   karneval-de, kerst-nl, koningsdag-nl, lazarelul, martinstag-de, martisor,
- *   maslenita, mos-nicolae, new-year-us, noel-fr, opt-martie, oud-en-nieuw-nl,
- *   paparuda, paste, poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs,
- *   quatorze-juillet-fr, rusalii, sambra-oilor, sanziene, sf-andrei, sf-ilie,
- *   sf-maria, siebenschlaefer-de, silvester-de, snowman, sretenje-rs, tanjaua,
- *   thanksgiving-us, unu-iunie, weihnachten-de, ziua-nationala
+ *   maslenita, mos-nicolae, new-year-us, noel-fr, nova-godina-rs, opt-martie,
+ *   oud-en-nieuw-nl, paparuda, paste, poisson-d-avril-fr, premier-mai-fr,
+ *   prvi-maj-rs, quatorze-juillet-fr, rusalii, sambra-oilor, sanziene,
+ *   sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, silvester-de, snowman,
+ *   sretenje-rs, tanjaua, thanksgiving-us, unu-iunie, weihnachten-de,
+ *   ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -2856,6 +2857,7 @@ const SHOW_FACTS = [
   {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"]},
