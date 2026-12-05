@@ -140,7 +140,7 @@ test("shows that take turns: none is starved, in any phase of the day (2026–20
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
   const src = fs.readFileSync(files.get(s.id).file, "utf8");
 
-  test("shape: id = file name, kind, region, parts, defaultOn, snowCaps, play (no priority)", () => {
+  test("shape: id = file name, kind, region, since, parts, defaultOn, snowCaps, play (no priority)", () => {
     assert.match(s.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
     assert.equal(typeof s.name, "string", "a name for people");
@@ -158,7 +158,8 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     }
     if (s.kind === "date") assert.ok(Array.isArray(s.region) && s.region.length, `a region for the editor's tags: region: "nationwide", or the regions where it is kept`);
     else assert.equal(s.region, undefined, "an everyday show has no region");
-    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    assert.match(String(s.since), /^\d+\.\d+\.\d+$/, "since: the release the show first shipped in");
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 
