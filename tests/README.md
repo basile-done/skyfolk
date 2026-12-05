@@ -37,7 +37,7 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, 16 at a time, GPU) about 30 min; ~45 min on CI |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, all at once 10 s apart, GPU) about 30 min; ~45 min on CI |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
@@ -45,12 +45,13 @@ It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
 suite cut by the workflow's plan into its 32 shards (each with two browsers, a
 35-minute limit per shard counted from the shard's own start, every shard
-runs even when another fails), two shards at a time per three CPU threads
-with the GPU (16 on 24 threads), one per three without it, started 10 s
-apart so their browsers do not all start at once. The timing checks
-(frame times, fades after a scroll, page loads) need spare CPU: with
-Playwright's Chromium on 24 threads, 16 or 32 shards at once failed many of
-them, each passing alone. While it runs it samples CPU, RAM and GPU every
+runs even when another fails), all 32 at once with the GPU, one per three
+CPU threads without it, started 10 s apart so their browsers do not all
+start in the same second. With the GPU, 16 at once used under a third of
+the CPU and the RAM of a 24-thread machine, so all of them now start
+(`--jobs` sets fewer). Without it the timing checks (frame times, fades
+after a scroll, page loads) need spare CPU: with Playwright's Chromium on
+24 threads, 16 shards at once failed many of them, each passing alone. While it runs it samples CPU, RAM and GPU every
 2 s (below). Run it before a merge to `main` or a release. Pushing a `test/<name>`
 branch only keeps the work on GitHub; it starts no run.
 
@@ -71,7 +72,7 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the workflow's 32 shards, 16 at a time on 24 CPU threads
+npm run test:full                    # everything: the workflow's 32 shards, all at once, 10 s apart
 npm run test:full -- --count 16      # another shard count (the plan cut into 16)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: times against that earlier run
 npm run test:full -- --jobs 8        # at most 8 shards at once
