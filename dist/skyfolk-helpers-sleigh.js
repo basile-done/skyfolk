@@ -260,7 +260,8 @@ function bringerStops(run, st, o = {}) {
 // filled; none: nothing of the family's is drawn, the stops are only where
 // it stops), from (0: the frame its stops wait in, so that one decoration
 // can be filled twice, by two walkers), avoid (card elements that get no
-// new stop), n (new stops a pass, 2), id, keep, ms (held at each, 1400) };
+// new stop), n (new stops a pass: 2 with a picture, 0 without one, see
+// sleighFresh), id, keep, ms (held at each, 1400) };
 // none: it only walks), onStop(spot, a, C) (awaited at each stop once it is
 // filled: the show's own beat, with the bringer a and the cast C (C.actor
 // for a figure of its own that the halt hops out too, C.walk, C.hold,
@@ -281,7 +282,7 @@ async function bringerPass(run, o) {
         await C.stroll(a, side, Math.min(16000, ((C.vw + 2 * a.w) / a.speed) * 1000));
         return;
       }
-      const stops = d ? sleighStopsOn(d, legs, st.n != null ? st.n : 2, a.w, st.from || 0, st.avoid || []) : [];
+      const stops = d ? sleighStopsOn(d, legs, sleighFresh(st), a.w, st.from || 0, st.avoid || []) : [];
       if (stops.some((s) => s.fresh)) { d.data.spots.push(...stops.filter((s) => s.fresh).map((s) => s.spot)); sleighRedraw(d); }
       const long = legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 && !stops.some((s) => s.leg === i) ? i : -1)).filter((i) => i >= 0);
       const slipLeg = look.slip && F.slip != null && long.length ? long[Math.floor(Math.random() * long.length)] : -1;
@@ -305,6 +306,11 @@ async function bringerPass(run, o) {
     });
   return out;
 }
+// Pure: how many new stops a pass of these stops puts up on its own: st.n,
+// else 2 when the family draws them (st.sprite), else 0 (stops without a
+// picture are the show's places: a beat played elsewhere would be far from
+// its thing).
+const sleighFresh = (st) => (st.n != null ? st.n : st.sprite ? 2 : 0);
 // At a stop: the give pose held, then the thing is filled (frame from + 1;
 // with the show's picture a little hop and a sparkle), then the show's own
 // beat (o.onStop, awaited). → false once halted.
@@ -335,6 +341,6 @@ async function sleighSlip(run, C, a, frame, d) {
   a.x += d * 38;
   return (await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) && C.wait(200);
 }
-return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighDeer, sleighFill, sleighFrames, sleighLegs, sleighPass, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
+return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighDeer, sleighFill, sleighFrames, sleighFresh, sleighLegs, sleighPass, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
 } // end of the helpers' own code
 }

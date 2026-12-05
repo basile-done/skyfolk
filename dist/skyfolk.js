@@ -76,10 +76,10 @@
  *   ignat, independence-day-us, jour-de-l-an-fr, junii-brasovului,
  *   karneval-de, kerst-nl, koningsdag-nl, lazarelul, martinstag-de, martisor,
  *   maslenita, mos-nicolae, new-year-us, noel-fr, nova-godina-rs, opt-martie,
- *   oud-en-nieuw-nl, paparuda, paste, poisson-d-avril-fr, premier-mai-fr,
- *   prvi-maj-rs, quatorze-juillet-fr, rusalii, sambra-oilor, sanziene,
- *   sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, silvester-de, snowman,
- *   sretenje-rs, tanjaua, thanksgiving-us, unu-iunie, weihnachten-de,
+ *   ostern-de, oud-en-nieuw-nl, paparuda, paste, poisson-d-avril-fr,
+ *   premier-mai-fr, prvi-maj-rs, quatorze-juillet-fr, rusalii, sambra-oilor,
+ *   sanziene, sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, silvester-de,
+ *   snowman, sretenje-rs, tanjaua, thanksgiving-us, unu-iunie, weihnachten-de,
  *   ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
@@ -2859,6 +2859,7 @@ const SHOW_FACTS = [
   {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
   {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"]},
   {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},

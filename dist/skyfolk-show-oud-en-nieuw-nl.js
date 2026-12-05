@@ -31,10 +31,12 @@ const { DATE, DECOR, LOOKS, PAL, blank, breath, cast, castPass, clockHands, cloc
 //     the evening (the midnight family's "before": dusk, or a night whose
 //     sun is not rising) two scenes, each once a round, the round kept on
 //     the card across windows: the oliebol taken (first at dusk) and the
-//     midnight (first at night; while the round has not had it, first or
-//     second in every window). What has happened stays for the date (the
-//     plate filled, an oliebol gone, the clock past twelve): a scene seen
-//     again is a quiet look (more sugar, a quiet toast).
+//     midnight (first at night), so the midnight is never more than one
+//     scene away; after the toast the hands move past twelve. What has
+//     happened stays for the date (the plate filled, an oliebol gone, the
+//     clock past twelve), marked the moment it is seen: a scroll or the
+//     window's end just after it undoes nothing. A scene seen again is a
+//     quiet look (more sugar, a quiet toast).
 //   1 Jan: in the small hours ("after") the guest walks home past the
 //     clock; by day the dive (the child waits with the towels, two
 //     swimmers run into the sea in a card's corner and straight back out);
@@ -87,14 +89,15 @@ const ADULT = [...AD_LEGS.map((_, i) => adult(i)), dots(adult(6, { 8: "..CCRCCCC
 const WAVES = ["vnvvvnvvvnvv", "vvgvvvvgvvvg", "gvvvgvvvgvvv", "uuuuuuuuuuuu"];
 const SWIM = [...AD_LEGS.slice(0, 7).map((_, i) => adult(i)), [...adult(6).slice(0, 13), ...WAVES], [...adult(4, AD_ARMS[4]).slice(0, 13), ...WAVES],
   adult(6, { 6: "...TTTTTT...", 7: "..TTTTTTTT..", 8: "..UUUUUUUU..", 9: "..TTTTTTTT..", 10: "...UUUUUU..." })];
+// Who's who: the actor's name (the swimmers are the parent and the guest), the figure and its colours.
 const PEOPLE = {
-  parent: [ADULT, { H: "h", R: "r", C: "j", L: "t", B: "k" }],
-  guest: [ADULT, { H: "a", R: "m", C: "f", L: "t", B: "k" }],
-  kid: [KID, { P: "r", H: "r", C: "m", L: "t", B: "k" }],
-  parentSwim: [SWIM, { H: "h", R: "r", C: "r", L: "s", B: "s", T: "y", U: "n" }],
-  guestSwim: [SWIM, { H: "a", R: "u", C: "u", L: "s", B: "s", T: "y", U: "n" }],
+  parent: { name: "parent", frames: ADULT, tint: { H: "h", R: "r", C: "j", L: "t", B: "k" } },
+  guest: { name: "guest", frames: ADULT, tint: { H: "a", R: "m", C: "f", L: "t", B: "k" } },
+  kid: { name: "kid", frames: KID, tint: { P: "r", H: "r", C: "m", L: "t", B: "k" } },
+  parentSwim: { name: "parent", frames: SWIM, tint: { H: "h", R: "r", C: "r", L: "s", B: "s", T: "y", U: "n" } },
+  guestSwim: { name: "guest", frames: SWIM, tint: { H: "a", R: "u", C: "u", L: "s", B: "s", T: "y", U: "n" } },
 };
-const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
+const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint);
 const JUMP = 4, STAND = 6, REACH = 7, TOAST = 8, CHEER = 8, WADE = 7, SPLASH = 8, TOWEL = 9;
 
 // The oliebollen stall, 28 × 22: a striped awning, a seller in white behind
@@ -162,8 +165,7 @@ const CLOCK = { bells: "#c9a227", face: "#f4ead2" };
 // The evening's two scenes, by preference: at dusk the oliebol first, at night the midnight.
 const EVE = { dusk: ["oliebollen", "midnight"], night: ["midnight", "oliebollen"] };
 // st: what this date has seen, kept on the card (served, eaten, struck,
-// heap: trees on it; round: the evening scenes of this round), and the
-// evening sequences this window has played (k).
+// heap: trees on it; round: the evening scenes of this round).
 // → { scene, again, stall, plate, clock, sea, heap }: again: the scene's
 // work is done already (a quiet look); a thing's frame (null: not drawn;
 // the clock "almost" or "past").
@@ -179,35 +181,49 @@ function plan(ctx, st = {}) {
     return evening(ctx) ? { ...none, scene: "stroll" } : { ...none, scene: "dive", sea: 0 };
   }
   if (beat === "before") {
-    const left = EVE[ctx.phase === "dusk" ? "dusk" : "night"].filter((x) => !(st.round || []).includes(x));
-    const scene = (st.k || 0) >= 1 && left.includes("midnight") ? "midnight" : left[0];
+    const scene = EVE[ctx.phase === "dusk" ? "dusk" : "night"].filter((x) => !(st.round || []).includes(x))[0];
     return { ...none, scene, again: scene === "midnight" ? !!st.struck : !!st.eaten, plate, clock: st.struck ? "past" : "almost" };
   }
   if (small) return { ...none, scene: "quiet" };
   if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "stall", stall: 0, plate: st.served ? plate : null };
   return { ...none, scene: "plate", again: !!st.served, stall: 0, plate: st.served ? plate : 0 };
 }
-// What a scene that played out leaves for the rest of the date (pure). → the new st
-const DONE = { plate: "served", oliebollen: "eaten", midnight: "struck" };
+// What a scene's change leaves for the rest of the date (pure), set the
+// moment the change is seen (the plate filled, an oliebol taken, the clock
+// struck, one more tree on the heap). → the new st
+function marks(st, scene) {
+  if (scene === "plate") return { ...st, served: true };
+  if (scene === "oliebollen") return { ...st, served: true, eaten: true };
+  if (scene === "midnight") return { ...st, struck: true };
+  if (scene === "trees") return { ...st, heap: Math.min(3, (st.heap || 0) + 1) };
+  return { ...st };
+}
+// An evening scene that played to the end, in the round (a new round once
+// both have played) (pure). → the new st
 function marked(st, scene) {
-  const out = DONE[scene] ? { ...st, [DONE[scene]]: true } : { ...st };
-  if (scene === "oliebollen") out.served = true;
-  if (scene === "trees") out.heap = Math.min(3, (st.heap || 0) + 1);
-  if (EVE.night.includes(scene)) { const r = [...(st.round || []), scene]; out.round = r.length >= 2 ? [] : r; }
-  return out;
+  if (!EVE.night.includes(scene)) return { ...st };
+  const r = [...(st.round || []), scene];
+  return { ...st, round: r.length >= EVE.night.length ? [] : r };
 }
 const rough = (ctx) => !!ctx && (ctx.family === "storm" || /windy/.test(ctx.condition || ""));
 
 // ---- the scenery
 // The corners (pure): the free top corners of the upper cards (two on a
-// card 200 px wide or more) in want's order; null for a thing without one.
-// The sea takes a corner of the widest card, so the swimmers have a run.
-function corners(cards, want) {
-  const free = cards.flatMap((c) => (c.width >= 200 ? [{ el: c.el, zone: "top-left", w: c.width }, { el: c.el, zone: "top-right", w: c.width }] : [{ el: c.el, zone: "top-left", w: c.width }]));
+// card 200 px wide or more, one on a narrower card) in want's order; null
+// for a thing without one. A tall thing (TALL) takes a card's top-right
+// corner where it can: it rises over the bottom of the card above, and a
+// tile's right half is usually empty, its icon and name on the left. The
+// sea takes a corner of the widest card, so the swimmers have a run.
+const TALL = ["stall", "clock"]; // the clock: the midnight family's own corner
+function corners(cards, want, tall = TALL) {
+  const free = cards.map((c) => ({ el: c.el, w: c.width, zones: c.width >= 200 ? ["top-left", "top-right"] : ["one"] }));
   const widest = Math.max(0, ...free.map((s) => s.w));
   return Object.fromEntries(want.map((id) => {
-    const s = free.splice(Math.max(0, id === "sea" ? free.findIndex((f) => f.w === widest) : 0), 1)[0];
-    return [id, s ? { el: s.el, zone: s.zone } : null];
+    const s = free.find((f) => f.zones.length && (id !== "sea" || f.w === widest)) || free.find((f) => f.zones.length);
+    if (!s) return [id, null];
+    const like = tall.includes(id) ? "top-right" : "top-left", z = s.zones.includes(like) || s.zones[0] === "one" ? like : s.zones[0];
+    s.zones = s.zones[0] === "one" ? [] : s.zones.filter((k) => k !== z);
+    return [id, { el: s.el, zone: z }];
   }));
 }
 const wantOf = (ctx) => (ctx.part === "after" ? WANT.after : ctx.dayIndex ? WANT.newYear : WANT.eve);
@@ -273,7 +289,7 @@ async function walk(run, ctx, cast, o = {}) {
   const box = firstBox(o.decor);
   const legs = box ? routeVia(run, { cards, side, max: 4, want: new Set([box.card.el]) }) : undefined;
   r.ok = await castPass(run, { side, cards, legs, speed: 60 * k, cycle: 480 / k, stand: STAND, halt: (C) => C.actors.forEach((a) => C.pose(a, STAND)) }, async (C, L) => {
-    const M = cast.map((name, i) => ({ i, a: C.actor(S[name], name, { dress: (el) => dress(run, el, look, name, o.carry && o.carry[i]) }) }));
+    const M = cast.map((name, i) => ({ i, a: C.actor(S[name], PEOPLE[name].name, { dress: (el) => dress(run, el, look, name, o.carry && o.carry[i]) }) }));
     const j = L && box ? legOnCard(L, box.card.el) : -1, s = j >= 0 && o.stop ? o.stop(L, j, box, C, M) : null;
     r.met = !!s;
     return groupPass(C, L, M, { side, gap: 30, stops: s ? [s] : [], stand: STAND, edge: 20, slip: look.slip && { who: (m) => m.i === 0, frame: 5 } });
@@ -316,44 +332,52 @@ async function stall(run, ctx) {
   }, { back: 6 });
 }
 // The afternoon: the bag tipped onto the plate, a shake of sugar. Served already: they stop and look.
-async function plate(run, ctx, p) {
-  const d = run.oen.plate;
+async function plate(run, ctx, p, D) {
+  const d = run.oen.plate, fill = () => { setProp(run, d, 1); see(D, "plate"); };
   if (p.again) return visit(run, ctx, ["parent", "kid"], d, (C, M) => C.hold(M.map((m) => [m.a, STAND]), 1600), { back: 30 });
   return visit(run, ctx, ["parent", "kid"], d, async (C, M) => {
     const a = M[0].a;
     if (!(await C.hold([[a, REACH]], 700))) return false;
     putDown(a, "bag");
-    setProp(run, d, 1);
+    fill();
     dust(run, d, 0.5);
     return C.hold([[a, STAND]], 1300);
-  }, { back: 30, carry: ["bag"], fallback: () => setProp(run, d, 1) });
+  }, { back: 30, carry: ["bag"], fallback: fill });
 }
 // The evening: the child takes an oliebol (four left). Taken already: the parent shakes more sugar over them.
-async function oliebollen(run, ctx, p) {
-  const d = run.oen.plate;
+async function oliebollen(run, ctx, p, D) {
+  const d = run.oen.plate, take = () => { setProp(run, d, 2); see(D, "oliebollen"); };
   if (p.again) return visit(run, ctx, ["parent", "kid"], d, async (C, M) => { if (!(await C.hold([[M[0].a, REACH]], 900))) return false; dust(run, d, 0.5, "#ffffff", 7); return C.hold([[M[0].a, STAND]], 900); }, { back: 30 });
   return visit(run, ctx, ["kid", "parent"], d, async (C, M) => {
     const a = M[0].a;
     if (!(await C.hold([[a, REACH]], 700))) return false;
-    setProp(run, d, 2);
+    take();
     dust(run, d, 0.4, "#ffffff", 4);
     return C.hold([[a, [JUMP, STAND]]], 1200, 400);
-  }, { back: 24, fallback: () => setProp(run, d, 2) });
+  }, { back: 24, fallback: take });
 }
-// Midnight: three stand on a card; the clock strikes twelve (no sparks), glasses up, the child cheers. Struck already: a quiet toast.
-async function midnight(run, ctx, p) {
+// Midnight: three stand on a card; the clock strikes twelve (no sparks),
+// glasses up, the child cheers; the hands move past twelve. Struck
+// already: a quiet toast. The strike is marked as soon as the clock has
+// rung (at once without a clock: the toast is the midnight).
+async function midnight(run, ctx, p, D) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), clock = run.oen.clock;
+  const S = sprites(), look = LOOKS.of(ctx), live = (k) => (k && !k.dead ? k : null), clock = live(run.oen.clock);
+  const strike = async () => {
+    if (p.again) return true;
+    const rang = clock ? await clockStrike(run, clock, { sparks: false }) : true;
+    if (rang !== false && !run.dead) see(D, "midnight");
+    return rang !== false;
+  };
   const c = DECOR.forPass(run.owner).filter((k) => k.room >= S.parent.h + 8 && k.r - k.l >= 200).sort((m, n) => n.r - n.l - (m.r - m.l))[0];
   const legs = c ? [{ c, x0: c.l + 26, x1: c.r - 26, y: c.top - (c.cap ? 2 : 0) }] : null;
   let did = false;
   await castPass(run, { side: run.oenSide, legs, speed: 54, stand: STAND }, async (C, L) => {
-    const [h, g, k] = ["parent", "guest", "kid"].map((who) => C.actor(S[who], who, { dress: (el) => dress(run, el, look, who) }));
+    const [h, g, k] = ["parent", "guest", "kid"].map((who) => C.actor(S[who], PEOPLE[who].name, { dress: (el) => dress(run, el, look, who) }));
     const toast = (ms) => C.hold([[h, TOAST], [g, TOAST], [k, [CHEER, JUMP]]], ms, 450);
     if (!L) {
-      if (!p.again && clock) clockStrike(run, clock, { sparks: false });
       did = true;
-      await Promise.all([C.stroll(h, run.oenSide, 8000), C.wait(700).then((ok) => ok && C.stroll(g, run.oenSide, 8000)), C.wait(1400).then((ok) => ok && C.stroll(k, run.oenSide, 8000))]);
+      await Promise.all([strike().then(() => clockHands(run, live(clock), "past")), C.stroll(h, run.oenSide, 8000), C.wait(700).then((ok) => ok && C.stroll(g, run.oenSide, 8000)), C.wait(1400).then((ok) => ok && C.stroll(k, run.oenSide, 8000))]);
       return;
     }
     const lg = L[0], d = Math.sign(lg.x1 - lg.x0) || 1, mid = (lg.x0 + lg.x1) / 2;
@@ -364,12 +388,11 @@ async function midnight(run, ctx, p) {
       C.wait(1200).then((ok) => ok && C.drop(k, lg, lg.x0, d)).then((ok) => ok && C.walk(k, lg, mid - d * 28)),
     ]);
     if (run.dead || C.halted) return;
-    if (!p.again && clock && !clock.dead) {
-      const [rang] = await Promise.all([clockStrike(run, clock, { sparks: false }), C.hold([[h, STAND], [g, STAND], [k, STAND]], 2000)]);
-      if (rang === false || C.halted) return;
-    }
+    const [rang] = await Promise.all([strike(), p.again ? true : C.hold([[h, STAND], [g, STAND], [k, STAND]], 2000)]);
+    if (!rang || C.halted) return;
     did = true;
     if (!(await toast(p.again ? 1800 : 3600))) return;
+    clockHands(run, live(clock), "past");
     if (!(await C.hold([[h, STAND], [g, STAND], [k, STAND]], 600))) return;
     await Promise.all([h, g, k].map((a, i) => C.wait(i * 400).then((ok) => ok && C.walk(a, lg, lg.x1)).then((ok) => ok && C.exit(a, d))));
   });
@@ -391,8 +414,8 @@ async function dive(run, ctx) {
   }
   const side = legs ? Math.sign(legs[0].x1 - legs[0].x0) : run.oenSide;
   await castPass(run, { side, legs, speed: 64 * k, cycle: 400 / k, stand: STAND, halt: (C) => C.actors.forEach((a) => C.pose(a, STAND)) }, async (C, L) => {
-    const kid = C.actor(S.kid, "kid", { dress: (el) => dress(run, el, look, "kid", "towels") });
-    const sw = ["parent", "guest"].map((who) => C.actor(S[`${who}Swim`], who, { dress: (el) => dress(run, el, look, `${who}Swim`) }));
+    const kid = C.actor(S.kid, PEOPLE.kid.name, { dress: (el) => dress(run, el, look, "kid", "towels") });
+    const sw = ["parent", "guest"].map((who) => C.actor(S[`${who}Swim`], PEOPLE[`${who}Swim`].name, { dress: (el) => dress(run, el, look, `${who}Swim`) }));
     if (!L) {
       await Promise.all([kid, ...sw].map((a, i) => C.wait(i * 700).then((ok) => ok && C.stroll(a, side, 8000))));
       return;
@@ -422,17 +445,17 @@ async function dive(run, ctx) {
   return true;
 }
 // 2 Jan: the child drags the bare tree to the heap; one more on it. Three already: a look.
-async function trees(run, ctx, p) {
-  const d = run.oen.heap, n = Math.min(3, (p.heap || 0) + 1);
+async function trees(run, ctx, p, D) {
+  const d = run.oen.heap, n = Math.min(3, (p.heap || 0) + 1), add = () => { setProp(run, d, n); see(D, "trees"); };
   if (p.again) return visit(run, ctx, ["kid"], d, (C, M) => C.hold([[M[0].a, STAND]], 1600), { back: 40 });
   return visit(run, ctx, ["kid"], d, async (C, M) => {
     const a = M[0].a;
     if (!(await C.hold([[a, STAND]], 500))) return false;
     putDown(a, "drag");
-    setProp(run, d, n);
+    add();
     dust(run, d, 0.45, "#2b6b37", 6);
     return C.hold([[a, STAND]], 1200);
-  }, { back: 40, carry: ["drag"], fallback: () => setProp(run, d, n) });
+  }, { back: 40, carry: ["drag"], fallback: add });
 }
 const SCENES = {
   quiet: (run, ctx) => past(run, ctx, ["parent"]), home: (run, ctx) => past(run, ctx, ["guest"]), stroll: (run, ctx) => past(run, ctx, ["parent", "kid"]),
@@ -445,14 +468,15 @@ function dateState(run) {
   const o = run.owner, had = o.oenDate;
   return had && had.day === run.day ? had : (o.oenDate = { day: run.day, st: {} });
 }
+// A scene's change seen: its mark at once (see marks()).
+const see = (D, scene) => { D.st = marks(D.st, scene); };
 async function oudEnNieuw(run, ctx) {
-  const W = run.oen || (run.oen = { k: 0 });
+  if (!run.oen) run.oen = {};
   run.oenSide = -(run.oenSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, { ...D.st, k: W.k });
-  if (midnightBeat(ctx, 0) === "before") W.k++;
+  const D = dateState(run), p = plan(ctx, D.st);
   scenery(run, ctx, p);
-  const did = await SCENES[p.scene](run, ctx, p);
+  const did = await SCENES[p.scene](run, ctx, p, D);
   if (did && !run.dead) D.st = marked(D.st, p.scene);
   await run.sleep(1200);
 }
@@ -470,11 +494,12 @@ defineSeason({
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "morning" },
+    actor: { name: "the parent", select: '[data-sf-actor="parent"]' },
     decor: { name: "the oliebollen stall", id: "stall", min: 1 },
   },
   internals: {
     ART, ON_PAL, PEOPLE, KID, ADULT, SWIM, STALL, BAG, TOWELS, FIR, DRAG, PLATE, SEA, HEAP, WANT, EVE,
-    JUMP, STAND, REACH, TOAST, CHEER, WADE, SPLASH, TOWEL, plan, marked, corners, rough, people, sprites,
+    JUMP, STAND, REACH, TOAST, CHEER, WADE, SPLASH, TOWEL, TALL, plan, marks, marked, corners, rough, people, sprites,
   },
 });
 } // end of the show's own code

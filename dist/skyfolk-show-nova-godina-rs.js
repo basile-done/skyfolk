@@ -5,7 +5,7 @@ export const id = "nova-godina-rs";
 export const helpers = ["fireworks","midnight","sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, bringerPass, bringerStops, cardPass, castPass, clockHands, clockOn, clockStrike, defineSeason, evening, firstBox, follow, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, sweat, treeDress, treeOn } = K;
+const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, evening, firstBox, follow, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, sweat, treeDress, treeOn } = K;
 { // the show's own code
 // nova-godina-rs: Nova godina, New Year in Serbia, 31 Dec–2 Jan (31 Dec: the decorated tree stands on a card and a parent puts the star on its top in the morning; in the afternoon Deda Mraz, in the older long coat of hide and wool with a fur cap, a bag and a staff, walks over the cards and hands a child a paketić in person by the tree; in the evening he comes by the lit tree if he has not been, then the clock strikes twelve, the family cheers and fireworks go up above the cards; 1 Jan: the grandmother walks home in the small hours, a parent and the child take a slow walk on the day off; 2 Jan: the grandmother and the child take the walk)
 //
@@ -25,7 +25,7 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, bringerPass, bringerStops, 
 // child running up from the tree, the clock near twelve standing for the
 // countdown (the card shows no numbers), the family of three at midnight,
 // the walks. No sleigh, reindeer or chimney (not sourced for Serbia), no
-// presents under the tree (not decided), no poem, no sparkler, no
+// presents under the tree (not sourced firmly), no poem, no sparkler, no
 // confetti, no television, no brand, no flag, no text.
 //
 // The story, by day and phase (plan() decides; the unit tests pin it down):
@@ -33,14 +33,17 @@ const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, bringerPass, bringerStops, 
 //     at dawn and in the morning the parent puts the star on (seen: looks
 //     at it); in the afternoon Deda Mraz walks to the tree (the sleigh
 //     family's walk, the one stop placed by the show beside the tree) and,
-//     at the stop, a child runs up, takes the paketić from his hand, hops
-//     and runs back; in the evening (the midnight family's "before": dusk,
-//     or a night whose sun is not rising), by what the date has seen: Deda
-//     Mraz (while no packet has been handed over), then the midnight (three
+//     at the stop, a child drops onto the card, runs up, takes the paketić
+//     from his hand, hops and runs off the card (once one is given, the
+//     child comes back and waves with it); in the evening (the midnight
+//     family's "before": dusk, or a night whose sun is not rising), by what
+//     the date has seen: Deda Mraz (while no packet has been handed over and
+//     he has not come by this evening: without the tree he walks past, and
+//     that counts), then the midnight (three
 //     on the clock's card, the strike, a volley and a gold finale never
 //     over them, the tree or the clock), then the late scene (the child at
 //     the tree, a late rocket or two). The date keeps what was seen (the
-//     star on, a packet given, the clock struck): nothing goes back.
+//     star on, a packet given, his coming, the strike): nothing goes back.
 //   1 Jan: in the small hours ("after") the grandmother walks home, the
 //     clock past twelve; by day a parent and the child walk, the child with
 //     its paketić; in the evening the same walk, slower.
@@ -138,13 +141,15 @@ const sprites = lazyArt(ART);
 const RS_TREE = { topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "u"] };
 const DRESSED = 2, TOPPED = 3;
 const RS_FACE = "#f3ead2";
-// The fireworks' pairs (the family keeps the limits) and the gold willow at the end.
-const RS_SKY = [["#ffc94a", "#f39a3a"], ["#6fd38a", "#ffc94a"], ["#f49ac1", "#ffc94a"], ["#b98cf0", "#7bc8f6"]];
+// The fireworks' pairs (the family keeps the limits; the stronger, warmer
+// colour first: it is the bloom and the outer ring) and the gold willow at the end.
+const RS_SKY = [["#ffc94a", "#f39a3a"], ["#6fd38a", "#ffc94a"], ["#f49ac1", "#ffc94a"], ["#e0604a", "#b98cf0"]];
 const RS_FINALE = { n: 2, shape: "willow" };
 
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen, kept on the card (star: the star is on;
-// gave: Deda Mraz has handed a packet over; struck: the clock has struck).
+// gave: Deda Mraz has handed a packet over; came: he has come by in the
+// evening, with or without a stop by the tree; struck: the clock has struck).
 // → { day (0 the 31st, 1 the 1st, 2 the 2nd), scene, again (the scene's
 // work is done already: a quiet look), stage (the tree's), clock
 // ("almost", "past", or null: none), who (the grown-up of the day's walk) }
@@ -154,7 +159,7 @@ function plan(ctx, st = {}) {
   if (day === 0) {
     if (beat === "before") {
       if (st.struck) return { ...none, scene: "late", again: true, clock: "past" };
-      return { ...none, scene: st.gave ? "midnight" : "mraz", clock: "almost" };
+      return { ...none, scene: st.gave || st.came ? "midnight" : "mraz", clock: "almost" };
     }
     if (small) return { ...none, scene: "quiet", stage: st.star ? TOPPED : DRESSED };
     if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "star", again: !!st.star, stage: st.star ? TOPPED : DRESSED };
@@ -224,17 +229,18 @@ async function together(run, ctx, lead, o = {}) {
   return ok;
 }
 // A walk over the cards with one stop, placed by the show (at: { el, frac }),
-// and a beat there (the sleigh family's walk; n: 0, no stop of its own).
+// and a beat there (the sleigh family's walk; no stop of its own).
 // Without at: a walk past. → the pass's { done, … }
 const WALKERS = { mraz: { name: "deda-mraz", speed: 50 }, kid: { name: "kid", speed: 60 }, parent: { name: "parent", speed: 54 }, granny: { name: "granny", speed: 54 } };
-async function visit(run, ctx, who, at, beat) {
+// onSeen: called once the walker is on view (the beat has started).
+async function visit(run, ctx, who, at, beat, onSeen) {
   if (!(await run.settle(1500))) return { done: false };
-  const S = sprites(), look = LOOKS.of(ctx), stops = at ? { id: "tree-stop", ms: who === "mraz" ? 500 : 300, n: 0 } : null;
+  const S = sprites(), look = LOOKS.of(ctx), stops = at ? { id: "tree-stop", ms: who === "mraz" ? 500 : 300 } : null;
   if (stops) bringerStops(run, stops, { at: [at], frame: 0 });
   return bringerPass(run, {
     sprite: S[who], ...WALKERS[who], look, side: run.ngSide,
     frames: who === "mraz" ? MR_FRAMES : { walk: 4, jump: JUMP, slip: SLIP, stand: STAND, give: STAND },
-    dress: (el) => dress(run, el, look, who), stops, onStop: (spot, a, C) => beat(a, C, spot),
+    dress: (el) => { dress(run, el, look, who); if (onSeen) onSeen(); }, stops, onStop: (spot, a, C) => beat(a, C, spot),
   });
 }
 // The way to the tree from where a walker stands (1: right).
@@ -278,35 +284,43 @@ async function star(run, ctx, p, D) {
   });
   await run.sleep(1400);
 }
-// At Deda Mraz's stop: a child runs up from the tree's side, reaches out,
-// the paketić passes from his hand to the child's, the child hops and runs
-// back the way it came and is gone; he turns back to his way.
-async function handover(run, look, a, C, D, spot) {
-  const S = sprites(), dir = a.d, c = DECOR.forPass(run.owner).find((k) => k.el === spot.el);
-  const k = C.actor(S.kid, "kid", { dress: (el) => dress(run, el, look, "kid") }), gap = (a.w + k.w) / 2 + 2;
+// At Deda Mraz's stop: a child drops onto the card on the tree's side,
+// runs up, reaches out, the paketić passes from his hand to the child's,
+// the child hops and runs off the card's edge; he turns back to his way.
+// again (a packet handed over already today): the child comes with its
+// paketić and waves it, he stops and nods, nothing passes.
+async function handover(run, look, a, C, D, spot, again) {
+  const S = sprites(), dir = a.d, c = DECOR.forPass(run.owner).find((k) => k.el === spot.el) || null;
+  const k = C.actor(S.kid, "kid", { dress: (el) => dress(run, el, look, "kid", again) }), gap = (a.w + k.w) / 2 + 2;
   const room = (s) => !c || (a.x + s * (gap + 44) <= c.r - 4 && a.x + s * (gap + 44) >= c.l + 4);
   const s = room(towardTree(run, a)) ? towardTree(run, a) : room(dir) ? dir : -dir, x = a.x + s * gap;
-  C.place(k, x + s * 30, a.y, -s);
+  const lg = { c, x0: x + s * 44, x1: x, y: a.y }, edge = !c ? x + s * 80 : s > 0 ? c.r - k.w / 2 : c.l + k.w / 2;
+  // (the cast's own stand and land poses are Deda Mraz's frames: the child's is set after each)
+  const step = async (to) => (await C.walk(k, c ? lg : null, to)) && (C.pose(k, STAND), true);
+  if (!(await C.drop(k, lg, x + s * 44, -s))) return false;
   C.pose(k, STAND, -s);
-  run.fx(k.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
-  // (the walk's own end pose is the walker's stand: the child's is set after it)
-  const step = async (to) => (await C.walk(k, null, to)) && (C.pose(k, STAND), true);
-  if (!(await C.hold([[a, MR_STAND, s]], 450)) || !(await step(x))) return false;
-  const pk = run.wear(a.el, S.packet, HOLD.mraz[0], HOLD.mraz[1], "packet");
-  if (!(await C.hold([[a, MR_GIVE, s], [k, REACH, -s]], 1100))) return false;
-  pk.remove();
-  carry(run, k.el, "kid");
-  see(D, "gave");
-  puff(run, a.x + s * (a.w / 2), a.y - 22, { n: 5, spread: 16, colour: "#fff3b0" });
-  if (!(await C.hold([[a, MR_STAND, s], [k, [CHEER, JUMP], -s]], 1400, 350))) return false;
-  if (!(await step(x + s * 44))) return false;
-  run.fx(k.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in", fill: "forwards" });
-  return C.hold([[a, MR_STAND, dir]], 600);
+  if (!(await C.hold([[a, MR_STAND, s], [k, STAND, -s]], 450)) || !(await step(x))) return false;
+  if (again) {
+    if (!(await C.hold([[a, MR_STAND, s], [k, [CHEER, STAND], -s]], 1800, 380))) return false;
+  } else {
+    const pk = run.wear(a.el, S.packet, HOLD.mraz[0], HOLD.mraz[1], "packet");
+    if (!(await C.hold([[a, MR_GIVE, s], [k, REACH, -s]], 1100))) return false;
+    pk.remove();
+    carry(run, k.el, "kid");
+    see(D, "gave");
+    puff(run, a.x + s * (a.w / 2), a.y - 22, { n: 5, spread: 16, colour: "#fff3b0" });
+    if (!(await C.hold([[a, MR_STAND, s], [k, [CHEER, JUMP], -s]], 1400, 350))) return false;
+  }
+  if (!(await step(edge))) return false;
+  const [gone] = await Promise.all([C.exit(k, s), C.hold([[a, MR_STAND, dir]], 600)]);
+  return gone;
 }
-// Deda Mraz walks to the tree and hands a child a paketić.
+// Deda Mraz walks to the tree and hands a child a paketić (again: the
+// child waves with the one it has). In the evening the date marks that he
+// came as soon as he is on view, stop or no stop: the midnight comes next.
 async function mraz(run, ctx, p, D) {
   const look = LOOKS.of(ctx);
-  await visit(run, ctx, "mraz", besideTree(run), (a, C, spot) => handover(run, look, a, C, D, spot));
+  await visit(run, ctx, "mraz", besideTree(run), (a, C, spot) => handover(run, look, a, C, D, spot, p.again), p.clock ? () => see(D, "came") : null);
   await run.sleep(1500);
 }
 // Midnight: the parent, the grandmother and the child stand on the clock's
