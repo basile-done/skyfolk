@@ -1,5 +1,6 @@
 22 Dec, morning: the trunk hauled in, the bell | madeiro-pt:lead,sunny,morning,cold,4
 22 Dec, fog: the bell before the cart | madeiro-pt:lead,fog,afternoon,cold,3
+22 Dec, warm: two rest stops, the line keeps its order | madeiro-pt:lead,sunny,morning,warm,27
 22 Dec, evening: a late load, then the watch | madeiro-pt:lead,clear-night,night,rising:0,cold,1
 22 Dec, small hours: the empty cart | madeiro-pt:lead,clear-night,night,rising,freezing,-3
 23 Dec, afternoon: the great root, the villagers help | madeiro-pt:lead:1,partlycloudy,afternoon,cold,5

@@ -60,7 +60,7 @@ function adult(o = {}) {
 const W4 = [[-1, 1], [0, 0], [1, -1], [0, 0]];
 const body = (o, list) => [...W4.map((legs) => adult({ ...o, legs, arm: o.walkArm })), adult({ ...o, legs: "tuck", arm: o.walkArm }), adult({ ...o, legs: [-2, 2], arm: "out" }), ...list.map((x) => adult({ ...o, ...x }))];
 const MOCO = body({}, [{}, { low: 5, arm: "low" }, { arm: "carry" }, { arm: "up" }, { arm: "palm" }, { up: 1, arm: "sky" }, { arm: "brow" }]);
-const PUXA = [...body({ walkArm: "rope" }, [{ legs: [-2, 1], arm: "rope" }]), ...MOCO.slice(7)];
+const PUXA = [...body({ walkArm: "rope" }, [{ legs: [-2, 1], arm: "rope" }]), ...MOCO.slice(7)], PUSH = [...body({ walkArm: "carry" }, []), ...MOCO.slice(6)];
 const VELHO = body({ kind: "velho" }, [{}, { arm: "palm" }, { sit: 1, arm: "knees" }, { sit: 1, arm: "tell" }, { sit: 1, arm: "wide" }, { up: 1, arm: "sky" }]).map((f) => f.slice(1));
 const MULHER = body({ kind: "mulher" }, [{}, { arm: "palm" }, { arm: "carry" }, { low: 5, arm: "low" }, { arm: "swing" }, { up: 1, arm: "sky" }]).map((f) => f.slice(1));
 
@@ -126,8 +126,9 @@ function cart(load, f, nose = 0) {
   wheel(g, 12, 6, f);
   return out(g);
 }
-const cartSheet = (load) => [0, 1, 2, 3].map((f) => cart(load, f)).concat([cart(load, 0), cart(load, 0, 1), cart(null, 0), cart(null, 0), cart(null, 2)]);
-const CARRO = cartSheet("tronco"), CARRO_RAIZ = cartSheet("raiz");
+// 0-3 rolling, 4 still (the jump), 5 nose down (the slip), 6 standing; the empty cart is its own sheet
+const cartSheet = (load) => [0, 1, 2, 3].map((f) => cart(load, f)).concat([cart(load, 0), cart(load, 0, 1), cart(load, 0)]);
+const CARRO = cartSheet("tronco"), CARRO_RAIZ = cartSheet("raiz"), CARRO_V = cartSheet(null);
 
 const PS = { build0: 0, build1: 1, build2: 2, laid: 3, flames: [4, 3], embers: 7, bed: 8, dying: 9, ash: 10 };
 function logH(g, x0, x1, y0, th, end) {
@@ -219,11 +220,11 @@ const DLIM = ["Z..Z.", ".Z..Z", ".Z..Z", ".Z..Z", "Z..Z."];
 const art = (frames, o) => ({ frames, pal: MD_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const snow = (f) => over(snowTop(f, { rel: true })), shades = (f, skip) => over(shadesOn(f, (g, i) => { const e = i !== skip && eyesOf(g); return e ? [e[0], e[1] - 1, e[1] + 3] : null; }));
 const ART = {
-  mocoA: art(MOCO, { pal: MOCO_A }), mocoB: art(MOCO, { pal: MOCO_B }), puxaA: art(PUXA, { pal: MOCO_A }), puxaB: art(PUXA, { pal: MOCO_B }),
+  mocoA: art(MOCO, { pal: MOCO_A }), mocoB: art(MOCO, { pal: MOCO_B }), puxaA: art(PUXA, { pal: MOCO_A }), puxaB: art(PUXA, { pal: MOCO_B }), empurra: art(PUSH, { pal: MOCO_B }),
   velho: art(VELHO, { pal: VELHO_P }), mulher: art(MULHER, { pal: MULHER_P }), crianca: art(KID, { pal: KID_P }),
   mocoSnow: snow(MOCO), velhoSnow: snow(VELHO), mulherSnow: snow(MULHER), criancaSnow: snow(KID),
   mocoShades: shades(MOCO, 7), velhoShades: shades(VELHO), mulherShades: shades(MULHER, 9), criancaShades: shades(KID, 10),
-  carro: art(CARRO), carroRaiz: art(CARRO_RAIZ), pilha: art(PILHA), igreja: art(IGREJA),
+  carro: art(CARRO), carroRaiz: art(CARRO_RAIZ), carroVazio: art(CARRO_V), pilha: art(PILHA), igreja: art(IGREJA),
   toro: art(TORO), jarro: art([JARRO]), vasilha: art(VASILHA), ticao: art(TICAO), manta: art([MANTA]), dlim: art([DLIM]),
 };
 const sprites = lazyArt(ART);
@@ -256,7 +257,7 @@ const skyLook = (ctx) => (["rain", "storm", "snow", "exceptional"].includes(ctx.
 const ringFor = (width, band) => Math.min(6, (width < 260 ? 2 : width < 340 ? 3 : width < 460 ? 4 : 5) + (band === "freezing" ? 1 : 0));
 function ringAt(cx, lo, hi, n, back = 0, first = 1, windy = false) {
   const outp = [], sides = windy ? [-1] : [first, -first];
-  for (const dist of [46, 64, 82, 100, 118, 136]) for (const s of sides) { const x = cx + s * (dist + back); if (x >= lo && x <= hi) outp.push(x); }
+  for (const dist of [46, 74, 102, 130, 158, 186]) for (const s of sides) { const x = cx + s * (dist + back); if (x >= lo && x <= hi) outp.push(x); }
   return outp.slice(0, n);
 }
 const brandOk = (ctx) => ctx.family === "storm" && (dayKey(ctx) === "day1" || ctx.part === "after");
@@ -267,10 +268,10 @@ function plan(ctx, seq = 0) {
   const f = ctx.family, b = ctx.band, wild = WILD(f), sit = !(f === "rain" || wild), hot = b === "warm" || b === "hot";
   return {
     scene: sceneOf(ctx), pileF: pileAt(ctx), pileMax: pileMax(ctx), jug: jugAt(ctx), glow: glowOf(ctx),
-    ring: b === "freezing" ? 1 : 0, back: f === "snow" ? 0 : BACK[b] != null ? BACK[b] : 8,
+    back: f === "snow" ? 0 : BACK[b] != null ? BACK[b] : 8,
     scale: b === "warm" ? 0.85 : b === "hot" ? 0.7 : 1,
     flames: !wild, tries: f === "rain" || f === "snow" ? 2 : 1, sit, wrap: sit && !hot,
-    stopN: wild ? 0 : hot ? 2 : 1, cheer: !wild, scatter: !wild, short: wild, brand: brandOk(ctx),
+    stopN: wild ? 0 : hot ? 2 : 1, cheer: !wild, scatter: !wild, short: wild,
     warm: b === "freezing" || b === "cold", palms: !hot, look: skyLook(ctx),
     windy: windOf(ctx) === 2, song: seq % 2 === 1, haulNow: seq % 2 === 0, slow: f === "rain" ? 0.85 : 1,
     slip: !!LOOKS.of(ctx).slip,
@@ -281,7 +282,7 @@ function plan(ctx, seq = 0) {
 const JUG_AT = [18, 14], PAN_AT = [16, 12], TICAO_AT = [16, 17];
 const LOG = ["toro", 0, [14, 15]], STICK = ["toro", 1, [10, 12]], WRAP = ["manta", 0, [2, 11]];
 const POSE = { moco: { bend: 7, palm: 10, sky: 11 }, velho: { bend: 7, palm: 7, sky: 11 }, mulher: { bend: 9, palm: 7, sky: 11 }, crianca: { bend: 7, palm: 7, sky: 11 } };
-const pz = (m, k) => (m.kind === "crianca" && m.st >= 8 ? (m.st === 10 ? 10 : 9) : (POSE[m.kind] || {})[k] || m.st);
+const pz = (m, k) => (m.kind === "crianca" && m.st >= 8 ? (m.st === 10 ? 10 : 9) : m.kind === "velho" && m.st === 8 ? (k === "palm" ? 10 : 9) : (POSE[m.kind] || {})[k] || m.st);
 const hold = (C, m, ms, f, d) => $(C.hold([[m.a, f, d]], ms));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1, away = (X, m) => Math.sign(m.x - X.cx) || 1;
 
@@ -299,17 +300,18 @@ function layFire(run, S, st, card, P, f) {
 const BELL = [31, 24];
 function layChurch(run, S, st, card, all) {
   const sp = S.igreja, ok = (c) => c.room == null || c.room >= 64;
-  let c = card, at = st.flip ? 0.15 : 0.85;
+  let c = card, at = st.flip ? 0.15 : 0.85, up = (q) => Math.abs(q.top - card.top) + (q.top > card.top + 8 ? 1e4 : 0);
   if (!(card.width >= 340 && ok(card))) {
-    c = byTop(all, (q) => q.el !== card.el && q.el !== ownCard(run) && q.width >= 110 && ok(q)).sort((a, b) => Math.abs(a.top - card.top) - Math.abs(b.top - card.top))[0];
+    c = byTop(all, (q) => q.el !== card.el && q.el !== ownCard(run) && q.width >= 110 && ok(q)).sort((a, b) => up(a) - up(b))[0];
     at = 0.5;
   }
   if (!c) return;
   st.churchEl = c.el;
   st.churchOn = c.el === card.el;
   st.adro = run.decorate({
-    id: "adro", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { f: 0, jug: false }, pick: (cs) => cs.filter((q) => q.el === c.el), grow: fadeIn, leave: fadeOut,
-    draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { cls: "md-bell" }) + (box.data.jug ? frameHtml(S.jarro, 0, 40, 54 - S.jarro.h, { cls: "md-jug" }) : ""); },
+    // the jug, once set down, stands on the ground at the outer end of the steps
+    id: "adro", zone: "centre-top", at, w: sp.w + 14, h: sp.h, inset: 6, sink: 2, data: { f: 0, jug: false }, pick: (cs) => cs.filter((q) => q.el === c.el), grow: fadeIn, leave: fadeOut,
+    draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, st.flip ? 14 : 0, 0, { cls: "md-bell" }) + (box.data.jug ? frameHtml(S.jarro, 0, st.flip ? 0 : sp.w + 2, sp.h - S.jarro.h, { cls: "md-jug" }) : ""); },
   });
 }
 function setup(run, S, ctx, P, st) {
@@ -351,10 +353,10 @@ async function ringBell(X, ms) {
   const { run, st, S } = X, d = st.adro;
   for (let t = 0, i = 0; t < ms; t += 450, i++) {
     const box = d && !d.dead && firstBox(d), el = box && box.el.querySelector(".md-bell");
-    if (!el) return true;
+    if (!el || X.C.halted) return true;
     d.data.f = [1, 0, 2, 0][i % 4];
     setFrame(el, S.igreja, d.data.f);
-    if (i % 2 === 0) rise(run, box.el, S.dlim, BELL[0] + (i % 4 ? 14 : -14), BELL[1], { up: 6, ms: 1400, dx: 0 });
+    if (i % 2 === 0) rise(run, box.el, S.dlim, BELL[0] + (st.flip ? 14 : 0) + (i % 4 ? 14 : -14), BELL[1], { up: 6, ms: 1400, dx: 0 });
     if (!(await run.sleep(450))) return false;
   }
   return true;
@@ -374,11 +376,11 @@ const smokeAt = (X, n = 2) => {
 const NAMES = { moco: { name: "moco" }, velho: { name: "velho" }, mulher: { name: "mulher" }, crianca: { name: "crianca" }, carro: { name: "carro" } };
 function member(X, spec) {
   const { C, S, run, look } = X, kind = spec.kind, kid = kind === "crianca", k = (look.hurry ? LOOKS.HURRY : 1) * (spec.k || 1);
-  const sp = S[spec.sheet || (kind === "moco" ? spec.pal || "mocoA" : kind)], base = kind === "moco" ? "moco" : kind;
+  const sp = S[spec.sheet || spec.pal || kind], base = kind === "moco" ? "moco" : kind;
   const a = C.actor(sp, NAMES[kind].name, { speed: (spec.speed || 62) * k, cycle: (spec.cycle || 480) / k, dress: kind === "carro" ? null : (el) => LOOKS.dress(run, el, look, {
     umbrella: kid ? [3, -17] : [4, -12], strips: { snow: S[base + "Snow"], shades: S[base + "Shades"] }, glow: 90, mouth: kid ? [6, 10] : [8, 11],
   }) });
-  const m = { ...spec, a, X, st: spec.st != null ? spec.st : kind === "carro" ? 4 : 6 };
+  const m = { ...spec, a, X, st: spec.st != null ? spec.st : 6 };
   if (spec.carry) m.prop = wearFrame(a.el, S[spec.carry[0]], spec.carry[2][0], spec.carry[2][1], spec.carry[0], spec.carry[1]);
   return m;
 }
@@ -388,19 +390,15 @@ function step(m, L, x) {
   else if (m.walkF != null) C.pose(m.a, m.walkF);
   return p;
 }
-// From the route's start to x on leg k: m.stops on the way, the one slip on the first leg.
-const walkOn = (X, m, k, x) => { m.g = 0; return walkRoute(X.C, X.legs, m, k, x, { walk: step, frame: m.jf != null ? m.jf : 4, slip: (m2, g) => !g && m.slip && !(m.slip = false), leg: async (m2, L, g, end) => {
-  for (const s of m.stops || []) if (s.leg === g && (s.x - m.a.x) * legDir(L) > 0 && (end - s.x) * legDir(L) >= 0) { await $(step(m, L, s.x)); await $(s.act(m)); }
-  return true;
-} }); };
-function fireRoute(run, st, side, max = 3) {
+// A route that ends on the fire's card (start: where it may begin; the haul begins on another card when it can).
+function fireRoute(run, st, side, start) {
   if (!st.fireEl) return null;
-  let legs = routeVia(run, { side, want: new Set([st.fireEl]), max, room: 48 }), k = legOnCard(legs, st.fireEl);
-  if (k < 0) { legs = routeVia(run, { side, max, room: 48, start: st.fireEl }); k = legOnCard(legs, st.fireEl); }
+  let legs = routeVia(run, { side, want: new Set([st.fireEl]), max: 3, room: 48, start, tries: start ? 24 : 8, startTries: start ? 24 : 5 }), k = legOnCard(legs, st.fireEl);
+  if (k < 0) { legs = routeVia(run, { side, max: 3, room: 48, start: st.fireEl }); k = legOnCard(legs, st.fireEl); }
   if (k < 0) { const c = fireCard(run, st); if (!c) return null; legs = [cardLeg(c, side)]; k = 0; }
   return { legs: legs.slice(0, k + 1), k };
 }
-const leave = (C, m, d) => { m.gone = true; return C.jump(m.a, d > 0 ? C.vw + m.a.w : -m.a.w, m.a.y + 100, 90, m.kind === "carro" ? 6 : 4); };
+const leave = (C, m, d) => { m.gone = true; return C.exit(m.a, d); };
 const goAll = (C, list, gap, dir, t0 = 0) => Promise.all(list.map((m, i) => m.gone || C.wait(t0 + i * gap).then((ok) => ok && leave(C, m, dir(m)))));
 const bob = (run, m, v, o, ax = "Y") => run.fx(m.a.el.sq, v.map((y) => ({ transform: `translate${ax}(${y}px)` })), o);
 const nod = (run, m) => bob(run, m, [0, 2, 0], { duration: 450 });
@@ -410,7 +408,7 @@ const ofKind = (M, ...k) => M.filter((m) => k.includes(m.kind) && !m.gone);
 const one = (M, k) => ofKind(M, k)[0];
 const grown = (M) => M.filter((m) => m.kind !== "crianca" && m.kind !== "carro" && !m.gone);
 const toPlace = (X, m) => m.X.C.walk(m.a, X.L, m.x).then((ok) => ok && (m.X.C.pose(m.a, m.st, m.face), true));
-const toEdge = (X, m) => X.C.walk(m.a, X.L, onLeg(X.L, X.cx + Math.sign(m.x - X.cx || 1) * 40));
+const toEdge = (X, m) => X.C.walk(m.a, X.L, onLeg(X.L, X.cx + Math.sign(m.x - X.cx || 1) * (34 * X.P.scale * (X.st.small ? 0.75 : 1) + 14 + X.P.back / 2)));
 async function bendAt(X, m, ms) {
   await $(toEdge(X, m));
   await $(X.C.hold([[m.a, pz(m, "bend"), toward(X, m)]], ms));
@@ -452,7 +450,7 @@ async function atFire(X0, specs, act) {
     const go = async (m, i) => {
       if (!(await C.wait(m.lag != null ? m.lag : i * 1100))) return false;
       if (m.far) { if (!(await C.drop(m.a, L, m.x, m.face))) return false; }
-      else { if (!(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false; await $(walkOn(X, m, r.k, m.x)); }
+      else await $(walkRoute(C, legs, m, r.k, m.x));
       if (m.prop && m.seat) { m.prop.remove(); m.prop = null; }
       C.pose(m.a, m.st, m.face);
       return true;
@@ -469,57 +467,45 @@ function stroll(X0, look) {
   const { run, ctx, side } = X0;
   return castPass(run, { side, legs: null }, async (C) => {
     const X = { ...X0, C, look }, key = dayKey(ctx);
-    const M = (key[0] === "l" ? [R("puxaA"), { kind: "carro" }, R("mocoB")] : key === "day0" ? [R("mocoA", { carry: LOG }), K_({ carry: STICK })]
+    const M = (key[0] === "l" ? [R("puxaA"), { kind: "carro" }, R("empurra")] : key === "day0" ? [R("mocoA", { carry: LOG }), K_({ carry: STICK })]
       : key === "day1" ? [V_(), K_({ carry: WRAP })] : [W_({ carry: ["vasilha", 1, PAN_AT] })]).map((s) => member(X, s));
     await Promise.all(M.map((m, i) => C.wait(i * 800).then((ok) => ok && C.stroll(m.a, side, 10000))));
   });
 }
 
-// ---- the haul: o { load, haulers, pusher, wait (villagers), bell, last, stop }
-const GAP = [0, 24, 70, 118];
+// ---- the haul (groupPass): o { load, haulers, pusher, wait (villagers), bell, last, stop }
 async function haul(X0, o) {
-  const { run, ctx, P, st, S } = X0, side = st.churchOn ? (st.flip ? -1 : 1) : X0.side, look = LOOKS.of(ctx), k0 = (look.hurry ? LOOKS.HURRY : 1) * P.slow, cx = fireX(run, st);
-  let r = fireRoute(run, st, side);
+  const { run, ctx, P, st } = X0, side = st.churchOn ? (st.flip ? -1 : 1) : X0.side, look = LOOKS.of(ctx), k0 = (look.hurry ? LOOKS.HURRY : 1) * P.slow, cx = fireX(run, st);
+  let r = fireRoute(run, st, side, (c) => c.el !== st.fireEl);
   if (!r || cx == null) return stroll(X0, look);
   if (o.last) r = { legs: r.legs.slice(Math.max(0, r.k - o.last + 1)), k: Math.min(r.k, o.last - 1) };
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 44 * k0, cycle: 620 / k0 }, async (C, legs) => {
     const L = legs[r.k], d = legDir(L), sp = 44 * k0;
     stretchLeg(L, cx - d * 220, cx + d * 160);
-    const X = { ...X0, C, legs, k: r.k, look, L, d, cx };
-    const head = onLeg(L, cx - d * 48), crew = [];
-    for (let i = 0; i < o.haulers; i++) crew.push({ kind: "moco", sheet: i % 2 ? "puxaB" : "puxaA", st: 6, role: "hauler" });
-    crew.push({ kind: "carro", sheet: o.load || "carro", role: "cart", st: o.load ? 4 : 6, walkF: o.load ? null : [7, 2], jf: o.load ? 4 : 6 });
-    if (o.pusher) crew.push({ kind: "moco", pal: "mocoB", st: 6, role: "pusher", walkF: 8 });
-    const big = crew.length > 4 ? 22 : 0, offs = crew.map((c, i) => (c.role === "cart" ? GAP[2] + big : c.role === "pusher" ? GAP[3] + big : i * GAP[1]));
-    const L0 = legs[0], len0 = Math.abs(L0.x1 - L0.x0), stopsAt = o.stop && r.k > 0 && len0 >= 200 ? Array.from({ length: P.stopN }, (_, i) => L0.x0 + legDir(L0) * len0 * ((i + 1) / (P.stopN + 1))) : [];
-    const M = (X.M = crew.map((c, i) => {
-      const m = member(X, { ...c, speed: 44 * P.slow, cycle: 620 / P.slow }), t = trailSpot(legs, r.k, head, offs[i]);
-      m.leg = t.leg; m.x = t.x; m.face = d; m.lag = (offs[i] / sp) * 1000;
-      m.stops = stopsAt.map((x) => ({ leg: 0, x: x - legDir(L0) * offs[i], act: (q) => C.hold([[q.a, q.role === "pusher" ? 12 : q.role === "cart" ? (q.st === 4 ? 4 : 6) : 6]], 1200) }));
-      m.slip = c.role === "pusher" && P.slip && r.k > 0;
-      return m;
-    }));
-    const wait = (o.wait || []).map((s) => ({ ...s }));
+    const X = { ...X0, C, legs, k: r.k, look, L, d, cx }, crew = [], head = onLeg(L, cx - d * 48);
+    // the haulers and the cart end on the fire's card (fewer haulers when they would not fit), the pusher maybe on the card before
+    const len = (head - L.x0) * d, all = legs.slice(0, r.k).reduce((t, q) => t + Math.abs(q.x1 - q.x0), len);
+    let n = o.haulers;
+    while (n > 1 && len < n * 28 + 18) n--;
+    for (let i = 0; i < n; i++) crew.push({ kind: "moco", sheet: i % 2 ? "puxaB" : "puxaA", role: "hauler" });
+    crew.push({ kind: "carro", sheet: o.load || "carroVazio", role: "cart" });
+    if (o.pusher && all >= n * 28 + 66) crew.push({ kind: "moco", sheet: "empurra", role: "pusher" });
+    // haulers 28 px apart, the cart 46 px behind the last, the pusher 48 px behind the cart
+    const offs = crew.map((c, i) => (c.role === "cart" ? n * 28 + 18 : c.role === "pusher" ? n * 28 + 66 : i * 28)), back = Math.max(...offs);
+    const M = (X.M = crew.map((c) => member(X, { ...c, speed: 44 * P.slow, cycle: 620 / P.slow })));
+    // rest stops only where the whole line still stands on the first leg
+    const L0 = legs[0], room = Math.abs(L0.x1 - L0.x0) - back, stops = [{ leg: r.k, x: head, end: true, action: () => true }];
+    if (o.stop && r.k > 0 && room >= 50 * P.stopN) for (let i = 1; i <= P.stopN; i++) stops.push({ leg: 0, x: L0.x0 + legDir(L0) * (back + (room * i) / (P.stopN + 1)), action: () => C.hold(M.map((m) => [m.a, m.role === "pusher" ? 12 : 6]), 1200) });
     return safe(async () => {
-      const far = ringAt(cx, Math.min(L.x0, L.x1), Math.max(L.x0, L.x1), 6, P.back, d).filter((x) => (x - cx) * d > 0);
-      const V = wait.map((s, i) => { const m = member(X, s); m.x = far[i] != null ? far[i] : onLeg(L, cx + d * (60 + 18 * i)); m.face = -d; return m; });
-      X.V = V;
-      await Promise.all(V.map((m, i) => C.wait(i * 500).then((ok) => ok && C.drop(m.a, L, m.x, -d)).then((ok) => ok && (C.pose(m.a, m.st, -d), true))));
       const bell = o.bell && st.adro ? ringBell(X, 5000) : null;
+      if (bell && ctx.family === "fog") await $(C.wait(1500));
+      const far = ringAt(cx, Math.min(L.x0, L.x1), Math.max(L.x0, L.x1), 6, P.back, d).filter((x) => (x - cx) * d > 0);
+      const V = (X.V = (o.wait || []).map((s, i) => { const m = member(X, s); m.x = far[i] != null ? far[i] : onLeg(L, cx + d * (60 + 28 * i)); m.face = -d; return m; }));
+      await Promise.all(V.map((m, i) => C.wait(i * 500).then((ok) => ok && C.drop(m.a, L, m.x, -d)).then((ok) => ok && (C.pose(m.a, m.st, -d), true))));
       const kid = one(V, "crianca");
       if (kid && o.bell) C.hold([[kid.a, 11, st.adro ? Math.sign(adroX(st) - kid.a.x) || -d : -d]], 1800).then((ok) => ok && C.pose(kid.a, kid.st, -d));
-      if (bell && ctx.family === "fog") await $(C.wait(1500));
-      const go = async (m) => {
-        if (!(await C.wait(m.lag))) return false;
-        const dr = C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0]));
-        if (m.role === "cart") C.pose(m.a, m.st);
-        if (!(await dr)) return false;
-        if (m.walkF != null || m.role === "cart") C.pose(m.a, m.role === "pusher" ? 8 : m.st);
-        await $(walkOn(X, m, m.leg, m.x));
-        C.pose(m.a, m.st, d);
-        return true;
-      };
-      if (!(await Promise.all(M.map(go))).every(Boolean)) return;
+      const slip = P.slip && r.k > 0 && { leg: 0, who: (m) => m.role === "pusher", frame: 5, min: 90 };
+      if (!(await groupPass(C, legs, M, { stops, stand: 6, slip, spot: (s, m, i) => trailSpot(legs, s.leg, s.x, offs[i]), lag: (i) => (offs[i] / sp) * 1000 }))) return;
       await bell;
       if (o.empty) return o.empty(X, M, V);
       return unload(X, M, V, o);
@@ -531,12 +517,11 @@ async function unload(X, M, V, o) {
   const { C, S, run, P, st, d } = X, cartM = M.find((m) => m.role === "cart"), lads = ofKind(M, "moco");
   lads.forEach((m) => { if (m.role === "hauler") C.swap(m.a, m.sheet === "puxaB" ? S.mocoB : S.mocoA); });
   const hs = lads.filter((m) => m.role === "hauler");
-  await Promise.all(hs.map((m, i) => C.walk(m.a, X.L, onLeg(X.L, cartM.a.x + d * (40 + 16 * i))).then((ok) => ok && (C.pose(m.a, 6, -d), true))));
+  await Promise.all(hs.map((m, i) => C.walk(m.a, X.L, onLeg(X.L, cartM.a.x + d * (40 + 28 * i))).then((ok) => ok && (C.pose(m.a, 6, -d), true))));
   const help = o.help ? ofKind(V, "mulher", "velho") : [];
   await $(C.hold([...lads.map((m) => [m.a, 7]), ...help.map((m) => [m.a, m.kind === "mulher" ? 9 : 7, m.face])], 700));
   await $(C.hold([...lads.map((m) => [m.a, 9]), ...help.map((m) => [m.a, 6, m.face])], 500));
-  C.pose(cartM.a, 6);
-  cartM.st = 6;
+  C.swap(cartM.a, S.carroVazio);
   if (o.feed) await o.feed(X);
   else growPile(X, P.pileMax);
   lads.forEach((m) => C.pose(m.a, 6));
@@ -550,10 +535,8 @@ async function unload(X, M, V, o) {
   if (elder && o.measure) { await hold(C, elder, 1200, 11, st.adro ? Math.sign(adroX(st) - elder.a.x) || -d : -d); C.pose(elder.a, 6, elder.face); }
   await $(skyBeat(X, [elder || V.find((m) => m.kind === "mulher") || hs[0]].filter(Boolean)));
   if (P.brandNow) await brandBeat(X, hs[0], 0);
-  cartM.walkF = [7, 2];
   const back = [cartM, ...lads.filter((m) => !m.gone)];
-  back.forEach((m) => { if (m !== cartM) m.walkF = 8; });
-  await Promise.all(back.map((m) => step(m, X.L, onLeg(X.L, m.a.x - d * 50))));
+  await Promise.all(back.map((m) => C.walk(m.a, X.L, onLeg(X.L, m.a.x - d * 50))));
   await Promise.all([goAll(C, back, 200, () => -d), goAll(C, V, 250, () => d, 300)]);
   return true;
 }
@@ -571,7 +554,7 @@ const W_ = (o = {}) => ({ kind: "mulher", ...o });
 function ringSpecs(X, less = 0, o = {}) {
   const { P, st, run } = X, c = fireCard(run, st);
   const n = Math.max(2, ringFor(c ? c.width : 0, X.ctx.band) - less), sit = P.sit && !P.short;
-  const all = [R("mocoA", o.lad), V_({ st: sit ? 8 : 6 }), K_({ st: sit && P.wrap ? o.kidSt || 8 : 6, seat: sit && P.wrap, carry: sit && P.wrap ? WRAP : null }), W_(), R("mocoB"), R("mocoA")];
+  const all = [R("mocoA", o.lad), V_({ st: sit ? 8 : 6 }), K_({ st: sit && P.wrap ? o.kidSt || 8 : 6, seat: sit && P.wrap, carry: WRAP }), W_(), R("mocoB"), R("mocoA")];
   return all.slice(0, n);
 }
 async function story(X, M, quiet) {
@@ -587,17 +570,22 @@ async function story(X, M, quiet) {
   settle(X, [v, kid].filter(Boolean));
   return true;
 }
-async function sway(X, M) {
+async function sing(X, M) {
   const two = grown(M).filter((m) => m.kind !== "velho" || m.st !== 8).slice(0, 2);
   two.forEach((m, i) => bob(X.run, m, [0, 2, 0, -2, 0], { duration: 1500, iterations: 2, delay: i * 500, easing: "ease-in-out" }, "X"));
   return $(X.C.wait(3500));
 }
+// The flames (fading in: p) while body() plays, then embers again whatever ends it, a halt too.
+async function flaring(X, p, body) {
+  let ok = false;
+  try { await body(); ok = true; } finally { const b = p.then(() => emberSet(X.run, X.st.fire, "embers", 2000)); if (ok) await b; }
+  return true;
+}
 async function feedLog(X, flare) {
   const { C, run, st, P } = X;
   if (flare && P.flames && pileF(st) === PS.embers) {
-    await emberSet(run, st.fire, "flames", 1500);
-    await $(C.wait(4500));
-    return emberSet(run, st.fire, "embers", 2000);
+    const p = emberSet(run, st.fire, "flames", 1500);
+    return flaring(X, p, async () => { await p; await $(C.wait(4500)); });
   }
   smokeAt(X); await $(C.wait(500)); smokeAt(X);
   return true;
@@ -612,7 +600,7 @@ async function rodaAct(X, M, o = {}) {
   if (P.warm) await $(palms(X, M, 1000));
   await story(X, M, o.quiet);
   const lad = ofKind(M, "moco").find((m) => m.prop);
-  if (lad) { await $(bendAt(X, lad, 800)); C.pose(lad.a, 6); await feedLog(X); await $(toPlace(X, lad)); } else await sway(X, M);
+  if (lad) { await $(bendAt(X, lad, 800)); C.pose(lad.a, 6); await feedLog(X); await $(toPlace(X, lad)); } else await sing(X, M);
   if (P.warm) await $(palms(X, M, 1200));
   settle(X, M);
   const g = grown(M).filter((m) => m.kind === "moco").slice(0, 2);
@@ -627,11 +615,10 @@ const SCENES = {
     await $(skyBeat(Y, [lad]));
     await goAll(C, M, 300, () => Y.d);
   } }),
-  sair: (X) => atFire(X, [R("puxaA", { at: -168, drop: true }), { kind: "carro", sheet: "carro", st: 6, at: -120, drop: true, walkF: [7, 2] }, R("mocoB", { at: -70, drop: true, walkF: 8 })], async (Y, M) => {
+  sair: (X) => atFire(X, [R("puxaA", { at: -168, drop: true }), { kind: "carro", sheet: "carroVazio", at: -120, drop: true }, R("empurra", { at: -70, drop: true })], async (Y, M) => {
     const { C, d } = Y, [lad, , p] = M;
     M.forEach((m) => C.pose(m.a, m.st, -d));
     await hold(C, p, 1000, 9, -d);
-    lad.walkF = null;
     await Promise.all(M.map((m) => step(m, Y.L, onLeg(Y.L, m.a.x - d * 40))));
     await goAll(C, M, 250, () => -d);
     return false;
@@ -673,13 +660,13 @@ const SCENES = {
     settle(Y, M);
     return skyBeat(Y, lads.slice(0, 1));
   }),
-  esperar: (X) => atFire(X, [W_({ carry: X.st.jugDone ? null : ["jarro", 0, JUG_AT], lag: 0 }), V_({ st: X.P.sit ? 8 : 6, lag: 1200 }), K_({ st: X.P.wrap ? 8 : 6, seat: X.P.wrap, carry: X.P.wrap ? WRAP : null, lag: 2000 }), R("mocoA", { lag: 2800 })], async (Y, M) => {
+  esperar: (X) => atFire(X, [W_({ carry: X.st.jugDone ? null : ["jarro", 0, JUG_AT], lag: 0 }), V_({ st: X.P.sit ? 8 : 6, lag: 1200 }), K_({ st: X.P.wrap ? 8 : 6, seat: X.P.wrap, carry: WRAP, lag: 2000 }), R("mocoA", { lag: 2800 })], async (Y, M) => {
     const { C, st } = Y, w = one(M, "mulher"), lad = one(M, "moco");
     if (w && w.prop) {
-      const cb = st.churchOn && firstBox(st.adro);
+      const cb = st.churchOn && firstBox(st.adro), jx = cb && cb.x + (st.flip ? 6 : cb.w - 6);
       if (cb) {
-        await $(C.walk(w.a, Y.L, onLeg(Y.L, cb.x + cb.w / 2 - Math.sign(cb.x + cb.w / 2 - w.a.x) * 26)));
-        await hold(C, w, 700, 9);
+        await $(C.walk(w.a, Y.L, onLeg(Y.L, jx + Math.sign(w.a.x - jx) * 18)));
+        await hold(C, w, 700, 9, Math.sign(jx - w.a.x));
       } else await hold(C, w, 700, 9, w.face);
       w.prop.remove(); w.prop = null;
       st.jugDone = true;
@@ -700,12 +687,14 @@ const SCENES = {
         if (i < P.tries - 1) { smokeAt(Y); await hold(C, lad, 700, 6); }
       }
     }
-    const lit = emberSet(run, st.fire, P.flames ? "flames" : "embers", 4000);
-    if (lad) { C.pose(lad.a, 6); await $(toPlace(Y, lad)); }
     st.lit = true;
-    await $(palms(Y, M, 2000));
-    await lit;
-    if (P.flames) { await $(C.wait(2000)); await emberSet(run, st.fire, "embers", 2000); }
+    const lit = emberSet(run, st.fire, P.flames ? "flames" : "embers", 4000), warm = async () => {
+      if (lad) { C.pose(lad.a, 6); await $(toPlace(Y, lad)); }
+      await $(palms(Y, M, 2000));
+      await lit;
+      if (P.flames) await $(C.wait(2000));
+    };
+    await (P.flames ? flaring(Y, lit, warm) : warm());
     settle(Y, M);
     await $(skyBeat(Y, grown(M).slice(0, 2)));
     return $(C.wait(1500));
@@ -768,21 +757,21 @@ const SCENES = {
     if (w.prop) setFrame(w.prop, S.vasilha, 2);
     emberSet(run, st.fire, "ash", 2500);
     C.pose(w.a, 8);
-    const c = otherCard(Y);
-    if (c) {
-      const L2 = cardLeg(c, 1), x = onLeg(L2, c.l + c.width * 0.3);
-      await $(C.jump(w.a, x, L2.y, 50));
+    const o = otherCard(Y, w.a);
+    if (o) {
+      const { c, L2 } = o, e = o.frac < 0.5 ? 1 : -1;
+      await $(C.jump(w.a, o.x, L2.y, 50));
       C.land(w.a, L2);
       if (P.scatter) for (let i = 0; i < 3; i++) {
-        await hold(C, w, 700, 10, 1);
-        puff(run, w.a.x - 14, w.a.y - 22, { n: 5, spread: 12, colour: EMBER.H, dy: 8, dx: EMBER_LEAN[windOf(Y.ctx)] + 4, ms: 1400 });
+        await hold(C, w, 700, 10, e);
+        puff(run, w.a.x - 14 * e, w.a.y - 22, { n: 5, spread: 12, colour: EMBER.H, dy: 8, dx: EMBER_LEAN[windOf(Y.ctx)] + 4, ms: 1400 });
         C.pose(w.a, 8);
         if (i === 2 && w.prop) setFrame(w.prop, S.vasilha, 3);
         await $(C.wait(250));
       }
-      else await $(step(w, L2, onLeg(L2, c.r - 30)));
+      else await $(step(w, L2, onLeg(L2, e > 0 ? c.r - 30 : c.l + 30)));
       await $(skyBeat(Y, [w]));
-      leave(C, w, 1);
+      leave(C, w, e);
     }
     return kid ? palms(Y, [kid], 1200) : true;
   }),
@@ -796,18 +785,25 @@ const SCENES = {
     return $(C.wait(800));
   }),
 };
-function otherCard(X) {
+// The nearest other card a jump from actor a reaches (a route's limits), its near end: { c, L2, x, frac }, or null.
+function otherCard(X, a) {
   const { run, st } = X, has = (q) => st.brands && !st.brands.dead && st.brands.data.spots.some((s) => s.el === q.el);
-  return byTop(DECOR.forPass(run.owner), (q) => q.el !== st.fireEl && q.el !== st.churchEl && q.el !== ownCard(run) && q.width >= 90 && !has(q))[0] || null;
+  let best = null;
+  for (const c of DECOR.forPass(run.owner)) {
+    if (c.el === st.fireEl || c.el === st.churchEl || c.el === ownCard(run) || c.width < 90 || has(c)) continue;
+    const frac = Math.abs(c.l - a.x) < Math.abs(c.r - a.x) ? 0.08 : 0.92, L2 = cardLeg(c, 1), x = onLeg(L2, c.l + c.width * frac), dx = x - a.x, dy = L2.y - a.y, k = Math.hypot(dx, dy);
+    if (Math.abs(dx) <= Math.max(300, innerWidth / 2) && Math.abs(dy) <= Math.max(200, innerHeight * 0.45) && !(best && best.k <= k)) best = { c, L2, x, frac, k };
+  }
+  return best;
 }
 async function brandBeat(X, m, f) {
-  const { C, S, st, run } = X, c = m && !m.gone && otherCard(X);
-  if (!c) return true;
+  const { C, S, st, run } = X, o = m && !m.gone && otherCard(X, m.a);
+  if (!o) return true;
+  const { c, frac, L2 } = o;
   await $(bendAt(X, m, 700));
   m.prop = wearFrame(m.a.el, S.ticao, TICAO_AT[0], TICAO_AT[1], "ticao", f);
   C.pose(m.a, 8);
-  const frac = Math.abs(c.l - m.a.x) < Math.abs(c.r - m.a.x) ? 0.08 : 0.92, L2 = cardLeg(c, 1), x = onLeg(L2, c.l + c.width * frac);
-  await $(C.jump(m.a, x, L2.y, 50));
+  await $(C.jump(m.a, o.x, L2.y, 50));
   C.land(m.a, L2);
   await hold(C, m, 600, 7);
   m.prop.remove(); m.prop = null;
@@ -850,7 +846,7 @@ defineSeason({
     decor: { name: "the log pile", id: "madeiro", min: 1 },
   },
   internals: {
-    LIT, ART, sprites, MOCO, KID, PILHA, IGREJA, CARRO, CARRO_RAIZ, POSE, PILE_STATES: PS,
+    LIT, ART, sprites, MOCO, KID, PILHA, IGREJA, POSE, pz, PILE_STATES: PS,
     sceneOf, pileAt, pileMax, jugAt, glowOf, skyLook, ringFor, ringAt, brandDue, plan, rank, eyesOf,
   },
 });

@@ -119,12 +119,11 @@ describe("weather and temperature", () => {
       const p = I.plan(c);
       assert.equal(p.scale, scale[c.band] || 1, c.band);
       assert.equal(p.back, c.family === "snow" ? 0 : back[c.band], `${c.family} ${c.band}`);
-      assert.equal(p.ring, c.band === "freezing" ? 1 : 0);
       assert.equal(p.palms, c.band !== "warm" && c.band !== "hot");
     }
   });
   test("the charred piece only in a storm on the 25th and the 26th", () => {
-    for (const [k, c] of all) assert.equal(I.plan(c).brand, c.family === "storm" && (k === "day1" || k === "after"), `${k} ${c.family}`);
+    for (const [k, c] of all) assert.equal(I.brandDue(c, {}), c.family === "storm" && (k === "day1" || k === "after"), `${k} ${c.family}`);
   });
   test("brandDue's rhythm: first in the window, then every third sequence, two at most; never on the lead-up or the 24th", () => {
     const c = ctx("day", { dayIndex: 1, ...wx("storm") });
@@ -159,7 +158,14 @@ describe("the ring", () => {
       for (const x of xs) { assert.ok(Math.abs(x - 300) >= 46 + back); assert.ok(x >= lo && x <= hi); }
       for (const x of I.ringAt(300, lo, hi, n, back, 1, true)) assert.ok(x < 300, "windy: all on the left of the smoke");
     }
-    assert.deepEqual(I.ringAt(300, 0, 600, 4, 0, -1), [254, 346, 236, 364]);
+    assert.deepEqual(I.ringAt(300, 0, 600, 4, 0, -1), [254, 346, 226, 374]);
+  });
+  test("ringAt: neighbours on one side stand at least 28 px apart (a figure is 24 to 28 px wide)", () => {
+    for (const back of [0, 4, 14, 20]) for (const windy of [false, true]) for (const side of [-1, 1]) {
+      const xs = I.ringAt(300, 0, 900, 6, back, 1, windy);
+      const one = xs.filter((x) => Math.sign(x - 300) === side).sort((a, b) => a - b);
+      for (let i = 1; i < one.length; i++) assert.ok(one[i] - one[i - 1] >= 28, `${back} ${windy} ${one}`);
+    }
   });
 });
 
@@ -168,7 +174,7 @@ describe("the art", () => {
   test("sizes and frame counts", () => {
     const want = {
       mocoA: [14, 22, 13], mocoB: [14, 22, 13], puxaA: [14, 22, 13], puxaB: [14, 22, 13], velho: [14, 21, 12], mulher: [14, 21, 12], crianca: [12, 17, 12],
-      carro: [34, 14, 9], carroRaiz: [34, 14, 9], pilha: [34, 24, 11], igreja: [30, 30, 3],
+      empurra: [14, 22, 13], carro: [34, 14, 7], carroRaiz: [34, 14, 7], carroVazio: [34, 14, 7], pilha: [34, 24, 11], igreja: [30, 30, 3],
       toro: [10, 4, 2], jarro: [6, 8, 1], vasilha: [9, 8, 4], ticao: [8, 4, 2], manta: [8, 5, 1], dlim: [5, 5, 1],
     };
     for (const [n, [w, h, k]] of Object.entries(want)) {
@@ -216,12 +222,14 @@ describe("the art", () => {
     for (const n of Object.keys(I.PILE_STATES)) assert.ok(!bad.test(n), n);
     assert.equal(A.jarro.frames.length, 1);
   });
-  test("the cast: eyes found for the shades (none on the bend frames and the sleeping child), the cart's empty frames carry nothing", () => {
+  test("the cast: eyes found for the shades (none on the bend frames and the sleeping child); the loaded carts carry wood in every frame, the empty one nothing", () => {
     assert.ok(I.MOCO.every((f, i) => i === 7 || I.eyesOf(f)));
     assert.equal(I.eyesOf(I.KID[10]), null);
-    for (const sheet of [I.CARRO, I.CARRO_RAIZ]) {
-      for (const i of [6, 7, 8]) assert.ok(!/[Cf]/.test(chars(sheet[i])), `empty frame ${i}`);
-      for (const i of [0, 1, 2, 3, 4, 5]) assert.ok(/f/.test(chars(sheet[i])), `loaded frame ${i}`);
-    }
+    for (const sheet of [A.carro.frames, A.carroRaiz.frames]) sheet.forEach((f, i) => assert.ok(/f/.test(chars(f)), `loaded frame ${i}`));
+    A.carroVazio.frames.forEach((f, i) => assert.ok(!/[Cf]/.test(chars(f)), `empty frame ${i}`));
+  });
+  test("the old man on his stool stays seated for the palms and the sky look (frames 8 to 10)", () => {
+    for (const k of ["palm", "sky", "bend"]) assert.ok(I.pz({ kind: "velho", st: 8 }, k) >= 8, k);
+    assert.deepEqual(["palm", "sky"].map((k) => I.pz({ kind: "velho", st: 6 }, k)), [7, 11]);
   });
 });

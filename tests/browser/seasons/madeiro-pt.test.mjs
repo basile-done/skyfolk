@@ -3,11 +3,13 @@
 // jug and the stool at dusk, the lighting on the evening of the 24th (the
 // glow comes up slowly), the vigil, the charred piece in a storm, the small
 // fire in heat, the pan of embers and the ash on the 26th, a stroll without
-// cards, and the real dates with the show switched on.
+// cards, and the real dates with the show switched on. Also: the haul's
+// order through its rest stops (warm), on a phone; a scroll while the pile is
+// lit; the bell never rings on the 25th and 26th.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -35,6 +37,35 @@ const install = (p) => p.evaluate(() => {
   window.__url = (name) => sfTest.season("madeiro-pt").internals.sprites()[name].url;
   window.__has = (box, name) => !!box && [...box.querySelectorAll("img")].some((i) => i.getAttribute("src") === __url(name));
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // every bell frame seen since the page helpers went in
+  window.__bells = new Set();
+  setInterval(() => __bells.add(__bell()), 100);
+  // the index (in T.cards()) of the card a box or an actor stands on
+  window.__cardAt = (el) => { const q = __rect(el), x = (q.left + q.right) / 2; return T.cards().findIndex((k) => x >= k.l && x <= k.r && Math.abs(q.bottom - k.t) < 14); };
+  window.__flameAny = () => { const b = __box("madeiro"); return !!b && [...b.querySelectorAll(".ember-f img")].some((i) => { const f = __frame(i); return f >= 4 && f <= 6; }); };
+  // The haul for ms: whenever the loaded cart and its haulers stand on one line (none in mid-jump), every
+  // hauler is ahead of the cart and clear of it, the pusher behind it and clear of it.
+  window.__haul = async (ms) => {
+    const src = (a) => a.querySelector("img.st").getAttribute("src"), at = (a) => { const q = __rect(a); return { x: (q.left + q.right) / 2, b: q.bottom }; };
+    const out = { n: 0, pushed: 0, bad: [] };
+    for (let t = 0; t < ms; t += 100) {
+      const cart = __seen("carro").find((a) => src(a) !== __url("carroVazio") && __actorFrame(a) !== 4), lads = __seen("moco").filter((a) => __actorFrame(a) !== 4);
+      const hs = lads.filter((a) => src(a) === __url("puxaA") || src(a) === __url("puxaB")).map(at), pu = lads.filter((a) => src(a) === __url("empurra")).map(at);
+      out.pu = Math.max(out.pu || 0, pu.length);
+      if (cart && hs.length) {
+        const c = at(cart), line = [...hs, ...pu].filter((q) => Math.abs(q.b - c.b) < 3);
+        const h = line.filter((q) => hs.includes(q)).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+        if (h) {
+          const d = Math.sign(h.x - c.x) || 1;
+          out.n++;
+          for (const q of line) if (hs.includes(q) ? (q.x - c.x) * d < 30 : (c.x - q.x) * d < 40) out.bad.push(`${t}: ${hs.includes(q) ? "hauler" : "pusher"} ${Math.round(q.x - c.x)}`);
+          if (line.some((q) => pu.includes(q))) out.pushed++;
+        }
+      }
+      await __sleep(100);
+    }
+    return out;
+  };
 });
 const ctxOf = async (p) => {
   await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
@@ -107,6 +138,7 @@ describe("Madeiro de Natal", () => {
     assert.deepEqual(await ctxOf(p), [ID, "day", 1]);
     await until(p, () => __fire() === 7 && __glow() > 0.5, null, 15000);
     await until(p, () => __seen("crianca").some((a) => __actorFrame(a) === 10) && __seen("velho").some((a) => __actorFrame(a) === 8), null, 60000);
+    assert.ok(await p.evaluate(() => [...__bells].every((f) => f === 0 || f === null)), "the bell is still");
   }, { mode: "window", cfg: cfg(`${ID}:day:1`, night({ rising: true, temperature: -6 })), timeout: 90000 });
 
   h.test("the 25th, storm: no flames ever; a charred piece is stood on another card", async (p) => {
@@ -117,14 +149,15 @@ describe("Madeiro de Natal", () => {
       for (let t = 0; t < 90000; t += 150) {
         const f = __fire();
         if (f >= 4 && f <= 6) flames = true;
-        const st = sfTest.SHOW.run.md, spots = st && st.brands && st.brands.data.spots;
-        if (__box("ticoes") && spots && spots.length) return { flames, other: spots.every((q) => q.el !== st.fireEl) };
+        const t = T.decor("ticoes")[0], fire = __box("madeiro");
+        if (t && fire) return { flames, other: __cardAt(t) >= 0 && __cardAt(t) !== __cardAt(fire), bells: [...__bells] };
         await __sleep(150);
       }
       return { flames, other: null };
     });
     assert.equal(r.flames, false);
     assert.equal(r.other, true, "a ticoes spot, not on the fire's card");
+    assert.ok(r.bells.every((f) => f === 0 || f === null), `bell ${r.bells}`);
   }, { mode: "window", cfg: cfg(`${ID}:day:1`, { condition: "lightning-rainy", phase: "afternoon", temperature: 8 }), timeout: 120000 });
 
   h.test("the 24th, storm: no charred piece", async (p) => {
@@ -146,6 +179,7 @@ describe("Madeiro de Natal", () => {
     await until(p, () => __fire() === 9, null, 15000);
     await until(p, () => __seen("mulher").some((a) => { const v = a.querySelector('[data-look="vasilha"] img'); return v && __frame(v) === 1; }), null, 60000);
     await until(p, () => !!__box("ticoes"), null, 60000);
+    assert.ok(await p.evaluate(() => [...__bells].every((f) => f === 0 || f === null)), "the bell is still");
   }, { mode: "window", cfg: cfg(`${ID}:after`, { condition: "sunny", phase: "morning", rising: true }), timeout: 150000 });
 
   h.test("the 26th, evening: ash, no glow, no jug", async (p) => {
@@ -153,6 +187,44 @@ describe("Madeiro de Natal", () => {
     await until(p, () => __fire() === 10, null, 15000);
     assert.ok(await p.evaluate(() => __glow() < 0.1 && !__has(__box("madeiro"), "jarro") && !__has(__box("adro"), "jarro")));
   }, { mode: "window", cfg: cfg(`${ID}:after`, night()), timeout: 60000 });
+
+  h.test("the 22nd, warm, wide cards: through its rest stops the haulers stay ahead of the cart and the pusher behind it, clear of it", async (p) => {
+    await install(p);
+    await until(p, () => __seen("carro").length === 1, null, 30000);
+    const r = await p.evaluate(() => __haul(45000));
+    assert.ok(r.n >= 20 && r.pushed >= 5, `seen ${r.n}, with the pusher ${r.pushed} (${r.pu})`);
+    assert.deepEqual(r.bad.slice(0, 5), []);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "morning", rising: true, temperature: 27 }), query: { sections: "2", cols: "1" }, viewport: { width: 600, height: 800 }, timeout: 110000 });
+
+  h.test("the 24th, evening: a scroll while the pile is catching leaves it on embers, not on flames", async (p) => {
+    await install(p);
+    await until(p, () => __flameAny(), null, 60000);
+    const r = await p.evaluate(async () => {
+      const t0 = performance.now();
+      await T.scrollBy(120);
+      await __sleep(400);
+      await T.scrollBy(-120);
+      await T.until(() => T.capOpacity() > 0.99 && __box("madeiro"), 10000);
+      const back = performance.now();
+      await T.until(() => __fire() === 7 && !__flameAny(), 10000);
+      const embers = performance.now() - t0;
+      let flame = false;
+      for (let t = 0; t < 3000; t += 100) { flame = flame || __flameAny(); await __sleep(100); }
+      return { embers, flame, back: back - t0 };
+    });
+    assert.ok(r.embers < 8000, `embers ${Math.round(r.embers)} ms after the scroll`);
+    assert.equal(r.flame, false, "no flame frame afterwards");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, night({ temperature: -2 })), timeout: 90000 });
+
+  h.test("a phone, the 23rd: the haul keeps its order on a narrow card; the church does not stand in the pile", async (p) => {
+    await install(p);
+    await until(p, () => __seen("carro").length === 1, null, 30000);
+    const r = await p.evaluate(() => __haul(25000));
+    assert.ok(r.n >= 10, `seen ${r.n}`);
+    assert.deepEqual(r.bad.slice(0, 5), []);
+    const o = await p.evaluate(() => { const a = __box("adro"), f = __box("madeiro"); if (!a || !f) return null; const q = __rect(a), w = __rect(f); return q.right <= w.left + 18 || w.right - 18 <= q.left; });
+    assert.notEqual(o, false, "the church clear of the pile");
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:lead:1`, { condition: "partlycloudy", phase: "afternoon" }), timeout: 90000 });
 
   h.test("no cards: they stroll along the bottom; no pile, no church", async (p) => {
     await install(p);
