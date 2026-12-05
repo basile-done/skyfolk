@@ -47,6 +47,7 @@ const TEXT = {
   "band.warm": "Warm up to (hot above)",
   "help.bands": "Whole degrees from -60 to 60, on the \"feels like\" temperature",
   "help.whole": "A whole number from {lo} to {hi}",
+  bandsOrder: "These bounds are out of order: each should be above the one before it. The card still works, but a band whose bound is not above the one before it is never used.",
   // the summary line under "Shows"
   calNational: "{name} national",
   calRegional: "{name} regional",

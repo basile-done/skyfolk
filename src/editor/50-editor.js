@@ -135,7 +135,7 @@ class Editor {
         <details class="rh"><summary></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
-      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p></fieldset><p class="also" hidden></p></details>
+      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p></details>
       <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div>
       <p class="note" hidden></p></div>`;
     const $ = (s) => r.querySelector(s);
@@ -158,6 +158,7 @@ class Editor {
     $(".adv summary").textContent = tr("advanced");
     $(".bands legend").textContent = tr("label.bands");
     $(".bands .h").textContent = tr("help.bands");
+    $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
     $(".hint").textContent = tr("noCountryHint");
     $(".note").textContent = tr("reducedNote");
@@ -423,6 +424,7 @@ class Editor {
       const v = i.closest(".bands") ? eff.bands[i.dataset.k] : eff[i.dataset.k];
       if (i !== focused) i.value = String(v);
     }
+    $(".bo").hidden = !bandsOutOfOrder(cfg);
     // Reset all
     $(".ra").hidden = this.asking;
     $(".rst .ask").hidden = !this.asking;
@@ -481,7 +483,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED,
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
+    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
     missing, fold, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

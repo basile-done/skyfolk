@@ -19,7 +19,8 @@ from 1 to 99).
   editor; nothing else changes.
 - Number options are whole numbers: `play_minutes` and `break_minutes` from
   1 to 99, the temperature `bands` in whole degrees from −60 to 60. Other
-  values are rounded and limited instead of refused.
+  values are rounded and limited instead of refused, and the editor stores
+  them that way when it saves.
 - A new card starts with the calendar of your home's country when Skyfolk
   has one (otherwise with no holidays ticked; pick a calendar in the editor).
 - The Sun integration and a weather entity are now listed as requirements.

@@ -240,7 +240,9 @@ Three sliders: `intensity` (0.3–1.5), `band_strength` (0.5–1.6),
   `sun.sun` is the default and is not written.
 - **Bands:** five whole-number fields, cold, cool, mild, warm and hot
   (`bands`), each empty until set; a value is written only when it differs
-  from the default (`BANDS_DEFAULT`), within `BAND_RANGE`.
+  from the default (`BANDS_DEFAULT`), within `BAND_RANGE`. Bounds out of
+  order (one not above the one before it) get a short note under the
+  fields; nothing is refused, the card copes (that band is never used).
 - A line listing the options that are present in the YAML but have no
   control ("Also set in YAML: `preview`"), so nobody wonders where they
   went. They are kept untouched.
@@ -337,6 +339,14 @@ in its **canonical form**:
   (`settingsGate(cfg)` → `{ config, reset }`: `reset` names the settings an
   update reset, for the "reset by an update" line), and `versions` is
   written by `versionsFor(cfg)`: only settings above version 1, or no key.
+  An entry for a setting this build does not know (a newer release's, after
+  a downgrade) is kept as long as its key is still there (`shows.<part>`: a
+  key of `shows`).
+- **Stored numbers are written as the card reads them** (`wholeIn`,
+  `bandsOf`): `play_minutes: "5"` becomes `5`, `150` becomes `99`, a value
+  that is not a number goes (its default applies); a band is a whole
+  degree within `BAND_RANGE` and goes when it equals its default or is not
+  a number. Keys of `bands` that are not bands are kept as they are.
 - **The old `seasons:` is moved** into `shows.holidays` and
   `shows.everyday` the first time the editor writes, dropping entries that
   change nothing; where both name a show, `shows` wins. Opening the editor
@@ -351,9 +361,12 @@ in its **canonical form**:
   show ids and calendars. The old `seasonal_run` and `seasonal_pause` are
   not read by the card any more and are dropped on the first write; an
   empty `bands` map is dropped.
-- Slider values are rounded to the slider's step. **Number fields** are the
+- Slider values are written as the slider gives them, when they are in the
+  slider's range (`fit`): the editor does not round them to the step, and
+  the card limits what it reads. **Number fields** are the
   editor's own (`<input inputmode="numeric">`): digits only (a minus sign
-  for the bands), anything else dropped as it is typed or pasted, two
+  for the bands, the hyphen or the true minus sign U+2212), anything else
+  dropped as it is typed or pasted, two
   digits at most; an empty field or a value out of range writes nothing,
   and the field shows the stored value again on leaving; a value is
   written as a number. The minutes take 1 to 99, the bands `BAND_RANGE`.

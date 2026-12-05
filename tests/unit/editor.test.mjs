@@ -491,6 +491,45 @@ describe("the changes", () => {
   });
 });
 
+describe("what the editor writes back", () => {
+  const S = { type: "custom:skyfolk-card" };
+  test("stored numbers are written as the card reads them: whole minutes 1 to 99, whole-degree bands; unknown band keys kept", () => {
+    assert.equal(text(canonical({ ...S, play_minutes: "5" })), '{"type":"custom:skyfolk-card","play_minutes":5}');
+    assert.equal(text(canonical({ ...S, play_minutes: 150, break_minutes: 0 })), '{"type":"custom:skyfolk-card","play_minutes":99,"break_minutes":1}');
+    assert.equal(text(canonical({ ...S, break_minutes: 2.6 })), text(S), "rounded to the default: left out");
+    assert.equal(text(canonical({ ...S, play_minutes: "abc" })), text(S), "not a number: the default, left out");
+    assert.deepEqual(canonical({ ...S, bands: { cold: "5", warm: 80, cool: 16, mild: "x", other: "kept" } }).bands, { cold: 5, warm: 60, other: "kept" });
+    assert.equal(text(canonical({ ...S, bands: { cool: 16.2 } })), text(S), "a band rounded to its default: the map goes");
+    const c = CHANGE.option({ ...S, play_minutes: "7" }, "intensity", 0.5);
+    assert.equal(c.play_minutes, 7, "any write normalises");
+  });
+  test("versions of settings this build does not know are kept while their key is there (after a downgrade)", () => {
+    const cfg = { ...S, sparkle: 3, shows: { cultures: ["france"], comets: { x: 1 } }, versions: { sparkle: 2, "shows.comets": 4, gone: 5, "shows.gone": 2, breaks: 1 } };
+    assert.deepEqual(canonical(cfg).versions, { sparkle: 2, "shows.comets": 4 });
+    assert.equal(canonical({ ...S, versions: { gone: 5 } }).versions, undefined);
+    assert.deepEqual(canonical(CHANGE.option(cfg, "intensity", 0.5)).versions, { sparkle: 2, "shows.comets": 4 });
+  });
+  test("a band takes the true minus sign (U+2212) too; bounds out of order are noted (the card copes)", () => {
+    assert.equal(P.digits("\u221212", true), "-12");
+    assert.equal(P.digits("\u221212", false), "12");
+    assert.equal(P.wholeOf("\u22125", -60, 60), -5);
+    assert.deepEqual(CHANGE.band(S, "cold", "\u22123").bands, { cold: -3 });
+    assert.equal(P.bandsOutOfOrder(S), false);
+    assert.equal(P.bandsOutOfOrder({ ...S, bands: { cold: 20 } }), true, "cold above cool (16)");
+    assert.equal(P.bandsOutOfOrder({ ...S, bands: { cool: 8 } }), true, "equal to the one before: that band is never used");
+    assert.equal(P.bandsOutOfOrder({ ...S, bands: { freezing: -5, cold: 2 } }), false);
+    assert.ok(P.TEXT.bandsOrder.length > 20);
+  });
+  test("the YAML to paste quotes every text YAML could read as something else", () => {
+    const y = (v) => P.yamlText({ k: v });
+    for (const v of ["custom:skyfolk-card", "weather.home", "romania/national", "sun.sun", "http://x/y"]) assert.equal(y(v), `k: ${v}`, v);
+    for (const v of ["foo:", "a: b", "true", "No", "null", "~", "y", "12", "0.5", "1e3", "-x", "?x", "&a", "*a", "!t", "|", ">", "%x", "@x", "`x", "#x", "'x", '"x', "[x]", "{x}", " x", "x ", "", ".inf", "0x1F", "1:20"]) {
+      assert.equal(y(v), `k: ${JSON.stringify(v)}`, v);
+    }
+    assert.equal(P.yamlText({ "on": 1, "a:": 2, b: [true, "no", "x:"] }), '"on": 1\n"a:": 2\nb: [true, "no", "x:"]');
+  });
+});
+
 describe("the summary line", () => {
   test("the countries followed, the hand-made changes and the holidays on", () => {
     const n = ROMANIA.length;

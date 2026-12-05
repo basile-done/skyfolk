@@ -3,7 +3,7 @@
 export const version = "0.2.6";
 export default function (K) {
 "use strict";
-const { BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SF, SHOW_FACTS, SkyfolkCard, agenda, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity } = K;
+const { BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -55,6 +55,7 @@ const TEXT = {
   "band.warm": "Warm up to (hot above)",
   "help.bands": "Whole degrees from -60 to 60, on the \"feels like\" temperature",
   "help.whole": "A whole number from {lo} to {hi}",
+  bandsOrder: "These bounds are out of order: each should be above the one before it. The card still works, but a band whose bound is not above the one before it is never used.",
   // the summary line under "Shows"
   calNational: "{name} national",
   calRegional: "{name} regional",
@@ -265,8 +266,9 @@ function ordered(out, had) {
 function canonical(cfg, had) {
   const src = gated(cfg);
   const out = {};
-  for (const [k, v] of Object.entries(src)) {
+  for (const [k, raw] of Object.entries(src)) {
     if (DROPPED.includes(k)) continue;
+    const v = numbersAsRead(k, raw);
     if (Object.prototype.hasOwnProperty.call(CONFIG_DEFAULTS, k) && v === CONFIG_DEFAULTS[k]) continue;
     if (k === "entity" && (v == null || v === "")) continue;
     if (k === "bands" && isPlainMap(v) && !Object.keys(v).length) continue;
@@ -279,19 +281,54 @@ function canonical(cfg, had) {
     if (w.shows) out.shows = w.shows;
     if (w.seasons) out.seasons = w.seasons;
   }
-  const v = versionsFor(out);
-  if (v) out.versions = v;
+  const v = { ...keptVersions(src.versions, out), ...(versionsFor(out) || {}) };
+  if (Object.keys(v).length) out.versions = Object.fromEntries(Object.keys(v).sort().map((n) => [n, v[n]]));
   else delete out.versions;
   return ordered(out, had || Object.keys(src));
+}
+// A stored number as the card reads it, so the text says what plays: the
+// rhythm's minutes whole from 1 to 99 (wholeIn; what is not a number gives
+// the default, which is left out), the bands whole degrees in BAND_RANGE
+// (bandsOf; a band at its default, or not a number, is left out). Keys of
+// bands that are not bands are kept as they are. Other values unchanged.
+function numbersAsRead(k, v) {
+  if (hasOwn(WHOLE, k)) return wholeIn(v, CONFIG_DEFAULTS[k], ...WHOLE[k]);
+  if (k !== "bands" || !isPlainMap(v)) return v;
+  const known = bandsOf(v), out = {};
+  for (const [b, x] of Object.entries(v)) {
+    if (!BAND_KEYS.includes(b)) out[b] = x;
+    else if (hasOwn(known, b) && known[b] !== SF.BANDS_DEFAULT[b]) out[b] = known[b];
+  }
+  return out;
+}
+// The `versions` entries of settings this build does not know (a newer
+// release's, after a downgrade), kept while their key is still there:
+// "name" a key of the card, "part.name" a key of that map ("shows.x").
+function keptVersions(stored, out) {
+  if (!isPlainMap(stored)) return {};
+  const there = (name) => {
+    const i = name.indexOf(".");
+    if (i < 0) return hasOwn(out, name);
+    const m = out[name.slice(0, i)];
+    return isPlainMap(m) && hasOwn(m, name.slice(i + 1));
+  };
+  return Object.fromEntries(Object.entries(stored).filter(([n]) => !hasOwn(SETTINGS, n) && n !== "versions" && there(n)));
 }
 
 // ---- the whole-number fields (docs/DECISIONS.md, "Input rules")
 // What a field keeps of what was typed or pasted: digits only, two at most,
-// and a leading minus sign where the field allows one (neg). Anything else
-// is dropped as it arrives.
+// and a leading minus sign where the field allows one (neg; the hyphen or
+// the true minus sign U+2212, kept as a hyphen). Anything else is dropped as
+// it arrives.
 function digits(text, neg = false) {
   const s = String(text == null ? "" : text);
-  return (neg && /^\s*-/.test(s) ? "-" : "") + s.replace(/\D/g, "").slice(0, 2);
+  return (neg && /^\s*[-\u2212]/.test(s) ? "-" : "") + s.replace(/\D/g, "").slice(0, 2);
+}
+// Are the temperature bands' bounds out of order (a bound not above the one
+// before it, so its band is never used)? The card copes; the editor says so.
+function bandsOutOfOrder(cfg) {
+  const b = effective(cfg).bands;
+  return BAND_KEYS.some((k, i) => i > 0 && !(b[k] > b[BAND_KEYS[i - 1]]));
 }
 // The number a field's text gives, when it is a whole number in [lo, hi];
 // else null (empty, "-", out of range): nothing is written, and the field
@@ -635,12 +672,20 @@ function todayConfig(today, id, target, cfg) {
 }
 // A configuration as YAML, to copy by hand where the editor cannot save
 // (a YAML-mode dashboard): maps in block style, lists in flow style.
+// A text is written plain only when YAML cannot read it as anything else:
+// it starts with a letter or "_" (not a number, not an indicator such as
+// "-", "?", "&", "*", "!", "|", ">", "%", "@", "`", "#", quotes or
+// brackets), holds only letters, digits and . - / : _, does not end with ":"
+// (nor hold ": ", which the characters already rule out), and is not a word
+// YAML reads as a boolean or null (true, no, on, ~ ...). Anything else is
+// quoted, keys included.
 const Y_PLAIN = /^[A-Za-z_][\w.\-/:]*$/, Y_WORD = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
-const yScalar = (v) => (typeof v === "string" ? (Y_PLAIN.test(v) && !Y_WORD.test(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
+const yPlain = (v) => Y_PLAIN.test(v) && !/:$/.test(v) && !/: /.test(v) && !Y_WORD.test(v);
+const yScalar = (v) => (typeof v === "string" ? (yPlain(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
 const yFlow = (v) => (isPlainMap(v) || Array.isArray(v) ? JSON.stringify(v) : yScalar(v));
 function yamlText(m, ind = "") {
   return Object.entries(isPlainMap(m) ? m : {}).map(([k, v]) => {
-    const key = `${ind}${Y_PLAIN.test(k) ? k : JSON.stringify(k)}:`;
+    const key = `${ind}${yPlain(k) ? k : JSON.stringify(k)}:`;
     if (isPlainMap(v)) return Object.keys(v).length ? `${key}\n${yamlText(v, `${ind}  `)}` : `${key} {}`;
     if (Array.isArray(v)) return `${key} [${v.map(yFlow).join(", ")}]`;
     return `${key} ${yScalar(v)}`;
@@ -1215,7 +1260,7 @@ class Editor {
         <details class="rh"><summary></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
-      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p></fieldset><p class="also" hidden></p></details>
+      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p></details>
       <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div>
       <p class="note" hidden></p></div>`;
     const $ = (s) => r.querySelector(s);
@@ -1238,6 +1283,7 @@ class Editor {
     $(".adv summary").textContent = tr("advanced");
     $(".bands legend").textContent = tr("label.bands");
     $(".bands .h").textContent = tr("help.bands");
+    $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
     $(".hint").textContent = tr("noCountryHint");
     $(".note").textContent = tr("reducedNote");
@@ -1503,6 +1549,7 @@ class Editor {
       const v = i.closest(".bands") ? eff.bands[i.dataset.k] : eff[i.dataset.k];
       if (i !== focused) i.value = String(v);
     }
+    $(".bo").hidden = !bandsOutOfOrder(cfg);
     // Reset all
     $(".ra").hidden = this.asking;
     $(".rst .ask").hidden = !this.asking;
@@ -1561,7 +1608,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED,
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
+    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
     missing, fold, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
