@@ -2,7 +2,8 @@
 // 22–23 Dec, the days 24–26 Dec, no afterglow), the scene each day and phase
 // plays (the door only from dusk on the Eve, the supper in the Eve's small
 // hours), the calendar door of each day, the weather's touches, and the
-// sprite and content rules (no topper, candles, 24 doors, no text).
+// sprite and content rules (the glass spire tip, the bell, candles, 24 doors,
+// no text).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -142,9 +143,19 @@ describe("weihnachten-de: sprites and content", () => {
     assert.ok(!BARBARA[0].join("").includes("n") && BARBARA[1].join("").includes("n") && BARBARA[1].join("").includes("p"));
     assert.deepEqual(BARBARA[0].slice(11), BARBARA[1].slice(11), "the same vase");
   });
-  test("the tree: candles and baubles, no topper (none is recorded), and no light in the fir's own green", () => {
-    assert.deepEqual([I.WD_TREE.topper, I.WD_TREE.lights], ["none", "candles"]);
+  test("the tree: candles and baubles, the glass spire tip on top (a thin point over a bulb, silvered), and no light in the fir's own green", () => {
+    assert.equal(I.WD_TREE.lights, "candles");
+    assert.equal(I.WD_TREE.topper, I.WD_SPIRE);
+    assert.deepEqual(I.WD_SPIRE.map((r) => r.replace(/\./g, "").length), [1, 1, 3], "a point, its neck, the bulb");
+    for (const ch of I.WD_SPIRE.join("").replace(/\./g, "")) assert.match(I.WD_TREE.pal[ch], /^#[c-f]/i, "silvered: pale");
+    const { frames } = T.TOOLKIT.treeFrames(I.WD_TREE);
+    assert.ok(frames[4].slice(0, 3).every((r) => /^\.+$/.test(r)), "not yet while the tree is being dressed");
+    assert.equal(frames[6].slice(0, 3).join("").replace(/\./g, "").length, 5, "on the tree at its last stage");
     assert.ok(!(I.WD_TREE.lightColours || []).some((k) => k === "e" || k === "j"));
+  });
+  test("the little bell: a small gold bell with its clapper, nobody's hand on it", () => {
+    assert.deepEqual([I.BELL[0].length, I.BELL.length], [5, 6]);
+    assert.ok(I.BELL.join("").includes("y") && !/[sk]/.test(I.BELL.join("")));
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.WD_PAL, `${k}: ${ch}`);

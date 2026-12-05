@@ -9,8 +9,12 @@
 // presents (s92), sausages and potato salad (s92, s93), the roast goose on
 // the 25th (s92, s93), the tree that stays (s92), the Barbara branch in
 // bloom on the 24th (s86, s87). The gift-bringer is never seen: the closed
-// door and the lit room carry it. No topper on the tree (none is recorded),
-// no bell (none is recorded), no crib, no church, no text, no numbers.
+// door and the lit room carry it. On the tree's top the blown-glass spire
+// tip, silvered, set on as the tree is dressed (s111, s112, s115). At dusk on
+// the 24th the small hand bell rings inside the closed room before the door
+// opens (s105, s106, s107, s108): nobody is seen ringing it, a small bell
+// shape rises softly by the door and fades, no flash and no sound. No crib
+// (none is recorded for Germany yet), no church, no text, no numbers.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
 //   lead, 22–23 Dec: in the small hours a parent walks quietly past; at
@@ -23,7 +27,8 @@
 //   day, 24 Dec: the quiet walk in the small hours; the last door at dawn
 //     and in the morning; in the afternoon the parent dresses the bare tree
 //     beside the closed door (candles, baubles); from dusk two children wait
-//     at the door, light under it, until it opens on the lit room: the
+//     at the door, light under it; the little bell rings in the room, and the
+//     door opens on the lit room: the
 //     presents stand by the tree and they sing (once the door has opened:
 //     the wrappings, the supper carried in).
 //   day, 25 Dec: in the small hours (the Eve's night) the supper; else the
@@ -118,6 +123,8 @@ const TRAY = [".c..c..c..", "cccccccccc", "iiiiiiiiii"];
 const BOWL = ["..mmmm..", ".mmemme.", "uuuuuuuu", ".uuuuuu.", "..uuuu.."];
 const PLATTER = ["....zzzz......", "..zzzzczzz....", ".zzzzzzzzzzn..", ".zzzzzzzzzz...", "nnnnnnnnnnnnnn", ".nnnnnnnnnnnn."];
 const SPACE = blank(7, 7); // a present's place, kept clear until the door opens (18 × 18, like the tree family's gift)
+// The little bell rung in the closed room, 5 × 6 (never with a hand to it).
+const BELL = ["..a..", ".yyy.", ".yyy.", "yyyyy", "yyyyy", "..a.."];
 const NOTE = ["..kk.", "..k.k", "..k..", "..k..", "kkk..", "kkk..", ".k..."];
 const STEAM = [".i.", "i..", ".i.", "..i", ".i."];
 
@@ -126,12 +133,14 @@ const snowOf = (frames) => WD(snowTop(frames, { rel: true }), { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, WD(people(who))], [`${who}Snow`, snowOf(people(who))]])),
   wreath: WD(WREATH), calendar: WD(CALENDAR), barbara: WD(BARBARA), biscuits: WD(BISCUITS), supper: WD([SUPPER]), goose: WD([GOOSE]), door: WD(DOOR),
-  tray: WD([TRAY]), bowl: WD([BOWL]), platter: WD([PLATTER]), space: WD([SPACE]), note: WD([NOTE]), steam: WD([STEAM], { ring: false }),
+  tray: WD([TRAY]), bowl: WD([BOWL]), platter: WD([PLATTER]), space: WD([SPACE]), note: WD([NOTE]), bell: WD([BELL]), steam: WD([STEAM], { ring: false }),
 };
 const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
-const WD_TREE = { topper: "none", lights: "candles", baubles: ["r", "y", "n"] }; // candles and baubles: nothing on top is recorded
+// Candles and baubles, and the blown-glass spire tip on top: a thin point over a silvered bulb (S silver, W its shine).
+const WD_SPIRE = ["..W..", "..S..", ".SWS."];
+const WD_TREE = { topper: WD_SPIRE, pal: { S: "#c3c8d2", W: "#f4f6fb" }, lights: "candles", baubles: ["r", "y", "n"] };
 const GIFTS = [["r", "y"], ["e", "n"], ["u", "y"]];
 // What stands in the free top corners, in this order, per day (-1 the lead-up, 0–2 the 24th–26th).
 const WANT = { "-1": ["wreath", "calendar", "barbara", "biscuits"], 0: ["wreath", "barbara", "calendar", "supper"], 1: ["wreath", "barbara", "goose", "supper"], 2: ["wreath", "barbara"] };
@@ -278,6 +287,13 @@ async function visit(run, ctx, who, d, id, beat) {
   });
 }
 const sparkle = (run, d, k = 0.5) => { const box = d && !d.dead && firstBox(d); if (box) puff(run, box.x + box.w * k, box.y + 6, { parent: d.g, n: 5, spread: 16, colour: "#fff3b0" }); };
+// The bell rings in the closed room: a small bell shape rises softly over the door and fades (no flash, no sound).
+function ring(run, d) {
+  const box = d && !d.dead && firstBox(d);
+  if (!box || DECOR.state !== "shown") return;
+  run.wd.rang = d.data.f; // the door's frame as it rings: still shut
+  rise(run, d.g, sprites().bell, box.x + box.w * 0.72, box.y + 10, { up: 10, ms: 1800, dx: 3, cls: "wd-bell" });
+}
 const sing = (run, a, n = 3) => { for (let k = 0; k < n; k++) rise(run, a.el, sprites().note, a.w / 2 + a.d * 4, 4, { up: 12, ms: 1400, delay: k * 450, dx: a.d * 5 }); };
 
 // ---- the scenes
@@ -348,13 +364,15 @@ async function door(run, ctx, p, tree) {
   await castPass(run, { side: 1, legs, speed: 56, stand: STAND }, async (C, L) => {
     const [a, b] = ["kid", "kid2"].map((who) => C.actor(S[who], who, { dress: (el) => LOOKS.dress(run, el, look, wearOf(who)) }));
     if (!L) {
-      C.wait(3000).then((ok) => ok && open());
+      C.wait(2400).then((ok) => ok && (ring(run, dd), C.wait(1100))).then((ok) => ok && open());
       return Promise.all([C.stroll(a, 1, 7000), C.wait(900).then((ok) => ok && C.stroll(b, 1, 7000))]);
     }
     const g = L[0], dx = box.x + box.w / 2, at = (k) => Math.max(g.x0 + 4, dx - box.w / 2 - 6 - k);
     if (!(await C.drop(a, g, g.x0, 1))) return;
     await Promise.all([C.walk(a, g, at(0)), C.wait(700).then((ok) => ok && C.drop(b, g, g.x0, 1)).then((ok) => ok && C.walk(b, g, at(20)))]);
     if (!(await C.hold([[a, [STAND, REACH, STAND, STAND]], [b, [STAND, STAND, 4, STAND]]], weatherOf(ctx).rush ? 1300 : 3200, 500))) return;
+    ring(run, dd);
+    if (!(await C.hold([[a, STAND], [b, STAND]], 1100))) return;
     open();
     if (!(await C.wait(900))) return;
     // They stop short of the presents when these stand on the door's card, else short of the tree.
@@ -414,6 +432,6 @@ defineSeason({
   },
   internals: {
     ART, WD_PAL, PEOPLE, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, SUPPER, GOOSE, DOOR, TRAY, BOWL, PLATTER, NOTE,
-    WD_TREE, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
+    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
   },
 });

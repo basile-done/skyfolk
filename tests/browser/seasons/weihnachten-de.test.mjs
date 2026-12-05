@@ -2,7 +2,8 @@
 // wreath, the Barbara branch in bud and the calendar, a child opening the
 // day's door; at dusk the parent lighting the four candles; on the 24th in
 // the afternoon the bare tree dressed beside the shut door; in the evening
-// the children waiting at the door until it opens on the presents; on the
+// the children waiting at the door, the bell rung unseen in the room, the
+// door opening on the presents; on the
 // 25th the roast goose carried in, the wrappings by the tree; on the 26th
 // the family's walk. Scrolling, dialogs, keep-clear and teardown: the
 // conformance suites and the tree and sleigh families' own tests.
@@ -53,7 +54,7 @@ describe("weihnachten-de", () => {
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="kid"]')), false, "no children in the room");
   }, { mode: "window", cfg: cfg("day", "cloudy", "afternoon"), timeout: 120000 });
 
-  h.test("24 Dec in the evening: the children wait at the door, the light under it; it opens and the presents are by the tree", async (p) => {
+  h.test("24 Dec in the evening: the children wait at the door, the light under it; the bell rings in the room, it opens and the presents are by the tree", async (p) => {
     await until(p, () => T.decor("tree").length === 1 && T.decor("door").length === 1, null, 15000);
     assert.equal(await frameOf(p, "door"), 1, "shut, the lit room behind it");
     assert.equal(await stage(p), 3, "the tree dressed");
@@ -61,6 +62,8 @@ describe("weihnachten-de", () => {
     await seen(p, actor("kid2"));
     const places = await under(p);
     assert.ok(places.length === 3 && new Set(places).size === 1, "three clear places by the tree, no presents seen before the door opens");
+    await seen(p, "#skyfolk-decor .wd-bell", 60000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.wd.rang), 1, "the bell rings while the door is still shut");
     await frameIs(p, "door", 2, 60000);
     await until(p, (blank) => T.decor("tree-under").flatMap((b) => [...b.querySelectorAll("[data-under] img")]).filter((i) => i.src !== blank).length === 3, places[0], 10000);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="parent"]')), false, "nobody is seen bringing them");
