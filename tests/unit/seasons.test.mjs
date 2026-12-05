@@ -198,7 +198,11 @@ describe("which season plays (seasonFor)", () => {
     assert.equal(id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC })), "christmas", "junk means the defaults");
   });
   test("defaultOn: every shipped season is on by default in its own calendar; false is off unless switched on", () => {
-    for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), true, s.id);
+    // A calendar preselects its nationwide holidays (Romania: all of its own);
+    // a regional holiday of another calendar waits to be switched on.
+    const regional = (s) => s.cultures && !s.cultures.includes("romania") && !(s.region || []).includes("nationwide");
+    for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), !regional(s), s.id);
+    for (const s of T.SEASONS.filter(regional)) assert.equal(T.seasonOn(s, { shows: { cultures: s.cultures, holidays: { [s.id]: true } } }), true, `${s.id}: on once switched on`);
     for (const s of T.SEASONS) if (s.cultures) assert.equal(T.seasonOn(s, {}), s.cultures.some((c) => T.DEFAULT_CULTURES.includes(c)), `${s.id}: on without settings only in the default calendar`);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, {}), false);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, { seasons: { x: true } }), true);

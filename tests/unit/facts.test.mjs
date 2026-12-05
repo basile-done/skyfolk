@@ -40,7 +40,9 @@ describe("calendar facts", () => {
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);
-      else assert.deepEqual(f.region, ["nationwide"], f.id);
+      else if ((f.cultures || []).includes("romania")) assert.deepEqual(f.region, ["nationwide"], f.id);
+      // other calendars: national ("nationwide") or regional (its regions by name)
+      else assert.ok(Array.isArray(f.region) && f.region.length > 0 && (f.region.length === 1 || !f.region.includes("nationwide")), f.id);
     }
     const play = async () => {}, mk = (region, extra) => T.makeSeason({ id: "r", date: DATE.fixed(1, 1), region, play, ...extra });
     assert.deepEqual(mk("Muntenia").region, ["Muntenia"], "one name becomes a list");

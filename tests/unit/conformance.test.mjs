@@ -178,8 +178,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     // occurrence plays. A lead-up or afterglow day yields to another show's
     // main day, or to a nearer one, or takes turns with one as near.
     test("the resolver returns it on every main day (2026–2035), alone or taking turns, and its whole window resolves to it, to a show it takes turns with, or to a higher-ranked beat", () => {
-      // Every calendar picked: the most shows that can meet this one.
-      const every = { shows: { cultures: Object.keys(T.CULTURES) } };
+      // Every calendar picked and every holiday switched on (a regional one
+      // waits to be): the most shows that can meet this one.
+      const every = { shows: { cultures: Object.keys(T.CULTURES), holidays: Object.fromEntries(T.SEASONS.filter((x) => !T.isEveryday(x)).map((x) => [x.id, true])) } };
       const all = T.SEASONS.filter((x) => T.seasonOn(x, every));
       for (const y of YEARS) for (const o of s.date.occ(y)) {
         for (let n = o.start; n <= o.end; n++) {
