@@ -161,12 +161,14 @@ describe("noel-fr: sprites and content", () => {
       assert.equal(f.slice(6, 11).join("").split("a").length - 1, 5, "two straps");
     }
   });
-  test("the crib: a stable with the shepherd, the miller, the ox and the donkey; the manger empty, then the infant in it; nothing else changes", () => {
+  test("the crib: a stable with the shepherd, the miller and the manger, no animals (none sourced); the manger empty, then the infant in it; nothing else changes", () => {
     assert.deepEqual([CRIB.length, CRIB[0].length, CRIB[0][0].length], [2, 12, 20]);
     const diff = CRIB[0].flatMap((r, y) => [...r].map((ch, x) => (ch !== CRIB[1][y][x] ? [x, y] : null)).filter(Boolean));
     assert.deepEqual(diff, [[9, 8], [10, 8]], "only the manger's top");
     assert.equal(CRIB[0][8].slice(9, 11), "oo", "empty");
-    assert.ok(CRIB[0].join("").includes("G") && CRIB[0].join("").includes("l"), "the donkey and the ox");
+    assert.ok(!CRIB[0].join("").includes("G"), "no donkey");
+    assert.equal((CRIB[0].join("").match(/l/g) || []).length, 4, "the miller's sack only: no ox");
+    assert.ok(CRIB[0].slice(4, 11).every((r) => /^[oby]+$/.test(r.slice(5, 15))), "the stable's inside holds the manger alone");
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.NF_PAL, `${k}: ${ch}`);

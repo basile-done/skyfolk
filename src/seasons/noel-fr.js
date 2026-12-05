@@ -13,9 +13,10 @@
 // not the card's other Santas, not any company's. A gold star on the tree's
 // top, already in place (s95, s96, s97). The crib at the foot of the tree, a
 // little stable with clay santons, villagers at their trades (s51, s54): the
-// shepherd and the miller, with the stable's ox and donkey; the manger empty
-// until the night of the 24th and the infant in it after midnight (s51),
-// drawn small and still. It stays on every day of the window (it is kept
+// shepherd and the miller, the stable and the manger (no animals: no source
+// names them); the manger empty until the night of the 24th and the infant
+// in it after midnight (s51), drawn small and still. The santons are taken
+// from the Provençal entry (s51); docs/DECISIONS.md records the choice. It stays on every day of the window (it is kept
 // until Candlemas: s51, s53, s7). No sleigh (none in the sources), no
 // clergy, no mass, no foie gras, no wine: plain glasses and a plain jug.
 //
@@ -141,9 +142,9 @@ const SHOES_CARRY = ["rr.aa.", "rrraaa", "kkkkkk"]; // in the child's arms
 const NOT_YET = 0, EMPTY = 1, FILLED = 2;
 // The crib, 20 × 12: a little stable (a roof, o its dark inside, y straw), the
 // clay santons: the shepherd with his crook outside on the left, the miller
-// in white, a belt, a sack of flour on his shoulder, on the right, the ox and the donkey
-// inside, the manger between them. Frames: 0 the manger empty, 1 the infant
-// in it (after midnight on the 24th).
+// in white, a belt, a sack of flour on his shoulder, on the right, the manger
+// inside. Frames: 0 the manger empty, 1 the infant in it (after midnight on
+// the 24th).
 const CRIB_STABLE = [
   "........aaaa........", "......aaaaaaaa......", "....aaaaaaaaaaaa....", "...aaaaaaaaaaaaaa...",
   ...Array.from({ length: 7 }, () => "....b" + "o".repeat(10) + "b...."), "...yyyyyyyyyyyyyy...",
@@ -153,8 +154,6 @@ const SANTONS = [
   ...[7, 8, 9, 10].flatMap((y) => [[1, y, "h"], [2, y, "h"]]), [1, 11, "a"], [2, 11, "a"],
   [17, 4, "n"], [18, 4, "n"], [17, 5, "s"], [18, 5, "s"], [18, 3, "l"], [19, 3, "l"], [19, 4, "l"], [19, 5, "l"], // the miller, his sack
   ...[6, 7, 8, 9, 10].flatMap((y) => [[17, y, "w"], [18, y, "w"]]), [17, 7, "a"], [18, 7, "a"], [17, 11, "a"], [18, 11, "a"],
-  [6, 6, "c"], [8, 6, "c"], [7, 7, "l"], [8, 7, "l"], [5, 8, "l"], [6, 8, "l"], [7, 8, "l"], [5, 9, "l"], [6, 9, "l"], [7, 9, "l"], [5, 10, "l"], [7, 10, "l"], // the ox
-  [13, 5, "G"], [13, 6, "G"], [11, 7, "G"], [12, 7, "G"], [13, 7, "G"], [12, 8, "G"], [13, 8, "G"], [14, 8, "G"], [12, 9, "G"], [13, 9, "G"], [14, 9, "G"], [12, 10, "G"], [14, 10, "G"], // the donkey
   [8, 9, "b"], [9, 9, "y"], [10, 9, "y"], [11, 9, "b"], [8, 10, "b"], [9, 10, "b"], [10, 10, "b"], [11, 10, "b"], // the manger
 ];
 const CRIB = [dots(CRIB_STABLE, SANTONS), dots(CRIB_STABLE, [...SANTONS, [9, 8, "n"], [10, 8, "s"]])];
