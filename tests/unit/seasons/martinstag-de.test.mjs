@@ -112,6 +112,25 @@ describe("the story: a scene for every phase", () => {
   });
 });
 
+describe("the cloak shared from close by", () => {
+  const L = { c: { el: {} }, x0: 100, x1: 400, y: 200 };
+  const rider = (x, y = 200, d = 1) => ({ x, y, d, w: 72 });
+  const hand = (a, x) => x + a.d * (I.CLOAK_FROM[0] - a.w / 2);
+  test("St Martin rides up on the man's card until his hand is over the man's shoulders, then lays the half (never thrown)", () => {
+    const a = rider(150), to = { x: 330, y: 170 }, x = I.cloakSpot(L, a, to);
+    assert.ok(x > a.x, `he rides up (${x})`);
+    assert.ok(Math.abs(hand(a, x) - to.x) <= I.CLOAK_SHORT + 1, "his hand just short of the man's middle");
+    const b = rider(330, 200, -1), tb = { x: 150, y: 170 }, xb = I.cloakSpot(L, b, tb);
+    assert.ok(xb < b.x && Math.abs(hand(b, xb) - tb.x) <= I.CLOAK_SHORT + 1, "the other way too");
+  });
+  test("on another card than the man's, or where the man's leg ends before he is close, the beat is left out", () => {
+    assert.equal(I.cloakSpot(L, rider(60), { x: 330 }), null, "off the man's leg (the previous card)");
+    assert.equal(I.cloakSpot(L, rider(150, 240), { x: 330 }), null, "on a card lower down");
+    assert.equal(I.cloakSpot(null, rider(150), { x: 330 }), null, "no leg on the man's card");
+    assert.equal(I.cloakSpot({ ...L, x1: 200 }, rider(150), { x: 330 }), null, "the leg ends too far from the man");
+  });
+});
+
 describe("weather and temperature", () => {
   test("lanterns hang from the umbrellas in rain and storm, else they are carried on their sticks", () => {
     for (const f of Object.keys(FAMILIES)) assert.equal(I.plan(ctx("day", wx(f))).lanterns, f === "rain" || f === "storm" ? "hang" : "stick", f);
