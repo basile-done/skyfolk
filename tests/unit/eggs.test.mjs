@@ -439,6 +439,17 @@ describe("eggs: eggVisit (public)", () => {
     assert.equal(await K.eggVisit(passRun(cards), { sprite: SEEKER }, [{ el: "low", x: 500 }], async () => true), null);
     assert.equal(await K.eggVisit(passRun([cards[0]]), { sprite: SEEKER }, [{ el: "a", x: 100 }], async () => true), null, "fewer than two cards");
   });
+  test("null when the card has room for the bare walker but not for it dressed (an umbrella, a glow): nothing visited, nothing played", async () => {
+    const cards = [{ ...card("a", 300, 0, 400), room: 40 }, { ...card("b", 300, 420, 400), room: 40 }];
+    const umbrella = (el) => el.fl.children.push({ localName: "img", style: { top: "-24px" }, children: [] });
+    let n = 0;
+    const run = passRun(cards);
+    assert.equal(await K.eggVisit(run, { sprite: SEEKER, dress: umbrella }, [{ el: "a", x: 100 }, { el: "b", x: 600 }], async () => { n++; return true; }), null);
+    assert.equal(n, 0);
+    assert.ok(run.actors.every((a) => a.gone), "the walker taken away");
+    const r = await K.eggVisit(passRun(cards), { sprite: SEEKER }, [{ el: "a", x: 100 }], async () => true);
+    assert.deepEqual([r.done, r.visited], [true, 1], "undressed it fits");
+  });
   test("at() false stops the visit; a halt hops it out (done false) and calls o.halt", async () => {
     const run = passRun(PCARDS);
     let n = 0;

@@ -446,18 +446,18 @@ function hareDress(run, ctx, o = {}) {
 // pass on a walk of 120 px or more, with frames.slip. o: sprite, name,
 // side, speed, cycle, frames ({ walk, jump, stand, slip }), hop, look,
 // dress(el, a), halt(C), reach. → { dir, done, visited } or null (no target
-// on a card it can walk).
+// on a card it can walk, dressed as it is; nothing played).
 async function eggVisit(run, o, targets, at) {
   const sp = o.sprite, cards = DECOR.forPass(run.owner), byEl = new Map(cards.map((c) => [c.el, c]));
   const T = targets.map((t) => ({ t, c: byEl.get(t.el) })).filter((x) => x.c && Number.isFinite(x.t.x) && x.c.room >= sp.h - 2);
   if (cards.length < 2 || !T.length) return null;
   const F = o.frames || {}, side = o.side || 1, look = o.look || {}, leg = (c) => ({ c, x0: 0, x1: 0, y: c.top - (c.cap ? 2 : 0) });
   const gait = { hop: o.hop, slip: look.slip && F.slip != null ? F.slip : null };
-  let dir = side, done = false, visited = 0;
+  let dir = side, done = false, visited = 0, none = false;
   const ok = await castPass(run, { side, legs: T.map((x) => leg(x.c)), speed: o.speed, cycle: o.cycle, jump: F.jump, stand: F.stand, halt: o.halt }, async (C) => {
     const a = C.actor(sp, o.name, { dress: o.dress, n: F.walk || 4 }), need = a.h - 2 + headroom(a.el);
     const go = T.filter((x) => x.c.room >= need);
-    if (!go.length) return;
+    if (!go.length) { none = true; return; }
     const g0 = leg(go[0].c), x0 = Math.min(g0.c.r - a.w / 2, Math.max(g0.c.l + a.w / 2, go[0].t.x - side * 70));
     if (!(await C.drop(a, g0, x0, Math.sign(go[0].t.x - x0) || side))) return;
     let cur = g0.c;
@@ -476,7 +476,7 @@ async function eggVisit(run, o, targets, at) {
     dir = a.d;
     done = await C.exit(a, a.d);
   });
-  return { dir, done: ok && done, visited };
+  return none ? null : { dir, done: ok && done, visited };
 }
 // Along a leg to x: a walk, or little hops (gait.hop: their height, px); a
 // slip on the way (gait.slip: its frame, once, on 120 px or more).
