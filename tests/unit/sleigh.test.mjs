@@ -218,6 +218,14 @@ describe("sleigh: where the bringer stops", () => {
     const plain = K.sleighLegs(cards, [], { pad: 22, side: 1, vw: 960, vh: 900, rnd });
     assert.ok(plain.length >= 2, "no waiting stop: the core's route");
   });
+  test("new stops a pass: st.n when given; else two when the family draws them, none for stops without a picture (the show's own places)", () => {
+    assert.equal(K.sleighFresh({ id: "visit", ms: 500 }), 0, "no picture: no stop of the family's on other cards");
+    assert.equal(K.sleighFresh({ id: "x", sprite: { w: 20, h: 12 } }), 2);
+    assert.equal(K.sleighFresh({ id: "x", n: 1 }), 1);
+    assert.equal(K.sleighFresh({ id: "x", sprite: { w: 20, h: 12 }, n: 0 }), 0);
+    const src = fs.readFileSync(`${HELPERS_SRC}/sleigh.js`, "utf8");
+    assert.match(src, /sleighStopsOn\(d, legs, sleighFresh\(st\)/, "the pass uses it");
+  });
   test("source: the walk's legs come from sleighLegs; onStop is awaited with the stop, the bringer and the cast; the pass tells how it ended", () => {
     const src = fs.readFileSync(`${HELPERS_SRC}/sleigh.js`, "utf8");
     assert.match(src, /legs: legs0/);
