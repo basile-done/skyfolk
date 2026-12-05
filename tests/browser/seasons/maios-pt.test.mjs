@@ -1,0 +1,156 @@
+// Os Maios on the mock dashboard: the seats with their dolls and cards of
+// verse, the old man who reads and laughs (and tips his cap to the straw
+// couple at dawn), the figs on the bench, the last doll and the cards in the
+// small hours, the eve's sack face and the couple stuffed at dusk, the sagging
+// dolls and the man who will not sit up on 3 May, the dolls carried home, the
+// weather (wet straw and the umbrella left on the bench, a storm, the hat in
+// the wind), a stroll without cards, and the real dates with the show switched
+// on. Scrolling, dialogs and teardown: the conformance suites.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
+
+const h = harness();
+const ID = "maios-pt";
+const ON = { ...only(ID), shows: { cultures: ["portugal"], holidays: { [ID]: true } } };
+const cfg = (pv, wx) => ({ ...ON, seasonal_preview: pv, preview: { date: "2026-12-01", temperature: 16, ...wx } });
+const install = (p, r) => p.evaluate((r) => {
+  if (r != null) sfTest.season("maios-pt").internals.FORCE.r = r;
+  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => {
+    const b = __rect(a);
+    return +getComputedStyle(a).opacity > 0.5 && b.left < innerWidth && b.right > 0 && b.top < innerHeight && b.bottom > 0;
+  });
+  window.__frame = (img) => {
+    if (!img) return null;
+    const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
+    return Math.round(-m.m41 / img.parentElement.offsetWidth);
+  };
+  window.__actorFrame = (a) => { const m = new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform); return Math.round(-m.m41 / parseFloat(a.style.width)); };
+  window.__boxes = () => T.decor("maios-scenes");
+  window.__dolls = () => __boxes().flatMap((b) => [...b.querySelectorAll(".mo-d")]);
+  window.__st = () => (sfTest.SHOW.run && sfTest.SHOW.run.mo) || null;
+  window.__url = (name) => sfTest.season("maios-pt").internals.sprites()[name].url;
+  window.__has = (name) => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url(name));
+}, r);
+const ctxOf = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; });
+const watch = (p, ms, fn) => p.evaluate(async ([ms, src]) => {
+  const f = eval(src), out = [];
+  for (let t = 0; t < ms; t += 150) { out.push(f()); await new Promise((res) => setTimeout(res, 150)); }
+  return out;
+}, [ms, fn.toString()]);
+
+describe("Os Maios", () => {
+  h.test("the day, morning: every seat holds a doll and a card of verse; the old man on a card top; a laugh rises", async (p) => {
+    await install(p, 0.5);
+    await until(p, () => __boxes().length >= 1 && __boxes().every((b) => b.querySelector(".mo-d") && b.querySelector(".mo-v")), null, 15000);
+    assert.deepEqual((await ctxOf(p)).slice(0, 2), [ID, "day"]);
+    await until(p, () => __seen("walker").length === 1, null, 30000);
+    await until(p, () => __has("ha"), null, 60000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+
+  h.test("the day, dawn: he passes the couple, turns back and laughs; then the plate of figs on the bench and she sits", async (p) => {
+    await install(p);
+    await until(p, () => __seen("walker").length === 1, null, 30000);
+    const seen = await watch(p, 20000, () => { const w = __seen("walker")[0]; return [w ? (/scaleX\(-1\)/.test(w.fl.style.transform) ? -1 : 1) : 0, __has("ha")]; });
+    const faces = seen.map((s) => s[0]).filter((f) => f), turns = faces.filter((f, i) => i > 0 && f !== faces[i - 1]).length;
+    assert.ok(turns >= 2, `facing changed ${turns} times`);
+    assert.ok(seen.some((s) => s[1]), "a laugh");
+    await until(p, () => { const i = __boxes()[0] && __boxes()[0].querySelector(".mo-p img"); return i && __frame(i) >= 1; }, null, 60000);
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="maker"]')].some((a) => [10, 12].includes(__actorFrame(a)))), "she sits");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }), timeout: 150000 });
+
+  h.test("the day, small hours: the window opens with no card of verse; the last doll and every card go up", async (p) => {
+    await install(p);
+    await until(p, () => __boxes().length >= 1 && __dolls().length >= 1, null, 15000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-decor .mo-v").length), 0);
+    const n = await p.evaluate(() => __boxes().length);
+    await until(p, (n) => __st() && __st().units === 2 * n && __boxes().every((b) => b.querySelector(".mo-v")), n, 150000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night", rising: true }), timeout: 180000 });
+
+  h.test("the eve, morning: empty seats; the heap appears by the bench", async (p) => {
+    await install(p);
+    await until(p, () => __boxes().length >= 1, null, 15000);
+    assert.equal(await p.evaluate(() => __dolls().length), 0);
+    await until(p, () => !!__boxes()[0].querySelector(".mo-x"), null, 40000);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "morning", rising: true }), timeout: 60000 });
+
+  h.test("the eve, afternoon: she sits on the bench and the sack gets its eyes", async (p) => {
+    await install(p);
+    await until(p, () => { const a = document.querySelector('#skyfolk-show [data-sf-actor="maker"] [data-look="sack"] img'); return a && __frame(a) === 1; }, null, 60000);
+    assert.equal(await p.evaluate(() => __dolls().length), 0);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "partlycloudy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("the eve, dusk: the lamp glows by the bench; the couple is stuffed and nothing more", async (p) => {
+    await install(p);
+    await until(p, () => __boxes().length >= 1 && !!__boxes()[0].querySelector(".mo-l"), null, 15000);
+    await until(p, () => __dolls().length === 2, null, 60000);
+    const r = await watch(p, 15000, () => __dolls().length);
+    assert.ok(r.every((k) => k <= 2), `${Math.max(...r)}`);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "dusk" }), timeout: 120000 });
+
+  h.test("3 May, afternoon: every doll slumps; she sits the straw man up and he slumps again", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 2, null, 15000);
+    assert.ok(await p.evaluate(() => __dolls().every((d) => d.dataset.pose === "1")));
+    await until(p, () => { const d = __boxes()[0].querySelector('.mo-d[data-j="0"]'); return d && d.dataset.pose === "0"; }, null, 40000);
+    await until(p, () => { const d = __boxes()[0].querySelector('.mo-d[data-j="0"]'); return d && d.dataset.pose === "1"; }, null, 10000);
+  }, { mode: "window", cfg: cfg(`${ID}:after:1`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("3 May, dusk: a doll is carried home; the rag doll keeps her seat", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 2, null, 15000);
+    const n0 = await p.evaluate(() => __dolls().length), rag = await p.evaluate(() => !!document.querySelector('#skyfolk-decor .mo-d[data-kind="rag"]'));
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="maker"] [data-look="carried"]'), null, 40000);
+    assert.ok((await p.evaluate(() => __dolls().length)) < n0);
+    if (rag) assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-decor .mo-d[data-kind="rag"]')));
+  }, { mode: "window", cfg: cfg(`${ID}:after:1`, { condition: "sunny", phase: "dusk" }), timeout: 90000 });
+
+  h.test("the day in rain: wet slumped dolls, wet cards; her umbrella is left on the bench; nobody sits", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 1, null, 15000);
+    assert.ok(await p.evaluate(() => __dolls().every((d) => d.dataset.pose === "1" && d.querySelector("img").getAttribute("src") === __url("dollWet"))));
+    assert.equal(await p.evaluate(() => __frame(document.querySelector("#skyfolk-decor .mo-v img"))), 1);
+    await until(p, () => !!__boxes()[0].querySelector(".mo-u"), null, 40000);
+    const sit = await watch(p, 10000, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor]')].some((a) => __actorFrame(a) === 10));
+    assert.ok(sit.every((s) => !s));
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("the day in a storm: cards blown flat, the dolls held; nobody laughs", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 1, null, 15000);
+    assert.equal(await p.evaluate(() => __frame(document.querySelector("#skyfolk-decor .mo-v img"))), 3);
+    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="maker"]')].some((a) => __actorFrame(a) === 6), null, 40000);
+    const r = await watch(p, 5000, () => __has("ha"));
+    assert.ok(r.every((x) => !x));
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("the day in the wind: the straw man's hat blows off and is set back", async (p) => {
+    await install(p);
+    await until(p, () => __st() && __st().hatOff === true, null, 70000);
+    await until(p, () => __st().hatOff === false && !!__boxes()[0].querySelector('.mo-d[data-j="0"] .mo-h'), null, 30000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "windy", phase: "afternoon" }), timeout: 120000 });
+
+  h.test("no cards: they stroll along the bottom of the screen; no seats", async (p) => {
+    await install(p);
+    await until(p, () => __seen("maker").length + __seen("walker").length >= 1, null, 20000);
+    assert.equal(await p.evaluate(() => __boxes().length), 0);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  for (const [date, want] of [["2027-04-30", ["lead", 0]], ["2027-05-01", ["day", 0]], ["2027-05-03", ["after", 1]]]) h.test(`on its real dates, switched on: ${date}`, async (p) => {
+    await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx && r.ctx().season === "maios-pt"); }, null, 15000);
+    assert.deepEqual((await ctxOf(p)).slice(1), want);
+  }, { mode: "window", cfg: { ...ON, preview: { date, condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+
+  h.test("4 May 2027 plays nothing of it", async (p) => {
+    const hit = await p.evaluate(async () => {
+      for (let t = 0; t < 6000; t += 100) {
+        const run = sfTest.SHOW.run;
+        if ((run && run.ctx && run.ctx().season === "maios-pt") || document.querySelector('#skyfolk-show [data-sf-actor="walker"]')) return true;
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      return false;
+    });
+    assert.equal(hit, false);
+  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-05-04", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+});
