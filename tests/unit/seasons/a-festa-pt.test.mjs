@@ -112,6 +112,19 @@ describe("the story", () => {
     assert.deepEqual(I.stepSpots(4, false, 4), [-18, 18, -30, 30]);
     for (const n of [1, 3, 5, 6]) for (const x of I.stepSpots(n)) assert.ok(Math.abs(x) >= 14);
   });
+  test("every scene in the table is played, and every scene played is in the table", () => {
+    const names = new Set(Object.values(I.TABLE).flat(2));
+    assert.deepEqual([...names].filter((n) => typeof I.SCENES[n] !== "function"), []);
+    assert.deepEqual(Object.keys(I.SCENES).filter((n) => !names.has(n)), []);
+  });
+  test("nobody nearer than 16 px to a side of a nativity (46 px from its centre); the market asks a wide card first", () => {
+    assert.ok(I.MIN.casa >= 44 && I.MIN.casa2 >= 44 && I.STAND >= 46);
+    assert.deepEqual(I.WIDE.feira, [280, 150]);
+  });
+  test("the market in the wet: one shopper", () => {
+    for (const f of ["rain", "storm"]) assert.equal(I.plan(cells("lead1", wx(f))[5]).shoppers, 1, f);
+    assert.equal(I.plan(cells("lead1")[5]).shoppers, 2);
+  });
   test("the cast on the steps grows to the ninth dawn: three, four, five; one fewer in the wet", () => {
     assert.deepEqual(["lead0", "lead1", "day0"].map((k) => I.plan(cells(k)[1]).n), [3, 4, 5]);
     assert.deepEqual(["lead0", "lead1", "day0"].map((k) => I.plan(cells(k, wx("rain"))[1]).n), [2, 3, 4]);

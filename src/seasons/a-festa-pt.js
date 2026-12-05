@@ -130,7 +130,7 @@ function lapinha(f) {
   for (const x0 of [6, 13, 20]) { H(x0, x0 + 2, 17, "T"); for (let y = 15; y <= 16; y++) H(x0, x0 + 2, y, (x0 + y) % 3 ? "G" : "D"); }
   // top step: a saucer of wheat at each end, the Child in the middle
   for (const x0 of [9, 17]) { H(x0, x0 + 2, 13, "T"); H(x0, x0 + 2, 12, "G"); H(x0, x0 + 2, 11, "G"); P(x0 + 1, 11, "D"); }
-  H(13, 15, 9, "b"); H(13, 15, 10, "s"); for (let y = 11; y <= 13; y++) H(13, 15, y, "W");
+  H(13, 15, 9, "b"); H(13, 15, 10, "s"); for (let y = 11; y <= 13; y++) { H(13, 14, y, "W"); P(15, y, "A"); }
   if (dressed) {
     for (const [k, c] of [[10, "r"], [22, "i"], [34, "y"], [46, "n"], [74, "i"], [86, "r"], [98, "y"], [110, "n"]]) { const t = (Math.PI * k) / 120; P(Math.round(14 + 14 * Math.cos(t)), Math.round(25 - 21 * Math.sin(t)), c); }
     for (const x of [9, 11, 16, 18]) { H(x, x + 1, 16, "O"); H(x, x + 1, 17, x % 2 ? "O" : "Q"); }
@@ -260,7 +260,7 @@ function plan(ctx, seq = 0) {
     tune: wild ? 3000 : 5000 + (seq % 4) * 1000, slung: wet, strum: !wet,
     steam: b === "hot" ? 0 : b === "freezing" || b === "cold" ? 900 : 1600, steamFor: b === "warm" ? 3000 : 1e9,
     together: b === "freezing", close: b === "freezing" ? 4 : 0, n: wet ? n - 1 : n,
-    look: skyLook(ctx), lookMs: f === "cloudy" ? 1000 : 2000, dance: !wild, shoppers: wild || scene === "mercado" && key === "day0" ? 1 : 2,
+    look: skyLook(ctx), lookMs: f === "cloudy" ? 1000 : 2000, dance: !wild, shoppers: wild || wet || scene === "mercado" && key === "day0" ? 1 : 2,
     hang: !wild, fan: b === "hot", heads: windOf(ctx) === 0 ? 1 : 0, drift: [0, 3, 8, 12][windOf(ctx)],
     lap: lapinhaAt(ctx), lights: lightsOn(ctx), door: doorLit(ctx), plate: plateAt(ctx), stand: standing(ctx),
     dish: key !== "after0", stops: key === "after0" ? 1 : 2, slip: !!LOOKS.of(ctx).slip,
@@ -288,7 +288,6 @@ async function fadeTo(run, d, f, ms = 2000) {
   DECOR.redraw(d);
   return !run.dead;
 }
-const setData = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const lapGlows = (f) => (f % 2 ? WICKS.map(([x, y]) => glowHtml(22, (x + 1) * 2 + 1, (y + 1) * 2 + 1)).join("") : "");
 function strip(run, st, el, S, lit) {
   const sp = S.luzes;
@@ -302,31 +301,33 @@ function strip(run, st, el, S, lit) {
     },
   }));
 }
-async function lightUp(run, st, ms = 3000) {
+async function lightUp(run, st, ms = 3000, on = 1) {
   const d = st.d.luzes;
-  if (!d || d.dead || d.data.lit) return true;
+  if (!d || d.dead || d.data.lit === on) return true;
   const b = firstBox(d), el = b && b.el.querySelector(".af-lit");
-  if (el) await run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {});
-  setData(d, "lit", 1);
+  if (el) await run.fx(el, [{ opacity: 1 - on }, { opacity: on }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {});
+  setDecor(d, "lit", on);
   return !run.dead;
 }
 // The cards: once per window, the current scene's home first.
+const WIDE = { casa: [180, 110], casa2: [180, 110], adro: [150, 150], feira: [280, 150] };
 function pickCards(run, st, scene) {
-  const all = DECOR.forDecor(run.owner), own = ownCard(run), avoid = [];
+  const all = DECOR.forDecor(run.owner), own = ownCard(run), avoid = Object.values(st.cards);
   for (const k of new Set([HOME[scene] || "casa", "casa", "adro", "feira", "casa2"])) {
-    const c = pickCard(all, k[0] === "c" ? 110 : 150, { room: { feira: 64, adro: 78 }[k] || 66, own, avoid });
+    if (st.cards[k]) continue;
+    const o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid }, [w, w0] = WIDE[k], c = pickCard(all, w, o) || pickCard(all, w0, o);
     if (c) { st.cards[k] = c.el; avoid.push(c.el); }
   }
 }
 function setup(run, S, ctx, P, st) {
-  if (!st.picked) { st.picked = true; pickCards(run, st, P.scene); }
+  pickCards(run, st, P.scene);
   const live = (k) => st.d[k] && !st.d[k].dead, C = st.cards, stand = P.stand;
   let lap = P.lap;
   if ((P.scene === "enfeitar" || (P.key === "day0" && ctx.phase === "morning")) && !st.dressed) lap &= 1;
   if (P.scene === "acender" && !st.lamps) lap &= 2;
   if (lap >= 2) st.dressed = true;
   const trial = P.scene === "montar" && P.hang && !st.trial && ctx.phase === "dusk";
-  if (stand.includes("luzes") && C.feira) { if (!live("luzes")) strip(run, st, C.feira, S, P.lights && !trial); else if (P.lights && !trial) lightUp(run, st); }
+  if (stand.includes("luzes") && C.feira) { if (!live("luzes")) strip(run, st, C.feira, S, P.lights && !trial); else if (!trial) lightUp(run, st, 3000, P.lights ? 1 : 0); }
   if (stand.includes("barraca") && C.feira) { const f = stallAt(ctx, st); if (!live("barraca")) deco(run, st, "barraca", C.feira, S.barraca, f); else fadeTo(run, st.d.barraca, f); }
   if (stand.includes("adro") && C.adro) {
     if (!live("adro")) deco(run, st, "adro", C.adro, S.igreja, P.door, { data: { pot: false, plate: 0 }, more: (box) => (box.data.pot ? frameHtml(S.panela, 0, 0, 62 - S.panela.h) + frameHtml(S.prato, box.data.plate, 54, 62 - S.prato.h) : "") });
@@ -347,7 +348,7 @@ const kindOf = (sh) => (sh[0] === "h" ? "homem" : sh[0] === "m" ? "mulher" : "cr
 function member(X, s) {
   const { C, S, run, look } = X, [sh, nm] = WHO[s.who], kind = kindOf(sh), kid = kind === "crianca", k = look.hurry ? LOOKS.HURRY : 1;
   const a = C.actor(S[sh], s.name || nm, { speed: 62 * k * (s.slow || 1), cycle: 480 / k / (s.slow || 1), dress: (el) => LOOKS.dress(run, el, look, {
-    umbrella: kid ? [3, -17] : [4, -12], strips: { snow: S[kind + "Snow"], shades: S[kind + "Shades"] }, glow: 90, mouth: kid ? [6, 10] : [8, 11],
+    umbrella: s.dry ? null : kid ? [3, -17] : [4, -12], strips: { snow: S[kind + "Snow"], shades: S[kind + "Shades"] }, glow: 60, mouth: kid ? [6, 10] : [8, 11],
   }) });
   const m = { ...s, a, X, kind, props: {}, st: s.st != null ? s.st : 6 };
   for (const [n, f] of s.hold || []) give(m, n, f);
@@ -359,7 +360,8 @@ function grip(m, f) {
   for (const [n, p] of Object.entries(m.props)) {
     const sp = S[n], fx = FIXED[n] && FIXED[n][p.f];
     const x = fx ? fx[0] : (hand[0] + 1) * 2 + 1 - sp.w / 2, y = fx ? fx[1] : held ? (hand[1] + 1) * 2 + 1 - sp.h / 2 - 2 : (hand[1] + 1) * 2;
-    p.box.style.left = `${Math.round(x)}px`; p.box.style.top = `${Math.round(y)}px`;
+    p.x = Math.round(x) + sp.w / 2; p.y = Math.round(y);
+    p.box.style.left = `${Math.round(x)}px`; p.box.style.top = `${p.y}px`;
   }
 }
 function give(m, n, f = 0) { if (m.props[n]) take(m, n); m.props[n] = { box: wearFrame(m.a.el, m.X.S[n], 0, 0, n, f), f }; grip(m, m.st); }
@@ -368,6 +370,14 @@ function propFrame(m, n, f) { const p = m.props[n]; if (p) { p.f = f; setFrame(p
 const pz = (m, k) => { const v = POSE[m.kind][k]; return v != null ? v : m.st; };
 function pose(m, f, d) { if (typeof f === "string") f = pz(m, f); m.X.C.pose(m.a, f, d != null ? d : m.a.d); m.a.fr = f; grip(m, f); }
 const hold = async (m, f, ms, d) => { pose(m, f, d); return $(m.X.C.wait(ms)); };
+// several poses at once for ms, a frame or [f, g, …] stepped every `every` ms; props follow the hand
+async function holdAll(C, list, ms, every = 420) {
+  for (let t = 0, i = 0; t < ms; t += every, i++) {
+    for (const [m, f, d] of list) pose(m, Array.isArray(f) ? f[i % f.length] : f, d);
+    await $(C.wait(Math.min(every, ms - t)));
+  }
+  return true;
+}
 const rest = (M) => M.forEach((m) => !m.gone && pose(m, m.st, m.face));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1;
 const walk = (m, L, x, speed) => { m.a.fr = 0; grip(m, 0); return m.X.C.walk(m.a, L, x, speed || m.a.speed); };
@@ -376,9 +386,10 @@ const nod = (X, m) => bob(X, m, 2, 450), hop = (X, m) => bob(X, m, -4, 380);
 // things that rise from a prop: steam from a mug or the pot, notes beside the guitar
 function riseFrom(X, m, n, sp, o) {
   const p = m.props[n];
-  if (!p || m.gone || !shown(m.a.el)) return;
-  const r = p.box.getBoundingClientRect();
-  rise(X.run, X.run.stage, sp, r.left + r.width / 2, r.top + 2, o);
+  const a = p && !m.gone && shown(m.a.el) && actorAt(m.a.el);
+  if (!a || p.x == null) return;
+  const q = onActor(a, [p.x, p.y]);
+  rise(X.run, X.run.stage, sp, q.x, q.y, o);
 }
 function ticker(X, ms, fn) {
   let on = true;
@@ -413,7 +424,7 @@ async function skyBeat(X, list, dawn) {
   list = list.filter((m) => m && !m.gone);
   if (!list.length) return true;
   const back = -X.d;
-  await $(C.hold(list.map((m) => [m.a, pz(m, "sky"), dawn ? back : m.face]), dawn ? P.lookMs : P.look === "palm" ? 1200 : 800));
+  await holdAll(C, list.map((m) => [m, "sky", dawn ? back : m.face]), dawn ? P.lookMs : P.look === "palm" ? 1200 : 800, 5000);
   if (P.look === "nod") list.forEach((m) => nod(X, m));
   rest(list);
   return $(C.wait(300));
@@ -435,7 +446,7 @@ function centreOf(st, key, card) {
   if (b) return key === "adro" ? b.x + DOOR_PX : b.x + b.w / 2;
   return card.l + card.width / 2;
 }
-const MIN = { adro: 16, feira: 0, casa: 26, casa2: 26 };
+const MIN = { adro: 16, feira: 0, casa: 44, casa2: 44 };
 // On along the route from its start to x on leg k (one slip, on the first leg if the route goes on).
 const walkOn = (X, m, k, x) => { m.g = 0; return walkRoute(X.C, X.legs, m, k, x, { walk, slip: (m2, g) => !g && k > 0 && X.slip && !(X.slip = false) }); };
 async function arrive(X, m) {
@@ -462,17 +473,21 @@ async function off(X, m, dir) {
 const goAll = (X, M, gap = 250) => Promise.all(M.map((m, i) => X.C.wait(i * gap).then((ok) => ok && off(X, m))));
 // one scene on its card: specs { who, at (px from the centre, + beyond), lag, hold, st, face, drop, appear, late }
 async function scene(X0, key, specs, act) {
-  const { run, st, side, ctx } = X0, look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1, el = st.cards[key], r = el && routeTo(run, st, el, side);
+  const { run, st, side, ctx } = X0, look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1;
+  // a scene whose card is missing plays on any card but a nativity's, without its decoration
+  const el = st.cards[key] || ((c) => c && c.el)(DECOR.forPass(run.owner).find((c) => c.room >= 48 && !lapEls(st).includes(c.el))), r = el && routeTo(run, st, el, side);
   if (!r) return stroll(X0, look);
   const cx = centreOf(st, key, r.card);
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 62 * k0, cycle: 480 / k0 }, async (C, legs) => {
     const L = legs[r.k], d = legDir(L);
     stretchLeg(L, cx - d * 220, cx + d * 220, 8);
-    const X = { ...X0, C, legs, k: r.k, L, d, cx, look, key, slip: X0.P.slip };
+    // the market's places beyond the awning drawn in to fit a narrow card
+    const fit = key === "feira" ? Math.max(0, Math.min(1, (Math.min(Math.abs(cx - L.x0), Math.abs(L.x1 - cx)) - 34) / 88)) : 1;
+    const X = { ...X0, C, legs, k: r.k, L, d, cx, look, key, at: (v) => Math.sign(v) * (Math.min(30, Math.abs(v)) + Math.max(0, Math.abs(v) - 30) * fit), slip: X0.P.slip };
     const M = (X.M = []);
     for (const s of specs) {
       if (!s) continue;
-      const x = onLeg(L, cx + d * s.at);
+      const x = onLeg(L, cx + d * X.at(s.at));
       if (Math.abs(x - cx) < MIN[key] || M.some((q) => Math.abs(q.x - x) < 6)) continue;
       const m = member(X, s);
       m.x = x; m.face = s.face != null ? s.face * d : Math.sign(cx - x) || d;
@@ -481,7 +496,7 @@ async function scene(X0, key, specs, act) {
     const who = (w) => M.find((m) => m.who === w && !m.gone);
     X.who = who;
     return safe(async () => {
-      const ins = M.map((m) => (m.in = arrive(X, m)));
+      const ins = M.map((m) => (m.in = arrive(X, m).catch((e) => { if (e !== STOP) throw e; return false; })));
       if (!(await Promise.all(ins.filter((p, i) => !M[i].late))).every(Boolean)) return;
       if ((await act(X, M, who)) === false) return;
       await goAll(X, M);
@@ -512,14 +527,14 @@ async function steps(X, M, who) {
   await $(C.wait(800));
   await $(play(X, [mus, avo].filter(Boolean), P.tune));
   if (avo) pose(avo, avo.st, avo.face);
-  if (P.fan && kid) await $(C.hold([[kid.a, [11, 6], kid.face]], 1300, 220));
-  if (P.together) { await $(C.hold(cups.map((m) => [m.a, pz(m, "lift"), m.face]), 900)); rest(cups); }
+  if (P.fan && kid) await holdAll(C, [[kid, [11, 6], kid.face]], 1300, 220);
+  if (P.together) { await holdAll(C, cups.map((m) => [m, "lift", m.face]), 900, 900); rest(cups); }
   else for (const m of cups) { await hold(m, "lift", 600); pose(m, m.st, m.face); await $(C.wait(300)); }
   if (kid) {
     pose(kid, 6, kid.face); C.place(kid.a, kid.x, X.L.y, kid.face);
     const adro = st.d.adro;
     await hold(kid, 11, 500, toward(X, kid));
-    if (adro && !adro.dead) setData(adro, "plate", Math.min(3, (adro.data.plate || 0) + 1));
+    if (adro && !adro.dead) setDecor(adro, "plate", Math.min(3, (adro.data.plate || 0) + 1));
     pose(kid, kid.st, kid.face); C.place(kid.a, kid.x, X.L.y - 4, kid.face);
   }
   await skyBeat(X, dawn ? M.filter((m) => m.kind !== "crianca") : [avo || who("wom") || mus], dawn);
@@ -536,7 +551,7 @@ const SCENES = {
       if (kid) pose(kid, 6, kid.face);
       await hold(carrier, "bend", 900, Y.d);
       take(carrier, "panela");
-      setData(adro, "pot", true);
+      setDecor(adro, "pot", true);
       pose(carrier, carrier.st, carrier.face);
       await skyBeat(Y, [who("mus") || carrier]);
       return $(Y.C.wait(2000));
@@ -547,12 +562,12 @@ const SCENES = {
     const grown = [guitar({ st: 6 }), mug("wom"), mug("avo"), mug("viz")].slice(0, P.n - 1);
     const specs = [...grown.map((s, i) => ({ ...s, at: spots[i] })), mug("kid", { raise: 4, at: spots[P.n - 1] })]
       .map((s, i) => ({ ...s, appear: true, face: Math.abs(s.at) <= STEPS[0] ? Math.sign(s.at) : -Math.sign(s.at), lag: i * 300 }));
-    setData(st.d.adro, "pot", true);
+    setDecor(st.d.adro, "pot", true); setDecor(st.d.adro, "plate", 0);
     return scene(X, "adro", specs, steps);
   },
   regresso: (X) => road(X, [{ who: "wom", hold: [["panela", 0]] }, { who: "kid", skip: true }, guitar({ strumming: true })]),
   sair: (X) => road(X, [{ who: "wom", hold: [["travessa", 0]] }, { who: "viz", name: "visita" }, { who: "kid" }]),
-  cuidar: (X) => scene(X, "casa", [{ who: "avo", at: -28, hold: [["galheta", 0]] }, { who: "kid", at: 30, lag: 2500, late: true }], async (Y, M, who) => {
+  cuidar: (X) => scene(X, "casa", [{ who: "avo", at: -46, hold: [["galheta", 0]] }, { who: "kid", at: 48, lag: 2500, late: true }], async (Y, M, who) => {
     const avo = who("avo"), kid = who("kid");
     await hold(avo, "bend", 900, Y.d);
     pose(avo, 6, avo.face);
@@ -583,18 +598,18 @@ const SCENES = {
   },
   mercado: (X) => {
     const { P } = X, late = P.late, wet = P.wet, n = P.shoppers, day = X.ctx.phase === "afternoon" || X.ctx.phase === "morning";
-    const shop = [{ who: "wom", name: "freguesa", at: wet ? -50 : -110, hold: [["cesto", 0]], lag: 800 }, { who: "viz", name: "freguesa", at: wet ? -64 : -124, hold: [["cesto", 0]], lag: 2600 }].slice(0, n);
-    const specs = [{ who: "sel", at: wet ? 28 : 44, drop: true }, guitar({ at: wet ? -28 : -52, drop: true, st: 6 }), { who: "avo", at: wet ? -20 : -68, drop: true }, !wet && { who: "kid", at: -86, drop: true }, ...shop];
+    const shop = [{ who: "wom", name: "freguesa", at: -100, hold: [["cesto", 0]], lag: 800 }, { who: "viz", name: "freguesa", at: -118, hold: [["cesto", 0]], lag: 2600 }].slice(0, n);
+    const specs = [{ who: "sel", at: 30, drop: true, dry: true }, guitar({ at: 46, drop: true, st: 6 }), { who: "avo", at: 62, drop: true }, !wet && { who: "kid", at: 78, drop: true }, ...shop];
     return scene(X, "feira", specs, async (Y, M, who) => {
       const { C, S } = Y, sel = who("sel"), mus = who("mus"), avo = who("avo"), kid = who("kid"), buyers = M.filter((m) => m.props.cesto);
       if (mus && !P.slung) propFrame(mus, "braguinha", 0);
       if (avo) avo.cast = !day;
-      buyers.forEach((b, i) => (b.x = onLeg(Y.L, Y.cx - Y.d * (wet ? 4 : 10) + Y.d * i * 14)));
+      buyers.forEach((b, i) => (b.x = onLeg(Y.L, Y.cx - Y.d * Y.at(44 + i * 14))));
       for (const [i, b] of buyers.entries()) {
         await $(walk(b, Y.L, b.x)); pose(b, 6, Y.d);
-        await hold(sel, "bend", 600, -Y.d); await hold(sel, "carry", 600, -Y.d);
+        await hold(sel, "bend", 600, -Y.d); await hold(sel, "carry", 900, -Y.d);
         propFrame(b, "cesto", 1);
-        if (i === buyers.length - 1 && !late) give(b, "ramo", P.heads);
+        if (i === buyers.length - 1) give(b, "ramo", P.heads);
         pose(sel, 6, -Y.d);
       }
       const music = day ? play(Y, [mus], 3000, 1500) : play(Y, [mus, avo], late ? 4000 : P.tune + 2000);
@@ -602,16 +617,16 @@ const SCENES = {
       await $(music); await dance;
       if (avo) pose(avo, 6, avo.face);
       if (kid) {
-        await hold(kid, 11, 700, Y.d); await hold(sel, "take", 700, -Y.d);
+        await hold(kid, 11, 700, -Y.d); await hold(sel, "take", 700, Y.d);
         give(kid, "tangerina", 0); pose(kid, 6, kid.face); pose(sel, 6, -Y.d);
       }
       await skyBeat(Y, [sel]);
       await Promise.all(buyers.map((b, i) => C.wait(i * 300).then((ok) => ok && off(Y, b, -Y.d))));
-      if (kid) await off(Y, kid, -Y.d);
+      if (kid) await off(Y, kid, Y.d);
       return $(C.wait(600));
     });
   },
-  enfeitar: (X) => scene(X, "casa", [{ who: "wom", at: -30, hold: [["ramo", X.P.heads]] }, { who: "kid", at: 30, lag: 900, hold: [["cesto", 1]] }], async (Y, M, who) => {
+  enfeitar: (X) => scene(X, "casa", [{ who: "wom", at: -46, hold: [["ramo", X.P.heads]] }, { who: "kid", at: 48, lag: 900, hold: [["cesto", 1]] }], async (Y, M, who) => {
     const { C, st, run } = Y, w = who("wom"), kid = who("kid");
     await hold(w, 11, 1000, Y.d);
     const fade = fadeTo(run, st.d.lapinha, (st.d.lapinha ? st.d.lapinha.data.f & 1 : 0) | 2);
@@ -624,7 +639,7 @@ const SCENES = {
     M.forEach((m) => pose(m, m.kind === "crianca" ? 10 : 6, m.face));
     return $(C.wait(2400));
   }),
-  acender: (X) => scene(X, "casa", [{ who: "avo", at: -28, hold: [["galheta", 0]] }, { who: "wom", at: 28, lag: 400 }, { who: "kid", at: -50, lag: 2600, late: true }], async (Y, M, who) => {
+  acender: (X) => scene(X, "casa", [{ who: "avo", at: -46, hold: [["galheta", 0]] }, { who: "wom", at: 46, lag: 400 }, { who: "kid", at: -64, lag: 2600, late: true }], async (Y, M, who) => {
     const { C, st, run } = Y, avo = who("avo"), w = who("wom"), d = st.d.lapinha, unlit = d && !d.dead && !(d.data.f & 1);
     await hold(avo, "bend", 800, Y.d); pose(avo, 6, avo.face);
     if (w) { await hold(w, "bend", 800, -Y.d); pose(w, 6, w.face); }
@@ -636,7 +651,7 @@ const SCENES = {
     await skyBeat(Y, [avo]);
     return $(C.wait(1500));
   }),
-  serao: (X) => scene(X, "casa", [{ who: "avo", at: -30 }, { who: "wom", at: -48, lag: 300 }, guitar({ at: 32, lag: 600, st: 6 }), { who: "kid", at: -66, lag: 900, st: 10 }], async (Y, M, who) => {
+  serao: (X) => scene(X, "casa", [{ who: "avo", at: -46 }, { who: "wom", at: -64, lag: 300 }, guitar({ at: 48, lag: 600, st: 6 }), { who: "kid", at: -82, lag: 900, st: 10 }], async (Y, M, who) => {
     const { C, P } = Y, mus = who("mus"), kid = who("kid"), w = who("wom");
     if (mus && !P.slung) propFrame(mus, "braguinha", 0);
     await $(play(Y, [mus], P.wild ? 3000 : 6000, 1400));
@@ -646,7 +661,7 @@ const SCENES = {
     }
     return $(C.wait(3000));
   }),
-  vigia: (X) => scene(X, "casa", [{ who: "avo", at: -28, hold: [["galheta", 0]] }], async (Y, M, who) => {
+  vigia: (X) => scene(X, "casa", [{ who: "avo", at: -46, hold: [["galheta", 0]] }], async (Y, M, who) => {
     const avo = who("avo");
     await hold(avo, "bend", 900, Y.d); pose(avo, 6);
     await $(walk(avo, Y.L, onLeg(Y.L, avo.a.x - Y.d * 40)));
@@ -654,13 +669,13 @@ const SCENES = {
     await off(Y, avo, -Y.d);
     return $(Y.C.wait(3500));
   }),
-  espreitar: (X) => scene(X, "casa", [{ who: "kid", at: -30, slow: 0.5 }, { who: "avo", at: -52, lag: 3800, late: true }], async (Y, M, who) => {
+  espreitar: (X) => scene(X, "casa", [{ who: "kid", at: -46, slow: 0.5 }, { who: "avo", at: -66, lag: 3800, late: true }], async (Y, M, who) => {
     const kid = who("kid"), avo = who("avo");
     await hold(kid, 10, 3000);
     if (avo && (await avo.in)) { await hold(avo, 11, 600, Y.d); pose(avo, 6); }
     return $(Y.C.wait(800));
   }),
-  festa: (X) => scene(X, "casa", [guitar({ at: 32, st: 6 }), { who: "avo", at: 50, lag: 300 }, { who: "kid", at: -32, lag: 600 }, { who: "wom", at: -50, lag: 900 }, { who: "viz", at: -70, lag: 2400, late: true, hold: [["travessa", 0]] }], async (Y, M, who) => {
+  festa: (X) => scene(X, "casa", [guitar({ at: 46, st: 6 }), { who: "avo", at: 64, lag: 300 }, { who: "kid", at: -46, lag: 600 }, { who: "wom", at: -64, lag: 900 }, { who: "viz", at: -82, lag: 2400, late: true, hold: [["travessa", 0]] }], async (Y, M, who) => {
     const { C, P } = Y, mus = who("mus"), avo = who("avo"), kid = who("kid"), w = who("wom"), viz = who("viz");
     if (mus && !P.slung) propFrame(mus, "braguinha", 0);
     if (avo) avo.cast = true;
@@ -698,45 +713,46 @@ function road(X0, specs) {
     await Promise.all(M.map(go));
   });
 }
-// the visits: the family with the covered dish, to the neighbours' nativity (casa2), then home (casa)
+// the visits: one walk with the covered dish to the neighbours' nativity (casa2), then home (casa).
+// Each stand is met from the side the walk comes from and left by a jump back from there, so nobody passes over a Child.
+const STAND = 46;
+function visitLegs(run, st, side, keys) {
+  const all = DECOR.forPass(run.owner), ks = keys.filter((k) => all.some((c) => c.el === st.cards[k])), cs = ks.map((k) => all.find((c) => c.el === st.cards[k]));
+  const cxs = cs.map((c, i) => centreOf(st, ks[i], c)), over = (a, b) => cxs.some((c) => Math.max(a, b) > c - 30 && Math.min(a, b) < c + 30);
+  const fits = (L, i) => { const d = legDir(L); stretchLeg(L, cxs[i] - d * 220, cxs[i] + d * 40, 8); L.cx = cxs[i]; L.key = ks[i]; L.stop = onLeg(L, cxs[i] - d * STAND); return Math.abs(L.stop - L.cx) >= 44; };
+  for (let n = cs.length; n > 0; n--) for (const a of [side, -side]) for (const b of [1, -1]) {
+    const legs = [cardLeg(cs[0], a, 8), cardLeg(cs[1] || cs[0], b, 8)].slice(0, n);
+    if (legs.every(fits) && (n < 2 || !over(legs[0].stop, legs[1].x0))) return legs;
+  }
+  return null;
+}
 async function visit(X0) {
   const { run, st, side, ctx, P } = X0, look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1;
-  const stops = ["casa2", "casa"].filter((k) => st.cards[k]).slice(0, P.stops);
-  const r = stops.length && routeTo(run, st, st.cards[stops[0]], side);
-  if (!r) return stroll(X0, look);
-  return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => safe(async () => {
-    const list = [{ who: "wom", hold: P.dish ? [["travessa", 0]] : [], name: "visita" }, { who: "viz", name: "visita" }, P.stops > 1 && { who: "kid" }].filter(Boolean);
-    let first = true, M = null;
-    for (const key of stops) {
-      const card = DECOR.forPass(run.owner).find((c) => c.el === st.cards[key]);
-      if (!card) continue;
-      const cx = centreOf(st, key, card), Lr = first ? legs[r.k] : cardLeg(card, side, 8), d = legDir(Lr);
-      stretchLeg(Lr, cx - d * 220, cx + d * 40, 8);
-      const X = { ...X0, C, legs, k: first ? r.k : 0, L: Lr, d, cx, look, key, slip: first && P.slip };
-      if (!first) X.legs = [Lr];
-      M = list.map((s, i) => { const m = member(X, s); m.x = onLeg(Lr, cx - d * (30 + i * 18)); m.face = d; m.lag = i * 500; return m; }).filter((m) => Math.abs(m.x - cx) >= 26 || (m.a.el.remove(), false));
-      if (!M.length) continue;
-      const land = async (m) => { if (first) return arrive(X, m); await $(C.wait(m.lag)); await $(C.drop(m.a, Lr, m.x, d)); pose(m, 6, d); return true; };
-      if (!(await Promise.all(M.map(land))).every(Boolean)) return;
-      const kid = M.find((m) => m.who === "kid"), w = M[0];
-      if (kid) pose(kid, 10, d);
-      await $(C.wait(first ? 2000 : 1200));
-      if (first) {
-        const host = member(X, { who: "avo", hold: [["prato", P.plate]] });
-        host.x = onLeg(Lr, cx + d * 32); host.face = -d;
-        if (Math.abs(host.x - cx) >= 26) {
-          await $(C.drop(host.a, Lr, host.x, -d)); pose(host, "carry", -d);
-          for (const m of M) { await hold(m, "take", 500, d); pose(m, m.kind === "crianca" ? 10 : 6, d); }
-          propFrame(host, "prato", Math.min(3, P.plate + 1));
-          if (w.props.travessa) { await hold(w, "carry", 900, d); take(w, "travessa"); setData(st.d[key === "casa2" ? "lapinha2" : "lapinha"], "dish", true); pose(w, 6, d); }
-          await hold(host, 6, 600);
-        } else host.a.el.remove();
-        if (host.a.el.isConnected) await off(X, host, d);
-      }
-      await skyBeat(X, [M[1] || w]);
-      await Promise.all(M.map((m, i) => C.wait(i * 200).then((ok) => ok && off(X, m, -d))));
-      first = false;
-    }
+  const keys = ["casa2", "casa"].filter((k) => st.cards[k]).slice(0, P.stops), legs = keys.length ? visitLegs(run, st, side, keys) : null;
+  if (!legs) return stroll(X0, look);
+  return castPass(run, { side, legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C) => safe(async () => {
+    const X = { ...X0, C, legs, look }, at = (L) => ({ ...X, L, d: legDir(L), cx: L.cx });
+    const M = [{ who: "wom", hold: P.dish ? [["travessa", 0]] : [], name: "visita" }, { who: "viz", name: "visita" }, P.stops > 1 && { who: "kid" }].filter(Boolean).map((s) => member(X, s));
+    const w = M[0], kid = M.find((m) => m.who === "kid");
+    // the first house: its grandmother brings the plate, the dish is handed over (only here)
+    const host = async (Y) => {
+      const h = member(Y, { who: "avo", hold: [["prato", P.plate]] });
+      h.x = onLeg(Y.L, Y.cx + Y.d * 48);
+      if (Math.abs(h.x - Y.cx) < 44) return h.a.el.remove();
+      await $(C.drop(h.a, Y.L, h.x, -Y.d)); pose(h, "carry", -Y.d);
+      for (const m of M) { await hold(m, "take", 500, Y.d); pose(m, m === kid ? 10 : 6, Y.d); }
+      propFrame(h, "prato", Math.min(3, P.plate + 1));
+      if (w.props.travessa) { await hold(w, "carry", 900, Y.d); take(w, "travessa"); setDecor(st.d[Y.L.key === "casa2" ? "lapinha2" : "lapinha"], "dish", true); pose(w, 6, Y.d); }
+      await hold(h, 6, 600);
+      await $(off(Y, h, Y.d));
+    };
+    const stops = legs.map((L, g) => ({
+      leg: g, x: L.stop, ends: true, end: g === legs.length - 1, spots: M.map((m, i) => ({ leg: g, x: onLeg(L, L.stop - legDir(L) * i * 20) })),
+      action: async () => { const Y = at(L); await $(C.wait(g ? 1200 : 2000)); if (!g) await host(Y); await skyBeat(Y, [M[1] || w]); return true; },
+    }));
+    const ok = await groupPass(C, legs, M, { side, gap: 20, formation: "line", beat: "all", stops, arrive: (m, s, L) => pose(m, m === kid ? 10 : 6, legDir(L)), legStart: (m) => { m.a.fr = 0; grip(m, 0); } });
+    const Y = at(legs[legs.length - 1]);
+    if (ok) await Promise.all(M.map((m, i) => C.wait(i * 200).then((r) => r && off(Y, m, -Y.d))));
   }));
 }
 
@@ -769,6 +785,6 @@ defineSeason({
   },
   internals: {
     ART, sprites, HOMEM, MULHER, KID, LAPINHA, IGREJA, BARRACA, LUZES, CHILD, WICKS, POSE, TABLE,
-    sceneOf, dayKey, standing, lapinhaAt, stallAt, lightsOn, doorLit, plateAt, skyLook, stepSpots, plan,
+    sceneOf, dayKey, standing, lapinhaAt, stallAt, lightsOn, doorLit, plateAt, skyLook, stepSpots, plan, SCENES, MIN, STAND, WIDE,
   },
 });
