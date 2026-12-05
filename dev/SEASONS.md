@@ -653,6 +653,10 @@ The path is lowered, if needed, to pass under the weather strip (the
 keep-clear zone below); write it for the sky you want and let the toolkit
 keep it clear of the strip.
 
+A scroll does not stop a flyby: `run.halt()` cancels only the latest move of
+something not fixed to the screen (`run.cur`), so a card-tied scene running
+at the same time ends while the flight goes on to the end.
+
 ### Things that land on cards: `dropOnCards(run, o)`
 
 Usually through `flyby`'s `drop`. 1–3 things (`n`) fall from the flyer onto

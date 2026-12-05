@@ -618,3 +618,36 @@ describe("evening, smallHours, lampsLit: by the sun, the same for every show and
     for (const n of ["evening", "smallHours", "lampsLit"]) assert.equal(typeof K[n], "function", n);
   });
 });
+
+describe("a halt (a scroll) ends card-tied moves, never a flyby's flight", () => {
+  // ShowRun's move and halt on a bare run, with stand-in elements whose
+  // animations record a cancel (the browser test: flyby-halt in scroll.test.mjs).
+  const el = (fixed) => ({ dataset: fixed ? { sfFixed: "" } : {}, style: {}, animate() {
+    const a = { cancelled: false, commitStyles() {}, cancel() { if (!this.cancelled) { this.cancelled = true; if (this.oncancel) this.oncancel(); } } };
+    return a;
+  } });
+  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), clear: (e, kf) => kf });
+  test("a flyby started after the cast's move: the halt cancels the cast's move and leaves the flight", async () => {
+    const run = bare(), walker = el(false), flyer = el(true);
+    const walk = run.move(walker, [{}, {}], 5000), wa = run.cur;
+    const flight = run.move(flyer, [{}, {}], 5000);
+    assert.equal(run.cur, wa, "the flight is not the move a halt ends");
+    run.halt();
+    assert.equal(await walk, false, "the card-tied move ends");
+    assert.equal(run.halted, true);
+    const fa = [...run._a].find((a) => a !== wa);
+    assert.equal(fa && fa.cancelled, false, "the flight goes on");
+    fa.onfinish();
+    assert.equal(await flight, true, "and finishes");
+  });
+  test("a cast moving only through run.fx, a flyby alone in run.move (Paparuda's case): the halt leaves the flight", async () => {
+    const run = bare(), flyer = el(true);
+    const flight = run.move(flyer, [{}, {}], 5000);
+    run.halt();
+    assert.equal(run.halted, true, "the pass is halted");
+    const [fa] = [...run._a];
+    assert.equal(fa.cancelled, false);
+    fa.onfinish();
+    assert.equal(await flight, true);
+  });
+});
