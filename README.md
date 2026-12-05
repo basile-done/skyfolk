@@ -13,24 +13,24 @@ both the German and the Dutch calendar), plus a snowman for snowy days and
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
 
-On the dashboard the card itself is a slim weather strip (condition,
-temperature, "feels like"); tapping it opens the weather entity's dialog.
+## Quick start
 
-After rain, small puddles stand on the card tops for up to four hours and
-dry as the rain gets older: they fill while it rains (with tiny ripples),
-freeze in the cold, and shrink one size an hour once it stops. To know about
-rain from before the page was opened, the card asks Home Assistant once per
-page load for the weather entity's last 4 hours of history; nothing else is
-ever asked.
+1. **Install** it from the Marketplace: **Settings → Marketplace → Add from
+   link**, enter `https://github.com/basile-done/skyfolk`, open **Skyfolk**,
+   select **Install**, then reload the browser. (A manual install and the
+   details are under [Install](#install).)
+2. **Add the card:** open a dashboard, select the pencil (**Edit
+   dashboard**), then **Add card**, search for **Skyfolk** and pick it. Put
+   it at the top of a view; it takes the full width by itself.
+3. **Open its visual editor:** while the dashboard is in edit mode, click
+   the card's box, or its **⋮** menu and then **Edit**. If YAML appears
+   instead of the form, select **Show visual editor**. There you pick the
+   weather entity, the calendars and the holidays, and preview a show with
+   its ▶ button (it plays on the dashboard once you close the dialog).
 
-![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
-
-| | |
-| --- | --- |
-| ![Easter Monday: the hare hides eggs along the card tops](docs/images/easter-egg-hunt.png) | ![Children's Day on the Outside view: a girl with a kite, a boy blowing bubbles and balloons on the cards](docs/images/childrens-day-kite.png) |
-| ![A thunderstorm at dusk over the dashboard, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
-
-The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
+A new card starts with the calendar of your home's country when Skyfolk has
+one. Everything else is optional; the options are under
+[Configuration](#configuration).
 
 ## Requirements
 
@@ -49,6 +49,27 @@ The screenshots come from the project's demo dashboard: an invented home with dr
   "No weather entity".
 
 The visual editor warns when it finds no `sun.sun` or no weather entity.
+
+## What you see
+
+On the dashboard the card itself is a slim weather strip (condition,
+temperature, "feels like"); tapping it opens the weather entity's dialog.
+
+After rain, small puddles stand on the card tops for up to four hours and
+dry as the rain gets older: they fill while it rains (with tiny ripples),
+freeze in the cold, and shrink one size an hour once it stops. To know about
+rain from before the page was opened, the card asks Home Assistant once per
+page load for the weather entity's last 4 hours of history; nothing else is
+ever asked.
+
+![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
+
+| | |
+| --- | --- |
+| ![Easter Monday: the hare hides eggs along the card tops](docs/images/easter-egg-hunt.png) | ![Children's Day on the Outside view: a girl with a kite, a boy blowing bubbles and balloons on the cards](docs/images/childrens-day-kite.png) |
+| ![A thunderstorm at dusk over the dashboard, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
+
+The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
 
 ## What makes it different
 
