@@ -1,0 +1,24 @@
+22 Dec, morning: the trunk hauled in, the bell | madeiro-pt:lead,sunny,morning,cold,4
+22 Dec, fog: the bell before the cart | madeiro-pt:lead,fog,afternoon,cold,3
+22 Dec, evening: a late load, then the watch | madeiro-pt:lead,clear-night,night,rising:0,cold,1
+22 Dec, small hours: the empty cart | madeiro-pt:lead,clear-night,night,rising,freezing,-3
+23 Dec, afternoon: the great root, the villagers help | madeiro-pt:lead:1,partlycloudy,afternoon,cold,5
+23 Dec, frost: the pusher slips | madeiro-pt:lead:1,sunny,morning,freezing,-4
+24 Dec, morning: stacking, the child's stick | madeiro-pt:day,cloudy,morning,cold,3
+24 Dec, afternoon: the pile outgrows a lad | madeiro-pt:day,sunny,afternoon,cold,6
+24 Dec, dusk: the jug, the stool, the blanket | madeiro-pt:day,clear-night,dusk,cold,2
+24 Dec, evening: the lighting | madeiro-pt:day,clear-night,night,rising:0,freezing,-2
+24 Dec, evening, rain: two tries, umbrellas, steam | madeiro-pt:day,rainy,night,rising:0,cold,5
+24 Dec, evening, snow | madeiro-pt:day,snowy,night,rising:0,freezing,-5
+24 Dec, evening, storm: embers only | madeiro-pt:day,lightning-rainy,night,rising:0,cold,6
+25 Dec, small hours: the vigil, the child asleep | madeiro-pt:day:1,clear-night,night,rising,freezing,-6
+25 Dec, dawn: the watchers go home | madeiro-pt:day:1,sunny,dawn,freezing,-4
+25 Dec, morning: palms out in passing | madeiro-pt:day:1,cloudy,morning,cold,4
+25 Dec, afternoon: one more trunk | madeiro-pt:day:1,sunny,afternoon,cold,7
+25 Dec, storm: the charred piece on a card | madeiro-pt:day:1,lightning-rainy,afternoon,cold,8
+25 Dec, evening: the ring round the bed | madeiro-pt:day:1,clear-night,night,rising:0,cold,1
+25 Dec, heat: a small fire, everyone far back | madeiro-pt:day:1,sunny,afternoon,hot,32
+25 Dec, wind: everyone on one side | madeiro-pt:day:1,windy,dusk,cold,5
+26 Dec, morning: the pan of embers, the piece kept | madeiro-pt:after,sunny,morning,cold,4
+26 Dec, afternoon: ash on the field | madeiro-pt:after,partlycloudy,afternoon,cold,6
+26 Dec, evening: ash and the stump | madeiro-pt:after,clear-night,night,rising:0,cold,2
