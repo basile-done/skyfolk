@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("florii");
 const {
   ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, CHURCH, BELL, BELL_AT, PICTURE, SHELF, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-  BEE, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
+  BEE, SWALLOWS, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -115,6 +115,14 @@ describe("Florii: the beat per part", () => {
     assert.deepEqual(s.slice(0, 4).map((x) => x.end), [-1, 1, -1, 1]);
     assert.ok(new Set(s.map((x) => cards.find((k) => k.el === x.el).top)).size >= 2, "not all in one row");
     assert.equal(restingSpots(cards.slice(0, 2)).length, 2);
+  });
+  test("the shelf's card is never the first upper card, where the day's first bundle goes, unless that card is wide enough for both (the same choice morning and afternoon)", () => {
+    const cards = [100, 100, 100].map((width, i) => ({ el: { i }, left: i * 120, top: 120, width }));
+    assert.equal(shelfCard(cards), cards[1], "the next upper card");
+    assert.equal(shelfCard(cards, [cards[1].el]), cards[2], "and not one it is told to avoid (the church's)");
+    assert.equal(shelfCard(cards.slice(0, 1)), null, "a narrow first card alone: no shelf");
+    const wide = [{ el: {}, left: 0, top: 120, width: SHELF_SHARE_W }];
+    assert.equal(shelfCard(wide), wide[0], "a wide first card holds both");
   });
 });
 
