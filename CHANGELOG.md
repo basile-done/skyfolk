@@ -19,6 +19,18 @@
   Os Maios, Festa da Coca, Santo António, São João, Senhora d'Agonia,
   Nicolinas, Madeiro, A Festa. Portugal's own Christmas, New Year and
   Easter come in a later release.
+- Eleven shows now draw the figures, symbols and places that are part of
+  how their holiday is kept, small and respectfully (#61): St Martin rides
+  at the head of the lantern walk and shares his cloak (Martinstag); a dark
+  driver stands in Sf. Ilie's chariot of fire; the Boboteaza swimmers race
+  for a small wooden cross; on Paște the light is carried home in the small
+  hours; Florii's willow goes to church in the morning; the Junii gather
+  under the church tower at dawn; Sfânta Maria's pilgrims walk to a small
+  white monastery and set candles by its gate; Tânjaua's gate carries its
+  carving; the Crăciun carollers' star carries a small picture; Božić has
+  the town's badnjak fire before a small church; La Chandeleur's child
+  packs away the crib's santons. Every church carries its small plain
+  cross.
 - A calendar now ticks only its nationwide holidays. Tick the regional
   ones you keep in the editor's list. Romania's eight regional holidays
   stay ticked, so no existing dashboard changes.
