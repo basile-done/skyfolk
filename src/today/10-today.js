@@ -11,6 +11,16 @@ const TODAY_TEXT = {
   tap: "Tap for the day, phase by phase",
   off: "Shows are switched off",
   none: "No holiday today",
+  noCountry: "No country chosen: edit this card to pick one",
+  noCountryLine: "No country is chosen, so no holiday plays; the everyday shows still come with their weather. To pick one, edit this card (Edit dashboard, then Edit on this card) and add a country under Shows.",
+  about: "About today",
+  "pending.saving": "Saving the settings into the Skyfolk card…",
+  "pending.failed": "The settings could not be written into the Skyfolk card ({why}). Nothing is lost: they are kept in this card. Open its editor and press Save to try again.",
+  "pending.waiting": "Settings for the Skyfolk card are waiting in this card. Open its editor and press Save to write them into the Skyfolk card.",
+  "why.yaml": "this dashboard is kept in YAML",
+  "why.generated": "Home Assistant makes this dashboard until you take control of it",
+  "why.strategy": "a strategy makes this dashboard",
+  "why.none": "there is no Skyfolk card on the dashboard",
   close: "Close",
   "phase.dawn": "Dawn",
   "phase.morning": "Morning",
@@ -79,7 +89,7 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   const off = !!cfg && cfg.seasonal === false;
   const on = off ? [] : seasons.filter((s) => seasonOn(s, cfg));
   const [d] = agenda(n, 1, on), byId = (id) => on.find((s) => s.id === id);
-  const named = (s) => ({ id: s.id, name: s.name || s.id });
+  const named = (s) => ({ id: s.id, name: s.name || s.id, about: s.about || "" });
   const shows = d.shows.map((x) => ({ ...named(byId(x.id)), ...pick(beatOn(byId(x.id), n)) }));
   const hidden = d.hidden.map((x) => ({ ...named(byId(x.id)), part: x.part }));
   const everyday = shows.length ? [] : on.filter(isEveryday).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -90,7 +100,9 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
     const fit = isNow ? ev.find((s) => { try { return s.weather({ ...now, phase }); } catch (e) { return false; } }) : null;
     return { phase, now: isNow, plays, turns: plays.length > 1, waiting: shows.filter((b) => !plays.includes(b)), everyday: ev.map((s) => ({ ...named(s), when: s.when || {} })), fits: fit ? named(fit) : null };
   });
-  return { day: n, off, shows, turns: d.turns, hidden, everyday: everyday.map(named), now: { family: now.family || null, band: now.band || null, phase: now.phase || null }, phases };
+  // no country chosen: no group followed and no holiday ticked by hand
+  const groups = followedGroups(cfg || {}), noCountry = !off && !Object.values(groups).some((g) => g.national || g.regional) && !on.some((s) => !isEveryday(s));
+  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map(named), now: { family: now.family || null, band: now.band || null, phase: now.phase || null }, phases };
 }
 const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, phases: b.phases ? [...b.phases] : null });
 
@@ -132,9 +144,27 @@ function phaseLines(w) {
     return { phase: p.phase, now: p.now, title: p.now ? tt("now", { phase: title }) : title, lines };
   });
 }
+// What today is about: [{ name, about }] for the holidays due (and those
+// hidden behind them), else the everyday shows switched on.
+function aboutLines(w) {
+  const list = w.shows.length ? [...w.shows, ...w.hidden] : w.everyday;
+  const seen = new Set();
+  return list.filter((s) => s.about && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ name: s.name, about: s.about }));
+}
+// The line about settings waiting in this card for the Skyfolk card
+// (core/77-dashboard.js), or "".
+function pendingText(cfg) {
+  const p = pendingOf(cfg);
+  if (!p) return "";
+  const st = DASH.status.get(p.id);
+  if (st && st.state === "saving") return tt("pending.saving");
+  if (st && st.state === "failed") return tt("pending.failed", { why: TODAY_TEXT[`why.${st.message}`] ? tt(`why.${st.message}`) : st.message });
+  return DASH.ids.has(p.id) ? tt("pending.saving") : tt("pending.waiting");
+}
 // The card's one line: the shows due, or why there are none.
 function summaryText(w) {
   if (w.off) return tt("off");
+  if (w.noCountry) return tt("noCountry");
   if (!w.shows.length) return tt("none");
   return w.shows.map((b) => `${b.name} · ${shortPart[b.part]}`).join(", ");
 }
@@ -146,7 +176,9 @@ ha-card{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointe
 ha-card:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 ha-icon{color:var(--state-icon-color,var(--primary-color));flex:none}
 .t{font-weight:500}
-.s{font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
+.s,.pw{font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
+.pw{margin-top:2px}
+.ab b{font-weight:500}
 dialog{border:none;padding:24px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;
   border-radius:var(--ha-dialog-border-radius,28px);background:var(--ha-dialog-surface-background,var(--mdc-theme-surface,var(--card-background-color,#fff)));
   color:var(--primary-text-color);font-family:var(--ha-font-family-body,inherit);box-shadow:var(--ha-card-box-shadow,0 8px 24px rgba(0,0,0,.25))}
@@ -182,20 +214,25 @@ function todayNow(host) {
 function mount(host) {
   const root = host.shadowRoot;
   root.innerHTML = `<style>${TODAY_CSS}</style><ha-card role="button" tabindex="0"><ha-icon icon="mdi:calendar-star"></ha-icon>
-    <div><div class="t">${esc(tt("title"))}</div><div class="s"></div></div></ha-card>
+    <div><div class="t">${esc(tt("title"))}</div><div class="s"></div><div class="pw" role="status" hidden></div></div></ha-card>
     <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
   const render = () => {
     const w = todayNow(host);
     card.querySelector(".s").textContent = summaryText(w);
+    const pw = card.querySelector(".pw"), pt = pendingText(host._config);
+    pw.textContent = pt;
+    pw.hidden = !pt;
     card.title = tt("tap");
     if (!dlg.open) return;
     root.querySelector(".date").textContent = new Intl.DateTimeFormat(todayLocale(host._hass), { weekday: "long", day: "numeric", month: "long" }).format(DAY.date(w.day));
     // The core's own check (the address switch sf_preview=…,force counts),
     // without the editor preview's force, which lasts one window only.
     const reduced = SHOW.deviceReduced();
-    const top = [...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
-    root.querySelector(".body").innerHTML = top.map((l) => `<p>${esc(l)}</p>`).join("")
+    const top = [...(w.noCountry ? [tt("noCountryLine")] : []), ...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
+    const about = aboutLines(w);
+    root.querySelector(".body").innerHTML = (about.length ? `<div class="ab"><h3>${esc(tt("about"))}</h3>${about.map((a) => `<p><b>${esc(a.name)}.</b> ${esc(a.about)}</p>`).join("")}</div>` : "")
+      + top.map((l) => `<p>${esc(l)}</p>`).join("")
       + phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join("");
   };
   const open = () => {
@@ -216,4 +253,4 @@ function mount(host) {
 }
 
 // The card's code, handed to the shell: { mount, pure } (pure: for the unit tests).
-const TODAY_API = { mount, pure: { whatsOn, phaseLines, summaryText, partText, whenText, TODAY_TEXT } };
+const TODAY_API = { mount, pure: { whatsOn, phaseLines, summaryText, partText, whenText, aboutLines, pendingText, TODAY_TEXT } };

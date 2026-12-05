@@ -2,8 +2,10 @@
 // mock dashboard next to the Skyfolk card, it renders its one line, fetches
 // only its own file from the card's folder, opens its explanation on a tap
 // (a dialog in the top layer, card-tied things hidden while it is open) with
-// the five phases, closes, and touches no storage. With reduced motion it
-// says so.
+// the five phases and what each show is about, closes, and touches no
+// storage. With reduced motion it says so. With no country chosen it invites
+// the user to pick one. (Its editor, which saves into the Skyfolk card, is
+// tested on the mock editor page: editor.test.mjs.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
@@ -45,6 +47,7 @@ describe("the \"what's on today\" card", () => {
         now: [...r.querySelectorAll("h3.now")].map((x) => x.textContent),
         first: r.querySelector('section[data-phase="dawn"] p').textContent,
         date: r.querySelector(".date").textContent,
+        about: [r.querySelector(".ab h3").textContent, ...[...r.querySelectorAll(".ab p")].map((x) => x.textContent)],
         dialog: window.sfTest.DIALOG.open,
         modal: r.querySelector("dialog").matches(":modal"),
       };
@@ -53,6 +56,8 @@ describe("the \"what's on today\" card", () => {
     assert.equal(got.now.length, 1, "the phase now is marked");
     assert.equal(got.first, "Moș Nicolae: the day itself.");
     assert.match(got.date, /6/);
+    assert.equal(got.about[0], "About today");
+    assert.ok(got.about.some((x) => /^Moș Nicolae\. On the night before 6 December, Romanian children polish their boots/.test(x)), "each show says what it is");
     assert.equal(got.dialog, true, "card-tied things hide while it is open (DIALOG)");
     assert.equal(got.modal, true);
     await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
@@ -71,4 +76,14 @@ describe("the \"what's on today\" card", () => {
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, { ...DAY6, reduced: true });
+
+  h.test("no country chosen: the line and the dialog invite the user to pick one in the editor", async (p) => {
+    await place(p);
+    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No country chosen: edit this card to pick one");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /No country is chosen, so no holiday plays.*add a country under Shows\./);
+    await p.keyboard.press("Escape");
+    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
 });

@@ -110,3 +110,133 @@ describe("what each phase explains", () => {
     assert.ok(!w.shows.some((b) => b.id === "mos-nicolae"));
   });
 });
+
+describe("the today card as the front of Skyfolk", () => {
+  test("tapped, it says what today's show is about (each show's own about fact); with no country chosen it invites the user to pick one", () => {
+    const w = whatsOn(DAY.num(2026, 12, 6), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(w), [{ name: "Moș Nicolae", about: T.season("mos-nicolae").about }]);
+    const turns = whatsOn(DAY.num(2026, 3, 8), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(turns).map((a) => a.name), ["Mărțișor", "8 Martie"]);
+    const free = whatsOn(DAY.num(2026, 7, 1), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(free).map((a) => a.name).sort(), ["Fireflies", "Snowman"], "a day without a holiday: the everyday shows");
+    const none = whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] } }, SNOW);
+    assert.equal(none.noCountry, true);
+    assert.equal(summaryText(none), "No country chosen: edit this card to pick one");
+    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [], holidays: { "mos-nicolae": true } } }, SNOW).noCountry, false, "a holiday ticked by hand is a choice");
+    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] }, seasonal: false }, SNOW).noCountry, false, "shows off says so instead");
+  });
+  test("its editor is the full editor, editing the Skyfolk card's options (the shell knows it is the today card's)", () => {
+    const el = T.SkyfolkTodayCard.getConfigElement();
+    assert.equal(el.localName, T.names.todayEditorTag);
+    assert.equal(customElements.get(T.names.todayEditorTag), T.SkyfolkTodayEditorShell);
+    assert.ok(new T.SkyfolkTodayEditorShell() instanceof T.SkyfolkEditorShell);
+    assert.equal(new T.SkyfolkTodayEditorShell()._today, true);
+    assert.equal(new T.SkyfolkEditorShell()._today, undefined, "the Skyfolk card's own editor keeps working as before");
+    assert.doesNotThrow(() => new T.SkyfolkTodayCard().setConfig({ type: `custom:${T.names.todayTag}`, [T.PENDING_KEY]: { id: "x", path: [], config: { intensity: 0.5 } } }));
+  });
+});
+
+// The save path with a mock of Home Assistant's dashboard object (Lovelace:
+// config, mode, saveConfig) above the card, as ha-panel-lovelace holds it.
+describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
+  const SKY = { type: "custom:skyfolk-card" };
+  // A page: the panel with its Lovelace object, a view, and the today card in it.
+  function page(dash, o = {}) {
+    const saved = [];
+    const lovelace = { config: dash, mode: o.mode || "storage", saveConfig: async (c) => { saved.push(c); if (o.fail) throw new Error(o.fail); lovelace.config = c; } };
+    const panel = { nodeType: 1, localName: "ha-panel-lovelace", lovelace };
+    const view = { nodeType: 1, localName: "hui-view", index: 0, parentNode: panel, lovelace: { ...lovelace } };
+    const card = new T.SkyfolkTodayCard();
+    card.parentNode = view;
+    card.isConnected = true;
+    return { saved, lovelace, card };
+  }
+  const withKey = (id, config = { ...SKY, intensity: 0.4 }) => ({ type: `custom:${T.names.todayTag}`, [T.PENDING_KEY]: { id, path: ["views", 0, "cards", 0], config } });
+  const wait = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+  const WAIT = T.DASH.WAIT;
+  test("this page's key, saved by the dialog: moved into the Skyfolk card and taken away, in one more save; the panel's own dashboard object is used", async () => {
+    T.DASH.WAIT = 5;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      assert.equal(T.lovelaceOf(p.card).lovelace, p.lovelace, "the outermost (the panel's), not the view's copy");
+      assert.equal(T.lovelaceOf(p.card).view, 0);
+      p.card.setConfig(withKey(id));
+      await wait();
+      assert.equal(p.saved.length, 1);
+      assert.deepEqual(p.saved[0], { views: [{ cards: [{ ...SKY, intensity: 0.4 }, { type: `custom:${T.names.todayTag}` }] }] }, "the today card stores nothing of its own");
+      assert.equal(T.DASH.ids.has(id), false);
+      assert.equal(T.DASH.status.has(id), false);
+    } finally {
+      T.DASH.WAIT = WAIT;
+    }
+  });
+  test("the dialog's preview, or a key not saved yet: nothing is written; another page's key: never written here, the card says it waits", async () => {
+    T.DASH.WAIT = 5;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, { type: `custom:${T.names.todayTag}` }] }] });
+      p.card.setConfig(withKey(id)); // the preview's config: the dashboard does not hold the key yet
+      await wait();
+      assert.equal(p.saved.length, 0);
+      assert.equal(T.DASH.ids.has(id), true, "kept for when the dialog saves");
+      const orphan = page({ views: [{ cards: [SKY, withKey("someone-else")] }] });
+      orphan.card.setConfig(withKey("someone-else"));
+      await wait();
+      assert.equal(orphan.saved.length, 0);
+      assert.match(api.pure.pendingText(withKey("someone-else")), /waiting in this card\. Open its editor and press Save/);
+      const lone = new T.SkyfolkTodayCard();
+      lone.isConnected = true;
+      lone.setConfig(withKey(id));
+      await wait();
+      assert.equal(await T.dashMove(id, null), "none", "no dashboard above a card in the dialog: nothing");
+      T.DASH.ids.delete(id);
+    } finally {
+      T.DASH.WAIT = WAIT;
+    }
+  });
+  test("while the today card's editor is still open (the dialog finishing its own save) it waits; the editor closing moves it", async () => {
+    T.DASH.WAIT = 5;
+    const sh = new T.SkyfolkTodayEditorShell();
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      T.EDITOR.shells.add(sh);
+      p.card.setConfig(withKey(id));
+      await wait(60);
+      assert.equal(p.saved.length, 0, "not while the editor is open");
+      T.EDITOR.shells.delete(sh);
+      await wait(600);
+      assert.equal(p.saved.length, 1);
+      // the editor's own close: dashMoveAll finds the dashboard from a card on the page
+      const id2 = T.dashId();
+      T.DASH.ids.add(id2);
+      const q = page({ views: [{ cards: [SKY, withKey(id2, { ...SKY, intensity: 0.9 })] }] });
+      T.SkyfolkTodayCard._live.add(q.card);
+      await T.dashMoveAll();
+      T.SkyfolkTodayCard._live.delete(q.card);
+      assert.deepEqual(q.saved.map((c) => c.views[0].cards[0]), [{ ...SKY, intensity: 0.9 }]);
+    } finally {
+      T.EDITOR.shells.delete(sh);
+      T.DASH.WAIT = WAIT;
+    }
+  });
+  test("a save that fails: the card shows what failed, and nothing is lost (the key stays in the today card); YAML mode is refused", async () => {
+    const id = T.dashId();
+    T.DASH.ids.add(id);
+    const p = page({ views: [{ cards: [SKY, withKey(id)] }] }, { fail: "Unauthorized" });
+    assert.equal(await T.dashMove(id, T.lovelaceOf(p.card)), "failed");
+    assert.deepEqual(T.DASH.status.get(id), { state: "failed", message: "Unauthorized" });
+    assert.match(api.pure.pendingText(withKey(id)), /could not be written into the Skyfolk card \(Unauthorized\)\. Nothing is lost: they are kept in this card/);
+    assert.ok(T.pendingOf(p.lovelace.config.views[0].cards[1]), "the dashboard still holds the key");
+    const id2 = T.dashId();
+    T.DASH.ids.add(id2);
+    const y = page({ views: [{ cards: [SKY, withKey(id2)] }] }, { mode: "yaml" });
+    assert.equal(await T.dashMove(id2, T.lovelaceOf(y.card)), "failed");
+    assert.equal(y.saved.length, 0);
+    assert.match(api.pure.pendingText(withKey(id2)), /this dashboard is kept in YAML/);
+  });
+});
