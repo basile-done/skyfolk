@@ -69,11 +69,12 @@ describe("every holiday plays something in every phase of every simulated day", 
           T.TURN.at = due.id; // the turn starts from the first of the shows due (else the clock gives it)
           const el = cardAt(n, st, every), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
           // A part tied to some phases (dauwtrappen's day: dawn and morning)
-          // plays nothing in the others; only a show it takes turns with
-          // (the same rank, the same day) may play in its place.
+          // plays nothing in the others; a show it takes turns with (the
+          // same rank, the same day) whose phases are open plays in its place.
           if (due.phases && !due.phases.includes(st.phase)) {
             const mates = T.resolveAll(n, all).filter((x) => x.id !== due.id && (!x.phases || x.phases.includes(st.phase)));
-            if (b) assert.ok(mates.some((x) => x.id === b.id && x.part === b.part), `${where}: outside the part's phases only a show it takes turns with plays, not ${b.id}`);
+            if (mates.length) assert.ok(b && mates.some((x) => x.id === b.id && x.part === b.part), `${where}: outside the part's phases a show it takes turns with plays, not ${b ? b.id : "nothing"}`);
+            else assert.equal(b, null, `${where}: outside the part's phases nothing plays`);
             checked++; continue;
           }
           assert.ok(b, `${where}: nothing may play`);

@@ -365,6 +365,27 @@ describe("the changes", () => {
     const many = CHANGE.shows({ ...start, seasons: { "zz-old": true } }, { rusalii: false, christmas: false, snowman: false });
     assert.equal(text(CHANGE.back(many)), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"everyday":{"snowman":false}},"seasons":{"zz-old":true}}');
   });
+  test("a regional holiday the calendar does not preselect: unticked, not a change, ticked by hand, kept when the calendar goes", () => {
+    const pt = CHANGE.cultures(start, ["portugal"]), n = DAY.num(2026, 12, 1);
+    assert.deepEqual(pt.shows, { cultures: ["portugal"] });
+    const r = P.holidayRows(pt, n, "en").find((x) => x.id === "sao-joao-pt");
+    assert.deepEqual([r.on, r.changed], [false, false], "a regional row is unticked and not a change");
+    assert.ok(P.holidayRows(pt, n, "en").find((x) => x.id === "reis-pt").on, "a nationwide one is ticked");
+    assert.equal(summary(pt).label, "Portugal");
+    assert.equal(summary(pt).changed, 0);
+    const ticked = CHANGE.shows(pt, { "sao-joao-pt": true });
+    assert.deepEqual(ticked.shows, { cultures: ["portugal"], holidays: { "sao-joao-pt": true } });
+    assert.deepEqual(summary(ticked).label, "Portugal (custom)");
+    assert.equal(P.tr("backTo", { name: CULTURES.portugal }), "Back to Portugal", "the editor offers Back while summary says changed");
+    assert.equal(P.holidayRows(ticked, n, "en").find((x) => x.id === "sao-joao-pt").changed, true);
+    assert.equal(text(CHANGE.back(ticked)), text(pt), "Back removes it");
+    // Check all with a region chip: the rows the chip leaves
+    const norte = P.holidayRows(pt, n, "en").filter((x) => x.regions.includes("Norte")).map((x) => x.id);
+    assert.ok(norte.includes("sao-joao-pt"));
+    assert.equal(CHANGE.shows(pt, Object.fromEntries(norte.map((id) => [id, true]))).shows.holidays["sao-joao-pt"], true);
+    // Portugal unticked: the hand-ticked regional holiday stays; the untouched ones go off with it
+    assert.deepEqual(CHANGE.cultures(ticked, []).shows, { cultures: [], holidays: { "sao-joao-pt": true } });
+  });
   test("options: a default is left out, a cleared entity is removed, numbers go on their step and in range", () => {
     assert.equal(text(CHANGE.option(start, "entity", "")), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(CHANGE.option(start, "entity", undefined)), '{"type":"custom:skyfolk-card"}');

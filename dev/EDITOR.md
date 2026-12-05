@@ -36,7 +36,8 @@ Contents: [Rules](#rules-the-editor-keeps) ·
   the user presses Save.
 - **The editor writes the smallest YAML that says what the user chose.** A
   value equal to its default is left out; a holiday whose switch equals what
-  its culture preselects is left out. A card straight from the picker stays
+  its culture preselects (see "Calendars": its nationwide holidays) is left
+  out. A card straight from the picker stays
   `type: custom:skyfolk-card`.
 - **Viewers never download the editor.** It is a separate file,
   `skyfolk-editor.js`, next to the core, fetched only when somebody opens
@@ -160,9 +161,13 @@ card's own preview next to or under it). Top to bottom:
   "Romania (custom)" or "custom", then the counts.
 - **Calendars** (`shows.cultures`): the cultures and regions that preselect
   a set of holidays. A list with a checkbox each while there are few; a
-  multi-select dropdown from about seven. Ticking one ticks its holidays in
-  the list below; unticking it unticks those that no other ticked calendar
-  has. Changes the user made by hand stay (see "The stored YAML").
+  multi-select dropdown from about seven. Ticking one ticks its nationwide
+  holidays in the list below; a regional one (a `region` other than
+  "nationwide") stays unticked until the user ticks it by hand (Romania's
+  eight released regional holidays stay ticked, so no dashboard changes).
+  The help under the list says so. Unticking a calendar unticks those that
+  no other ticked calendar has. Changes the user made by hand stay (see
+  "The stored YAML"), a regional holiday ticked by hand among them.
   The user-facing word is "calendar" ("Skyfolk calendar" in
   `docs/DECISIONS.md`); the YAML key is `cultures`.
 - **Holidays** (`shows.holidays`): one list of every holiday of every
@@ -229,7 +234,7 @@ follows it exactly:
 ```yaml
 type: custom:skyfolk-card
 shows:
-  cultures: [romania]          # none, one or several; preselects their holidays
+  cultures: [romania]          # none, one or several; preselects their nationwide holidays
   holidays: { rusalii: false }  # only the changes to that preselection
   everyday: { snowman: false }  # only the changes to the defaults
 ```
@@ -241,7 +246,9 @@ alike, so they cannot drift apart:
 
 1. **A holiday** is on when `shows.holidays` names it → that value; else
    when the old `seasons:` names it → that value; else when it belongs to
-   one of the cultures in force.
+   one of the cultures in force and is nationwide (its `region`; Romania's
+   eight released regional holidays count as preselected too, see
+   "Calendars").
 2. **The cultures in force** are `shows.cultures` when the key is there (an
    empty list means none), else the default calendars (see open question 2;
    today that is the set every card already plays).
@@ -290,7 +297,8 @@ from the new preselection stays, one that no longer differs is dropped.
 "Back to <calendar>" is the way to drop them all.
 
 **"Check all" is a list of today's holidays.** It writes `true` for every
-visible holiday outside the preselection. A holiday that a later release
+visible holiday outside the preselection, a regional one the chip or the
+search leaves included. A holiday that a later release
 adds to a calendar the user did not tick stays off (see open question 5).
 
 **A value the editor cannot read** (`shows` that is not a map, a culture
@@ -439,7 +447,7 @@ Everything is in the core already or becomes a calendar fact
 | days before, days after, phases | `parts` |
 | "while it snows …" | `weather`, turned into words by a small table in the editor (family, band, phase) |
 | region tag and chip | a new fact `region` (being added as a calendar fact; text, e.g. "Maramureș", or none for nationwide) |
-| calendar tag, preselection | the cultures (see "Core changes") |
+| calendar tag, preselection | the cultures and the region (see "Core changes" and "Calendars") |
 | "ON NOW", taking turns, Coming up | the core's resolver (`resolveDate` today; its list of the shows that take turns once that is built) |
 
 Dates are written with `Intl.DateTimeFormat` in the language of

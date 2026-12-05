@@ -36,7 +36,7 @@ describe("calendar facts", () => {
   });
   test("a region for every holiday, as a list of names; the nationwide holidays say so, the regional ones name their regions, everyday shows have none", () => {
     // Armindeni is kept across the countryside, so it is "nationwide" too.
-    const REGIONAL = new Set(["maslenita", "cucii", "lazarelul", "junii-brasovului", "caloianul", "paparuda", "sambra-oilor", "tanjaua"]);
+    const REGIONAL = new Set(T.ROMANIA_REGIONAL_ON);
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);

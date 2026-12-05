@@ -47,14 +47,21 @@ describe("which shows are on (seasonOn)", () => {
     assert.equal(on("snowman", { shows: { holidays: { snowman: false } } }), true, "an everyday show is not a holiday");
     assert.equal(on("rusalii", { shows: { everyday: { rusalii: false } } }), true, "a holiday is not an everyday show");
   });
-  test("a calendar preselects its nationwide holidays only; Romania's regional ones stay preselected", () => {
+  test("a calendar preselects its nationwide holidays only; Romania's eight released regional ones stay preselected", () => {
     const mk = (id, cultures, region) => T.makeSeason({ id, date: T.DATE.fixed(9, 9), cultures, region });
     const nat = mk("zz-nat", ["portugal"], "nationwide"), reg = mk("zz-reg", ["portugal"], "Lisbon"), ro = mk("zz-ro", ["romania"], "Muntenia");
     assert.equal(T.seasonOn(nat, { shows: { cultures: ["portugal"] } }), true);
     assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"] } }), false, "a regional holiday waits to be switched on");
     assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"], holidays: { "zz-reg": true } } }), true);
-    assert.equal(T.seasonOn(ro, {}), true, "Romania's released regional holidays stay on");
-    assert.equal(T.seasonOn(T.season("cucii"), {}), true);
+    assert.equal(T.seasonOn(ro, {}), false, "a regional Romanian holiday added later waits to be switched on too");
+    assert.equal(T.seasonOn(ro, { shows: { holidays: { "zz-ro": true } } }), true);
+    assert.deepEqual([...T.ROMANIA_REGIONAL_ON].sort(), ["caloianul", "cucii", "junii-brasovului", "lazarelul", "maslenita", "paparuda", "sambra-oilor", "tanjaua"], "the eight released ones, by id");
+    assert.ok(Object.isFrozen(T.ROMANIA_REGIONAL_ON));
+    for (const id of T.ROMANIA_REGIONAL_ON) {
+      const s = T.season(id);
+      assert.ok(s && !s.region.includes("nationwide"), `${id}: a released regional Romanian holiday`);
+      assert.equal(T.seasonOn(s, {}), true, `${id}: stays preselected, so no dashboard changes`);
+    }
   });
   test("a holiday that names no culture follows its defaultOn", () => {
     const s = T.makeSeason({ id: "zz-nocult", date: T.DATE.fixed(9, 9), defaultOn: false });

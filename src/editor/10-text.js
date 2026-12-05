@@ -38,7 +38,7 @@ const TEXT = {
   "help.band_strength": "How far the temperature pushes the colours, 0.5 to 1.6",
   "help.phase_strength": "Strength of the dawn and dusk tint, 0.3 to 1.5",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
-  "help.cultures": "Each calendar ticks its holidays in the list below",
+  "help.cultures": "Each calendar ticks its nationwide holidays in the list below; tick a regional one yourself",
   // the label line under "Shows"
   custom: "custom",
   customOf: "{name} (custom)",

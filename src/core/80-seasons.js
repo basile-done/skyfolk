@@ -19,15 +19,17 @@
 //               part does not play: nothing waits for it (phaseOk)
 //   cultures    a holiday's calendars, ["romania"]: a card with one of them
 //               in force (shows.cultures, else DEFAULT_CULTURES) switches it
-//               on unless it says otherwise; a key of CULTURES. Everyday
-//               shows have none
+//               on unless it says otherwise, when it is nationwide (region);
+//               a key of CULTURES. Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
 //               names no culture) is on when the card says nothing of it; a
 //               holiday that names cultures may not set it false
-//   region      where a holiday is kept, for people (the editor's tags; it
-//               plays no part in the overlap rule): "nationwide", or the
-//               regions by name, broadest first ("Muntenia" or ["Muntenia",
-//               "Dobrogea"]); kept as a list. An everyday show has none.
+//   region      where a holiday is kept (the editor's tags; it plays no
+//               part in the overlap rule): "nationwide", or the regions by
+//               name, broadest first ("Muntenia" or ["Muntenia",
+//               "Dobrogea"]); kept as a list. A region other than
+//               "nationwide" also means its calendars do not preselect it
+//               (ROMANIA_REGIONAL_ON excepted). An everyday show has none.
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -139,10 +141,11 @@ function culturesOf(cfg) {
 }
 // A show the card names nowhere: a holiday with cultures follows them, a
 // calendar preselecting only its nationwide holidays (a regional one waits
-// to be switched on; Romania's released regional holidays stay preselected,
-// so no dashboard changes); any other show its defaultOn.
-const ROMANIA_REGIONAL_ON = "romania";
-const nationwide = (s) => !s.region || s.region.includes("nationwide") || s.cultures.includes(ROMANIA_REGIONAL_ON);
+// to be switched on; Romania's eight released regional holidays stay
+// preselected, so no dashboard changes: by id, so a regional holiday added
+// later is off like any other); any other show its defaultOn.
+const ROMANIA_REGIONAL_ON = Object.freeze(["caloianul", "cucii", "junii-brasovului", "lazarelul", "maslenita", "paparuda", "sambra-oilor", "tanjaua"]);
+const nationwide = (s) => !s.region || s.region.includes("nationwide") || ROMANIA_REGIONAL_ON.includes(s.id);
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) && nationwide(s) : s.defaultOn !== false);
 // Is a show switched on for this card? shows.holidays / shows.everyday
 // first, then the old seasons: (anything but false is on), then the
