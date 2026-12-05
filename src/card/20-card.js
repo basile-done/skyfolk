@@ -58,6 +58,7 @@ class SkyfolkCard extends HTMLElement {
     const bad = showsProblem(played);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = played;
+    this._raw = config; // as stored: the today card's editor finds this card's entry by it
     this._key = null;
     this._band = null;
     if (!this.shadowRoot) {

@@ -31,12 +31,35 @@ class SkyfolkTodayCard extends HTMLElement {
     return {};
   }
 
+  // Its editor sets up the whole of Skyfolk: the Skyfolk card's settings,
+  // written into that card's entry on Save (core/77-dashboard.js).
+  static getConfigElement() {
+    return document.createElement(NAMES.todayEditorTag);
+  }
+
   setConfig(config) {
     config = config || {};
     const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
+    this._tryMove();
+  }
+
+  // Settings this page's editor handed the dialog, now saved in this card's
+  // entry: moved into the Skyfolk card once no today editor is open (the
+  // dialog has finished its own save), after a short wait otherwise
+  // (DASH.WAIT), so the two saves do not cross. Only the page whose editor
+  // made the key moves it (DASH.ids).
+  _tryMove(tries = 0) {
+    clearTimeout(this._mv);
+    const p = pendingOf(this._config);
+    if (!p || !DASH.ids.has(p.id) || tries > 240) return;
+    this._mv = setTimeout(() => {
+      if (!this.isConnected) return;
+      if ([...EDITOR.shells].some((s) => s._today)) return this._tryMove(tries + 1);
+      dashMove(p.id, lovelaceOf(this)).then(() => { if (this._ui) this._ui.update(); });
+    }, tries ? 500 : DASH.WAIT);
   }
 
   set hass(hass) {
@@ -53,6 +76,8 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 
   connectedCallback() {
+    SkyfolkTodayCard._live.add(this);
+    this._tryMove();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -69,9 +94,12 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    SkyfolkTodayCard._live.delete(this);
+    clearTimeout(this._mv);
     if (this._ui) this._ui.close();
   }
 }
+SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {

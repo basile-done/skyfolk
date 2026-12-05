@@ -28,7 +28,7 @@ const CHANNELS = {
     selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
-    todayTag: "skyfolk-today-card", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
+    todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
     todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
   },
   dev: {
@@ -40,7 +40,7 @@ const CHANNELS = {
     selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
-    todayTag: "skyfolk-today-card-dev", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
+    todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
     todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
   },

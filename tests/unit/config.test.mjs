@@ -312,3 +312,66 @@ describe("preview overrides", () => {
     }
   });
 });
+
+// The dashboard's configuration (core/77-dashboard.js): where the "what's
+// on today" card's editor finds the Skyfolk card, in every layout, and how a
+// transient key is moved into it.
+describe("the Skyfolk card in the dashboard's configuration", () => {
+  const SKY = { type: "custom:skyfolk-card", intensity: 0.5 }, TODAY = { type: "custom:skyfolk-today-card" };
+  test("found in a masonry view, in sections, in stacks and grids, in a conditional card; the view shown now first", () => {
+    const at = (dash, view) => T.dashTarget(dash, view);
+    assert.deepEqual(at({ views: [{ cards: [TODAY, SKY] }] }, 0).path, ["views", 0, "cards", 1]);
+    assert.deepEqual(at({ views: [{ type: "sections", sections: [{ cards: [TODAY] }, { cards: [{ type: "tile" }, SKY] }] }] }, 0).path, ["views", 0, "sections", 1, "cards", 1]);
+    assert.deepEqual(at({ views: [{ cards: [{ type: "vertical-stack", cards: [{ type: "grid", cards: [TODAY, SKY] }] }] }] }, 0).path, ["views", 0, "cards", 0, "cards", 0, "cards", 1]);
+    assert.deepEqual(at({ views: [{ cards: [{ type: "conditional", conditions: [], card: SKY }] }] }, 0).path, ["views", 0, "cards", 0, "card"]);
+    const two = { views: [{ title: "Home", cards: [SKY] }, { path: "garden", cards: [TODAY, { ...SKY, intensity: 0.7 }] }] };
+    const t = at(two, 1);
+    assert.deepEqual([t.state, t.path, t.here, t.view, t.count], ["ok", ["views", 1, "cards", 1], true, { index: 1, title: "garden" }, 1]);
+    const other = at({ views: [{ title: "Home", cards: [SKY] }, { title: "Garden", cards: [TODAY] }] }, 1);
+    assert.deepEqual([other.state, other.here, other.view.title, other.path], ["ok", false, "Home", ["views", 0, "cards", 0]], "none in this view: the first view that has one, said so");
+    assert.equal(at({ views: [{ cards: [{ type: "custom:weather-background" }] }] }, 0).path.join("/"), "views/0/cards/0", "the old alias counts");
+    assert.equal(at({ views: [{ cards: [{ type: "custom:skyfolk-card-dev" }] }] }, 0).state, "none", "another build's card is not this build's");
+  });
+  test("two or more in the view: the one drawing on the page (its entry equals the drawing card's config), else the first; the count is told", () => {
+    const a = { ...SKY, intensity: 0.6 }, b = { ...SKY, intensity: 0.9 }, dash = { views: [{ cards: [a, TODAY, b] }] };
+    const first = T.dashTarget(dash, 0);
+    assert.deepEqual([first.count, first.path, first.index], [2, ["views", 0, "cards", 0], 0]);
+    assert.deepEqual(T.dashTarget(dash, 0, b).path, ["views", 0, "cards", 2]);
+    assert.deepEqual(T.dashTarget(dash, 0, { type: "x" }).path, ["views", 0, "cards", 0]);
+  });
+  test("none, a strategy dashboard, a view made by a strategy; the view from the address", () => {
+    assert.deepEqual(T.dashTarget({ views: [{ cards: [TODAY] }] }, 0), { state: "none" });
+    assert.deepEqual(T.dashTarget({ strategy: { type: "original-states" } }, 0), { state: "strategy" });
+    assert.deepEqual(T.dashTarget({ views: [{ strategy: { type: "x" }, cards: [SKY] }] }, 0), { state: "none" });
+    assert.deepEqual(T.dashTarget(null, 0), { state: "none" });
+    const dash = { views: [{ path: "home" }, { path: "garden" }, {}] };
+    assert.equal(T.viewFromUrl(dash, "/lovelace/garden"), 1);
+    assert.equal(T.viewFromUrl(dash, "/dashboard-x/2"), 2);
+    assert.equal(T.viewFromUrl(dash, "/lovelace"), 0);
+    assert.equal(T.viewFromUrl(dash, "/lovelace/9"), 0);
+  });
+  test("setAtPath copies only the way down; the transient key is moved into the Skyfolk card and taken away, in one config", () => {
+    const dash = { title: "D", views: [{ cards: [{ type: "custom:weather-background", grid_options: { columns: 12 } }, { ...TODAY, [T.PENDING_KEY]: { id: "k1", path: ["views", 0, "cards", 0], config: { type: "custom:skyfolk-card", intensity: 0.4, grid_options: { columns: 12 } } } }] }, { cards: [{ type: "tile" }] }] };
+    const frozen = JSON.stringify(dash);
+    const m = T.pendingMove(dash, "k1");
+    assert.equal(JSON.stringify(dash), frozen, "the given config is not changed");
+    assert.deepEqual(m.config.views[0].cards, [{ type: "custom:weather-background", intensity: 0.4, grid_options: { columns: 12 } }, TODAY], "the alias stays the alias");
+    assert.equal(m.config.views[1], dash.views[1], "the rest is shared, not copied");
+    assert.equal(m.config.title, "D");
+    assert.deepEqual(T.pendingMove(dash, "other"), { error: "missing" }, "not saved yet (or another page's key)");
+    // the Skyfolk card moved since: the first of the today card's view
+    const moved = { views: [{ cards: [{ type: "tile" }, { ...TODAY, [T.PENDING_KEY]: { id: "k2", path: ["views", 0, "cards", 0], config: { intensity: 0.4 } } }, SKY] }] };
+    assert.deepEqual(T.pendingMove(moved, "k2").config.views[0].cards, [{ type: "tile" }, TODAY, { intensity: 0.4, type: "custom:skyfolk-card" }]);
+    const gone = { views: [{ cards: [{ ...TODAY, [T.PENDING_KEY]: { id: "k3", path: ["views", 0, "cards", 5], config: {} } }] }] };
+    assert.deepEqual(T.pendingMove(gone, "k3"), { error: "none" });
+    assert.equal(T.pendingOf({ [T.PENDING_KEY]: { id: "", path: [], config: {} } }), null, "a key without an id is no key");
+    assert.deepEqual(T.setAtPath({ a: { b: 1, c: 2 } }, ["a", "b"], undefined), { a: { c: 2 } });
+  });
+  test("read-only dashboards: YAML mode, generated, a strategy", () => {
+    assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] } }), null);
+    assert.equal(T.dashReadOnly({ mode: "yaml", config: { views: [] } }), "yaml");
+    assert.equal(T.dashReadOnly({ mode: "generated", config: { views: [] } }), "generated");
+    assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] }, rawConfig: { strategy: { type: "x" } } }), "strategy");
+    assert.equal(T.dashReadOnly(null), null);
+  });
+});
