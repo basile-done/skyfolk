@@ -1,0 +1,27 @@
+22 June, small hours: a look at the bare hill by its lamp | sao-joao-pt:lead,clear-night,night,rising,15
+22 June, dawn: the moss pressed down | sao-joao-pt:lead,sunny,dawn,14
+22 June, morning: the houses go on the hill | sao-joao-pt:lead,sunny,morning,22
+22 June, afternoon: sheep and shepherd | sao-joao-pt:lead,partlycloudy,afternoon,24
+22 June, dusk: the water runs, the flags go in the basil | sao-joao-pt:lead,clear-night,dusk,21
+22 June, evening: the hill lit, the hammer tried once | sao-joao-pt:lead,clear-night,night,rising:0,19
+22 June, storm: one look at the hill | sao-joao-pt:lead,lightning-rainy,afternoon,17
+23 June, small hours: the lit hill, the pots on the sills | sao-joao-pt:day:0,clear-night,night,rising,16
+23 June, dawn: the herb heap is laid | sao-joao-pt:day:0,sunny,dawn,16
+23 June, morning: a basil pot carried, a first tap | sao-joao-pt:day:0,sunny,morning,21
+23 June, afternoon: hammer, leek, a sniff | sao-joao-pt:day:0,sunny,afternoon,25
+23 June, dusk: the basil given, the fire lit, a first balloon | sao-joao-pt:day:0,clear-night,dusk,22
+23 June, night: taps, the jump, balloons in a breeze | sao-joao-pt:day:0,clear-night,night,rising:0,20
+23 June, night, wind: lights race low, no launch | sao-joao-pt:day:0,windy,night,rising:0,18
+23 June, night, rain: the hammer on the umbrella, no balloons, an unlit heap | sao-joao-pt:day:0,rainy,night,rising:0,16
+23 June, night, storm: one tap and home | sao-joao-pt:day:0,lightning-rainy,night,rising:0,17
+23 June, night, heat: far lights only, everyone back from the fire | sao-joao-pt:day:0,clear-night,night,rising:0,hot,31
+23 June, night, snow: snow knocked off a head, the fire steams | sao-joao-pt:day:0,snowy,night,rising:0,freezing,-2
+23 June, night, fog: glows | sao-joao-pt:day:0,fog,night,rising:0,15
+24 June, small hours: still out, the dying fire, the last lights | sao-joao-pt:day:1,clear-night,night,rising,17
+24 June, dawn, fair: dew on the cheek, the sunrise | sao-joao-pt:day:1,sunny,dawn,15
+24 June, dawn, rain: rain on the cheek | sao-joao-pt:day:1,rainy,dawn,14
+24 June, dawn, cloud: sitting, a stretch | sao-joao-pt:day:1,cloudy,dawn,15
+24 June, morning: the walk home, a pot stroked, the fire grey | sao-joao-pt:day:1,sunny,morning,20
+24 June, afternoon: children at the hill | sao-joao-pt:day:1,sunny,afternoon,26
+24 June, dusk: the basil goes home | sao-joao-pt:day:1,clear-night,dusk,22
+24 June, evening: the hill and a passer-by | sao-joao-pt:day:1,clear-night,night,rising:0,19
