@@ -280,7 +280,9 @@ async function handover(run, look, a, C, D, spot) {
   C.place(k, x + s * 30, a.y, -s);
   C.pose(k, STAND, -s);
   run.fx(k.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
-  if (!(await C.hold([[a, MR_STAND, s]], 450)) || !(await C.walk(k, null, x))) return false;
+  // (the walk's own end pose is the walker's stand: the child's is set after it)
+  const step = async (to) => (await C.walk(k, null, to)) && (C.pose(k, STAND), true);
+  if (!(await C.hold([[a, MR_STAND, s]], 450)) || !(await step(x))) return false;
   const pk = run.wear(a.el, S.packet, HOLD.mraz[0], HOLD.mraz[1], "packet");
   if (!(await C.hold([[a, MR_GIVE, s], [k, REACH, -s]], 1100))) return false;
   pk.remove();
@@ -288,7 +290,7 @@ async function handover(run, look, a, C, D, spot) {
   see(D, "gave");
   puff(run, a.x + s * (a.w / 2), a.y - 22, { n: 5, spread: 16, colour: "#fff3b0" });
   if (!(await C.hold([[a, MR_STAND, s], [k, [CHEER, JUMP], -s]], 1400, 350))) return false;
-  if (!(await C.walk(k, null, x + s * 44))) return false;
+  if (!(await step(x + s * 44))) return false;
   run.fx(k.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in", fill: "forwards" });
   return C.hold([[a, MR_STAND, dir]], 600);
 }
