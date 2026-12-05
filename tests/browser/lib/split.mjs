@@ -1,10 +1,10 @@
 // The files the CI shards split by show (tests/tools/shards.mjs): the
-// conformance suites (lib/conformance.mjs), keep-clear.test.mjs and
+// conformance suites (lib/conformance.mjs), keep-clear-shows.test.mjs and
 // phases.test.mjs. A shard runs such a file with SF_SEASON=<its shows>
 // (the seasons of the fixtures build, comma-separated), and the file checks
-// only those; SF_SHARED=<files> (keep-clear,phases) names the files whose
-// other tests, the ones not about one show, run in this shard too. With
-// SF_SEASON empty everything runs, as before the split.
+// only those; SF_SHARED=<files> (phases) names the files whose other tests,
+// the ones not about one show, run in this shard too. With SF_SEASON empty
+// everything runs, as before the split.
 import { seasonFiles, FIXTURE_SEASONS } from "../../../dev/build.mjs";
 
 // The seasons a SF_SEASON value selects, in build order: all of them when it

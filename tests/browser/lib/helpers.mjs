@@ -22,6 +22,19 @@ export function rhythm(run, pause = 3) {
 // SOON: what follows at once or after a short fade on an idle machine (a
 // fade, a dialog's effect, a re-measure); LATER: what comes with the show's
 // own pace (the next pass, a periodic check).
+// In the page: a show ready to play one part by hand (keep-clear.test.mjs,
+// keep-clear-shows.test.mjs): its self-test weather (a phase its part
+// allows), the automatic windows stopped, one sequence per window; the
+// decorations (caps of the weather before) settled.
+export const prepareShow = (p, id, part) => p.evaluate(async ([id, part]) => {
+  const s = sfTest.season(id), w = { ...((s.selftest && s.selftest.weather) || {}) }, ph = s.parts[part] && s.parts[part].phases;
+  if (ph && !ph.includes(w.phase)) w.phase = ph[0];
+  sfTest.SHOW.stop();
+  sfTest.SHOW.FIRST = 1e9;
+  sfTest.SHOW.runMs = () => 1;
+  wb.setPreview(w);
+  await T.until(T.decorSettled, 30000, 50);
+}, [id, part]);
 export const SOON = 10000, LATER = 30000;
 // Wait for an in-page condition (polls every 50 ms; works with the fake clock).
 export const until = (p, fn, arg, timeout = SOON) => p.waitForFunction(fn, arg, { timeout, polling: 50 });

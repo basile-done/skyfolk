@@ -2,106 +2,156 @@
 // (.github/workflows/tests.yml) and the local full run
 // (tests/tools/full-run.mjs), balanced by expected duration.
 //
-//   node tests/tools/shards.mjs                       # print the plan (32 shards)
+//   node tests/tools/shards.mjs                       # print the plan (25 shards)
 //   node tests/tools/shards.mjs --count 8             # the plan for another count
-//   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 more shows came, each 250 s (a dry run)
-//   node tests/tools/shards.mjs --run 3/32            # run shard 3 of 32 (npm run test:shard -- 3/32)
+//   node tests/tools/shards.mjs --add-shows tables    # as if the shows the tables name but this branch has not came (a dry run)
+//   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 made-up shows came, each 250 s (a dry run)
+//   node tests/tools/shards.mjs --run 3/25            # run shard 3 of 25 (npm run test:shard -- 3/25)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the files
 // that loop over every show are split by show (SPLIT below: the two
-// conformance files, keep-clear.test.mjs and phases.test.mjs): a shard that
-// gets shows runs those files with SF_SEASON=<its shows>
-// (tests/browser/lib/split.mjs), and the tests of keep-clear and phases not
-// about one show run in one shard (SF_SHARED). Every other file goes to
-// exactly one shard. Files and shows are found on disk, so a new one is
-// never left out; one missing from the timing tables below gets a default
-// estimate. The tables come from a full run: node tests/tools/timings.mjs
-// <its folder> prints them refreshed.
+// conformance files, keep-clear-shows.test.mjs and phases.test.mjs): a
+// shard that gets shows runs those files with SF_SEASON=<its shows>
+// (tests/browser/lib/split.mjs), and the tests of phases not about one show
+// run in one shard (SF_SHARED). Every other file goes to exactly one shard.
+// Files and shows are found on disk, so a new one is never left out; one
+// missing from the timing tables below gets a default estimate. An entry
+// for a file or show this branch does not have is ignored (the tables are
+// measured where more shows exist; they apply once those are merged). The
+// tables come from a full run: node tests/tools/timings.mjs <its folder>
+// prints them refreshed.
 //
 // Each shard runs its files two at a time (--test-concurrency=2), so its
 // time is estimated as two lanes: files longest first, each on the lane that
-// is free first. Units (a file, one show of every split file, or the shared
-// tests of a split file) are placed longest first on the shard whose
-// estimate stays the lowest, ties to the lower shard number: the plan
-// depends only on the file list, the show lists and the tables.
+// is free first, each file START seconds more than its tests (its browser,
+// its page), and SHARD_START seconds once for the shard (December 2026: this
+// model's error on a measured run was a median of +3%, at most +12%). Units
+// (a file, one show of every split file, or the shared tests of a split
+// file) are placed longest first on the shard whose estimate stays the
+// lowest, ties to the lower shard number: the plan depends only on the file
+// list, the show lists and the tables.
 //
-// The count: a shard should end within TARGET_MINUTES, its estimate raised
-// by MARGIN (shards of a loaded run took up to ~10% over their estimate,
-// December 2026). shardsFor() is the fewest shards that do; DEFAULT_COUNT
-// is the workflow's matrix and the local run's count, and
-// tests/unit/shards.test.mjs fails when it is fewer.
+// The count: DEFAULT_COUNT (25, chosen in December 2026 from the measured
+// tables: the longest shard ~20 min with the 76 shows then measured) is the
+// workflow's matrix and the local run's count. A shard should end within
+// TARGET_MINUTES with its estimate raised by MARGIN (the model's worst
+// error), under the 35-minute limit with room for setup; shardsFor() is the
+// fewest shards that do, and tests/unit/shards.test.mjs fails when it is
+// more than DEFAULT_COUNT.
+//
+// --run builds the test builds (tests/.build/) first, unless SF_PREBUILT=1
+// says they are built already: the local full run builds them once before
+// any shard starts and sets it, so no shard and no test file builds again
+// (lib/browser.mjs).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { seasonFiles, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { seasonFiles, FIXTURE_SEASONS, writeTestBuilds } from "../../dev/build.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const DEFAULT_COUNT = 32, TARGET_MINUTES = 20, MARGIN = 1.15;
+export const DEFAULT_COUNT = 25, TARGET_MINUTES = 25, MARGIN = 1.12;
+// seconds a file adds to its tests' own time, and a shard to its files'
+export const START = 30, SHARD_START = 60;
 
-// Seconds per file and per season, from a full local run (Node 24, system
-// Chrome, --test-concurrency=2; November 2026). Rough is fine: they only
-// balance the shards. Refresh them when a file changes a lot.
+// Seconds per file: its tests' own time, from a full local run (Node 24,
+// --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
+// included: their entries apply once they are merged). Rough is fine: they
+// only balance the shards. Not here: whats-on.test.mjs and
+// open-page.test.mjs (measured at 2 s, which cannot be their real time: the
+// default DEFAULT_FILE applies), and the files split by show (SPLIT).
 export const FILE_SECONDS = {
-  "caps.test.mjs": 10, "demo.test.mjs": 12, "puddles.test.mjs": 90, "dev-build.test.mjs": 46, "editor.test.mjs": 30, "dialogs.test.mjs": 33, "fallback.test.mjs": 28,
-  "looks.test.mjs": 80, "render.test.mjs": 3, "santa.test.mjs": 71, "schedule.test.mjs": 240,
-  "screens.test.mjs": 290, "scroll.test.mjs": 85, "selftest-real-ha.test.mjs": 96, "selftest.test.mjs": 125,
-  "show-files.test.mjs": 80, "sleigh.test.mjs": 95, "sleigh-gifts.test.mjs": 73, "tree.test.mjs": 40, "fireworks.test.mjs": 106, "midnight.test.mjs": 59, "eggs.test.mjs": 82, "teardown.test.mjs": 32, "url-preview.test.mjs": 34,
-  "phases-sequences.test.mjs": 160,
-  "seasons/anul-nou.test.mjs": 52, "seasons/armindeni.test.mjs": 110, "seasons/boboteaza.test.mjs": 96, "seasons/chandeleur-fr.test.mjs": 130, "seasons/fete-de-la-musique-fr.test.mjs": 120, "seasons/poisson-d-avril-fr.test.mjs": 110, "seasons/premier-mai-fr.test.mjs": 130, "seasons/quatorze-juillet-fr.test.mjs": 130, "seasons/bozic-rs.test.mjs": 105, "seasons/prvi-maj-rs.test.mjs": 165, "seasons/sretenje-rs.test.mjs": 120, "seasons/caloianul.test.mjs": 103,
-  "seasons/christmas.test.mjs": 113, "seasons/christmas-us.test.mjs": 150, "seasons/noel-fr.test.mjs": 80, "seasons/cucii.test.mjs": 76, "seasons/weihnachten-de.test.mjs": 70, "seasons/silvester-de.test.mjs": 125, "seasons/new-year-us.test.mjs": 150, "seasons/jour-de-l-an-fr.test.mjs": 110, "seasons/oud-en-nieuw-nl.test.mjs": 110, "seasons/nova-godina-rs.test.mjs": 105, "seasons/ostern-de.test.mjs": 115, "seasons/pasen-nl.test.mjs": 240, "seasons/easter-us.test.mjs": 220, "seasons/paques-fr.test.mjs": 180, "seasons/vaskrs-rs.test.mjs": 200,
-  "seasons/dauwtrappen-nl.test.mjs": 165, "seasons/dierendag-nl.test.mjs": 110, "seasons/dragobete.test.mjs": 70, "seasons/fireflies.test.mjs": 110, "seasons/florii.test.mjs": 70, "seasons/ignat.test.mjs": 76,
-  "seasons/junii-brasovului.test.mjs": 105, "seasons/karneval-de.test.mjs": 120, "seasons/kerst-nl.test.mjs": 60, "seasons/koningsdag-nl.test.mjs": 115, "seasons/martinstag-de.test.mjs": 120, "seasons/siebenschlaefer-de.test.mjs": 110, "seasons/lazarelul.test.mjs": 92,
-  "seasons/martisor.test.mjs": 103, "seasons/maslenita.test.mjs": 143, "seasons/mos-nicolae.test.mjs": 29, "seasons/opt-martie.test.mjs": 96,
-  "seasons/paparuda.test.mjs": 105, "seasons/paste.test.mjs": 58, "seasons/sambra-oilor.test.mjs": 162, "seasons/rusalii.test.mjs": 75, "seasons/sanziene.test.mjs": 58,
-  "seasons/sf-andrei.test.mjs": 94, "seasons/sf-ilie.test.mjs": 121, "seasons/sf-maria.test.mjs": 82,
-  "seasons/snowman.test.mjs": 49, "seasons/tanjaua.test.mjs": 97, "seasons/unu-iunie.test.mjs": 79, "seasons/ziua-nationala.test.mjs": 62,
-  "seasons/thanksgiving-us.test.mjs": 160, "seasons/halloween-us.test.mjs": 125, "seasons/independence-day-us.test.mjs": 150, "seasons/groundhog-day-us.test.mjs": 140,
+  "caps.test.mjs": 23, "demo.test.mjs": 15, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
+  "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
+  "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
+  "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
+  "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
+  "seasons/anul-nou.test.mjs": 77, "seasons/armindeni.test.mjs": 175, "seasons/boboteaza.test.mjs": 97,
+  "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
+  "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/christmas.test.mjs": 119,
+  "seasons/cucii.test.mjs": 151, "seasons/dauwtrappen-nl.test.mjs": 150, "seasons/dia-da-espiga-pt.test.mjs": 281,
+  "seasons/dierendag-nl.test.mjs": 91, "seasons/dragobete.test.mjs": 73, "seasons/easter-us.test.mjs": 154,
+  "seasons/festa-da-coca-pt.test.mjs": 346, "seasons/fete-de-la-musique-fr.test.mjs": 84,
+  "seasons/fireflies.test.mjs": 262, "seasons/florii.test.mjs": 119, "seasons/fogaceiras-pt.test.mjs": 210,
+  "seasons/groundhog-day-us.test.mjs": 110, "seasons/halloween-us.test.mjs": 30, "seasons/ignat.test.mjs": 77,
+  "seasons/independence-day-us.test.mjs": 78, "seasons/jour-de-l-an-fr.test.mjs": 84,
+  "seasons/junii-brasovului.test.mjs": 232, "seasons/karneval-de.test.mjs": 346, "seasons/kerst-nl.test.mjs": 34,
+  "seasons/koningsdag-nl.test.mjs": 97, "seasons/lazarelul.test.mjs": 115, "seasons/madeiro-pt.test.mjs": 249,
+  "seasons/maias-pt.test.mjs": 194, "seasons/maios-pt.test.mjs": 314, "seasons/martinstag-de.test.mjs": 171,
+  "seasons/martisor.test.mjs": 152, "seasons/maslenita.test.mjs": 146, "seasons/mos-nicolae.test.mjs": 37,
+  "seasons/new-year-us.test.mjs": 128, "seasons/nicolinas-pt.test.mjs": 182, "seasons/noel-fr.test.mjs": 53,
+  "seasons/nova-godina-rs.test.mjs": 84, "seasons/opt-martie.test.mjs": 99, "seasons/ostern-de.test.mjs": 140,
+  "seasons/oud-en-nieuw-nl.test.mjs": 65, "seasons/pao-por-deus-pt.test.mjs": 253,
+  "seasons/paparuda.test.mjs": 180, "seasons/paques-fr.test.mjs": 154, "seasons/pasen-nl.test.mjs": 212,
+  "seasons/paste.test.mjs": 97, "seasons/poisson-d-avril-fr.test.mjs": 236, "seasons/premier-mai-fr.test.mjs": 131,
+  "seasons/prvi-maj-rs.test.mjs": 167, "seasons/quatorze-juillet-fr.test.mjs": 157,
+  "seasons/reis-pt.test.mjs": 508, "seasons/rusalii.test.mjs": 75, "seasons/sambra-oilor.test.mjs": 189,
+  "seasons/santo-antonio-pt.test.mjs": 233, "seasons/sanziene.test.mjs": 94, "seasons/sao-joao-pt.test.mjs": 654,
+  "seasons/sao-martinho-pt.test.mjs": 282, "seasons/senhora-da-agonia-pt.test.mjs": 303,
+  "seasons/sf-andrei.test.mjs": 98, "seasons/sf-ilie.test.mjs": 137, "seasons/sf-maria.test.mjs": 103,
+  "seasons/siebenschlaefer-de.test.mjs": 274, "seasons/silvester-de.test.mjs": 92, "seasons/snowman.test.mjs": 52,
+  "seasons/sretenje-rs.test.mjs": 203, "seasons/tanjaua.test.mjs": 140, "seasons/thanksgiving-us.test.mjs": 172,
+  "seasons/unu-iunie.test.mjs": 77, "seasons/vaskrs-rs.test.mjs": 173,
+  "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
+  "seasons/ziua-nationala.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
+  "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
+  "tree.test.mjs": 22, "url-preview.test.mjs": 39,
 };
-// [conformance-parts, conformance-rules] seconds for one season. Since every
-// part plays in every condition family and temperature band (8 runs a part,
-// lib/matrix.mjs) conformance-parts takes about four times what it did: the
-// parts of christmas, ignat, rusalii, sanziene, sf-ilie, sf-maria, snowman,
-// unu-iunie, ziua-nationala and test-hello measured (November 2026, one file at a time),
-// the others scaled by that factor. The nine regional shows' parts measured
-// in December 2026 (both files at once).
+// [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
+// show (a test season: the first two only, keep-clear-shows checks the
+// shipped shows), from the same run. Every part plays in every condition
+// family and temperature band (8 runs a part, lib/matrix.mjs).
 export const SEASON_SECONDS = {
-  "anul-nou": [375, 7], "chandeleur-fr": [480, 12], "fete-de-la-musique-fr": [480, 12], "poisson-d-avril-fr": [480, 12], "premier-mai-fr": [480, 12], "quatorze-juillet-fr": [480, 12], "dauwtrappen-nl": [300, 12], "dierendag-nl": [420, 12], "koningsdag-nl": [450, 12], "bozic-rs": [450, 12], "prvi-maj-rs": [450, 12], "sretenje-rs": [400, 12], armindeni: [420, 12], boboteaza: [275, 11], caloianul: [545, 12], christmas: [495, 9],
-  cucii: [400, 18], dragobete: [415, 7], fireflies: [60, 7], florii: [425, 7], ignat: [465, 9], "junii-brasovului": [330, 12],
-  lazarelul: [315, 16], martisor: [290, 7], maslenita: [725, 12], "mos-nicolae": [360, 7], "opt-martie": [450, 7],
-  paparuda: [395, 6], paste: [360, 7], rusalii: [460, 6], "sambra-oilor": [475, 12], sanziene: [360, 7],
-  "sf-andrei": [490, 6], "sf-ilie": [505, 6], "sf-maria": [440, 6], snowman: [105, 7], tanjaua: [555, 12],
-  "karneval-de": [480, 12], "martinstag-de": [450, 12], "siebenschlaefer-de": [380, 10],
-  "test-hello": [170, 6], "test-tree-sleigh": [435, 30], "christmas-us": [450, 12], "noel-fr": [480, 12], "unu-iunie": [270, 7], "ziua-nationala": [385, 6], "weihnachten-de": [360, 12], "silvester-de": [225, 35], "new-year-us": [220, 40], "test-midnight-fireworks": [340, 34], "test-eggs": [300, 33], "kerst-nl": [465, 32], "jour-de-l-an-fr": [300, 40], "oud-en-nieuw-nl": [400, 30], "nova-godina-rs": [195, 32], "ostern-de": [225, 32], "pasen-nl": [225, 35], "easter-us": [230, 33], "paques-fr": [240, 32], "vaskrs-rs": [250, 39],
-  "thanksgiving-us": [450, 12], "halloween-us": [450, 12], "independence-day-us": [400, 12], "groundhog-day-us": [400, 12],
+  "a-festa-pt": [435, 17, 25], "anul-nou": [365, 13, 21], armindeni: [450, 13, 20], boboteaza: [370, 16, 18],
+  "bozic-rs": [356, 14, 34], caloianul: [547, 13, 24], "caretos-pt": [130, 17, 21], "chandeleur-fr": [210, 6, 26],
+  christmas: [527, 13, 20], "christmas-us": [249, 6, 12], cucii: [405, 18, 21], "dauwtrappen-nl": [151, 7, 21],
+  "dia-da-espiga-pt": [115, 8, 19], "dierendag-nl": [198, 10, 26], dragobete: [441, 13, 21],
+  "easter-us": [199, 6, 11], "festa-da-coca-pt": [178, 10, 27], "fete-de-la-musique-fr": [167, 19, 22],
+  fireflies: [54, 9, 14], florii: [449, 13, 26], "fogaceiras-pt": [167, 10, 25], "groundhog-day-us": [183, 6, 16],
+  "halloween-us": [374, 10, 14], ignat: [494, 16, 21], "independence-day-us": [262, 12, 23],
+  "jour-de-l-an-fr": [241, 7, 14], "junii-brasovului": [346, 12, 27], "karneval-de": [327, 12, 27],
+  "kerst-nl": [441, 10, 16], "koningsdag-nl": [252, 6, 21], lazarelul: [448, 17, 26], "madeiro-pt": [438, 10, 18],
+  "maias-pt": [236, 8, 21], "maios-pt": [352, 6, 20], "martinstag-de": [355, 18, 37], martisor: [381, 13, 24],
+  maslenita: [703, 12, 44], "mos-nicolae": [428, 13, 20], "new-year-us": [179, 10, 17],
+  "nicolinas-pt": [176, 33, 28], "noel-fr": [432, 6, 16], "nova-godina-rs": [171, 6, 20],
+  "opt-martie": [482, 6, 25], "ostern-de": [196, 7, 11], "oud-en-nieuw-nl": [250, 11, 18],
+  "pao-por-deus-pt": [314, 11, 29], paparuda: [411, 6, 18], "paques-fr": [220, 7, 11], "pasen-nl": [192, 6, 11],
+  paste: [434, 13, 22], "poisson-d-avril-fr": [162, 11, 22], "premier-mai-fr": [156, 6, 19],
+  "prvi-maj-rs": [310, 14, 22], "quatorze-juillet-fr": [292, 17, 22], "reis-pt": [399, 10, 26],
+  rusalii: [454, 12, 24], "sambra-oilor": [578, 12, 36], "santo-antonio-pt": [277, 10, 24], sanziene: [396, 6, 22],
+  "sao-joao-pt": [277, 30, 27], "sao-martinho-pt": [429, 10, 27], "senhora-da-agonia-pt": [334, 10, 18],
+  "sf-andrei": [456, 12, 21], "sf-ilie": [550, 13, 32], "sf-maria": [423, 13, 24],
+  "siebenschlaefer-de": [150, 13, 21], "silvester-de": [166, 10, 14], snowman: [100, 13, 21],
+  "sretenje-rs": [152, 6, 13], tanjaua: [562, 13, 29], "test-eggs": [319, 6], "test-hello": [177, 12],
+  "test-midnight-fireworks": [315, 7], "test-tree-sleigh": [440, 13], "thanksgiving-us": [451, 20, 20],
+  "unu-iunie": [298, 7, 13], "vaskrs-rs": [208, 10, 14], "vinte-e-cinco-de-abril-pt": [148, 6, 18],
+  "weihnachten-de": [278, 6, 17], "ziua-nationala": [416, 12, 24],
 };
-// Seconds for one show in the other files split by show, the per-show test
-// of each (keep-clear: its main part played with the strip lower down;
-// phases: every date of the holiday at every step of every simulated day),
-// and the tests of each not about one show (SHARED_SECONDS, run in one
-// shard). Until a full run measures them (node tests/tools/timings.mjs):
-// keep-clear took ~23 min for 60 shows and ~30 min for 76 in one file,
-// phases ~8 min for 60 (December 2026).
+// phases.test.mjs, split by show: its per-show test (every date of the
+// holiday at every step of every simulated day) and its tests not about one
+// show (SHARED_SECONDS, run in one shard). The run of 5 December 2026
+// measured the file only whole: 907 s for 76 shows. Until a run measures
+// it by show (node tests/tools/timings.mjs), an estimate: about 70 s for the
+// shared tests and the rest spread evenly, ~11 s a show.
 export const SHOW_SECONDS = {
-  "keep-clear.test.mjs": {},
   "phases.test.mjs": {},
 };
-export const SHARED_SECONDS = { "keep-clear.test.mjs": 150, "phases.test.mjs": 120 };
-export const DEFAULT_FILE = 60, DEFAULT_SEASON = [390, 7], DEFAULT_SHOW = { "keep-clear.test.mjs": 24, "phases.test.mjs": 7 };
-const START = 2; // per file: browser launch and test build
+export const SHARED_SECONDS = { "phases.test.mjs": 70 };
+export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = { "phases.test.mjs": 11 };
 
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
 // split file that checks one of them with SF_SEASON=<its shows>
-// (tests/browser/lib/split.mjs); keep-clear's and phases' other tests run in
-// one shard, the one SF_SHARED names them in.
+// (tests/browser/lib/split.mjs); phases' other tests run in one shard, the
+// one SF_SHARED names them in.
+const seasonSec = (i) => (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[i] ?? DEFAULT_SEASON[i];
 export const SPLIT = {
-  "conformance-parts.test.mjs": { shows: "fixtures", sec: (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[0] },
-  "conformance-rules.test.mjs": { shows: "fixtures", sec: (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[1] },
-  "keep-clear.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["keep-clear.test.mjs"]?.[id] ?? DEFAULT_SHOW["keep-clear.test.mjs"] },
+  "conformance-parts.test.mjs": { shows: "fixtures", sec: seasonSec(0) },
+  "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
+  "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
 };
 // SF_SHARED's name of a split file
@@ -122,7 +172,7 @@ export function browserFiles(dir = BROWSER_DIR) {
 
 // Every season the conformance files check (the fixtures build), in build order.
 export const seasonIds = () => seasonFiles([FIXTURE_SEASONS]).map((s) => s.id);
-// The card's own shows (keep-clear and phases check these), in build order.
+// The card's own shows (keep-clear-shows and phases check these), in build order.
 export const showIds = () => seasonFiles().map((s) => s.id);
 
 // Two lanes, longest first, each job on the lane free first.
@@ -131,11 +181,13 @@ export function laneTime(jobs) {
   for (const j of [...jobs].sort((a, b) => b - a)) lanes[lanes[0] <= lanes[1] ? 0 : 1] += j;
   return Math.max(...lanes);
 }
+// A shard's estimate: its jobs on two lanes, and its own start.
+export const shardTime = (jobs) => (jobs.length ? SHARD_START + laneTime(jobs) : 0);
 
 // The plan: [{ shard, files, seasons, shared, jobs, est }], shard counted
 // from 1. seasons: the shard's shows (SF_SEASON), in build order; shared:
 // the split files whose other tests run there (SF_SHARED); jobs: seconds per
-// file; est: seconds on two lanes. A unit is a file, one show of every split
+// file (START included); est: seconds on two lanes plus SHARD_START. A unit is a file, one show of every split
 // file that checks it, or the shared tests of a split file. Units are placed
 // longest first on the shard whose estimate stays the lowest, ties to the
 // lower shard number; the shared tests last, on a shard that checks shows
@@ -170,7 +222,7 @@ export function plan({ files = browserFiles(), seasons = seasonIds(), shows = sh
     let best = null, bestEst = Infinity;
     for (const s of shards) {
       if (u.shared && !s.seasons.some((id) => checks(u.shared, id))) continue;
-      const e = laneTime(Object.values(jobsOf(add(s, u))));
+      const e = shardTime(Object.values(jobsOf(add(s, u))));
       if (e < bestEst) { best = s; bestEst = e; }
     }
     Object.assign(best, add(best, u), { est: bestEst });
@@ -180,7 +232,7 @@ export function plan({ files = browserFiles(), seasons = seasonIds(), shows = sh
     const jobs = jobsOf(t);
     // the files longest first, so the test runner's two lanes start with the long ones
     const order = Object.keys(jobs).sort((a, b) => jobs[b] - jobs[a] || (a < b ? -1 : 1));
-    return { shard: s.shard, files: order, seasons: t.seasons, shared: t.shared, jobs, est: laneTime(order.map((f) => jobs[f])) };
+    return { shard: s.shard, files: order, seasons: t.seasons, shared: t.shared, jobs, est: shardTime(order.map((f) => jobs[f])) };
   });
 }
 
@@ -206,8 +258,18 @@ export function withExtraShows(n, sec, { files = browserFiles(), seasons = seaso
   return {
     files: [...files, ...ids.map(file)].sort(), seasons: [...seasons, ...ids], shows: [...shows, ...ids],
     fileSec: { ...fileSec, ...Object.fromEntries(ids.map((id) => [file(id), sec])) },
-    seasonSec: { ...seasonSec, ...Object.fromEntries(ids.map((id) => [id, [sec, DEFAULT_SEASON[1]]])) },
+    seasonSec: { ...seasonSec, ...Object.fromEntries(ids.map((id) => [id, [sec, DEFAULT_SEASON[1], DEFAULT_SEASON[2]]])) },
   };
+}
+
+// The shows the timing tables name that this branch does not have (shows
+// measured on a branch not merged yet), each with its seasons/<id>.test.mjs.
+export const tableOnlyShows = ({ seasons = seasonIds(), seasonSec = SEASON_SECONDS } = {}) => Object.keys(seasonSec).filter((id) => !seasons.includes(id)).sort();
+// The plan's inputs with these shows added as shipped shows, each with its
+// own seasons/ file, timed by the tables: the plan once they are merged.
+export function withShows(ids, { files = browserFiles(), seasons = seasonIds(), shows = showIds() } = {}) {
+  const add = ids.filter((id) => !seasons.includes(id)), file = (id) => `seasons/${id}.test.mjs`;
+  return { files: [...files, ...add.map(file).filter((f) => !files.includes(f))].sort(), seasons: [...seasons, ...add], shows: [...shows, ...add] };
 }
 
 const min = (s) => (s / 60).toFixed(1);
@@ -233,7 +295,7 @@ export function describePlan(p, count = p.length, totals = true) {
 }
 export const totalsLine = (p) => {
   const total = p.reduce((t, s) => t + Object.values(s.jobs).reduce((a, b) => a + b, 0), 0);
-  return `total ${min(total)} min of tests; longest shard ~${min(Math.max(...p.map((s) => s.est)))} min (plus setup)`;
+  return `total ${min(total + SHARD_START * p.filter((s) => s.files.length).length)} min with each shard's start; longest shard ~${min(Math.max(...p.map((s) => s.est)))} min (plus setup)`;
 };
 
 function main(argv) {
@@ -243,10 +305,18 @@ function main(argv) {
     const s = plan({ count })[index - 1];
     console.log(describePlan([s], count, false));
     if (!s.files.length) return 0;
-    const r = spawnSync(process.execPath, ["--test", "--test-concurrency=2", ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: shardEnv(s), stdio: "inherit" });
+    if (process.env.SF_PREBUILT === "1") console.log("test builds: built before (SF_PREBUILT=1)");
+    else { writeTestBuilds(); console.log("test builds: written to tests/.build/"); }
+    // the files do not build again (lib/browser.mjs)
+    const r = spawnSync(process.execPath, ["--test", "--test-concurrency=2", ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: { ...shardEnv(s), SF_PREBUILT: "1" }, stdio: "inherit" });
     return r.status ?? 1;
   }
   let opts = {};
+  if (at("--add-shows")) {
+    const ids = at("--add-shows") === "tables" ? tableOnlyShows() : at("--add-shows").split(",").map((x) => x.trim()).filter(Boolean);
+    opts = withShows(ids);
+    console.log(`with ${ids.length} more shows (${ids.join(", ")}), timed by the tables`);
+  }
   if (at("--extra-shows")) {
     const m = /^(\d+):(\d+)$/.exec(at("--extra-shows"));
     if (!m) throw new Error(`--extra-shows takes <count>:<seconds>, like 16:250`);

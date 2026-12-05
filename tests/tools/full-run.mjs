@@ -3,8 +3,8 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 32 shards, all at once (10 s apart)
-//   npm run test:full -- --count 16       # another count than the workflow's 32
+//   npm run test:full                     # everything: 25 shards, all at once (10 s apart)
+//   npm run test:full -- --count 16       # another count than the workflow's 25
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
 //   npm run test:full -- --skip-unit      # browser shards only
@@ -16,7 +16,10 @@
 //   2. npm run test:unit (25-minute limit, as the workflow's "unit" job);
 //      when 1 or 2 fails, the browser shards do not run (the workflow's
 //      "browser" job needs "unit");
-//   3. npm run test:shard -- <n>/<count> for every shard of
+//   3. the test builds (node dev/build.mjs --test), once for every shard:
+//      the shards run with SF_PREBUILT=1 and build nothing themselves (on
+//      GitHub Actions each shard builds its own);
+//   4. npm run test:shard -- <n>/<count> for every shard of
 //      tests/tools/shards.mjs, --jobs of them at a time, each with its two
 //      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
 //      runs even when another fails (fail-fast off). The plan and the count
@@ -71,6 +74,11 @@ export const WORKFLOW = {
   browser: ["npm ci", "npx playwright install --with-deps chromium", `npm run test:shard -- ${WORKFLOW_SHARD}`],
 };
 export const SETUP = ["npm ci", "npx playwright install --with-deps chromium"];
+// The test builds, once before the shards (each shard then skips its own:
+// SF_PREBUILT=1, tests/tools/shards.mjs). When every shard built its own,
+// 16 shards started together held the CPU for over two minutes before any
+// browser opened (December 2026).
+export const BUILD_STEP = ["test builds", "npm run build:test", "test-build.log"];
 // The full run's steps: [name, command, log, minutes].
 export const UNIT_STEPS = [
   ["dist is what src builds", WORKFLOW.unit[1], "build-check.log"],
@@ -83,7 +91,8 @@ export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_S
 // need spare CPU. On 24 threads: without the GPU, 16 at once (about 70% CPU)
 // failed many of them; with the GPU, 16 at once used under a third of the
 // CPU and the RAM (December 2026), so the run's limit is time, not the
-// machine: all 32 start, 10 s apart.
+// machine: all 25 start, 10 s apart (the last ~4 min in; about 0.8 GB of
+// RAM a shard at its peak).
 export const LOCAL_COUNT = DEFAULT_COUNT;
 export const STAGGER_SECONDS = 10;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, gpu ? count : Math.min(count, Math.floor(cpus / 3)));
@@ -231,10 +240,9 @@ async function main(argv) {
   process.on("SIGINT", stopAll);
   process.on("SIGTERM", stopAll);
 
-  // Each step runs only when the ones before it passed. npm run test:unit
-  // writes the test builds (tests/.build/); with --skip-unit they are written
-  // here. Each shard writes them again, which then changes no file.
-  const steps = o.skipUnit ? [["test builds", "npm run build:test", "test-build.log"]] : UNIT_STEPS;
+  // Each step runs only when the ones before it passed. The test builds
+  // (tests/.build/) are written once, last, and no shard writes them again.
+  const steps = [...(o.skipUnit ? [] : UNIT_STEPS), BUILD_STEP];
   let ok = true;
   for (const [name, cmd, log, minutes] of steps) {
     if (!ok) { s.steps.push({ name, ok: false, skipped: true }); continue; }
@@ -257,7 +265,7 @@ async function main(argv) {
       for (let p; (p = queue.shift());) {
         await turn();
         const name = `shard ${p.shard}/${o.count}`, nn = String(p.shard).padStart(2, "0");
-        const env = { ...process.env, SF_TIMINGS: path.join(dir, `timings-${nn}.jsonl`) };
+        const env = { ...process.env, SF_TIMINGS: path.join(dir, `timings-${nn}.jsonl`), SF_PREBUILT: "1" };
         shardsRunning++;
         const r = await step(name, shardCommand(p.shard, o.count), { log: path.join(dir, `shard-${nn}.log`), env, minutes: SHARD_MINUTES });
         shardsRunning--;

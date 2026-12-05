@@ -4,16 +4,16 @@
 // telemetry.mjs, timings.mjs, compare-runs.mjs, post-status.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardsFor, withExtraShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, DEFAULT_COUNT, TARGET_MINUTES, MARGIN, ROOT } from "../tools/shards.mjs";
+import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, DEFAULT_COUNT, DEFAULT_FILE, TARGET_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
 import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, shardCommand } from "../tools/full-run.mjs";
+import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, shardCommand } from "../tools/full-run.mjs";
 import { describe, privacyHits } from "../tools/post-status.mjs";
 import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
-import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF } from "../tools/timings.mjs";
+import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF, SEASON_INDEX } from "../tools/timings.mjs";
 import { compareRuns, totals } from "../tools/compare-runs.mjs";
 
 const files = browserFiles(), seasons = seasonIds(), shows = showIds();
@@ -82,13 +82,43 @@ test("16 more shows (a dry run): every one of them in exactly one shard of each 
   checkPlan(plan({ ...o, count: DEFAULT_COUNT }), DEFAULT_COUNT, o);
 });
 
-test("keep-clear and phases are split by show, not run whole", () => {
-  for (const f of ["keep-clear.test.mjs", "phases.test.mjs"]) {
+// The tables also time shows measured where they exist and this branch has
+// not yet (the 16 Portuguese shows, December 2026): the plan once they come.
+test("the shows the tables name and this branch has not: the plan with them, within the target", () => {
+  const extra = tableOnlyShows();
+  assert.ok(extra.every((id) => !seasons.includes(id) && SEASON_SECONDS[id].length === 3), `${extra}`);
+  const o = withShows(extra);
+  assert.equal(o.shows.length, shows.length + extra.length);
+  for (const id of extra) assert.ok(o.files.includes(`seasons/${id}.test.mjs`), id);
+  const p = plan({ ...o, count: DEFAULT_COUNT });
+  checkPlan(p, DEFAULT_COUNT, o);
+  assert.ok(Math.max(...p.map((s) => s.est)) * MARGIN <= TARGET_MINUTES * 60, `longest ${Math.round(Math.max(...p.map((s) => s.est)))} s`);
+  assert.deepEqual(withShows(["christmas"]), { files, seasons, shows }, "a show already here is not added twice");
+});
+
+test("keep-clear-shows and phases are split by show, keep-clear's other tests run whole", () => {
+  for (const f of ["keep-clear-shows.test.mjs", "phases.test.mjs"]) {
     assert.equal(SPLIT[f].shows, "shipped", f);
     assert.ok(!(f in FILE_SECONDS), `${f} has no whole-file time`);
     const p = plan();
     assert.ok(runs(p, f).length === shows.length && p.filter((s) => s.files.includes(f)).length > DEFAULT_COUNT / 2, `${f} spread over the shards`);
   }
+  assert.ok(!SPLIT["keep-clear.test.mjs"] && FILE_SECONDS["keep-clear.test.mjs"] > 0, "keep-clear.test.mjs is an ordinary file");
+  assert.equal(plan().filter((s) => s.files.includes("keep-clear.test.mjs")).length, 1);
+  assert.deepEqual(Object.keys(SHARED_SECONDS), ["phases.test.mjs"], "only phases has tests not about one show (SF_SHARED)");
+  // keep-clear-shows takes its seconds from SEASON_SECONDS' third entry
+  const one = plan({ files: ["keep-clear-shows.test.mjs"], seasons: ["christmas"], shows: ["christmas"], count: 1 })[0];
+  assert.equal(one.jobs["keep-clear-shows.test.mjs"], START + SEASON_SECONDS.christmas[2]);
+});
+
+test("the model: each file START seconds over its tests, each shard SHARD_START once", () => {
+  assert.deepEqual([START, SHARD_START], [30, 60]);
+  assert.equal(shardTime([]), 0, "an empty shard takes nothing");
+  assert.equal(shardTime([100, 50, 40]), SHARD_START + 100);
+  const p = plan({ files: ["caps.test.mjs", "demo.test.mjs", "no-such-time.test.mjs"], seasons: [], shows: [], count: 1 })[0];
+  assert.deepEqual(p.jobs, { "caps.test.mjs": START + FILE_SECONDS["caps.test.mjs"], "demo.test.mjs": START + FILE_SECONDS["demo.test.mjs"], "no-such-time.test.mjs": START + DEFAULT_FILE });
+  assert.equal(p.est, shardTime(Object.values(p.jobs)));
+  for (const f of ["whats-on.test.mjs", "open-page.test.mjs"]) assert.ok(!(f in FILE_SECONDS), `${f}: the default (its measured 2 s is not its time)`);
 });
 
 test("the plan is deterministic and balanced", () => {
@@ -115,11 +145,20 @@ test("a file or show missing from the timing tables still lands in one shard", (
   for (const f of split) assert.equal(runs(p, f, lists).filter(([, id]) => id === "new-one").length, 1, f);
 });
 
-test("the timing tables name only files and shows that exist", () => {
-  for (const f of Object.keys(FILE_SECONDS)) assert.ok(files.includes(f) && !SPLIT[f], f);
-  for (const id of Object.keys(SEASON_SECONDS)) assert.ok(seasons.includes(id), id);
-  for (const [f, t] of Object.entries(SHOW_SECONDS)) { assert.ok(SPLIT[f], f); for (const id of Object.keys(t)) assert.ok(shows.includes(id), `${f}: ${id}`); }
+// Entries for files and shows this branch has not are allowed (measured on
+// a branch with more shows; they apply once it is merged) and change nothing.
+test("the timing tables: their shape; entries for files and shows not here are ignored", () => {
+  for (const [f, sec] of Object.entries(FILE_SECONDS)) assert.ok(!SPLIT[f] && sec > 0 && f.endsWith(".test.mjs"), f);
+  for (const [id, v] of Object.entries(SEASON_SECONDS)) {
+    const shipped = shows.includes(id) || !seasons.includes(id);
+    assert.ok(v.length === (shipped ? 3 : 2) && v.every((x) => x > 0), `${id}: [parts, rules${shipped ? ", keep-clear" : ""}]`);
+  }
+  for (const id of shows) assert.equal(SEASON_SECONDS[id]?.length, 3, `${id} measured`);
+  for (const [f, t] of Object.entries(SHOW_SECONDS)) { assert.ok(SPLIT[f], f); for (const id of Object.keys(t)) assert.ok(/^[a-z0-9-]+$/.test(id), `${f}: ${id}`); }
   for (const f of Object.keys(SHARED_SECONDS)) assert.ok(SPLIT[f], f);
+  assert.ok(Object.keys(FILE_SECONDS).some((f) => !files.includes(f)), "this branch lacks some measured files");
+  const more = { "no-such.test.mjs": 999, "seasons/no-such.test.mjs": 999 }, moreSeasons = { "no-such": [999, 9, 9] };
+  assert.deepEqual(plan({ fileSec: { ...FILE_SECONDS, ...more }, seasonSec: { ...SEASON_SECONDS, ...moreSeasons } }), plan(), "extra entries change nothing");
 });
 
 test("parseShard and laneTime", () => {
@@ -140,6 +179,7 @@ test("SF_SEASON: empty means all, an id or a list selects in build order, an unk
 });
 
 test("a file split by show: SF_SEASON picks its shows, SF_SHARED its other tests", () => {
+  assert.deepEqual(splitByShow("keep-clear-shows", ["christmas", "paste"], { SF_SEASON: "paste" }), { shows: ["paste"], shared: false }, "keep-clear-shows: as the conformance files");
   const list = ["christmas", "paste", "snowman"];
   assert.deepEqual(splitByShow("keep-clear", list, {}), { shows: list, shared: true }, "no SF_SEASON: everything");
   assert.deepEqual(splitByShow("keep-clear", list, { SF_SEASON: "snowman,christmas" }), { shows: ["christmas", "snowman"], shared: false });
@@ -170,9 +210,10 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(LOCAL_COUNT, 32);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 32, "with the GPU every shard at once (started 10 s apart)");
-  assert.equal(defaultJobs(LOCAL_COUNT, 4), 32, "whatever the threads");
+  assert.equal(LOCAL_COUNT, 25);
+  assert.equal(STAGGER_SECONDS, 10);
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 25, "with the GPU every shard at once (started 10 s apart)");
+  assert.equal(defaultJobs(LOCAL_COUNT, 4), 25, "whatever the threads");
   assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "one per three threads without it");
   assert.equal(defaultJobs(16, 96, false), 16);
   assert.equal(defaultJobs(32, 0, false), 1);
@@ -193,6 +234,15 @@ test("the local full run runs exactly the workflow's commands", () => {
   // the full run: the workflow's commands but its setup, in the same order
   assert.deepEqual(UNIT_STEPS.map((s) => s[1]), WORKFLOW.unit.filter((c) => !SETUP.includes(c)));
   assert.deepEqual(WORKFLOW.browser.filter((c) => !SETUP.includes(c)).map((c) => c.replace("${{ matrix.shard }}/${{ strategy.job-total }}", "3/32")), [shardCommand(3, 32)]);
+  // locally the test builds are written once, before the shards, which then build nothing
+  assert.equal(BUILD_STEP[1], "npm run build:test");
+  const pkg0 = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts;
+  assert.equal(pkg0["build:test"], "node dev/build.mjs --test");
+  assert.equal(pkg0["test:shard"], "node tests/tools/shards.mjs --run", "the shard writes its builds itself, unless SF_PREBUILT=1");
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  assert.match(src("tests/tools/full-run.mjs"), /SF_PREBUILT: "1"/);
+  assert.match(src("tests/tools/shards.mjs"), /process\.env\.SF_PREBUILT === "1"/);
+  assert.match(src("tests/browser/lib/browser.mjs"), /if \(process\.env\.SF_PREBUILT !== "1"\) writeTestBuilds\(\)/);
   assert.equal(shardCommand(3, 32), "npm run test:shard -- 3/32");
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   for (const c of [...UNIT_STEPS.map((s) => s[1]), shardCommand(1, 2)]) assert.ok(pkg.scripts[c.split(" ")[2]], `package.json has ${c}`);
@@ -238,31 +288,35 @@ test("timings: the tables refreshed from a run's records, and the tests near the
   try {
     const rec = (o) => JSON.stringify(o) + "\n";
     fs.writeFileSync(path.join(dir, "timings-01.jsonl"), [
-      rec({ file: "caps.test.mjs", test: "caps fade", ms: 4000, timeout: 120000, ok: true }), rec({ file: "caps.test.mjs", ms: 21900 }),
+      rec({ file: "caps.test.mjs", test: "caps fade", ms: 4000, timeout: 120000, ok: true }), rec({ file: "caps.test.mjs", ms: 51900 }),
       rec({ file: "conformance-parts.test.mjs", test: "snowman:day: plays to completion ...", ms: 80000, timeout: 600000, ok: true }),
       rec({ file: "conformance-parts.test.mjs", test: "snowman: reduced motion: nothing plays", ms: 3000, timeout: 120000, ok: true }),
       rec({ file: "conformance-rules.test.mjs", test: "snowman: card-tied things hide on scroll", ms: 6400, timeout: 120000, ok: true }),
       rec({ file: "conformance-parts.test.mjs", ms: 99000 }),
-      rec({ file: "keep-clear.test.mjs", test: "a weather card lower on the dashboard: snowman's main part plays to the end, nothing in the zone", ms: 140000, timeout: 150000, ok: true }),
+      rec({ file: "keep-clear-shows.test.mjs", test: "a weather card lower on the dashboard: snowman's main part plays to the end, nothing in the zone", ms: 140000, timeout: 150000, ok: true }),
+      rec({ file: "keep-clear-shows.test.mjs", test: "a weather card lower on the dashboard: test-hello's main part plays to the end, nothing in the zone", ms: 9000, timeout: 150000, ok: true }),
       rec({ file: "keep-clear.test.mjs", test: "a turning rig: the core declares its reach", ms: 30000, timeout: 120000, ok: true }),
-      rec({ file: "keep-clear.test.mjs", test: "one row of cards under the strip: paste (day:2, afternoon) puts no character on those cards", ms: 52000, timeout: 150000, ok: true }),
+      rec({ file: "keep-clear.test.mjs", ms: 118000 }),
       rec({ file: "phases.test.mjs", test: "snowman", ms: 9200, timeout: 300000, ok: true }),
       rec({ file: "phases.test.mjs", test: "day a (night -> night)", ms: 20000, timeout: 180000, ok: true }),
     ].join("") + '{"file":"cut sh');
     fs.writeFileSync(path.join(dir, "timings-02.jsonl"), rec({ file: "seasons/christmas.test.mjs", test: "Santa walks", timeout: 90000, over: true }) + rec({ file: "seasons/christmas.test.mjs", ms: 150000 }));
     const r = readTimings(dir);
-    assert.equal(r.length, 13, "the line cut short is skipped");
+    assert.equal(r.length, 14, "the line cut short is skipped");
     assert.deepEqual([r[0].shard, r.at(-1).shard], [1, 2]);
     const t = refreshTables(r);
-    assert.equal(t.fileSec["caps.test.mjs"], 20, "the file's time less 2 s, to 5 s");
-    assert.equal(t.fileSec["seasons/christmas.test.mjs"], 150);
+    assert.equal(t.fileSec["caps.test.mjs"], 20, "the file's time less START, to 5 s");
+    assert.equal(t.fileSec["keep-clear.test.mjs"], 90, "keep-clear.test.mjs is an ordinary file");
+    assert.equal(t.fileSec["seasons/christmas.test.mjs"], 120);
     assert.ok(!("conformance-parts.test.mjs" in t.fileSec), "a split file has no whole-file time");
-    assert.deepEqual(t.seasonSec.snowman, [85, 6]);
+    assert.deepEqual(t.seasonSec.snowman, [85, 6, 140], "[parts, rules, keep-clear-shows]");
+    assert.deepEqual(t.seasonSec["test-hello"], [SEASON_SECONDS["test-hello"][0], SEASON_SECONDS["test-hello"][1], 9]);
     assert.deepEqual(t.seasonSec.christmas, SEASON_SECONDS.christmas, "a show not measured keeps its value");
-    assert.equal(t.showSec["keep-clear.test.mjs"].snowman, 140);
     assert.equal(t.showSec["phases.test.mjs"].snowman, 9);
-    assert.deepEqual([t.sharedSec["keep-clear.test.mjs"], t.sharedSec["phases.test.mjs"]], [80, 20]);
-    assert.deepEqual(t.measured, { files: 2, shows: 1 });
+    assert.ok(!("keep-clear-shows.test.mjs" in t.showSec) && !("keep-clear.test.mjs" in t.sharedSec));
+    assert.deepEqual(t.sharedSec, { "phases.test.mjs": 20 });
+    assert.deepEqual(t.measured, { files: 3, shows: 2 });
+    assert.deepEqual(SEASON_INDEX, { "conformance-parts.test.mjs": 0, "conformance-rules.test.mjs": 1, "keep-clear-shows.test.mjs": 2 });
     const js = tablesJs(t);
     for (const name of ["FILE_SECONDS", "SEASON_SECONDS", "SHOW_SECONDS", "SHARED_SECONDS"]) assert.match(js, new RegExp(`export const ${name} = \\{`));
     // the printed tables are JavaScript that gives the same values
@@ -272,6 +326,7 @@ test("timings: the tables refreshed from a run's records, and the tests near the
     assert.deepEqual(slow.map((x) => [x.shard, x.test.slice(0, 20), x.over, Math.round(x.share * 100)]), [[2, "Santa walks", true, 100], [1, "a weather card lower", false, 93]]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   assert.equal(SHOW_OF["phases.test.mjs"]("day b (morning -> afternoon)"), null);
+  assert.equal(SHOW_OF["keep-clear-shows.test.mjs"]("a weather card lower on the dashboard: paste's main part plays to the end, nothing in the zone"), "paste");
   assert.equal(SHOW_OF["conformance-parts.test.mjs"]("sf-ilie:after: plays"), "sf-ilie");
 });
 

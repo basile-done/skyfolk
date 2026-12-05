@@ -112,7 +112,10 @@ export function harness(opts = {}) {
   const env = {};
   const record = timings();
   before(async () => {
-    writeTestBuilds(); // tests/.build/: the card as built from src/ (and with the fixture seasons)
+    // tests/.build/: the card as built from src/ (and with the fixture
+    // seasons); SF_PREBUILT=1: built already, once for the whole run
+    // (tests/tools/shards.mjs --run, the local full run)
+    if (process.env.SF_PREBUILT !== "1") writeTestBuilds();
     env.server = await serve(opts.aliases);
     env.url = env.server.url;
     env.browser = await launch(opts);

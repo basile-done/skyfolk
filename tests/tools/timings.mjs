@@ -10,21 +10,24 @@
 // This prints FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS and SHARED_SECONDS
 // as they would be with this run's times (a file or show the run did not
 // measure keeps its value), to paste over the tables in shards.mjs. Rounded
-// to 5 s; seconds per file are the file's own time less the 2 s the plan
-// adds for each file.
+// to 5 s; seconds per file are the file's own time less the START seconds
+// the plan adds for each file.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS } from "./shards.mjs";
+import { SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, DEFAULT_SEASON, START } from "./shards.mjs";
 
 // Which show a test of a split file is about, from its name; null: one of
 // the file's shared tests.
 export const SHOW_OF = {
   "conformance-parts.test.mjs": (name) => /^([a-z0-9-]+):/.exec(name)?.[1] ?? null,
   "conformance-rules.test.mjs": (name) => /^([a-z0-9-]+):/.exec(name)?.[1] ?? null,
-  "keep-clear.test.mjs": (name) => /^a weather card lower on the dashboard: ([a-z0-9-]+)'s main part plays to the end/.exec(name)?.[1] ?? null,
+  "keep-clear-shows.test.mjs": (name) => /^a weather card lower on the dashboard: ([a-z0-9-]+)'s main part plays to the end/.exec(name)?.[1] ?? null,
   "phases.test.mjs": (name) => /^([a-z0-9-]+)$/.exec(name)?.[1] ?? null,
 };
+
+// The split files whose seconds a show are SEASON_SECONDS' entries, by place.
+export const SEASON_INDEX = { "conformance-parts.test.mjs": 0, "conformance-rules.test.mjs": 1, "keep-clear-shows.test.mjs": 2 };
 
 // Every record of a run's folder (timings-*.jsonl), each with its shard.
 export function readTimings(dir) {
@@ -42,12 +45,14 @@ export function readTimings(dir) {
 
 const r5 = (sec) => Math.max(5, Math.round(sec / 5) * 5);
 // The tables with this run's measures: { fileSec, seasonSec, showSec, sharedSec, measured }.
+// SEASON_SECONDS holds three files' seconds a show: conformance-parts,
+// conformance-rules, keep-clear-shows (SEASON_INDEX).
 export function refreshTables(records, { fileSec = FILE_SECONDS, seasonSec = SEASON_SECONDS, showSec = SHOW_SECONDS, sharedSec = SHARED_SECONDS } = {}) {
   const out = { fileSec: { ...fileSec }, seasonSec: Object.fromEntries(Object.entries(seasonSec).map(([k, v]) => [k, [...v]])), showSec: Object.fromEntries(Object.entries(showSec).map(([k, v]) => [k, { ...v }])), sharedSec: { ...sharedSec }, measured: { files: 0, shows: 0 } };
   // per file: the longest of its runs (a file split by show runs in several shards: not a whole file)
   const files = {};
   for (const r of records) if (r.test === undefined && r.ms != null && !SPLIT[r.file]) files[r.file] = Math.max(files[r.file] ?? 0, r.ms);
-  for (const [f, ms] of Object.entries(files)) { out.fileSec[f] = r5(ms / 1000 - 2); out.measured.files++; }
+  for (const [f, ms] of Object.entries(files)) { out.fileSec[f] = r5(ms / 1000 - START); out.measured.files++; }
   // split files: per show and shared, the sum of their tests
   const per = {}, shared = {};
   for (const r of records) {
@@ -60,10 +65,12 @@ export function refreshTables(records, { fileSec = FILE_SECONDS, seasonSec = SEA
   for (const [f, byId] of Object.entries(per)) for (const [id, ms] of Object.entries(byId)) {
     const sec = Math.max(1, Math.round(ms / 1000));
     shows.add(id);
-    if (f.startsWith("conformance-")) {
-      const i = f === "conformance-parts.test.mjs" ? 0 : 1;
-      out.seasonSec[id] ??= [...(seasonSec[id] ?? [390, 7])];
+    const i = SEASON_INDEX[f];
+    if (i !== undefined) {
+      out.seasonSec[id] ??= [...(seasonSec[id] ?? DEFAULT_SEASON.slice(0, 2))];
       out.seasonSec[id][i] = i === 0 ? r5(sec) : sec;
+      // a test season has no keep-clear-shows time: no hole before one measured
+      for (let k = 0; k < i; k++) out.seasonSec[id][k] ??= DEFAULT_SEASON[k];
     } else (out.showSec[f] ??= {})[id] = sec;
   }
   for (const [f, ms] of Object.entries(shared)) out.sharedSec[f] = r5(ms / 1000);

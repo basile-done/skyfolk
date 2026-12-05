@@ -649,8 +649,9 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   `ShowRun` animated in `vw`/`vh`, which it marks so) is fixed to the
   screen: only the strip and the top of the screen apply to it. The
   browser conformance suite samples it for every part of every season;
-  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs`
-  covers the cases above. The sky's own layers (rain, the storm flash) are
+  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs` and
+  `keep-clear-shows.test.mjs` (every show's main part, the strip lower
+  down) cover the cases above. The sky's own layers (rain, the storm flash) are
   weather, not part of the show, and do not count.
 
 ## Design principle: the host stays idle
@@ -700,7 +701,7 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches. The full run (unit tests
 and the whole browser suite) is local: `npm run test:full` runs the GitHub
-Actions workflow's steps and its shard plan (cut into 32 shards, all at once with the GPU, started 10 s apart)
+Actions workflow's steps and its shard plan (cut into 25 shards, all at once with the GPU, started 10 s apart after one build of the test builds)
 as a plain script, and writes a summary and one log per shard
 (`tests/README.md`, "The local full run"). Run it before a merge to `main`
 or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same
