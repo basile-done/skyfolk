@@ -3040,7 +3040,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, UMBRELLA, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, upperCards, wearFrame, westernEaster, zoneBox });
+const kit = () => ({ CAPS, CSS, DATE, DECOR, FIREFLY, ICONS, KEEP, KF, LAYER_ID, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, UMBRELLA, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sweat, upperCards, wearFrame, westernEaster, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

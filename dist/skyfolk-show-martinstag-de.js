@@ -7,11 +7,18 @@ export default function (K) {
 "use strict";
 const { DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, breath, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeLeg, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
-// martinstag-de: Martinstag, St Martin's Day (11 Nov; eve 10 Nov: lanterns made by day, a goose-led lantern walk to a front door to sing at dusk and night; the day: the bread men baked in the small hours and one escapes the goose, the white horse led out, then the lantern walk behind the riderless horse to a bonfire, bread men for every child, singing at doors)
+// martinstag-de: Martinstag, St Martin's Day (11 Nov; eve 10 Nov: lanterns made by day, a goose-led lantern walk to a front door to sing at dusk and night; the day: the bread men baked in the small hours and one escapes the goose, the white horse groomed at dawn, then St Martin in his red cloak rides at the head of the lantern walk to a bonfire and shares his cloak with a man sitting by it, bread men for every child, singing at doors)
 //
-// A small story over two days (the children's custom only: no rider, no red
-// cloak, no beggar, no saint, no church, no named person; the goose is alive
-// and the comic lead, never food; the songs are plain music notes):
+// A small story over two days, the children's custom as towns keep it. St
+// Martin is the costumed rider at the head of the walk: a Roman helmet, a
+// long red cloak, the white horse. At the bonfire he cuts his cloak in two
+// with his sword and lays one half round a poor traveller sitting there, the
+// scene children act out every year. The sword only cuts the cloak, slowly,
+// held low and pointing back; it is never raised at anyone. The man is drawn
+// plainly and with dignity, never as a joke. What stays out: any church,
+// clergy or service; a named person; the rider in sunglasses or under an
+// umbrella (he rides on as the costumed rider does). The goose is alive and
+// the comic lead, never food; the songs are plain music notes.
 //   lead (10 Nov)  By day the children make paper lanterns on a work card,
 //                  stage by stage; the goose pecks the glue pot and gets a
 //                  scrap of paper on its beak; in the afternoon the finished
@@ -22,23 +29,28 @@ const { DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, breat
 //                  finished lantern stands ready and the goose sleeps by it.
 //   day  (11 Nov)  Small hours: the bread men come out of the oven and one
 //                  tiptoes off past the sleeping goose. Dawn: the tray steams,
-//                  the white horse (led by the bridle, bare-backed, by a
-//                  neighbour on foot) is brushed; the goose honks at it.
-//                  Morning: a bread man runs off along the cards with the
-//                  goose after him. From the afternoon (a small kindergarten
-//                  walk with faint lanterns), at dusk and in the evening: the
-//                  horse heads the lantern line to a bonfire, the children
-//                  sing and each gets a bread man (one in four a sugared
-//                  pretzel) from the basket; later sequences go singing at
-//                  doors.
+//                  the white horse (led by the bridle by a neighbour on foot,
+//                  not yet saddled for the walk) is brushed; the goose honks
+//                  at it. Morning: a bread man runs off along the cards with
+//                  the goose after him. From the afternoon (a small
+//                  kindergarten walk with faint lanterns), at dusk and in the
+//                  evening: St Martin rides at the head of the lantern line,
+//                  the goose waddling ahead of him as if it led, to a bonfire
+//                  where the man sits; the fire is lit, the children sing, he
+//                  shares his cloak, and each child gets a bread man (one in
+//                  four a sugared pretzel) from the basket; later sequences go
+//                  singing at doors while the fire and the man stay.
 // Weather: rain is the punchline: the lanterns hang from the umbrellas' front
 // ribs, a line of glowing umbrellas, and only the goose (no umbrella) is
-// delighted and splashes in the first puddle; the bonfire is small and
-// steams. A storm (and exceptional weather) ends the walk at a front door
-// instead of the bonfire. Wind swings the lanterns; snow puts caps on them;
-// fog lights every lantern, and the goose's honk is heard before it is seen.
-// Frost: breath and the goose's belly slide; heat: shades, a smaller fire,
-// the children stand further back. Lanterns breathe and never flicker.
+// delighted and splashes in the first puddle; St Martin's cloak darkens with
+// the wet; the bonfire is small and steams. A storm (and exceptional weather)
+// ends the walk at a front door instead of the bonfire, with no cloak
+// shared. Wind swings the lanterns; snow puts caps on them and on the
+// helmet; fog lights every lantern, and the goose's honk is heard before it
+// is seen. After dark the lanterns behind him light the cloak's trailing
+// edge. Frost: breath and the goose's belly slide; heat: shades on the
+// children, sweat on the rider, a smaller fire, the line stands further
+// back. Lanterns breathe and never flicker.
 
 // ---- art
 const MT_PAL = {
@@ -52,6 +64,9 @@ const MT_PAL = {
   f: "#f0e4c8", // dough, paper cream
   m: "#7e2f5e", // beet skin
   x: "#9a4a32", // oven brick
+  I: "#8d939b", // helmet iron
+  Y: "#c9a23a", // breastplate brass
+  R: "#ff8a5c", // the cloak's edge in lantern light
 };
 // The children's hats and coats (P hat, Q coat): red and blue, yellow and
 // green, blue and yellow.
@@ -114,7 +129,7 @@ function horse(o = {}) {
     rows.forEach((r, y) => [...r].forEach((c, x) => { if (x >= 24 && c !== ".") P(x, y, c); }));
     P(24, 6, "e"); P(23, 5 + dy, "s"); // far hand on the nose
     if (o.brush) { P(18, 7, "b"); P(19, 7, "b"); P(20, 7, "s"); hl(g, 21, 23, 8, "e"); }
-  } else {
+  } else if (o.man !== false) {
     neighbour(g, { legs: o.man, arms: o.arms });
     if (o.arms !== "out") line(g, 23, 5 + dy, 24, 9, "b"); // the rein from the bit to his hand
   }
@@ -126,6 +141,92 @@ const HORSE = [
   horse({ tuck: true, legs: [-2, -2, 0, 0], man: "tuck" }), horse({ legs: [0, 0, 3, 3], arms: "out" }),
   horse({}), horse({ head: 2 }), horse({ turned: true }), horse({ turned: true, brush: true }),
 ];
+
+// St Martin on the white horse, 24 × 27: the same horse (its columns 0–23,
+// MT rows lower), nobody leading it, and the rider: a costumed rider, as at
+// the head of every town's walk. A Roman helmet (iron, a red crest), a brass
+// breastplate, bare arms, a leather kilt, dark boots, and the long red cloak
+// from his shoulders over the croup; the rein runs from the bit to his near
+// hand. Frames: 0–3 walk, 4 jump, 5 slip, 6 stand, 7 nod (the horse), then
+// the cloak shared: 8 the sword drawn and laid low along the cloak, 9 the
+// cut half way across, 10 cut through, 11 he leans and holds the cut half
+// forward. The blade only ever lies along the cloak, below his shoulders and
+// pointing back, away from everyone; it is put away after the cut.
+// MARTIN_HALF: the same frames with the half cloak he keeps (to the waist);
+// its 8–10 are the stand, its 11 the empty hand forward as the half goes.
+const MT = 6, CUT_ROW = 6;
+const CLOAK = [[-1, 7, 8], [0, 6, 8], [1, 6, 8], [2, 5, 8], [3, 5, 8], [4, 4, 8], [5, 4, 8], [6, 3, 8], [7, 3, 8], [8, 3, 8], [9, 2, 8], [10, 2, 8], [11, 3, 7]];
+function rider(g, o) {
+  const y0 = MT + (o.bob || 0), P = (x, y, c) => px(g, x, y + y0, c), H = (a, b, y, c) => hl(g, a, b, y + y0, c), dy = o.head || 0;
+  // the cloak: whole, or the half he keeps (to the waist, its hem shaded)
+  const end = o.half || o.give ? CUT_ROW - 1 : 11;
+  for (const [y, a, b] of CLOAK) {
+    if (y > end) continue;
+    H(a, b, y, y === end ? "d" : "r");
+    P(a, y, "d");
+  }
+  if (o.sword === 1) H(6, 8, CUT_ROW, "."); // the cut, from the front edge back
+  if (o.sword === 2) H(3, 8, CUT_ROW, ".");
+  // helmet, face, breastplate, belt, kilt, the leg and its boot
+  H(7, 11, -6, "r"); H(8, 12, -5, "I");
+  P(8, -4, "I"); P(9, -4, "I"); P(10, -4, "s"); P(11, -4, "k"); P(12, -4, "s");
+  P(8, -3, "I"); P(9, -3, "I"); H(10, 12, -3, "s"); H(10, 11, -2, "s");
+  H(9, 12, -1, "Y"); for (let y = 0; y <= 3; y++) H(9, 11, y, "Y");
+  H(9, 11, 4, "a"); H(9, 11, 5, "l"); H(9, 11, 6, "l");
+  H(10, 12, 7, "l"); H(12, 13, 8, "l"); P(13, 9, "k"); P(13, 10, "k"); H(13, 14, 11, "k");
+  // the near arm: on the rein; down at the hilt; or forward, holding the half out
+  if (o.sword != null) {
+    P(12, 0, "Y"); P(11, 1, "s"); P(10, 2, "s"); P(10, 3, "s"); // the hand on the hilt, low at his side
+    P(9, 4, "Y"); P(8, 5, "Y"); H(4, 7, 5, "g"); // the blade laid back along the cloak
+  } else if (o.give || o.empty) {
+    P(12, 0, "Y"); P(12, 1, "s"); P(13, 2, "s"); P(14, 3, "s"); P(15, 4, "s");
+    if (o.give) { for (let y = 5; y <= 9; y++) H(14, 17, y, y === 9 ? "d" : "r"); for (let y = 5; y <= 9; y++) P(14, y, "d"); }
+  } else {
+    P(12, 0, "Y"); P(12, 1, "s"); P(13, 2, "s"); P(14, 3, "s");
+  }
+  line(g, 15, 3 + y0, 20, 4 + dy + MT, "b"); // the rein to the bit
+}
+const RIDE = [
+  { legs: [1, 0, -1, 0] }, { legs: [0, 1, 0, -1], head: 1, bob: 1 }, { legs: [-1, 0, 1, 0] }, { legs: [0, -1, 0, 1], head: 1, bob: 1 },
+  { tuck: true, legs: [-2, -2, 0, 0] }, { legs: [0, 0, 3, 3] }, {}, { head: 2 },
+  { sword: 0 }, { sword: 1 }, { sword: 2 }, { give: true },
+];
+function ridden(o) {
+  const g = [...blank(24, MT), ...horse({ ...o, man: false }).map((r) => r.slice(0, 24))].map((r) => [...r]);
+  rider(g, o);
+  return out(g);
+}
+const MARTIN = RIDE.map((o) => ridden(o));
+const MARTIN_HALF = RIDE.map((o, i) => ridden(i < 8 ? { ...o, half: true } : i < 11 ? { half: true } : { half: true, empty: true }));
+const MARTIN_FR = { stand: 6, nod: 7, draw: 8, cut: 9, through: 10, give: 11 };
+// Overlays for him on the outlined grid (ring: false): the trailing edge of
+// the cloak lit by the lanterns behind him; the cloak dark with rain.
+const onGrid = (frames, pick) => frames.map((f) => {
+  const W = f[0].length, row = ".".repeat(W + 2);
+  return [row, ...f.map((r, y) => `.${[...r].map((c, x) => pick(c, x, y, f) || ".").join("")}.`), row];
+});
+const cloakPx = (c, x, y) => (c === "r" || c === "d") && y >= MT - 1 && x <= 8;
+const litEdge = (frames) => onGrid(frames, (c, x, y, f) => (cloakPx(c, x, y) && (x === 0 || !cloakPx(f[y][x - 1], x - 1, y)) ? "R" : null));
+const wetCloak = (frames) => onGrid(frames, (c, x, y) => (cloakPx(c, x, y) && c === "r" ? "d" : null));
+
+// The man by the fire, 14 × 13: a plain poor traveller sitting on the
+// ground, upright, his arms round his knees, a worn grey-brown coat, a short
+// beard, wrapped feet, his staff and bundle beside him. Frames: 0 sitting,
+// 1 looking up with his hands open, 2 the half cloak round his shoulders,
+// held closed with one hand.
+const TRAVELLER0 = [
+  ".b............", ".b....kkk.....", ".b...kkkss....", ".b...kksks....", ".b...ksssss...", ".b....kaaa....",
+  ".b..HHHHH.....", ".b.HHHHHHH....", ".b.HHHHHHaa...", ".b.HHHHHsaaa..", "lll.HHHHs.aa..", "lllHHHHHH.aa..", "llaaaaaaaa.kkk",
+];
+const TRAVELLER = [
+  TRAVELLER0,
+  dots(TRAVELLER0, [[8, 9, "a"], [8, 10, "H"], [10, 7, "s"], [11, 6, "s"], [11, 7, "s"], [12, 6, "s"]]),
+  dots(TRAVELLER0, [[4, 6, "r"], [5, 6, "r"], [6, 6, "r"], [7, 6, "r"], [8, 6, "r"], [3, 7, "d"], [4, 7, "r"], [5, 7, "r"], [6, 7, "r"], [7, 7, "r"], [8, 7, "s"],
+    [3, 8, "d"], [4, 8, "r"], [5, 8, "r"], [6, 8, "r"], [7, 8, "r"], [3, 9, "d"], [4, 9, "r"], [5, 9, "r"], [6, 9, "r"], [7, 9, "r"], [4, 10, "d"], [5, 10, "r"], [6, 10, "r"], [7, 10, "r"],
+    [3, 11, "d"], [4, 11, "d"], [5, 11, "d"], [6, 11, "d"], [7, 11, "d"]]),
+];
+// The cut half on its way to him, 7 × 5 (no outline drawn in: painted with one).
+const CLOAK_HALF = [".rrrrr.", "rrrrrrd", "rrdrrrd", "rrrrrdd", ".dddd.."];
 
 // A child, 12 × 17 (three palettes): bobble hat, coat, a cloth bag at the
 // belt, the near hand forward at chest height (the lantern's stick is a
@@ -269,6 +370,16 @@ const ART = {
   horse: { frames: HORSE, pal: MT_PAL },
   horseSnow: { frames: snowTop(HORSE, { maxRow: 8 }), ring: false, pal: MT_PAL },
   horseShades: { frames: shadesOn(HORSE, manEyes), ring: false, pal: MT_PAL },
+  martin: { frames: MARTIN, pal: MT_PAL },
+  martinHalf: { frames: MARTIN_HALF, pal: MT_PAL },
+  martinSnow: { frames: snowTop(MARTIN, { maxRow: MT + 8 }), ring: false, pal: MT_PAL },
+  martinHalfSnow: { frames: snowTop(MARTIN_HALF, { maxRow: MT + 8 }), ring: false, pal: MT_PAL },
+  martinLit: { frames: litEdge(MARTIN), ring: false, pal: MT_PAL },
+  martinHalfLit: { frames: litEdge(MARTIN_HALF), ring: false, pal: MT_PAL },
+  martinWet: { frames: wetCloak(MARTIN), ring: false, pal: MT_PAL },
+  martinHalfWet: { frames: wetCloak(MARTIN_HALF), ring: false, pal: MT_PAL },
+  traveller: { frames: TRAVELLER, pal: MT_PAL },
+  cloakHalf: { frames: [CLOAK_HALF], pal: MT_PAL },
   kid0: { frames: KID, pal: KID_PALS[0] },
   kid1: { frames: KID, pal: KID_PALS[1] },
   kid2: { frames: KID, pal: KID_PALS[2] },
@@ -396,7 +507,7 @@ function swayOn(el, b, sp, at, o, wind, k = 1) {
 
 // ---- the cast
 // data-sf-actor names (the self-test looks for the horse).
-const NAMES = { horse: { name: "horse" }, kid: { name: "kid" }, goose: { name: "goose" }, weckmann: { name: "weckmann" } };
+const NAMES = { horse: { name: "horse" }, martin: { name: "martin" }, kid: { name: "kid" }, goose: { name: "goose" }, weckmann: { name: "weckmann" } };
 // A member of a group: { kind, a, st (its stand frame), ... }. o: pal, design
 // (lantern: 0–3, or null), paper, bun (held: 1 or 2), holds (bread man in the bag).
 function dressKid(X, m, o) {
@@ -434,6 +545,17 @@ function member(X, kind, o = {}) {
       LOOKS.dress(run, el, look, { umbrella: MAN_UMB, strips: { snow: S.horseSnow, shades: S.horseShades }, sweat: false, mouth: [[27, 13], [12, 12]] });
       if (fog) glowAt(run, el.fl, 40, MAN_C[0], MAN_C[1]);
     } });
+  } else if (kind === "martin") {
+    // no umbrella and no dark glasses on the costumed rider: in rain his
+    // cloak darkens with the wet, in the heat he sweats; the lanterns behind
+    // him light the cloak's trailing edge after dark
+    m.a = C.actor(S.martin, NAMES.martin.name, { speed: (o.speed || X.pace || 55) * k, cycle: 600 / k, dress: (el) => {
+      const wet = look.acc === "umbrella";
+      LOOKS.dress(run, el, { ...look, acc: wet ? null : look.acc }, { strips: { snow: S.martinSnow }, brow: [0, 8], mouth: [[2, 8], [23, 22]] });
+      if (wet) run.wear(el, S.martinWet, null, null, "wet");
+      if (P_LIT(X)) run.wear(el, S.martinLit, null, null, "lit");
+      if (fog) glowAt(run, el.fl, 40, 22, 22);
+    } });
   } else if (kind === "goose") {
     m.a = C.actor(S.goose, NAMES.goose.name, { speed: (o.speed || X.pace || 62) * k, cycle: 420 / k, dress: (el) => {
       LOOKS.dress(run, el, { ...look, acc: look.acc === "umbrella" ? null : look.acc }, { strips: { snow: S.gooseSnow }, sweat: false, mouth: [12, 5] });
@@ -446,6 +568,15 @@ function member(X, kind, o = {}) {
     } });
   }
   return m;
+}
+// The lanterns are bright enough to light his cloak: dusk, night, fog.
+const P_LIT = (X) => X.P.glow >= 44;
+// He keeps the half cloak: his sheet and its overlays change to the half's.
+function halveCloak(X, m) {
+  const { C, S } = X, to = { snow: S.martinHalfSnow, lit: S.martinHalfLit, wet: S.martinHalfWet };
+  C.swap(m.a, S.martinHalf);
+  m.a.el.fr.querySelectorAll("img[data-look]").forEach((i) => { const sp = to[i.dataset.look]; if (sp) i.src = sp.url; });
+  m.half = true;
 }
 // Px between the centres of two neighbours in a line.
 const spacing = (p, q) => (p.a.w + q.a.w) / 2 - 4;
@@ -477,7 +608,7 @@ async function group(run, S, ctx, P, o) {
       C.wait(Math.max(0, lag - 600)).then((ok) => { if (ok) rise(run, run.stage, S.honk, legs[0].x0, legs[0].y - 26, { up: 14, ms: 1000, dx: 0 }); });
     }
     return groupPass(C, legs, M, {
-      side: o.side, stops, beat: "all", wait: 9000,
+      side: o.side, stops, beat: "all", wait: o.wait || 9000,
       lag: (i, m) => (m.back / leadSpeed) * 1000 + (m.extra || 0),
       spot: (s, m) => trailSpot(route, s.leg, s.x, m.back),
       stand: (m) => m.st,
@@ -495,8 +626,10 @@ async function group(run, S, ctx, P, o) {
           m.splashed = true;
           C.pose(m.a, GOOSE_FR.splash);
           puff(run, m.a.x, m.a.y - 4, { n: 3, spread: 18, colour: "#a8d4ff", dy: -4 });
-          if (!(await C.wait(1100))) return false;
-          m.a.speed *= 1.35; // and hurries after the line
+          // ahead of St Martin it splashes only a moment, then hurries on in front
+          const ahead = m === M[0] && M.some((q) => q.kind === "martin");
+          if (!(await C.wait(ahead ? 450 : 1100))) return false;
+          m.a.speed *= ahead ? 1.2 : 1.35; // and hurries after the line
           return true;
         }
         if (P.goose === "close" || m === M[0]) return true; // leading, it struts on
@@ -544,7 +677,7 @@ function giveBuns(X, from) {
 // Without its decoration (no cards, no room): the song, the bread men
 // appearing in their hands on the day, the goose honks, the horse nods.
 async function bareAct(X) {
-  const { C, M, ctx } = X, horse = M.find((m) => m.kind === "horse"), goose = M.find((m) => m.kind === "goose"), wm = M.find((m) => m.kind === "weckmann");
+  const { C, M, ctx } = X, horse = M.find((m) => m.kind === "horse" || m.kind === "martin"), goose = M.find((m) => m.kind === "goose"), wm = M.find((m) => m.kind === "weckmann");
   if (horse) C.pose(horse.a, 7, horse.a.d);
   if (wm) C.pose(wm.a, WM_FR.wave, wm.a.d);
   if (M.some((m) => m.kind === "kid")) {
@@ -578,16 +711,19 @@ function onCard(run, card, o) {
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;
 const centre = (box) => (box ? box.x + box.w / 2 : null);
 const flipOf = (box) => !!(box && box.data.flip);
-// A card that can take the bonfire (its glow above it) and the horse before it.
+// A card that can take the bonfire (its glow above it), the man by it and
+// the goose and the rider before them.
 const fireFits = (c) => !!c && c.width >= 140 && c.top > 0 && c.top < innerHeight * 0.85 && (c.room != null ? c.room : c.top - KEEP.y) >= 70;
-// The bonfire and the basket on card c, kept for the window: the fire far
-// along the way the walk comes (d), with room before it for the horse to
-// stop 36 px short (on a narrow card at its far end), the basket on the
+// The bonfire, the man sitting by it and the basket on card c, kept for the
+// window: the fire far along the way the walk comes (d), with room before it
+// for the man (on the walk's side of the fire, facing the walk), the goose
+// and St Martin (on a narrow card at its far end), the basket on the
 // children's side of it.
 // Lit: the logs cross-fade into the flame cycle over 2 s and its glow fades
 // in; sparks rise slowly (opacity only).
 function layFire(run, S, P, st, c, d) {
-  const sp = S.bonfire, extra = 30, h = sp.h + extra, at = Math.min(1, Math.max(0.68, (PAD + 36 + 16 + (S.horse.w + sp.w) / 2) / c.width));
+  const sp = S.bonfire, tv = S.traveller, extra = 30, h = sp.h + extra;
+  const at = Math.min(1, Math.max(0.68, (PAD + S.martin.w + S.goose.w + tv.w + MAN_GAP + 12 + sp.w / 2) / c.width));
   st.fire = onCard(run, c, {
     id: "bonfire", at: d > 0 ? at : 1 - at, w: sp.w, h, sink: 3,
     data: { lit: false, scale: P.fireScale, glow: P.fireGlow, d },
@@ -600,6 +736,14 @@ function layFire(run, S, P, st, c, d) {
       run.loop(box.el.querySelector(".mt-flame img"), sp.w, 520 * 3, 3, 1);
     },
     leave: (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished,
+  });
+  // the man: his centre MAN_GAP px from the fire's edge, towards the walk
+  const fb = firstBox(st.fire), fx = fb ? centre(fb) : c.left + c.width * (d > 0 ? at : 1 - at);
+  const tx = fx - d * (sp.w / 2 + MAN_GAP + tv.w / 2);
+  st.traveller = onCard(run, c, {
+    id: "traveller", at: (tx - c.left) / c.width, w: tv.w, h: tv.h,
+    data: { f: 0, flip: d > 0 }, // he faces the walk as it comes
+    draw: (box) => { box.el.innerHTML = frameHtml(tv, box.data.f, 0, 0, { flip: box.data.flip }); },
   });
   const bs = S.basket;
   st.basket = onCard(run, c, { id: "basket", at: d > 0 ? 0.35 : 0.65, w: bs.w, h: bs.h, draw: (box) => { box.el.innerHTML = frameHtml(bs, 0, 0, 0); } });
@@ -621,7 +765,7 @@ function fireRoute(run, S, P, st, side) {
     const fd = st.fire.data.d, at = (ls) => { const i = legOnCard(ls, fe); return i > 0 && legDir(ls[i]) === fd ? i : -1; };
     const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, at(ls)) });
     if (legs) { const k = at(legs); return { legs: legs.slice(0, k + 1), k }; }
-    for (const q of ["fire", "basket"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; }
+    for (const q of ["fire", "basket", "traveller"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; }
   }
   const last = (ls) => { for (let i = ls.length - 1; i > 0; i--) if (fireFits(ls[i].c)) return i; return -1; };
   const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, last(ls)) });
@@ -631,12 +775,12 @@ function fireRoute(run, S, P, st, side) {
   layFire(run, S, P, st, legs[k].c, legDir(legs[k]));
   return { legs: legs.slice(0, k + 1), k };
 }
-// How many children (at most n) fit in a line behind the horse in `room` px
-// of route; w: the widths of horse, kid and goose; close: the goose walks
-// right behind the horse. At least one.
-function kidsFor(room, n, w, close) {
+// How many children (at most n) fit in a line behind the goose (it leads)
+// and St Martin in `room` px of route from the goose's stop; w: the widths
+// of goose, martin and kid. At least one.
+function kidsFor(room, n, w) {
   const len = (q) => {
-    const list = close ? [w.horse, w.goose, ...Array(q).fill(w.kid)] : [w.horse, ...Array(q).fill(w.kid), w.goose];
+    const list = [w.goose, w.martin, ...Array(q).fill(w.kid)];
     return list.reduce((t, x, i) => (i ? t + (list[i - 1] + x) / 2 - 4 : 0), 0);
   };
   while (n > 1 && len(n) > room) n--;
@@ -666,6 +810,7 @@ function lightFire(run, st) {
   run.later(2000, tick);
 }
 const S_FIRE_H = 36; // the bonfire's height in px
+const MAN_GAP = 6; // px between the fire and the man by it
 // A front door on a card for this sequence (data.f its frame; flip: the
 // hand reaches the other way, towards the children).
 function doorDecor(run, S, card, at, flip) {
@@ -850,11 +995,13 @@ async function doorAct(X, box0) {
   if (goose) C.pose(goose.a, 0, goose.a.d);
   return C.wait(300);
 }
-// The walk: the white horse, led by the bridle, heads the lantern line to
-// the bonfire (afternoon: the small kindergarten walk with faint lanterns);
-// the fire is lit, they sing, and a bread man (or a pretzel) arcs from the
-// basket to each child. In a storm or exceptional weather it ends at a
-// front door, the bread men handed out from the doorway.
+// The walk: St Martin on the white horse heads the lantern line to the
+// bonfire (afternoon: the small kindergarten walk with faint lanterns), the
+// goose still waddling ahead of him as if it led; the fire is lit, they
+// sing, he shares his cloak with the man sitting by the fire, and a bread
+// man (or a pretzel) arcs from the basket to each child. In a storm or
+// exceptional weather it ends at a front door, the bread men handed out
+// from the doorway (no fire, so no man by it and no cloak shared).
 async function walk(run, S, ctx, P, st, side) {
   let legs = null, k = -1, box = null, door = false, x = 0, n = P.kids;
   if (P.fire) {
@@ -863,6 +1010,7 @@ async function walk(run, S, ctx, P, st, side) {
       ({ legs, k } = fr);
       st.fire.data.scale = P.fireScale; st.fire.data.glow = P.fireGlow; DECOR.redraw(st.fire);
       box = firstBox(st.fire);
+      setDecor(st.traveller, "f", 0); // a new walk: he sits waiting, his own coat only
     } else legs = routeVia(run, { side, max: 3 });
   } else {
     legs = routeVia(run, { side, max: 3 });
@@ -874,10 +1022,12 @@ async function walk(run, S, ctx, P, st, side) {
     }
   }
   if (box && k >= 0) {
-    // the horse's stop, short of the fire (or the door); as many children
-    // as the route before it can hold in a line
-    const L = legs[k], d = legDir(L), reach = door ? box.w / 2 + 8 : (box.w * P.fireScale) / 2 + 36;
-    x = centre(box) - d * (reach + S.horse.w / 2 + P.back);
+    // the goose's stop (it leads), short of the man by the fire (or of the
+    // door); St Martin behind it; as many children as the route before it
+    // can hold in a line
+    const L = legs[k], d = legDir(L), tb = !door && firstBox(st.traveller);
+    x = tb ? centre(tb) - d * (tb.w / 2 + 4 + S.goose.w / 2 + P.back)
+      : centre(box) - d * ((door ? box.w / 2 + 8 : (box.w * P.fireScale) / 2 + 36) + S.goose.w / 2 + P.back);
     stretchLeg(L, x - d * 60, x + d * 4);
     x = onLeg(L, x);
     // the line counts only the legs before the stop that run the same way
@@ -886,12 +1036,14 @@ async function walk(run, S, ctx, P, st, side) {
     const fx = centre(box), near = (v) => (fx - v) * d > 0;
     let room = Math.abs(x - L.x0);
     for (let i = k - 1; i >= 0 && legDir(legs[i]) === d && near(legs[i].x0) && near(legs[i].x1); i--) room += Math.abs(legs[i].x1 - legs[i].x0);
-    n = kidsFor(room, n, { horse: S.horse.w, kid: S.kid0.w, goose: S.goose.w }, P.goose === "close");
+    n = kidsFor(room, n, { goose: S.goose.w, martin: S.martin.w, kid: S.kid0.w });
   }
   const ds = designs(n), kids = ds.map((design) => ["kid", { pal: rndPal(), design }]);
-  const members = P.goose === "close" ? [["horse", {}], ["goose", {}], ...kids] : [["horse", {}], ...kids, ["goose", {}]];
+  const members = [["goose", {}], ["martin", {}], ...kids];
   try {
-    await group(run, S, ctx, P, { side, legs, st, members, pace: 55, stops: (X, M, route) => {
+    // the line waits at the fire through the whole act: the lighting, the
+    // song, the cloak shared and the bread men
+    await group(run, S, ctx, P, { side, legs, st, members, pace: 55, wait: 24000, stops: (X, M, route) => {
       if (!box || k < 0) return [midStop(route, () => bareAct(X))];
       if (door) return [{ leg: k, x, ends: true, action: () => doorBuns(X, box) }];
       // after the bread men everyone turns round and leaves the way they came, away from the fire
@@ -908,14 +1060,15 @@ async function turnBack(C, route, k, x, m) {
   return C.exit(m.a, -d);
 }
 async function fireAct(X) {
-  const { C, M, run, st } = X, horse = M[0], goose = M.find((m) => m.kind === "goose"), d = horse.a.d;
-  C.pose(horse.a, 6, d);
+  const { C, M, run, st } = X, rider = M.find((m) => m.kind === "martin"), goose = M.find((m) => m.kind === "goose"), d = rider.a.d;
+  C.pose(rider.a, MARTIN_FR.stand, d);
   if (!(await C.wait(500))) return false;
-  C.pose(horse.a, 7, d);
+  C.pose(rider.a, MARTIN_FR.nod, d);
   lightFire(run, st);
   if (!(await C.wait(1600))) return false;
-  C.pose(horse.a, 6, d);
+  C.pose(rider.a, MARTIN_FR.stand, d);
   if (!(await sing(X, 3000))) return false;
+  if (!(await shareCloak(X, rider))) return false;
   const bb = firstBox(st.basket), from = bb ? { x: bb.x + bb.w / 2, y: bb.y + 6 } : null;
   const gifts = giveBuns(X, from);
   if (goose) {
@@ -923,14 +1076,35 @@ async function fireAct(X) {
     honk(X, goose);
     if (await C.wait(700)) { C.pose(goose.a, GOOSE_FR.up, goose.a.d); if (await C.wait(700)) C.pose(goose.a, goose.st, goose.a.d); }
   }
-  C.pose(horse.a, 8, d);
   const ok = await gifts;
-  C.pose(horse.a, 6, d);
+  C.pose(rider.a, MARTIN_FR.nod, d);
   return ok && C.wait(400);
+}
+// St Martin shares his cloak, slowly, as the children act it out: the man by
+// the fire looks up; the sword is drawn and laid low along the cloak, which
+// is cut across in two steps; the sword put away, he leans and holds the cut
+// half out, and it settles round the man's shoulders. Without the man (no
+// fire box) nothing is cut.
+const CLOAK_FROM = [33, 32]; // the bottom centre of the half in his hand (frame 11)
+async function shareCloak(X, m) {
+  const { C, S, st } = X, tv = st.traveller, tb = firstBox(tv), d = m.a.d;
+  if (!tb || m.half) return true;
+  setDecor(tv, "f", 1);
+  if (!(await C.hold([[m.a, MARTIN_FR.draw, d]], 900))) return false;
+  if (!(await C.hold([[m.a, MARTIN_FR.cut, d]], 900))) return false;
+  if (!(await C.hold([[m.a, MARTIN_FR.through, d]], 900))) return false;
+  if (!(await C.hold([[m.a, MARTIN_FR.give, d]], 800))) return false;
+  halveCloak(X, m);
+  C.pose(m.a, MARTIN_FR.give, d); // his hand forward, the half on its way
+  const box = firstBox(tv) || tb, to = { x: box.x + box.w / 2, y: box.y + 22 };
+  if (!(await toss(X, S.cloakHalf, 0, onActor(m.a, CLOAK_FROM), to, 1400))) return false;
+  setDecor(tv, "f", 2);
+  C.pose(m.a, MARTIN_FR.stand, d);
+  return C.wait(900);
 }
 // The storm's ending: at the door the bread men come from the doorway.
 async function doorBuns(X, box0) {
-  const { C, M, st } = X, horse = M[0];
+  const { C, M, st } = X, horse = M.find((m) => m.kind === "martin");
   C.pose(horse.a, 6, horse.a.d);
   if (!(await sing(X, 1800))) return false;
   doorTo(X.run, st.door, 2);
@@ -1106,10 +1280,10 @@ function shutOven(run, d) {
 const SCENES = { making, quiet, doors, walk, groom, chase, oven };
 // The decorations kept on run.mt that each scene may find there; the others
 // leave when the phase or the weather brings another scene.
-const KEEPS = { making: ["making"], quiet: ["making"], doors: ["fire", "basket"], walk: ["fire", "basket"], groom: ["tray"], chase: ["tray"], oven: ["oven"] };
+const KEEPS = { making: ["making"], quiet: ["making"], doors: ["fire", "basket", "traveller"], walk: ["fire", "basket", "traveller"], groom: ["tray"], chase: ["tray"], oven: ["oven"] };
 function tidy(st, P) {
-  for (const k of ["making", "fire", "basket", "tray", "oven"]) {
-    const keep = KEEPS[P.scene].includes(k) && (k !== "fire" && k !== "basket" || P.burns);
+  for (const k of ["making", "fire", "basket", "traveller", "tray", "oven"]) {
+    const keep = KEEPS[P.scene].includes(k) && (!["fire", "basket", "traveller"].includes(k) || P.burns);
     if (!keep && st[k]) { if (!st[k].dead) DECOR.retire(st[k]); st[k] = null; }
   }
 }
@@ -1138,11 +1312,12 @@ defineSeason({
     part: "day",
     weather: { condition: "snowy", phase: "dusk" },
     caps: true,
-    actor: { name: "the white horse", select: '[data-sf-actor="horse"]' },
+    actor: { name: "St Martin on the white horse", select: '[data-sf-actor="martin"]' },
     decor: { name: "the bonfire", id: "bonfire", min: 1 },
   },
   internals: {
     MT_PAL, KID_PALS, HORSE, BACK, KID, GOOSE, WECKMANN, LANTERN, LANTERN_HANG, BUN, TRAY, OVEN, BONFIRE, LIT, BASKET, DOOR, MAKING, ART, sprites,
+    MARTIN, MARTIN_HALF, MARTIN_FR, MT, CUT_ROW, TRAVELLER, CLOAK_HALF,
     KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, KEEPS,
   },
 });
