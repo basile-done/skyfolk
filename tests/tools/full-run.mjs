@@ -196,6 +196,10 @@ async function main(argv) {
   // SF_BROWSER=chrome runs in the system Chrome on purpose (some timing
   // checks do not suit it).
   if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium";
+  // GitHub Actions sets CI=true: the frame-time checks of screens.test.mjs
+  // then only report, since Chromium without a GPU paints a 4K page at about
+  // 100 ms a frame (docs/DECISIONS.md, "Timing adapts to the machine").
+  process.env.CI ??= "true";
   if (process.env.SF_BROWSER === "chromium" && !fs.existsSync(chromium.executablePath())) {
     console.error(`Playwright's Chromium is not installed (${chromium.executablePath()}).\nRun once: npm run test:setup   (or set SF_BROWSER=chrome to use the system Chrome)`);
     return 2;

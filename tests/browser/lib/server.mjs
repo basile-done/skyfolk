@@ -6,6 +6,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The ports above 1023 that Chromium refuses to load (its kRestrictedPorts);
+// the system can hand any of them out as a free port.
+export const UNSAFE_PORTS = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".json": "application/json", ".css": "text/css" };
 
@@ -22,6 +26,12 @@ export function serve(aliases = {}) {
         res.end(buf);
       });
     });
-    srv.listen(0, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${srv.address().port}`, close: () => new Promise((r) => srv.close(r)) }));
+    // a free port, but not one the browser refuses to load (net::ERR_UNSAFE_PORT)
+    const listen = () => srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      if (UNSAFE_PORTS.has(port)) return srv.close(listen);
+      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => srv.close(r)) });
+    });
+    listen();
   });
 }

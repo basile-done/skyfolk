@@ -92,7 +92,11 @@ once after `npm ci`; the run sets `SF_BROWSER=chromium`). Without it the run
 stops at once and says so. `SF_BROWSER=chrome` runs it in the system Chrome
 on purpose, which can fail the scroll-fade timing check of `scroll.test.mjs`
 (a system Chrome 158 delayed the fade by 300 to 1,000 ms); `summary.md` says
-which browser ran.
+which browser ran. Like GitHub Actions, the run sets `CI=true`: the
+frame-time checks of `screens.test.mjs` then only report (Chromium paints a
+4K page without a GPU at about 100 ms a frame) and fail only on a stalled
+page. The test server never takes a port the browser refuses
+(`net::ERR_UNSAFE_PORT`, such as 6665; `tests/browser/lib/server.mjs`).
 
 **It stays in step with the workflow.** The commands it runs are the
 workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
