@@ -4,9 +4,9 @@ export const version = "0.2.6";
 export const family = "tiles";
 export default function (K) {
 "use strict";
-const { PIXEL_IMG, SEASONS, fr, keepChoice, out, px } = K;
+const { $, PIXEL_IMG, SEASONS, fr, keepChoice, out, px } = K;
 { // the helpers' own code
-// tiles: a strip of tiles along a card edge (tilesHtml, setTiles, cycleTiles, edgeStrip): water, a furrow, a hedge
+// tiles: a strip of tiles along a card edge (tilesHtml, setTiles, setTile, cycleTiles, edgeStrip): water, a furrow, a hedge
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Drawing pictures".
 
 // HTML of a strip w px wide and sp.h tall at (x, y): frame f of sp side by
@@ -20,6 +20,16 @@ function tilesHtml(sp, f = 0, w = sp.w, x = 0, y = 0, o = {}) {
 // Show frame f on every tile of a tilesHtml strip.
 function setTiles(el, sp, f) {
   if (el) for (const img of el.querySelectorAll("img")) img.style.transform = `translateX(${-f * sp.w}px)`;
+}
+// One tile of a tilesHtml strip (one of strip.children) to frame f of sp;
+// f < 0 hides it. → true when it shows now and did not before (never set,
+// or hidden): the caller may fade it in.
+function setTile(t, sp, f) {
+  const was = t.dataset.f;
+  t.style.opacity = f < 0 ? 0 : 1;
+  t.dataset.f = f;
+  if (f >= 0) t.firstChild.style.transform = `translateX(${-f * sp.w}px)`;
+  return f >= 0 && (was == null || was < 0);
 }
 // Step every tile of a strip through frames [from, from + n) together, ms
 // a round, for as long as it is on the page. → the Animations.
@@ -54,6 +64,6 @@ function edgeStrip(run, id, o) {
     ...(o.leave ? { leave: o.leave } : {}),
   });
 }
-return { cycleTiles, edgeStrip, setTiles, tilesHtml };
+return { cycleTiles, edgeStrip, setTile, setTiles, tilesHtml };
 } // end of the helpers' own code
 }

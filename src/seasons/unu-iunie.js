@@ -31,7 +31,8 @@
 // a lit tail, fireflies over the cards, sparklers instead of bubbles; fog →
 // the kite vanishes into the fog and only the string shows; cold (the
 // southern-hemisphere winter, or a cold snap) → coats and hats, the bubbles
-// freeze into little spheres that fall and roll along the card.
+// freeze into little spheres that fall and roll along the card; snow → the
+// chalk lies under it, a faint trace only (under a third as strong).
 //
 // The children walking the cards use the toolkit's cardPass; the hopscotch,
 // the puddles and fetching the kite are short visits to one card (visit(),
@@ -307,6 +308,7 @@ function weatherOf(ctx) {
     freeze: cold, // the bubbles freeze into spheres that roll
     puddles: wet || storm,
     wash: wet || storm, // the chalk washes away at once
+    snowed: f === "snow", // the chalk lies under the snow: only a faint trace shows
     fireflies: night && !wet && !storm && !cold,
     shelter: storm,
   };
@@ -335,6 +337,7 @@ function plan(ctx) {
     p.show = i ? ["fetch", "scooter"] : ["scooter"];
   }
   if (w.storm) p.show = ["kite", "rest"]; // everyone runs for shelter
+  if (w.snowed) p.fade = Math.round(p.fade * 30) / 100; // snow on the card tops covers the chalk
   return p;
 }
 

@@ -40,7 +40,7 @@ export const look = (p, date, st, whole) => p.evaluate(async ({ date, sun, ms, w
     const r = S.run;
     if (r && !out.id) { const c = r.ctx(); Object.assign(out, { id: r.pick.id, part: r.pick.part, phase: c.phase, rising: c.rising }); }
     if (r && drawn(r, T.stage())) out.drawn = true;
-    if (!whole && out.drawn) { S.stop(); return { ...out, played: true }; }
+    if (!whole && out.drawn) { S.stop(); await Promise.race([done, T.sleep(5000)]); return { ...out, played: true }; } // the stopped window settles (it passes the turn on) before the next look
     const fin = await Promise.race([done.then((v) => ({ v })), T.sleep(50).then(() => null)]);
     if (fin) return { ...out, played: fin.v };
     if (performance.now() - t0 > ms) return { ...out, played: "hang" };

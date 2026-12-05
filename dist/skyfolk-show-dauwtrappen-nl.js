@@ -5,7 +5,7 @@ export const id = "dauwtrappen-nl";
 export const helpers = ["route","tiles"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, boxesOf, byTop, castPass, defineSeason, dots, edgeStrip, firstBox, flyby, follow, footsteps, fr, frameHtml, grid, groupPass, hl, imgHtml, lazyArt, legDir, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, westernEaster } = K;
+const { $, DATE, DECOR, LOOKS, PAL, boxesOf, byTop, castPass, defineSeason, dots, edgeStrip, evening, firstBox, flyby, follow, footsteps, fr, frameHtml, grid, groupPass, hl, imgHtml, lazyArt, legDir, line, nationwide, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, westernEaster } = K;
 { // the show's own code
 // dauwtrappen-nl: Dauwtrappen, dew-treading on Ascension Day (Western Easter + 39, the Netherlands; one morning, dawn and morning only: a walker and a child cross a strip of dewy grass on the cards and leave a dark trail of footprints, two cyclists with a full basket roll along the bottom of the screen with their lamps on, a guide stops a small group to look through binoculars, and after sunrise the pair eat breakfast on a checked cloth with krakelingen, raisins and figs)
 //

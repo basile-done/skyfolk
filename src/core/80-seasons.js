@@ -130,6 +130,20 @@ const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: 
 // In force without shows.cultures: the first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The country (Home Assistant's hass.config.country, an ISO 3166 code) each
+// calendar belongs to: a new card starts with its home's calendar (stubShows).
+const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
+// The shows part a new card starts with, from hass.config.country: {} for a
+// home in Romania (no shows.cultures means Romania) or when the country is
+// not known; the home's calendar; or no calendar (cultures: [], the
+// everyday shows still play) for a country without one yet.
+function stubShows(hass) {
+  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
+  if (!code) return {};
+  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
+  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
+  return { shows: { cultures: c ? [c] : [] } };
+}
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
 // An everyday show (a weather moment; season objects and calendar facts alike).
@@ -219,8 +233,9 @@ function seasonFor(o, id, ok) {
 // for a phase that may never come (polar day, polar night, a day without a
 // dawn or a dusk): that part does not play, and nothing waits or stalls for
 // it; the show's other parts, and anything not tied to that phase, play as
-// usual. The phase is read from the sun as always; there is no solar
-// calculation and no stand-in phase (docs/DECISIONS.md).
+// usual. The phase is read from the sun as always (sun.sun, or the sun the
+// card computes without one: SF.sunAt) and there is no stand-in phase
+// (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
 // The window's own show among those due for card o now, also when it is not
 // its turn (then with `turns`, as takeTurn gives it), or null.

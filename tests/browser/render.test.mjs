@@ -170,9 +170,9 @@ describe("card names and the default weather entity", () => {
     assert.match(r.key, /^fog\|night\|false\|/);
   }, { mode: "window", query: { tiles: "0", entity: "auto" }, cfg: { seasonal: false } });
 
-  h.test("no weather entity at all: a note on the strip, a neutral sky, no error", async (p) => {
+  h.test("no weather entity at all: a note on the strip, a clear sky, no error", async (p) => {
     const r = await p.evaluate(() => ({ entity: wb._entity, key: T.layer().dataset.key, text: wb.shadowRoot.querySelector(".t").textContent, s: wb.shadowRoot.querySelector(".s").textContent, icon: wb.shadowRoot.querySelector("ha-icon").getAttribute("icon") }));
-    assert.deepEqual(r, { entity: null, key: "unavailable|night|false|cool", text: "No weather entity", s: "", icon: "mdi:weather-cloudy-alert" });
+    assert.deepEqual(r, { entity: null, key: "clear-night|night|false|cool", text: "No weather entity", s: "", icon: "mdi:weather-cloudy-alert" });
     // tapping the strip opens nothing (there is no entity to show)
     const opened = await p.evaluate(() => { let n = 0; const f = () => n++; window.addEventListener("hass-more-info", f); wb.shadowRoot.querySelector("ha-card").click(); window.removeEventListener("hass-more-info", f); return n; });
     assert.equal(opened, 0);

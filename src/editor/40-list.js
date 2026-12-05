@@ -52,7 +52,8 @@ class SfShowList extends HTMLElement {
   }
   set rows(r) { this._rows = r || []; this._draw(); }
   get rows() { return this._rows; }
-  set regions(r) { this._regions = r || []; this._draw(); }
+  // The chips; a chosen region no longer among them (another calendar) goes back to All.
+  set regions(r) { this._regions = r || []; if (this.region && !this._regions.includes(this.region)) this.region = ""; this._draw(); }
   set dated(v) { this._dated = !!v; this._draw(); }
   set back(v) { this._back = v || null; this._draw(); }
   set disabled(v) { this._disabled = !!v; this.toggleAttribute("disabled", !!v); this._draw(); }

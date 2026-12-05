@@ -5,7 +5,7 @@ export const id = "sretenje-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, boxesOf, breath, cardLeg, castPass, defineSeason, edgeLeg, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, mirror, onLeg, out, ownCard, pickCard, puff, px, rise, routeVia, setFrame, snowTop, stamp, sway, sweat, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, blank, boxesOf, breath, cardLeg, castPass, defineSeason, edgeLeg, evening, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, line, mirror, nationwide, onLeg, out, ownCard, pickCard, puff, px, rise, routeVia, setFrame, snowTop, stamp, sway, sweat, walkOff, wearFrame, windOf } = K;
 { // the show's own code
 // sretenje-rs: Sretenje (Serbia, 15–16 February), the bear and its shadow: a brown bear wakes in its den on a card and looks for its shadow; the real sky decides: in sunshine it sees it, takes fright and goes back to sleep (winter goes on), under a grey sky it finds none and ambles off over the cards past a first green shoot (winter is ending); at night it only looks out at the dark; a candle burns in a cottage window on another card
 //

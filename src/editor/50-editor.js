@@ -62,6 +62,7 @@ h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
 .agenda{list-style:none;margin:0 0 6px;padding:0}
 .agenda li{padding:2px 0}
 .agenda b{font-weight:500;margin-right:8px}
+.warn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warning-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--secondary-background-color,Canvas)}
 .lbl,.also,.note,.bad,.pend,.upn{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
 .pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
@@ -80,7 +81,7 @@ class Editor {
     this.key = null;
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
-      <section class="weather"><h3></h3><div data-slot="weather"></div></section>
+      <section class="weather"><h3></h3><p class="warn nw" role="status" hidden></p><p class="warn ns" role="status" hidden></p><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
         <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
@@ -234,7 +235,7 @@ class Editor {
     if (sum) {
       const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
       this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.regions = regionsOf();
+      this.hol.regions = regionsOf(cult); // the chips of the calendars ticked
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
@@ -256,6 +257,13 @@ class Editor {
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // what the card needs and Home Assistant does not have (only once hass is here)
+    const miss = missing(cfg, h);
+    $(".nw").hidden = !miss.weather;
+    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    $(".ns").hidden = !miss.sun;
+    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
   }
 }
 
@@ -269,6 +277,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    missing, fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

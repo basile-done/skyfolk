@@ -186,6 +186,22 @@ function summary(cfg) {
 // The options present in the YAML that the editor has no control for.
 const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
+// What the card needs and the hass it is handed does not have: { weather:
+// "none" when there is no weather.* entity and none is set (the card plays a
+// clear sky), "entity" when the set `entity` is not there (the card shows
+// "Weather unavailable"; weatherId names it), else null; sun: the sun
+// entity's id when that is absent or unavailable (sunWhy: "absent" or
+// "unavailable"), else null }. Nothing before hass arrives.
+function missing(cfg, h) {
+  const st = h && h.states;
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
+  const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
+  const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
+  const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+}
+
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -198,10 +214,12 @@ const regionOf = (id) => {
 };
 // A region for people: "nationwide" in the editor's words, else its name.
 const regionName = (r) => (r === NATIONWIDE ? tr("regionNationwide") : r);
-// The regions named by the holidays of this build: "nationwide" first, the
+// The regions named by the holidays of the given calendars (every holiday of
+// this build when none is given or none is ticked): "nationwide" first, the
 // others sorted; [] hides the chips.
-const regionsOf = () => {
-  const all = new Set(holidaysOf().flatMap((s) => regionOf(s.id)));
+const regionsOf = (cultures = []) => {
+  const pick = holidaysOf().filter((s) => !cultures.length || (s.cultures || []).some((c) => cultures.includes(c)));
+  const all = new Set(pick.flatMap((s) => regionOf(s.id)));
   return [...(all.has(NATIONWIDE) ? [NATIONWIDE] : []), ...[...all].filter((r) => r !== NATIONWIDE).sort((a, b) => a.localeCompare(b))];
 };
 // The occurrence of a holiday whose main day(s) end on day n or later, the nearest.

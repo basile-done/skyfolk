@@ -5,19 +5,25 @@ export const id = "sf-ilie";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, out, paint, particle, puff, px, setFrame, shown, snowTop, stamp, sway, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, line, nationwide, out, paint, particle, puff, px, safe, setFrame, shown, skyFlash, snowTop, stamp, sway, sweat, wearFrame } = K;
 { // the show's own code
-// sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: the fire chariot crosses the sky, often, big and with spark showers in a real storm, high and small in fair weather, while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
+// sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: Elijah drives the fire chariot across the sky, a small dark silhouette, often, big and with spark showers in a real storm (his whip arm rising just before the sky's lightning), high and small in fair weather (shading his eyes, looking for clouds), while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
 // Romanian folklore of St Elijah (20 July): he rides across the sky in a
 // chariot of fire; the wheels make the thunder and the lightning chases evil
 // away, so it is the proverbial day of summer storms. It is also the
 // beekeepers' day (the first honey and honeycomb are cut and shared), the
 // first apples and grapes are tasted, and fairs are held in the mountains.
-// The saint is a sacred figure and is NOT shown: the stand-in is his chariot,
-// a blazing car drawn by two fiery horses, with nobody in it (the high body
-// panel hides any driver and none is drawn). The people of the day: a
-// beekeeper (straw hat with a veil, long white shirt) and a child.
+// The folk tale is what is shown: the saint driving his chariot, a blazing
+// car drawn by two fiery horses. He is drawn only as a small dark figure
+// back-lit by the flames, standing, the reins in one hand: a silhouette
+// with no face, because Elijah is also a prophet in Judaism and Islam, where
+// a drawn face would be unwelcome to many. In a storm his whip arm rises
+// just before the sky's own lightning (the card's sky draws the lightning;
+// the whip is dark and makes no light of its own); in fair weather, high
+// and small, he shades his eyes and looks out for clouds. No icon, church or
+// service is shown. The people of the day: a beekeeper (straw hat with a
+// veil, long white shirt) and a child.
 //
 // The story (ctx.part, ctx.dayIndex; the weather through ctx):
 //   lead 0 (18 Jul)  hives and flowers on two cards, bees flying between them;
@@ -26,7 +32,7 @@ const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath
 //   lead 1 (19 Jul)  the same, and a small dark cloud drifts across the sky
 //                    with a far rumble (it wobbles): the bees go in under it
 //   day (20 Jul)     honey jars, honeycomb and a basket of the first apples on
-//                    the cards; the fire chariot crosses the sky (the bees hide
+//                    the cards; Elijah drives the fire chariot across the sky (the bees hide
 //                    in the hive until it has passed); the beekeeper walks the
 //                    cards; then he cuts honeycomb and gives a jar to the child
 //                    (a little scene on a card), or the child walks the cards
@@ -36,9 +42,11 @@ const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath
 //                    hives away one by one; the child eats an apple (bites)
 // Weather: a real storm (lightning) → the chariot rides right on it: twice a
 // sequence, larger, lower, rumbling (its spark trail shakes) and each pass
-// ends in a slow spark shower. Fair → once a sequence, high and small, a
-// distant sunset glow. Rain → the hives are covered, the bees stay in,
-// umbrellas. Heat → the flowers shimmer, bees fan the hive entrance, the
+// ends in a slow spark shower; the driver raises his whip arm as the sky's
+// flash comes. Fair → once a sequence, high and small, a distant sunset
+// glow; mid-sky the driver shades his eyes and looks for clouds. Rain → the
+// hives are covered, the bees stay in, umbrellas (rain without lightning:
+// he looks for clouds too). Heat → the flowers shimmer, bees fan the hive entrance, the
 // child holds a parasol. Night → the chariot is the only light, with a long
 // ember trail; fireflies near the hives. Fog → only the chariot's glow shows.
 // Wind → the spark trail streams sideways, the flowers sway. Cool or colder
@@ -57,6 +65,7 @@ const ILIE_PAL = {
   Z: "#dcb962", X: "#8a5a2c", T: "#4f7f9a", // straw wrap, hive wood, tarp
   U: "#4f86c6", I: "#86b4e6", // hive paint (blue)
   D: "#8a93a5", E: "#5b6273", // the dark cloud
+  S: "#2a1712", L: "#ff9a3c", // the driver's silhouette, the firelight on its edge
 };
 const HIVE_YELLOW_PAL = { ...ILIE_PAL, U: "#d29a2a", I: "#f2cf6b" };
 
@@ -183,10 +192,16 @@ const HONEY = [
   JAR.map((_, i) => row([JAR, "..", COMB, "....."], i)),
 ];
 
-// The fire chariot, 50 × 17, facing right: two fiery horses with manes and
+// The fire chariot, 50 × 25, facing right: two fiery horses with manes and
 // tails of flame, the gold-rimmed red car with a big spoked wheel and a high
-// front panel, flames streaming from its back. Nobody rides in it: above the
-// car's rim there is only the front panel. Four frames: the wheel turns, the legs gallop, the flames flicker.
+// front panel, flames streaming from its back, and the driver standing in
+// it (DRIVER_TOP rows above the car): a small dark figure back-lit by the
+// flames, a silhouette with no face (only a thin line of firelight on its
+// back edge), the reins in the near hand. Twelve frames, four of each pose
+// (the wheel turns, the legs gallop, the flames flicker): 0–3 driving, the
+// far arm at his side; 4–7 the whip arm raised up and back, a dark whip
+// (it makes no light of its own); 8–11 the far hand shading his eyes as he
+// looks out for clouds.
 const HORSE_TOP = [
   "...............F.Y....",
   "..............FYFY.M..",
@@ -219,7 +234,26 @@ const WHEEL = [
   ["...GGGGG...", ".GG..G..GG.", ".G...G...G.", "G....G....G", "G....G....G", "GGGGGaGGGGG", "G....G....G", "G....G....G", ".G...G...G.", ".GG..G..GG.", "...GGGGG..."],
   ["...GGGGG...", ".GG.....GG.", ".GG.....GG.", "G..G...G..G", "G...G.G...G", "G....a....G", "G...G.G...G", "G..G...G..G", ".GG.....GG.", ".GG.....GG.", "...GGGGG..."],
 ];
-const CHARIOT_W = 50, CHARIOT_H = 17;
+const DRIVER_TOP = 8, CHARIOT_W = 50, CHARIOT_H = 17 + DRIVER_TOP;
+const POSES = { drive: 0, whip: 4, look: 8 };
+// The driver on grid g (S his dark, L the firelight on his back edge).
+function driver(g, pose) {
+  const P = (x, y) => { if (g[y] && x >= 0 && x < CHARIOT_W) g[y][x] = "S"; };
+  const H = (a, b, y) => { for (let x = a; x <= b; x++) P(x, y); };
+  H(10, 11, 2); H(9, 12, 3); H(9, 12, 4); H(10, 11, 5); // the head (no face), the neck
+  H(8, 12, 6); for (let y = 7; y <= 10; y++) H(8, 11, y); H(7, 7, 9); H(6, 7, 10); // shoulders, body, the robe streaming back
+  // firelight on the back edge of his head and body (the flames are behind him)
+  for (let y = 0; y <= 10; y++) for (let x = 0; x < 15; x++) if (g[y][x] === "S") { g[y][x] = "L"; break; }
+  // his arms and the whip stay dark: nothing he holds makes light
+  P(12, 7); P(13, 7); P(14, 8); // the near arm forward, the hand on the reins
+  if (pose === "whip") { P(8, 5); P(7, 4); P(7, 3); P(6, 2); P(5, 1); P(4, 0); P(3, 0); P(2, 1); P(1, 2); } // up and back, the whip behind him
+  else if (pose === "look") { P(12, 5); P(12, 4); P(13, 3); P(13, 2); } // the far hand at his brow
+  // driving: the far arm at his side, behind him
+  // the reins, from his hand to the near horse's head: thin brown leather
+  // (dark, they would read as a bar inside their outline)
+  const x0 = 15, y0 = 8, x1 = 45, y1 = 15;
+  for (let x = x0; x <= x1; x++) { const y = Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)); if (g[y][x] === ".") g[y][x] = x === x0 ? "S" : "X"; }
+}
 // Stamp rows onto a grid at x, y ("." leaves what is below); map recolours.
 function stamp(g, rows, x, y, map) {
   rows.forEach((r, j) => [...r].forEach((ch, i) => {
@@ -227,18 +261,19 @@ function stamp(g, rows, x, y, map) {
   }));
 }
 const FLICKER = { F: "Y", Y: "F" };
-const CHARIOT = [0, 1, 2, 3].map((f) => {
+const CHARIOT = ["drive", "whip", "look"].flatMap((pose) => [0, 1, 2, 3].map((f) => {
   const g = Array.from({ length: CHARIOT_H }, () => Array(CHARIOT_W).fill("."));
-  const flick = f % 2 ? FLICKER : null;
-  stamp(g, ["GGGGGGGGGGG"], 17, 11); // the pole
-  stamp(g, [...HORSE_TOP, ...HORSE_LEGS[[1, 2, 0, 2][f]]], 24, 2, { M: "m", ...(flick ? { F: "R", Y: "F" } : { F: "F", Y: "R" }) }); // the far horse, in shade
-  stamp(g, CAR, 0, 1, flick);
-  stamp(g, WHEEL[f % 2], 5, 6);
-  stamp(g, [...HORSE_TOP, ...HORSE_LEGS[[0, 2, 1, 2][f]]], 28, 3, flick);
+  const flick = f % 2 ? FLICKER : null, T = DRIVER_TOP;
+  driver(g, pose); // first: the car, the horses and the panel are drawn over his legs and the reins
+  stamp(g, ["GGGGGGGGGGG"], 17, 11 + T); // the pole
+  stamp(g, [...HORSE_TOP, ...HORSE_LEGS[[1, 2, 0, 2][f]]], 24, 2 + T, { M: "m", ...(flick ? { F: "R", Y: "F" } : { F: "F", Y: "R" }) }); // the far horse, in shade
+  stamp(g, CAR, 0, 1 + T, flick);
+  stamp(g, WHEEL[f % 2], 5, 6 + T);
+  stamp(g, [...HORSE_TOP, ...HORSE_LEGS[[0, 2, 1, 2][f]]], 28, 3 + T, flick);
   return g.map((r) => r.join(""));
-});
+}));
 // Where the sparks come from (the back of the wheel's rim), in art pixels of the outlined grid.
-const CHARIOT_REAR = { x: 6, y: 15 };
+const CHARIOT_REAR = { x: 6, y: 15 + DRIVER_TOP };
 
 // A small dark cloud, 26 × 9 (the eve's far thunder).
 const CLOUD = [[
@@ -285,8 +320,25 @@ function chariotPlan(ctx) {
     glow: fog ? 220 : night ? 190 : storm ? 150 : 90,
     embers: night ? 2 : 1, // night: a long ember trail
     wind: windy(ctx), shake: storm ? 3 : 1,
+    // the driver: in a storm he raises the whip arm just before the sky's
+    // own lightning; in fair weather he shades his eyes and looks for clouds
+    whip: storm, look: !storm,
   };
 }
+// The driver's pose at t (0…1 of a pass): flashIn, the ms until the sky's
+// next flash (null: no flash in this sky), period its cycle.
+const WHIP_LEAD = 700, WHIP_HOLD = 600;
+function poseAt(P, t, flashIn, period) {
+  if (P.whip) return flashIn != null && (flashIn <= WHIP_LEAD || flashIn >= period - WHIP_HOLD) ? "whip" : "drive";
+  return P.look && t >= 0.25 && t <= 0.75 ? "look" : "drive";
+}
+// How long to wait before a pass of ms so that the flash comes FLASH_MID
+// of the way across (0 without a flash in the sky).
+const FLASH_MID = 0.55;
+const flashWait = (fl, ms) => (fl ? (((fl.in - ms * FLASH_MID) % fl.period) + fl.period) % fl.period : 0);
+// The storm sky's next flash: skyFlash() (core/10-sky.js) → { in: ms until
+// it, period } or null when the sky has none. Read only; the show never
+// makes a flash of its own.
 // What each part puts on the cards and who comes.
 function plan(ctx) {
   const P = { hives: 2, honey: [], cloud: false, share: false, scorch: false, carry: false, apple: false, smoker: false };
@@ -324,7 +376,9 @@ async function glide(run, o) {
   const img = el.querySelector("img.st");
   if (o.glow) run.glow(el.fl, o.glow.size, o.glow.x, o.glow.y != null ? o.glow.y : h / 2);
   if (o.alpha != null) img.style.opacity = String(o.alpha);
-  const cyc = (o.frames || 1) > 1 ? run.loop(img, w, o.frameMs || 300, o.frames) : null;
+  let cyc = (o.frames || 1) > 1 ? run.loop(img, w, o.frameMs || 300, o.frames) : null, from = 0;
+  // another cycle of as many frames, from frame f (the driver's pose)
+  el.sfCycleFrom = (f) => { if (!cyc || f === from || run.dead) return; cyc.cancel(); cyc = run.loop(img, w, o.frameMs || 300, o.frames, f); from = f; el.dataset.pose = String(f); };
   const aspect = innerHeight / innerWidth;
   const kf = Array.from({ length: 13 }, (_, i) => {
     const t = i / 12, { u, yv } = path(t), a = path(Math.max(0, t - 0.02)), b = path(Math.min(1, t + 0.02));
@@ -552,12 +606,21 @@ async function chariotPass(run, ctx, st) {
   const path = clearPath(run, P.big // under the weather strip; the sparks follow the same path
     ? (t) => ({ u: dir > 0 ? t : 1 - t, yv: 14 + 14 * Math.sin(t * Math.PI) * (0.75 + 0.25 * t) })
     : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w, glow: { size: P.glow } });
+  const ms = P.ms * rnd(0.92, 1.08);
+  // in a storm he sets off so that the sky's next flash comes mid-sky, his
+  // whip arm already up (the show only waits for the sky; it makes no flash)
+  const wait = P.whip ? flashWait(skyFlash(), ms) : 0;
+  if (wait > 0 && !(await run.sleep(wait))) return false;
   beesHome(run, st.apiary);
   const rear = { x: (CHARIOT_REAR.x + 1) * k, y: (CHARIOT_REAR.y + 1) * k };
   const ok = await glide(run, {
-    sprite: sp, name: "chariot", dir, path, ms: P.ms * rnd(0.92, 1.08), frames: 4, frameMs: P.big ? 280 : 360, alpha: P.alpha,
+    sprite: sp, name: "chariot", dir, path, ms, frames: 4, frameMs: P.big ? 280 : 360, alpha: P.alpha,
     glow: { size: P.glow, x: sp.w * 0.42 }, every: P.big ? 40 : 55,
-    during: (t, el) => trail(run, path, t, sp, dir, rear, P),
+    during: (t, el) => {
+      const fl = P.whip ? skyFlash() : null;
+      el.sfCycleFrom(POSES[poseAt(P, t, fl && fl.in, fl ? fl.period : 0)]);
+      trail(run, path, t, sp, dir, rear, P);
+    },
   });
   if (ok && P.shower) shower(run, path, sp, dir, P);
   if (st.apiary) run.later(1400, () => beesOut(st.apiary, ctx));
@@ -694,7 +757,7 @@ defineSeason({
     flyby: { name: "the fire chariot", select: '[data-sf-actor="chariot"]' },
     decor: { name: "honey jars", id: "honey", min: 1 },
   },
-  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, beesFly, hiveLook, parasol, windy, chariotPlan, plan, pickCards, shareSpot, play },
+  internals: { ART, ILIE_PAL, KEEPER, KEEPER_POSE, CHILD, CHILD_POSE, HIVE, FLOWERS, BEE, HONEY, CHARIOT, CLOUD, APPLE, PARASOL, CAR, DRIVER_TOP, POSES, beesFly, hiveLook, parasol, windy, chariotPlan, poseAt, flashWait, FLASH_MID, skyFlash, plan, pickCards, shareSpot, play },
 });
 } // end of the show's own code
 }

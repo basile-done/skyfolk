@@ -1,6 +1,7 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
-// directed puff, a scene's stop, the shared firefly, an ember fire, doors. dev/SEASONS.md ("The toolkit") documents each contract.
+// directed puff, a scene's stop, the shared firefly, an ember fire, doors, a steady glow, the church outline and its cross.
+// dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -140,6 +141,37 @@ describe("toolkit: wind, a shared look", () => {
     assert.equal(el.style.transformOrigin, "50% 100%");
     K.sway(el, -1);
     assert.match(calls[2].kf[1].transform, new RegExp(`rotate\\(${K.WIND_SWAY[0].deg}deg\\)`), "below 0: wet");
+  });
+});
+
+describe("toolkit: a steady glow, and the church family (churchRows, plainCross, roofSnow)", () => {
+  test("steadyGlowHtml: glowHtml's glow held still (no pulse), with a fixed opacity, another gradient and more attributes", () => {
+    const h = K.steadyGlowHtml(26, 20, 10.4, { opacity: 0.6, bg: "radial-gradient(red,blue)", attrs: 'data-look="x"' });
+    assert.match(h, /^<div class="glow" data-look="x" style="width:26px;height:26px;left:7px;top:-3px;animation:none;opacity:0.6;background:radial-gradient\(red,blue\)"><\/div>$/);
+    assert.equal(K.steadyGlowHtml(10, 5, 5), '<div class="glow" style="width:10px;height:10px;left:0px;top:0px;animation:none"></div>');
+  });
+  test("plainCross: a stem of three, the bar across the middle one, nothing else", () => {
+    const g = K.grid(5, 4);
+    K.plainCross(g, 2, 0, "k");
+    assert.deepEqual(K.out(g), ["..k..", ".kkk.", "..k..", "....."]);
+  });
+  test("churchRows: an outline (walls, roof, openings) with the plain cross on the tower and nothing else above the roof", () => {
+    const c = K.churchRows(19, 23, { nave: 5, lit: 1 });
+    assert.deepEqual([c[0].length, c.length], [19, 23]);
+    assert.ok(/^[.UVKLC]+$/.test(c.join("")));
+    assert.deepEqual(c.slice(0, 3).map((r) => r.replace(/\./g, "")), ["C", "CCC", "C"]);
+    assert.ok(c.slice(3).every((r) => !r.includes("C")), "the cross only on top");
+    assert.equal(c.join("").split("L").length - 1, 2, "one lit window (two pixels tall)");
+    assert.equal(K.churchRows(19, 23).join("").includes("L"), false, "no lit window unless asked");
+    const bell = K.churchRows(19, 23, { bell: true });
+    for (let y = 11; y < 14; y++) assert.equal(bell[y].slice(3, 6), "KKK", "an open belfry");
+    const tall = K.churchRows(19, 37, { slit: true });
+    assert.equal([tall[18][4], tall[19][4]].join(""), "KK", "a slit window lower down the tower");
+  });
+  test("roofSnow: the top pixel of each column turns white when it is a roof's, below row from (the cross stays bare)", () => {
+    const rows = ["..C..", ".CCC.", "..C..", ".VVV.", "VUUUV", "UUUUU"];
+    assert.deepEqual(K.roofSnow(rows, "V", 3), ["..C..", ".CCC.", "..C..", ".nnn.", "nUUUn", "UUUUU"]);
+    assert.deepEqual(K.roofSnow(rows, "V"), ["..C..", ".CCC.", "..C..", ".VVV.", "nUUUn", "UUUUU"], "from the top: the cross's columns keep their roof");
   });
 });
 
@@ -1184,5 +1216,62 @@ describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every 
       assert.equal(looks({ family: "snow", band: "freezing", phase }).slip, false);
       assert.equal(looks({ family: "clear", band: "cold", phase }).slip, false);
     }
+  });
+});
+
+describe("evening, smallHours, lampsLit: by the sun, the same for every show and family", () => {
+  const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+  test("the evening: dusk, or a night whose sun is not rising (false or unknown); the small hours: a night whose sun is rising", () => {
+    for (const phase of SF.PHASES) for (const rising of [true, false, null, undefined]) {
+      const ctx = { phase, rising, family: "clear" };
+      assert.equal(K.evening(ctx), phase === "dusk" || (phase === "night" && rising !== true), `${phase} ${rising}`);
+      assert.equal(K.smallHours(ctx), phase === "night" && rising === true, `${phase} ${rising}`);
+      assert.ok(!(K.evening(ctx) && K.smallHours(ctx)), "never both");
+    }
+    assert.equal(K.evening({ phase: "dusk", rising: true }), true, "dusk is the evening whatever the sun's way (a dusk without a dawn too)");
+    for (const f of [K.evening, K.smallHours, K.lampsLit]) assert.equal(f(null), false, "no context: no");
+  });
+  test("lamps lit: dusk, night or fog; a character's lantern (LOOKS glow) is night and fog only, so the two differ only at dusk", () => {
+    for (const family of FAMILIES) for (const phase of SF.PHASES) for (const band of SF.ORDER) {
+      const ctx = { family, phase, band, rising: false };
+      assert.equal(K.lampsLit(ctx), phase === "dusk" || phase === "night" || family === "fog", `${family} ${phase}`);
+      if (phase !== "dusk") assert.equal(K.lampsLit(ctx), looks(ctx).glow, `${family} ${phase} ${band}: as the lantern`);
+    }
+  });
+  test("handed to shows and families like the other toolkit names", () => {
+    for (const n of ["evening", "smallHours", "lampsLit"]) assert.equal(typeof K[n], "function", n);
+  });
+});
+
+describe("a halt (a scroll) ends card-tied moves, never a flyby's flight", () => {
+  // ShowRun's move and halt on a bare run, with stand-in elements whose
+  // animations record a cancel (the browser test: flyby-halt in scroll.test.mjs).
+  const el = (fixed) => ({ dataset: fixed ? { sfFixed: "" } : {}, style: {}, animate() {
+    const a = { cancelled: false, commitStyles() {}, cancel() { if (!this.cancelled) { this.cancelled = true; if (this.oncancel) this.oncancel(); } } };
+    return a;
+  } });
+  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), clear: (e, kf) => kf });
+  test("a flyby started after the cast's move: the halt cancels the cast's move and leaves the flight", async () => {
+    const run = bare(), walker = el(false), flyer = el(true);
+    const walk = run.move(walker, [{}, {}], 5000), wa = run.cur;
+    const flight = run.move(flyer, [{}, {}], 5000);
+    assert.equal(run.cur, wa, "the flight is not the move a halt ends");
+    run.halt();
+    assert.equal(await walk, false, "the card-tied move ends");
+    assert.equal(run.halted, true);
+    const fa = [...run._a].find((a) => a !== wa);
+    assert.equal(fa && fa.cancelled, false, "the flight goes on");
+    fa.onfinish();
+    assert.equal(await flight, true, "and finishes");
+  });
+  test("a cast moving only through run.fx, a flyby alone in run.move (Paparuda's case): the halt leaves the flight", async () => {
+    const run = bare(), flyer = el(true);
+    const flight = run.move(flyer, [{}, {}], 5000);
+    run.halt();
+    assert.equal(run.halted, true, "the pass is halted");
+    const [fa] = [...run._a];
+    assert.equal(fa.cancelled, false);
+    fa.onfinish();
+    assert.equal(await flight, true);
   });
 });

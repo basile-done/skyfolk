@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- A new card starts with the calendar of your home's country when Skyfolk
+  has one (otherwise with no holidays ticked; pick a calendar in the editor).
+- The Sun integration and a weather entity are now listed as requirements.
+  Without `sun.sun`, or while it is unavailable, the card works out the
+  sun's position from your home's location; without any weather entity it
+  plays a clear sky and the strip says "No weather entity". The visual editor
+  warns about each: no weather entity, a weather entity you set that does not
+  exist, a missing sun entity, an unavailable one.
+- README: a quick start comes first.
+- A scroll no longer stops a flying sleigh or bird.
+- Ignat: a softer dream. 1 Iunie: chalk under snow.
+
 ## 0.2.6
 
 **Manual installs: copy every `.js` file of the release, now including the

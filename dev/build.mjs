@@ -76,13 +76,15 @@ export const HELPERS_SRC = path.join(SRC, "helpers");
 export const TODAY_SRC = path.join(SRC, "today");
 export const EDITOR_WARN_KB = 60; // a warning above this, not a failure
 export const TODAY_WARN_KB = 20; // the same for the today file
+export const HELPER_WARN_KB = 40; // the same for each helper file
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).
 export const TODAY_FILE = { release: "skyfolk-today.js", dev: "skyfolk-dev-today.js" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
-const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
+// Sorted by name without ".js", so that an id sorts before its longer forms ("christmas" before "christmas-us").
+const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).map((f) => f.slice(0, -3)).sort().map((f) => `${f}.js`) : []).map((f) => path.join(dir, f));
 const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 // The season files of a build: [{ file, id, summary }].
@@ -443,5 +445,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; and ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}`);
     if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
+    for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
   }
 }

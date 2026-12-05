@@ -44,7 +44,23 @@ describe("the card's editor and the picker", () => {
     assert.equal(T.SkyfolkLegacyAlias.getConfigElement().localName, "skyfolk-card-editor");
     assert.equal(calls.length, 0);
     assert.equal(customElements.get("skyfolk-card-editor"), T.SkyfolkEditorShell);
-    assert.deepEqual(T.SkyfolkCard.getStubConfig(), {}, "the stub stays {} while Romania is the only calendar");
+    assert.deepEqual(T.SkyfolkCard.getStubConfig(), {}, "without hass the stub stays {}");
+  });
+  test("a new card starts with its home's calendar (hass.config.country); Romania and an unknown country stay as today", () => {
+    const stub = (country) => T.SkyfolkCard.getStubConfig({ states: {}, config: country === undefined ? {} : { country } });
+    assert.deepEqual(stub("RO"), {}, "Romania is what no shows.cultures means: nothing written");
+    assert.deepEqual(stub("FR"), { shows: { cultures: ["france"] } });
+    assert.deepEqual(stub("DE"), { shows: { cultures: ["germany"] } });
+    assert.deepEqual(stub("nl"), { shows: { cultures: ["netherlands"] } }, "the code's case does not matter");
+    assert.deepEqual(stub("US"), { shows: { cultures: ["usa"] } });
+    assert.deepEqual(stub("RS"), { shows: { cultures: ["serbia"] } });
+    assert.deepEqual(stub("IT"), { shows: { cultures: [] } }, "a country without a calendar: none ticked, the everyday shows still play");
+    assert.deepEqual(stub(undefined), {}, "no country set: as today");
+    assert.deepEqual(stub(""), {});
+    for (const c of Object.keys(CULTURES)) assert.ok(T.CULTURE_COUNTRY[c], `${c} has a country`);
+    for (const c of ["FR", "US", "IT"]) assert.deepEqual(canonical({ type: "custom:skyfolk-card", ...stub(c) }), { type: "custom:skyfolk-card", ...stub(c) }, `${c}: the stub is already the editor's canonical form`);
+    for (const c of ["RO", "FR", "IT"]) assert.doesNotThrow(() => new T.SkyfolkCard().setConfig(stub(c)));
+    assert.deepEqual(T.SkyfolkLegacyAlias.getStubConfig({ config: { country: "FR" } }), { shows: { cultures: ["france"] } }, "the alias inherits it");
   });
   test("the editor file is looked for next to the card, with its query string, the hash dropped", () => {
     const cases = [
@@ -482,6 +498,10 @@ describe("the rows", () => {
     assert.equal(P.partOff(dusk, "day", null), null, "no card on the page: not known, not off");
     const named = [...new Set(T.SHOW_FACTS.flatMap((f) => f.region || []))].filter((r) => r !== "nationwide").sort((a, b) => a.localeCompare(b));
     assert.deepEqual(P.regionsOf(), ["nationwide", ...named], "the chips read the region fact: nationwide first, then the regions");
+    assert.deepEqual(P.regionsOf([]), P.regionsOf(), "no calendar ticked: every region");
+    assert.deepEqual(P.regionsOf(["romania"]), ["nationwide", ...named.filter((r) => T.SHOW_FACTS.some((f) => (f.cultures || []).includes("romania") && [].concat(f.region || []).includes(r)))], "Romania's regions");
+    assert.deepEqual(P.regionsOf(["france"]), ["nationwide"], "France's holidays name no region yet");
+    assert.ok(!P.regionsOf(["usa"]).includes("Maramureș"), "another calendar's regions are not listed");
     assert.ok(named.includes("Maramureș") && named.includes("Dobrogea"));
     assert.deepEqual(P.regionOf("caloianul"), ["Muntenia", "Dobrogea"]);
     assert.deepEqual(row("caloianul", 2026, 12, 1).tags, ["Romania", "Muntenia", "Dobrogea"], "a region is a tag");
@@ -567,6 +587,35 @@ describe("the editor file", () => {
   test("the toolkit handed to the editor has every core name it uses", () => {
     const kit = T.editorKit();
     for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard"]) assert.ok(n in kit, n);
+  });
+});
+
+describe("what the card needs and does not find", () => {
+  const W = { state: "sunny", attributes: {} }, S = { state: "above_horizon", attributes: { elevation: 20, rising: true } };
+  const N = { weather: null, weatherId: null, sun: null, sunWhy: null };
+  test("a warning for no weather.* entity and for a missing or unavailable sun entity; none before hass", () => {
+    assert.deepEqual(P.missing({}, null), N, "nothing known yet: no warning");
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": S } }), N);
+    assert.deepEqual(P.missing({}, { states: {} }), { ...N, weather: "none", sun: "sun.sun", sunWhy: "absent" });
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unavailable", attributes: {} } } }), { ...N, sun: "sun.sun", sunWhy: "unavailable" });
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unknown", attributes: {} } } }), { ...N, sun: "sun.sun", sunWhy: "unavailable" });
+    assert.deepEqual(P.missing({ sun: "sun.other" }, { states: { "weather.home": W, "sun.sun": S } }), { ...N, sun: "sun.other", sunWhy: "absent" }, "the sun entity the card is set to");
+    assert.deepEqual(P.missing({}, { states: { "sensor.weather": W, "sun.sun": S } }), { ...N, weather: "none" }, "only the weather domain counts");
+  });
+  test("a weather entity that is set but missing is its own warning, even when another weather.* exists", () => {
+    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "sensor.weather": W, "sun.sun": S } }), { ...N, weather: "entity", weatherId: "weather.x" });
+    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "weather.home": W, "sun.sun": S } }), { ...N, weather: "entity", weatherId: "weather.x" }, "another weather entity does not hide it");
+    assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": W, "sun.sun": S } }), N, "present: no warning");
+    assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": { state: "unavailable", attributes: {} }, "sun.sun": S } }), N, "unavailable is not missing");
+  });
+  test("the warnings say what is wrong, and how to add it where that helps, in Home Assistant's menu names", () => {
+    for (const k of ["noSun", "noWeather"]) assert.match(P.tr(k, { id: "sun.sun" }), /Settings, Devices & services, Add integration/);
+    assert.match(P.tr("noSun", { id: "sun.sun" }), /sun\.sun.*Sun integration.*location/);
+    assert.match(P.tr("noWeather"), /clear sky.*No weather entity/);
+    assert.match(P.tr("sunOff", { id: "sun.sun" }), /sun\.sun.*unavailable.*home's location/);
+    assert.doesNotMatch(P.tr("sunOff", { id: "sun.sun" }), /integration is missing/);
+    assert.match(P.tr("noSunId", { id: "sun.x" }), /sun\.x.*not found.*sun option.*location/);
+    assert.match(P.tr("noWeatherId", { id: "weather.x" }), /weather\.x was not found.*"Weather unavailable".*neutral/);
   });
 });
 

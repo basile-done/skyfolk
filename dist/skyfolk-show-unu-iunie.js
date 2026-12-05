@@ -5,7 +5,7 @@ export const id = "unu-iunie";
 export const helpers = ["fireflies"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameHtml, grid, lazyArt, out, padTo, puff, px, rise, rule, setFrame, shown, stamp, upperCards } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, blank, bob, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameHtml, grid, lazyArt, line, nationwide, out, padTo, puff, px, rise, rule, setFrame, shown, stamp, upperCards } = K;
 { // the show's own code
 // unu-iunie: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //
@@ -40,7 +40,8 @@ const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, castPass, 
 // a lit tail, fireflies over the cards, sparklers instead of bubbles; fog →
 // the kite vanishes into the fog and only the string shows; cold (the
 // southern-hemisphere winter, or a cold snap) → coats and hats, the bubbles
-// freeze into little spheres that fall and roll along the card.
+// freeze into little spheres that fall and roll along the card; snow → the
+// chalk lies under it, a faint trace only (under a third as strong).
 //
 // The children walking the cards use the toolkit's cardPass; the hopscotch,
 // the puddles and fetching the kite are short visits to one card (visit(),
@@ -316,6 +317,7 @@ function weatherOf(ctx) {
     freeze: cold, // the bubbles freeze into spheres that roll
     puddles: wet || storm,
     wash: wet || storm, // the chalk washes away at once
+    snowed: f === "snow", // the chalk lies under the snow: only a faint trace shows
     fireflies: night && !wet && !storm && !cold,
     shelter: storm,
   };
@@ -344,6 +346,7 @@ function plan(ctx) {
     p.show = i ? ["fetch", "scooter"] : ["scooter"];
   }
   if (w.storm) p.show = ["kite", "rest"]; // everyone runs for shelter
+  if (w.snowed) p.fade = Math.round(p.fade * 30) / 100; // snow on the card tops covers the chalk
   return p;
 }
 

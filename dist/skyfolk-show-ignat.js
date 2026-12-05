@@ -5,7 +5,7 @@ export const id = "ignat";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, out, ownCard, pickCard, puff, px, route, sharedArt, shown, snowTop, stamp, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, fr, frameHtml, glowHtml, lazyArt, nationwide, out, ownCard, pickCard, puff, px, route, sharedArt, shown, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -22,6 +22,7 @@ const IG_PAL = {
   p: "#f4a7b9", q: "#d47791", m: "#fbd0da", // pig: pink, shade, snout
   h: "#6b5e57", f: "#f1e6cf", // farmer: fur of the hat, fleece of the vest
   i: "#79c25c", j: "#8a6440", z: "#bcd2e6", // leaf highlight, mud, skate blade
+  c: "#b9a9b4", // the farmer in the dream: a soft mauve shape, not a dark figure
 };
 const W18 = ".".repeat(18);
 // One row of width w with ch at the given columns.
@@ -222,7 +223,8 @@ const CORN = [
   [".ll.", "llll", "lyyl", "yyyy", "yyyy", "eyye", "e..e", ".ee."],
   [".ll.", "llll", "llll", "llll", "llyl", "elle", "e..e", ".ee."],
 ];
-// The dream: a cloud with the farmer's rope swinging after a running piglet (24 × 17).
+// The dream: a cloud with the farmer's rope swinging after a running piglet (24 × 17);
+// the farmer is a soft light shape (c), so the dream reads as a comedy, not a threat.
 const CLOUD = [
   ".....nnnnn....nnnnn.....",
   "...nnnnnnnnnnnnnnnnnnn..",
@@ -245,24 +247,24 @@ const CLOUD = [
 const DREAM_A = [ // 18 × 9, stamped into the cloud at (3, 2)
   "..bbb.............",
   ".b...b............",
-  "..bbbk............",
-  "...kk.k...........",
-  "...kkkk.....q.q...",
-  "..kkkk.....ppppmm.",
-  "..kkkk....pppppkm.",
-  "..k..k.....pppp...",
-  ".k....k....q..q...",
+  "..bbbc............",
+  "...cc.c...........",
+  "...cccc.....q.q...",
+  "..cccc.....ppppmm.",
+  "..cccc....pppppkm.",
+  "..c..c.....pppp...",
+  ".c....c....q..q...",
 ];
 const DREAM_B = [
   "....bbb...........",
   "...b...b..........",
   "....bbb...........",
-  "...kk.k...........",
-  "...kkkk......q.q..",
-  "..kkkk......ppppmm",
-  "..kkkk.....pppppkm",
-  "...kk.......pppp..",
-  "...k.k.......qq...",
+  "...cc.c...........",
+  "...cccc......q.q..",
+  "..cccc......ppppmm",
+  "..cccc.....pppppkm",
+  "...cc.......pppp..",
+  "...c.c.......qq...",
 ];
 const DREAM = [stamp(CLOUD, DREAM_A, 3, 2), stamp(CLOUD, DREAM_B, 3, 2)];
 const ZED = ["uuuu", "..u.", ".u..", "uuuu"];

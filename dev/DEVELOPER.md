@@ -50,7 +50,8 @@ deterministic) writes the shipped files into `dist/`:
   (sorted; first line `// <family>: <summary>`), after the show files;
   left-over helper files are deleted the same way. The build fails when a
   helper name is also a core name or another family's, when a family uses
-  another family's name, or when a helper file declares a top-level `let`.
+  another family's name (a word in a comment counts too), or when a helper
+  file declares a top-level `let`; it warns about a helper file above 40 KB.
 - `dist/skyfolk-selftest.js` is hand-written and not touched by the build.
 
 The calendar facts come from each season file itself: the build runs it in a
@@ -195,6 +196,15 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Without a sun entity** (missing, or `unavailable`/`unknown`), `sunOf()`
+  in card/20-card.js stands in a sun computed from `hass.config.latitude`
+  and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,
+  `next_midnight`), which the phase, `rising` and the date read like the
+  entity's; `_sc.sunComputed` says so, and such a card re-reads it once a
+  minute (`_sunWatch`). Without a location the old behaviour stays (the
+  afternoon, or night for `clear-night`). Without any weather entity the
+  scene's condition is `sunny` or `clear-night` (`_sc.noWeather`) and the
+  strip says "No weather entity".
 - **Shows that take turns.** When several shows are due on a date (main
   days on the same date, or lead-ups or afterglows as near to their main
   days), each window plays one of them, in turn by id: in the first window
@@ -327,6 +337,21 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   `skyfolk-helpers-<family>.js` (`NAMES.helperFile`; the dev build's
   `skyfolk-dev-helpers-<family>.js`) next to the core, with its query
   string, as a show file.
+- **The families today:** `route`, `fireflies`, `tiles`, `wind`, `spots`,
+  `trail`, `tree`, `sleigh`, `midnight`, `fireworks` and `eggs` (`dev/SEASONS.md`,
+  "The toolkit"). `tree` and
+  `sleigh` are named by `christmas-us`, and the test-only show
+  `tests/fixtures/seasons/test-tree-sleigh.js` proves what no shipped show
+  uses yet (candles, `treeDress`, `wrapsOn`, `sleighAway`, a stop placed at
+  the tree's foot with a hand-over in person); their own unit and browser
+  suites run on the fixtures build. `midnight` and `fireworks` are named by
+  `silvester-de`, and `tests/fixtures/seasons/test-midnight-fireworks.js`
+  proves the rest (the clock and its strike, falling confetti, the popper,
+  every burst shape, the show's rocket picture, a near-white colour
+  swapped) the same way. `eggs` is named by `ostern-de`, and
+  `tests/fixtures/seasons/test-eggs.js` proves the rest (pastel and
+  painted eggs, eggs falling from a flyer, cracked eggs and shells). They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
+  (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is
   missing, the show waits (not ready, not off; its imported module is kept,
@@ -666,7 +691,7 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches. The full run (unit tests
 and the whole browser suite) is local: `npm run test:full` runs the GitHub
-Actions workflow's steps and its shard plan (cut into 32 shards, 8 at a time on 24 CPU threads)
+Actions workflow's steps and its shard plan (cut into 32 shards, 16 at a time on 24 CPU threads with the GPU)
 as a plain script, and writes a summary and one log per shard
 (`tests/README.md`, "The local full run"). Run it before a merge to `main`
 or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same

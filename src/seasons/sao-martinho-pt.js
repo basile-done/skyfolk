@@ -243,7 +243,6 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 const FAIR = (f) => f === "clear" || f === "partly";
 const WET = (f) => f === "rain" || f === "storm" || f === "snow"; // the pile goes under its cloth
-const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
 // The cell of the part × phase table: index 0 the small hours, 1-5 dawn to night (cell).
 const TABLE = {
   lead: ["watch", "gather", "gather", "score", "decorate", "watch"],

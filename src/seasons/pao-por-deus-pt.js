@@ -244,7 +244,6 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
 const LEAD = { small: "dough", dawn: "leaves", morning: "shape", afternoon: "bake", dusk: "hang", night: "ready" };
 const DAY = { dawn: "setout", morning: "round", afternoon: "home" };
 // The eve's things at the start and end of each scene: [oven, bowl, tray, hung]

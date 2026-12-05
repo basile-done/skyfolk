@@ -74,7 +74,7 @@ What they say that matters here:
 | Custom editor element | A static `getConfigElement()` on the card class returns the editor element. Home Assistant calls `setConfig(config)` on it, sets `hass`, and sets `lovelace` when the element has that property. The documented example is synchronous and returns `document.createElement(...)`; the page does not say whether a Promise is allowed. |
 | Saving | The editor fires `config-changed` (`bubbles: true`, `composed: true`) with `detail: { config }`, the **whole** new configuration. Home Assistant saves it when the user presses Save. |
 | Form editor | A static `getConfigForm()` returns `{ schema, computeLabel(schema, localize), computeHelper(schema, localize), assertConfig(config) }`. Fields have `name`, `selector`, `required`, `default`, `context`, `visible` (`{ field, value }`); groups are `type: "grid"` (`column_min_width`) and `type: "expandable"` (`title`), both with `flatten`. The selectors are the ones blueprints use. If a card has both, **the element wins**. |
-| Starting config | Static `getStubConfig(hass, entities, entitiesFallback)` returns the config without `type`. Skyfolk returns `{}` today. |
+| Starting config | Static `getStubConfig(hass, entities, entitiesFallback)` returns the config without `type`. Skyfolk returns `{}`, or `shows: { cultures: [...] }` for the calendar of `hass.config.country` (open question 3). |
 | Card picker | `window.customCards` entries take `type`, `name`, `description`, `preview` and `documentationURL` (a help link in the editor). Since 2026.6 an entry may add `getEntitySuggestion(hass, entityId)` → `null`, `{ config }` or a list with `label`s; the card is then offered in the picker's "Community" section when the user picks a matching entity. |
 | Sizes | `getCardSize()` and `getGridOptions()` are unchanged; the card has both. |
 | Components | Card authors may use the frontend's components, but they are internal and change: `ha-radio` went in 2026.6, `ha-md-list`, `ha-md-list-item` and `ha-formfield` in 2026.11, `ha-list`, `ha-list-item` and `ha-check-list-item` in 2026.12. None of the posts changes `ha-form` or the selectors. |
@@ -151,6 +151,16 @@ card's own preview next to or under it). Top to bottom:
   entity the card follows then ("the first weather entity, now
   `weather.home`"), or says that there is none.
 - **Feels like** (`feels_like`): a switch, on by default.
+- **Two warnings** (`.warn`, hidden while all is well and before `hass`
+  arrives; they write nothing): the weather warning says "No weather entity
+  found" and that the card plays a clear sky with "No weather entity" when no
+  `weather.*` exists and none is set; when a set `entity` does not exist it
+  says so by name (the card shows "Weather unavailable" and a neutral sky;
+  pick another or remove the option), even when another `weather.*` exists.
+  The sun warning has three texts: the Sun integration is missing (the default
+  `sun.sun` is absent; how to add it), the configured sun entity is not found
+  (check the `sun` option), or it is unavailable or unknown (the card works
+  out the time of day from the home's location meanwhile).
 
 ### Shows
 
@@ -174,8 +184,9 @@ card's own preview next to or under it). Top to bottom:
   calendar.
   - **Search** filters by name, id, calendar and region as the user types,
     ignoring case and accents ("sanziene" finds Sânziene).
-  - **Region chips** filter by the show's `region` fact. They only filter;
-    a region is never stored and plays no part in the overlap rule.
+  - **Region chips** filter by the show's `region` fact. They list the
+    regions of the calendars ticked (every region when none is). They only
+    filter; a region is never stored and plays no part in the overlap rule.
   - **Check all / Uncheck all** act on the rows the search and the chips
     leave visible, and say how many ("Check all 4").
   - **Back to <calendar>** appears when the list differs from what the
@@ -710,7 +721,11 @@ the build order.
    `getStubConfig(hass)` picks the calendar that matches
    `hass.config.country` and writes it (`shows: { cultures: [...] }`); with
    no match it writes `cultures: []` (the everyday shows still play), and
-   the editor's label line invites the user to pick.
+   the editor's label line invites the user to pick. *Built (December
+   2026):* as recommended, except that a home in Romania and a home with no
+   country set get `{}` (no `cultures` means Romania); the label line reads
+   "custom · 0 of N holidays" for `cultures: []` (`docs/DECISIONS.md`,
+   "Visual editor").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
    calendar fact, so a show stays exactly three files and a holiday shared

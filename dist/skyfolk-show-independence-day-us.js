@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "independence-day-us";
-export const helpers = ["trail","wind"];
+export const helpers = ["trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, follow, followTrail, fr, frameHtml, grid, imgHtml, keepChoice, keepClear, lazyArt, out, padTo, particle, puff, px, shadesOn, sharedArt, shown, snowTop, stamp, sweat, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, evening, follow, followTrail, fr, frameHtml, grid, imgHtml, keepChoice, keepClear, lazyArt, line, nationwide, out, padTo, particle, puff, px, shadesOn, sharedArt, shown, snowTop, stamp, sweat, windOf } = K;
 { // the show's own code
 // independence-day-us: Independence Day (United States), 3–4 July (lead-up 3 Jul: a child strings red-white-blue bunting from card to card; 4 Jul: bunting everywhere, a small hometown parade in the morning (a drummer, a horn, children on decorated bikes, a small hand flag), a backyard cookout in the afternoon, the family waiting on a blanket at dusk and small fireworks at night; in rain or a storm the fireworks are put off and the family waits under a porch)
 //

@@ -5,7 +5,7 @@ export const id = "karneval-de";
 export const helpers = ["route","spots","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, arcFrames, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, arcFrames, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nationwide, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // karneval-de: Karneval (Western Easter −52 to −47, ties cut Thursday, parades at the weekend, the great parade on Rosenmontag, the straw doll taken away Tuesday night; Ash Wednesday purses washed)
 //

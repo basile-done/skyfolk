@@ -112,6 +112,34 @@ const SF = {
     if (el < 8) return a.rising ? "dawn" : "dusk";
     return a.rising ? "morning" : "afternoon";
   },
+  // The sun where the home is, for a card without a usable sun entity
+  // (docs/DECISIONS.md, "The sky"): from latitude and longitude (degrees,
+  // north and east positive) and a time (ms) → { elevation (degrees, the
+  // sun's centre without refraction: sun.sun's differs by under 0.6° at the
+  // horizon and by about 0.1° at the phases' 8° and -6°), rising (from solar midnight to solar noon, as sun.sun's `rising`),
+  // next_midnight (the next solar midnight, ISO) }, the attributes SF.phase,
+  // SF.rising and the solar date read. The Astronomical Almanac's
+  // low-precision formulas: within about 0.1° this century, enough for the
+  // phases' 8° and -6°. Polar day and night follow by themselves: the
+  // elevation simply never crosses a threshold.
+  sunAt(lat, lon, at) {
+    const R = Math.PI / 180, wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
+    // the hour angle (0 at solar noon, ±180 at solar midnight) and the declination at time t
+    const place = (t) => {
+      const n = t / 864e5 - 10957.5; // days from J2000.0 (1 Jan 2000, 12:00 UTC)
+      const g = (357.528 + 0.9856003 * n) * R, L = 280.46 + 0.9856474 * n;
+      const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, eps = (23.439 - 4e-7 * n) * R;
+      const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R;
+      return { h: wrap(280.46061837 + 360.98564736629 * n + lon - ra), dec: Math.asin(Math.sin(eps) * Math.sin(lam)) };
+    };
+    const p = place(at), phi = Math.max(-90, Math.min(90, lat)) * R;
+    const elevation = Math.asin(Math.max(-1, Math.min(1, Math.sin(phi) * Math.sin(p.dec) + Math.cos(phi) * Math.cos(p.dec) * Math.cos(p.h * R)))) / R;
+    // the next solar midnight: the hour angle turns about 360° a day; one correction step
+    let dt = ((180 - p.h) / 360) * 864e5;
+    dt -= (wrap(place(at + dt).h - 180) / 360) * 864e5;
+    if (dt <= 0) dt += 864e5;
+    return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
+  },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
   // with rising false is the evening's, with rising true the small hours'.
@@ -190,6 +218,9 @@ const SF = {
 };
 
 // ---------------------------------------------------------------- layers
+// The storm sky's lightning: one cycle of FLASH_MS, its first flash at
+// FLASH_AT of it (the keyframes below are built from both).
+const FLASH_MS = 11000, FLASH_AT = 0.94;
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
@@ -248,7 +279,7 @@ const CSS = `
 #${LAYER_ID} .night .haze{opacity:.3}
 #${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18vmax,rgba(255,255,255,.07) 18vmax 24vmax);
   animation:${KF}shimmer 9s ease-in-out infinite alternate}
-#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash 11s linear infinite}
+#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash ${FLASH_MS / 1000}s linear infinite}
 #${LAYER_ID} .tint{inset:0;background:var(--sf-tint,transparent)}
 @keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 @keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
@@ -256,9 +287,23 @@ const CSS = `
 @keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
 @keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
-@keyframes ${KF}flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
+@keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#${LAYER_ID} .l{animation:none !important}}
 `;
+
+// When the sky's next lightning flash comes, read from the storm layer's
+// running animation: { in: ms until it, period: ms of its cycle }, or null
+// when the sky has no flash now (not a storm, reduced motion, not painted
+// yet). Read only: it requests nothing, stores nothing and makes no flash;
+// a show times its own beat by it (Sf. Ilie's whip).
+function skyFlash() {
+  const layer = document.getElementById(LAYER_ID), el = layer && layer.querySelector(".flash");
+  const a = el && el.getAnimations ? el.getAnimations()[0] : null;
+  if (!a || a.currentTime == null) return null;
+  const period = a.effect.getComputedTiming().duration;
+  if (!(period > 0)) return null;
+  return { in: (((FLASH_AT * period - (a.currentTime % period)) % period) + period) % period, period };
+}
 
 function layersFor(condition, family, sky, bandName, intensity) {
   const i = intensity;

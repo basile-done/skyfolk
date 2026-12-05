@@ -244,7 +244,6 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 const FAIR = (f) => f === "clear" || f === "partly";
 const WET = (f) => f === "rain" || f === "storm";
-const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
 // The Hour: only when the core says so (ctx.noon true), never at night.
 const noonOf = (ctx) => ctx.noon === true && ctx.phase !== "night";
 const BY_PHASE = { dawn: "stalls", morning: "gather", afternoon: "home", dusk: "evening" };

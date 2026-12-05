@@ -3,7 +3,7 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 32 shards, 8 at a time on 24 threads
+//   npm run test:full                     # everything: 32 shards, 16 at a time on 24 threads
 //   npm run test:full -- --count 16       # the workflow's 16 shards instead
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
@@ -38,9 +38,9 @@
 // or a commit GitHub does not have yet: push it, then
 // node tests/tools/post-status.mjs test-results/full-run/<date>_<time>.
 //
-// Browser: the tests' own choice (tests/browser/lib/browser.mjs): the system
-// Chrome when it launches, else Playwright's Chromium; SF_BROWSER=chromium
-// forces Playwright's Chromium, as on GitHub Actions.
+// Browser: Playwright's Chromium drawing with the GPU (SF_BROWSER=chromium-gpu,
+// as real users' browsers draw), unless SF_BROWSER says otherwise;
+// SF_BROWSER=chromium is GitHub's way (the headless shell, no GPU, CI=true).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -67,14 +67,15 @@ export const UNIT_STEPS = [
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards, by default one at a time per three CPU threads. The
-// timing checks (frame times, fades after a scroll, page loads) need spare
-// CPU: on 24 threads with Playwright's Chromium, 16 shards at once (about
-// 70% CPU) and 32 at once failed many of them, each passing alone.
-// keep-clear.test.mjs is one file of ~20 minutes, so more shards do not make
-// the run shorter than that.
+// LOCAL_COUNT shards, by default two at a time per three CPU threads with
+// the GPU (16 on 24 threads), one per three without it. The timing checks
+// (frame times, fades after a scroll, page loads) need spare CPU. On 24
+// threads: without the GPU, 16 at once (about 70% CPU) failed many of them;
+// with the GPU, 8 at once used about 35% CPU and 32 at once took 26 minutes
+// with one scroll check failing that passed alone. keep-clear.test.mjs is
+// one file of ~20 minutes, so more shards do not make the run shorter.
 export const LOCAL_COUNT = 32;
-export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length) => Math.max(1, Math.min(count, Math.floor(cpus / 3)));
+export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, Math.floor((gpu ? 2 * cpus : cpus) / 3)));
 
 // Test counts and failing tests from node:test output (spec or TAP reporter).
 export function parseLog(text) {
@@ -101,7 +102,7 @@ function parseArgs(argv) {
   const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const count = at("--count") ? +at("--count") : LOCAL_COUNT;
   if (!Number.isInteger(count) || count < 1) throw new Error(`--count needs a positive integer, not ${at("--count")}`);
-  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count), skipUnit: argv.includes("--skip-unit"), shards: null };
+  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), shards: null };
   if (!Number.isInteger(o.jobs) || o.jobs < 1) throw new Error(`--jobs needs a positive integer, not ${at("--jobs")}`);
   if (at("--shards")) {
     o.shards = at("--shards").split(",").map((x) => +x);
@@ -191,20 +192,20 @@ async function main(argv) {
   const dir = path.join(ROOT, "test-results", "full-run", stamp(started));
   fs.mkdirSync(dir, { recursive: true });
   const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
-  // The workflow's browser: Playwright's Chromium (npm run test:setup, once).
-  // The run stops when it is missing, rather than test in another browser;
-  // SF_BROWSER=chrome runs in the system Chrome on purpose (some timing
-  // checks do not suit it).
-  if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium";
-  // GitHub Actions sets CI=true: the frame-time checks of screens.test.mjs
-  // then only report, since Chromium without a GPU paints a 4K page at about
-  // 100 ms a frame (docs/DECISIONS.md, "Timing adapts to the machine").
-  process.env.CI ??= "true";
-  if (process.env.SF_BROWSER === "chromium" && !fs.existsSync(chromium.executablePath())) {
+  // Playwright's Chromium (npm run test:setup, once), with the GPU by default:
+  // the frame-time checks then measure real drawing (docs/DECISIONS.md, "The
+  // full run is local"). The run stops when it is missing, rather than test
+  // in another browser. SF_BROWSER=chromium runs it as GitHub Actions does:
+  // the headless shell, no GPU, and CI=true, so the frame-time checks of
+  // screens.test.mjs only report (a 4K page takes ~100 ms a frame there).
+  if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium-gpu";
+  if (process.env.SF_BROWSER === "chromium") process.env.CI ??= "true";
+  if (process.env.SF_BROWSER.startsWith("chromium") && !fs.existsSync(chromium.executablePath())) {
     console.error(`Playwright's Chromium is not installed (${chromium.executablePath()}).\nRun once: npm run test:setup   (or set SF_BROWSER=chrome to use the system Chrome)`);
     return 2;
   }
-  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}` : `SF_BROWSER=${process.env.SF_BROWSER}`;
+  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}, no GPU (as on GitHub Actions), CI=true`
+    : process.env.SF_BROWSER === "chromium-gpu" ? `Playwright's Chromium ${await browserVersion()} with the GPU` : `SF_BROWSER=${process.env.SF_BROWSER}`;
   const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
   console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
 

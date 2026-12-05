@@ -91,7 +91,8 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 8, "8 shards at once on 24 threads");
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 16, "16 shards at once on 24 threads with the GPU");
+  assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "8 without it");
   assert.equal(defaultJobs(16, 96), 16);
   assert.equal(defaultJobs(32, 0), 1);
 });

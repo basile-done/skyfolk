@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "trail";
 export default function (K) {
 "use strict";
-const { SEASONS, actorAt, px } = K;
+const { $, SEASONS, actorAt, px } = K;
 { // the helpers' own code
 // trail: followers replaying a leader's trail (followTrail)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Following an actor".

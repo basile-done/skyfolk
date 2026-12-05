@@ -3,7 +3,7 @@
 export const version = "0.2.6";
 export default function (K) {
 "use strict";
-const { CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;
+const { $, CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, line, nationwide, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -46,7 +46,7 @@ const TEXT = {
   "help.band_strength": "How far the temperature pushes the colours, 0.5 to 1.6",
   "help.phase_strength": "Strength of the dawn and dusk tint, 0.3 to 1.5",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
-  "help.cultures": "Each calendar ticks its holidays in the list below",
+  "help.cultures": "Each calendar ticks its nationwide holidays in the list below; tick a regional one yourself",
   // the label line under "Shows"
   custom: "custom",
   customOf: "{name} (custom)",
@@ -119,6 +119,12 @@ const TEXT = {
   copied: "Preview link copied.",
   showsOff: "Shows are switched off.",
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
+  // what the card needs and does not find (Home Assistant's own menu names)
+  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
+  noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
+  noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
+  noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // what the editor cannot show
   unreadable: "This part was written by hand in a form the editor does not know; edit it in YAML.",
   alsoYaml: "Also set in YAML: {keys}",
@@ -315,6 +321,22 @@ function summary(cfg) {
 // The options present in the YAML that the editor has no control for.
 const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
+// What the card needs and the hass it is handed does not have: { weather:
+// "none" when there is no weather.* entity and none is set (the card plays a
+// clear sky), "entity" when the set `entity` is not there (the card shows
+// "Weather unavailable"; weatherId names it), else null; sun: the sun
+// entity's id when that is absent or unavailable (sunWhy: "absent" or
+// "unavailable"), else null }. Nothing before hass arrives.
+function missing(cfg, h) {
+  const st = h && h.states;
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
+  const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
+  const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
+  const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+}
+
 // ---- rows of the lists
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -327,10 +349,12 @@ const regionOf = (id) => {
 };
 // A region for people: "nationwide" in the editor's words, else its name.
 const regionName = (r) => (r === NATIONWIDE ? tr("regionNationwide") : r);
-// The regions named by the holidays of this build: "nationwide" first, the
+// The regions named by the holidays of the given calendars (every holiday of
+// this build when none is given or none is ticked): "nationwide" first, the
 // others sorted; [] hides the chips.
-const regionsOf = () => {
-  const all = new Set(holidaysOf().flatMap((s) => regionOf(s.id)));
+const regionsOf = (cultures = []) => {
+  const pick = holidaysOf().filter((s) => !cultures.length || (s.cultures || []).some((c) => cultures.includes(c)));
+  const all = new Set(pick.flatMap((s) => regionOf(s.id)));
   return [...(all.has(NATIONWIDE) ? [NATIONWIDE] : []), ...[...all].filter((r) => r !== NATIONWIDE).sort((a, b) => a.localeCompare(b))];
 };
 // The occurrence of a holiday whose main day(s) end on day n or later, the nearest.
@@ -698,7 +722,8 @@ class SfShowList extends HTMLElement {
   }
   set rows(r) { this._rows = r || []; this._draw(); }
   get rows() { return this._rows; }
-  set regions(r) { this._regions = r || []; this._draw(); }
+  // The chips; a chosen region no longer among them (another calendar) goes back to All.
+  set regions(r) { this._regions = r || []; if (this.region && !this._regions.includes(this.region)) this.region = ""; this._draw(); }
   set dated(v) { this._dated = !!v; this._draw(); }
   set back(v) { this._back = v || null; this._draw(); }
   set disabled(v) { this._disabled = !!v; this.toggleAttribute("disabled", !!v); this._draw(); }
@@ -913,6 +938,7 @@ h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
 .agenda{list-style:none;margin:0 0 6px;padding:0}
 .agenda li{padding:2px 0}
 .agenda b{font-weight:500;margin-right:8px}
+.warn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warning-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--secondary-background-color,Canvas)}
 .lbl,.also,.note,.bad,.pend,.upn{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
 .pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
@@ -931,7 +957,7 @@ class Editor {
     this.key = null;
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
-      <section class="weather"><h3></h3><div data-slot="weather"></div></section>
+      <section class="weather"><h3></h3><p class="warn nw" role="status" hidden></p><p class="warn ns" role="status" hidden></p><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
         <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
@@ -1085,7 +1111,7 @@ class Editor {
     if (sum) {
       const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
       this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.regions = regionsOf();
+      this.hol.regions = regionsOf(cult); // the chips of the calendars ticked
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
@@ -1107,6 +1133,13 @@ class Editor {
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // what the card needs and Home Assistant does not have (only once hass is here)
+    const miss = missing(cfg, h);
+    $(".nw").hidden = !miss.weather;
+    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    $(".ns").hidden = !miss.sun;
+    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
   }
 }
 
@@ -1120,7 +1153,7 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
     readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    missing, fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

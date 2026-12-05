@@ -5,8 +5,16 @@
 // another, a brass candlestick). Each sequence starts from its phase's own
 // state (nothing is remembered between sequences):
 //   dawn       the batter stirred, the first toss of the day onto the plate
-//   morning    the child carries the crib's box (closed, straw only) up onto
-//              the wardrobe; a toss
+//   morning    the crib is put away, as it is on this day: beside the
+//              wardrobe the crib's santons stand in a row by their open box
+//              of straw (small Provençal clay figures: a shepherd, a miller,
+//              the ox and the donkey). The child wraps them in paper one by
+//              one, carefully, and lays each in the box; the last one gets a
+//              pat first. The lid goes on and the closed box goes up onto
+//              the wardrobe; a toss. The figurines never move by themselves
+//              and are never dropped: they go from the card to the child's
+//              hands to the box. (A wardrobe card too narrow for the row: the
+//              box is carried up already packed.)
 //   afternoon  the goûter: a toss onto the plate and the child eats one, or
 //              the crêpe folded round the coin goes up onto the wardrobe
 //   dusk       the child lights the candles card by card; the first crêpe,
@@ -24,6 +32,13 @@
 // the child eats the fallen one and the next lands. Rain: the child holds
 // the umbrella over Mamie and the toss is low; cold: the pan steams.
 // The church side of the feast is the candle alone; the coin is a plain disc.
+// The santons are small still figurines, drawn as families set them out:
+// two of the crib's villagers (the shepherd and the miller, as the France
+// research names them among the santons) and the ox and the donkey. Only four are packed on screen, so
+// the Holy Family is not among them and no figure of the Child is drawn.
+// The feast's own story (the Presentation in the Temple) is not shown: it
+// is a rite, and the custom kept at home is the crêpes, the candle and the
+// crib put away.
 
 // ---- art
 const CH_PAL = {
@@ -40,6 +55,10 @@ const CH_PAL = {
   F: "#fff3a6", // flame core
   E: "#8fd46a", // bud, light leaf
   x: "#d9b98a", // cardboard
+  q: "#efe7d4", // wrapping paper
+  Q: "#bdb29a", // wrapping paper, a fold
+  D: "#8e8984", // the donkey's grey
+  N: "#d9d2c6", // the donkey's muzzle and belly
 };
 const STEAM = "#b9c9da"; // grey-blue: reads on white and dark cards
 const pts = (g, list, ch) => list.forEach(([x, y]) => px(g, x, y, ch));
@@ -131,17 +150,24 @@ function child(o) {
     case "catch": R([[2, 7], [2, 8], [9, 6], [10, 5]]); H([[2, 9], [10, 4], [11, 3]]); break;
     case "out": R([[2, 7], [1, 7], [9, 7], [10, 7]]); H([[0, 7], [11, 7]]); break;
     case "jump": R([[2, 6], [1, 5], [9, 6], [10, 5]]); H([[1, 4], [10, 4]]); break;
+    case "wrap": R([[2, 7], [9, 7], [10, 8]]); H([[11, 8], [11, 9]]); break;
+    case "patUp": R([[2, 7], [2, 8], [9, 6], [10, 5]]); H([[2, 9], [11, 4]]); break;
+    case "patDown": R([[2, 7], [2, 8], [9, 6], [10, 6]]); H([[2, 9], [11, 5]]); break;
     default: R([[2, 7], [2, 8], [9, 7], [9, 8]]); H([[2, 9], [9, 9]]);
   }
   return [".".repeat(12), ...out(g).slice(0, 14)]; // one row down: the feet on the bottom row
 }
 // 0–3 walk, 4 jump, 5 slip, 6 watch (tiptoe, hands clasped), 7 cheer, 8
-// reach up, 9 eat, 10 look up, 11 carry, 12 shiver, 13 catch.
+// reach up, 9 eat, 10 look up, 11 carry, 12 shiver, 13 catch, 14 wrap (both
+// hands low in front: wrapping a figurine, laying it in the box), 15–16 a
+// pat (the hand up, then down on the figurine's head).
 const CHILD_FR = [
   { legs: "a" }, { legs: "b" }, { legs: "a" }, { legs: "b" }, { arms: "jump", legs: "tuck" }, { arms: "out", legs: "splay" },
   { arms: "clasp", legs: "tip", tip: true }, { arms: "up" }, { arms: "reach" }, { arms: "mouth" }, { up: true },
   { arms: "carry" }, { arms: "hug", legs: "close" }, { arms: "catch" },
+  { arms: "wrap" }, { arms: "patUp" }, { arms: "patDown" },
 ];
+const WRAP = 14, PAT = [15, 16];
 const CHILD = CHILD_FR.map(child);
 // The same child carrying something (the walk, the jump and the slip hold it).
 const CHILD_CARRY = CHILD.map((f, i) => (i < 6 ? child({ ...CHILD_FR[i], arms: "carry" }) : f));
@@ -155,10 +181,33 @@ const CREPE = [
   ["..........", "..........", "..pppppp..", ".ppppPppp."],
   ["..........", "....ppp...", "...ppppP..", "..PPPPPc.."],
 ];
-// What the child holds, 6 × 3: 0 the folded crêpe, 1 the box.
-const HELD = [[".pppp.", "pppppP", "PPPPcP"], [".l..l.", "bbbbbb", "xxxxxx"]];
+// What the child holds, 6 × 3: 0 the folded crêpe, 1 the box, 2 a figure
+// wrapped in paper, 3 an animal wrapped in paper.
+const HELD = [[".pppp.", "pppppP", "PPPPcP"], [".l..l.", "bbbbbb", "xxxxxx"], ["..qQ..", ".qqqq.", ".qQqq."], ["...qQ.", ".qqqqq", "qqQqqq"]];
 // The crib's box, 8 × 6: closed, two straws under the lid.
 const BOX = ["..l.....", "..l..l..", "bbbbbbbb", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"];
+// The box open beside the santons, 8 × 6: straw inside, the lid off; 0–4
+// with that many wrapped figures in it (their paper tops in the straw); 5
+// closed (the lid on).
+const OPEN = ["........", "........", "bllllllb", "xxxxxxxx", "xxxxxxxx", "xxxxxxxx"];
+const IN_BOX = [[[1, 1], [2, 1], [1, 2], [2, 2]], [[5, 1], [6, 1], [5, 2], [6, 2]], [[3, 1], [4, 1], [3, 2], [4, 2]], [[2, 0], [3, 0], [3, 1]]];
+const PACKBOX = [...[0, 1, 2, 3, 4].map((k) => dots(OPEN, IN_BOX.slice(0, k).flatMap((list, i) => list.map(([x, y], j) => [x, y, (i + j) % 3 ? "q" : "Q"])))), BOX];
+// The santons, 8 × 10 each, facing right, standing still: small painted
+// clay figures, original drawings. 0 the shepherd (a wide hat, a brown
+// cloak, a red scarf, his crook), 1 the miller (a white cap, floury white
+// clothes, blue trousers, a sack on his shoulder), 2 the ox (lying, red-brown,
+// pale horns), 3 the donkey (grey, standing, long ears). 4 a figure wrapped
+// in paper, 5 an animal wrapped in paper.
+const SANTON = [
+  ["......ll", "..aaa..l", ".aaaaa.l", "..ssk..l", "..sss..l", ".brrrb.l", ".bbbbbsl", ".bbebb.l", ".bbbbb.l", "..k.k..l"],
+  ["........", "...nn...", "..nnnn..", "ww.ssk..", "wwwsss..", "wwnnnn..", ".wnnnns.", "..nnnn..", "..uuuu..", "..k..k.."],
+  ["........", "........", "........", "........", "......l.", ".....bbl", ".bbbbbbn", "bbbbbbb.", "bbbbbbb.", ".a.a.a.."],
+  ["........", "........", "......D.", ".....DD.", ".....DDN", ".DDDDDD.", "DDNNNDD.", ".DDDDD..", ".D.D.D..", ".k.k.k.."],
+  ["........", "...qQ...", "...qq...", "..qqqq..", ".qqQqqq.", ".qqqqQq.", ".qQqqqq.", ".qqqqqq.", ".qqqQqq.", "..qqqq.."],
+  ["........", "........", "........", "........", "........", ".....qQ.", "..qqqqq.", ".qqQqqqq", ".qqqqQqq", "..qqqqq."],
+];
+// Which santons are packed (in the row's order) and how each looks wrapped.
+const SANTONS = [0, 1, 2, 3], WRAPPED = [4, 4, 5, 5];
 // A sparkle, 5 × 5.
 const SPARKLE = ["..c..", "..c..", "ccFcc", "..c..", "..c.."];
 // The sky's sign, 9 × 9: 0 the snowflake (white on blue), 1 the bud (a
@@ -230,6 +279,8 @@ const ART = {
   crepe: { frames: CREPE, pal: CH_PAL },
   held: { frames: HELD, pal: CH_PAL },
   box: { frames: [BOX], pal: CH_PAL },
+  packbox: { frames: PACKBOX, pal: CH_PAL },
+  santon: { frames: SANTON, pal: CH_PAL },
   sparkle: { frames: [SPARKLE], pal: CH_PAL },
   sign: { frames: SIGN, pal: CH_PAL },
   kitchen: { frames: KITCHEN, pal: CH_PAL },
@@ -316,6 +367,15 @@ const FORCE = { rnd: null, miss: null, toWardrobe: null };
 // ---- the decorations: the kitchen, the wardrobe, the candles (made once a
 // window, each kept on its card; set to the scene's start every sequence)
 const PLATE_X = 33, CHAIR_X = 39, SEAT_Y = 46; // px in their boxes
+// The crib's row on the wardrobe's card, right of the wardrobe and its
+// chair: the open box, the child's place, then the santons a step apart
+// (px in its box, which starts PACK.at px from the card's left). Mamie
+// watches from past the row, so the card needs PACK.card px.
+const PACK = { at: 60, box: 20, work: 34, first: 52, step: 20, w: 132, card: 260 };
+// ms the child is held at the packing stop (groupPass's wait): the act runs
+// about 15 s (four santons wrapped and laid in, the lid, the walk to the
+// chair, the box put up), with room to spare
+const PACK_WAIT = 24000;
 // The cards nearest card element el first, those on its row before those
 // above or below (a route walks along a row: so one route can take them all).
 const nearTo = (cards, el) => {
@@ -339,14 +399,17 @@ function decorate(run, S, P, st) {
     });
   }
   if (!st.w || st.w.dead) {
-    const sp = S.armoire;
+    const sp = S.armoire, wide = P.box;
     st.w = run.decorate({
       id: "armoire", zone: "top-left", inset: 8, w: sp.w, h: sp.h, sink: 1, data: { f: P.wardrobe0 },
       pick: (cards) => {
         let c = cards.find((q) => q.el === st.wEl && q.el !== st.kEl);
         if (!c) {
-          const ok = (room) => (q) => q.el !== st.kEl && !(q.room < room) && q.width >= 110 && q.top < innerHeight * 0.8, near = nearTo(cards, st.kEl);
-          c = near.find(ok(WROOM)) || near.find(ok(ROOM)); st.wEl = c ? c.el : null;
+          // on the morning the crib is put away, a card with room for its row
+          // first, if it is one of the three nearest (so one walk takes both)
+          const ok = (room, w = 110) => (q) => q.el !== st.kEl && !(q.room < room) && q.width >= w && q.top < innerHeight * 0.8, near = nearTo(cards, st.kEl);
+          const close = near.filter(ok(ROOM)).slice(0, 3);
+          c = (wide && (close.find(ok(WROOM, PACK.card)) || close.find(ok(ROOM, PACK.card)))) || near.find(ok(WROOM)) || near.find(ok(ROOM)); st.wEl = c ? c.el : null;
         }
         return c ? [c] : [];
       },
@@ -354,6 +417,15 @@ function decorate(run, S, P, st) {
       grow: (box) => run.fx(box.el.firstChild, [{ transform: "scaleY(.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out", fill: "backwards" }),
     });
   }
+  // the crib's row, on the mornings it is put away
+  if (P.box && (!st.p || st.p.dead)) {
+    st.p = run.decorate({
+      id: "santons", zone: "top-left", inset: PACK.at, w: PACK.w, h: S.santon.h, sink: 1, data: packStart(),
+      pick: (cards) => { const c = cards.find((q) => q.el === st.wEl && q.width >= PACK.card); return c ? [c] : []; },
+      draw: (box) => drawPack(S, box),
+      grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out", fill: "backwards" }),
+    });
+  } else if (st.p && !st.p.dead) { Object.assign(st.p.data, packStart(), { on: !!P.box }); DECOR.redraw(st.p); }
   if (!st.c || st.c.dead) {
     const sp = S.candle, chosen = new Set();
     // the box 8 px taller than the candle: its glow stays inside it
@@ -378,6 +450,15 @@ function decorate(run, S, P, st) {
   Object.assign(D, { max: P.candles, mode: P.lit, flame: P.flame, glow: P.glow, out: new Map(was) });
   D.lit.clear(); D.fresh.clear();
   [st.k, st.w, st.c].forEach((d, i) => had[i] && DECOR.redraw(d));
+}
+// The crib's row as a morning finds it: every santon standing, the box open
+// and empty.
+const packStart = () => ({ on: true, wrapped: [], taken: [], inBox: 0, closed: false, gone: false });
+function drawPack(S, box) {
+  const D = box.data;
+  if (!D.on) { box.el.innerHTML = ""; return; }
+  box.el.innerHTML = (D.gone ? "" : frameHtml(S.packbox, D.closed ? 5 : D.inBox, 0, box.h - S.packbox.h, { cls: "pk" }))
+    + SANTONS.map((f, i) => (D.taken[i] ? "" : frameHtml(S.santon, D.wrapped[i] ? WRAPPED[i] : f, PACK.first + PACK.step * i, 0, { cls: "sn" }))).join("");
 }
 // Is the candle on this box lit?
 const litHere = (box, st) => { const D = box.data, el = box.card.el; return D.mode === "all" || D.lit.has(el) || (D.mode === "k" && (el === st.kEl || (!st.kEl && box.i === 0))); };
@@ -639,6 +720,53 @@ async function wardrobe(run, S, st, C, kid, wb, L, ck) {
   return true;
 }
 
+// The crib put away: one santon after another, from the nearest, the child
+// steps up to it, wraps it in paper (the last one gets a pat first), takes
+// it in both hands, carries it back to the box and lays it in; then the lid
+// goes on and the child takes the closed box up in its arms. Nothing is
+// thrown or dropped: a figure is on the card, in the child's hands or in
+// the box. Mamie watches from past the row. → true when it played to the end.
+async function pack(S, st, C, kid, L, ck) {
+  const a = kid.a, D = st.p && !st.p.dead ? st.p.data : null, b = st.p && firstBox(st.p);
+  if (!D || !b) return true;
+  const redraw = () => DECOR.redraw(st.p), work = onLeg(L, b.x + PACK.work);
+  if (ck) C.pose(ck.a, 1, Math.sign(a.x - ck.a.x) || ck.a.d);
+  for (let i = 0; i < SANTONS.length; i++) {
+    const sx = b.x + PACK.first + PACK.step * i + S.santon.w / 2;
+    if (!(await C.walk(a, L, onLeg(L, sx - 14)))) return false;
+    C.pose(a, WRAP, 1);
+    if (i === SANTONS.length - 1 && !(await C.hold([[a, [...PAT, ...PAT], 1]], 1200, 300))) return false;
+    if (!(await C.hold([[a, WRAP, 1]], 500))) return false;
+    D.wrapped[i] = true;
+    redraw();
+    if (!(await C.wait(300))) return false;
+    D.taken[i] = true;
+    redraw();
+    kid.carry = "santon";
+    C.swap(a, S.childCarry);
+    pin(S, kid, WRAPPED[i] === 5 ? 3 : 2, "carry");
+    C.pose(a, 11, -1);
+    if (!(await C.walk(a, L, work))) return false;
+    unpin(kid);
+    kid.carry = null;
+    C.swap(a, S.child);
+    C.pose(a, WRAP, -1);
+    D.inBox = i + 1;
+    redraw();
+    if (!(await C.wait(500))) return false;
+  }
+  D.closed = true;
+  redraw();
+  if (!(await C.wait(500))) return false;
+  D.gone = true;
+  redraw();
+  kid.carry = "box";
+  C.swap(a, S.childCarry);
+  pin(S, kid, 1, "carry");
+  C.pose(a, 11, -1);
+  return C.wait(300);
+}
+
 // ---- one visit
 async function visit(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
@@ -647,6 +775,7 @@ async function visit(run, S, ctx, P, st) {
   let side = st.step++ % 2 ? -1 : 1;
   const toWardrobe = FORCE.toWardrobe != null ? FORCE.toWardrobe && P.toss : P.toWardrobe;
   const kb = firstBox(st.k), wb = P.box || toWardrobe || small ? firstBox(st.w) : null;
+  const pb = P.box && wb && st.p ? firstBox(st.p) : null; // the crib's row, when the card has room for it
   // the morning's box goes up first (from the wardrobe towards the kitchen),
   // the crêpe after the toss (from the kitchen towards it); else each side in turn
   const cxOf = (b) => b.card.l + b.card.width / 2;
@@ -667,7 +796,7 @@ async function visit(run, S, ctx, P, st) {
     const dressCook = (el) => LOOKS.dress(run, el, look, { strips: { snow: S.cookSnow, shades: S.cookShades }, glow: 90, mouth: [6, 12] });
     const dressKid = (el) => LOOKS.dress(run, el, look, { umbrella: P.umbrella, strips: { snow: S.childSnow, shades: S.childShades }, glow: 70, mouth: [5, 13] });
     const ck = small ? null : { name: "cook", a: C.actor(S.cook, "cook", { dress: dressCook }) };
-    const wI0 = legs ? wI(legs) : -1, carryBox = P.box && wI0 >= 0;
+    const wI0 = legs ? wI(legs) : -1, packing = P.box && wI0 >= 0 && !!pb && pb.card.el === wb.card.el, carryBox = P.box && wI0 >= 0 && !packing;
     const kid = { name: "child", a: C.actor(carryBox ? S.childCarry : S.child, "child", { dress: dressKid }), carry: carryBox ? "box" : null, held: null };
     if (carryBox) pin(S, kid, 1, "carry");
     const M = ck ? [ck, kid] : [kid];
@@ -702,9 +831,10 @@ async function visit(run, S, ctx, P, st) {
       if (wi >= 0) {
         // the wardrobe is at the card's left, the chair at its right: the
         // child by the chair, Mamie beyond it, whichever way the route goes
-        const L = legs[wi], cx = wb.x + CHAIR_X;
-        if (legDir(L) > 0) stretchLeg(L, cx - 10, cx + 50); else stretchLeg(L, cx + 50, cx - 10);
-        wAt = { leg: wi, x: onLeg(L, cx + 14), mx: onLeg(L, cx + 44) };
+        const L = legs[wi], cx = wb.x + CHAIR_X, far = packing ? pb.x + pb.w + 22 : cx + 44;
+        if (legDir(L) > 0) stretchLeg(L, cx - 10, far + 6); else stretchLeg(L, far + 6, cx - 10);
+        // with the crib's row: the child at its place by the box, Mamie past the santons
+        wAt = { leg: wi, x: onLeg(L, packing ? pb.x + PACK.work : cx + 14), mx: onLeg(L, far) };
       }
       const upOk = toWardrobe && wAt && pos(wAt.leg, wAt.x) > pos(tossAt.leg, tossAt.x) + 30 && !small;
       if (small) {
@@ -712,7 +842,11 @@ async function visit(run, S, ctx, P, st) {
         if (wAt) stops.push({ leg: wAt.leg, x: onLeg(legs[wAt.leg], wb.x + 16), action: () => C.hold([[kid.a, 10]], 800).then((ok) => ok && C.pose(kid.a, 1)) });
       } else {
         stops.push({ ...tossAt, action: () => kitchenBeat(legs[tossAt.leg], tgt, upOk) });
-        if (wAt && (carryBox || upOk)) stops.push({ leg: wAt.leg, x: wAt.mx, spots: [{ leg: wAt.leg, x: wAt.mx }, { leg: wAt.leg, x: wAt.x }], action: () => wardrobe(run, S, st, C, kid, wb, legs[wAt.leg], ck) });
+        if (wAt && (carryBox || upOk || packing)) {
+          const L = legs[wAt.leg];
+          const up = () => wardrobe(run, S, st, C, kid, wb, L, ck);
+          stops.push({ leg: wAt.leg, x: wAt.mx, spots: [{ leg: wAt.leg, x: wAt.mx }, { leg: wAt.leg, x: wAt.x }], action: packing ? () => pack(S, st, C, kid, L, ck).then((ok) => ok && C.walk(kid.a, L, onLeg(L, wb.x + CHAIR_X + 14))).then((ok) => ok && up()) : up });
+        }
         for (const b of cbs) {
           const g = legOnCard(legs, b.card.el);
           if (g < 0) continue;
@@ -762,8 +896,11 @@ async function visit(run, S, ctx, P, st) {
       kidPose(C, k, 1);
       return true;
     }
+    // the packing act (four santons wrapped and laid in, the lid, the walk
+    // to the chair, the box up) runs about 15 s: the child is held at the
+    // stop for all of it, not let go after the default 12 s
     return groupPass(C, legs, M, {
-      side, gap: P.gap, stops, stand: (m) => (m.carry ? 11 : 1),
+      side, gap: P.gap, stops, stand: (m) => (m.carry ? 11 : 1), wait: packing ? PACK_WAIT : undefined,
       slip: look.slip && { frame: 5 },
     });
   });
@@ -801,5 +938,6 @@ defineSeason({
   internals: {
     plan, omen, START, sceneOf, steamOf, FACE, FORCE, CH_PAL, ART, sprites,
     COOK, CHILD, CHILD_CARRY, CREPE, HELD, BOX, SPARKLE, SIGN, KITCHEN, ARMOIRE, CANDLE, liftOf,
+    PACKBOX, SANTON, SANTONS, WRAPPED, PACK, PACK_WAIT, WRAP, PAT,
   },
 });

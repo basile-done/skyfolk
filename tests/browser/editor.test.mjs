@@ -321,6 +321,47 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $ed(".also").textContent), "Also set in YAML: bands");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { christmas: "no" } }, bands: { cold: 5 } } });
 
+  edTest("the region chips list the regions of the calendars ticked; a chip that leaves goes back to All", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const chips = () => p.evaluate(() => [...$list(0).querySelectorAll(".chips button")].map((b) => b.textContent));
+    assert.ok((await chips()).includes("Maramureș"), "Romania (no shows.cultures): its regions");
+    await p.getByRole("button", { name: "Maramureș" }).click();
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: ["france"] } }));
+    assert.deepEqual(await chips(), ["All", "Nationwide"], "France: its holidays name no region yet");
+    const n = await counts(p);
+    assert.equal((await p.evaluate(() => $rows(0))).length, n.all, "the chosen region left with Romania: the list shows All again");
+    assert.equal(await p.evaluate(() => $list(0).querySelector('.chips button[aria-pressed="true"]').textContent), "All");
+  }, { haform: true });
+
+  edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong", async (p) => {
+    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "unavailable", attributes: {} } } }; window.openEditor(); });
+    await ready(p);
+    const [nw, ns] = await warn();
+    assert.match(nw, /^The weather entity weather\.gone was not found.*"Weather unavailable"/);
+    assert.match(ns, /^The sun entity \(sun\.sun\) is unavailable right now.*home's location/);
+    assert.doesNotMatch(ns, /integration is missing/);
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.gone": { entity_id: "weather.gone", state: "sunny", attributes: {} }, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual(await warn(), [null, null]);
+  }, { haform: true, cfg: { type: "custom:skyfolk-card", entity: "weather.gone" } });
+
+  edTest("no sun.sun and no weather entity: a warning for each, saying how to add it; gone once they are there", async (p) => {
+    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { "sensor.temperature": window.hass.states["sensor.temperature"] } }; window.openEditor(); });
+    await ready(p);
+    const [nw, ns] = await warn();
+    assert.match(nw, /^No weather entity found\..*clear sky.*Settings, Devices & services, Add integration/);
+    assert.match(ns, /^No sun entity \(sun\.sun\) found.*Settings, Devices & services, Add integration, Sun\.$/);
+    const box = await p.evaluate(() => { const b = window.ed.shadowRoot.querySelector(".weather .warn").getBoundingClientRect(); return b.width > 0 && b.height > 0; });
+    assert.equal(box, true, "seen in the Weather section");
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12 } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual((await warn()).map((w) => w && w.slice(0, 12)), [null, "No sun entit"], "the weather entity came: its warning goes");
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual(await warn(), [null, null]);
+    assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
+  }, { haform: true, query: { later: "1" } });
+
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);

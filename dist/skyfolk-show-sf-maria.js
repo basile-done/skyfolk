@@ -2,26 +2,36 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "sf-maria";
-export const helpers = ["wind"];
+export const helpers = ["church","route","sea"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass, defineSeason, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, out, px, route, sharedArt, shown, snowTop, sweat, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, bob, cardPass, cast, castPass, cruise, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, line, nationwide, onLeg, out, plainCross, px, roofSnow, route, routeVia, seaOn, sharedArt, shown, snowTop, steadyGlowHtml, stretchLeg, sweat, windOf } = K;
 { // the show's own code
-// sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims set out over the cards with bundles and flowers, lanterns from dusk; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers go home)
+// sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
 //
 // 15 August is two feasts in one: Adormirea Maicii Domnului ("Sfânta Maria
 // Mare"), one of the great days of the Romanian year, and Ziua Marinei, Navy
-// Day on the Black Sea coast. The sacred side is told only through ordinary
-// people on a journey: walkers with bundles, flowers, a basket of grapes and,
-// after dark, a lantern. Nobody sacred is shown in any form; no icons,
-// churches, crosses, clergy, candles or processions with religious objects
-// (the signal flags too are chosen without crosses). The festive side belongs
-// to the sailors and the ship.
+// Day on the Black Sea coast. The sacred side is the pilgrimage as people
+// keep it: walkers with bundles, flowers, a basket of grapes and, after
+// dark, a lantern, going on foot to a monastery (a small white one with a
+// shingle roof stands on the card farthest along their way), and on the eve
+// and the evening of the feast each one sets a small steady candle in the
+// sand tray by its gate.
+// The feast is the Dormition, a death: so there is no image of the Virgin,
+// no bier, no clergy and no service; the walkers go in at the gate and what
+// happens inside is not shown. The monastery carries the small plain cross
+// on its bell tower, as every church in the shows does, and no picture; the
+// sources for the walk name the monastery and the candles only, so nothing
+// else of the pilgrimage is drawn (no wayside shrine). The signal flags are
+// chosen without crosses. The festive side
+// belongs to the sailors and the ship.
 //
 //   lead  (13–14 Aug)  pilgrims set out, always walking the same way (left to
 //                      right): one or two on the first day, two or three on the
-//                      second. Signal-flag bunting on 2 cards, then on 4; a
-//                      paper boat sits on a card.
+//                      second. They walk to the monastery's card and go in at
+//                      the gate; on the eve (14 Aug) at dusk and night each
+//                      first sets a candle in the tray. Signal-flag bunting on
+//                      2 cards, then on 4; a paper boat sits on a card.
 //   day   (15 Aug)     by day: a brig with white sails and a line of signal
 //                      flags glides along a ribbon of waves at the bottom of
 //                      the screen, gulls following; on the cards a sailor waves
@@ -31,22 +41,27 @@ const { DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, cardPass, cast, castPass
 //                      grapes on a card.
 //                      At dusk and night, the quiet beat: the walkers cross
 //                      slowly with lanterns, the last one lays flowers on a
-//                      card, and the ship passes far off with lit portholes.
+//                      card, each sets a candle by the monastery gate and goes
+//                      in, and the ship passes far off with lit portholes.
 //   after (16–17 Aug)  "after Sfânta Maria the hats are put away": a sailor
 //                      walks the cards and takes the bunting down card by card;
 //                      a straw hat hangs on a card corner; the paper boat is
 //                      still there; swallows gather on a wire on a card top
 //                      (more of them on the second day, when they also take off
-//                      together and settle again), and the walkers go home
-//                      (right to left), the man now bare-headed.
+//                      together and settle again), and the walkers come out of
+//                      the monastery gate and go home (right to left), the man
+//                      now bare-headed.
 // Weather: wind fills the sails (the ship is faster) and makes the flags
 // stream; calm heat leaves the sails slack and a rowing boat tows the ship;
 // a storm reefs the sails, the ship heels and pitches, the sailor holds on;
-// rain puts the sailors in oilskins and the walkers under umbrellas; fog
-// hides the ship (only its ripples show) and a lighthouse on a card sweeps a
-// slow, soft beam; night lights the portholes and the lanterns; cold (in
-// August that is the southern hemisphere) puts the sailors in pea coats, and
-// snow gives caps on the cards and snow on the hats.
+// rain puts the sailors in oilskins and the walkers under umbrellas, and the
+// candles go into small glass jars; fog hides the ship (only its ripples
+// show), dims the monastery, and a lighthouse on a card sweeps a slow, soft
+// beam; night lights the portholes, the lanterns and the monastery's small
+// windows; cold (in August that is the southern hemisphere) puts the sailors
+// in pea coats, and snow gives caps on the cards, snow on the hats and on the
+// monastery's roofs. The candles burn steady: a pixel of
+// each flame flickers, nothing more.
 
 // ---- art
 const SM_PAL = {
@@ -56,6 +71,7 @@ const SM_PAL = {
   p: "#e8609a", P: "#9a6ad0", V: "#6b3a8c", E: "#2f7a3a", // flowers, lilac, grapes, basil
   C: "#d8ceb0", h: "#7a4a28", H: "#4e2e18", j: "#2e3a4a", L: "#ffd86a", // sail shade, hull, portholes, lamp
   q: "#3d78ad", z: "#8cc4ea", Q: "#2c5f8f", // the sea
+  W: "#f4f1e8", S: "#d4cdbd", f: "#8a7562", F: "#5e4d3e", Y: "#dcc48e", I: "#f3ead0", R: "#ff9a3c", // monastery walls, shingles, sand, wax, flame
 };
 const OILSKIN = { ...SM_PAL, c: "#f2c230", m: "#f2c230", x: "#d39b16", N: "#d39b16", G: "#d39b16" };
 const PEACOAT = { ...SM_PAL, m: "#24345e", x: "#24345e", G: "#e0b040" };
@@ -151,58 +167,57 @@ const SF = { walk: 4, jump: 4, slip: 5, wave: 6, climb: 8, pull: 10, hold: 12 };
 // Frame 1: the flags flutter.
 const SHIP_W = 46, SHIP_H = 30, MASTS = [16, 30];
 const SHIP_FLAGS = ["r", "y", "u", "n", "r", "y", "k", "n", "u", "y"];
-function grid(w, h) { return Array.from({ length: h }, () => Array(w).fill(".")); }
-const put = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
-function line(x0, y0, x1, y1, every = 1) {
+// The points of a line, every `every` steps (the flags along a stay).
+function stepsOf(x0, y0, x1, y1, every) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), out = [];
   for (let i = 0; i <= n; i += every) out.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)]);
   return out;
 }
 function brig(sails, f) {
   const g = grid(SHIP_W, SHIP_H);
-  for (const m of MASTS) for (let y = 1; y <= 21; y++) put(g, m, y, "b");
-  for (const [x, y] of line(38, 21, 45, 17)) put(g, x, y, "b"); // bowsprit
+  for (const m of MASTS) for (let y = 1; y <= 21; y++) px(g, m, y, "b");
+  line(g, 38, 21, 45, 17, "b"); // bowsprit
   // the spanker, aft of the main mast (not in a storm)
   if (sails !== "reef") for (let y = 9; y <= 20; y++) {
     const a = 9 - Math.floor((y - 9) / 4) + (sails === "slack" ? Math.floor((y - 9) / 3) : 0);
-    for (let x = a; x < MASTS[0]; x++) put(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a ? "C" : "c");
+    for (let x = a; x < MASTS[0]; x++) px(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a ? "C" : "c");
   }
   // the jib: a triangle from the fore masthead to the bowsprit
   const jib = sails === "reef" ? [[33, 14], [42, 18], [34, 20]] : sails === "slack" ? [[31, 5], [40, 19], [33, 20]] : [[31, 3], [44, 18], [33, 20]];
   const [[ax, ay], [bx, by], [cx, cy]] = jib, side = (px, py, x1, y1, x2, y2) => (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
   for (let y = 0; y < 22; y++) for (let x = 30; x < SHIP_W; x++) {
     const d1 = side(x, y, ax, ay, bx, by), d2 = side(x, y, bx, by, cx, cy), d3 = side(x, y, cx, cy, ax, ay);
-    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) put(g, x, y, sails === "slack" && (x + y) % 3 === 0 ? "C" : "c");
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) px(g, x, y, sails === "slack" && (x + y) % 3 === 0 ? "C" : "c");
   }
   // square sails: [from row, to row, half width] for each mast
   for (const m of MASTS) [[4, 7, 4], [10, 14, 5], [16, 20, 6]].forEach(([y0, y1, hw], k) => {
-    for (let x = m - hw - 1; x <= m + hw + 1; x++) put(g, x, y0 - 1, "b"); // the yard
-    if (sails === "reef" && k < 2) { for (let x = m - hw; x <= m + hw; x++) put(g, x, y0, "C"); return; } // furled
+    for (let x = m - hw - 1; x <= m + hw + 1; x++) px(g, x, y0 - 1, "b"); // the yard
+    if (sails === "reef" && k < 2) { for (let x = m - hw; x <= m + hw; x++) px(g, x, y0, "C"); return; } // furled
     const low = sails === "reef" ? y0 + 2 : y1;
     for (let y = y0; y <= low; y++) {
       const t = (y - y0) / Math.max(1, low - y0);
       let a = m - hw, b = m + hw;
       if (sails === "full") b += Math.round(1.6 * Math.sin(t * Math.PI)); // the belly, forward
       if (sails === "slack") { a += Math.round(t * 1.5); b -= Math.round(t * 1.5); }
-      for (let x = a; x <= b; x++) put(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a || y === low ? "C" : "c");
+      for (let x = a; x <= b; x++) px(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a || y === low ? "C" : "c");
     }
   });
   // the hull: [from, to, colour] per row from the deck down; portholes in the white band
   [[2, 40, "a"], [2, 41, "h"], [3, 41, "n"], [3, 40, "h"], [4, 39, "h"], [5, 37, "H"], [7, 35, "H"], [9, 32, "H"]].forEach(([a, b, ch], i) => {
-    for (let x = a; x <= b; x++) put(g, x, 22 + i, ch);
+    for (let x = a; x <= b; x++) px(g, x, 22 + i, ch);
   });
-  for (let x = 7; x <= 37; x += 4) put(g, x, 24, "j");
-  for (let x = 2; x <= 6; x++) put(g, x, 21, "a"); // the raised stern
-  put(g, 2, 20, "j"); // the stern lamp
+  for (let x = 7; x <= 37; x += 4) px(g, x, 24, "j");
+  for (let x = 2; x <= 6; x++) px(g, x, 21, "a"); // the raised stern
+  px(g, 2, 20, "j"); // the stern lamp
   // dressed overall: flags along bowsprit → fore masthead → main masthead → stern
   let k = 0;
-  for (const [x0, y0, x1, y1] of [[45, 17, 30, 0], [30, 0, 16, 0], [16, 0, 2, 19]]) for (const [x, y] of line(x0, y0, x1, y1, 2)) {
+  for (const [x0, y0, x1, y1] of [[45, 17, 30, 0], [30, 0, 16, 0], [16, 0, 2, 19]]) for (const [x, y] of stepsOf(x0, y0, x1, y1, 2)) {
     const ch = SHIP_FLAGS[k++ % SHIP_FLAGS.length];
-    put(g, x, y + 1, ch);
-    if (f === 0) put(g, x, y + 2, ch);
-    else put(g, x - 1, y + 1, ch);
+    px(g, x, y + 1, ch);
+    if (f === 0) px(g, x, y + 2, ch);
+    else px(g, x - 1, y + 1, ch);
   }
-  return g.map((r) => r.join(""));
+  return out(g);
 }
 const SHIP = { full: [brig("full", 0), brig("full", 1)], normal: [brig("normal", 0), brig("normal", 1)], slack: [brig("slack", 0), brig("slack", 0)], reef: [brig("reef", 0), brig("reef", 1)] };
 
@@ -210,15 +225,15 @@ const SHIP = { full: [brig("full", 0), brig("full", 1)], normal: [brig("normal",
 // the tow rope at the back, two rowers in striped shirts; frame 1: the oars back.
 function rowboat(f) {
   const g = grid(26, 9);
-  for (const [x, y] of line(0, 3, 6, 5)) put(g, x, y, "b");
-  for (const [x, y] of line(6, 5, 12, 5)) put(g, x, y, "b");
+  line(g, 0, 3, 6, 5, "b");
+  line(g, 6, 5, 12, 5, "b");
   for (const x of [16, 21]) {
-    put(g, x, 0, "c"); put(g, x + 1, 0, "c"); put(g, x, 1, "s"); put(g, x + 1, 1, "s");
-    put(g, x, 2, "m"); put(g, x + 1, 2, "m"); put(g, x, 3, "x"); put(g, x + 1, 3, "x");
+    px(g, x, 0, "c"); px(g, x + 1, 0, "c"); px(g, x, 1, "s"); px(g, x + 1, 1, "s");
+    px(g, x, 2, "m"); px(g, x + 1, 2, "m"); px(g, x, 3, "x"); px(g, x + 1, 3, "x");
   }
-  [[12, 25, "h"], [13, 24, "h"], [15, 22, "H"]].forEach(([a, b, ch], i) => { for (let x = a; x <= b; x++) put(g, x, 4 + i, ch); });
-  for (const x of [16, 21]) for (const [ox, oy] of f ? [[-1, 3], [-2, 4], [-3, 5], [-4, 6], [-5, 7]] : [[2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]) put(g, x + ox, oy, "b");
-  return g.map((r) => r.join(""));
+  [[12, 25, "h"], [13, 24, "h"], [15, 22, "H"]].forEach(([a, b, ch], i) => { for (let x = a; x <= b; x++) px(g, x, 4 + i, ch); });
+  for (const x of [16, 21]) for (const [ox, oy] of f ? [[-1, 3], [-2, 4], [-3, 5], [-4, 6], [-5, 7]] : [[2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]) px(g, x + ox, oy, "b");
+  return out(g);
 }
 const ROWBOAT = [rowboat(0), rowboat(1)];
 // Waves: a 16 × 8 tile repeated along the bottom of the screen (no outline).
@@ -249,6 +264,56 @@ const SIGNALS = {
 };
 const SIGNAL_KEYS = Object.keys(SIGNALS);
 
+// The monastery the pilgrims walk to (35 × 29, seen from the side): a white
+// wall with an open gate under a little shingle eave, a shingle roof and a
+// small bell tower with a shingle cap and the small plain cross on it (the
+// one every church in the shows carries: plainCross, helper family church;
+// no picture); on its left, by the gate, a sand tray on legs where the
+// candles are set (drawn on it in the decoration: MON_SLOTS). The windows
+// (j) are lit at dusk and night (the NIGHT palette); snow: the top shingle
+// of every column under the cross turns white (roofSnow).
+const MON_W = 35, MON_H = 29, MON_GATE = 15, MON_TRAY = 5; // the gate's and the tray's middle (art px)
+const MON_TOP = 3; // the rows of the cross above the tower's cap
+function monastery(snow) {
+  const g = grid(MON_W, MON_H - MON_TOP), row = (y, a, b, ch) => { for (let x = a; x <= b; x++) px(g, x, y, typeof ch === "function" ? ch(x) : ch); };
+  const shingle = (y) => (x) => ((x + 2 * y) % 4 === 0 ? "F" : "f");
+  // the roof, narrowing upwards, its eave darker
+  [[7, 15, 30], [8, 14, 31], [9, 13, 32], [10, 12, 33], [11, 11, 34]].forEach(([y, a, b]) => row(y, a, b, shingle(y)));
+  row(12, 10, 34, "F");
+  // the bell tower, its shingle cap and a window
+  for (let y = 3; y <= 11; y++) row(y, 27, 32, (x) => (x === 32 ? "S" : "W"));
+  row(0, 29, 30, "F"); row(1, 28, 31, shingle(1)); row(2, 26, 33, "F");
+  row(5, 29, 30, "j"); row(6, 29, 30, "j");
+  // the wall, shaded on the right and at the foot; three windows
+  for (let y = 13; y <= 25; y++) row(y, 11, 34, (x) => (x === 34 || y === 25 ? "S" : "W"));
+  for (const x of [21, 26, 31]) { row(16, x, x + 1, "j"); row(17, x, x + 1, "j"); }
+  // the gate: an eave on two posts, the open gateway dark
+  row(15, 12, 18, "F"); row(16, 12, 18, "f");
+  row(17, 14, 16, "k");
+  for (let y = 18; y <= 25; y++) { row(y, 13, 17, "k"); px(g, 12, y, "b"); px(g, 18, y, "b"); }
+  // the sand tray on its legs
+  row(20, 1, 9, "Y"); row(21, 0, 10, "a");
+  for (let y = 22; y <= 25; y++) { px(g, 1, y, "a"); px(g, 9, y, "a"); }
+  g.unshift(...grid(MON_W, MON_TOP));
+  plainCross(g, 30, 0, "F");
+  const rows = out(g);
+  return snow ? roofSnow(rows, "fF", MON_TOP) : rows;
+}
+const MONASTERY = monastery(false), MONASTERY_SNOW = monastery(true);
+// The candles in the tray (no outline): a thin candle with its flame (one
+// pixel wide and 3 tall, or a shorter one 2 tall, in its left column) or, in
+// rain and storm, a candle in a small glass jar (3 × 3). Where they stand
+// (art px of the monastery, the flame's row): open candles in turn, middle
+// first; jars side by side.
+const CANDLE = ["L.", "I.", "I."], CANDLE_SHORT = ["L.", "I."], CANDLE_JAR = ["gLg", "gIg", "ggg"];
+const MON_SLOTS = {
+  open: [{ x: 5, y: 20, k: "candle" }, { x: 3, y: 21, k: "candleShort" }, { x: 7, y: 21, k: "candleShort" }, { x: 2, y: 20, k: "candle" }, { x: 8, y: 20, k: "candle" }],
+  jar: [{ x: 4, y: 20, k: "candleJar" }, { x: 1, y: 20, k: "candleJar" }, { x: 7, y: 20, k: "candleJar" }],
+};
+// The flame's pixel that flickers (orange over the yellow, fading in and
+// out), in the top-left corner of its 2 × 2 picture.
+const FLICKER = ["R.", ".."];
+
 const ART = {
   woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: snowTop(WOMAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
   man: { frames: MAN, pal: SM_PAL }, man0: { frames: MAN0, pal: SM_PAL }, manSnow: { frames: snowTop(MAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL }, man0Snow: { frames: snowTop(MAN0, { maxRow: 4, thick: 2 }), ring: false, pal: SM_PAL },
@@ -263,6 +328,10 @@ const ART = {
   gull: { frames: GULL, pal: SM_PAL }, swallow: { frames: [SWALLOW], pal: SM_PAL }, swallowFly: { frames: SWALLOW_FLY, pal: SM_PAL },
   paperBoat: { frames: [PAPER_BOAT], pal: SM_PAL }, basket: { frames: [BASKET], pal: SM_PAL }, bouquet: { frames: [BOUQUET], pal: SM_PAL }, basil: { frames: [BASIL], pal: SM_PAL },
   hat: { frames: [HAT], pal: SM_PAL }, lighthouse: { frames: [LIGHTHOUSE], pal: SM_PAL },
+  monastery: { frames: [MONASTERY], pal: SM_PAL }, monasterySnow: { frames: [MONASTERY_SNOW], pal: SM_PAL },
+  monasteryNight: { frames: [MONASTERY], pal: NIGHT }, monasterySnowNight: { frames: [MONASTERY_SNOW], pal: NIGHT },
+  candle: { frames: [CANDLE], ring: false, pal: SM_PAL }, candleShort: { frames: [CANDLE_SHORT], ring: false, pal: SM_PAL },
+  candleJar: { frames: [CANDLE_JAR], ring: false, pal: SM_PAL }, flicker: { frames: [FLICKER], ring: false, pal: SM_PAL },
   ...Object.fromEntries(SIGNAL_KEYS.map((k) => [`flag${k}`, { frames: [SIGNALS[k]], pal: SM_PAL }])),
 };
 const sprites = lazyArt(ART);
@@ -357,6 +426,28 @@ function sameWay(legs, dir) {
   for (const g of legs) { if (Math.sign(g.x1 - g.x0) !== dir) break; out.push(g); }
   return out.length ? out : null;
 }
+
+// The candles: on the eve (the second lead-up day) and on the day, at dusk
+// and night; in rain and storm they are set in glass jars.
+const candleTime = (ctx) => (ctx.phase === "dusk" || ctx.phase === "night") && ((ctx.part === "lead" && ctx.dayIndex >= 1) || ctx.part === "day");
+const candleKind = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "jar" : "open");
+// The monastery's card: the last one along the walkers' way, the right-most
+// card of the top row (the row a route starts on), wide enough for it.
+function lastCard(cards, need) {
+  const ok = cards.filter((c) => c.width >= need);
+  if (!ok.length) return null;
+  const top = Math.min(...ok.map((c) => c.top));
+  return ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top)[0];
+}
+// A route to the monastery: the walkers' legs (never turning round) up to the
+// leg on its card, cut there (they go in at the gate); null if it is not on
+// the way.
+function toMonastery(legs, dir, el) {
+  const way = sameWay(legs, dir), i = way ? way.findIndex((g) => g.c && g.c.el === el) : -1;
+  return i < 0 ? null : way.slice(0, i + 1);
+}
+// Home from the monastery: the route must start on its card.
+const fromMonastery = (legs, dir, el) => { const way = sameWay(legs, dir); return way && way[0].c && way[0].c.el === el ? way : null; };
 
 // ---- the cast: several characters on the card tops at once (castPass)
 // The actor names (data-sf-actor) the tests and the self-test look for.
@@ -495,6 +586,58 @@ function hatDecor(run, S, st) {
     grow: (box) => box.el.animate([{ transform: "translate(-30px,-40px) rotate(-90deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "cubic-bezier(.3,.7,.4,1)" }),
   });
 }
+// The monastery on the last card along the walkers' way. data.n candles
+// burn in the tray (fresh: the newest, which fades in). Drawn by night with
+// lit windows, white roofs in snow, dim in fog.
+const MON_INSET = 8;
+// Where art column ax of the monastery is on screen, on card c (its centre).
+const monX = (c, ax) => c.left + c.width - MON_INSET - (MON_W + 2) * 2 + (ax + 1) * 2 + 1;
+function monasteryDecor(run, S, st) {
+  const sp = S.monastery;
+  return run.decorate({
+    id: "monastery", zone: "top-right", w: sp.w, h: sp.h, inset: MON_INSET, sink: 2,
+    data: { cards: new Set(), n: 0, fresh: -1 },
+    pick: (cards, d) => {
+      const mine = (c) => !st.claim.has(c.el) || st.claim.get(c.el) === "monastery";
+      const vis = cards.filter((c) => d.data.cards.has(c.el));
+      if (vis.length) return vis.slice(0, 1);
+      const c = lastCard(cards.filter(mine), sp.w + 2 * MON_INSET + 40);
+      if (!c) return [];
+      d.data.cards.add(c.el);
+      st.claim.set(c.el, "monastery");
+      return [c];
+    },
+    draw: (box) => drawMonastery(box, S),
+    grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" }),
+  });
+}
+function drawMonastery(box, S) {
+  const ctx = box.ctx || {}, D = box.data, night = ctx.phase === "dusk" || ctx.phase === "night", snow = ctx.family === "snow";
+  const sp = S[`monastery${snow ? "Snow" : ""}${night ? "Night" : ""}`];
+  let html = imgHtml(sp, 0, 0, { style: ctx.family === "fog" ? "opacity:.55" : "" });
+  const slots = MON_SLOTS[candleKind(ctx)], n = Math.min(D.n, slots.length);
+  for (let i = 0; i < n; i++) {
+    const p = slots[i], c = S[p.k], fx = (p.x + 1 + (p.k === "candleJar" ? 1 : 0)) * 2, fy = (p.y + 1) * 2; // the flame's pixel
+    if (night) html += steadyGlowHtml(14, fx + 1, fy + 1, { attrs: 'data-look="candle-glow"', bg: "radial-gradient(circle,rgba(255,214,110,.45),rgba(255,214,110,0) 70%)" });
+    html += imgHtml(c, (p.x + 1) * 2, fy, { cls: "sm-candle", attrs: `data-k="${i}"` });
+    html += imgHtml(S.flicker, fx, fy, { cls: "sm-flicker" });
+  }
+  box.el.innerHTML = html;
+  box.el.querySelectorAll(".sm-flicker").forEach((f, i) => f.animate([{ opacity: 0 }, { opacity: 0.8 }],
+    { duration: 1300 + i * 170, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -i * 410 }));
+  const nw = D.fresh >= 0 && box.el.querySelector(`.sm-candle[data-k="${D.fresh}"]`);
+  if (nw) nw.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
+}
+// One more candle in the tray (the walker who set it stands by it).
+function addCandle(mon, ctx) {
+  if (!mon || mon.dead) return false;
+  const max = MON_SLOTS[candleKind(ctx)].length;
+  // full: the new one is set where one has burnt down
+  mon.data.fresh = mon.data.n >= max ? (mon.data.turn = ((mon.data.turn || 0) + 1) % max) : mon.data.n++;
+  DECOR.redraw(mon);
+  mon.data.fresh = -1;
+  return true;
+}
 // The lighthouse in fog: a soft beam sweeping slowly from a card (never flashing).
 function lighthouseDecor(run, S, st) {
   const sp = S.lighthouse;
@@ -539,47 +682,14 @@ function swallowsFly(run, d) {
   });
 }
 
-// ---- the sea (the day): fixed to the bottom of the screen
-// A ribbon of waves along the bottom of the viewport: scenery for the ship,
-// fixed to the screen (data-sf-fixed: it ignores scrolling, goes with the
-// ship, and stays at the bottom when the weather card sits lower down).
-function seaOn(run, ctx) {
-  const S = sprites(), sp = ctx.phase === "night" || ctx.phase === "dusk" ? S.wavesNight : ctx.family === "fog" ? S.wavesFog : S.waves, H = sp.h;
-  const el = document.createElement("div");
-  el.className = "sm-sea";
-  el.dataset.sfFixed = "";
-  el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
-  el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
-  run.stage.appendChild(el);
-  run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-sp.w}px)` }], { duration: windOf(ctx) >= 2 ? 700 : 1600, iterations: Infinity });
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, fill: "forwards" });
-  return {
-    el, H,
-    async remove() {
-      if (!run.dead) await run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, fill: "forwards" }).finished.catch(() => {});
-      el.remove();
-    },
-  };
-}
-// Something cruising along the sea, fixed to the screen: x by u (0 just off
-// the left … 1 just off the right) with an offset in px, its bottom `sink` px
-// into the waves. Uses run.fx, never run.move (a card pass may be running).
-// o.span: the width it travels by (default w), so a smaller thing keeps its
-// place next to a bigger one all the way across.
-function cruise(run, el, w, h, dir, ms, o = {}) {
-  const dx = o.dx || 0, lift = o.lift || 0, span = o.span || w, kf = Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8, u = dir > 0 ? t : 1 - t, bob = o.bob ? o.bob * Math.sin(t * Math.PI * 6 + (o.phase || 0)) : 0;
-    return { transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * span + dx)}px),calc(100vh - ${Math.round(h + lift + bob)}px))` };
-  });
-  return run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" }).finished.then(() => true, () => false);
-}
+// ---- the sea (the day): fixed to the bottom of the screen (the sea family: seaOn, cruise)
 // The ship's pass: the brig on the waves (faint in fog, with ripples), gulls
 // following by day, a rowing boat towing it in calm heat, far off and small
 // with lit portholes at night. Resolves when it has crossed.
 async function sailShip(run, ctx, dir) {
   const S = sprites(), far = quiet(ctx), fog = ctx.family === "fog", sails = sailsOf(ctx);
   const sp = far ? S.shipFar : S[`ship${sails[0].toUpperCase()}${sails.slice(1)}`], ms = SHIP_MS[far ? "far" : sails];
-  const sea = seaOn(run, ctx), sink = far ? 6 : 12, lift = sea.H - sink;
+  const sea = seaOn(run, ctx, S, { ms: windOf(ctx) >= 2 ? 700 : 1600, cls: "sm-sea" }), sink = far ? 6 : 12, lift = sea.H - sink;
   if (!(await run.sleep(500))) return void sea.el.remove();
   const el = run.actor(sp, ACT.brig.name);
   el.dataset.sfFixed = "";
@@ -638,28 +748,75 @@ async function ripples(run, sea, sp, dir, ms) {
 }
 
 // ---- scenes on the cards
-// The walkers: one after the other along the same route, slowly. lay: the
-// last walker (the woman) stops on the second card and lays her flowers.
+// The walkers: one after the other along the same route, slowly, to the
+// monastery's card, where they go in at the gate (when its card is on a way
+// that never turns round; else they walk on and off the cards). With
+// candles, each stops at the tray first and sets one. lay: the last walker
+// (the woman) stops on the second card (or at the tray) and lays her
+// flowers. Going home (dir -1), they come out of the gate.
 function pilgrims(run, S, ctx, kinds, dir, lay) {
-  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, gap = 1150 / k;
-  return castPass(run, { side: dir }, async (C, route) => {
-    const legs = route && (sameWay(route, dir) || [{ ...route[0], x1: route[0].x0 }]);
+  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, st = run.sm || {}, mon = st.mon && !st.mon.dead ? st.mon : null;
+  const monEl = mon && [...mon.boxes.keys()][0], home = dir < 0, light = candleTime(ctx) && !home;
+  const gap = (light ? 2400 : 1150) / k;
+  let route;
+  if (monEl) {
+    const cut = home ? fromMonastery : toMonastery;
+    const got = routeVia(run, home ? { side: dir, start: monEl } : { side: dir, score: (L) => { const w = toMonastery(L, dir, monEl); return w ? w.length : 0; }, enough: 3 });
+    route = got && cut(got, dir, monEl) ? cut(got, dir, monEl) : undefined;
+  }
+  const atMon = !!route; // the route ends at (or starts from) the monastery
+  let queue = Promise.resolve(); // one walker at the tray at a time
+  return castPass(run, { side: dir, legs: route }, async (C, R) => {
+    const legs = R && (atMon ? R : sameWay(R, dir) || [{ ...R[0], x1: R[0].x0 }]);
     const as = kinds.map((kind) => C.actor(S[kind], ACT.pilgrim.name, { speed: 36 * k, cycle: 640 / k, dress: dressWalker(run, S, kind, look, ctx) }));
     if (!legs) { await Promise.all(as.map(async (a, i) => (!i || (await C.wait(i * gap))) && C.stroll(a, dir, 16000))); return; }
+    const last = legs.length - 1, mc = atMon && (home ? legs[0] : legs[last]).c;
+    if (mc && !home) stretchLeg(legs[last], legs[last].x0, monX(mc, MON_GATE)); // a leg is short: on to the gate
+    const gateX = mc && onLeg(home ? legs[0] : legs[last], monX(mc, MON_GATE)), trayX = mc && onLeg(legs[last], monX(mc, MON_TRAY) + 4);
+    const layLeg = atMon && light && last === 0 ? -1 : Math.min(1, last - (atMon && light ? 1 : 0));
+    const bow = (a) => run.fx(a.el.sq, [{ transform: "none" }, { transform: "scale(1.05,.9)", offset: 0.5 }, { transform: "none" }], { duration: 700, easing: "ease-in-out" });
+    const layFlowers = async (a, g, x) => {
+      bow(a);
+      laidFlowers(run, S, g.c.el, Math.min(0.9, Math.max(0.1, (x - g.c.left) / g.c.width)));
+      C.swap(a, S.woman0);
+      return C.wait(1300);
+    };
     await Promise.all(as.map(async (a, i) => {
       if (i && !(await C.wait(i * gap))) return false;
-      if (!(await C.drop(a, legs[0], legs[0].x0, dir))) return false;
+      if (home && atMon) { // out of the gate
+        C.place(a, gateX, legs[0].y, dir);
+        a.el.style.opacity = "0";
+        if (!(await C.move(a.el, [{ ...C.at(a, gateX, legs[0].y), opacity: 0 }, { ...C.at(a, gateX, legs[0].y), opacity: 1 }], 700))) return false;
+      } else if (!(await C.drop(a, legs[0], legs[0].x0, dir))) return false;
       for (let j = 0; j < legs.length; j++) {
         const g = legs[j];
-        if (lay && kinds[i] === "woman" && j === Math.min(1, legs.length - 1)) {
+        if (lay && kinds[i] === "woman" && j === layLeg) {
           const mid = g.x0 + (g.x1 - g.x0) * 0.5;
           if (!(await C.walk(a, g, mid))) return false;
           C.pose(a, 1);
+          if (!(await C.wait(500)) || !(await layFlowers(a, g, mid + a.d * 14))) return false;
+        }
+        if (atMon && !home && j === last) {
+          if (light) { // wait for the tray, set a candle
+            const mine = queue;
+            let free;
+            queue = new Promise((r) => { free = r; });
+            try {
+              if (!(await C.walk(a, g, onLeg(g, trayX - dir * 22)))) return false;
+              await mine;
+              if (!(await C.walk(a, g, trayX))) return false;
+              C.pose(a, 1);
+              if (!(await C.wait(400))) return false;
+              bow(a);
+              addCandle(mon, ctx);
+              if (!(await C.wait(900))) return false;
+              if (lay && kinds[i] === "woman" && layLeg < 0 && !(await layFlowers(a, g, trayX - dir * 10))) return false;
+            } finally { free(); }
+          }
+          if (!(await C.walk(a, g, gateX))) return false;
+          C.pose(a, 1);
           if (!(await C.wait(500))) return false;
-          run.fx(a.el.sq, [{ transform: "none" }, { transform: "scale(1.05,.9)", offset: 0.5 }, { transform: "none" }], { duration: 700, easing: "ease-in-out" });
-          laidFlowers(run, S, g.c.el, Math.min(0.9, Math.max(0.1, (mid + a.d * 14 - g.c.left) / g.c.width)));
-          C.swap(a, S.woman0);
-          if (!(await C.wait(1300))) return false;
+          return C.move(a.el, [{ ...C.at(a, gateX, g.y), opacity: 1 }, { ...C.at(a, gateX, g.y), opacity: 0 }], 800); // in at the gate
         }
         if (!(await C.walk(a, g, g.x1))) return false;
         if (j + 1 < legs.length && !(await C.jump(a, legs[j + 1].x0, legs[j + 1].y, 26 + Math.abs(legs[j + 1].x0 - a.x) * 0.15))) return false;
@@ -792,9 +949,11 @@ async function play(run, ctx) {
   const pass = run.pass, side = pass % 2 ? 1 : -1;
   const st = run.sm || (run.sm = { claim: new Map() });
   if (ctx.family === "fog" && (!st.light || st.light.dead)) st.light = lighthouseDecor(run, S, st);
+  if (st.mon && !st.mon.dead) DECOR.redraw(st.mon); // this sequence's daylight and weather
   if (!st.init) {
     st.init = true;
     const plan = flagPlan(ctx), sw = swallowsFor(ctx);
+    st.mon = monasteryDecor(run, S, st); // first: it claims the last card
     if (ctx.part === "day") st.offering = offeringDecor(run, S, st);
     else st.boat = paperBoatDecor(run, S, st);
     if (ctx.part === "after") { st.hat = hatDecor(run, S, st); st.swallows = swallowsDecor(run, S, st, sw); }
@@ -854,6 +1013,8 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
+    MONASTERY, MONASTERY_SNOW, MON_W, MON_H, MON_GATE, MON_TRAY, MON_SLOTS, CANDLE, CANDLE_SHORT, CANDLE_JAR, MON_TOP,
+    candleTime, candleKind, lastCard, toMonastery, fromMonastery,
     sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
 });

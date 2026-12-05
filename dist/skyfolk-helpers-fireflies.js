@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "fireflies";
 export default function (K) {
 "use strict";
-const { FIREFLY, SEASONS, ShowRun, imgHtml, keepClear, out, px, sharedArt } = K;
+const { $, FIREFLY, SEASONS, ShowRun, imgHtml, keepClear, line, out, px, sharedArt } = K;
 { // the helpers' own code
 // fireflies: the shared firefly (firefly, lampGlow) and the window's swarm (fireflySwarm, fireflySwarmOut)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Fireflies".

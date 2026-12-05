@@ -182,6 +182,36 @@ describe("scrolling rule", () => {
     assert.ok(r.ms < 2000, `ended ${Math.round(r.ms)} ms after the scroll`);
   }, { mode: "window", viewport, cfg: only() });
 
+  // A flyby is fixed to the screen: a scroll that halts the card-tied scene
+  // running with it leaves the flight going (run.halt() cancels only
+  // card-tied moves; met in Paparuda, whose cast moves through run.fx).
+  h.test("a flyby during a card-tied scene: a scroll ends the scene, the flyby flies on to the end", async (p) => {
+    const r = await p.evaluate(async () => {
+      const K = sfTest.TOOLKIT, run = new sfTest.ShowRun(wb, null), sp = K.sharedArt().umbrella;
+      run.watch();
+      await T.sleep(400); // quiet
+      let legs = null;
+      const pass = K.castPass(run, { side: 1 }, async (C, g) => {
+        legs = !!g;
+        const a = C.actor(sp, "probe");
+        if (g) await C.drop(a, g[0], g[0].x0, 1);
+        await C.wait(20000);
+      });
+      await T.until(() => document.querySelector('[data-sf-actor="probe"]') && run.tied, 3000);
+      await T.sleep(1200); // landed, waiting
+      const flight = K.flyby(run, { sprite: sp, name: "flyer", ms: 5000 });
+      await T.sleep(600);
+      scroller().scrollTop += 120;
+      const ended = await pass, flyerAfter = !!document.querySelector('[data-sf-actor="flyer"]'), halted = run.halted;
+      const flew = await flight;
+      run.kill();
+      return { legs, ended, halted, flyerAfter, flew };
+    });
+    assert.equal(r.legs, true, "the mock has cards to play on");
+    assert.deepEqual([r.ended, r.halted], [false, true], "the scene is halted");
+    assert.deepEqual([r.flyerAfter, r.flew], [true, true], "the flyby was still flying after the scene ended, and finished its flight");
+  }, { mode: "window", cfg: only() });
+
   // Followers (followTrail): the run stays card-tied from the moment the
   // leader leaves until the last follower is done, so a scroll then still
   // ends it; their moves do not pile up in the run.

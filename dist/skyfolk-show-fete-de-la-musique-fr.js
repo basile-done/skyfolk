@@ -5,7 +5,7 @@ export const id = "fete-de-la-musique-fr";
 export const helpers = ["route","spots","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, evening, fadeIn, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nationwide, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setDecor, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, walkOff, windOf } = K;
 { // the show's own code
 // fete-de-la-musique-fr: Fête de la musique (France, 21 June, one day): the street closes at dawn, musicians carry their instruments in and tune, the afternoon ends with the first tune; from dusk a band on a lit stage, a violinist at a café, strollers dancing; in rain the band squeezes under the café's awning and the drops on the drum play along
 //

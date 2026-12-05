@@ -3,7 +3,7 @@
 export const version = "0.2.6";
 export default function (K) {
 "use strict";
-const { DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, isEveryday, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource } = K;
+const { $, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, isEveryday, line, out, ownDialog, px, rule, seasonCtx, seasonOn, todaySource } = K;
 { // the today card's own code
 // ==== today/10-today.js ====
 // The "what's on today" card (docs/DECISIONS.md, "The \"what's on today\"

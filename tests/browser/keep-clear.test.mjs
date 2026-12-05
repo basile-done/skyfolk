@@ -267,12 +267,14 @@ describe("the keep-clear zone", () => {
   }, { mode: "window", cfg: { seasonal_preview: "snowman" }, query: { sections: "4", tiles: "2", stack: "0" }, timeout: 60000 });
 
   // Shows that place their characters on cards themselves (Paște's hare
-  // hunting eggs, 1 Iunie's visit to a card): the stand-ins carry their
-  // decorations, never a character.
-  for (const [id, beat] of [["paste", "day:2"], ["unu-iunie", "after:2"]]) h.test(`one row of cards under the strip: ${id} (${beat}) puts no character on those cards`, async (p) => {
+  // hunting eggs, 1 Iunie's visit to a card, Ostern's fire lit at dusk):
+  // the stand-ins carry their decorations (the lit fire's glow too, under
+  // the line), never a character.
+  const ROW = { sections: "4", tiles: "2", stack: "0" }, WIDE_ROW = { sections: "4", tiles: "1", cols: "1", stack: "0" }; // a row of tiles; a row of wide cards (room for the fire)
+  for (const [id, beat, phase, query] of [["paste", "day:2", "afternoon", ROW], ["unu-iunie", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) h.test(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
     await prepare(p, id, beat.split(":")[0]);
-    const r = await p.evaluate(async ([id, beat]) => {
-      wb.setPreview({ condition: "sunny", temperature: 18, phase: "afternoon" });
+    const r = await p.evaluate(async ([id, beat, phase]) => {
+      wb.setPreview({ condition: "sunny", temperature: 18, phase });
       await T.until(T.decorSettled, 30000, 50);
       const out = { tied: new Set(), actors: new Set(), hits: new Set(), decor: 0, standIn: false };
       let done = false;
@@ -288,18 +290,20 @@ describe("the keep-clear zone", () => {
         for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name}`);
         out.decor = Math.max(out.decor, document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db').length);
         out.standIn = out.standIn || !!sfTest.DECOR.cards.standIn;
+        out.glow = out.glow || !!document.querySelector("#skyfolk-decor [data-sf-decor] .glow");
         await T.sleep(100);
       }
       out.v = done ? await pr : "timeout";
       return { ...out, tied: [...out.tied], actors: [...out.actors], hits: [...out.hits] };
-    }, [id, beat]);
+    }, [id, beat, phase]);
     assert.equal(r.v, true, "played to the end");
     assert.equal(r.standIn, true, "the cards stand in");
     assert.ok(r.decor > 0, "its decorations on the stand-ins");
     assert.ok(r.actors.length > 0, `a character shown (${r.actors})`);
     assert.deepEqual(r.tied, [], "no character on the cards (they stroll along the bottom edge)");
     assert.deepEqual(r.hits, [], "nothing in the strip or above the line");
-  }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, timeout: 150000 });
+    if (id === "ostern-de") assert.ok(r.glow, "the fire lit, its glow on the stand-in");
+  }, { mode: "window", query, timeout: 150000 });
 
   h.test("one row of cards under the strip: Santa strolls along the bottom edge", async (p) => {
     await until(p, () => T.santa() && +getComputedStyle(T.santa()).opacity > 0.5, null, 15000);

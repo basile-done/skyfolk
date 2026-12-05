@@ -5,7 +5,7 @@ export const id = "premier-mai-fr";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, cardLeg, castPass, defineSeason, dots, edgeLeg, firstBox, fr, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onLeg, out, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sway, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, bob, boxesOf, cardLeg, castPass, defineSeason, dots, edgeLeg, firstBox, fr, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nationwide, onLeg, out, pinOn, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sway, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // premier-mai-fr: Le 1er mai, a sprig of lily of the valley for luck (France, 1 May only: no lead-up, no afterglow; a street seller sits on a card with a zinc bucket of muguet, a child gets a sprig from her and gives it to a grown-up, who pins it on a lapel with a little red bow; at dawn the two pick it on the card tops, at dusk the seller hands over her last sprig and folds her stool, at night it goes in a glass of water)
 //
@@ -147,18 +147,10 @@ const SPRIG_FOOT = [1, 9]; // the stem's foot, in the hand
 
 // The buttonhole sprig (2 × 5): two bells over a stem, the red bow under it.
 const MARK = ["nn", "jG", ".G", "RR", ".R"];
-// The mark on each frame of a figure's outlined grid: two rows under the
-// collar (the first row with white and the coat colour), one pixel inside
+// The mark on each frame of a figure's outlined grid (pinOn): two rows under
+// the collar (the first row with white and the coat colour), one pixel inside
 // the coat on its front (right) side (out: that many pixels further out).
-function lapelOf(frames, coat, out = 0) {
-  return frames.map((f) => {
-    const g = blank(f[0].length + 2, f.length + 2);
-    const y = f.findIndex((r) => r.includes("n") && r.includes(coat));
-    if (y < 0) return g;
-    const xr = Math.min(f[y + 2].lastIndexOf(coat), f[y + 3].lastIndexOf(coat));
-    return stamp(g, MARK, xr - 1 + out, y + 3);
-  });
-}
+const lapelOf = (frames, coat, out) => pinOn(frames, coat, MARK, { out, row: (r) => r.includes("n") && r.includes(coat) });
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 const shadesOf = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k"), f[y].lastIndexOf("k")]; });
 

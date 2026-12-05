@@ -66,9 +66,13 @@ describe("default weather entity", () => {
     assert.equal(el._entity, null);
     assert.equal(text(el), "No weather entity");
     assert.equal(el.shadowRoot.querySelector(".s").textContent, "");
-    assert.equal(el._sc.condition, "unavailable");
+    assert.equal(el._sc.condition, "sunny", "a clear sky plays");
+    assert.equal(el._sc.noWeather, true);
+    assert.equal(el.shadowRoot.querySelector("ha-icon").getAttribute("icon"), "mdi:weather-cloudy-alert", "the strip's icon says something is missing");
     assert.equal(el._sc.band, "cool");
     assert.equal(el._sc.phase, "morning", "the time of day still follows the sun");
+    assert.equal(auto({ "sun.sun": { state: "below_horizon", attributes: { elevation: -30, rising: false } } })._sc.condition, "clear-night", "a clear night");
+    assert.equal(T.seasonCtx(el).family, "clear", "the shows get the clear sky too");
     assert.doesNotThrow(() => { el.hass = { states: {} }; });
     assert.equal(text(el), "No weather entity");
   });

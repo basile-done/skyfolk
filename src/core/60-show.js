@@ -99,13 +99,16 @@ class ShowRun {
     return keepAbove(keepBelow(kf, KEEP.y + headroom(el), h), KEEP.floor - h + 2); // feet sink 2 px into a card top
   }
   // Animate transform/opacity; resolves true when finished, false if cancelled.
+  // The latest move of a thing not fixed to the screen is run.cur, which a
+  // halt cancels; a flyby's flight (data-sf-fixed) never is, so a scroll
+  // leaves it flying (the scrolling rule: screen-fixed ignores scrolling).
   move(el, kf, ms, easing = "linear") {
     return new Promise((res) => {
       if (this.dead) return res(false);
       kf = this.clear(el, kf);
       const a = el.animate(kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
       this._a.add(a);
-      this.cur = a;
+      if (!(el.dataset && "sfFixed" in el.dataset)) this.cur = a;
       a.oncancel = () => { this._a.delete(a); if (this.cur === a) this.cur = null; res(false); };
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
