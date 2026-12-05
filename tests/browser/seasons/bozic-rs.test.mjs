@@ -1,7 +1,8 @@
 // Božić on the mock dashboard: the cutting at dawn (the axe, the sapling
 // gone, the oak on the shoulder), the oak leaning at a card's top-right
-// corner in the morning, the fire lit and the straw spread at dusk, the
-// straw hunt with its cheeps in the evening, the first visitor's sparks
+// corner in the morning, the fire lit and the straw spread at dusk, then the
+// churchyard (the church, the town's steady fire, three townspeople laying
+// their twigs), the straw hunt with its cheeps in the evening, the first visitor's sparks
 // (more embers, the glow unchanged) and his towel, the bread and the coin,
 // snow's punchline, the neighbours at their table, the bundles on the fruit
 // tree, the walk along the bottom without cards. Scrolling, dialogs and
@@ -78,6 +79,30 @@ describe("Božić", () => {
     assert.equal(onHearth, true);
     await until(p, () => T.decor("bozic-straw").length === 1, null, 10000);
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
+
+  h.test("lead-up at dusk, once the fire is lit at home: the churchyard; three townspeople lay a twig each on the one fire (the pile grows), and its flames and glow never change", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("bozic-churchyard").some((b) => b.querySelector(".ch") && b.querySelector(".yf")), null, 80000);
+    const r = await p.evaluate(async () => {
+      const box = () => T.decor("bozic-churchyard")[0];
+      const pile = () => { const b = box(); return b ? __frame(b.querySelector(".yp img"), parseFloat(b.querySelector(".yp").style.width)) : null; };
+      const look = () => { const b = box(), g = b && b.querySelector(".yg"), f = b && b.querySelector(".yf img"); return g ? [g.style.opacity, g.querySelector(".glow").getAnimations().length, f.width, f.height] : null; };
+      const first = look(), piles = new Set(), people = new Set(), bad = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 40000 && !(piles.has(3) && people.size === 3)) {
+        piles.add(pile());
+        const now = look();
+        if (JSON.stringify(now) !== JSON.stringify(first)) bad.push(now);
+        for (const n of ["gradjanin", "gradjanka", "dete"]) if (__seen(n).some((a) => __onCard(a) && __carries(a, "twig"))) people.add(n);
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      return { first, piles: [...piles].filter((x) => x != null).sort(), people: [...people].sort(), bad: bad.slice(0, 3) };
+    });
+    assert.deepEqual(r.people, ["dete", "gradjanin", "gradjanka"], "each comes with a twig");
+    assert.ok(r.piles.includes(0) && r.piles.includes(3), `the pile grows by a twig each: ${r.piles}`);
+    assert.equal(r.first[1], 0, "the glow does not pulse");
+    assert.deepEqual(r.bad, [], "the glow's opacity and the flames' size never change");
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "cloudy", phase: "dusk" }), timeout: 150000 });
 
   h.test("lead-up in the evening: the children hunt in the straw on the hearth card and cheeps rise", async (p) => {
     await install(p);
