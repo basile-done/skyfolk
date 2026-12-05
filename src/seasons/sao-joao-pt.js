@@ -119,7 +119,7 @@ const BALLOON = [
   [...Array(4).fill("........."), "..OnO....", ".OnOnOO..", ".OnOnOnO.", "OnOnOnOn.", ".OnOnOnO.", "..OnOnO..", "...kkk...", "........."],
   fullBalloon("O"), fullBalloon("y"), fullBalloon("u"),
 ];
-const LIGHT = ["O", "y", "u"].map((c) => [c.repeat(3), c.repeat(3), c.repeat(3), ".F."]);
+const LIGHT = ["O", "y"].map((c) => [c.repeat(3), c.repeat(3), c.repeat(3), ".F."]);
 // The basil pot, 9 × 14: 0 no flag, 1 the folded paper flag, 2 the dome stroked.
 const DOME = [5, 7, 9, 9, 9, 7, 5];
 function pot(flag, pressed) {
@@ -248,7 +248,7 @@ function plan(ctx, seq = 0, narrow = false) {
   const glow = fireF == null ? 0 : Math.round((hot ? 40 : fireF === FIRE_STATES.dying || !dark ? 30 : 44) * (f === "snow" ? 0.8 : f === "fog" ? 1.3 : 1));
   return {
     scene: sceneOf(ctx), stage: stageAt(ctx), stage0: stage0At(ctx), pots: potsAt(ctx), fireF, scale: hot ? 0.7 : 1, glow,
-    back: hot ? 14 : ctx.band === "warm" ? 8 : 0, far: b.far, launch: b.launch, wind: windOf(ctx),
+    back: hot ? 14 : ctx.band === "warm" ? 8 : 0, room: tapOn(ctx) === "umbrella" ? 82 : 72, far: b.far, launch: b.launch, wind: windOf(ctx),
     light: !WET(f), feed: !WET(f), jump: !WILD(f) && !isFlame(fireF), wild: WILD(f), tapOn: tapOn(ctx), water: dawnWater(ctx),
     sunrise: dayOf(ctx) === 1 && ctx.phase === "dawn" && (f === "clear" || f === "partly"),
     lamp: ctx.phase === "night" || (ctx.phase === "dusk" && dayOf(ctx) >= 0) || f === "fog", warm: ctx.band === "freezing" || ctx.band === "cold", snow: f === "snow",
@@ -312,7 +312,7 @@ function layFire(run, S, st, card, P) {
   st.fireEl = card.el;
   st.fire = emberFire(run, card, {
     id: "fogueira", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
-    at: 0.55, w: FW, h: FH, inset: 6, sink: 2, grow: (b) => fadeIn(b, 1500), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    at: 0.55, w: FW, h: FH, inset: 6, sink: 2, grow: (b) => fadeIn(b, 1500), leave: fadeOut, lean: (c) => st.dir * EMBER_LEAN[windOf(c)],
     data: { pot: false, flip: Math.random() < 0.5 },
     more: (box) => (box.data.pot ? frameHtml(S.pot, 1, box.data.flip ? 0 : FW - S.pot.w, FH - S.pot.h) : ""),
   });
@@ -327,17 +327,18 @@ const spotsOf = (st) => (st.pots && !st.pots.dead ? st.pots.data.spots : []);
 function setup(run, S, ctx, P, st) {
   const own = ownCard(run);
   if (!st.hill || st.hill.dead) {
-    const card = pickCard(DECOR.forDecor(run.owner), 170, { room: 70, own });
+    // wide enough for the cast to stand beside it (at 0.3), if there is one
+    const all = DECOR.forDecor(run.owner), opt = { room: P.room, own }, card = pickCard(all.filter((c) => c.room >= P.room), 260, opt) || pickCard(all, 170, opt);
     if (card) layHill(run, S, st, card, P);
   } else {
     setStage(run, st, P.stage0);
-    if (P.lamp) setLamp(run, st, true);
+    if (P.lamp || /^(dawn|morning|afternoon)$/.test(ctx.phase)) setLamp(run, st, P.lamp);
   }
   if (P.fireF == null) {
     if (st.fire && !st.fire.dead) DECOR.retire(st.fire);
     st.fire = null;
   } else if (!st.fire || st.fire.dead) {
-    const all = DECOR.forPass(run.owner), opt = { room: 60, own, avoid: [st.hillEl] };
+    const all = DECOR.forPass(run.owner), opt = { room: P.room, own, avoid: [st.hillEl] };
     const card = pickCard(all.filter((c) => !overHill(st, c)), 170, opt) || pickCard(all, 170, opt);
     if (card) layFire(run, S, st, card, P);
   } else {
@@ -345,7 +346,8 @@ function setup(run, S, ctx, P, st) {
     if (d.data.scale !== P.scale || d.data.glow !== P.glow) { d.data.scale = P.scale; d.data.glow = P.glow; DECOR.redraw(d); }
     if (rank(P.fireF) > rank(d.data.f)) emberSet(run, d, P.fireF);
   }
-  if (P.pots.n && (!st.pots || st.pots.dead)) layPots(run, S, st, P.pots.n, P.pots.f);
+  // carried home on the 24th: they do not come back
+  if (P.pots.n && !st.potsGone && (!st.pots || st.pots.dead)) layPots(run, S, st, P.pots.n, P.pots.f);
   else for (const s of spotsOf(st)) if (s.frame < P.pots.f) spotFrame(st.pots, s, P.pots.f);
 }
 
@@ -354,6 +356,9 @@ const ADULT_UMB = [4, -12], KID_UMB = [3, -17];
 // What a hand holds: the sprite, and the point of the picture in the hand
 // (a carried thing rests on the forearms, frame 11's hand).
 const GRIP = { hammer: [9, 16], leek: [7, 27] };
+// How far a held thing reaches above the frame raised in the hand (px; 10
+// more on an umbrella's top): declared on the actor, and P.room is its card's.
+const REACH = { hammer: 16, leek: 24, balloon: 18 };
 // data-sf-actor names, written out for the self-test's conformance check
 const NAMES = { reveller: { name: "reveller" }, kid: { name: "kid" } };
 function member(X, spec) {
@@ -370,6 +375,8 @@ function give(m, what, f = 0) {
   drop(m);
   m.a.el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, 0, 0, { attrs: `data-look="${what}"` }));
   m.held = { el: m.a.el.fl.lastElementChild, sp, what, f, dy: 0 };
+  const r = (REACH[what] || 0) + (m.X.P.tapOn === "umbrella" ? 10 : 0), ds = m.a.el.dataset;
+  if (r > (+ds.sfReach || 0)) ds.sfReach = String(r);
   place(m);
   return m.held;
 }
@@ -390,14 +397,15 @@ function place(m) {
   h.el.style.left = `${X - gx}px`;
   h.el.style.top = `${Y - gy + h.dy}px`;
 }
-// A pose (frame, facing) with what the hand holds put back in it.
+// A pose (frame, facing) with what the hand holds put back in it (no one: nothing).
 function po(X, m, f, d) {
+  if (!m) return;
   X.C.pose(m.a, f, d != null ? d : m.a.d);
   m.f = f;
   place(m);
 }
 const hold = async (X, list, ms) => { list.forEach(([m, f, d]) => po(X, m, f, d)); return $(X.C.wait(ms)); };
-const nod = (X, m) => X.run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 500 });
+const nod = (X, m) => m && X.run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 500 });
 // Walk on the scene's leg to x (standing after).
 async function walk(X, m, x, k = 1) {
   const L = X.L, to = L ? onLeg(L, x) : x;
@@ -414,6 +422,8 @@ async function near(X, a, b, gap, behind) {
   return true;
 }
 const topOf = (m) => m.a.y - m.a.h + 2;
+// A point of the held picture (fx, fy: its fractions) on the screen, from its inline place (no layout read).
+const heldAt = (m, fx, fy) => { const h = m.held; return onActor(m.a, [parseFloat(h.el.style.left) + h.sp.w * fx, parseFloat(h.el.style.top) + h.sp.h * fy]); };
 function squeak(X, x, y) {
   rise(X.run, X.run.stage, X.S.squeak, x, Math.max(y, KEEP.y + 24), { up: 12, ms: 900, dx: 0 });
 }
@@ -428,8 +438,8 @@ async function tap(X, a, b, slow) {
   po(X, a, up ? F.up : low ? F.bend : F.fwd, d);
   po(X, b, F.tapped);
   if (h) {
-    const r = h.el.getBoundingClientRect();
-    if (ham) squeak(X, r.left + r.width / 2, Math.min(r.top, topOf(b) + umb) - 2);
+    const r = heldAt(a, 0.5, 0);
+    if (ham) squeak(X, r.x, Math.min(r.y, topOf(b) + umb) - 2);
     if (P.snow) puff(X.run, b.a.x, topOf(b) + 2, { n: 3, spread: 10 });
   }
   await $(C.wait(500));
@@ -452,8 +462,8 @@ async function sniff(X, a, b) {
 async function tryIt(X, m) {
   setHeld(m, m.held.f + 1);
   po(X, m, F.fwd);
-  const r = m.held.el.getBoundingClientRect();
-  squeak(X, r.left + r.width / 2, r.top - 2);
+  const r = heldAt(m, 0.5, 0);
+  squeak(X, r.x, r.y - 2);
   await $(X.C.wait(500));
   setHeld(m, m.held.f - 1);
   po(X, m, F.stand);
@@ -480,7 +490,7 @@ function skyLight(X, o) {
   return p;
 }
 function farLights(X, n) {
-  for (let i = 0; i < n; i++) X.lights.push(X.run.sleep(Math.random() * 6000).then((ok) => ok && skyLight(X, { f: Math.floor(Math.random() * 3) })));
+  for (let i = 0; i < n; i++) X.lights.push(X.run.sleep(Math.random() * 6000).then((ok) => ok && skyLight(X, { f: Math.floor(Math.random() * 2) })));
 }
 // The launch (about 7 s): a grown-up fills and lights a balloon, raises it,
 // and it rises from exactly where it was; the child watches and points.
@@ -502,9 +512,9 @@ async function launch(X, a, kid) {
   if (kid) po(X, kid, F.up);
   await $(C.wait(700));
   if (run.calm()) {
-    const r = h.el.getBoundingClientRect(), w = S.balloon.w;
+    const r = heldAt(a, 0.5, 0.5), w = S.balloon.w;
     drop(a);
-    X.lights.push(skyLight(X, { sp: S.balloon, f: colour, fadeIn: false, u0: (r.left + w) / (innerWidth + w), y0: (100 * (r.top + r.height / 2)) / innerHeight }));
+    X.lights.push(skyLight(X, { sp: S.balloon, f: colour, fadeIn: false, u0: (r.x + w / 2) / (innerWidth + w), y0: (100 * r.y) / innerHeight }));
   } else {
     await C.move(h.el, [{ opacity: 1 }, { opacity: 0 }], 600);
     drop(a);
@@ -514,8 +524,9 @@ async function launch(X, a, kid) {
 
 // ---- where a scene stands: a route ending on its card, the cast at its places
 // target: "hill" | "fire" | "pot" | "free" (a card with no pot) | "sit".
-function targetOf(run, st, where) {
-  const own = ownCard(run), pass = DECOR.forPass(run.owner).filter((c) => c.el !== own && c.room >= 48 && !overHill(st, c));
+// room: px above the card for the cast and what they raise (P.room).
+function targetOf(run, st, where, room) {
+  const own = ownCard(run), pass = DECOR.forPass(run.owner).filter((c) => c.el !== own && c.room >= room && !overHill(st, c));
   const byW = (ok) => pass.filter(ok).sort((a, b) => b.width - a.width)[0] || null;
   const notHill = (c) => c.el !== st.hillEl, potEls = new Set(spotsOf(st).map((s) => s.el));
   if (where === "hill") return pass.find((c) => c.el === st.hillEl) && hillX(st) != null ? { el: st.hillEl, cx: hillX(st) } : null;
@@ -528,56 +539,63 @@ function targetOf(run, st, where) {
 // A scene: the cast walks to its places on the target card (spec.at px
 // before or after its centre, along the way they came), act(X, M) plays,
 // they leave (back the way they came, or on: spec.out 1). No cards: a stroll.
+// At the hill they come from its roomier side and stand there; who has no
+// room on that side stays away (M[i] null).
 async function scene(X0, where, specs, act) {
-  const { run, st, side, look } = X0, T = targetOf(run, st, where);
+  const { run, st, look, P } = X0, T = targetOf(run, st, where, P.room);
   if (!T) return stroll(X0);
   const cards = DECOR.forPass(run.owner).filter((c) => c.el === T.el || (c.el !== st.hillEl && !overHill(st, c)));
-  let legs = routeVia(run, { side, cards, want: new Set([T.el]), max: 3, room: 48 }), k = legOnCard(legs, T.el);
-  if (k < 0) { legs = routeVia(run, { side, cards, start: T.el, max: 3, room: 48 }); k = legOnCard(legs, T.el); }
-  if (k < 0) return stroll(X0);
-  const k0 = look.hurry ? LOOKS.HURRY : 1;
+  const tc = cards.find((c) => c.el === T.el), hill = T.el === st.hillEl, r = hill ? (tc.r - T.cx > T.cx - tc.l ? 1 : -1) : 0;
+  const side = hill ? -r : X0.side, o = { side, cards, max: 3, room: P.room }, ok = (k) => k >= 0 && (!hill || legDir(legs[k]) === side);
+  let legs = routeVia(run, { ...o, want: new Set([T.el]) }), k = legOnCard(legs, T.el);
+  if (!ok(k)) { legs = routeVia(run, { ...o, start: T.el }); k = legOnCard(legs, T.el); }
+  if (!ok(k)) return stroll(X0);
+  const k0 = look.hurry ? LOOKS.HURRY : 1, space = hill ? (r > 0 ? tc.r : tc.l) * r - T.cx * r - 26 : Infinity;
   return castPass(run, { side, legs: legs.slice(0, k + 1), stand: F.stand, speed: 62 * k0, cycle: 480 / k0 }, async (C, legs) => {
-    const L = legs[k], d = legDir(L), X = { ...X0, C, legs, L, T, d }, b = T.fire ? X.P.back : 0;
+    const L = legs[k], d = legDir(L), X = { ...X0, C, legs, L, T, d, side }, b = T.fire ? X.P.back : 0;
     if (T.fire) stretchLeg(L, T.cx - d * (100 + b), T.cx + d * (70 + b));
-    const M = X.M = specs.map((s) => {
+    if (hill) stretchLeg(L, T.cx - d * space, T.cx - d * 40);
+    const M = X.M = specs.map((s, i) => {
+      if (i && Math.abs(s.at) > space + 4) return null;
       const m = member(X, s);
       m.x = onLeg(L, T.cx + d * (s.at + (T.fire ? Math.sign(s.at) * b : 0)));
       m.face = s.face != null ? s.face * d : d;
       m.out = s.out ? d : -d;
       return m;
     });
+    // the one slip on ice, on a leg before the scene's
+    const slip = (m, g) => look.slip && g < k && !X.slipped && (X.slipped = true), on = M.filter(Boolean);
     const go = (m, i) => C.wait(i * 1100).then(async (ok) => {
-      if (!ok || !(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
-      for (let i2 = 0; i2 <= k; i2++) {
-        const G = legs[i2];
-        if (i2) await $(legHop(C, m.a, G));
-        await $(C.walk(m.a, G, i2 === k ? m.x : G.x1));
-      }
+      if (!ok || !(await walkRoute(C, legs, m, k, m.x, { slip }))) return false;
       po(X, m, m.f = F.stand, m.face);
       return true;
     });
     try {
-      if (!(await Promise.all(M.map(go))).every(Boolean)) return;
+      if (!(await Promise.all(on.map(go))).every(Boolean)) return;
       if ((await act(X, M)) === false) return;
-      await Promise.all(M.map((m, i) => C.wait(i * 250).then((ok) => ok && C.exit(m.a, m.out))));
+      await Promise.all(on.map((m, i) => C.wait(i * 250).then((ok) => ok && C.exit(m.a, m.out))));
     } catch (e) { if (e !== STOP) throw e; }
   });
 }
 // No cards: a grown-up with the leek and a child with the hammer stroll in
-// along the bottom, stop half-way, tap and sniff, and stroll off.
+// along the bottom, stop half-way, tap and sniff, and stroll off; on the 22nd
+// the grown-up carries a clay house, the child looks at it.
 function stroll(X0) {
-  const { run, side } = X0;
+  const { run, side } = X0, lead = dayOf(X0.ctx) < 0;
   return castPass(run, { side, legs: null, stand: F.stand }, async (C) => {
     const X = { ...X0, C, L: null }, y = innerHeight - 2, mid = innerWidth / 2;
-    const a = member(X, { k: "revA", h: ["leek"] }), kid = member(X, { k: "kidA", h: ["hammer"] });
+    const a = member(X, { k: "revA", h: lead ? ["clay", 0] : ["leek"] }), kid = member(X, { k: "kidA", h: !lead && ["hammer"] });
     C.place(a.a, side > 0 ? -30 : innerWidth + 30, y, side);
     C.place(kid.a, side > 0 ? -70 : innerWidth + 70, y, side);
     try {
       await Promise.all([walk(X, a, mid), walk(X, kid, mid - side * 14)]);
       po(X, a, F.stand, side);
-      await tap(X, kid, a);
-      await near(X, a, kid, 22);
-      await sniff(X, a, kid);
+      if (lead) await hold(X, [[kid, F.lean, side]], 1200);
+      else {
+        await tap(X, kid, a);
+        await near(X, a, kid, 22);
+        await sniff(X, a, kid);
+      }
       await Promise.all([a, kid].map((m) => walk(X, m, side > 0 ? innerWidth + 40 : -40)));
     } catch (e) { if (e !== STOP) throw e; }
   });
@@ -589,7 +607,7 @@ const look2 = (X, m, ms) => hold(X, [[m, F.lean]], ms).then(() => hold(X, [[m, F
 // The lead-up's carrying beats: each bends at the hill's foot, the prop
 // leaves the hands; on the second the overlay comes.
 async function build(X, M, stage) {
-  for (const m of M) {
+  for (const m of M.filter(Boolean)) {
     await hold(X, [[m, F.bend]], 600);
     drop(m);
     po(X, m, F.stand);
@@ -669,23 +687,25 @@ const SCENES = {
     drop(kid);
     return hold(X, [[kid, F.stand]], 500);
   }],
-  feira: ["free", () => [{ k: "revB", at: 0, h: ["pot", 1] }, { k: "kidB", at: -46, h: ["hammer", 3] }], async (X, [b, kid]) => {
+  // a third pot is brought (none once there are three)
+  feira: ["free", (X) => [{ k: "revB", at: 0, h: spotsOf(X.st).length < 3 && ["pot", 1] }, { k: "kidB", at: -46, h: ["hammer", 3] }], async (X, [b, kid]) => {
     const { C, st, S, d, run, T } = X;
     await near(X, kid, b, 10, true);
     await tap(X, kid, b);
     await hold(X, [[b, F.tapped, -d]], 600);
+    if (!b.held) return hold(X, [[b, F.stand]], 600);
     await hold(X, [[b, F.bend, d]], 600);
-    drop(b);
     const c = DECOR.forDecor(run.owner).find((q) => q.el === T.el);
+    drop(b);
     let s = null;
-    if (c && !spotsOf(st).some((q) => q.el === c.el)) {
+    if (c && spotsOf(st).length < 3 && !spotsOf(st).some((q) => q.el === c.el)) {
       s = { el: c.el, frac: Math.max(0, Math.min(1, (b.a.x + d * 18 - c.left - 6 - S.pot.w / 2) / Math.max(1, c.width - 12 - S.pot.w))), frame: 1 };
       if (st.pots && !st.pots.dead) { st.pots.data.spots.push(s); DECOR.redraw(st.pots); } else st.pots = cardSpots(run, "sills", [s], { h: S.pot.h, sprite: () => S.pot });
     }
     await stroke(X, b, s);
     return C.wait(300);
   }],
-  toques: ["fire", () => [{ k: "revA", at: -34, face: -1, h: ["leek"] }, { k: "revB", at: -56, h: ["hammer", 0] }, { k: "kidA", at: -84, h: ["hammer", 3] }], async (X, [a, b, kid]) => {
+  toques: ["fire", () => [{ k: "revA", at: -34, face: -1, h: ["leek"] }, { k: "revB", at: -64, h: ["hammer", 0] }, { k: "kidA", at: -94, h: ["hammer", 3] }], async (X, [a, b, kid]) => {
     await tap(X, b, a);
     await sniff(X, a, b);
     await near(X, kid, b, 10, true);
@@ -695,7 +715,7 @@ const SCENES = {
     await near(X, a, kid, 22);
     return tap(X, a, kid);
   }],
-  manjerico: ["fire", () => [{ k: "revA", at: -32 }, { k: "revB", at: -60, h: ["pot", 1] }, { k: "kidA", at: -84 }], async (X, [a, b, kid]) => {
+  manjerico: ["fire", () => [{ k: "revA", at: -32 }, { k: "revB", at: -62, h: ["pot", 1] }, { k: "kidA", at: -92 }], async (X, [a, b, kid]) => {
     const { C, st, P, run, d, T } = X;
     po(X, a, F.stand, -d);
     await near(X, b, a, 22);
@@ -728,23 +748,24 @@ const SCENES = {
     }
     return hold(X, [[b, F.stand]], 400);
   }],
-  noite: ["fire", () => [{ k: "revA", at: -30, face: -1, h: ["leek"] }, { k: "revB", at: -52, h: ["hammer", 0] }, { k: "kidA", at: -78, h: ["hammer", 3] }], async (X, [a, b, kid]) => {
+  noite: ["fire", () => [{ k: "revA", at: -30, face: -1, h: ["leek"] }, { k: "revB", at: -60, h: ["hammer", 0] }, { k: "kidA", at: -90, h: ["hammer", 3] }], async (X, [a, b, kid]) => {
     await tap(X, b, a);
     await sniff(X, a, b);
     await near(X, kid, b, 10, true);
     await tap(X, kid, b);
     po(X, a, F.stand, X.d);
     if (X.seq % 2 === 0 || !X.P.launch) return salto(X, a, b, kid);
+    await walk(X, b, X.T.cx - X.d * 70);
     await launch(X, b, kid);
     return hold(X, [[a, F.arms], [kid, F.arms]], 1500);
   }],
-  madrugada: ["fire", () => [{ k: "revB", at: -34, h: ["hammer", 0] }, { k: "revA", at: -58, h: ["leek"] }, { k: "kidB", at: -82 }], async (X, [b, a, kid]) => {
+  madrugada: ["fire", () => [{ k: "revB", at: -34, h: ["hammer", 0] }, { k: "revA", at: -64, h: ["leek"] }, { k: "kidB", at: -94 }], async (X, [b, a, kid]) => {
     await near(X, b, a, 20);
     await tap(X, b, a, true);
     if (X.seq % 2) await sniff(X, a, b);
     await hold(X, [[kid, F.arms]], 900);
     po(X, kid, F.stand);
-    if (X.P.launch && X.seq % 3 === 0) await launch(X, b, kid);
+    if (X.P.launch && X.seq % 3 === 0) { await walk(X, b, X.T.cx - X.d * 70); await launch(X, b, kid); }
     return true;
   }],
   // Dawn on the 24th: the water of the night on a cheek, and the sunrise.
@@ -764,7 +785,7 @@ const SCENES = {
     await hold(X, M.map((m) => [m, F.sit, dir]), 1200);
     if (P.sunrise) {
       const card = DECOR.forDecor(run.owner).find((c) => c.el === T.el), ky = card ? Math.max(0, KEEP.y + 23 - (card.top - 6)) : 0;
-      X.sun = card && run.decorate({ id: "nascer", zone: "centre-top", at: dir > 0 ? 0.92 : 0.08, w: 64, h: 40, inset: 0, sink: 0, pick: onCardEl(T.el),
+      st.sun = card && run.decorate({ id: "nascer", zone: "centre-top", at: dir > 0 ? 0.92 : 0.08, w: 64, h: 40, inset: 0, sink: 0, pick: onCardEl(T.el),
         grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 3000, easing: "ease-in-out" }), leave: fadeOut,
         draw: (box) => { box.el.innerHTML = glowHtml(64, 32, 34 + ky, "radial-gradient(circle, rgba(255,214,150,.85), rgba(255,214,150,0) 70%)"); } });
       await $(C.wait(3000));
@@ -777,7 +798,7 @@ const SCENES = {
     }
     M.forEach((m) => po(X, m, F.stand));
     for (const m of [b, a]) { m.lay.remove(); give(m, m === b ? "hammer" : "leek", 0); }
-    if (X.sun) { DECOR.retire(X.sun); X.sun = null; }
+    retireSun(st);
     return $(C.wait(500));
   }],
   manha: ["pot", () => [{ k: "revA", at: -16 }, { k: "kidA", at: -46, h: ["hammer", 0] }], async (X, [a, kid]) => {
@@ -788,22 +809,24 @@ const SCENES = {
     a.out = kid.out = 1 * X.d;
     return true;
   }],
-  visita: ["hill", () => [{ k: "kidA", at: -60 }, { k: "kidB", at: -86 }, { k: "revB", at: -112, h: ["leek"] }], async (X, [k1, k2, b]) => {
+  // the leek's tap away from the hill: the tapped child stands furthest out
+  visita: ["hill", () => [{ k: "kidA", at: -60 }, { k: "revB", at: -86, h: ["leek"] }, { k: "kidB", at: -112 }], async (X, [k1, b, k2]) => {
     await hold(X, [[k1, F.lean], [k2, F.lean], [b, F.lean]], 1000);
     await hold(X, [[k1, F.fwd], [k2, F.stand], [b, F.stand]], 800);
     po(X, k1, F.stand);
+    if (!b || !k2) return true;
     await near(X, b, k2, 22);
     return tap(X, b, k2);
   }],
   casa: ["pot", () => [{ k: "revA", at: -16 }, { k: "kidB", at: -46, h: ["hammer", 2] }], async (X, [a, kid]) => {
     const { st, T, d } = X;
-    await hold(X, [[a, F.bend]], 600);
     if (T.spot && st.pots && !st.pots.dead) {
+      await hold(X, [[a, F.bend]], 600);
       st.pots.data.spots = st.pots.data.spots.filter((s) => s !== T.spot);
-      if (st.pots.data.spots.length) DECOR.redraw(st.pots); else { DECOR.retire(st.pots); st.pots = null; }
+      if (st.pots.data.spots.length) DECOR.redraw(st.pots); else { DECOR.retire(st.pots); st.pots = null; st.potsGone = true; }
+      give(a, "pot", 1);
+      await hold(X, [[a, F.carry]], 600);
     }
-    give(a, "pot", 1);
-    await hold(X, [[a, F.carry]], 600);
     await hold(X, [[kid, F.stand, -d]], 700);
     po(X, kid, F.stand, d);
     a.out = kid.out = d;
@@ -818,13 +841,17 @@ const SCENES = {
 // Storm and exceptional weather: arrive, one tap (on the umbrella in a
 // storm), leave; at the hill only a look; at dawn on the 24th an arm out and
 // the cheek.
-async function wildAct(X, M) {
-  if (X.P.scene === "nascer") return SCENES.nascer[2](X, M);
+async function wildAct(X, M0) {
+  if (X.P.scene === "nascer") return SCENES.nascer[2](X, M0);
+  const M = M0.filter(Boolean);
   const t = M.find((m) => m.held && m.held.what === "hammer"), o = t && (M.find((m) => m !== t && !m.a.kid) || M.find((m) => m !== t));
   if (X.T.el === X.st.hillEl || !t || !o) return look2(X, M[0], 1000);
   await near(X, t, o, t.a.kid ? 10 : 20, t.a.kid);
   return tap(X, t, o);
 }
+
+// The sunrise glow goes with its scene, also when the scene is cut short.
+const retireSun = (st) => { if (st.sun) { DECOR.retire(st.sun); st.sun = null; } };
 
 // ---- one sequence
 async function play(run, ctx) {
@@ -835,6 +862,7 @@ async function play(run, ctx) {
   const X = { run, S, ctx, P, st, side, seq, look, lights: [] }, [where, cast, act] = SCENES[P.scene];
   farLights(X, P.far);
   await scene(X, where, cast(X), P.wild ? wildAct : act);
+  retireSun(st);
   await Promise.all(X.lights);
   await run.sleep(1200);
 }
@@ -858,7 +886,7 @@ defineSeason({
     decor: { name: "the table-top hill", id: "cascata", min: 1 },
   },
   internals: {
-    LIT, ART, sprites, FIRE, FIRE_STATES, HILL, HOUSES, FOLK, WATER, HAND_A, HAND_K, F, isFlame, eyesOf,
+    LIT, ART, sprites, REACH, FIRE, FIRE_STATES, HILL, HOUSES, FOLK, WATER, HAND_A, HAND_K, F, isFlame, eyesOf,
     sceneOf, stageAt, stage0At, potsAt, fireAt, balloonsOf, dawnWater, tapOn, plan, lightPath,
   },
 });

@@ -133,6 +133,12 @@ describe("weather and temperature", () => {
   test("the hammer lands on the umbrella exactly in rain and storm", () => {
     for (const c of all) assert.equal(I.plan(c).tapOn, c.family === "rain" || c.family === "storm" ? "umbrella" : "head", c.family);
   });
+  test("the room a scene's card needs: a raised leek (24 px above the frame), 10 px more on an umbrella", () => {
+    for (const c of all) assert.equal(I.plan(c).room, I.plan(c).tapOn === "umbrella" ? 82 : 72, c.family);
+    // the frame stands 46 px above the card top; the leek raised reaches 24 px above it
+    assert.ok(46 + I.REACH.leek + 10 < 82 && 46 + I.REACH.leek < 72);
+    assert.ok(Object.values(I.REACH).every((r) => r <= I.REACH.leek));
+  });
   test("the water of the night: dew in a dry sky, rain, snow, nothing in exceptional weather", () => {
     const want = { clear: "dew", partly: "dew", cloudy: "dew", fog: "dew", rain: "rain", storm: "rain", snow: "snow", exceptional: null };
     for (const f of Object.keys(FAMILIES)) assert.equal(I.plan(ctx("day", 1, { phase: "dawn", rising: true, ...wx(f) })).water, want[f], f);
@@ -159,7 +165,7 @@ describe("the art", () => {
   const A = I.ART, rows = (n, i = 0) => A[n].frames[i], at = (f, x, y) => (f[y] || "")[x] || ".";
   test("sizes and frame counts", () => {
     const want = { revA: [14, 22, 16], revB: [14, 22, 16], kidA: [12, 17, 16], kidB: [12, 17, 16], hammer: [7, 8, 5], leek: [5, 14, 2], squeak: [5, 4, 1],
-      balloon: [9, 12, 5], light: [3, 4, 3], pot: [9, 14, 3], bundle: [8, 4, 1], clay: [4, 4, 2], hill: [40, 26, 1], houses: [40, 26, 1], folk: [40, 26, 1], water: [40, 26, 3], lamp: [3, 5, 1], fire: [16, 10, 7] };
+      balloon: [9, 12, 5], light: [3, 4, 2], pot: [9, 14, 3], bundle: [8, 4, 1], clay: [4, 4, 2], hill: [40, 26, 1], houses: [40, 26, 1], folk: [40, 26, 1], water: [40, 26, 3], lamp: [3, 5, 1], fire: [16, 10, 7] };
     for (const [n, [w, h, k]] of Object.entries(want)) assert.deepEqual([rows(n)[0].length, rows(n).length, A[n].frames.length], [w, h, k], n);
     assert.equal(A.hill.frames.length, 1, "one frame: the figure cannot change");
   });
@@ -190,6 +196,9 @@ describe("the art", () => {
     for (const [n, frames] of [["houses", A.houses.frames], ["folk", A.folk.frames], ["water", A.water.frames]]) frames.forEach((f, i) => {
       for (let y = 0; y <= 11; y++) assert.match(f[y].slice(13, 28), /^\.+$/, `${n} ${i} row ${y}`);
     });
+  });
+  test("the far lights are orange or yellow (a 6 × 8 px blue one reads as a dark pin)", () => {
+    assert.deepEqual(A.light.frames.map((f) => f[0][0]), ["O", "y"]);
   });
   test("no red next to green in a balloon, a light or a shirt", () => {
     for (const n of ["balloon", "light"]) A[n].frames.forEach((f, i) => assert.ok(!(/[rd]/.test(f.join("")) && /[eBMmqG]/.test(f.join(""))), `${n} ${i}`));

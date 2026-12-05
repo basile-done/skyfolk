@@ -5,6 +5,7 @@
 22 June, dusk: the water runs, the flags go in the basil | sao-joao-pt:lead,clear-night,dusk,21
 22 June, evening: the hill lit, the hammer tried once | sao-joao-pt:lead,clear-night,night,rising:0,19
 22 June, storm: one look at the hill | sao-joao-pt:lead,lightning-rainy,afternoon,17
+22 June, frost: one slip on the way to the hill | sao-joao-pt:lead,sunny,afternoon,freezing,-3
 23 June, small hours: the lit hill, the pots on the sills | sao-joao-pt:day:0,clear-night,night,rising,16
 23 June, dawn: the herb heap is laid | sao-joao-pt:day:0,sunny,dawn,16
 23 June, morning: a basil pot carried, a first tap | sao-joao-pt:day:0,sunny,morning,21
