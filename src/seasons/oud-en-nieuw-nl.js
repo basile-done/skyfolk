@@ -475,6 +475,7 @@ async function oudEnNieuw(run, ctx) {
 defineSeason({
   id: "oud-en-nieuw-nl",
   name: "Oud en Nieuw",
+  since: "0.2.7",
   cultures: ["netherlands"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

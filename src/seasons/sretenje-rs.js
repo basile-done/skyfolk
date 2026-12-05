@@ -740,6 +740,7 @@ async function sretenje(run, ctx) {
 defineSeason({
   id: "sretenje-rs",
   name: "Sretenje",
+  since: "0.2.6",
   cultures: ["serbia"],
   date: DATE.fixed(2, 15, 2, 16),
   region: "nationwide",

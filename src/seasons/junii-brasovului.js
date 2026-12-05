@@ -1053,6 +1053,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "junii-brasovului",
   name: "Junii Brașovului",
+  since: "0.2.2",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(7), // Duminica Tomii, the first Sunday after Orthodox Easter
   region: "Transilvania", // the region's Romanian name, as the other shows name theirs

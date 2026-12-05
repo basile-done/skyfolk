@@ -415,6 +415,7 @@ async function ostern(run, ctx) {
 defineSeason({
   id: "ostern-de",
   name: "Ostern",
+  since: "0.2.7",
   cultures: ["germany"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

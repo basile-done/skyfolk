@@ -498,6 +498,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "ziua-nationala",
   name: "1 Decembrie",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(12, 1),
   region: "nationwide",

@@ -634,6 +634,7 @@ async function thanksgiving(run, ctx) {
 defineSeason({
   id: "thanksgiving-us",
   name: "Thanksgiving",
+  since: "0.2.6",
   cultures: ["usa"],
   date: DATE.nthWeekday(11, 4, 4),
   region: "nationwide",

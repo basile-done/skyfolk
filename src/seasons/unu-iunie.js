@@ -892,6 +892,7 @@ async function ziuaCopilului(run, ctx) {
 defineSeason({
   id: "unu-iunie",
   name: "1 Iunie",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(6, 1),
   region: "nationwide",

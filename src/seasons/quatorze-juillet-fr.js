@@ -747,6 +747,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "quatorze-juillet-fr",
   name: "Le 14 juillet",
+  since: "0.2.6",
   cultures: ["france"],
   date: DATE.fixed(7, 14),
   region: "nationwide",

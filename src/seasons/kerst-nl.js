@@ -315,6 +315,7 @@ async function kerst(run, ctx) {
 defineSeason({
   id: "kerst-nl",
   name: "Kerst",
+  since: "0.2.7",
   cultures: ["netherlands"],
   date: DATE.fixed(12, 25, 12, 26),
   region: "nationwide",

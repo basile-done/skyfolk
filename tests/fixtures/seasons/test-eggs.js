@@ -124,6 +124,7 @@ async function testEggs(run, ctx) {
 defineSeason({
   id: "test-eggs",
   name: "Test eggs",
+  since: "0.2.7",
   date: DATE.fixed(9, 25),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

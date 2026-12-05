@@ -1019,6 +1019,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "cucii",
   name: "Cucii",
+  since: "0.2.2",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-48), // the Monday after Lăsata Secului, the first day of Lent
   region: "Muntenia",

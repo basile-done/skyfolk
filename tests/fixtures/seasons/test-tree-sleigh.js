@@ -98,6 +98,7 @@ async function treeSleigh(run, ctx) {
 defineSeason({
   id: "test-tree-sleigh",
   name: "Test tree and sleigh",
+  since: "0.2.7",
   date: DATE.fixed(9, 10),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

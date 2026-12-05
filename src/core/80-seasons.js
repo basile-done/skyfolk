@@ -28,6 +28,10 @@
 //               plays no part in the overlap rule): "nationwide", or the
 //               regions by name, broadest first ("Muntenia" or ["Muntenia",
 //               "Dobrogea"]); kept as a list. An everyday show has none.
+//   since       the release the show first shipped in, "0.2.6" (a build
+//               fact: the build asks for it in every show file; the editor
+//               tags a show "New in <version>" while that release is
+//               installed, newIn)
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -45,6 +49,14 @@ const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
 const WHEN_DEFAULT = { phaseBy: "sun" };
 // The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
 const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
+// A release as a show's `since` names it: "0.2.6" (no pre-release part).
+const RELEASE_RE = /^\d+\.\d+\.\d+$/;
+// The release of a version: "0.2.8-beta.1" → "0.2.8".
+const releaseOf = (v) => String(v).split(/[-+]/)[0];
+// "New in <release>": the show's `since` while that release is installed
+// (version: the installed one, VERSION; a pre-release counts as its
+// release), else null. Nothing is stored about what the user has seen.
+const newIn = (s, version = VERSION) => (s && s.since && s.since === releaseOf(version) ? s.since : null);
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -76,12 +88,14 @@ function makeSeason(spec) {
     }
   }
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
+  if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
 // The calendar facts of a season: what the core knows of a show without its
-// code (id, name, date rule as data, parts, default, snow caps, region).
+// code (id, name, date rule as data, parts, default, snow caps, region,
+// the release it first shipped in).
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
@@ -94,7 +108,7 @@ function factsOf(s) {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}),
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its

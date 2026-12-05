@@ -597,6 +597,7 @@ async function groundhogDay(run, ctx) {
 defineSeason({
   id: "groundhog-day-us",
   name: "Groundhog Day",
+  since: "0.2.6",
   cultures: ["usa"],
   date: DATE.fixed(2, 2),
   region: "nationwide",

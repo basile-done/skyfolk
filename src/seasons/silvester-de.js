@@ -419,6 +419,7 @@ async function silvesterDe(run, ctx) {
 defineSeason({
   id: "silvester-de",
   name: "Silvester",
+  since: "0.2.7",
   cultures: ["germany"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

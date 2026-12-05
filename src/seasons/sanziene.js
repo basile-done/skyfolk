@@ -673,6 +673,7 @@ async function sanziene(run, ctx) {
 defineSeason({
   id: "sanziene",
   name: "Sânziene",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(6, 24),
   region: "nationwide",

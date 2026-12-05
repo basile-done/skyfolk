@@ -693,6 +693,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "siebenschlaefer-de",
   name: "Siebenschläfertag",
+  since: "0.2.6",
   cultures: ["germany"],
   date: DATE.fixed(6, 27),
   region: "nationwide",

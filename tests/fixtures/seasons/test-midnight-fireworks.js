@@ -116,6 +116,7 @@ async function tmfPlay(run, ctx) {
 defineSeason({
   id: "test-midnight-fireworks",
   name: "Test midnight and fireworks",
+  since: "0.2.7",
   date: DATE.fixed(9, 20, 9, 21),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

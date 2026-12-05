@@ -778,6 +778,7 @@ async function anulNou(run, ctx) {
 defineSeason({
   id: "anul-nou",
   name: "Anul Nou",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

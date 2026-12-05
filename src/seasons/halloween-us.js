@@ -487,6 +487,7 @@ async function pairScene(run, ctx) {
 defineSeason({
   id: "halloween-us",
   name: "Halloween",
+  since: "0.2.6",
   cultures: ["usa"],
   date: DATE.fixed(10, 31),
   region: "nationwide",

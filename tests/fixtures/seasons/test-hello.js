@@ -41,6 +41,7 @@ async function hello(run, ctx) {
 defineSeason({
   id: "test-hello",
   name: "Test hello",
+  since: "0.2.7",
   date: DATE.fixed(6, 15),
   region: "nationwide",
   parts: { lead: 1, after: 1 },

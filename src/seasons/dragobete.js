@@ -719,6 +719,7 @@ async function dragobete(run, ctx) {
 defineSeason({
   id: "dragobete",
   name: "Dragobete",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(2, 24),
   region: "nationwide",

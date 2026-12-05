@@ -349,6 +349,7 @@ async function easter(run, ctx) {
 defineSeason({
   id: "easter-us",
   name: "Easter",
+  since: "0.2.7",
   cultures: ["usa"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

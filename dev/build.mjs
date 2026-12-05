@@ -211,6 +211,13 @@ export function regionOf(spec) {
   if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
   return list;
 }
+// A season's `since` (dev/SEASONS.md, "since"), asked for here so that
+// every show file names the release it first shipped in: "0.2.6" (the
+// release, without a pre-release part). → the release
+export function sinceOf(spec) {
+  if (typeof spec.since !== "string" || !/^\d+\.\d+\.\d+$/.test(spec.since)) throw new Error(`season ${spec.id}: since: the release the show first ships in, e.g. since: "0.2.8" (dev/SEASONS.md)`);
+  return spec.since;
+}
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
   const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
@@ -225,6 +232,7 @@ export function seasonFacts(seasons) {
     vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, words))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
     regionOf(got[0]);
+    sinceOf(got[0]);
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm

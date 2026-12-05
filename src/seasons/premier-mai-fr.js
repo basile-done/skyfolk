@@ -697,6 +697,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "premier-mai-fr",
   name: "Le 1er mai",
+  since: "0.2.6",
   cultures: ["france"],
   region: "nationwide",
   date: DATE.fixed(5, 1),

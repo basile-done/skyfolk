@@ -451,6 +451,7 @@ async function jourDeLAn(run, ctx) {
 defineSeason({
   id: "jour-de-l-an-fr",
   name: "Jour de l'An",
+  since: "0.2.7",
   cultures: ["france"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

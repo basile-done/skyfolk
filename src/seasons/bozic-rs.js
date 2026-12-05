@@ -1324,6 +1324,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "bozic-rs",
   name: "Božić",
+  since: "0.2.6",
   cultures: ["serbia"],
   region: "nationwide",
   // 7–9 January (25–27 December of the Julian calendar), each feast day with

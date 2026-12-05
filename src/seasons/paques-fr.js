@@ -304,6 +304,7 @@ async function paques(run, ctx) {
 defineSeason({
   id: "paques-fr",
   name: "Pâques",
+  since: "0.2.7",
   cultures: ["france"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

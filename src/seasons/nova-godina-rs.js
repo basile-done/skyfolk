@@ -389,6 +389,7 @@ async function novaGodina(run, ctx) {
 defineSeason({
   id: "nova-godina-rs",
   name: "Nova godina",
+  since: "0.2.7",
   cultures: ["serbia"],
   date: DATE.fixed(12, 31, 1, 2),
   region: "nationwide",

@@ -558,6 +558,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "independence-day-us",
   name: "Independence Day",
+  since: "0.2.6",
   cultures: ["usa"],
   date: DATE.fixed(7, 4),
   region: "nationwide",

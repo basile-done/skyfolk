@@ -573,6 +573,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(11, 30),
   region: "nationwide",

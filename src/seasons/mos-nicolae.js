@@ -327,6 +327,7 @@ async function mosNicolae(run, ctx) {
 defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(12, 6),
   region: "nationwide",
