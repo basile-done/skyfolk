@@ -264,8 +264,6 @@ const UMB = { girl: [3, -17], boy: [3, -17], maio: [5, -14] }, MOUTH = { girl: [
 const STAND = { girl: GF.stand, boy: BF.stand, maio: 6, donkey: DF.stand };
 const ARM_AT = [6, 12], BASKET_AT = [12, 16], HAND = [22, 22], LAP = [12, 22], RAISED = [12, -14], BELL = [34, 22];
 const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const safe = (p) => Promise.resolve(p).catch((e) => { if (e === STOP) return false; throw e; });
 
 // ---- the decorations: a door on each chosen card (door 0 the girl's, the
 // last the boy's), the bundle of cut broom by door 0, the bush.

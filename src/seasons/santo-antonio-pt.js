@@ -265,7 +265,6 @@ const fade = (a, b) => [{ opacity: a }, { opacity: b }];
 const cardOf = (run, el, all = DECOR.forPass(run.owner)) => all.find((c) => c.el === el);
 // A card for the table or the sills.
 const spare = (run, st) => (c) => c.el !== st.grillEl && c.width >= 110 && free(run, st, c);
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 
 // ---- the altar
 const BW = 88, BH = 48, TX = 22, SX = 66;

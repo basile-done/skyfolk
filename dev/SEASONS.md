@@ -528,6 +528,13 @@ the air), then each one hops out.
 | `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
+A long script stops at the first step that resolves `false` by throwing
+the core's `STOP` value: `await $(C.walk(a, g, x))` (`$(p)` → `true`, or
+throws `STOP`). A `STOP` that reaches `castPass` ends the scene quietly;
+`safe(f)` runs `f()` (or awaits a promise) and turns `STOP` into `false`
+(a stop's action, a beat run beside the script); any other error goes on.
+Catch it yourself only for a clean-up: `catch (e) { if (e !== STOP) throw e; }`.
+
 ### A group on a route: `groupPass(C, legs, list, o)`
 
 (Helper family `route`.)

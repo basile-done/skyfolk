@@ -269,8 +269,6 @@ function plan(ctx, seq = 0) {
 }
 
 // ---- decorations: frames change by a 2 s cross-fade of two stacked layers, never a cut
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const guard = (f) => f().catch((e) => { if (e !== STOP) throw e; });
 const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
 const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
 const layer = (sp, f, glows, cls, op) => `<div class="${cls}" style="position:absolute;inset:0;opacity:${op}">${frameHtml(sp, f, 0, 0)}${glows(f)}</div>`;
@@ -498,7 +496,7 @@ async function scene(X0, key, specs, act) {
     }
     const who = (w) => M.find((m) => m.who === w && !m.gone);
     X.who = who;
-    return guard(async () => {
+    return safe(async () => {
       const ins = M.map((m) => (m.in = arrive(X, m)));
       if (!(await Promise.all(ins.filter((p, i) => !M[i].late))).every(Boolean)) return;
       if ((await act(X, M, who)) === false) return;
@@ -709,7 +707,7 @@ function road(X0, specs) {
       if (!(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
       const stop = m.strumming ? (propFrame(m, "braguinha", X.P.slung ? 1 : 0), X.P.slung ? () => {} : ticker(X, 1100, () => riseFrom(X, m, "braguinha", X.S.nota, { up: 22, ms: 1600 }))) : () => {};
       const skip = m.skip ? ticker(X, 1400, () => hop(X, m)) : () => {};
-      const ok = await guard(() => walkTo(X, m, legs.length - 1, L.x1));
+      const ok = await safe(() => walkTo(X, m, legs.length - 1, L.x1));
       stop(); skip();
       return ok !== undefined && off(X, m, X.d);
     };
@@ -722,7 +720,7 @@ async function visit(X0) {
   const stops = ["casa2", "casa"].filter((k) => st.cards[k]).slice(0, P.stops);
   const r = stops.length && routeTo(run, st, st.cards[stops[0]], side);
   if (!r) return stroll(X0, look);
-  return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => guard(async () => {
+  return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => safe(async () => {
     const list = [{ who: "wom", hold: P.dish ? [["travessa", 0]] : [], name: "visita" }, { who: "viz", name: "visita" }, P.stops > 1 && { who: "kid" }].filter(Boolean);
     let first = true, M = null;
     for (const key of stops) {

@@ -262,7 +262,6 @@ const snowOf = (k) => (k.startsWith("bombo") ? "bomboSnow" : isDrum(k) ? "caixaS
 const dressOf = (k, busy) => (isDrum(k) || busy ? { mouth: [6, 10] } : { umbrella: k === "nicolino" ? [4, -14] : [2, -16], glow: 80, mouth: [6, 10] });
 
 // ---- small helpers
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
 const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }).finished;
 const BX = (d) => (d && !d.dead ? firstBox(d) : null);

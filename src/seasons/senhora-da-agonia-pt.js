@@ -290,7 +290,6 @@ function plan(ctx, litter = LITTER) {
 const looksFor = (name, look) => (name === "litter" ? {} : look);
 
 // ---- small helpers
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const live = (d) => d && !d.dead;
 const fade = (a, b) => [{ opacity: a }, { opacity: b }];
 const TW = 32; // a carpet tile, px

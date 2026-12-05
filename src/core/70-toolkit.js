@@ -477,8 +477,15 @@ function cast(run, tied, o = {}) {
   };
   return C;
 }
+// A scene's script stops (halted, the window over) by throwing STOP:
+// $(p) throws it when p resolves false (→ true otherwise); safe(f) runs f()
+// (or awaits a promise) and turns STOP into false, other errors go on.
+const STOP = Object.freeze({ stop: true });
+const $ = async (p) => { if (!(await p)) throw STOP; return true; };
+const safe = (f) => new Promise((ok) => ok(typeof f === "function" ? f() : f)).catch((e) => { if (e === STOP) return false; throw e; });
 // A scene of several actors: script(C, legs, cards) on a route from o.side
-// (o.cards, o.pad) or o.legs; legs null without cards. → true if it ended.
+// (o.cards, o.pad) or o.legs; legs null without cards; a STOP it throws
+// ends it quietly. → true if it ended.
 async function castPass(run, o, script) {
   const cards = o.cards || DECOR.forPass(run.owner);
   const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
@@ -487,7 +494,7 @@ async function castPass(run, o, script) {
   run.tied = !!legs;
   if (legs) C.watch();
   try {
-    await script(C, legs, cards);
+    await safe(() => script(C, legs, cards));
   } finally {
     C.done = true;
     if (C.hops) await C.hops;
@@ -606,4 +613,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

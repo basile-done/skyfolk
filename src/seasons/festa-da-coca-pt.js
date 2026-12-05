@@ -349,7 +349,6 @@ const posOf = (a) => actorAt(a.el) || { x: a.x, top: a.y - a.h + 2, d: a.d };
 // ---- small acts
 // data-sf-actor names and decoration ids, written out for the self-test's conformance check
 const N = { coca: { name: "coca" }, knight: { name: "knight" }, ox: { name: "ox" }, cart: { name: "cart" }, man: { name: "man" } }, SOUTO = { id: "souto" };
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 function smoke(X, a, n = 3) {
   const pos = posOf(a), dy = a.hy || 0;

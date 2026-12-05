@@ -464,8 +464,6 @@ function member(X, spec) {
   if (spec.carry) m.prop = wearFrame(a.el, S[spec.carry[0]], spec.carry[2][0], spec.carry[2][1], spec.carry[0], spec.carry[1]);
   return m;
 }
-// A scene stops (halted, the window over) by throwing STOP from $(step).
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const hop = async (C, a, L) => { await $(C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15)); C.land(a, L); return true; };
 // Walk legs from..upto to x (m.pick on each leg; the one slip on ice).
 async function walkTo(X, m, from, upto, x) {

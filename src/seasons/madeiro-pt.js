@@ -283,8 +283,6 @@ const JUG_AT = [18, 14], PAN_AT = [16, 12], TICAO_AT = [16, 17];
 const LOG = ["toro", 0, [14, 15]], STICK = ["toro", 1, [10, 12]], WRAP = ["manta", 0, [2, 11]];
 const POSE = { moco: { bend: 7, palm: 10, sky: 11 }, velho: { bend: 7, palm: 7, sky: 11 }, mulher: { bend: 9, palm: 7, sky: 11 }, crianca: { bend: 7, palm: 7, sky: 11 } };
 const pz = (m, k) => (m.kind === "crianca" && m.st >= 8 ? (m.st === 10 ? 10 : 9) : (POSE[m.kind] || {})[k] || m.st);
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const guard = (f) => f().catch((e) => { if (e !== STOP) throw e; });
 const hold = (C, m, ms, f, d) => $(C.hold([[m.a, f, d]], ms));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1, away = (X, m) => Math.sign(m.x - X.cx) || 1;
 const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
@@ -476,7 +474,7 @@ async function atFire(X0, specs, act) {
       C.pose(m.a, m.st, m.face);
       return true;
     };
-    return guard(async () => {
+    return safe(async () => {
       if (!(await Promise.all(M.map(go))).every(Boolean)) return;
       if ((await act(X, M)) === false) return;
       if (P.brandNow) await brandBeat(X, one(M, "moco"), 0);
@@ -519,7 +517,7 @@ async function haul(X0, o) {
       return m;
     }));
     const wait = (o.wait || []).map((s) => ({ ...s }));
-    return guard(async () => {
+    return safe(async () => {
       const far = ringAt(cx, Math.min(L.x0, L.x1), Math.max(L.x0, L.x1), 6, P.back, d).filter((x) => (x - cx) * d > 0);
       const V = wait.map((s, i) => { const m = member(X, s); m.x = far[i] != null ? far[i] : onLeg(L, cx + d * (60 + 18 * i)); m.face = -d; return m; });
       X.V = V;

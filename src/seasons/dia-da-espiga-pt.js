@@ -448,7 +448,6 @@ async function flight(X) {
 const flights = (X, n, delay) => { for (let i = 0; i < n; i++) X.C.wait(delay + i * 3000 + Math.random() * 2500).then((ok) => ok && flight(X)); };
 
 // ---- the cast
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const px2 = ([x, y]) => [(x + 1) * 2, (y + 1) * 2];
 const NAMES = { gatherer: { name: "gatherer" }, seller: { name: "seller" }, basin: { name: "basin" }, bird: { name: "bird" } };
 // A character; m.hand(f) its leading hand, m.pin a picture held there.

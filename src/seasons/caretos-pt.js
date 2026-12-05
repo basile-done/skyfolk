@@ -333,8 +333,6 @@ function skyWord(ctx) {
 }
 
 // ---- small helpers
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const safe = (fn) => fn().catch((e) => { if (e !== STOP) throw e; return false; });
 const DOOR_X = 14, LINTEL = [14, 10], PANE = [38, 22], WIN = [40, 24]; // px in the house box
 // the actor and decoration names the self-test looks for
 const CARETO_ACTOR = { name: "careto" }, DOOR_DECOR = { id: "door" }, DECOR_IDS = { door: DOOR_DECOR.id, balcony: "balcony", peg: "peg" };

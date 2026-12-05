@@ -273,8 +273,6 @@ const HATF = [0, null, 1, 2];
 const UMB = { maker: [3, -15], lad: [3, -17], walker: [3, -15] }, MOUTH = { maker: [6, 10], lad: [6, 10], walker: [6, 12] };
 const PIN = { arms: [8, 12], hand: [16, 8], head: [3, -3], lap: [6, 12], card: [14, 10], fig: [22, 18] };
 const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const safe = (p) => Promise.resolve(p).catch((e) => { if (e === STOP) return false; throw e; });
 
 // ---- the scenes on the cards: one decoration per scene, the seat with its
 // dolls, their hats and the card of verse; the lamp, the heap, the plate and

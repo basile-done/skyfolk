@@ -267,7 +267,6 @@ const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { durat
 const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const between = ([a, b]) => a + Math.random() * (b - a);
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 
 // ---- the cascata (one per window; it never moves)
 const LX = 74, LY = 36;

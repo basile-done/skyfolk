@@ -333,7 +333,6 @@ function dressCards(run, S, P, st) {
 // ---- the cast
 // data-sf-actor names, written out for the self-test's conformance check
 const NAMES = { girl: { name: "fogaceira" }, bearers: { name: "castle-bearers" }, baker: { name: "baker" } };
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
 const pass = (X, legs, side, script) => {
   const k = X.look.hurry ? LOOKS.HURRY : 1;
   return castPass(X.run, { side, legs, speed: X.P.speed * k, cycle: 560 / k, halt: () => { X.air.forEach((e) => e.remove()); X.air.clear(); } }, async (C, L) => {

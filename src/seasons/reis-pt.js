@@ -290,8 +290,6 @@ function plan(ctx) {
 const FORCE = { stingy: null, finder: null, charm: null };
 
 // ---- small helpers
-const STOP = {}, $ = async (p) => { if (!(await p)) throw STOP; return true; };
-const safe = (fn) => fn().catch((e) => { if (e !== STOP) throw e; return false; });
 // A point on an actor from a point in its unmirrored box (viewport px).
 const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
 const onCard = (el) => (cards) => cards.filter((c) => c.el === el);

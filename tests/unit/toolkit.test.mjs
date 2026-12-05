@@ -1,6 +1,6 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
-// directed puff, the shared firefly, an ember fire. dev/SEASONS.md ("The toolkit") documents each contract.
+// directed puff, a scene's stop, the shared firefly, an ember fire. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -384,6 +384,27 @@ describe("toolkit: arcs, throws and holds", () => {
     try {
       assert.deepEqual([{ isConnected: true, op: "0.5" }, { isConnected: true, op: "0.4" }, { isConnected: false, op: "1" }, null].map(K.shown), [true, false, false, false]);
     } finally { globalThis.getComputedStyle = keep; }
+  });
+});
+
+describe("toolkit: a scene's stop (STOP, $, safe)", () => {
+  test("$: true for a step that went on; a step that resolved false throws STOP", async () => {
+    assert.equal(await K.$(Promise.resolve(true)), true);
+    assert.equal(await K.$(1), true, "a plain truthy value");
+    await assert.rejects(K.$(Promise.resolve(false)), (e) => e === K.STOP);
+    await assert.rejects(K.$(null), (e) => e === K.STOP);
+  });
+  test("safe: a function or a promise; STOP becomes false, any other error goes on", async () => {
+    assert.equal(await K.safe(async () => 5), 5);
+    assert.equal(await K.safe(K.$(false)), false, "a promise");
+    assert.equal(await K.safe(async () => { await K.$(false); return 1; }), false);
+    assert.equal(await K.safe(() => { throw K.STOP; }), false, "thrown at once");
+    await assert.rejects(K.safe(async () => { throw new Error("broken"); }), /broken/);
+  });
+  test("castPass: a script that throws STOP ends quietly; another error is thrown", async () => {
+    const run = () => ({ dead: false, halted: false, sleep: async () => true });
+    assert.equal(await K.castPass(run(), { cards: [], legs: null }, async () => { await K.$(false); }), true);
+    await assert.rejects(K.castPass(run(), { cards: [], legs: null }, async () => { throw new Error("broken"); }), /broken/);
   });
 });
 
