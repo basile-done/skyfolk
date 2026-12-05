@@ -225,6 +225,7 @@ async function calm(run) {
 }
 // Good Friday at dusk: the bells grow small wings, the belfry empties, and they fly away.
 async function leave(run, ctx, p, D) {
+  if (!(await run.sleep(2000))) return; // the bells seen hanging first
   setBelfry(run, WINGED);
   if (!(await run.sleep(1800))) return;
   see(D, "gone");
