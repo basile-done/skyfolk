@@ -6,10 +6,9 @@
 // their nests on the card tops; a bell swings once, the birds wake, and the
 // new bunch goes up on a card face where last year's dry one hung.
 //
-// The time of day is the sun's: the still hour is told at the turn from
-// morning to afternoon (the hush ends every morning sequence and opens every
-// afternoon one); a context value `noon` (true in the hour after the sun's
-// highest), when the core gives it, plays the Hour itself.
+// The time of day is the sun's: ctx.noon (the hour after the sun's highest,
+// from the sun entity) plays the Hour itself; the hush also ends every
+// morning sequence and opens every afternoon one, at the turn of rising.
 
 // ---- art
 // Extra colours on top of PAL and the shared ember colours (EMBER: E is the
@@ -85,6 +84,7 @@ function man(o = {}) {
   for (let y = 2; y <= 4; y++) H(5, 10, y, "s");
   P(9, 3, "k");
   for (let y = 5; y <= 11; y++) { P(4, y, "u"); H(5, 8, y, "a"); P(9, y, "u"); }
+  H(5, 8, 5, "u"); H(6, 7, 6, "u"); // the shirt's V under the chin: no beard
   H(4, 9, 12, "k");
   drawLegs(g, o, 13, 18, 5, 8, "b");
   switch (o.arm) {
@@ -184,6 +184,12 @@ function bunch(dry, leafGone) {
   for (const [x, y, c] of leaves) P(sh(x), y + dr, D(c));
   for (let y = 12; y <= 16; y++) P(y % 2 ? 5 : 4, y, D("e")), P(6, y, D("e"));
   hl(g, 4, 6, 13, rib);
+  // Dry: straw between the stalks, so the outline goes round the bunch, not
+  // round every stalk (a ringed stalk reads as a dark figure)
+  if (dry) for (let y = 4; y <= 12; y++) {
+    const r = g[y], xs = r.map((c, x) => (c === "." ? -1 : x)).filter((x) => x >= 0);
+    if (xs.length > 1) for (let x = xs[0]; x <= xs[xs.length - 1]; x++) if (r[x] === ".") r[x] = "h";
+  }
   return out(g);
 }
 const BUNCH = [bunch(), bunch(true), bunch(false, true)];
@@ -207,12 +213,13 @@ const BASIN = [
   ["..Y...Y..Y..", ".YWr.YWWrWY.", ".WW.rWW.WWW.", ...B_BOWL],
   ["............", "......Y.....", "....r.W.....", ...B_BOWL],
 ];
-// The bell gable, 14 × 18: a small plain cross on its top, a whitewashed wall
+// The bell gable, 14 × 18: a small plain cross on its top (one-pixel
+// whitewashed strokes, the outline ring draws its shape), a whitewashed wall
 // with a round-headed opening, the bronze bell in it, a blue band at its foot.
 function gable(swing) {
-  const g = grid(14, 18), [P, H] = pen(g);
-  H(6, 7, 0, "k"); H(5, 8, 1, "k"); H(6, 7, 2, "k"); // the cross
-  H(5, 8, 3, "B"); H(3, 10, 4, "B"); H(2, 11, 5, "B");
+  const g = grid(14, 18), [P, H, V] = pen(g);
+  V(6, 0, 3, "B"); H(5, 7, 1, "B"); // the cross: upright 4 px, bar 3 px
+  H(4, 9, 4, "B"); H(2, 11, 5, "B");
   for (let y = 6; y <= 15; y++) H(1, 12, y, "B");
   H(5, 8, 7, "k"); for (let y = 8; y <= 14; y++) H(4, 9, y, "k"); // the opening
   H(1, 12, 16, "j"); H(1, 12, 17, "j");
@@ -223,7 +230,8 @@ function gable(swing) {
   return out(g);
 }
 const BELL = [gable(0), gable(-1), gable(1)];
-const SAUCER = [".......", ".QQQE..", "nnnnnnn", ".ggggg."];
+// The saucer, 11 × 6: an olive leaf on it, its tip a 2-pixel ember.
+const SAUCER = ["...........", "..QOOQ.....", ".QQQOQQEE..", "nnnnnnnnnnn", ".nnnnnnnnn.", "...ggggg..."];
 const COIN = ["yyy", "yyy", "yyl"];
 const LAMP = [".kk.", "k..k", "kkkk", "kyyk", "kyyk", "kkkk"];
 const DING = [".ZZZ.", "Z...Z", "Z...Z"];
@@ -278,6 +286,7 @@ function birdStep(mood, rnd = Math.random, o = {}, prev = 0) {
   const r = () => rnd(), hunch = o.snow ? N.snowed : N.hunched;
   if (mood === "still") return { f: N.still, ms: 0 };
   if (mood === "asleep") return { f: o.snow ? N.snowed : N.asleep, ms: 0 };
+  if (mood === "hunched" && o.snow) return { f: hunch, ms: 0 };
   if (mood === "hunched") return prev === 0 || prev === 1 ? { f: hunch, ms: 3400 + Math.round(r() * 1200) } : { f: r() < 0.5 ? 0 : 1, ms: 600 };
   // lively: a look about; a chirp (2) or a stretch (3) never longer than 400 ms
   if (prev === 2 || prev === 3) return { f: r() < 0.5 ? 0 : 1, ms: 500 + Math.round(r() * 600) };
@@ -293,7 +302,7 @@ function rolesOf(cards) {
   if (!n) return null;
   if (n === 1) return { field: el(0), door: el(0), bell: null, nests: [{ el: el(0), frac: 0.02 }] };
   if (n === 2) return { field: el(0), door: el(1), bell: el(1), nests: [...(cards[0].width >= 220 ? [{ el: el(0), frac: 0.02 }] : []), { el: el(1), frac: 0.15 }], bellAt: 0.55 };
-  const nests = [...cards.slice(3).map((c) => ({ el: c.el, frac: 0.8 })), { el: el(1), frac: 0.8 }, { el: el(2), frac: 0.85 }, { el: el(0), frac: 0.1 }];
+  const nests = [...cards.slice(3).map((c) => ({ el: c.el, frac: 0.8 })), { el: el(1), frac: 0.8 }, { el: el(2), frac: 0.85 }, ...(cards[0].width >= 220 ? [{ el: el(0), frac: 0.1 }] : [])];
   return { field: el(0), door: el(1), bell: el(2), nests: nests.slice(0, 3), bellAt: 0.5 };
 }
 
@@ -347,9 +356,10 @@ function laySaucer(run, S, st) {
   if (st.saucer && !st.saucer.dead) return;
   const c = DECOR.forDecor(run.owner).find((q) => q.el === st.doorEl);
   if (!c) return;
+  const at = (saucerX(c, S) - c.left) / c.width;
   st.saucer = emberFire(run, c, {
     id: "espiga-saucer", sprite: S.saucer, frames: { smoulder: 0 }, lit: [SAUCER], state: "smoulder", glow: 12, glowAt: [S.saucer.w * 0.65, S.saucer.h * 0.4],
-    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at: 0.7, inset: 6, sink: 2, w: S.saucer.w + 8, grow: (b) => fadeIn(b, 800), lean: (cx) => EMBER_LEAN[windOf(cx)],
+    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at, inset: 6, sink: 2, w: S.saucer.w + 8, grow: (b) => fadeIn(b, 800), lean: (cx) => EMBER_LEAN[windOf(cx)],
   });
 }
 function setup(run, S, ctx, P, st) {
@@ -421,7 +431,7 @@ async function hush(X) {
 // One bird flies from its nest to another card and back.
 async function flight(X) {
   const { run, st, C, legs, S } = X, list = spotsOf(st).filter((s) => s.cx != null && !s.away);
-  if (!legs || !list.length || st.mood === "still") return true;
+  if (!legs || !list.length || st.mood === "still" || st.awake !== "lively") return true;
   const s = list[Math.floor(Math.random() * list.length)];
   const others = spotsOf(st).filter((q) => q.el !== s.el && q.cx != null);
   let to = others.length ? others[Math.floor(Math.random() * others.length)] : null;
@@ -465,8 +475,9 @@ function person(X, kind, o = {}) {
 function hold(X, m, sp, f, key = "hand") {
   if (m.pins[key]) { m.pins[key].remove(); m.pins[key] = null; }
   if (!sp) return null;
-  m.pins[key] = wearFrame(m.a.el, sp, 0, 0, key === "hand" ? sp === X.S.posy ? "posy" : "basin" : key, f);
-  m.pins[key].sp = sp;
+  const kind = sp === X.S.basin ? "basin" : "posy";
+  m.pins[key] = wearFrame(m.a.el, sp, 0, 0, key === "hand" ? kind : key, f);
+  Object.assign(m.pins[key], { sp, kind });
   place(m, m.f);
   return m.pins[key];
 }
@@ -474,7 +485,7 @@ function place(m, f) {
   m.f = f;
   const p = m.pins.hand;
   if (!p) return;
-  const [hx, hy] = px2(m.hands[f] || m.carry), basin = p.sp.h < 20;
+  const [hx, hy] = px2(m.hands[f] || m.carry), basin = p.kind === "basin";
   p.style.left = `${hx + 1 - (basin ? p.sp.w / 2 + 2 : 9)}px`;
   p.style.top = `${hy + 1 - (basin ? 6 : 17)}px`;
   if (m.glow) { m.glow.style.left = `${hx + 1 - 22}px`; m.glow.style.top = `${hy + 1 - 30}px`; }
@@ -489,8 +500,14 @@ async function dropAt(X, m, k, x, d) {
   pose(X, m, G.stand);
   return true;
 }
-// Walk on along the route to leg k at x (hopping between cards).
-const walkOn = async (X, m, k, x) => { await $(walkRoute(X.C, X.legs, m, k, x)); place(m, G.stand); return true; };
+// Walk on along the route to leg k at x (hopping between cards); on ice the
+// first long walk of the sequence has its one slip.
+const walkOn = async (X, m, k, x) => {
+  const slip = () => !!X.look.slip && !X.slipped && (X.slipped = true);
+  await $(walkRoute(X.C, X.legs, m, k, x, { slip }));
+  place(m, G.stand);
+  return true;
+};
 // Off: to the end of this leg in direction d, then a jump off the screen.
 async function off(X, m, d, speed) {
   const L = X.legs[m.g];
@@ -501,27 +518,49 @@ async function off(X, m, d, speed) {
 // Points on the cards (viewport px).
 const fieldPt = (X, k) => { const b = firstBox(X.st.field), sp = k === "olive" ? X.S.olive : X.S.clump; return b && b.x + fieldLeft(b, sp, k) + sp.w / 2; };
 const doorPt = (X) => { const b = firstBox(X.st.bunch); return b && b.x + b.w / 2; };
-const doorLeg = (X) => (X.kd >= 0 ? X.kd : X.legs.length - 1);
-const fieldLeg = (X) => (X.kf >= 0 ? X.kf : 0);
+// The saucer stands on the door card 30 px in from the bunch's corner.
+const saucerX = (c, S) => c.left + c.width - 14 - S.bunch.w / 2 - 30;
+// Where she stoops at the door corner: by the bunch, or in a storm by the saucer.
+function doorStand(X, L) {
+  const d = legDir(L), dx = doorPt(X);
+  if (dx == null) return (L.x0 + L.x1) / 2;
+  return onLeg(L, X.ctx.family === "storm" ? dx - 30 - d * 16 : dx - d * 14);
+}
+// Before the script: the field leg made long enough to reach the two clumps
+// and the olive, the door leg to reach the door corner (with room beside
+// her for the seller at dusk). A card off the route keeps its beat out.
+function reach(X) {
+  const { legs, st } = X, span = (L, lo, hi) => (legDir(L) > 0 ? stretchLeg(L, lo, hi) : stretchLeg(L, hi, lo));
+  if (X.kf >= 0 && st.field && !st.field.dead && !st.field.data.none) {
+    const xs = ["a", "b", "olive"].map((k) => fieldPt(X, k)).filter((v) => v != null);
+    if (xs.length) span(legs[X.kf], Math.min(...xs) - 30, Math.max(...xs) + 30);
+  }
+  const dx = doorPt(X);
+  if (X.kd >= 0 && dx != null) span(legs[X.kd], dx - 110, dx + 30);
+}
 
-// The bell swings once; one stroke rises from the gable.
+// The bell swings once; one stroke rises from the gable, never past the
+// keep-clear line (none without the room).
 async function bell(X) {
   const { run, st, S, C } = X, d = st.bell, s = d && !d.dead && d.data.spots[0];
   if (!s) return true;
   for (const f of [1, 2, 1, 0]) { spotFrame(d, s, f); if (!(await C.wait(320))) return false; }
-  const box = d.boxes.get(s.el);
-  if (box && s.x0 != null) rise(run, box.el, S.ding, s.cx - box.x, s.y0 - box.y + 4, { up: 30, ms: 1800, dx: 0 });
+  const box = d.boxes.get(s.el), up = box ? Math.min(30, (box.card.room || 0) - S.bell.h - 8) : 0;
+  if (box && s.x0 != null && up >= 10) rise(run, box.el, S.ding, s.cx - box.x, s.y0 - box.y + 4, { up, ms: 1800, dx: 0 });
   return true;
 }
-const handPt = (m) => { const a = m.a, [hx, hy] = px2(m.hands[m.f] || m.carry); return { x: a.d > 0 ? a.x - a.w / 2 + hx : a.x + a.w / 2 - hx, y: a.y - a.h + 2 + hy + 4 }; };
+const handPt = (m) => { const [hx, hy] = px2(m.hands[m.f] || m.carry); return onActor(m.a, [hx, hy + 4]); };
 // The ribbon's tail flutters (posy 4 and 5) while she holds it.
 const flutter = (X, m) => { const p = m.pins.hand; return p ? X.run.loop(p.querySelector("img"), X.S.posy.w, X.P.sway >= 2 ? 600 : 1800, 2, 4) : null; };
+// Room above her card for the bunch held up and its halo (else she holds it
+// at the chest): the keep-clear line is not crossed.
+const upRoom = (X, m) => { const L = X.legs && X.legs[m.g], r = L && L.c ? L.c.room : null; return r == null || r >= m.a.h + 24; };
 // Holding the bunch up for ms: only the ribbon moves (the halo when fair).
 async function raise(X, m, ms, halo) {
-  const { run, P, C } = X;
-  pose(X, m, P.raise);
+  const { run, P, C } = X, up = upRoom(X, m);
+  pose(X, m, up ? P.raise : G.tie);
   const fl = flutter(X, m);
-  if (halo && m.pins.hand) {
+  if (halo && up && m.pins.hand) {
     m.a.el.fl.insertAdjacentHTML("afterbegin", glowHtml(44, 0, 0));
     m.glow = m.a.el.fl.firstElementChild;
     m.glow.style.opacity = "0";
@@ -543,15 +582,18 @@ async function skyLook(X, m) {
   return true;
 }
 
-// ---- the scenes (legs on the cards; X.kf the field leg, X.kd the door leg)
+// ---- the scenes (legs on the cards; X.kf the field leg, X.kd the door leg, -1 off the route)
 const SCENES = {
   // Morning: the bunch is made, then the hinge: held up, and the birds hush.
   async gather(X) {
     const { C, st, P, S, run, ctx } = X, m = person(X, "gatherer");
     flights(X, P.flights, 2000);
-    const kf = fieldLeg(X), L = X.legs[kf], d = legDir(L);
+    // the field off the route: she comes with the bunch already made
+    const made = P.field !== "none" && X.kf < 0, kf = Math.max(0, X.kf), L = X.legs[kf], d = legDir(L);
+    if (made) hold(X, m, S.posy, 4);
     await dropAt(X, m, kf);
-    if (P.field === "none") {
+    if (made) await walkOn(X, m, kf, (L.x0 + L.x1) / 2);
+    else if (P.field === "none") {
       await walkOn(X, m, kf, (L.x0 + L.x1) / 2);
       for (let f = 0; f < 4; f++) { await holdFor(X, m, G.tie, 250); if (!m.pins.hand) hold(X, m, S.posy, f); else posyF(m, f); await holdFor(X, m, G.stand, 250); }
     } else {
@@ -573,7 +615,7 @@ const SCENES = {
       await pick(order[1], [1, 2], 500);
       const ox = fieldPt(X, "olive");
       if (ox != null) {
-        await walkOn(X, m, kf, ox - d * 18);
+        await walkOn(X, m, kf, ox - d * 26);
         pose(X, m, G.reach);
         const ob = firstBox(st.field), oe = ob && ob.el.querySelector('[data-k="olive"]');
         if (oe) run.fx(oe.firstChild, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 300 });
@@ -582,10 +624,12 @@ const SCENES = {
         posyF(m, 3);
       }
     }
-    if (ctx.band === "hot") await holdFor(X, m, G.look, 600);
-    await holdFor(X, m, G.tie, ctx.band === "freezing" ? 1500 : 900);
-    if (ctx.band === "freezing") { const p = handPt(m); breath(run, p.x, p.y - 6); }
-    posyF(m, 4);
+    if (!made) {
+      if (ctx.band === "hot") await holdFor(X, m, G.look, 600);
+      await holdFor(X, m, G.tie, ctx.band === "freezing" ? 1500 : 900);
+      if (ctx.band === "freezing") { const p = handPt(m); breath(run, p.x, p.y - 6); }
+      posyF(m, 4);
+    }
     await skyLook(X, m);
     // the hinge: past the sun's highest, nothing stirs
     if (!(await hush(X))) throw STOP;
@@ -596,23 +640,35 @@ const SCENES = {
   // The Hour (ctx.noon): the bunch held up to the sun; nothing stirs.
   async hora(X) {
     const { C, st, P, S, legs } = X, m = person(X, "gatherer", { speed: 45 });
-    const onBell = st.roles.bell && Math.random() < 0.5 ? legOnCard(legs, st.roles.bell) : -1, k = onBell >= 0 ? onBell : fieldLeg(X), L = legs[k];
-    if (P.seller) {
-      const k2 = legs.findIndex((g, i) => i !== k), L2 = legs[k2];
-      if (L2) {
-        const s = person(X, "seller"), b = C.actor(S.basin, NAMES.basin.name), x = (L2.x0 + L2.x1) / 2;
-        C.place(s.a, x, L2.y, -legDir(L2)); pose(X, s, SL.stand);
-        C.place(b, x + legDir(L2) * -22, L2.y, 1); C.pose(b, 0);
-      }
+    const onBell = st.roles.bell && Math.random() < 0.5 ? legOnCard(legs, st.roles.bell) : -1, k = onBell >= 0 ? onBell : Math.max(0, X.kf), L = legs[k];
+    // one sequence in three the seller stands on another leg, his basin set down
+    // in front of him; he does not move either, and goes once she has gone
+    let seller = null;
+    const k2 = P.seller ? legs.findIndex((g, i) => i !== k) : -1;
+    if (k2 >= 0) {
+      const L2 = legs[k2], d2 = -legDir(L2), x = onLeg(L2, (L2.x0 + L2.x1) / 2), s = person(X, "seller");
+      seller = safe(async () => {
+        await dropAt(X, s, k2, x, d2);
+        pose(X, s, SL.stand, d2);
+        const b = C.actor(S.basin, NAMES.basin.name), bx = x + d2 * 20, at = C.at(b, bx, L2.y);
+        C.place(b, bx, L2.y, 1); C.pose(b, 0);
+        await $(C.move(b.el, [{ ...at, opacity: 0 }, { ...at, opacity: 1 }], 600));
+        return { s, b };
+      });
     }
     hold(X, m, S.posy, 4);
     await dropAt(X, m, k);
     await walkOn(X, m, k, (L.x0 + L.x1) / 2);
-    if (st.saucer) { await holdFor(X, m, G.tie, 11000); return off(X, m); }
     await raise(X, m, 11000, P.halo);
     await holdFor(X, m, G.tie, 1000);
     lowerHalo(X, m);
-    return off(X, m);
+    const gone = safe(off(X, m)), r = seller && (await seller);
+    if (r && (await C.wait(800))) {
+      r.b.el.remove();
+      hold(X, r.s, S.basin, 0);
+      await safe(off(X, r.s, -legDir(legs[k2])));
+    }
+    return gone;
   },
   // Afternoon: the stillness ends with the bell; the new bunch goes up.
   async home(X) {
@@ -623,11 +679,18 @@ const SCENES = {
     setMood(run, st, "chirp");
     flights(X, P.flights, 600);
     await $(C.wait(1000));
-    const m = person(X, "gatherer");
+    const m = person(X, "gatherer"), kd = X.kd;
+    if (kd < 0) {
+      // the door card off the route: the new bunch is up before she comes; she carries the dry one away
+      await bunchTo(run, st, S, 0);
+      settleBunch(run, st);
+      hold(X, m, S.posy, 6);
+      await dropAt(X, m, 0);
+      return $(walkOff(C, X.legs, m));
+    }
     hold(X, m, S.posy, 4);
     await dropAt(X, m, 0);
-    const kd = doorLeg(X), dx = doorPt(X);
-    await walkOn(X, m, kd, dx != null ? dx - legDir(X.legs[kd]) * 14 : (X.legs[kd].x0 + X.legs[kd].x1) / 2);
+    await walkOn(X, m, kd, doorStand(X, X.legs[kd]));
     if (Math.random() < 0.5) await holdFor(X, m, G.look, 1000);
     pose(X, m, G.stoop);
     await $(C.wait(450));
@@ -644,14 +707,15 @@ const SCENES = {
     const { C, S, legs } = X, L = legs[0], d = legDir(L), s = person(X, "seller"), g = person(X, "gatherer");
     const waiting = Math.random() < 1 / 3, mid = (L.x0 + L.x1) / 2;
     hold(X, s, S.basin, 0);
-    const herIn = async () => { await dropAt(X, g, 0, L.x1, -d); return walkTo1(X, g, mid + d * 34); };
+    const herIn = async () => { await dropAt(X, g, 0, L.x1, -d); return walkTo1(X, g, mid + d * 50); };
     if (waiting) await herIn();
     await dropAt(X, s, 0, L.x0, d);
     await $(C.walk(s.a, L, onLeg(L, mid - (waiting ? 0 : 6))));
     pose(X, s, SL.stand);
     hold(X, s, null);
+    // the basin set down 20 px in front of him, clear of his legs
     const b = C.actor(S.basin, NAMES.basin.name);
-    C.place(b, s.a.x + d * 4, L.y, 1); C.pose(b, 0);
+    C.place(b, s.a.x + d * 20, L.y, 1); C.pose(b, 0);
     await $(C.wait(800));
     hold(X, s, S.posy, 4);
     pose(X, s, SL.offer);
@@ -670,34 +734,36 @@ const SCENES = {
     await $(C.wait(400));
     b.el.remove();
     hold(X, s, S.basin, 0);
-    pose(X, s, G.stand, -d);
-    await Promise.all([off(X, g, -d), C.wait(300).then((ok) => ok && off(X, s, -d))]);
+    pose(X, s, G.stand, d);
+    // she walks on, he goes the other way
+    await Promise.all([off(X, g, -d), C.wait(300).then((ok) => ok && off(X, s, d))]);
   },
   // Dusk: the new bunch straightened; the seller goes home; the birds settle.
   async evening(X) {
-    const { C, st, P, S, run } = X, kd = doorLeg(X), L = X.legs[kd], d = legDir(L), m = person(X, "gatherer");
-    const dx = doorPt(X), at = dx != null ? dx - d * 14 : (L.x0 + L.x1) / 2;
-    await dropAt(X, m, kd);
-    await walkOn(X, m, kd, at);
-    await holdFor(X, m, G.stoop, 800);
-    settleBunch(run, st);
+    const { C, st, S, run } = X, door = X.kd >= 0, k = door ? X.kd : 0, L = X.legs[k], d = legDir(L), m = person(X, "gatherer");
+    const at = door ? doorStand(X, L) : onLeg(L, (L.x0 + L.x1) / 2);
+    await dropAt(X, m, k);
+    await walkOn(X, m, k, at);
+    if (door) { await holdFor(X, m, G.stoop, 800); settleBunch(run, st); }
     pose(X, m, G.tie);
-    const s = person(X, "seller");
+    // he comes from the side with room and stops 44 px from her, facing her
+    const sg = Math.abs(onLeg(L, at + d * 44) - (at + d * 44)) < 1 ? d : -d, s = person(X, "seller");
     hold(X, s, S.basin, 1);
-    await dropAt(X, s, kd, L.x1, -d);
-    await $(C.walk(s.a, L, onLeg(L, at + d * 34)));
-    pose(X, s, SL.stand, -d);
-    await $(C.hold([[s.a, SL.stand, -d], [m.a, G.tie, d]], 700));
-    pose(X, s, 1, -d);
-    const sOff = off(X, s, -d).catch(() => false);
+    await dropAt(X, s, k, sg === d ? L.x1 : L.x0, -sg);
+    await $(C.walk(s.a, L, onLeg(L, at + sg * 44)));
+    pose(X, s, SL.stand, -sg);
+    await $(C.hold([[s.a, SL.stand, -sg], [m.a, G.tie, sg]], 700));
+    pose(X, s, 1, sg);
+    const sOff = safe(off(X, s, sg));
     await $(C.wait(1200));
-    return Promise.all([sOff, off(X, m)]);
+    return Promise.all([sOff, off(X, m, -sg)]);
   },
   // The evening: the new bunch by a lit doorway; she looks at it by lamp.
   async night(X) {
-    const m = person(X, "gatherer"), kd = doorLeg(X), L = X.legs[kd], dx = doorPt(X);
+    const m = person(X, "gatherer"), kd = X.kd;
     await dropAt(X, m, 0);
-    await walkOn(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
+    if (kd < 0) return $(walkOff(X.C, X.legs, m));
+    await walkOn(X, m, kd, doorStand(X, X.legs[kd]));
     await holdFor(X, m, G.stoop, 800);
     await holdFor(X, m, G.stand, 400);
     return off(X, m);
@@ -722,36 +788,45 @@ const SCENES = {
 };
 const walkTo1 = (X, m, x) => $(X.C.walk(m.a, X.legs[m.g], onLeg(X.legs[m.g], x)));
 // Storm and exceptional weather: no picking, no sale. She goes straight to
-// the door card; in a storm a leaf of the bunch smoulders in a saucer.
+// the door card; in a storm a leaf of the bunch smoulders in a saucer. With
+// the door card off the route that is done before she comes, and she only
+// crosses.
 async function wild(X) {
   const { C, st, P, S, run, ctx } = X, sc = P.scene, storm = ctx.family === "storm";
   if (sc === "home") { await $(C.wait(1200)); await $(bell(X)); setMood(run, st, "hunched"); }
+  let sDone = true;
   if ((sc === "stalls" || sc === "vigil" || sc === "evening") && P.seller) {
     const s = person(X, "seller");
     hold(X, s, S.basin, sc === "evening" ? 1 : 0);
-    C.wait(1500).then(async (ok) => { try { if (ok) { await dropAt(X, s, 0); await off(X, s); } } catch (e) { if (e !== STOP) throw e; } });
+    sDone = C.wait(1500).then((ok) => ok && safe(async () => { await dropAt(X, s, 0); return off(X, s); }));
   }
-  const m = person(X, "gatherer"), kd = doorLeg(X), L = X.legs[kd], dx = doorPt(X);
-  if (sc !== "evening" && sc !== "night") hold(X, m, S.posy, 4);
-  await dropAt(X, m, kd);
-  await walkOn(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
-  pose(X, m, G.stoop);
-  await $(C.wait(900));
-  if (sc === "home" && !storm) { await bunchTo(run, st, S, 0); posyF(m, 6); settleBunch(run, st); }
+  const m = person(X, "gatherer"), door = X.kd >= 0, k = door ? X.kd : 0, L = X.legs[k];
+  if (sc !== "evening" && sc !== "night" && sc !== "vigil") hold(X, m, S.posy, 4);
+  const atDoor = async () => {
+    if (sc === "home" && !storm) { await bunchTo(run, st, S, 0); posyF(m, 6); settleBunch(run, st); }
+    if (storm) {
+      if (st.bunch && st.bunch.data.f === 0) { st.leafBurnt = true; await bunchTo(run, st, S, 2); }
+      laySaucer(run, S, st);
+    }
+  };
+  if (!door) await atDoor();
+  await dropAt(X, m, k);
+  await walkOn(X, m, k, door ? doorStand(X, L) : (L.x0 + L.x1) / 2);
+  if (door) { pose(X, m, G.stoop); await $(C.wait(900)); await atDoor(); }
   if (storm) {
-    if (st.bunch && st.bunch.data.f === 0) { st.leafBurnt = true; await bunchTo(run, st, S, 2); }
-    laySaucer(run, S, st);
     await holdFor(X, m, G.look, 1500);
-    await holdFor(X, m, G.tie, 4200);
+    await holdFor(X, m, G.tie, door ? 4200 : 1200);
   } else await holdFor(X, m, G.tie, 1200);
-  return off(X, m);
+  return Promise.all([off(X, m), sDone]);
 }
-// No cards to walk on: she strolls along the bottom edge with the bunch.
+// No cards to walk on: she strolls along the bottom edge with the bunch (in
+// the small hours the seller with his basin).
 function stroll(X0) {
   const { run, st, P, side, S } = X0;
   return castPass(run, { side, legs: null }, async (C) => {
-    const X = { ...X0, C, air: new Set(), legs: null }, m = person(X, "gatherer");
-    if (P.scene !== "vigil") hold(X, m, S.posy, P.scene === "evening" || P.scene === "night" ? 6 : 4);
+    const X = { ...X0, C, air: new Set(), legs: null }, vigil = P.scene === "vigil", m = person(X, vigil ? "seller" : "gatherer");
+    if (vigil) hold(X, m, S.basin, 0);
+    else hold(X, m, S.posy, P.scene === "evening" || P.scene === "night" ? 6 : 4);
     if (P.scene === "home") { await C.wait(1500); setMood(run, st, "chirp"); }
     if (P.scene !== "hora") return C.stroll(m.a, side, 9000).then(() => P.scene === "gather" && setMood(run, st, "still"));
     const y = innerHeight - 2, x = innerWidth / 2;
@@ -780,6 +855,7 @@ async function play(run, ctx) {
     const air = new Set();
     await castPass(run, { side, legs, pad: 26, stand: G.stand, halt: () => { air.forEach((e) => e.remove()); air.clear(); } }, async (C, legs) => {
       const X = { ...X0, C, legs, air, kf: legOnCard(legs, st.fieldEl), kd: legOnCard(legs, st.doorEl) };
+      reach(X);
       try { await (P.work ? SCENES[P.scene] : wild)(X); } catch (e) { if (e !== STOP) throw e; }
     });
   }

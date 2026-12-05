@@ -1,4 +1,5 @@
 Morning: the gathering, the ribbon, the look at the sun, the hush | dia-da-espiga-pt:day,sunny,morning,mild,19
+The Hour: the bunch held up to the sun, the halo, nothing stirs | dia-da-espiga-pt:day,sunny,afternoon,mild,22,noon
 Afternoon: the bell, the birds wake, the new bunch replaces the dry one | dia-da-espiga-pt:day,sunny,afternoon,warm,24
 Dawn: the seller's basin, the sale, the birds waking | dia-da-espiga-pt:day,partlycloudy,dawn,cool,12
 Dusk: the new bunch straightened, the seller going home, the birds settle | dia-da-espiga-pt:day,sunny,dusk,mild,17

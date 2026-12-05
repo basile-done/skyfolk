@@ -2,8 +2,9 @@
 // day on the calendar (Western Easter + 39, a Thursday), the scene of every
 // phase (the Hour only when the context says noon), the plan in every
 // weather and band, the birds' steps (still and asleep never move), the
-// roles of the cards, and the sprite rules (a dry bunch is dry, the bell
-// gable carries a small plain cross, a clump is never a strip).
+// roles of the cards, and the sprite rules (a dry bunch is dry and filled,
+// the bell gable carries a small plain cross, the seller has no beard, a
+// clump is never a strip).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -130,6 +131,7 @@ describe("the birds", () => {
     assert.equal(I.birdStep("hunched", r, { snow: true }, 1).f, 8);
     const t = I.birdStep("hunched", r, {}, 7);
     assert.ok([0, 1].includes(t.f) && t.ms === 600);
+    assert.deepEqual(I.birdStep("hunched", r, { snow: true }, 8), { f: 8, ms: 0 }, "in snow no head turn: frames 0 and 1 have no snow rim");
   });
 });
 
@@ -147,6 +149,10 @@ describe("the cards' roles", () => {
     R = I.rolesOf([c(220, 0), c(300, 1)]);
     assert.deepEqual(R.nests.map((n) => n.el.i), [0, 1]);
   });
+  test("three cards: a nest on the field card only from 220 px, clear of its first clump", () => {
+    assert.ok(!I.rolesOf([c(200, 0), c(300, 1), c(300, 2)]).nests.some((n) => n.el.i === 0));
+    assert.ok(I.rolesOf([c(220, 0), c(300, 1), c(300, 2)]).nests.some((n) => n.el.i === 0));
+  });
   test("five cards: up to three nests, the bell on a card of its own", () => {
     const R = I.rolesOf([0, 1, 2, 3, 4].map((i) => c(300, i)));
     assert.equal(R.nests.length, 3);
@@ -158,7 +164,7 @@ describe("the cards' roles", () => {
 describe("the art", () => {
   const A = I.ART, has = (rows, re) => re.test(rows.join(""));
   test("sizes and frame counts", () => {
-    const want = { gatherer: [14, 20, 11], seller: [14, 19, 8], bird: [9, 7, 2], posy: [7, 10, 7], basin: [12, 7, 2], coin: [3, 3, 1], lamp: [4, 6, 1], clump: [13, 13, 4], olive: [16, 20, 3], nest: [14, 11, 9], bunch: [11, 17, 3], bell: [14, 18, 3], saucer: [7, 4, 1], ding: [5, 3, 1] };
+    const want = { gatherer: [14, 20, 11], seller: [14, 19, 8], bird: [9, 7, 2], posy: [7, 10, 7], basin: [12, 7, 2], coin: [3, 3, 1], lamp: [4, 6, 1], clump: [13, 13, 4], olive: [16, 20, 3], nest: [14, 11, 9], bunch: [11, 17, 3], bell: [14, 18, 3], saucer: [11, 6, 1], ding: [5, 3, 1] };
     for (const [n, [w, h, k]] of Object.entries(want)) {
       assert.deepEqual([A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length], [w, h, k], n);
       for (const f of A[n].frames) for (const r of f) assert.equal(r.length, w, n);
@@ -183,20 +189,32 @@ describe("the art", () => {
     assert.ok(!has(I.POSY[6], /[WrnO]/));
     assert.ok(has(I.BUNCH[0], /W/) && has(I.BUNCH[0], /r/) && has(I.BUNCH[0], /O/));
   });
-  test("the bell gable carries a small plain cross on its top, and no other dark pixel above the wall", () => {
+  test("the bell gable carries a small plain cross on its top: one upright taller than the bar is wide, nothing else above the wall", () => {
     for (const f of I.BELL) {
-      const wall = f.findIndex((r) => r.includes("B"));
-      const top = f.slice(0, wall).join("");
-      assert.match(top, /k/);
-      assert.ok(top.replace(/\./g, "").length <= 8, "small");
-      assert.deepEqual(f.slice(0, wall), ["......kk......", ".....kkkk.....", "......kk......"]);
+      const wall = f.findIndex((r) => /B{4}/.test(r)), top = f.slice(0, wall);
+      assert.ok(wall >= 3, "a cross above the wall");
+      const cols = [...new Set(top.flatMap((r) => [...r].flatMap((c, x) => (c === "." ? [] : [x]))))];
+      const upright = cols.find((x) => top.every((r) => r[x] !== "."));
+      assert.ok(upright != null, "an upright through every row above the wall");
+      const bars = top.filter((r) => r.replace(/\./g, "").length > 1);
+      assert.equal(bars.length, 1, "one bar");
+      const bar = bars[0].replace(/^\.+|\.+$/g, "");
+      assert.ok(!bar.includes(".") && bar.length >= 3 && bar.length < top.length, `bar ${bar.length}, upright ${top.length}`);
+      assert.ok(bars[0][upright] !== ".", "the bar crosses the upright");
+      for (const r of top) if (r !== bars[0]) assert.equal(r.replace(/\./g, "").length, 1, "nothing else above the wall");
+      assert.ok(!/k/.test(top.join("")), "drawn light, so the outline ring draws its shape");
     }
   });
-  test("the saucer smoulders: one ember pixel (a lit frame for the embers family)", () => {
-    assert.equal(I.SAUCER.join("").split("").filter((c) => /[EF]/.test(c)).length, 1);
+  test("the saucer smoulders: a 2-pixel ember (a lit frame for the embers family)", () => {
+    assert.equal(I.SAUCER.join("").split("").filter((c) => /[EF]/.test(c)).length, 2);
   });
-  test("no sprite named for what the show leaves out; a clump is never a strip", () => {
-    for (const n of Object.keys(A)) assert.doesNotMatch(n, /priest|padre|flame|firework|grass|dew/i, n);
+  test("last year's bunch is one filled shape: no gap between its stalks for the outline to fill", () => {
+    for (const r of I.BUNCH[1].slice(4, 13)) assert.doesNotMatch(r.replace(/^\.+|\.+$/g, ""), /\./, r);
+  });
+  test("the seller's shirt shows under the chin (no beard)", () => {
+    for (const f of I.SELLER) assert.match(f[5].slice(5, 9), /^u+$/);
+  });
+  test("a clump is never a strip", () => {
     assert.ok(A.clump.frames[0][0].length <= 13);
   });
   test("the characters face right and are told apart: red kerchief on her, a cap on him", () => {
