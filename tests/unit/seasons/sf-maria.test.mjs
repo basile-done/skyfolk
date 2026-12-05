@@ -1,7 +1,7 @@
 // Sfânta Maria and Ziua Marinei (15 August): the five-day window on the
 // calendar, the story's choices per part and weather (pilgrims, the monastery
 // and its candles, sailors, the ship), the card picks, and the sprite rules
-// (sizes, frames, no crosses, no image on the monastery or the shrine).
+// (sizes, frames, no crosses but the plain one on the monastery, no image on it).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -223,21 +223,24 @@ describe("sprite data", () => {
     assert.deepEqual(size([I.LIGHTHOUSE]), [8, 17]);
     assert.deepEqual(size([I.WAVES]), [16, 8]);
   });
-  test("the monastery: 35 × 26, white walls, a shingle roof, a gate and a sand tray; no cross and no picture; snow whitens only the roofs", () => {
+  test("the monastery: 35 × 29, white walls, a shingle roof, a gate and a sand tray; the small plain cross on its tower and no picture; snow whitens only the roofs", () => {
+    assert.deepEqual([I.MON_W, I.MON_H], [35, 29]);
     assert.deepEqual(size([I.MONASTERY]), [I.MON_W, I.MON_H]);
     assert.deepEqual(size([I.MONASTERY_SNOW]), [I.MON_W, I.MON_H]);
     const all = I.MONASTERY.join("");
     for (const ch of ["W", "f", "F", "Y", "j", "k"]) assert.ok(all.includes(ch), `has ${ch}`);
     assert.match(all, /^[.WSfFYjkab]*$/, "walls, shingles, sand, windows, the gateway and wood only");
-    // nothing stands above the tower's cap: its top row is two shingles
-    assert.equal(I.MONASTERY[0].replace(/\./g, ""), "FF");
+    // the small plain cross on the tower's cap, and nothing else above it: the cap's top row is two shingles
+    assert.deepEqual(I.MONASTERY.slice(0, I.MON_TOP).map((r) => r.replace(/\./g, "")), ["F", "FFF", "F"]);
+    assert.deepEqual([0, 1, 2].map((y) => I.MONASTERY[y].indexOf("F")), [30, 29, 30]);
+    assert.equal(I.MONASTERY[I.MON_TOP].replace(/\./g, ""), "FF");
     // the gate is open and the tray stands left of it, where the walkers come from
-    assert.equal(I.MONASTERY[22][I.MON_GATE], "k");
-    assert.equal(I.MONASTERY[20][I.MON_TRAY], "Y");
+    assert.equal(I.MONASTERY[25][I.MON_GATE], "k");
+    assert.equal(I.MONASTERY[23][I.MON_TRAY], "Y");
     assert.ok(I.MON_TRAY < I.MON_GATE);
     for (let y = 0; y < I.MON_H; y++) for (let x = 0; x < I.MON_W; x++) {
       const a = I.MONASTERY[y][x], b = I.MONASTERY_SNOW[y][x];
-      if (a !== b) assert.ok("fF".includes(a) && b === "n", `snow on the roofs only (${x}, ${y})`);
+      if (a !== b) assert.ok("fF".includes(a) && b === "n" && y >= I.MON_TOP, `snow on the roofs only, never on the cross (${x}, ${y})`);
     }
     assert.ok(I.MONASTERY_SNOW.join("").includes("n"));
   });
@@ -252,20 +255,16 @@ describe("sprite data", () => {
       assert.ok(slots.length >= 3 && slots.length <= 5, kind);
       for (const p of slots) {
         const f = { candle: I.CANDLE, candleShort: I.CANDLE_SHORT, candleJar: I.CANDLE_JAR }[p.k];
-        assert.equal(p.y + f.length, 20, `${kind}: stands on the sand (row 20)`);
-        for (let x = p.x; x < p.x + f[0].length; x++) if (f.some((r) => r[x - p.x] !== ".")) assert.equal(I.MONASTERY[20][x], "Y", `${kind}: over the tray`);
+        assert.equal(p.y + f.length, 23, `${kind}: stands on the sand (row 23)`);
+        for (let x = p.x; x < p.x + f[0].length; x++) if (f.some((r) => r[x - p.x] !== ".")) assert.equal(I.MONASTERY[23][x], "Y", `${kind}: over the tray`);
       }
       const xs = slots.flatMap((p) => Array.from({ length: { candleJar: 3 }[p.k] || 1 }, (_, i) => p.x + i));
       assert.equal(new Set(xs).size, xs.length, `${kind}: never one on another`);
     }
   });
-  test("the wayside shrine post: 7 × 16, a roof, flowers in its niche, no cross and no picture", () => {
-    assert.deepEqual(size([I.SHRINE]), [7, 16]);
-    assert.match(I.SHRINE.join(""), /^[.fFbkpea]*$/);
-    assert.ok(I.SHRINE.join("").includes("p"), "flowers");
-    assert.equal(I.SHRINE[0].replace(/\./g, ""), "F", "nothing above the roof's ridge");
-    assert.equal(I.SHRINE.slice(9).filter((r) => r.replace(/\./g, "").length > 1 && !r.includes("a")).length, 0, "a plain post below the niche");
-    assert.notDeepEqual(I.SHRINE_SNOW, I.SHRINE);
+  test("no wayside shrine: the sources for the walk name the monastery and the candles only", () => {
+    assert.equal(I.SHRINE, undefined);
+    assert.ok(!Object.keys(I.ART).some((k) => /shrine/i.test(k)));
   });
   test("snow overlays: on the outlined grid of their character, only white, only near the top", () => {
     for (const [base, snow] of [["woman", "womanSnow"], ["man", "manSnow"], ["man0", "man0Snow"], ["kid", "kidSnow"], ["sailor", "sailorSnow"]]) {

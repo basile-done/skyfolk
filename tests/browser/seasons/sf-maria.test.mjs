@@ -1,6 +1,6 @@
 // Sfânta Maria and Ziua Marinei on the mock dashboard: the lead-up (walkers
 // set out left to right to the monastery, set candles by its gate on the
-// eve, bunting goes up, a paper boat, a wayside shrine post), the day (the brig on
+// eve, bunting goes up, a paper boat), the day (the brig on
 // the waves with gulls, sailors on the cards, flowers and grapes; calm heat:
 // towed; fog: a lighthouse and only ripples; night: lanterns, flowers laid,
 // the ship far off) and the afterglow (the bunting comes down, a hat hung up,
@@ -60,12 +60,13 @@ describe("Sfânta Maria", () => {
   }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "clear-night", phase: "dusk", temperature: 20 }), timeout: 90000 });
 
   h.test("the eve at night: the walkers set candles in the monastery's tray and go in at its gate", async (p) => {
-    await until(p, () => T.decor("monastery").length === 1 && T.decor("shrine").length === 1, null, 15000);
+    await until(p, () => T.decor("monastery").length === 1, null, 15000);
+    assert.equal(await p.evaluate(() => T.decor("shrine").length), 0, "no wayside shrine");
     const mon = await p.evaluate(() => { const r = T.decor("monastery")[0].getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom }; });
     await until(p, () => T.decor("monastery")[0].querySelectorAll(".sm-candle").length >= 1, null, 60000);
     const c = await p.evaluate(() => {
       const b = T.decor("monastery")[0];
-      return { n: b.querySelectorAll(".sm-candle").length, glow: b.querySelectorAll(".sm-candle-glow").length, flicker: [...b.querySelectorAll(".sm-flicker")].map((f) => f.getAnimations().length) };
+      return { n: b.querySelectorAll(".sm-candle").length, glow: [...b.querySelectorAll('[data-look="candle-glow"]')].filter((g) => getComputedStyle(g).animationName === "none").length, flicker: [...b.querySelectorAll(".sm-flicker")].map((f) => f.getAnimations().length) };
     });
     assert.ok(c.n >= 1 && c.glow === c.n && c.flicker.every((n) => n === 1), JSON.stringify(c));
     // a walker stood by the tray when the candle came: one is on the monastery's card now

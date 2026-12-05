@@ -1,18 +1,20 @@
-// sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat and a wayside shrine post on the cards; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
+// sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
 //
 // 15 August is two feasts in one: Adormirea Maicii Domnului ("Sfânta Maria
 // Mare"), one of the great days of the Romanian year, and Ziua Marinei, Navy
 // Day on the Black Sea coast. The sacred side is the pilgrimage as people
 // keep it: walkers with bundles, flowers, a basket of grapes and, after
 // dark, a lantern, going on foot to a monastery (a small white one with a
-// shingle roof stands on the card farthest along their way, a wayside shrine
-// post with a few flowers on another), and on the eve and the evening of the
-// feast each one sets a small steady candle in the sand tray by its gate.
+// shingle roof stands on the card farthest along their way), and on the eve
+// and the evening of the feast each one sets a small steady candle in the
+// sand tray by its gate.
 // The feast is the Dormition, a death: so there is no image of the Virgin,
 // no bier, no clergy and no service; the walkers go in at the gate and what
-// happens inside is not shown. The monastery and the shrine carry no cross
-// or picture (the sources for the walk name the monastery and the candles
-// only), and the signal flags are chosen without crosses. The festive side
+// happens inside is not shown. The monastery carries the small plain cross
+// on its bell tower, as every church in the shows does, and no picture; the
+// sources for the walk name the monastery and the candles only, so nothing
+// else of the pilgrimage is drawn (no wayside shrine). The signal flags are
+// chosen without crosses. The festive side
 // belongs to the sailors and the ship.
 //
 //   lead  (13–14 Aug)  pilgrims set out, always walking the same way (left to
@@ -49,7 +51,7 @@
 // beam; night lights the portholes, the lanterns and the monastery's small
 // windows; cold (in August that is the southern hemisphere) puts the sailors
 // in pea coats, and snow gives caps on the cards, snow on the hats and on the
-// monastery's and the shrine's roofs. The candles burn steady: a pixel of
+// monastery's roofs. The candles burn steady: a pixel of
 // each flame flickers, nothing more.
 
 // ---- art
@@ -254,15 +256,18 @@ const SIGNALS = {
 };
 const SIGNAL_KEYS = Object.keys(SIGNALS);
 
-// The monastery the pilgrims walk to (35 × 26, seen from the side): a white
+// The monastery the pilgrims walk to (35 × 29, seen from the side): a white
 // wall with an open gate under a little shingle eave, a shingle roof and a
-// small bell tower with a shingle cap (no cross, no picture); on its left, by
-// the gate, a sand tray on legs where the candles are set (drawn on it in the
-// decoration: MON_SLOTS). The windows (j) are lit at dusk and night (the NIGHT
-// palette); snow: the top shingle of every column turns white.
-const MON_W = 35, MON_H = 26, MON_GATE = 15, MON_TRAY = 5; // the gate's and the tray's middle (art px)
+// small bell tower with a shingle cap and the small plain cross on it (the
+// one every church in the shows carries: plainCross, helper family church;
+// no picture); on its left, by the gate, a sand tray on legs where the
+// candles are set (drawn on it in the decoration: MON_SLOTS). The windows
+// (j) are lit at dusk and night (the NIGHT palette); snow: the top shingle
+// of every column under the cross turns white (roofSnow).
+const MON_W = 35, MON_H = 29, MON_GATE = 15, MON_TRAY = 5; // the gate's and the tray's middle (art px)
+const MON_TOP = 3; // the rows of the cross above the tower's cap
 function monastery(snow) {
-  const g = grid(MON_W, MON_H), row = (y, a, b, ch) => { for (let x = a; x <= b; x++) put(g, x, y, typeof ch === "function" ? ch(x) : ch); };
+  const g = grid(MON_W, MON_H - MON_TOP), row = (y, a, b, ch) => { for (let x = a; x <= b; x++) put(g, x, y, typeof ch === "function" ? ch(x) : ch); };
   const shingle = (y) => (x) => ((x + 2 * y) % 4 === 0 ? "F" : "f");
   // the roof, narrowing upwards, its eave darker
   [[7, 15, 30], [8, 14, 31], [9, 13, 32], [10, 12, 33], [11, 11, 34]].forEach(([y, a, b]) => row(y, a, b, shingle(y)));
@@ -281,18 +286,10 @@ function monastery(snow) {
   // the sand tray on its legs
   row(20, 1, 9, "Y"); row(21, 0, 10, "a");
   for (let y = 22; y <= 25; y++) { put(g, 1, y, "a"); put(g, 9, y, "a"); }
-  const out = g.map((r) => r.join(""));
-  return snow ? snowRoof(out) : out;
-}
-// Snow on a roof: the top pixel of every column drawn in shingle (f, F) turns white.
-function snowRoof(rows) {
-  const g = rows.map((r) => r.split(""));
-  for (let x = 0; x < g[0].length; x++) for (let y = 0; y < g.length; y++) {
-    if (g[y][x] === ".") continue;
-    if (g[y][x] === "f" || g[y][x] === "F") g[y][x] = "n";
-    break;
-  }
-  return g.map((r) => r.join(""));
+  g.unshift(...grid(MON_W, MON_TOP));
+  plainCross(g, 30, 0, "F");
+  const rows = out(g);
+  return snow ? roofSnow(rows, "fF", MON_TOP) : rows;
 }
 const MONASTERY = monastery(false), MONASTERY_SNOW = monastery(true);
 // The candles in the tray (no outline): a thin candle with its flame (one
@@ -302,19 +299,12 @@ const MONASTERY = monastery(false), MONASTERY_SNOW = monastery(true);
 // first; jars side by side.
 const CANDLE = ["L.", "I.", "I."], CANDLE_SHORT = ["L.", "I."], CANDLE_JAR = ["gLg", "gIg", "ggg"];
 const MON_SLOTS = {
-  open: [{ x: 5, y: 17, k: "candle" }, { x: 3, y: 18, k: "candleShort" }, { x: 7, y: 18, k: "candleShort" }, { x: 2, y: 17, k: "candle" }, { x: 8, y: 17, k: "candle" }],
-  jar: [{ x: 4, y: 17, k: "candleJar" }, { x: 1, y: 17, k: "candleJar" }, { x: 7, y: 17, k: "candleJar" }],
+  open: [{ x: 5, y: 20, k: "candle" }, { x: 3, y: 21, k: "candleShort" }, { x: 7, y: 21, k: "candleShort" }, { x: 2, y: 20, k: "candle" }, { x: 8, y: 20, k: "candle" }],
+  jar: [{ x: 4, y: 20, k: "candleJar" }, { x: 1, y: 20, k: "candleJar" }, { x: 7, y: 20, k: "candleJar" }],
 };
 // The flame's pixel that flickers (orange over the yellow, fading in and
 // out), in the top-left corner of its 2 × 2 picture.
 const FLICKER = ["R.", ".."];
-// A wayside shrine post (7 × 16): a small shingle roof over a niche with a
-// few flowers in it, on a wooden post. No cross, no picture.
-const SHRINE = [
-  "...F...", "..fFf..", ".ffFff.", "FFFFFFF", ".bbbbb.", ".bkpkb.", ".bpepb.", ".bkekb.", ".bbbbb.",
-  "...b...", "...b...", "...b...", "...b...", "...b...", "...b...", "..aaa..",
-];
-const SHRINE_SNOW = snowRoof(SHRINE);
 
 const ART = {
   woman: { frames: WOMAN, pal: SM_PAL }, woman0: { frames: WOMAN0, pal: SM_PAL }, womanSnow: { frames: snowTop(WOMAN, { maxRow: 3, thick: 2 }), ring: false, pal: SM_PAL },
@@ -332,7 +322,6 @@ const ART = {
   hat: { frames: [HAT], pal: SM_PAL }, lighthouse: { frames: [LIGHTHOUSE], pal: SM_PAL },
   monastery: { frames: [MONASTERY], pal: SM_PAL }, monasterySnow: { frames: [MONASTERY_SNOW], pal: SM_PAL },
   monasteryNight: { frames: [MONASTERY], pal: NIGHT }, monasterySnowNight: { frames: [MONASTERY_SNOW], pal: NIGHT },
-  shrine: { frames: [SHRINE], pal: SM_PAL }, shrineSnow: { frames: [SHRINE_SNOW], pal: SM_PAL },
   candle: { frames: [CANDLE], ring: false, pal: SM_PAL }, candleShort: { frames: [CANDLE_SHORT], ring: false, pal: SM_PAL },
   candleJar: { frames: [CANDLE_JAR], ring: false, pal: SM_PAL }, flicker: { frames: [FLICKER], ring: false, pal: SM_PAL },
   ...Object.fromEntries(SIGNAL_KEYS.map((k) => [`flag${k}`, { frames: [SIGNALS[k]], pal: SM_PAL }])),
@@ -621,7 +610,7 @@ function drawMonastery(box, S) {
   const slots = MON_SLOTS[candleKind(ctx)], n = Math.min(D.n, slots.length);
   for (let i = 0; i < n; i++) {
     const p = slots[i], c = S[p.k], fx = (p.x + 1 + (p.k === "candleJar" ? 1 : 0)) * 2, fy = (p.y + 1) * 2; // the flame's pixel
-    if (night) html += `<div class="sm-candle-glow" style="position:absolute;left:${fx - 6}px;top:${fy - 6}px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,110,.45),rgba(255,214,110,0) 70%)"></div>`;
+    if (night) html += steadyGlowHtml(14, fx + 1, fy + 1, { attrs: 'data-look="candle-glow"', bg: "radial-gradient(circle,rgba(255,214,110,.45),rgba(255,214,110,0) 70%)" });
     html += imgHtml(c, (p.x + 1) * 2, fy, { cls: "sm-candle", attrs: `data-k="${i}"` });
     html += imgHtml(S.flicker, fx, fy, { cls: "sm-flicker" });
   }
@@ -640,13 +629,6 @@ function addCandle(mon, ctx) {
   DECOR.redraw(mon);
   mon.data.fresh = -1;
   return true;
-}
-// A wayside shrine post on another card, near its left end.
-function shrineDecor(run, S, st) {
-  const sp = S.shrine;
-  return standOn(run, st, "shrine", sp.w, sp.h, "top-left", null, () => true, (box) => {
-    box.el.innerHTML = imgHtml(box.ctx && box.ctx.family === "snow" ? S.shrineSnow : sp, 0, 0, { style: box.ctx && box.ctx.family === "fog" ? "opacity:.6" : "" });
-  }, { inset: 22 });
 }
 // The lighthouse in fog: a soft beam sweeping slowly from a card (never flashing).
 function lighthouseDecor(run, S, st) {
@@ -997,7 +979,6 @@ async function play(run, ctx) {
     st.init = true;
     const plan = flagPlan(ctx), sw = swallowsFor(ctx);
     st.mon = monasteryDecor(run, S, st); // first: it claims the last card
-    st.shrine = shrineDecor(run, S, st);
     if (ctx.part === "day") st.offering = offeringDecor(run, S, st);
     else st.boat = paperBoatDecor(run, S, st);
     if (ctx.part === "after") { st.hat = hatDecor(run, S, st); st.swallows = swallowsDecor(run, S, st, sw); }
@@ -1057,7 +1038,7 @@ defineSeason({
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
     PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
-    MONASTERY, MONASTERY_SNOW, MON_W, MON_H, MON_GATE, MON_TRAY, MON_SLOTS, CANDLE, CANDLE_SHORT, CANDLE_JAR, SHRINE, SHRINE_SNOW, snowRoof,
+    MONASTERY, MONASTERY_SNOW, MON_W, MON_H, MON_GATE, MON_TRAY, MON_SLOTS, CANDLE, CANDLE_SHORT, CANDLE_JAR, MON_TOP,
     candleTime, candleKind, lastCard, toMonastery, fromMonastery,
     sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,
   },
