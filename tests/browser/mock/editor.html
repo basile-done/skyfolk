@@ -31,6 +31,13 @@
     mode=yaml           the dashboard's mode (default storage; also generated)
     strategy=1          the dashboard is made by a strategy (rawConfig holds it)
     fail=1              saveConfig fails on the second save
+    slow=1              the first saveConfig takes 3 s after it has set the
+                        new config (Home Assistant sets it before the
+                        request returns)
+  In today=1 mode the dialog is announced as Home Assistant does: a
+  show-dialog event for hui-dialog-edit-card when the editor opens, its
+  dialog-closed after Save or Cancel; window.codeEditor() takes the editor
+  element away while the dialog stays open (the code editor).
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -166,6 +173,7 @@ if (Q.get("today") === "1") {
       if (Q.get("fail") === "1" && window.saves.length === 2) throw new Error("Unable to save: unauthorized");
       lovelace.config = c;
       window.place();
+      if (Q.get("slow") === "1" && window.saves.length === 1) await new Promise((r) => setTimeout(r, 3000));
     },
   };
   if (Q.get("strategy") === "1") lovelace.rawConfig = { strategy: { type: "original-states" } };
@@ -194,10 +202,13 @@ if (Q.get("today") === "1") {
     el.hass = window.hass;
     el.lovelace = lovelace.config;
     el.setConfig(lovelace.config.views[0].cards[at()]);
+    window.dispatchEvent(new CustomEvent("show-dialog", { detail: { dialogTag: "hui-dialog-edit-card" } }));
     host.shadowRoot.appendChild(el);
     window.ed = el;
     return el;
   };
+  const closed = () => window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "hui-dialog-edit-card" } }));
+  window.codeEditor = () => window.ed.remove();
   // The edit dialog's Save: hui-view's saveCardConfig (setAtPath on the
   // dashboard's config at call time, then saveConfig), then the dialog closes.
   window.save = async () => {
@@ -206,8 +217,9 @@ if (Q.get("today") === "1") {
     views[0] = { ...views[0], cards };
     await lovelace.saveConfig({ ...lovelace.config, views });
     window.ed.remove();
+    closed();
   };
-  window.cancel = () => window.ed.remove();
+  window.cancel = () => { window.ed.remove(); closed(); };
 }
 if (Q.get("later") !== "1") window.openEditor();
 window.mockReady = true;

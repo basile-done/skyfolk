@@ -16,19 +16,26 @@ const h = harness();
 const DAY6 = { clock: "2026-12-06T14:00:00" };
 
 // Place the today card on the view, as Home Assistant would; → the requests
-// made from then on (p.reqs).
-async function place(p) {
+// made from then on (p.reqs). mode: the card sits under a dashboard object
+// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig }).
+async function place(p, mode = null) {
   p.reqs = [];
   p.on("request", (r) => p.reqs.push(r.url()));
-  await p.evaluate(() => {
+  await p.evaluate((mode) => {
     const tag = window.sfTest.names.todayTag, c = document.createElement(tag);
     c.setConfig({ type: `custom:${tag}` });
     c.hass = window.mock.hass;
     const hc = document.createElement("hui-card");
     hc.appendChild(c);
-    window.mock.wb.parentElement.after(hc);
+    let at = hc;
+    if (mode) {
+      at = document.createElement("div");
+      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
+      at.appendChild(hc);
+    }
+    window.mock.wb.parentElement.after(at);
     window.today = c;
-  });
+  }, mode);
   await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent));
 }
 
@@ -85,5 +92,27 @@ describe("the \"what's on today\" card", () => {
     assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /No country is chosen, so no holiday plays.*add a country under Shows\./);
     await p.keyboard.press("Escape");
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+
+  h.test("a YAML dashboard (Home Assistant opens no card editor there): the line and the dialog say how to set the Skyfolk card's YAML", async (p) => {
+    await place(p, "yaml");
+    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: add one in the Skyfolk card's YAML");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    const body = await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent);
+    assert.match(body, /No country is chosen, so no holiday plays; the everyday shows still come with their weather\./);
+    assert.doesNotMatch(body, /edit this card/);
+    assert.match(body, /This dashboard is kept in YAML, so Home Assistant opens no card editor on it.*type: custom:skyfolk-card.*add shows: holding cultures: \[\.\.\.\].*romania/);
+    await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => !!window.savedHere), false, "nothing written");
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+
+  h.test("a dashboard Home Assistant makes for you: take control first", async (p) => {
+    await place(p, "generated");
+    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: take control of this dashboard to pick one");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /Take control first \(Edit dashboard, then Take control\), then edit this card\./);
+    await p.keyboard.press("Escape");
   }, { ...DAY6, cfg: { shows: { cultures: [] } } });
 });

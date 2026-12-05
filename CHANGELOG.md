@@ -41,8 +41,11 @@ from 1 to 99).
 - The "what's on today" card: tap it to read what each of today's shows is
   about; with no country chosen it asks you to pick one. Its editor is now
   the whole Skyfolk editor: Save writes the settings into the Skyfolk card
-  (the background card, which has no box of its own in edit mode). On a
-  dashboard kept in YAML it gives you the YAML to paste instead.
+  (the background card, which has no box of its own in edit mode); a Save
+  takes two undos to take back. On a dashboard kept in YAML, where Home
+  Assistant opens no card editor, the card says how to set the Skyfolk
+  card's YAML instead; on one Home Assistant makes for you, to take
+  control first.
 - README: a quick start comes first.
 - A scroll no longer stops a flying sleigh or bird.
 - Ignat: a softer dream. 1 Iunie: chalk under snow.

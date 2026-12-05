@@ -34,8 +34,12 @@ planned.
    holidays), tick or untick single holidays, and preview a show with its
    ▶ button (it plays on the dashboard once you close the dialog). **Save**
    writes the settings into the Skyfolk card; the "what's on today" card
-   keeps nothing of its own. On a dashboard kept in YAML, the editor shows
-   the YAML to paste into the Skyfolk card instead.
+   keeps nothing of its own. On a dashboard kept in YAML, Home Assistant
+   opens no card editor, so set the options in the Skyfolk card's YAML
+   (for example `shows:` with `cultures: [romania]`, see
+   [Configuration](#configuration)); the "what's on today" card says so when
+   tapped. A dashboard Home Assistant makes for you has to be taken over
+   first (**Edit dashboard**, then **Take control**).
 
 A new card starts with the calendar of your home's country when Skyfolk has
 one (otherwise no holidays are ticked, and the "what's on today" card asks
@@ -196,8 +200,14 @@ differs from the defaults; options it has no control for (`bands`,
   (two saves of the dashboard: Home Assistant's own, then the move); the
   editor names the Skyfolk card it edits (the first one drawing, on this
   view or another) and says why when it cannot save (no Skyfolk card yet,
-  a dashboard made by a strategy or by Home Assistant, or kept in YAML,
-  where it shows the YAML to paste instead).
+  a dashboard made by a strategy or by Home Assistant). On a dashboard
+  kept in YAML Home Assistant opens no card editor at all: the card's line
+  and its tap dialog say how to set the Skyfolk card's YAML instead
+  (`shows:` with `cultures: [...]`), and for a dashboard made by a strategy
+  or by Home Assistant, to take control first. Undo in Home Assistant's
+  edit mode takes back one save at a time, so a Save from this editor
+  takes two undos; after one, the card says that settings are waiting in
+  it.
 
 **About the Calendars.** Holidays are grouped into Calendars, and into
 national and regional ones, only to make picking easier. The grouping says

@@ -161,7 +161,7 @@ const TEXT = {
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
-  resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now and is dropped when you save.",
+  resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now; it is dropped when you change any setting and save.",
   "setting.shows.cultures": "the countries followed",
   "setting.shows.holidays": "the holidays ticked by hand",
   "setting.shows.everyday": "the everyday shows",
@@ -176,7 +176,7 @@ const TEXT = {
   "target.strategy": "This dashboard is made by a strategy, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control), or set Skyfolk up in YAML.",
   "target.generated": "This dashboard is made by Home Assistant until you take control of it (Edit dashboard, then Take control). Nothing can be saved here until then.",
   "target.yaml": "This dashboard is kept in YAML, so the editor cannot save it. Change the settings here and copy the YAML below into the Skyfolk card's entry.",
-  "target.pending": "Settings from an earlier Save are waiting in this card; they are shown here. Press Save to write them into the Skyfolk card.",
+  "target.pending": "Settings from an earlier Save are waiting in this card; they are shown here. Change any setting (changing it back is fine) and press Save to write them into the Skyfolk card.",
   yamlFor: "YAML of the Skyfolk card",
   // what the editor cannot show
   unreadable: "This part was written by hand in a form the editor does not know; edit it in YAML.",
@@ -1342,7 +1342,9 @@ class Editor {
     this.carried = !!p && !this.ro;
     this.cfg = p ? p.config : this.target && this.target.state === "ok" ? this.target.config : {};
     this.render();
-    if (this.carried) this.send(); // a fresh key: Save writes what was waiting
+    // Settings waiting from an earlier Save are shown (with a note), not
+    // handed to the dialog yet: the first change hands them on with this
+    // editor's key, so that Cancel right away asks nothing.
     this.start();
   }
 
@@ -1358,12 +1360,14 @@ class Editor {
   }
 
   // Settings an update reset: shown at their new default with a note, and
-  // dropped from the stored text at once, so that Save drops them.
+  // dropped from the editor's text at once; that text reaches the dialog
+  // with the first change (opening the editor hands the dialog nothing, so
+  // Cancel right away asks nothing), and Save then drops them.
   start() {
     if (this.started) return;
     this.started = true;
     this.wasReset = resetBy(this.cfg);
-    if (this.wasReset.length && !this.ro) this.commit(canonical(this.cfg, Object.keys(this.cfg)));
+    if (this.wasReset.length && !this.ro) { this.cfg = canonical(this.cfg, Object.keys(this.cfg)); this.render(); }
   }
 
   set hass(h) {

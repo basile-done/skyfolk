@@ -13,14 +13,22 @@ const TODAY_TEXT = {
   none: "No holiday today",
   noCountry: "No country chosen: edit this card to pick one",
   noCountryLine: "No country is chosen, so no holiday plays; the everyday shows still come with their weather. To pick one, edit this card (Edit dashboard, then Edit on this card) and add a country under Shows.",
+  "noCountry.yaml": "No country chosen: add one in the Skyfolk card's YAML",
+  "noCountry.generated": "No country chosen: take control of this dashboard to pick one",
+  "noCountry.strategy": "No country chosen: take control of this dashboard to pick one",
+  noCountryShort: "No country is chosen, so no holiday plays; the everyday shows still come with their weather.",
+  "setup.yaml": "This dashboard is kept in YAML, so Home Assistant opens no card editor on it and this card cannot set Skyfolk up. Set it in the Skyfolk card's YAML instead (its entry with type: {type}): to pick countries, add shows: holding cultures: [...] with your countries' calendars, for example cultures: [romania, france]. The calendars are {list}. The README lists every option.",
+  "setup.generated": "Home Assistant makes this dashboard until you take control of it, so this card cannot set Skyfolk up yet. Take control first (Edit dashboard, then Take control), then edit this card.",
+  "setup.strategy": "A strategy makes this dashboard, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control) and then edit this card, or set Skyfolk up in YAML.",
   about: "About today",
   "pending.saving": "Saving the settings into the Skyfolk card…",
-  "pending.failed": "The settings could not be written into the Skyfolk card ({why}). Nothing is lost: they are kept in this card. Open its editor and press Save to try again.",
-  "pending.waiting": "Settings for the Skyfolk card are waiting in this card. Open its editor and press Save to write them into the Skyfolk card.",
+  "pending.failed": "The settings could not be written into the Skyfolk card ({why}). Nothing is lost: they are kept in this card. Open its editor, change any setting (changing it back is fine) and press Save to try again.",
+  "pending.waiting": "Settings for the Skyfolk card are waiting in this card, from a Save that did not finish or was undone halfway. To write them into the Skyfolk card, open this card's editor, change any setting (changing it back is fine) and press Save. After an undo, undo once more to drop them.",
   "why.yaml": "this dashboard is kept in YAML",
   "why.generated": "Home Assistant makes this dashboard until you take control of it",
   "why.strategy": "a strategy makes this dashboard",
   "why.none": "there is no Skyfolk card on the dashboard",
+  "why.missing": "this card was not found in the dashboard's configuration",
   close: "Close",
   "phase.dawn": "Dawn",
   "phase.morning": "Morning",
@@ -152,19 +160,24 @@ function aboutLines(w) {
   return list.filter((s) => s.about && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ name: s.name, about: s.about }));
 }
 // The line about settings waiting in this card for the Skyfolk card
-// (core/77-dashboard.js), or "".
-function pendingText(cfg) {
+// (core/77-dashboard.js), or "". inDash: the card sits in the dashboard
+// (lovelaceOf); in the edit dialog's preview, before Save, it says nothing
+// unless the save is really under way.
+function pendingText(cfg, inDash = true) {
   const p = pendingOf(cfg);
   if (!p) return "";
   const st = DASH.status.get(p.id);
   if (st && st.state === "saving") return tt("pending.saving");
+  if (!inDash) return "";
   if (st && st.state === "failed") return tt("pending.failed", { why: TODAY_TEXT[`why.${st.message}`] ? tt(`why.${st.message}`) : st.message });
   return DASH.ids.has(p.id) ? tt("pending.saving") : tt("pending.waiting");
 }
-// The card's one line: the shows due, or why there are none.
-function summaryText(w) {
+// The card's one line: the shows due, or why there are none. ro: why the
+// dashboard cannot be saved from a card editor ("yaml", "generated",
+// "strategy": dashReadOnly), or null.
+function summaryText(w, ro = null) {
   if (w.off) return tt("off");
-  if (w.noCountry) return tt("noCountry");
+  if (w.noCountry) return ro && TODAY_TEXT[`noCountry.${ro}`] ? tt(`noCountry.${ro}`) : tt("noCountry");
   if (!w.shows.length) return tt("none");
   return w.shows.map((b) => `${b.name} · ${shortPart[b.part]}`).join(", ");
 }
@@ -200,6 +213,20 @@ function todayLocale(hass) {
   try { return Intl.DateTimeFormat.supportedLocalesOf([l]).length ? l : "en"; } catch (e) { return "en"; }
 }
 
+// Why this card's dashboard cannot be saved from a card editor ("yaml":
+// Home Assistant opens no editor on a YAML dashboard; "generated",
+// "strategy": not until somebody takes control), or null (also in the edit
+// dialog's preview, which has no dashboard above it).
+function todayMode(host) {
+  const found = lovelaceOf(host);
+  return found ? dashReadOnly(found.lovelace) : null;
+}
+// How to set Skyfolk up where the editor cannot (ro: todayMode), or "".
+function setupText(ro) {
+  if (!ro || !TODAY_TEXT[`setup.${ro}`]) return "";
+  return tt(`setup.${ro}`, { type: BACKGROUND_TYPES[0], list: andOf(Object.keys(CULTURES)) });
+}
+
 // The card's state now: the data and its lines, from the Skyfolk card on
 // the page (or a stand-in, todaySource). Worked out again only when the day,
 // the config or the weather and phase change, not on every state update.
@@ -218,9 +245,9 @@ function mount(host) {
     <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
   const render = () => {
-    const w = todayNow(host);
-    card.querySelector(".s").textContent = summaryText(w);
-    const pw = card.querySelector(".pw"), pt = pendingText(host._config);
+    const w = todayNow(host), ro = todayMode(host);
+    card.querySelector(".s").textContent = summaryText(w, ro);
+    const pw = card.querySelector(".pw"), pt = pendingText(host._config, !!lovelaceOf(host));
     pw.textContent = pt;
     pw.hidden = !pt;
     card.title = tt("tap");
@@ -229,7 +256,7 @@ function mount(host) {
     // The core's own check (the address switch sf_preview=…,force counts),
     // without the editor preview's force, which lasts one window only.
     const reduced = SHOW.deviceReduced();
-    const top = [...(w.noCountry ? [tt("noCountryLine")] : []), ...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
+    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
     const about = aboutLines(w);
     root.querySelector(".body").innerHTML = (about.length ? `<div class="ab"><h3>${esc(tt("about"))}</h3>${about.map((a) => `<p><b>${esc(a.name)}.</b> ${esc(a.about)}</p>`).join("")}</div>` : "")
       + top.map((l) => `<p>${esc(l)}</p>`).join("")
@@ -253,4 +280,4 @@ function mount(host) {
 }
 
 // The card's code, handed to the shell: { mount, pure } (pure: for the unit tests).
-const TODAY_API = { mount, pure: { whatsOn, phaseLines, summaryText, partText, whenText, aboutLines, pendingText, TODAY_TEXT } };
+const TODAY_API = { mount, pure: { whatsOn, phaseLines, summaryText, partText, whenText, aboutLines, pendingText, setupText, todayMode, TODAY_TEXT } };

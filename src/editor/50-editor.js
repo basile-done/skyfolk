@@ -217,7 +217,9 @@ class Editor {
     this.carried = !!p && !this.ro;
     this.cfg = p ? p.config : this.target && this.target.state === "ok" ? this.target.config : {};
     this.render();
-    if (this.carried) this.send(); // a fresh key: Save writes what was waiting
+    // Settings waiting from an earlier Save are shown (with a note), not
+    // handed to the dialog yet: the first change hands them on with this
+    // editor's key, so that Cancel right away asks nothing.
     this.start();
   }
 
@@ -233,12 +235,14 @@ class Editor {
   }
 
   // Settings an update reset: shown at their new default with a note, and
-  // dropped from the stored text at once, so that Save drops them.
+  // dropped from the editor's text at once; that text reaches the dialog
+  // with the first change (opening the editor hands the dialog nothing, so
+  // Cancel right away asks nothing), and Save then drops them.
   start() {
     if (this.started) return;
     this.started = true;
     this.wasReset = resetBy(this.cfg);
-    if (this.wasReset.length && !this.ro) this.commit(canonical(this.cfg, Object.keys(this.cfg)));
+    if (this.wasReset.length && !this.ro) { this.cfg = canonical(this.cfg, Object.keys(this.cfg)); this.render(); }
   }
 
   set hass(h) {

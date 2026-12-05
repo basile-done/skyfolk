@@ -43,22 +43,30 @@ function setAtPath(root, path, value) {
   else copy[k] = v;
   return copy;
 }
-// Every card of a view with its path, in page order: the view's cards, each
-// section's cards, and the cards inside stacks and grids (cards: [...]) and
-// conditional cards (card: {...}), at any depth. A view made by a strategy
-// has no cards of its own in the configuration.
+// Every card of a view with its path, in page order: any map with a `type`
+// below the view, found by walking every map and list under it (the view's
+// cards, each section's cards, stacks and grids, a conditional card's card,
+// and the containers other cards bring: tabs, pop-ups, expanders), at most
+// VIEW_WALK.depth levels down and VIEW_WALK.nodes maps and lists per view.
+// The walk does not go into a Skyfolk or today card (their settings hold no
+// cards; the today card's transient key holds a copy of the Skyfolk card's),
+// nor into a view or section made by a strategy (no cards of its own in the
+// configuration).
+const VIEW_WALK = { depth: 32, nodes: 5000 };
 function viewCards(view, base) {
   const out = [];
-  const visit = (c, p, depth) => {
-    if (!isPlainMap(c) || depth > 12) return;
-    out.push({ path: p, card: c });
-    if (Array.isArray(c.cards)) c.cards.forEach((x, i) => visit(x, [...p, "cards", i], depth + 1));
-    if (isPlainMap(c.card)) visit(c.card, [...p, "card"], depth + 1);
-  };
-  const list = (cards, at) => (Array.isArray(cards) ? cards : []).forEach((c, i) => visit(c, [...at, "cards", i], 0));
   if (!isPlainMap(view) || view.strategy) return out;
-  list(view.cards, base);
-  (Array.isArray(view.sections) ? view.sections : []).forEach((s, i) => { if (isPlainMap(s) && !s.strategy) list(s.cards, [...base, "sections", i]); });
+  let nodes = 0;
+  const walk = (v, p, depth) => {
+    if (depth > VIEW_WALK.depth || ++nodes > VIEW_WALK.nodes) return;
+    if (Array.isArray(v)) return v.forEach((x, i) => { if (x && typeof x === "object") walk(x, [...p, i], depth + 1); });
+    if (!isPlainMap(v) || (depth && v.strategy)) return;
+    const card = depth > 0 && typeof v.type === "string";
+    if (card) out.push({ path: p, card: v });
+    if (card && (isBackgroundCard(v) || isTodayCard(v))) return;
+    for (const [k, x] of Object.entries(v)) if (x && typeof x === "object") walk(x, [...p, k], depth + 1);
+  };
+  walk(view, base, 0);
   return out;
 }
 // The views of a dashboard's config (none for a strategy dashboard).
@@ -157,20 +165,37 @@ function dashReadOnly(lovelace) {
 // The transient keys this page's editors handed out (in memory, never
 // stored): only those are moved, and only by this page, so a viewer on
 // another device never writes. status: id → { state: "saving" | "failed",
-// message }, for the today card's line.
-const DASH = { ids: new Set(), moving: new Set(), status: new Map(), WAIT: 1500 };
+// message }, for the today card's line. WAIT: the first look after the
+// today card was handed a key; STABLE: how long the dashboard's config must
+// have stayed the same object before the second save starts (a save
+// replaces it); seen: the config last looked at and since when.
+const DASH = { ids: new Set(), moving: new Set(), status: new Map(), WAIT: 1500, STABLE: 1000, seen: { config: null, at: 0 }, again: 0 };
 const dashId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+// Could a save of the dashboard be under way, so that the second save must
+// wait? While Home Assistant's card dialog is open (DIALOG.edit: also when
+// the user saves from its code editor, where no editor of ours is open), or
+// a today card's editor is open, or the dashboard's config (found: the
+// page's, lovelaceOf) changed less than DASH.STABLE ago.
+function dashBusy(found) {
+  if (DIALOG.edit || [...EDITOR.shells].some((s) => s._today)) return true;
+  const config = found && found.lovelace ? found.lovelace.config : null, now = Date.now();
+  if (config !== DASH.seen.config) DASH.seen = { config, at: now };
+  return now - DASH.seen.at < DASH.STABLE;
+}
 // Move one transient key into the Skyfolk card (one save of the dashboard).
 // → "moved", "waiting" (the dashboard does not hold it yet: the dialog was
 // not saved), "failed" (DASH.status says why) or "none" (no dashboard here).
-async function dashMove(id, found = pageLovelace()) {
+// final: the dialog has closed and the today card holding the key is on
+// the dashboard, so a dashboard that does not hold the key now will not
+// ("missing": a failure the card names, instead of waiting for ever).
+async function dashMove(id, found = pageLovelace(), final = false) {
   if (!DASH.ids.has(id) || DASH.moving.has(id)) return "waiting";
   if (!found) return "none";
   const ro = dashReadOnly(found.lovelace);
   const fail = (message) => { DASH.ids.delete(id); DASH.status.set(id, { state: "failed", message }); return "failed"; };
   if (ro) return fail(ro);
   const m = pendingMove(found.lovelace.config, id);
-  if (m.error === "missing") return "waiting";
+  if (m.error === "missing") return final ? fail("missing") : "waiting";
   if (m.error) return fail(m.error);
   DASH.moving.add(id);
   DASH.status.set(id, { state: "saving" });
@@ -186,8 +211,16 @@ async function dashMove(id, found = pageLovelace()) {
   }
 }
 // After an editor closed (Save or Cancel): every key of this page that the
-// dashboard now holds is moved.
-async function dashMoveAll() {
-  const found = pageLovelace();
-  for (const id of [...DASH.ids]) await dashMove(id, found);
+// dashboard now holds is moved, once no save can be under way (dashBusy;
+// looked at again every half second, for two minutes at most). The page's
+// dashboard is found again for each key: Home Assistant replaces its
+// dashboard object on every save.
+async function dashMoveAll(tries = 0) {
+  clearTimeout(DASH.again);
+  if (!DASH.ids.size) return;
+  if (dashBusy(pageLovelace())) {
+    if (tries < 240) DASH.again = setTimeout(() => dashMoveAll(tries + 1), 500);
+    return;
+  }
+  for (const id of [...DASH.ids]) await dashMove(id, pageLovelace());
 }

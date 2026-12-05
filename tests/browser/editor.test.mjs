@@ -336,16 +336,16 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $ed(".also").textContent), "Also set in YAML: preview");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { christmas: "no" } }, preview: { phase: "night" } } });
 
-  edTest("not in this version: listed with a remove button; reset by an update: named, and dropped at once so that Save drops it; Reset all with an inline confirm", async (p) => {
+  edTest("not in this version: listed with a remove button; reset by an update: named, and dropped with the first change so that Save drops it (opening hands the dialog nothing); Reset all with an inline confirm", async (p) => {
     await ready(p);
     await helpers(p);
     const got = await p.evaluate(() => ({ unk: [...window.ed.shadowRoot.querySelectorAll(".unk li")].map((li) => li.firstChild.textContent), reset: $ed(".rs").textContent, first: window.changes[0] && window.changes[0].config }));
     assert.deepEqual(got.unk, ["country atlantis", "holiday zz-future"]);
-    assert.match(got.reset, /^Reset by an update: Take breaks\. The value stored before has no effect now and is dropped when you save\.$/);
-    assert.deepEqual(got.first, { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } }, "the old value goes from the text");
-    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.match(got.reset, /^Reset by an update: Take breaks\. The value stored before has no effect now; it is dropped when you change any setting and save\.$/);
+    assert.equal(got.first, undefined, "opening hands the dialog nothing, so Cancel asks nothing");
     await p.getByRole("button", { name: "Remove country atlantis" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "zz-future": true } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, shows: { holidays: { "zz-future": true } } }, "the first change: the old value goes from the text too");
+    assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: Take breaks\./, "the note stays");
     await p.evaluate(() => window.ed.setConfig($last().config));
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     assert.match(await p.evaluate(() => $ed(".rst .ask").textContent), /Every setting of the card goes back to its default\. Nothing is stored until you press Save\./);
@@ -462,6 +462,21 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     assert.match(await p.evaluate(() => $ed(".lbl").textContent), /^Romania · France/);
   }, { haform: true, query: { today: "1" } });
 
+  edTest("saved from the code editor while the dialog's own save is still under way: the second save waits for the dialog to close", async (p) => {
+    await opened(p);
+    await p.getByLabel("Add a country").selectOption("france");
+    await p.evaluate(() => window.codeEditor()); // the GUI editor goes; the dialog stays open
+    assert.equal(await p.evaluate(() => window.sfTest.DIALOG.edit), true);
+    const saving = p.evaluate(() => window.save()); // the first save sets the config at once, and answers after 3 s
+    await until(p, () => window.saves.length === 1);
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.equal(await p.evaluate(() => window.saves.length), 1, "no second save while the first is in flight");
+    await saving;
+    await until(p, () => window.saves.length === 2);
+    assert.equal(await p.evaluate(() => window.sfTest.DIALOG.edit), false);
+    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards), [{ type: T }, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }]);
+  }, { haform: true, query: { today: "1", slow: "1" } });
+
   edTest("Cancel: nothing is saved and nothing moves", async (p) => {
     await opened(p);
     await p.getByLabel("Add a country").selectOption("france");
@@ -526,11 +541,17 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     assert.match(await pw(p), /^The settings could not be written into the Skyfolk card \(Unable to save: unauthorized\)\. Nothing is lost/);
     const kept = await p.evaluate(() => window.lovelace.config.views[0].cards[0].save_to_skyfolk_card.config);
     assert.deepEqual(kept.shows, { cultures: ["romania", "france"] }, "kept in the today card");
-    // opened again: the waiting settings are shown and handed to the dialog at once
+    // opened again: the waiting settings are shown, and handed to the dialog with the first change
     await p.evaluate(() => { window.changes.length = 0; window.openEditor(); });
     await opened(p);
     assert.equal(await p.evaluate(() => !$ed(".tp").hidden), true);
-    assert.deepEqual(await p.evaluate(() => $last().config.save_to_skyfolk_card.config.shows), { cultures: ["romania", "france"] });
+    assert.match(await p.evaluate(() => $ed(".tp").textContent), /Change any setting \(changing it back is fine\) and press Save/);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await p.evaluate(() => window.changes.length), 0, "opening hands the dialog nothing: Cancel asks nothing");
+    await p.getByLabel("Add a country").selectOption("germany");
+    await p.getByRole("switch", { name: /^Germany: National/ }).click();
+    await p.getByRole("switch", { name: /^Germany: Regional/ }).click();
+    assert.deepEqual(await p.evaluate(() => $last().config.save_to_skyfolk_card.config.shows), { cultures: ["romania", "france"] }, "changed and changed back: the waiting settings, with this editor's key");
     await p.evaluate(() => window.save());
     await until(p, () => window.saves.length === 4);
     assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards), [{ type: T }, { type: S, intensity: 0.8, shows: { cultures: ["romania", "france"] } }]);

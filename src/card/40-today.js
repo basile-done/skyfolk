@@ -47,18 +47,22 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 
   // Settings this page's editor handed the dialog, now saved in this card's
-  // entry: moved into the Skyfolk card once no today editor is open (the
-  // dialog has finished its own save), after a short wait otherwise
-  // (DASH.WAIT), so the two saves do not cross. Only the page whose editor
-  // made the key moves it (DASH.ids).
+  // entry: moved into the Skyfolk card once no save can be under way
+  // (dashBusy: Home Assistant's card dialog closed, no today editor open,
+  // the dashboard's config unchanged for a moment), so the two saves do not
+  // cross; the first look after DASH.WAIT, then every half second. Only the
+  // page whose editor made the key moves it (DASH.ids). A card on the
+  // dashboard whose key the dashboard does not hold once all is quiet says
+  // so (dashMove's final) instead of waiting for ever.
   _tryMove(tries = 0) {
     clearTimeout(this._mv);
     const p = pendingOf(this._config);
     if (!p || !DASH.ids.has(p.id) || tries > 240) return;
     this._mv = setTimeout(() => {
       if (!this.isConnected) return;
-      if ([...EDITOR.shells].some((s) => s._today)) return this._tryMove(tries + 1);
-      dashMove(p.id, lovelaceOf(this)).then(() => { if (this._ui) this._ui.update(); });
+      const found = lovelaceOf(this);
+      if (found && dashBusy(found)) return this._tryMove(tries + 1);
+      dashMove(p.id, found, !!found).then(() => { if (this._ui) this._ui.update(); });
     }, tries ? 500 : DASH.WAIT);
   }
 
