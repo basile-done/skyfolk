@@ -2,8 +2,10 @@
 // the toss, and the sky reading after it (the punchline: the sign settles on
 // the snowflake in the sun, on the bud in rain and fog, on nothing under
 // cloud, and does not come in exceptional weather); the stir at dawn, the
-// candles lit at dusk and the first crêpe on the wardrobe; a forced miss in
-// the morning (the box still goes up); the wind and the wardrobe's crêpe;
+// candles lit at dusk and the first crêpe on the wardrobe; the crib put away
+// in the morning (the santons wrapped one by one, the last one patted, laid
+// in the box, the box up on the wardrobe); a forced miss in the morning (the
+// box still goes up); the wind and the wardrobe's crêpe;
 // the evening's eaten crêpe; the child alone in the small hours; a phone
 // with and without cards; the real dates. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -134,6 +136,34 @@ describe("La Chandeleur", () => {
     await until(p, () => __ate, null, 60000);
     assert.equal(await p.evaluate(() => __bad), 0, "the carrying pose always holds a picture");
   }, opts({ condition: "sunny", phase: "morning" }, { miss: true, rnd: 0.9 }, { timeout: 150000 }));
+
+  h.test("the morning: the santons stand by the open box; the child wraps each, pats the last, lays them in; the closed box goes up; no figurine ever flies", async (p) => {
+    await p.evaluate(() => {
+      window.__pk = { shown: 0, wrapped: 0, pat: false, inBox: 0, flying: [], bad: 0 };
+      setInterval(() => {
+        const b = T.decor("santons")[0], k = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
+        if (b) {
+          const sant = [...b.querySelectorAll(".sn img")], box = b.querySelector(".pk img");
+          __pk.shown = Math.max(__pk.shown, sant.length);
+          __pk.wrapped = Math.max(__pk.wrapped, sant.filter((img) => __fr(img) >= 4).length);
+          if (box) __pk.inBox = Math.max(__pk.inBox, __fr(box));
+        }
+        if (k && [15, 16].includes(__af(k))) __pk.pat = true;
+        if (k && __af(k) === 11 && !k.querySelector('[data-look="held"]')) __pk.bad++;
+        for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) if (!["cook", "child", "crepe", "sign", "box"].includes(a.dataset.sfActor)) __pk.flying.push(a.dataset.sfActor);
+      }, 30);
+    });
+    await until(p, () => T.decor("santons").some((b) => b.querySelectorAll(".sn img").length === 4 && b.querySelector(".pk img")), null, 20000);
+    await until(p, () => __boxes("armoire")[0] === 1, null, 90000);
+    const r = await p.evaluate(() => __pk);
+    assert.equal(r.shown, 4, "four santons by the box");
+    assert.ok(r.wrapped >= 1, "wrapped in paper");
+    assert.equal(r.inBox, 5, "the box filled and closed");
+    assert.equal(r.pat, true, "the last one gets a pat");
+    assert.deepEqual([...new Set(r.flying)], [], "no figurine is ever an actor (nothing thrown or dropped; only the closed box is set up on the wardrobe)");
+    assert.equal(r.bad, 0, "the carrying pose always holds something");
+    assert.equal(await p.evaluate(() => T.decor("santons").every((b) => !b.querySelector(".sn, .pk"))), true, "the row is empty: all in the box, the box gone up");
+  }, opts({ condition: "sunny", phase: "morning" }, { rnd: 0.9 }, { timeout: 150000, query: { cols: "1" } })); // full-width cards: room for the row
 
   h.test("a windy afternoon, the crêpe for the wardrobe: Mamie never steps onto the kitchen, the child reacts to the sign empty-handed, the crêpe goes up", async (p) => {
     await p.evaluate(() => {
