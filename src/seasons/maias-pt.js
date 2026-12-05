@@ -391,13 +391,13 @@ async function outOf(X, k, kind, f, d, y) {
   m.a.el.style.opacity = "0";
   C.place(m.a, doorX(b), y, d);
   C.pose(m.a, f, d);
-  await $(C.move(m.a.el, [{ opacity: 0 }, { opacity: 1 }], 300));
+  await $(throughDoor(C, m.a, m.a.x, true, { step: 0, d }));
   return m;
 }
 async function into(X, m, k) {
   const { C, st } = X;
   setDoor(st, k, 1);
-  await $(C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 400));
+  await $(throughDoor(C, m.a, m.a.x, false, { step: 0, ms: 400 }));
   setDoor(st, k, 0);
   m.in = true;
   return true;

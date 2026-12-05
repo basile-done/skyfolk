@@ -30,13 +30,7 @@ const PPD_PAL = {
   x: "#7c4a2c", X: "#ab6c46", // fired clay
   i: "#bdbab4", I: "#8f8c87", // grey hair and its shade
 };
-// The doors: one frame list, three paints (D door, G its frame, B the wall
-// band, Q the neighbour's dress, q her hair).
-const DOOR_PAL = {
-  portaAzul: { D: "#2f5fa8", G: "#4f7fc4", B: "#2f5fa8", Q: "#7d8fa8", q: "#9a9a9a" },
-  portaVerde: { D: "#3f6b4a", G: "#5c8a66", B: "#d6a12a", Q: "#8a4a4a", q: "#5b3a22" },
-  portaCastanha: { D: "#7a4a2a", G: "#9a6a44", B: "#8b9099", Q: "#4f6a8a", q: "#2a2a2a" },
-};
+// The doors: one frame list (houseFront), three paints (DOOR_PAL).
 const DOORS = Object.keys(DOOR_PAL);
 
 // The children, 12 × 16, facing right: 0-3 walk, 4 jump, 5 slip, then KF.
@@ -188,32 +182,10 @@ function tabuleiro(n, c) {
 }
 const TABULEIRO = [tabuleiro(0, "f"), tabuleiro(3, "m"), tabuleiro(6, "m"), tabuleiro(6, "M"), tabuleiro(5, "M"), tabuleiro(0, "cloth")];
 
-// A house front, 18 × 20: 0 shut, 1 ajar, 2 open (the neighbour with a tray
-// of cakes), 3 her near arm out, the tray on the other, 4 a wave.
-function porta(f) {
-  const g = grid(18, 20), [P, H] = pen(g);
-  H(0, 17, 0, "X");
-  for (let x = 0; x < 18; x++) P(x, 1, x % 2 ? "x" : "X");
-  for (let y = 2; y < 20; y++) { H(0, 17, y, y >= 17 ? "B" : "h"); P(17, y, y >= 17 ? "B" : "W"); }
-  H(4, 13, 3, "G");
-  for (let y = 4; y <= 17; y++) { P(4, y, "G"); P(13, y, "G"); H(5, 12, y, f ? "k" : "D"); }
-  if (f === 0) { P(11, 11, "y"); H(8, 9, 6, "v"); H(8, 9, 7, "v"); }
-  if (f === 1) { H(8, 12, 4, "D"); for (let y = 4; y <= 17; y++) H(8, 12, y, "D"); P(11, 11, "y"); }
-  if (f >= 2) {
-    for (let y = 4; y <= 17; y++) P(5, y, "D");
-    H(8, 10, 5, "q"); H(7, 11, 6, "q"); P(7, 7, "q"); P(11, 7, "q"); H(8, 10, 7, "s"); H(8, 10, 8, "s"); P(8, 8, "k"); P(10, 8, "k");
-    for (let y = 9; y <= 17; y++) H(7, 11, y, "Q");
-    for (let y = 11; y <= 16; y++) H(8, 10, y, "c");
-    if (f === 2) { H(9, 13, 12, "l"); H(10, 12, 13, "b"); P(10, 11, "M"); P(12, 11, "M"); }
-    else {
-      H(4, 7, 12, "l"); H(5, 6, 13, "b"); P(5, 11, "M"); P(7, 11, "M");
-      if (f === 3) { P(12, 11, "Q"); P(13, 12, "Q"); P(14, 12, "s"); } else { P(12, 9, "Q"); P(12, 8, "Q"); P(12, 7, "s"); }
-    }
-  }
-  H(4, 13, 18, "t"); H(4, 13, 19, "t");
-  return out(g);
-}
-const PORTA = [0, 1, 2, 3, 4].map(porta);
+// A house front, 18 × 20: 0 shut, 1 ajar, 2 open (the neighbour in an apron
+// with a tray of cakes), 3 her near arm out, the tray on the other, 4 a wave.
+const PORTA = [0, 1, 2, 3, 4].map((f) => houseFront(f, { shade: "W", bowl: "b", dress: (g) => { for (let y = 11; y <= 16; y++) hl(g, 8, 10, y, "c"); },
+  more: (g) => (f === 2 ? [10, 12] : [5, 7]).forEach((x) => px(g, x, 11, "M")) }));
 
 // The bread oven, 20 × 16: 0 cold, 1 low embers, 2 hot (the ember colours,
 // E and F, appear in this sprite only).
@@ -375,32 +347,41 @@ async function giveTo(X, s, m, f, face, hand) {
 }
 // A door that gives: the knock, the chant, the door opens, a gift for each, a wave.
 async function giving(X, s, o) {
-  const { C, M, P, st, run } = X, d = st.doors, face = Math.sign(s.cx - M[0].a.x) || 1;
+  const { C, M, P, st } = X, d = st.doors, face = Math.sign(s.cx - M[0].a.x) || 1;
   M.forEach((m) => { m.a.speed = X.speed; C.pose(m.a, KF.stand, face); });
-  await $(C.wait(300));
-  await knock(X, s);
-  if (!P.hurry) {
-    await knock(X, s);
-    if (P.picture) rhyme(X, M[0].a, 0);
-    await $(C.hold(M.map((m) => [m.a, [KF.chant, KF.stand]]), P.chant, 400));
-  }
-  for (const [f, ms] of P.hurry ? [[2, 300], [3, 200]] : [[1, 250], [2, 450], [3, 0]]) { spotFrame(d, s, f); if (ms) await $(C.wait(ms)); }
-  for (const m of M) {
-    const hand = o.hand && o.hand(m);
-    await giveTo(X, s, m, o.gift(m), face, hand);
-    C.pose(m.a, KF.stand, face);
-    if (o.filled) o.filled(m, hand);
-    await $(C.wait(P.hurry ? 80 : 200));
-  }
-  spotFrame(d, s, 4);
-  if (!P.hurry) {
-    await Promise.all(M.map((m) => C.jump(m.a, m.a.x, m.a.y, 6, KF.cheer, 320)));
-    if (P.picture && Math.random() < 0.5) rhyme(X, M[0].a, 1);
-  }
-  await $(C.wait(P.hurry ? 300 : 500));
-  M.forEach((m) => C.pose(m.a, KF.stand, face));
-  run.later(1800, () => spotFrame(d, s, 1));
-  run.later(2400, () => spotFrame(d, s, P.ajar ? 1 : 0));
+  const ok = await doorStop(C, (f) => spotFrame(d, s, f), {
+    hold: async () => {
+      await $(C.wait(300));
+      await knock(X, s);
+      if (!P.hurry) {
+        await knock(X, s);
+        if (P.picture) rhyme(X, M[0].a, 0);
+        await $(C.hold(M.map((m) => [m.a, [KF.chant, KF.stand]]), P.chant, 400));
+      }
+      for (const [f, ms] of P.hurry ? [[2, 300]] : [[1, 250], [2, 450]]) { spotFrame(d, s, f); await $(C.wait(ms)); }
+      return true;
+    },
+    gifts: M.length, gap: P.hurry ? 80 : 200,
+    give: async (C2, i) => {
+      const m = M[i], hand = o.hand && o.hand(m);
+      if (!i && P.hurry) await $(C.wait(200));
+      await giveTo(X, s, m, o.gift(m), face, hand);
+      C.pose(m.a, KF.stand, face);
+      if (o.filled) o.filled(m, hand);
+      return true;
+    },
+    after: async () => {
+      if (!P.hurry) {
+        await Promise.all(M.map((m) => C.jump(m.a, m.a.x, m.a.y, 6, KF.cheer, 320)));
+        if (P.picture && Math.random() < 0.5) rhyme(X, M[0].a, 1);
+      }
+      await $(C.wait(P.hurry ? 300 : 500));
+      M.forEach((m) => C.pose(m.a, KF.stand, face));
+      return true;
+    },
+    close: 1800, rest: P.ajar ? 1 : 0,
+  });
+  if (!ok) throw STOP;
   return true;
 }
 // The door that stays shut: knock, chant, nothing; a fist, the garlic and
@@ -443,7 +424,7 @@ async function dayScene(X) {
     else {
       const at = [];
       legs.forEach((L, g) => { const s = doors && L.c && doors.data.spots.find((q) => q.el === L.c.el && q.cx != null); if (s) at.push({ g, s, x: onLeg(L, s.cx - legDir(L) * 30) }); });
-      const stop = (e, act) => ({ leg: e.g, x: e.x, action: () => safe(() => act(e.s)) });
+      const stop = (e, act) => ({ ...lineAt(legs, e.g, e.s.cx, 30, M.length, P.gap), action: () => safe(() => act(e.s)) });
       if (P.scene === "round" && !P.hurry) {
         const list = at.slice(0, P.stops), use = FORCE.stingy != null ? FORCE.stingy : Math.random() < 0.5;
         const mean = P.stingy && use && list.length >= 2 ? 1 + Math.floor(Math.random() * (list.length - 1)) : -1;
@@ -461,7 +442,7 @@ async function dayScene(X) {
         stops.push(stop(e, (s) => giving(X, s, P.scene === "home" ? homeGifts(X) : { gift: () => (P.scene === "setout" ? 0 : giftOf()) })));
       }
     }
-    if (!legs && doors) standInWaves(X, doors);
+    if (!legs && doors) doorWaves(run, doors, (q, f) => spotFrame(doors, q, f), P.ajar ? 1 : 0);
     await groupPass(C, legs, M, {
       side, gap: P.gap, formation: "line", beat: "all", stops, stand: KF.stand,
       slip: X.look.slip && { who: (m) => m.kind !== "pequeno", min: 90 },
@@ -500,17 +481,6 @@ async function shareCake(X) {
   g.el.remove();
   if (!ok) return false;
   return $(C.hold([[peq.a, KF.cheer], [girl.a, KF.stand]], 700));
-}
-// One row of cards under the strip: the doors stand on them, and each in
-// turn opens and waves while the children pass along the bottom edge.
-async function standInWaves(X, d) {
-  const { run } = X;
-  for (const s of d.data.spots) {
-    if (!(await run.sleep(1500)) || d.dead) return;
-    spotFrame(d, s, 4);
-    if (!(await run.sleep(2000))) return;
-    spotFrame(d, s, X.P.ajar ? 1 : 0);
-  }
 }
 
 // ---- the eve: the table, the oven, the rack

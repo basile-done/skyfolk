@@ -1,6 +1,6 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
-// directed puff, a scene's stop, the shared firefly, an ember fire. dev/SEASONS.md ("The toolkit") documents each contract.
+// directed puff, a scene's stop, the shared firefly, an ember fire, doors. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -734,6 +734,84 @@ describe("toolkit: an ember fire (family embers)", () => {
     assert.match(src, /\{ duration: ms, easing: "ease-in-out", fill: "forwards" \}/);
     for (const m of src.matchAll(/run\.fx\([^,]+, \[([^\]]*)\]/g)) assert.doesNotMatch(m[1], /transform|filter|background|display|visibility/, "opacity only");
     assert.equal((src.match(/run\.fx\(/g) || []).length, 3, "old out, glow, new in");
+  });
+});
+
+describe("toolkit: doors (family doors)", () => {
+  test("DOOR_PAL: three paints of the door, its frame, the band and the host", () => {
+    assert.deepEqual(Object.keys(K.DOOR_PAL), ["portaAzul", "portaVerde", "portaCastanha"]);
+    for (const p of Object.values(K.DOOR_PAL)) assert.deepEqual(Object.keys(p).sort(), ["B", "D", "G", "Q", "q"]);
+  });
+  test("houseFront: 18 × 20; shut with its knob, ajar, open on the host with a bowl, the arm out, a wave", () => {
+    const F = [0, 1, 2, 3, 4].map((f) => K.houseFront(f));
+    for (const f of F) assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [20, 18]);
+    assert.equal(F[0][11][11], "y", "the knob");
+    assert.equal(F[0][6].slice(8, 10), "vv", "the pane");
+    assert.equal(F[1][10].slice(8, 13), "DDDDD", "ajar: the door on the right half");
+    for (const f of F.slice(2)) assert.equal(f[7].slice(8, 11), "sss", "the host's face");
+    assert.deepEqual([F[2][12].slice(9, 14), F[3][12].slice(4, 8)], ["lllll", "llll"], "the bowl near, then on the other side");
+    assert.deepEqual([F[3][12][14], F[4][7][12]], ["s", "s"], "the hand out; up in a wave");
+    assert.deepEqual([F[0][5][17], F[0][18][0], F[0][19].slice(4, 14)], ["H", "B", "tttttttttt"]);
+  });
+  test("houseFront: o.shade, o.bowl, o.dress after the body and o.more after the bowl, on the open frames only", () => {
+    const calls = [];
+    const o = { shade: "W", bowl: "b", dress: (g, f) => { calls.push(["dress", f]); K.hl(g, 8, 10, 12, "c"); }, more: (g, f) => { calls.push(["more", f]); K.px(g, 10, 11, "M"); } };
+    const F = [0, 2].map((f) => K.houseFront(f, o));
+    assert.equal(F[0][5][17], "W");
+    assert.deepEqual([F[1][12].slice(8, 14), F[1][13].slice(10, 13), F[1][11][10]], ["clllll", "bbb", "M"], "the bowl over the apron; the cake on the bowl");
+    assert.deepEqual(calls, [["dress", 2], ["more", 2]]);
+  });
+  test("lineAt: the leader off px before the thing, the others behind; past it facing back without room; closer only if neither side has room", () => {
+    const legs = [{ x0: 100, x1: 400, y: 300 }, { x0: 600, x1: 300, y: 260 }];
+    assert.deepEqual(K.lineAt(legs, 0, 300, 30, 3, 24), { leg: 0, x: 270, spots: [{ leg: 0, x: 270 }, { leg: 0, x: 246 }, { leg: 0, x: 222 }] });
+    assert.deepEqual(K.lineAt(legs, 0, 140, 30, 3, 24).spots.map((p) => p.x), [218, 194, 170], "no room behind: past it, the leader furthest");
+    assert.deepEqual(K.lineAt(legs, 1, 560, 30, 2, 24).spots.map((p) => p.x), [506, 530], "a leg walked left: no room behind (to the right), so past it, the leader furthest");
+    assert.deepEqual(K.lineAt([{ x0: 100, x1: 200, y: 300 }], 0, 150, 30, 4, 24).spots.map((p) => p.x), [120, 108, 100, 100], "12 px apart at the least, kept on the leg");
+    assert.deepEqual(K.lineAt(legs, 0, 300, 30, 1, 24).spots, [{ leg: 0, x: 270 }], "one member");
+  });
+  const doorC = () => {
+    const later = [], C = { halted: false, run: { dead: false, later: (ms, fn) => later.push([ms, fn]) }, wait: async () => !C.halted };
+    return { C, later };
+  };
+  test("doorStop: the beat, open, a gift each on frame 3, a wave; shut later to its rest", async () => {
+    const { C, later } = doorC(), frames = [], log = [];
+    const ok = await K.doorStop(C, (f) => frames.push(f), { at: { ajar: 200, open: 600 }, hold: async () => { log.push("hold"); return true; }, gifts: 2, gap: 100, give: async (C2, i) => { log.push(`give ${i}`); return true; }, after: async () => { log.push("after"); return true; }, rest: 1 });
+    assert.equal(ok, true);
+    assert.deepEqual([frames, log], [[2, 3, 3, 4], ["hold", "give 0", "give 1", "after"]]);
+    assert.deepEqual(later.map(([ms]) => ms), [200, 600, 1200, 1800], "ajar and open while it holds; ajar, then its rest");
+    later.forEach(([, fn]) => fn());
+    assert.deepEqual(frames.slice(4), [1, 2, 1, 1]);
+  });
+  test("doorStop: a step that says false or throws STOP stops it, and the door goes back to its rest at once", async () => {
+    for (const give of [async () => false, async () => { throw K.STOP; }]) {
+      const { C } = doorC(), frames = [];
+      assert.equal(await K.doorStop(C, (f) => frames.push(f), { gifts: 2, give, rest: 1 }), false);
+      assert.deepEqual(frames, [2, 3, 1]);
+    }
+    const { C, later } = doorC(), frames = [];
+    assert.equal(await K.doorStop(C, (f) => frames.push(f), { at: { ajar: 100 }, hold: async () => { C.halted = true; return false; } }), false);
+    later.forEach(([, fn]) => fn());
+    assert.deepEqual(frames, [0], "shut; a timer after the halt sets nothing");
+  });
+  test("throughDoor: in, a step on through the door fading out (on its leg first); out, from inside to the door fading in, facing back", async () => {
+    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { moves.push(kf.map((k) => [k.transform, k.opacity])); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
+    const C = K.cast(run, true), a = { el: { style: {}, fl: { style: {} } }, walk: [], strips: [], w: 10, h: 10, x: 100, y: 200, d: 1, speed: 70, cycle: 480, n: 4 };
+    assert.equal(await K.throughDoor(C, a, 160, false, { L: { x0: 50, x1: 150, y: 200 }, stand: 6 }), true);
+    assert.deepEqual([a.x, a.d], [158, 1], "walked to 150 (the leg's end), then 8 px on");
+    assert.deepEqual(moves.pop(), [["translate(145px,192px)", 1], ["translate(153px,192px)", 0]]);
+    assert.equal(await K.throughDoor(C, a, 160, true, { stand: 6 }), true);
+    assert.deepEqual([a.x, a.d, moves.pop()], [160, -1, [["translate(163px,192px)", 0], ["translate(155px,192px)", 1]]]);
+    assert.equal(await K.throughDoor(C, a, 160, false, { step: 0, ms: 400 }), true);
+    assert.deepEqual([a.x, moves.pop()], [160, [["translate(155px,192px)", 1], ["translate(155px,192px)", 0]]], "step 0: a fade in place");
+    C.halted = true;
+    assert.equal(await K.throughDoor(C, a, 160, true), false);
+  });
+  test("doorWaves: each door in turn waves and goes back to its rest; none once the decoration is gone", async () => {
+    const got = [], spots = [{ k: "a" }, { k: "b" }], d = { dead: false, data: { spots } };
+    await K.doorWaves({ sleep: async () => true }, d, (s, f) => got.push(`${s.k}${f}`), 1);
+    assert.deepEqual(got, ["a4", "a1", "b4", "b1"]);
+    await K.doorWaves({ sleep: async () => true }, { dead: true, data: { spots } }, (s, f) => got.push(f));
+    assert.equal(got.length, 4);
   });
 });
 

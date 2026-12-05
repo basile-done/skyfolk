@@ -569,22 +569,8 @@ async function openDoor(X, who) {
 const doorPt = (X) => { const b = firstBox(X.st.door); return b ? b.x + DOOR_X : null; };
 // Into the house and out: a step through the door while fading.
 async function through(X, m, inside) {
-  const { C } = X, a = m.a, x = doorPt(X), L = legAt(X, a);
-  if (x == null) return true;
-  if (!inside) {
-    const d = a.d;
-    await $(C.move(a.el, [{ ...C.at(a, x + d * 8, a.y), opacity: 0 }, { ...C.at(a, x, a.y), opacity: 1 }], 300));
-    a.x = x;
-    C.pose(a, m.stand, -d);
-    return true;
-  }
-  if (L) await $(C.walk(a, L, onLeg(L, x)));
-  const d = Math.sign(x - a.x) || a.d;
-  C.pose(a, m.stand, d);
-  await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + d * 8, a.y), opacity: 0 }], 300));
-  a.d = d;
-  a.x += d * 8;
-  return true;
+  const x = doorPt(X);
+  return x == null || $(throughDoor(X.C, m.a, x, !inside, { L: inside && legAt(X, m.a), stand: m.stand }));
 }
 async function goIn(X, list, ring) {
   const { C, P } = X;

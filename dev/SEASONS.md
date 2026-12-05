@@ -396,7 +396,8 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
 (`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
 **trail** (`followTrail`) and **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
-`emberLit`, `emberFrame`, `emberSteps`, `emberFire`, `emberSet`). You use them the same way: the build sees the
+`emberLit`, `emberFrame`, `emberSteps`, `emberFire`, `emberSet`) and **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
+`throughDoor`, `doorWaves`). You use them the same way: the build sees the
 names and your show file names the family.
 
 ### Pixel art
@@ -919,6 +920,23 @@ the glow is the core's steady `.glow`, and only opacity and transform move.
 The box keeps the class names `ember-w` (the scaled wrapper), `ember-g`
 (the glow) and `ember-f` (the frame) for your browser test. São Martinho's
 magusto is the example: the cones, the basket and the jug are its `more`.
+
+### Doors
+
+(Helper family `doors`.)
+
+A house front whose door opens on a host, a group's beat in front of it,
+and figures going in and out of a door. Pão-por-Deus's and the Reis's house
+fronts are the example (`cardSpots`, one sprite per paint).
+
+| Helper | Does |
+| --- | --- |
+| `DOOR_PAL` | three paints of the house front, `{ portaAzul, portaVerde, portaCastanha }`: `D` the door, `G` its frame, `B` the wall band, `Q` the host's clothes, `q` the host's hair; spread one into your palette (override `Q` for a host of your own) |
+| `houseFront(f, o)` | (pure) frame `f` of the house front, 18 × 20 rows: 0 shut, 1 ajar, 2 open (the host holds a bowl), 3 the host's near arm out (the bowl on the other side), 4 a wave. Your palette needs `X`, `x` (a clay roof), `h` (whitewash), `o.shade` (`H`; its shade), `B`, `G`, `D`, `q`, `Q`, `k`, `y` (the knob), `v` (the pane), `s`, `l` (the bowl; `o.bowl` its lower row) and `t` (the step). `o.dress(g, f)` draws on the grid after the host's body (an apron), `o.more(g, f)` after the bowl and the arms (cakes in the bowl) |
+| `doorStop(C, frame, o)` | a stop at such a door: `frame(f)` sets its frame (`(f) => spotFrame(d, s, f)`). `o.at` `{ ajar, open }` ms after the start; `o.hold(C)` the group's beat in front of it (knocks, a song); then it opens, `o.gifts` things are handed out, `o.give(C, i)` each on frame 3, `o.gap` ms apart; a wave (frame 4), `o.after(C)`; it shuts `o.close` ms later (1200; ajar for 600 ms first) to `o.rest` (0). A step that returns `false` or throws `STOP` stops it; the door then goes back to `o.rest` at once. → `false` once halted |
+| `lineAt(legs, g, cx, off, n, gap)` | (pure) where `n` members stand at a thing at `cx` on leg `g`: the leader `off` px before it, the others `gap` px apart behind; with no room behind, past it facing back (the leader furthest); closer together (never under 12 px) only if neither side has room. → a `groupPass` stop's `{ leg, x, spots }` (`formation: "line"`): spread it into the stop with its `action` |
+| `throughDoor(C, a, x, out, o)` | actor `a` through a door at `x` while fading, a step of `o.step` px (8; 0: in place) in `o.ms` (300). In (`out` false): first on leg `o.L` to `x` (when given), facing the door; out: from `o.step` px inside to `x`, facing `o.d` (default back the way it went in). `o.stand`: the frame it stands in. → `false` once halted |
+| `doorWaves(run, d, frame, rest)` | the cards under the strip stand in for the route (no route): each door of the `cardSpots` decoration `d` in turn waves (frame 4) for 2 s, 1.5 s apart, and goes back to `rest`; `frame(s, f)` sets one |
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 

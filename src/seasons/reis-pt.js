@@ -33,13 +33,7 @@ const REIS_PAL = {
   j: "#f2c46a", J: "#ffe2a0", // the lit pane
   p: "#d8c9a0", // the dry bean
 };
-// The doors: one frame list, three paints (D door, G its frame, B the wall
-// band, Q the host's jumper, q the host's hair).
-const DOOR_PAL = {
-  portaAzul: { D: "#2f5fa8", G: "#4f7fc4", B: "#2f5fa8", Q: "#6b5a4a", q: "#9a9a9a" },
-  portaVerde: { D: "#3f6b4a", G: "#5c8a66", B: "#d6a12a", Q: "#8a4a4a", q: "#5b3a22" },
-  portaCastanha: { D: "#7a4a2a", G: "#9a6a44", B: "#8b9099", Q: "#4f6a8a", q: "#2a2a2a" },
-};
+// The doors: one frame list (houseFront), three paints (DOOR_PAL; the host's jumper Q our own on the blue one).
 const DOORS = Object.keys(DOOR_PAL);
 
 // Every singer, facing right: 0-3 walk, 4 jump, 5 slip, then FR.
@@ -178,31 +172,8 @@ const FATIA = [[".....", "MM...", "mRMM.", "mmmfM", "mmmmm"], [".....", "MM...",
 const GRINALDA = ["fF......Ff", "RfFf..fFfR", ".ffFfRfFf.", "...ffff..."];
 const LUZ = [".jj.", "jJJj", "jJJj", ".jj."];
 
-// A house front, 18 × 20 (the measures of Pão-por-Deus's doors): 0 shut,
-// 1 ajar, 2 open (the host with a bowl), 3 the near arm out, 4 a wave.
-function porta(f) {
-  const g = grid(18, 20), [P, H] = pen(g);
-  H(0, 17, 0, "X");
-  for (let x = 0; x < 18; x++) P(x, 1, x % 2 ? "x" : "X");
-  for (let y = 2; y < 20; y++) { H(0, 17, y, y >= 17 ? "B" : "h"); P(17, y, y >= 17 ? "B" : "H"); }
-  H(4, 13, 3, "G");
-  for (let y = 4; y <= 17; y++) { P(4, y, "G"); P(13, y, "G"); H(5, 12, y, f ? "k" : "D"); }
-  if (f === 0) { P(11, 11, "y"); H(8, 9, 6, "v"); H(8, 9, 7, "v"); }
-  if (f === 1) { for (let y = 4; y <= 17; y++) H(8, 12, y, "D"); P(11, 11, "y"); }
-  if (f >= 2) {
-    for (let y = 4; y <= 17; y++) P(5, y, "D");
-    H(8, 10, 5, "q"); H(7, 11, 6, "q"); P(7, 7, "q"); P(11, 7, "q"); H(8, 10, 7, "s"); H(8, 10, 8, "s"); P(8, 8, "k"); P(10, 8, "k");
-    for (let y = 9; y <= 17; y++) H(7, 11, y, "Q");
-    if (f === 2) { H(9, 13, 12, "l"); H(10, 12, 13, "l"); }
-    else {
-      H(4, 7, 12, "l"); H(5, 6, 13, "l");
-      if (f === 3) { P(12, 11, "Q"); P(13, 12, "Q"); P(14, 12, "s"); } else { P(12, 9, "Q"); P(12, 8, "Q"); P(12, 7, "s"); }
-    }
-  }
-  H(4, 13, 18, "t"); H(4, 13, 19, "t");
-  return out(g);
-}
-const PORTA = [0, 1, 2, 3, 4].map(porta);
+// A house front, 18 × 20: 0 shut, 1 ajar, 2 open (the host with a bowl), 3 the near arm out, 4 a wave.
+const PORTA = [0, 1, 2, 3, 4].map((f) => houseFront(f));
 // The table from the side, 30 × 14: a white cloth over a wooden top, two legs.
 const MESA = (() => {
   const g = grid(30, 14), [P, H] = pen(g);
@@ -245,7 +216,7 @@ const ART = {
   ...Object.fromEntries(Object.entries(BODY).map(([n, f]) => [`${n}Snow`, over(snowTop(f, { rel: true, maxRow: 2 }))])),
   viola: art(VIOLA), pandeireta: art(PANDEIRETA), bombo: art(BOMBO), cesta: art(CESTA), oferta: art(OFERTA), nota: art(NOTA),
   achado: art(ACHADO), fatia: art(FATIA), grinalda: art([GRINALDA]), luz: over([LUZ]),
-  ...Object.fromEntries(DOORS.map((n) => [n, art(PORTA, { pal: { ...REIS_PAL, ...DOOR_PAL[n] } })])),
+  ...Object.fromEntries(DOORS.map((n) => [n, art(PORTA, { pal: { ...REIS_PAL, ...DOOR_PAL[n], ...(n === "portaAzul" && { Q: "#6b5a4a" }) } })])),
   portaSnow: over(snowTop([PORTA[0]], { maxRow: 1 })),
   mesa: art([MESA]), bolo: art(BOLO), caixa: art(CAIXA), caixaSnow: over(snowTop([CAIXA[2]], { maxRow: 2 })),
 };
@@ -411,29 +382,6 @@ function door(X, s, f) {
   if (luz) luz.style.opacity = f ? "0" : "";
   return el;
 }
-// Promote: a stop of a groupPass at a cardSpots door whose frames are 0 shut,
-// 1 ajar, 2 open, 3 the arm out, 4 a wave (Pão-por-Deus's order). o.at: {
-// ajar, open } ms after the start; o.hold(C): the group's beat in front of
-// it (→ false stops); o.gifts things pass from it, o.give(C, i) each, o.gap
-// ms apart; o.after(C) after the wave; the door shuts o.close ms after (to
-// o.rest); o.frame(f): how a frame is set (default spotFrame). → false once halted.
-async function doorStop(C, d, spot, o) {
-  const set = (f) => !C.halted && !C.run.dead && (o.frame ? o.frame(f) : spotFrame(d, spot, f)), at = o.at || {};
-  if (at.ajar != null) C.run.later(at.ajar, () => set(1));
-  if (at.open != null) C.run.later(at.open, () => set(2));
-  if (o.hold && !(await o.hold(C))) return false;
-  set(2);
-  for (let i = 0; i < (o.gifts || 0); i++) {
-    set(3);
-    if (!(await o.give(C, i)) || (o.gap && !(await C.wait(o.gap)))) return false;
-  }
-  set(4);
-  if (o.after && !(await o.after(C))) return false;
-  const close = o.close != null ? o.close : 1200;
-  C.run.later(close, () => set(1));
-  C.run.later(close + 600, () => set(o.rest || 0));
-  return true;
-}
 // A gift from the host's hand (door frame 3) into the basket: handed, or slid level.
 async function handOver(X, s, f, level) {
   const { C, S, run, ctx } = X, girl = who(X, "miuda");
@@ -451,13 +399,13 @@ async function handOver(X, s, f, level) {
 // A door that gives: the song, the door opens, the bow, two gifts (the last
 // door: the sausage, and with plan.jug the jug), a wave and a cheer.
 async function giving(X, s, o = {}) {
-  const { C, M, P, run } = X, d = X.st.doors, face = faceTo(M[0].a, s.cx), girl = who(X, "miuda"), L = X.legs[legOnCard(X.legs, s.el)];
+  const { C, M, P, run } = X, face = faceTo(M[0].a, s.cx), girl = who(X, "miuda"), L = X.legs[legOnCard(X.legs, s.el)];
   const ms = P.short ? 1200 : 2400, k = ms / 2400;
   M.forEach((m) => C.pose(m.a, FR.stand, face));
   await $(C.wait(200));
   const gifts = o.gifts || [giftOf(), giftOf()];
-  const ok = await doorStop(C, d, s, {
-    frame: (f) => door(X, s, f), at: P.hurry ? { open: 200 } : { ajar: 200 + 1400 * k, open: 200 + 1800 * k },
+  const ok = await doorStop(C, (f) => door(X, s, f), {
+    at: P.hurry ? { open: 200 } : { ajar: 200 + 1400 * k, open: 200 + 1800 * k },
     hold: async () => { await sing(X, P.hurry ? 800 : ms); bow(X, M); return C.wait(300); },
     gifts: gifts.length, gap: P.hurry ? 100 : 400,
     give: async (C2, i) => {
@@ -611,24 +559,15 @@ async function layDown(X) {
 const restAll = (X) => X.M.forEach((m) => pand(X, m, 2));
 
 // ---- the scenes: each gives the stops of its pass ({ leg, x, action })
-// Where the band stands at a thing at cx on leg g: off px before it, the
-// others behind; with no room behind, past it facing back (the leader
-// furthest), closer together only if neither side has room.
-function lineAt(X, g, cx, off) {
-  const L = X.legs[g], d = legDir(L), n = X.M.length - 1, gap = X.P.gap, room = (v, e) => (e - v) * d;
-  let near = onLeg(L, cx - d * off), dir = -1, avail = room(L.x0, near);
-  if (avail < gap * n && room(onLeg(L, cx + d * off), L.x1) > avail) { near = onLeg(L, cx + d * off); dir = 1; avail = room(near, L.x1); }
-  const step = n ? Math.min(gap, Math.max(12, avail / n)) : 0;
-  const spots = X.M.map((m, i) => ({ leg: g, x: onLeg(L, near + dir * d * step * (dir > 0 ? n - i : i)) }));
-  return { leg: g, x: spots[0].x, spots };
-}
+// Where the band stands at a thing at cx on leg g (lineAt).
+const lineOf = (X, g, cx, off) => lineAt(X.legs, g, cx, off, X.M.length, X.P.gap);
 const doorStopAt = (X, s, act) => {
   const g = legOnCard(X.legs, s.el);
-  return g < 0 || s.cx == null ? null : { ...lineAt(X, g, s.cx, 34), action: () => safe(() => act(s)) };
+  return g < 0 || s.cx == null ? null : { ...lineOf(X, g, s.cx, 34), action: () => safe(() => act(s)) };
 };
 const tableStopAt = (X, act) => {
   const g = legOnCard(X.legs, X.st.mesaEl), b = firstBox(X.st.mesa);
-  return g < 0 || !b ? null : { ...lineAt(X, g, b.x + b.w / 2, 30), action: () => safe(() => act()) };
+  return g < 0 || !b ? null : { ...lineOf(X, g, b.x + b.w / 2, 30), action: () => safe(() => act()) };
 };
 const routeDoors = (X) => {
   const sp = X.st.doors ? X.st.doors.data.spots : [];
@@ -803,16 +742,6 @@ function edgeStops(X) {
     return true;
   }) }];
 }
-// One row of cards under the strip: the doors stand on them and each in turn
-// opens and waves while the band passes along the bottom edge.
-async function standInWaves(X, d) {
-  for (const s of d.data.spots) {
-    if (!(await X.run.sleep(1500)) || d.dead) return;
-    door(X, s, 4);
-    if (!(await X.run.sleep(2000))) return;
-    door(X, s, X.P.ajar ? 1 : 0);
-  }
-}
 
 // ---- one sequence
 async function play(run, ctx) {
@@ -856,7 +785,7 @@ async function play(run, ctx) {
     const M = (X.M = kinds.map((kind) => member(X, kind)));
     X.finder = M.find((m) => m.kind === FORCE.finder) || who(X, finderOf(Math.random, kinds));
     let stops;
-    if (!legs) { stops = edgeStops(X); if (doors && cards.standIn) standInWaves(X, doors); }
+    if (!legs) { stops = edgeStops(X); if (doors && cards.standIn) doorWaves(run, doors, (q, f) => door(X, q, f), P.ajar ? 1 : 0); }
     else stops = (day ? DAY_SCENES : LEAD_SCENES)[P.scene](X).filter(Boolean);
     if (P.ajar && !legs) fan(X);
     await groupPass(C, legs, M, {
