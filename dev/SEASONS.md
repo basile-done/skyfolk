@@ -199,6 +199,15 @@ around Christmas (hypothetical seasons, Christmas with a 4-day lead and
 2–3 Jan its afterglow, 4–5 Jan Epiphany lead (tests/unit/calendar.test.mjs
 has the whole sequence from 28 Nov to 9 Jan).
 
+**What a date has seen.** A show whose story moves on within a day (the
+New Year shows) keeps what was seen on the card for that date (a new date
+starts afresh) and decides the next scene from it. A mark is set the moment
+the thing is seen (beside the change on view, or as a beat starts), never
+when the beat ends and never by counting sequences: a scroll or the
+window's end just after a change must not undo it, and a step that cannot
+happen on this dashboard (no stop, too few cards) must not hold the story
+back.
+
 **Weather moments** are a second kind of season: no date, active while a
 weather condition holds and only on dates where no dated season is on. The
 snowman (`seasons/snowman.js`) is one: whenever it snows. The fireflies

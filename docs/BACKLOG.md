@@ -43,6 +43,9 @@ Fourteen shows and five helper families, decided in `DECISIONS.md`, "Christmas, 
 
 With the shows, the browser suites' shard count (`DEFAULT_COUNT` in `tests/tools/shards.mjs`) goes up: every part of every show plays in 8 weathers, about 8 more minutes of browser time per show. A country show aims at 35 KB of source at most; the calendar facts are reported against the 30 KB line at which they move to a file per calendar.
 
+- **Question for the maintainer:** `noel-fr`'s santons come from the research's Provençal entry (`noel-provencal`, s51), while the national entry records only "the crib": does a Provençal crèche stand for France nationally, or should the national show find a national source for a crib with figures?
+- **Later, not in 0.2.7:** the New Year and Christmas shows each keep their own copy of `dateState`, `trailPose`, `tint`, `spotOf` and `setProp`; move them into the core or a family, `dateState` first.
+
 ## Next
 
 - **Romanian ids in the naming rule** (`DECISIONS.md`, "A holiday's id is its own name plus its country's code"): the 26 released Romanian holidays get their `-ro` ids in one release (`christmas` becomes `craciun-ro`), the old id still read as an alias in `seasons:`, `shows.holidays` and preview links.
