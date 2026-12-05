@@ -115,6 +115,17 @@ describe("1 Iunie: weather and daylight", () => {
     }
     assert.deepEqual([w({}).outfit, w({}).freeze, w({}).boy], ["summer", false, "bubbles"]);
   });
+  test("snow: the chalk lies under it, a faint trace only, fainter still in the afterglow; cold without snow keeps it", () => {
+    const snow = { family: "snow", condition: "snowy", band: "freezing" };
+    for (const [part, dayIndex] of [["lead", 0], ["day", 0], ["after", 0], ["after", 1]]) {
+      const dry = plan(ctx({ part, dayIndex, band: "freezing" })), white = plan(ctx({ part, dayIndex, ...snow }));
+      assert.equal(dry.fade, part === "after" ? dry.fade : 1, "cold and dry: as usual");
+      assert.ok(white.fade > 0 && white.fade <= 0.3 * dry.fade + 1e-9, `${part} ${dayIndex}: ${white.fade} under snow`);
+      assert.deepEqual(white.chalk, dry.chalk, "the same drawings, only faint");
+    }
+    assert.equal(w(snow).snowed, true);
+    assert.equal(w({ band: "freezing" }).snowed, false);
+  });
 });
 
 describe("1 Iunie: cards", () => {
