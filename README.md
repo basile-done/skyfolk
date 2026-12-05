@@ -29,7 +29,8 @@ planned.
    its ▶ button (it plays on the dashboard once you close the dialog).
 
 A new card starts with the calendar of your home's country when Skyfolk has
-one. Everything else is optional; the options are under
+one (otherwise no holidays are ticked; pick a calendar in the editor).
+Everything else is optional; the options are under
 [Configuration](#configuration).
 
 ## Requirements
@@ -48,7 +49,7 @@ one. Everything else is optional; the options are under
   integration**). Without one the card plays a clear sky and its strip says
   "No weather entity".
 
-The visual editor warns when it finds no `sun.sun` or no weather entity.
+The visual editor warns when the sun entity is missing, unavailable or unknown, and when the weather entity is missing (none at all, or the one you set).
 
 ## What you see
 

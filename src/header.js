@@ -47,7 +47,7 @@
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.
  * Bands: freezing, cold, cool, mild, warm, hot (0.5 °C hysteresis).
- * Phases from sun.sun elevation/rising: night, dawn, morning, afternoon, dusk.
+ * Phases from sun.sun elevation/rising (or the sun computed from the home's location): night, dawn, morning, afternoon, dusk.
  *
  * The background is shown while this card is on screen and removed when the
  * user navigates away from the view, so other panels keep the normal theme.
@@ -58,7 +58,7 @@
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
  * another's afterglow. A date starts at solar midnight (the sun's lowest
- * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * point, from the sun entity's next_midnight, or the computed sun's), not at the clock's midnight,
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
