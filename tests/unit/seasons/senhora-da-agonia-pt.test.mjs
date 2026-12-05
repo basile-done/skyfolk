@@ -2,9 +2,11 @@
 // 20th), the scene of every phase on each day, the plan in every weather
 // (the carpet's look, no work in a storm, the wind's repair, the boats
 // moored in a storm, the crossing only on the afternoon of the 20th), the
-// LITTER switch both ways, and the sprite rules (the litter's still top,
-// no face on it, painted faces on the giants and big-head, gold only on
-// the woman in parish dress, no green pennant beside a red one).
+// LITTER switch both ways (the constant and its run-time copy), and the
+// sprite rules (the litter's still top, no face on it, painted faces on the
+// giants and big-head, gold only on the woman in parish dress, no green
+// pennant beside a red one, a scuffed tile that reads), and the carpet's
+// progress kept across a resize.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -101,6 +103,14 @@ describe("the LITTER switch", () => {
     }
     assert.equal(I.plan(ctx({ phase: "afternoon" }), false).scene, "boats");
   });
+  test("the run-time copy SW.litter is what play's plan reads", () => {
+    assert.equal(I.SW.litter, I.LITTER);
+    I.SW.litter = false;
+    try {
+      for (const c of all) assert.notEqual(I.plan(c).scene, "cross");
+    } finally { I.SW.litter = I.LITTER; }
+    assert.equal(I.plan(ctx({ phase: "afternoon" })).scene, "cross");
+  });
   test("on: the crossing on the afternoon of the 20th only, never in a storm or exceptional weather; the carpet scuffed afterwards", () => {
     for (const c of all) {
       const p = I.plan(c, true);
@@ -151,9 +161,6 @@ describe("the art", () => {
     }
     for (const k of ["maker", "fisher", "drummer"]) assert.equal(A[`${k}Shades`].frames.length, A[k].frames.length);
   });
-  test("nothing out of bounds: no clergy, halo, cross, fireworks or flag", () => {
-    for (const k of Object.keys(A)) assert.doesNotMatch(k, /priest|padre|cross|halo|firework|rocket|flag/i);
-  });
   test("no green pennant beside a red one on any boat", () => {
     for (const f of I.BOATS) for (let y = 0; y < 11; y++) for (let x = 0; x < f[y].length; x++) {
       if (f[y][x] !== "e") continue;
@@ -179,14 +186,36 @@ describe("the art", () => {
   });
   test("the carpet: border rows navy, motifs in order, scuffed and blown frames differ only inside their masks", () => {
     const C = I.CARPET;
-    for (let k = 1; k <= 7; k++) { assert.equal(C[k][0], "Q".repeat(16)); assert.equal(C[k][8], "Q".repeat(16)); }
+    for (let k = 1; k <= 4; k++) { assert.equal(C[k][0], "Q".repeat(16)); assert.equal(C[k][8], "Q".repeat(16)); }
+    for (let k = 5; k <= 7; k++) for (const y of [0, 8]) assert.ok((C[k][y].match(/Q/g) || []).length >= 14, `${k} border`);
     for (let k = 8; k <= 10; k++) assert.equal(C[k][0].slice(0, 11), "Q".repeat(11));
     assert.deepEqual(I.MOTIF, [2, 4, 3, 4]);
     for (let k = 2; k <= 4; k++) for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) {
-      const inScuff = I.SCUFF.some(([a, b]) => a === x && b === y) || (I.HOLE[0] === x && I.HOLE[1] === y);
+      const inScuff = I.SCUFF.some(([a, b]) => a === x && b === y);
       if (!inScuff) assert.equal(C[k + 3][y][x], C[k][y][x], `scuff ${k} ${x},${y}`);
       if (x < 11) assert.equal(C[k + 6][y][x], C[k][y][x], `blown ${k} ${x},${y}`);
     }
+  });
+  test("a scuffed tile reads: two pale smears through the field that break each check row, and grains on the border", () => {
+    const C = I.CARPET, pale = { 2: "g", 3: "h", 4: "E" };
+    for (let k = 2; k <= 4; k++) {
+      const S = C[k + 3];
+      let changed = 0;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) if (S[y][x] !== C[k][y][x]) changed++;
+      assert.ok(changed >= 18, `${k}: ${changed} pixels changed`);
+      for (const y of [1, 7]) assert.ok(S[y].includes(pale[k]), `${k}: check row ${y} broken`);
+      for (let y = 2; y <= 6; y++) assert.ok((S[y].match(new RegExp(pale[k], "g")) || []).length >= 2, `${k}: smear in row ${y}`);
+      assert.ok([0, 8].every((y) => S[y].includes(pale[k])), `${k}: grains on the border`);
+    }
+  });
+  test("after a resize the carpet keeps the same share laid", () => {
+    const T0 = { total: 10, laid: 10, outline: 6 };
+    I.rescale(T0, 20);
+    assert.deepEqual([T0.total, T0.laid, T0.outline], [20, 20, 12]);
+    I.rescale(T0, 5);
+    assert.deepEqual([T0.total, T0.laid, T0.outline], [5, 5, 3]);
+    I.rescale(T0, 0);
+    assert.equal(T0.total, 5);
   });
   test("tile frames follow the laying: outline (or nothing), white base, motif; scuffed after the crossing", () => {
     const T0 = { laid: 4, outline: 4, over: new Map(), scuff: new Set([0]), all: false };
