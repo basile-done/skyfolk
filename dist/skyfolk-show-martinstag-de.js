@@ -12,13 +12,14 @@ const { DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, breat
 // A small story over two days, the children's custom as towns keep it. St
 // Martin is the costumed rider at the head of the walk: a Roman helmet, a
 // long red cloak, the white horse. At the bonfire he cuts his cloak in two
-// with his sword and lays one half round a poor traveller sitting there, the
-// scene children act out every year. The sword only cuts the cloak, slowly,
-// held low and pointing back; it is never raised at anyone. The man is drawn
-// plainly and with dignity, never as a joke. What stays out: any church,
-// clergy or service; a named person; the rider in sunglasses or under an
-// umbrella (he rides on as the costumed rider does). The goose is alive and
-// the comic lead, never food; the songs are plain music notes.
+// with his sword and, from close by, lays one half round a poor traveller
+// sitting there, the scene children act out every year. The sword only cuts
+// the cloak, slowly, held low and pointing back; it is never raised at
+// anyone. The man is drawn plainly and with dignity, never as a joke. What
+// stays out: any church, clergy or service; a named person; the rider in
+// sunglasses or under an umbrella (he rides on as the costumed rider does).
+// The goose is alive and the comic lead, never food; the songs are plain
+// music notes.
 //   lead (10 Nov)  By day the children make paper lanterns on a work card,
 //                  stage by stage; the goose pecks the glue pot and gets a
 //                  scrap of paper on its beak; in the afternoon the finished
@@ -37,7 +38,9 @@ const { DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, breat
 //                  evening: St Martin rides at the head of the lantern line,
 //                  the goose waddling ahead of him as if it led, to a bonfire
 //                  where the man sits; the fire is lit, the children sing, he
-//                  shares his cloak, and each child gets a bread man (one in
+//                  rides up beside the man and shares his cloak (left out
+//                  when the cards leave him on another card than the man's),
+//                  and each child gets a bread man (one in
 //                  four a sugared pretzel) from the basket; later sequences go
 //                  singing at doors while the fire and the man stay.
 // Weather: rain is the punchline: the lanterns hang from the umbrellas' front
@@ -478,6 +481,17 @@ function toss(X, sp, f, from, to, ms = 520) {
   X.air.add(el);
   const kf = arcFrames(from, to, 16, (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` }));
   const an = X.run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" });
+  return an.finished.then(() => !X.C.halted && !X.run.dead, () => false).finally(() => { el.remove(); X.air.delete(el); });
+}
+// A thing moved straight from `from` to `to` (bottom centres) and removed
+// there: a cloak half lowered from a hand onto shoulders close by.
+function lower(X, sp, f, from, to, ms = 700) {
+  const el = frameEl(sp, f, 0, 0, { attrs: 'data-mt="air"' });
+  if (X.fixed) el.dataset.sfFixed = "";
+  X.run.stage.appendChild(el);
+  X.air.add(el);
+  const at = (p) => ({ transform: `translate(${Math.round(p.x - sp.w / 2)}px,${Math.round(p.y - sp.h)}px)` });
+  const an = X.run.fx(el, [at(from), at(to)], { duration: ms, easing: "ease-out", fill: "forwards" });
   return an.finished.then(() => !X.C.halted && !X.run.dead, () => false).finally(() => { el.remove(); X.air.delete(el); });
 }
 // A mark floating up from an actor (x from its left edge, the way it faces).
@@ -1080,24 +1094,49 @@ async function fireAct(X) {
   C.pose(rider.a, MARTIN_FR.nod, d);
   return ok && C.wait(400);
 }
-// St Martin shares his cloak, slowly, as the children act it out: the man by
-// the fire looks up; the sword is drawn and laid low along the cloak, which
-// is cut across in two steps; the sword put away, he leans and holds the cut
-// half out, and it settles round the man's shoulders. Without the man (no
-// fire box) nothing is cut.
+// St Martin shares his cloak, slowly, as the children act it out: he rides
+// up beside the man by the fire (the goose stays at the horse's feet) and
+// the man looks up; the sword is drawn and laid low along the cloak, which
+// is cut across in two steps; the sword put away, he leans down and lays
+// the cut half round the man's shoulders from his hand, a short straight
+// move, never thrown. Without the man (no fire box), or when the cards leave
+// St Martin on another card than the man's (he would have to cross a gap),
+// nothing is cut, as at the storm's door.
 const CLOAK_FROM = [33, 32]; // the bottom centre of the half in his hand (frame 11)
+const CLOAK_SHORT = 6; // px: his hand stops this short of the man's middle
+const CLOAK_REACH = 12; // px: the farthest his hand may be from there and still lay the half
+// Where St Martin stands to lay the half round the man: an x on the man's
+// leg L, or null when he is not on it or cannot come close enough there.
+function cloakSpot(L, a, to) {
+  if (!L || Math.abs(a.y - L.y) > 3 || onLeg(L, a.x) !== a.x) return null;
+  const d = a.d, hand = (x) => x + d * (CLOAK_FROM[0] - a.w / 2);
+  let x = to.x - d * CLOAK_SHORT - d * (CLOAK_FROM[0] - a.w / 2);
+  if ((x - a.x) * d < 0) x = a.x; // already there: he never backs off
+  x = onLeg(L, x);
+  return Math.abs(hand(x) - (to.x - d * CLOAK_SHORT)) <= CLOAK_REACH ? x : null;
+}
 async function shareCloak(X, m) {
-  const { C, S, st } = X, tv = st.traveller, tb = firstBox(tv), d = m.a.d;
+  const { C, S, st, M } = X, tv = st.traveller, tb = firstBox(tv), d = m.a.d;
   if (!tb || m.half) return true;
+  const to = { x: tb.x + tb.w / 2, y: tb.y + 22 };
+  const L = (X.legs || []).find((l) => l.c && l.c.el === tb.card.el && Math.abs(l.y - m.a.y) <= 3);
+  const at = cloakSpot(L, m.a, to);
+  if (at == null) return true; // on another card than the man's: the beat is left out
+  const goose = M.find((q) => q.kind === "goose");
+  if (goose) goose.a.el.style.zIndex = "1"; // at the horse's feet as it comes up
+  if (Math.abs(at - m.a.x) > 1) {
+    if (!(await C.walk(m.a, L, at))) return false;
+    C.pose(m.a, MARTIN_FR.stand, d);
+  }
   setDecor(tv, "f", 1);
   if (!(await C.hold([[m.a, MARTIN_FR.draw, d]], 900))) return false;
   if (!(await C.hold([[m.a, MARTIN_FR.cut, d]], 900))) return false;
   if (!(await C.hold([[m.a, MARTIN_FR.through, d]], 900))) return false;
   if (!(await C.hold([[m.a, MARTIN_FR.give, d]], 800))) return false;
   halveCloak(X, m);
-  C.pose(m.a, MARTIN_FR.give, d); // his hand forward, the half on its way
-  const box = firstBox(tv) || tb, to = { x: box.x + box.w / 2, y: box.y + 22 };
-  if (!(await toss(X, S.cloakHalf, 0, onActor(m.a, CLOAK_FROM), to, 1400))) return false;
+  C.pose(m.a, MARTIN_FR.give, d); // he leans down, the half in his hand
+  const box = firstBox(tv) || tb;
+  if (!(await lower(X, S.cloakHalf, 0, onActor(m.a, CLOAK_FROM), { x: box.x + box.w / 2, y: box.y + 22 }, 700))) return false;
   setDecor(tv, "f", 2);
   C.pose(m.a, MARTIN_FR.stand, d);
   return C.wait(900);
@@ -1318,7 +1357,7 @@ defineSeason({
   internals: {
     MT_PAL, KID_PALS, HORSE, BACK, KID, GOOSE, WECKMANN, LANTERN, LANTERN_HANG, BUN, TRAY, OVEN, BONFIRE, LIT, BASKET, DOOR, MAKING, ART, sprites,
     MARTIN, MARTIN_HALF, MARTIN_FR, MT, CUT_ROW, TRAVELLER, CLOAK_HALF,
-    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, KEEPS,
+    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, KEEPS, CLOAK_FROM, CLOAK_SHORT, CLOAK_REACH, cloakSpot,
   },
 });
 } // end of the show's own code

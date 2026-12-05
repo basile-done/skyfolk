@@ -684,6 +684,13 @@ async function dive(run, ctx, S, look, side) {
         const o = C.actor(blanket ? S.blanket : S[`swimBare${a.id}`], ACT.swimmer.name, { n: 2, cycle: c === 2 ? 160 : 260 });
         outers.push(o);
         o.won = s.won;
+        // the winner's cross goes with him out of the water: wrapped in his
+        // blanket (or held, without one) before the swimmer is hidden, so it
+        // is never out of sight between the water and the bank
+        if (o.won) {
+          if (blanket) run.wear(o.el, S.crossWrap, 8, 14, "cross");
+          else run.wear(o.el, S.cross, (o.w - S.cross.w) / 2 + 6, 6, "cross");
+        }
         const sx = s.x;
         s.el.style.opacity = "0";
         C.place(o, sx, surf + o.h, tDir);
@@ -697,10 +704,6 @@ async function dive(run, ctx, S, look, side) {
       // shivering and steaming (or relieved, in a mild winter); the winner
       // has the cross wrapped in his blanket (or holds it, without one)
       for (const o of outers) {
-        if (o.won) {
-          if (blanket) run.wear(o.el, S.crossWrap, 8, 14, "cross");
-          else run.wear(o.el, S.cross, (o.w - S.cross.w) / 2 + 6, 6, "cross");
-        }
         if (blanket) C.pose(o, -1); else C.pose(o, SWF.happy);
       }
       for (let t = 0; t < 6; t++) {

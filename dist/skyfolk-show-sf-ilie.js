@@ -5,7 +5,7 @@ export const id = "sf-ilie";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LAYER_ID, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, out, paint, particle, puff, px, setFrame, shown, snowTop, stamp, sway, sweat, wearFrame } = K;
+const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, out, paint, particle, puff, px, setFrame, shown, skyFlash, snowTop, stamp, sway, sweat, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: Elijah drives the fire chariot across the sky, a small dark silhouette, often, big and with spark showers in a real storm (his whip arm rising just before the sky's lightning), high and small in fair weather (shading his eyes, looking for clouds), while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //
@@ -336,18 +336,9 @@ function poseAt(P, t, flashIn, period) {
 // of the way across (0 without a flash in the sky).
 const FLASH_MID = 0.55;
 const flashWait = (fl, ms) => (fl ? (((fl.in - ms * FLASH_MID) % fl.period) + fl.period) % fl.period : 0);
-// The storm sky's flash (core/10-sky.js: one cycle, the first flash at 94 %
-// of it): { in: ms until the next one, period }, or null when the sky has
-// none. Read only; the show never makes a flash of its own.
-const FLASH_AT = 0.94;
-function skyFlash() {
-  const layer = document.getElementById(LAYER_ID), el = layer && layer.querySelector(".flash");
-  const a = el && el.getAnimations ? el.getAnimations()[0] : null;
-  if (!a || a.currentTime == null) return null;
-  const period = a.effect.getComputedTiming().duration;
-  if (!(period > 0)) return null;
-  return { in: (((FLASH_AT * period - (a.currentTime % period)) % period) + period) % period, period };
-}
+// The storm sky's next flash: skyFlash() (core/10-sky.js) → { in: ms until
+// it, period } or null when the sky has none. Read only; the show never
+// makes a flash of its own.
 // What each part puts on the cards and who comes.
 function plan(ctx) {
   const P = { hives: 2, honey: [], cloud: false, share: false, scorch: false, carry: false, apple: false, smoker: false };

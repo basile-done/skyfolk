@@ -2,12 +2,12 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "paste";
-export const helpers = ["route"];
+export const helpers = ["church","route"];
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, castPass, defineSeason, dots, edgeLeg, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards, wearFrame, zoneBox } = K;
+const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, firstBox, follow, fr, frameEl, frameHtml, grid, groupPass, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
 { // the show's own code
-// paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, Saturday evening and Sunday's small hours: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
+// paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
 // Paște is the biggest feast of the Romanian year. This season keeps to the
 // customs of the home and the village and the spring around them: red eggs
@@ -24,11 +24,14 @@ const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breat
 // pulse), the man's lit from the woman's, the windows of the houses on the
 // cards warming up one by one, and the church far off as a small plain
 // outline with one lit window and a small plain cross. The service itself is
-// not shown: no priest, no service, no Resurrection scene, no icon. A day
-// starts at solar midnight, so the night is Holy Saturday's evening (the
-// night before solar midnight) and Easter Sunday's small hours; Saturday's
-// own small hours still belong to Good Friday, which stays the most solemn
-// day: only quiet preparation, no characters.
+// not shown: no priest, no service, no Resurrection scene, no icon. The
+// light is given at midnight, so it is carried home only after it: in Easter
+// Sunday's small hours (a day starts at solar midnight; the sun rising tells
+// the small hours from the evening). Holy Saturday's evening, before the
+// light is given, keeps the painting scene's quiet night; Saturday's own
+// small hours still belong to Good Friday, which stays the most solemn day:
+// only quiet preparation, no characters. When the card cannot tell the small
+// hours from the evening (no sun entity), no candle walk plays.
 //
 // The pot, the eggs, the painting, the table, the knocking pairs, the hidden
 // eggs, the nap, the church and the houses are card decorations
@@ -267,31 +270,9 @@ const LIT = 0, OUT = 2, CUPPED = 3, JAR = 5;
 const CANDLE_HAND = [3, 8], FLAME = [3, 1.5], JAR_FLAME = [3, 11];
 // On the outlined grids (scale 2): the candle's top-left for a figure's hand.
 const candleAt = (hand) => [(hand[0] + 1) * 2 - (CANDLE_HAND[0] + 1) * 2, (hand[1] + 1) * 2 - (CANDLE_HAND[1] + 1) * 2];
-// A small village church far off, facing right (a plain outline: the bell
-// tower at the west end with its pointed roof and a small plain cross, the
-// nave, the lower apse). U wall, V roof, K an opening, L a lit window, C
-// the cross. Built from its sizes.
-function churchRows(w, h, o = {}) {
-  const g = grid(w, h), tx = 2, cx = tx + 2;
-  px(g, cx, 0, "C"); hl(g, cx - 1, cx + 1, 1, "C"); px(g, cx, 2, "C");
-  [0, 0, 1, 1, 2, 2, 3].forEach((hw, i) => hl(g, cx - hw, cx + hw, 3 + i, "V"));
-  const bt = 10;
-  for (let y = bt; y < h; y++) hl(g, tx, tx + 4, y, "U");
-  if (o.bell) for (let y = bt + 1; y < bt + 4; y++) hl(g, tx + 1, tx + 3, y, "K");
-  else for (const [x, y] of [[tx + 1, bt + 1], [tx + 1, bt + 2], [tx + 3, bt + 1], [tx + 3, bt + 2]]) px(g, x, y, "K");
-  hl(g, tx - 1, tx + 5, bt + 4, "V");
-  px(g, cx, h - 4, "K");
-  for (let y = h - 3; y < h; y++) hl(g, cx - 1, cx + 1, y, "K");
-  const nx0 = tx + 5, nx1 = w - 4, rt = Math.max(bt + 5, h - (o.nave || 6) - 3);
-  hl(g, nx0, nx1 - 1, rt, "V"); hl(g, nx0, nx1, rt + 1, "V"); hl(g, nx0, nx1 + 1, rt + 2, "V");
-  for (let y = rt + 3; y < h; y++) hl(g, nx0, nx1, y, "U");
-  const wins = [];
-  for (let x = nx0 + 2; x <= nx1 - 1; x += 4) wins.push(x);
-  wins.forEach((x, i) => { const c = i === o.lit ? "L" : "K"; px(g, x, rt + 4, c); px(g, x, rt + 5, c); });
-  hl(g, nx1 + 1, w - 2, rt + 3, "V"); hl(g, nx1 + 1, w - 1, rt + 4, "V");
-  for (let y = rt + 5; y < h; y++) hl(g, nx1 + 1, w - 2, y, "U");
-  return out(g);
-}
+// A small village church far off, facing right (churchRows, helper family
+// church: a plain outline, the bell tower with its pointed roof and the
+// small plain cross, the nave, the lower apse), one nave window lit.
 const CHURCH = churchRows(19, 23, { lit: 1, nave: 5 });
 // A village house at night, 14 × 9: its window dark (0) or warm (1).
 const HOUSE_DARK = [
@@ -336,12 +317,13 @@ function weatherOf(ctx) {
 }
 // The scene for the beat: Good Friday dyeing, Saturday painting, Sunday
 // knocking, Monday–Tuesday the hunt, the afterglow's nap and farewell.
-// Easter night: Holy Saturday's evening (the night before solar midnight:
-// rising false or unknown), when the light is given out at midnight, and
-// Sunday's small hours (rising true), the walk home. The small hours of
-// Saturday still belong to Good Friday's quiet. A day starts at solar
-// midnight, so both halves of the one night are found this way.
-const easterNight = (ctx) => ctx.phase === "night" && ((ctx.part === "lead" && (ctx.dayIndex || 0) === 1 && ctx.rising !== true) || (ctx.part === "day" && (ctx.dayIndex || 0) === 0 && ctx.rising === true));
+// Easter night: the light is given at the midnight service and carried home
+// after it, so the walk home is Easter Sunday's small hours (a day starts at
+// solar midnight; rising true). Holy Saturday's evening, before the light is
+// given, stays the painting scene's quiet night, and Saturday's small hours
+// belong to Good Friday's quiet. Without the sun's direction (rising null)
+// the small hours cannot be told from the evening: no candle walk.
+const easterNight = (ctx) => ctx.phase === "night" && ctx.part === "day" && (ctx.dayIndex || 0) === 0 && ctx.rising === true;
 // The candles: in the rain the flames are shielded (a hand cupped round
 // them, the child's in a jam jar); in wind or a storm one goes out on the way
 // and a neighbour lights it again.
@@ -352,7 +334,7 @@ function candlePlan(ctx) {
 }
 function plan(ctx) {
   const w = weatherOf(ctx), i = ctx.dayIndex || 0;
-  if (easterNight(ctx)) return { scene: "candles", characters: true, eve: ctx.part === "lead", w };
+  if (easterNight(ctx)) return { scene: "candles", characters: true, w };
   if (ctx.part === "lead") return i === 0 ? { scene: "dye", characters: false, w } : { scene: "paint", characters: !w.night, hen: !w.night && !w.wet, w };
   if (ctx.part === "day") {
     if (i === 0) return { scene: "knock", characters: !w.night, lamb: !w.night, w };
@@ -967,10 +949,8 @@ function warm(run, d, s) {
 function candleOn(run, el, who, kind) {
   const sp = sprites().candle, [x, y] = candleAt(HANDS[who]), jar = kind === JAR;
   const f = jar ? JAR_FLAME : FLAME, gx = x + (f[0] + 1) * 2 + 1, gy = y + (f[1] + 1) * 2;
-  el.fl.insertAdjacentHTML("afterbegin", glowHtml(26, gx, gy));
+  el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(26, gx, gy, { attrs: 'data-look="candle-light"' }));
   const glow = el.fl.firstElementChild;
-  glow.style.animation = "none";
-  glow.dataset.look = "candle-light";
   const box = wearFrame(el, sp, x, y, "candle", kind), img = box.querySelector("img");
   const c = { box, glow, kind, lit: false, loop: null };
   c.set = (on, fade = 0) => {
@@ -1055,14 +1035,13 @@ async function paste(run, ctx) {
   if (!(await run.settle(1500))) return;
 
   if (p.scene === "candles") {
-    // Easter night: the church far off with one window lit, the houses dark
-    // on the cards; the light is carried home across the cards and the
-    // windows warm up one by one. Saturday: the cozonac baked; Sunday's
-    // small hours: the Easter table laid for the morning.
+    // Easter night, Sunday's small hours: the church far off with one window
+    // lit, the houses on the cards, one already lit; the light is carried
+    // home across the cards from the midnight service and the windows warm
+    // up one by one. The Easter table is laid for the morning.
     const church = churchFor(run);
-    const table = tableFor(run, !p.eve, used(run, "church"));
-    if (p.eve) riseTo(run, table, BAKED);
-    const houses = housesFor(run, p.eve ? 0 : 1, used(run, "church", "table"));
+    tableFor(run, true, used(run, "church"));
+    const houses = housesFor(run, 1, used(run, "church", "table"));
     if (!(await run.sleep(1200))) return;
     const lit = houses && !houses.dead ? houses.data.spots.filter((s) => s.lit).length : 0;
     if (await run.settle(1500)) await candlePass(run, ctx, side, houses, church);

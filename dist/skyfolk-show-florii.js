@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "florii";
-export const helpers = ["trail","wind"];
+export const helpers = ["church","trail","wind"];
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, hl, imgHtml, lazyArt, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: in the morning two families walk to a small church far off with their willow and come back with the same branches while its bell swings, and at home the bundle is put up behind a small gold-framed picture on a shelf; then the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -207,29 +207,10 @@ const SWALLOWS = [SW_UP, SW_DOWN].map((a) => {
 // wine kerchief, a blue cardigan, a red spring coat).
 const FL_PAL2 = { ...FL_PAL, h: "#6b2b33", m: "#4f6a8a", f: "#3a4636", e: "#c0504d" };
 
-// A small village church far off, facing right (a plain outline: the bell
-// tower at the west end with its pointed roof, an open belfry and a small
-// plain cross, the nave, the lower apse). U wall, V roof, K an opening, C the
-// cross. Built from its sizes, as Paște's.
-function churchRows(w, h, o = {}) {
-  const g = grid(w, h), tx = 2, cx = tx + 2, hl = (x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) put(g, x, y, ch); };
-  put(g, cx, 0, "C"); hl(cx - 1, cx + 1, 1, "C"); put(g, cx, 2, "C");
-  [0, 0, 1, 1, 2, 2, 3].forEach((hw, i) => hl(cx - hw, cx + hw, 3 + i, "V"));
-  const bt = 10;
-  for (let y = bt; y < h; y++) hl(tx, tx + 4, y, "U");
-  for (let y = bt + 1; y < bt + 4; y++) hl(tx + 1, tx + 3, y, "K"); // the open belfry, the bell inside
-  hl(tx - 1, tx + 5, bt + 4, "V");
-  put(g, cx, h - 4, "K");
-  for (let y = h - 3; y < h; y++) hl(cx - 1, cx + 1, y, "K");
-  const nx0 = tx + 5, nx1 = w - 4, rt = Math.max(bt + 5, h - (o.nave || 6) - 3);
-  hl(nx0, nx1 - 1, rt, "V"); hl(nx0, nx1, rt + 1, "V"); hl(nx0, nx1 + 1, rt + 2, "V");
-  for (let y = rt + 3; y < h; y++) hl(nx0, nx1, y, "U");
-  for (let x = nx0 + 2; x <= nx1 - 1; x += 4) { put(g, x, rt + 4, "K"); put(g, x, rt + 5, "K"); }
-  hl(nx1 + 1, w - 2, rt + 3, "V"); hl(nx1 + 1, w - 1, rt + 4, "V");
-  for (let y = rt + 5; y < h; y++) hl(nx1 + 1, w - 2, y, "U");
-  return rowsOf(g);
-}
-const CHURCH = churchRows(19, 23, { nave: 5 });
+// A small village church far off, facing right (churchRows, helper family
+// church: a plain outline, the bell tower with its pointed roof, an open
+// belfry and the small plain cross, the nave, the lower apse).
+const CHURCH = churchRows(19, 23, { nave: 5, bell: true });
 const CHURCH_PAL = { ...FL_PAL, U: "#efe9dc", V: "#5d6472", K: "#3b302c", C: "#c9a43c" };
 // The bell in the belfry (3 × 3, no outline) and where it hangs on the
 // church's outlined grid (px): it swings about its top.
@@ -622,13 +603,21 @@ function churchFor(run, toward) {
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "backwards" }),
   }));
 }
+// The shelf's card, the same in the morning and in the afternoon: an upper
+// card not in avoid and not the first upper card, where the day's first
+// bundle is tucked; that one only when it is wide enough for both (the
+// bundle at its left end, the shelf in the middle). → a card or null
+const SHELF_SHARE_W = 160;
+function shelfCard(cards, avoid = []) {
+  const up = upperCards(cards), first = up[0], free = up.filter((c) => !avoid.includes(c.el));
+  return free.find((c) => c !== first) || free.find((c) => c === first && c.width >= SHELF_SHARE_W) || null;
+}
 // At home: the shelf with the small gold-framed picture; the bundle is put
 // up behind it when they are back (stage: 0 bare, else the bundle's look + 1).
 function shelfFor(run, stage, avoid = []) {
   const st = run.fl;
   if (st.shelf && !st.shelf.dead) return st.shelf;
-  const sp = sprites().shelf, cards = upperCards(DECOR.forDecor(run.owner)).filter((c) => !avoid.includes(c.el));
-  const c = cards[0];
+  const sp = sprites().shelf, c = shelfCard(DECOR.forDecor(run.owner), avoid);
   if (!c) return null;
   return (st.shelf = run.decorate({
     id: "icon-shelf", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, stage },
@@ -737,7 +726,7 @@ async function florii(run, ctx) {
     // gives the grandmother a violet for her name day; bees and swallows.
     if (!(await run.settle(1500))) return;
     let d = st.bundles && !st.bundles.dead ? st.bundles : null;
-    if (p.shelf) shelfFor(run, 1, [...(d ? d.data.spots.map((s) => s.el) : []), ...(upperCards(DECOR.forDecor(run.owner)).slice(0, 1).map((c) => c.el))]);
+    if (p.shelf) shelfFor(run, 1, d ? d.data.spots.map((s) => s.el) : []);
     if (!d) {
       const first = upperCards(DECOR.forDecor(run.owner))[0];
       d = bundlesFor(run, first ? [{ el: first.el, end: -1 }] : []);
@@ -784,7 +773,7 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
+    BEE, BUTTERFLY, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });
 } // end of the show's own code
