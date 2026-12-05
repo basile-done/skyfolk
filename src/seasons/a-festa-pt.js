@@ -204,8 +204,6 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
 const dayKey = (ctx) => {
   const i = ctx.dayIndex || 0;
   if (ctx.part === "lead") return ctx.daysToDay === 1 || (ctx.daysToDay == null && i >= 1) ? "lead1" : "lead0";
@@ -243,7 +241,6 @@ function stallAt(ctx, st = {}) {
 const lightsOn = (ctx) => ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog";
 const doorLit = (ctx) => (ctx.phase === "night" || ctx.phase === "dawn" || ctx.family === "fog" ? 1 : 0);
 const plateAt = (ctx) => ({ after0: 1, after1: 2 })[dayKey(ctx)] || 0;
-const skyLook = (ctx) => (["rain", "storm", "snow", "exceptional"].includes(ctx.family) ? "palm" : "nod");
 const STEPS = [18, 34, 50];
 // Places on the steps, px from the door's centre line (never in the doorway).
 function stepSpots(n, wet = false, close = 0) {
@@ -267,26 +264,15 @@ function plan(ctx, seq = 0) {
   };
 }
 
-// ---- decorations: frames change by a 2 s cross-fade of two stacked layers, never a cut
-const layer = (sp, f, glows, cls, op) => `<div class="${cls}" style="position:absolute;inset:0;opacity:${op}">${frameHtml(sp, f, 0, 0)}${glows(f)}</div>`;
+// ---- decorations: frames change by a 2 s cross-fade (fadeFrame), never a cut
+const layer = (sp, f, glows) => `<div class="af-a" style="position:absolute;inset:0">${frameHtml(sp, f, 0, 0)}${glows(f)}</div>`;
 function deco(run, st, key, el, sp, f, o = {}) {
   const glows = o.glows || (() => "");
   return (st.d[key] = run.decorate({
-    id: key, zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 4, sink: 2, data: { f, nf: null, ...(o.data || {}) },
+    id: key, zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 4, sink: 2, data: { f, ...(o.data || {}) },
     pick: (cs) => cs.filter((c) => c.el === el), grow: fadeIn, leave: fadeOut, keep: () => standing(run.ctx()).includes(key),
-    draw: (box) => { const D = box.data; box.el.innerHTML = layer(sp, D.f, glows, "af-a", 1) + (D.nf != null ? layer(sp, D.nf, glows, "af-b", 0) : "") + (o.more ? o.more(box) : ""); },
+    draw: (box) => { const D = box.data; box.el.innerHTML = layer(sp, D.f, glows) + (o.more ? o.more(box) : ""); },
   }));
-}
-async function fadeTo(run, d, f, ms = 2000) {
-  if (!d || d.dead || f == null || d.data.f === f) return true;
-  d.data.nf = f;
-  DECOR.redraw(d);
-  const b = firstBox(d), el = b && b.el.querySelector(".af-b");
-  if (el) await run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {});
-  if (d.dead) return false;
-  d.data.f = f; d.data.nf = null;
-  DECOR.redraw(d);
-  return !run.dead;
 }
 const lapGlows = (f) => (f % 2 ? WICKS.map(([x, y]) => glowHtml(22, (x + 1) * 2 + 1, (y + 1) * 2 + 1)).join("") : "");
 function strip(run, st, el, S, lit) {
@@ -328,17 +314,17 @@ function setup(run, S, ctx, P, st) {
   if (lap >= 2) st.dressed = true;
   const trial = P.scene === "montar" && P.hang && !st.trial && ctx.phase === "dusk";
   if (stand.includes("luzes") && C.feira) { if (!live("luzes")) strip(run, st, C.feira, S, P.lights && !trial); else if (!trial) lightUp(run, st, 3000, P.lights ? 1 : 0); }
-  if (stand.includes("barraca") && C.feira) { const f = stallAt(ctx, st); if (!live("barraca")) deco(run, st, "barraca", C.feira, S.barraca, f); else fadeTo(run, st.d.barraca, f); }
+  if (stand.includes("barraca") && C.feira) { const f = stallAt(ctx, st); if (!live("barraca")) deco(run, st, "barraca", C.feira, S.barraca, f); else fadeFrame(run, st.d.barraca, f); }
   if (stand.includes("adro") && C.adro) {
     if (!live("adro")) deco(run, st, "adro", C.adro, S.igreja, P.door, { data: { pot: false, plate: 0 }, more: (box) => (box.data.pot ? frameHtml(S.panela, 0, 0, 62 - S.panela.h) + frameHtml(S.prato, box.data.plate, 54, 62 - S.prato.h) : "") });
-    else fadeTo(run, st.d.adro, P.door);
+    else fadeFrame(run, st.d.adro, P.door);
   }
   for (const k of ["lapinha", "lapinha2"]) {
     const el = k === "lapinha" ? C.casa : C.casa2;
     if (!stand.includes(k) || !el) continue;
     const f = k === "lapinha" ? lap : P.lap | 2;
     if (!live(k)) deco(run, st, k, el, S.lapinha, f, { glows: lapGlows, data: { dish: false }, more: (box) => (box.data.dish ? frameHtml(S.travessa, 0, 0, box.h - S.travessa.h) : "") });
-    else fadeTo(run, st.d[k], f);
+    else fadeFrame(run, st.d[k], f);
   }
 }
 
@@ -381,8 +367,7 @@ async function holdAll(C, list, ms, every = 420) {
 const rest = (M) => M.forEach((m) => !m.gone && pose(m, m.st, m.face));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1;
 const walk = (m, L, x, speed) => { m.a.fr = 0; grip(m, 0); return m.X.C.walk(m.a, L, x, speed || m.a.speed); };
-const bob = (X, m, y, ms) => X.run.fx(m.a.el.sq, [0, y, 0].map((v) => ({ transform: `translateY(${v}px)` })), { duration: ms });
-const nod = (X, m) => bob(X, m, 2, 450), hop = (X, m) => bob(X, m, -4, 380);
+const hop = (X, m) => bob(X.run, m.a, [0, -4, 0], 380);
 // things that rise from a prop: steam from a mug or the pot, notes beside the guitar
 function riseFrom(X, m, n, sp, o) {
   const p = m.props[n];
@@ -425,7 +410,7 @@ async function skyBeat(X, list, dawn) {
   if (!list.length) return true;
   const back = -X.d;
   await holdAll(C, list.map((m) => [m, "sky", dawn ? back : m.face]), dawn ? P.lookMs : P.look === "palm" ? 1200 : 800, 5000);
-  if (P.look === "nod") list.forEach((m) => nod(X, m));
+  if (P.look === "nod") list.forEach((m) => nod(X.run, m.a));
   rest(list);
   return $(C.wait(300));
 }
@@ -583,9 +568,9 @@ const SCENES = {
       await $(walk(sel, Y.L, onLeg(Y.L, Y.cx - Y.d * 20)));
       await hold(sel, "bend", 900, Y.d);
       take(sel, "caixa");
-      if (lead0) { st.crate = true; fadeTo(run, st.d.barraca, stallAt(run.ctx(), st)); }
+      if (lead0) { st.crate = true; fadeFrame(run, st.d.barraca, stallAt(run.ctx(), st)); }
       pose(sel, 6);
-      if (w) { await $(walk(w, Y.L, onLeg(Y.L, Y.cx - Y.d * 36))); await hold(w, "bend", 900, Y.d); take(w, "ramo"); st.carry = true; fadeTo(run, st.d.barraca, stallAt(run.ctx(), st)); pose(w, 6); }
+      if (w) { await $(walk(w, Y.L, onLeg(Y.L, Y.cx - Y.d * 36))); await hold(w, "bend", 900, Y.d); take(w, "ramo"); st.carry = true; fadeFrame(run, st.d.barraca, stallAt(run.ctx(), st)); pose(w, 6); }
       if (lead0 && P.hang) {
         for (const dx of [-30, 30]) { await $(walk(sel, Y.L, onLeg(Y.L, Y.cx + dx))); await hold(sel, 9, 800); }
         pose(sel, 6);
@@ -629,7 +614,7 @@ const SCENES = {
   enfeitar: (X) => scene(X, "casa", [{ who: "wom", at: -46, hold: [["ramo", X.P.heads]] }, { who: "kid", at: 48, lag: 900, hold: [["cesto", 1]] }], async (Y, M, who) => {
     const { C, st, run } = Y, w = who("wom"), kid = who("kid");
     await hold(w, 11, 1000, Y.d);
-    const fade = fadeTo(run, st.d.lapinha, (st.d.lapinha ? st.d.lapinha.data.f & 1 : 0) | 2);
+    const fade = fadeFrame(run, st.d.lapinha, (st.d.lapinha ? st.d.lapinha.data.f & 1 : 0) | 2);
     take(w, "ramo");
     if (kid) { await hold(kid, 11, 900, -Y.d); propFrame(kid, "cesto", 0); }
     await fade;
@@ -643,7 +628,7 @@ const SCENES = {
     const { C, st, run } = Y, avo = who("avo"), w = who("wom"), d = st.d.lapinha, unlit = d && !d.dead && !(d.data.f & 1);
     await hold(avo, "bend", 800, Y.d); pose(avo, 6, avo.face);
     if (w) { await hold(w, "bend", 800, -Y.d); pose(w, 6, w.face); }
-    if (unlit) await fadeTo(run, d, d.data.f | 1, 3000);
+    if (unlit) await fadeFrame(run, d, d.data.f | 1, 3000);
     st.lamps = true;
     const kid = who("kid");
     if (kid && (await kid.in)) await hold(kid, 10, 1500);

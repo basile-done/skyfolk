@@ -31,10 +31,6 @@ const VINTNER_PAL = { ...SM_PAL, P: PAL.u, p: "#2f4a78", J: PAL.l, M: SM_PAL.f }
 const KIDA_PAL = { ...SM_PAL, N: PAL.a, P: PAL.e, J: PAL.y };
 const KIDB_PAL = { ...SM_PAL, N: PAL.k, P: PAL.u, J: SM_PAL.f };
 
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 // A grown-up, 14 × 22, facing right. o: legs, low (crouched), lean, up, arm.
 function adult(o = {}) {
   const g = grid(14, 22), dy = o.low || 0, x = o.lean || 0, [P, H] = pen(g);
@@ -109,12 +105,6 @@ const KID = [
 ];
 const KD = { stand: 6, hold: 7, eat: 8, reach: 9, dabbed: 10, kneel: 11, point: 12 };
 
-// The eyes (the lowest "s k s k" row): [y, first eye x], or null.
-function eyesOf(f) {
-  for (let y = f.length - 1; y >= 0; y--) { const i = f[y].indexOf("sksk"); if (i >= 0 && f[y][i + 4] === "s") return [y, i + 1]; }
-  return null;
-}
-const shadesAt = (skip) => (f, i) => { if (skip.includes(i)) return null; const e = eyesOf(f); return e && [e[0], e[1] - 1, e[1] + 3]; };
 // The soot: 2 px of C side by side on the near cheek (right of the far eye,
 // one row down), only where that is skin; an overlay on the outlined grid.
 const smudgeOf = (frames) => frames.map((f) => {
@@ -138,7 +128,6 @@ const CONE = [
 ];
 const B_BASE = ["llllllllll", "lblblblblb", "blblblblbl", ".lblblblb.", "..bbbbbb.."];
 const BASKET = [["..cCcCc...", ".cCcCcCcC.", ...B_BASE], ["..........", "..cCc.cC..", ...B_BASE], ["..........", "..........", ...B_BASE]];
-const JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 const HALF_CLOAK = ["rrrr", "rrdr", ".rr."];
 // A closed umbrella leaning on the cask just after the rain, 4 × 13.
 const BROLLY = ["..kk", "..k.", "..u.", "..u.", ".uu.", ".uu.", ".uu.", ".uu.", ".uu.", "uu..", "uu..", "u...", "k..."];
@@ -246,19 +235,16 @@ const ART = {
   roasterSnow: over(snowTop(ADULT, { rel: true })), kidSnow: over(snowTop(KID, { rel: true })),
   roasterShades: over(shadesOn(ADULT, shadesAt([7, 8, 11, 12, 13]))), kidShades: over(shadesOn(KID, shadesAt([11]))),
   roasterSmudge: over(smudgeOf(ADULT)), kidSmudge: over(smudgeOf(KID)),
-  bundle: art([BUNDLE]), chestnut: art(CHESTNUT), cone: art(CONE), basket: art(BASKET), jug: art([JUG]),
+  bundle: art([BUNDLE]), chestnut: art(CHESTNUT), cone: art(CONE), basket: art(BASKET), jug: art([CLAY_JUG]),
   halfCloak: art([HALF_CLOAK]), brolly: art([BROLLY]), knife: over([KNIFE]), fire: art(FIRE), cask: art(CASK), ridge: over([RIDGE]), rider: art(RIDER), pleiades: over([PLEIADES]),
 };
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 const FAIR = (f) => f === "clear" || f === "partly";
-const WILD = (f) => f === "storm" || f === "exceptional";
 const WET = (f) => f === "rain" || f === "storm" || f === "snow"; // the pile goes under its cloth
 const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-// The cell of the part × phase table: index 0 the small hours, 1-5 PH.
-const cell = (ctx) => (smallHours(ctx) ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
+// The cell of the part × phase table: index 0 the small hours, 1-5 dawn to night (cell).
 const TABLE = {
   lead: ["watch", "gather", "gather", "score", "decorate", "watch"],
   day: ["watch", "light", "tap", "roast", "share", "embers"],
@@ -279,7 +265,6 @@ const afterAt = (ctx) => (cell(ctx) <= 2 ? FIRE_AT.dying : FIRE_AT.ash);
 const fireOf = (ctx) => (ctx.part === "lead" ? laidAt(ctx) : ctx.part === "after" ? afterAt(ctx) : fireAt(ctx));
 const basketOf = (ctx) => (ctx.part === "lead" ? (cell(ctx) <= 2 ? null : 0) : ctx.part === "day" && cell(ctx) <= 2 ? 0 : 2);
 // The sky look: a nod (fair), a shrug (cloud, fog), else a palm held out.
-const skyLook = (ctx) => (FAIR(ctx.family) ? "nod" : ctx.family === "cloudy" || ctx.family === "fog" ? "shrug" : "palm");
 const riderOk = (ctx) => ctx.part === "day" && ["dawn", "morning", "afternoon", "dusk"].includes(ctx.phase) && FAIR(ctx.family);
 // The rider: first in the window, then every third sequence (every second
 // just after rain: ctx.wet, the puddles' level, with a fair sky).
@@ -299,7 +284,7 @@ function plan(ctx, seq = 0) {
     back: hot ? 16 : ctx.band === "warm" ? 10 : 0,
     cover: WET(f) && (ctx.part === "lead" || (ctx.part === "day" && smallHours(ctx))),
     lob: !wild, chase: !wild, tap: !wild, wild,
-    rider: riderOk(ctx), look: skyLook(ctx),
+    rider: riderOk(ctx), look: skyLook(ctx, { grey: true }),
     vintner: scene === "share" || scene === "tap" || (scene === "score" && seq % 3 === 2),
     count: 2 + (seq % 3), // chestnuts scored or raked: 2 to 4
     warm: ctx.band === "freezing" || ctx.band === "cold",
@@ -313,8 +298,6 @@ const ADULT_UMB = [4, -12], KID_UMB = [3, -17];
 const CARRY = [12, 12], JUG_AT = [20, 14], HAND_LOW = [26, 32], KNIFE_AT = [24, 30];
 const KID_CONE = [16, 15], KID_HAND = [24, 14], KID_BASKET = [8, 16];
 // A point on an actor from a point in its unmirrored box (viewport px).
-const nod = (run, m, ms) => run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: ms });
-const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 
 // ---- the ember fire on a card (layFire, setFire: the embers family)
 // Round the fire (px from its centre, + towards the children's side; pure):
@@ -457,7 +440,7 @@ async function riderBeat(X) {
   st.ridge.data.sun = true;
   await $(C.move(el, on, 2600));
   walk.cancel();
-  M.forEach((m) => nod(run, m, 500));
+  M.forEach((m) => nod(run, m.a, 500));
   await $(C.wait(1200));
   M.forEach((m) => C.pose(m.a, m.st, m.face));
   return C.wait(400);
@@ -470,8 +453,9 @@ function member(X, spec) {
   const { C, S, run, look } = X, kid = spec.kind === "kid", k = look.hurry ? LOOKS.HURRY : 1;
   const a = C.actor(kid ? S[spec.pal || "kidA"] : S[spec.kind], NAMES[spec.kind].name, { speed: 62 * k, cycle: 480 / k, dress: (el) => {
     LOOKS.dress(run, el, look, { umbrella: kid ? KID_UMB : ADULT_UMB, strips: { snow: kid ? S.kidSnow : S.roasterSnow, shades: kid ? S.kidShades : S.roasterShades }, glow: 90, mouth: kid ? [6, 10] : [8, 12] });
-    // the smudge: worn from the start, or ("later") pinned hidden and shown when the dab lands
-    if (spec.smudge) { const img = run.wear(el, kid ? S.kidSmudge : S.roasterSmudge, null, null, spec.smudge === "later" ? "" : "smudge"); if (spec.smudge === "later") { img.style.visibility = "hidden"; el.smudge = img; } }
+    // the smudge: worn from the start, or ("later") pinned when the dab lands (C.wear)
+    const sm = spec.smudge && (kid ? S.kidSmudge : S.roasterSmudge);
+    if (spec.smudge === "later") el.smudge = sm; else if (sm) run.wear(el, sm, null, null, "smudge");
   } });
   a.kid = kid;
   a.kind = spec.kind;
@@ -550,7 +534,7 @@ async function lookBeat(X, list = grownUps(X.M)) {
   const { C, P, run } = X;
   if (P.look === "palm") return C.hold(list.map((m) => [m.a, AD.palm]), 1200).then((ok) => ok && C.hold(list.map((m) => [m.a, m.st]), 300));
   await $(C.hold(list.map((m) => [m.a, AD.shade]), 800));
-  if (P.look === "nod") list.forEach((m) => nod(run, m, 400));
+  if (P.look === "nod") list.forEach((m) => nod(run, m.a, 400));
   return C.hold(list.map((m) => [m.a, P.look === "nod" ? AD.shade : m.st]), 400).then((ok) => ok && C.hold(list.map((m) => [m.a, m.st]), 300));
 }
 const skyOrRider = (X) => (X.P.rider ? riderBeat(X) : lookBeat(X));
@@ -689,7 +673,7 @@ const SCENES = {
     await $(C.hold([[A.a, KD.reach, A.face]], 500));
     await $(C.hold([[A.a, KD.reach, -A.face]], 400));
     const sm = B.a.el.smudge;
-    if (sm) { sm.dataset.look = "smudge"; sm.style.visibility = ""; }
+    if (sm) C.wear(B.a, sm, "smudge");
     await $(C.hold([[B.a, KD.dabbed]], 700));
     const L = X.legs[X.k], off = (m, lag) => C.wait(lag).then(async (ok) => {
       m.gone = true;

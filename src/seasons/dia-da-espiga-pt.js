@@ -23,10 +23,6 @@ const ES_PAL = {
   T: "#8a6a4a", t: "#dccaa8", // a bird's back; its breast
   C: "#c96f3b", c: "#8e4a26", // the clay basin; its shade
 };
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 function drawLegs(g, o, top, foot, A, B, shoe) {
   const H = (a, b, y, c) => hl(g, a, b, y, c);
   if (o.legs === "tuck") { H(A, B + 1, top, "k"); H(A - 1, A + 1, top + 1, shoe); H(B, B + 2, top + 1, shoe); return; }
@@ -307,7 +303,6 @@ function rolesOf(cards) {
 }
 
 // ---- the decorations (once per window; redrawn from data)
-const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const FIELD_AT = { a: 0.22, b: 0.52, olive: 0.86 };
 const fieldLeft = (box, sp, k) => Math.round(FIELD_AT[k] * Math.max(0, box.w - sp.w));
 function layField(run, S, st, el, P) {

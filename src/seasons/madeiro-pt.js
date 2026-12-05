@@ -9,10 +9,6 @@ const VELHO_P = pal({ N: PAL.k, P: PAL.a, p: "#45301b", J: EMBER.A });
 const MULHER_P = pal({ N: "#f0e4c8", P: PAL.u, p: "#1f4580", J: PAL.u });
 const KID_P = pal({ N: PAL.y, P: "#2f7038", p: "#245a2c", J: "#2f7038" });
 
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 function adult(o = {}) {
   const g = grid(14, 22), [P, H] = pen(g), k = o.kind || "moco", dy = o.sit ? 4 : o.low || 0;
   H(6, 9, 1 + dy, "N"); H(5, 10, 2 + dy, "N");
@@ -99,10 +95,6 @@ function child(o = {}) {
 const KID = [...W4.map((legs) => child({ legs })), child({ legs: "tuck" }), child({ legs: [-2, 2], arm: "out" }), child({}), child({ arm: "palm" }),
   child({ wrap: "eyes" }), child({ wrap: "wide" }), child({ wrap: "shut" }), child({ up: 1, arm: "point" })];
 
-function eyesOf(f) {
-  for (let y = f.length - 1; y >= 0; y--) { const i = f[y].indexOf("sksk"); if (i >= 0 && f[y][i + 4] === "s") return [y, i + 1]; }
-  return null;
-}
 
 function wheel(g, x0, y0, f) {
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const r = Math.hypot(x - 3.5, y - 3.5); if (r > 2.5 && r <= 4) px(g, x0 + x, y0 + y, r > 3.3 ? "A" : "a"); }
@@ -209,7 +201,6 @@ function church(sw) {
 const IGREJA = [church(0), church(-1), church(1)];
 
 const TORO = [[".aaaaaaaa.", "faaCaaaCaa", "faaaaaaaaa", ".aaaaCaaa."], ["..........", "bbbbbbbb..", "..........", ".........."]];
-const JARRO = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 const PAN = (fill) => [".........", ".........", ".......a.", fill ? "AEFE..a.." : "......a..", "ACCCCAa..", "AAAAAA...", ".AAAA....", "........."];
 const BUCKET = (full) => ["..kkkkk..", ".k.....k.", full ? ".kHHHHHk." : ".k.....k.", full ? "AAHHHHHAA" : "AAAAAAAAA", ".AAAAAAA.", ".AAAAAAA.", "..AAAAA..", "........."];
 const VASILHA = [PAN(0), PAN(1), BUCKET(1), BUCKET(0)];
@@ -218,21 +209,18 @@ const MANTA = ["llllllll", "ffffffff", "llllllll", "ffffffff", "llllllll"];
 const DLIM = ["Z..Z.", ".Z..Z", ".Z..Z", ".Z..Z", "Z..Z."];
 
 const art = (frames, o) => ({ frames, pal: MD_PAL, ...o }), over = (frames) => art(frames, { ring: false });
-const snow = (f) => over(snowTop(f, { rel: true })), shades = (f, skip) => over(shadesOn(f, (g, i) => { const e = i !== skip && eyesOf(g); return e ? [e[0], e[1] - 1, e[1] + 3] : null; }));
+const snow = (f) => over(snowTop(f, { rel: true })), shades = (f, skip) => over(shadesOn(f, shadesAt([skip])));
 const ART = {
   mocoA: art(MOCO, { pal: MOCO_A }), mocoB: art(MOCO, { pal: MOCO_B }), puxaA: art(PUXA, { pal: MOCO_A }), puxaB: art(PUXA, { pal: MOCO_B }), empurra: art(PUSH, { pal: MOCO_B }),
   velho: art(VELHO, { pal: VELHO_P }), mulher: art(MULHER, { pal: MULHER_P }), crianca: art(KID, { pal: KID_P }),
   mocoSnow: snow(MOCO), velhoSnow: snow(VELHO), mulherSnow: snow(MULHER), criancaSnow: snow(KID),
   mocoShades: shades(MOCO, 7), velhoShades: shades(VELHO), mulherShades: shades(MULHER, 9), criancaShades: shades(KID, 10),
   carro: art(CARRO), carroRaiz: art(CARRO_RAIZ), carroVazio: art(CARRO_V), pilha: art(PILHA), igreja: art(IGREJA),
-  toro: art(TORO), jarro: art([JARRO]), vasilha: art(VASILHA), ticao: art(TICAO), manta: art([MANTA]), dlim: art([DLIM]),
+  toro: art(TORO), jarro: art([CLAY_JUG]), vasilha: art(VASILHA), ticao: art(TICAO), manta: art([MANTA]), dlim: art([DLIM]),
 };
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const WILD = (f) => f === "storm" || f === "exceptional";
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
 const dayKey = (ctx) => (ctx.part === "lead" ? (ctx.daysToDay === 1 || (ctx.daysToDay == null && ctx.dayIndex >= 1) ? "lead1" : "lead0") : ctx.part === "after" ? "after" : ctx.dayIndex >= 1 ? "day1" : "day0");
 const LEAD = ["cedo", "sair", "puxar", "puxar", "puxar", "serao"];
 const TABLE = {
@@ -253,7 +241,6 @@ const glowOf = (ctx) => {
   const g = ctx.phase === "dusk" || ctx.phase === "night" ? 120 : 80;
   return Math.round(Math.min(130, g * (ctx.family === "rain" ? 0.8 : ctx.family === "fog" ? 1.2 : 1)));
 };
-const skyLook = (ctx) => (["rain", "storm", "snow", "exceptional"].includes(ctx.family) ? "palm" : ctx.band === "freezing" || ctx.band === "cold" ? "warm" : "nod");
 const ringFor = (width, band) => Math.min(6, (width < 260 ? 2 : width < 340 ? 3 : width < 460 ? 4 : 5) + (band === "freezing" ? 1 : 0));
 function ringAt(cx, lo, hi, n, back = 0, first = 1, windy = false) {
   const outp = [], sides = windy ? [-1] : [first, -first];
@@ -272,7 +259,7 @@ function plan(ctx, seq = 0) {
     scale: b === "warm" ? 0.85 : b === "hot" ? 0.7 : 1,
     flames: !wild, tries: f === "rain" || f === "snow" ? 2 : 1, sit, wrap: sit && !hot,
     stopN: wild ? 0 : hot ? 2 : 1, cheer: !wild, scatter: !wild, short: wild,
-    warm: b === "freezing" || b === "cold", palms: !hot, look: skyLook(ctx),
+    warm: b === "freezing" || b === "cold", palms: !hot, look: skyLook(ctx, { warm: true }),
     windy: windOf(ctx) === 2, song: seq % 2 === 1, haulNow: seq % 2 === 0, slow: f === "rain" ? 0.85 : 1,
     slip: !!LOOKS.of(ctx).slip,
   };
@@ -398,9 +385,7 @@ function fireRoute(run, st, side, start) {
 }
 const leave = (C, m, d) => { m.gone = true; return C.exit(m.a, d); };
 const goAll = (C, list, gap, dir, t0 = 0) => Promise.all(list.map((m, i) => m.gone || C.wait(t0 + i * gap).then((ok) => ok && leave(C, m, dir(m)))));
-const bob = (run, m, v, o, ax = "Y") => run.fx(m.a.el.sq, v.map((y) => ({ transform: `translate${ax}(${y}px)` })), o);
-const nod = (run, m) => bob(run, m, [0, 2, 0], { duration: 450 });
-const hopUp = (run, m, h = 6) => bob(run, m, [0, -h, 0], { duration: 600, easing: "ease-out" });
+const hopUp = (run, m, h = 6) => bob(run, m.a, [0, -h, 0], { duration: 600, easing: "ease-out" });
 const fireCard = (run, st) => DECOR.forPass(run.owner).find((q) => q.el === st.fireEl);
 const ofKind = (M, ...k) => M.filter((m) => k.includes(m.kind) && !m.gone);
 const one = (M, k) => ofKind(M, k)[0];
@@ -418,7 +403,7 @@ async function skyBeat(X, list) {
   list = list.filter((m) => !m.gone);
   if (!list.length) return true;
   await $(C.hold(list.map((m) => [m.a, pz(m, "sky")]), P.look === "palm" ? 1200 : 800));
-  if (P.look === "nod") list.forEach((m) => nod(run, m));
+  if (P.look === "nod") list.forEach((m) => nod(run, m.a));
   else if (P.look === "warm") await $(C.hold(list.map((m) => [m.a, pz(m, "palm"), m.face]), 700));
   return C.hold(list.map((m) => [m.a, m.st, m.face]), 300);
 }
@@ -562,7 +547,7 @@ async function story(X, M, quiet) {
   for (let i = 0; i < seq.length; i++) {
     C.pose(v.a, seq[i], v.face);
     if (kid && kid.st === 8) C.pose(kid.a, 9, kid.face);
-    if (kid && !quiet && i === 3) bob(run, kid, [0, -2, 0], { duration: 400 });
+    if (kid && !quiet && i === 3) bob(run, kid.a, [0, -2, 0], { duration: 400 });
     await $(C.wait(900));
   }
   settle(X, [v, kid].filter(Boolean));
@@ -570,7 +555,7 @@ async function story(X, M, quiet) {
 }
 async function sing(X, M) {
   const two = grown(M).filter((m) => m.kind !== "velho" || m.st !== 8).slice(0, 2);
-  two.forEach((m, i) => bob(X.run, m, [0, 2, 0, -2, 0], { duration: 1500, iterations: 2, delay: i * 500, easing: "ease-in-out" }, "X"));
+  two.forEach((m, i) => bob(X.run, m.a, [0, 2, 0, -2, 0], { duration: 1500, iterations: 2, delay: i * 500, easing: "ease-in-out" }, "X"));
   return $(X.C.wait(3500));
 }
 // The flames (fading in: p) while body() plays, then embers again whatever ends it, a halt too.
@@ -722,8 +707,8 @@ const SCENES = {
       const { C, run, P } = Y, [minder, ...two] = M;
       if (P.short) return shortAct(Y, M);
       await $(palms(Y, two, 1500));
-      nod(run, minder);
-      two.forEach((m) => nod(run, m));
+      nod(run, minder.a);
+      two.forEach((m) => nod(run, m.a));
       await $(C.wait(500));
       settle(Y, M);
       await goAll(C, two, 300, (m) => away(Y, m));
@@ -778,7 +763,7 @@ const SCENES = {
     const { C, st, run } = Y, spot = st.brands && !st.brands.dead && st.brands.data.spots.find((s) => s.cx != null);
     await hold(C, kid, 1200, 11, spot ? toward(spot, kid) : kid.face);
     await hold(C, v, 1200, 11, spot ? toward(spot, v) : v.face);
-    nod(run, v);
+    nod(run, v.a);
     settle(Y, [v, kid]);
     return $(C.wait(800));
   }),
@@ -845,6 +830,6 @@ defineSeason({
   },
   internals: {
     LIT, ART, sprites, MOCO, KID, PILHA, IGREJA, POSE, pz, PILE_STATES: PS,
-    sceneOf, pileAt, pileMax, jugAt, glowOf, skyLook, ringFor, ringAt, brandDue, plan, rank, eyesOf,
+    sceneOf, pileAt, pileMax, jugAt, glowOf, skyLook: (c) => skyLook(c, { warm: true }), ringFor, ringAt, brandDue, plan, rank, eyesOf,
   },
 });

@@ -95,19 +95,9 @@ const VEU = POSES.map((o, i) => {
   }
   return out(g);
 });
-const eyesOf = (f) => { for (let y = f.length - 1; y >= 0; y--) { const i = f[y].indexOf("sksk"); if (i >= 0 && f[y][i + 4] === "s") return [y, i + 1]; } return null; };
-const shadesAt = (f, i) => { if (i === F.bend || i === F.sit) return null; const e = eyesOf(f); return e && [e[0], e[1] - 1, e[1] + 3]; };
 
-// The basil pot: 0 bare, 1 verse and carnation, 2 stroked.
-const DOME = [5, 7, 9, 9, 9, 7, 5];
-function pot(flag, pressed) {
-  const g = grid(9, 14), [P, H] = pen(g);
-  DOME.forEach((w, i) => { const a = (9 - w) / 2; for (let x = a; x < a + w; x++) if (!(pressed && x < 4 && i === 0)) P(x, 3 + i, (x + i) % 3 ? "B" : "m"); });
-  H(1, 7, 10, "T"); for (let y = 11; y <= 13; y++) { H(2, 5, y, "T"); P(6, y, "t"); }
-  if (flag) { P(6, 2, "a"); H(6, 8, 0, "f"); H(6, 8, 1, "f"); P(7, 1, "H"); P(2, 2, "a"); H(1, 2, 0, "K"); P(1, 1, "K"); P(2, 1, "n"); }
-  return out(g);
-}
-const POT = [pot(0), pot(1), pot(1, 1)];
+// The basil pot (basilPot): 0 bare, 1 verse and carnation, 2 stroked.
+const POT = basilPot((P, H) => { P(2, 2, "a"); H(1, 2, 0, "K"); P(1, 1, "K"); P(2, 1, "n"); });
 const PIRES = ["", "...yF....", ".yF.yF.yy", "yyFyyFyFy"].map((c) => [c || ".........", "nnnnnnnnn", ".ggggggg."]);
 const MOEDA = ["yF", "yy"];
 const FISH = [".DDDDD..D", "DkSSSSSS.", ".SSSSS..S"];
@@ -117,7 +107,6 @@ const ABANO = [".lll.", "lblbl", "blblb", ".lll.", "..b..", "..b.."];
 const RAMO = ["nKnK", "KnKn", ".ee.", ".ee."];
 const FLOR = [".K.", "KyK", ".K."];
 const PAPEL = ["uuuuuuur", "uvuuuuur", "uuuuuuur"];
-const JARRO = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 const CESTO = ["ff.ff.ff", "fflfflff", "lblblblb", "blblblbl", ".llllll."];
 // The arch: a hoop on two upright poles (x 7, 16: her hands), three lanterns (frame 1 lit).
 const LANTS = [[2, 7], [11, 3], [20, 7]];
@@ -202,18 +191,15 @@ const art = (frames, o) => ({ frames, pal: SA_PAL, ...o }), over = (frames) => a
 const BODY = { grelhador: HOMEM, vizB: HOMEM, noivo: HOMEM, marM: HOMEM, vizA: MULHER, noiva: MULHER, marF: MULHER, miuA: MIUDO, miuB: MIUDO };
 const ART = {
   ...Object.fromEntries(Object.entries(BODY).map(([k, b]) => [k, art(b.frames, { pal: PALS[k] })])), mulherArco: art(ARCO_W.frames, { pal: PALS.marF }), homemLant: art(LANT_M.frames, { pal: PALS.marM }),
-  ...Object.fromEntries(Object.entries({ homem: HOMEM, mulher: MULHER, arco: ARCO_W, miudo: MIUDO }).flatMap(([k, b]) => [[`${k}Snow`, over(snowTop(b.frames, { rel: true }))], [`${k}Shades`, over(shadesOn(b.frames, shadesAt))]])),
+  ...Object.fromEntries(Object.entries({ homem: HOMEM, mulher: MULHER, arco: ARCO_W, miudo: MIUDO }).flatMap(([k, b]) => [[`${k}Snow`, over(snowTop(b.frames, { rel: true }))], [`${k}Shades`, over(shadesOn(b.frames, shadesAt([F.bend, F.sit])))]])),
   veu: over(VEU), pot: art(POT), pires: art(PIRES), moeda: art([MOEDA]), sardinha: art(SARDINHA), abano: art([ABANO]), ramo: art([RAMO]), flor: art([FLOR]), papel: art([PAPEL]),
-  arco: art([arch(0), arch(1)]), lanterna: art(LANTERNA), jarro: art([JARRO]), cesto: art([CESTO]),
+  arco: art([arch(0), arch(1)]), lanterna: art(LANTERNA), jarro: art([CLAY_JUG]), cesto: art([CESTO]),
   trono: art([TRONO]), papeis: over([PAPEIS]), enfeites: over([ENFEITES]), chamas: over([CHAMAS]), grelha: art(GRELHA), mesa: art([0, 1, 2].map(mesa)), festao: over([0, 1, 2, 3, 4].map(festao)),
 };
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 const WET = (f) => f === "rain" || f === "storm" || f === "exceptional";
-const WILD = (f) => f === "storm" || f === "exceptional";
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
 const dayOf = (ctx) => (ctx.part === "lead" ? (ctx.dayIndex >= 1 ? 1 : 0) : ctx.part === "day" && ctx.dayIndex !== 1 ? 2 : 3);
 const TABLE = ["olhar medir forrar flores pires primeira", "olhar chegada festoes mesa brasas arraial",
   "olhar pao caminho noivos manjerico marcha", "regresso contar feriado almoco cheirar fim"].map((r) => r.split(" "));
@@ -255,7 +241,6 @@ function plan(ctx, seq = 0, narrow = false) {
 }
 
 const GROW = { grow: (b) => fadeIn(b, 1500), leave: fadeOut }, IN = { duration: 1500, easing: "ease-out" }, SLOW = { duration: 2000, fill: "forwards" };
-const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const live = (d) => d && !d.dead;
 const fade = (a, b) => [{ opacity: a }, { opacity: b }];
 const cardOf = (run, el, all = DECOR.forPass(run.owner)) => all.find((c) => c.el === el);
@@ -436,8 +421,7 @@ function place(m) {
 function po(X, m, f, d) { X.C.pose(m.a, f, d != null ? d : m.a.d); m.f = f; place(m); }
 const hold = async (X, list, ms) => { list.forEach(([m, f, d]) => po(X, m, f, d)); return $(X.C.wait(ms)); };
 const one = (X, m, f, ms, d) => hold(X, [[m, f, d]], ms);
-const bob = (run, el, ys, ms) => run.fx(el, ys.map((y) => ({ transform: `translateY(${y}px)` })), { duration: ms, easing: "ease-in-out" });
-const nod = (X, m) => bob(X.run, m.a.el.sq, [0, 2, 0], 500);
+const NOD = { duration: 500, easing: "ease-in-out" };
 const faceTo = (m, o) => Math.sign(o.a.x - m.a.x) || m.a.d;
 async function fan(X, m, n) {
   if (!m.held || m.held.what !== "abano") give(m, "abano");
@@ -496,7 +480,7 @@ async function coin(X, kid, giver, own) {
   await $(C.toss(S.moeda, 0, hand(giver, 0), hand(kid, -6), 10, 400, { mid: true, attrs: "data-moeda" }));
   if (!own && live(st.trono)) st.trono.data.extra++;
   setHeld(kid, own ? 1 : coinsNow(st));
-  if (X.seq % 2) { nod(X, kid); await one(X, giver, F.stand, 600); } else await hold(X, [[kid, F.arms], [giver, F.stand]], 500);
+  if (X.seq % 2) { nod(X.run, kid.a, NOD); await one(X, giver, F.stand, 600); } else await hold(X, [[kid, F.arms], [giver, F.stand]], 500);
   if (!own) { await one(X, kid, F.bend, 400); drop(kid); setAltar(run, st, "held", false); }
   return one(X, kid, F.stand, 300);
 }
@@ -541,7 +525,7 @@ const SCENES = {
   medir: ["altar", async (X) => {
     const [k, a] = await duo(X, ["papel"]);
     await one(X, k, F.fwd, 800, -1);
-    nod(X, k);
+    nod(X.run, k.a, NOD);
     return hold(X, [[k, F.stand], [a, F.wave]], 600);
   }],
   forrar: ["altar", async (X) => {
@@ -778,7 +762,7 @@ async function figureOf(X, M, L) {
     M.forEach((m) => { m.home = m.a.x; });
     for (const back of [0, 1]) if (!(await Promise.all(M.map((m, i) => !M[i ^ 1] || C.walk(m.a, L.c && L, back ? m.home : M[i ^ 1].home)))).every(Boolean)) throw STOP;
   } else {
-    for (const m of M) { const el = m.held ? m.held.el : m.a.el.querySelector('[data-look="umbrella"]'); if (el) bob(run, el, [0, -3, 0, -3, 0], 2000); }
+    for (const m of M) { const el = m.held ? m.held.el : m.a.el.querySelector('[data-look="umbrella"]'); if (el) bob(run, el, [0, -3, 0, -3, 0], { ...NOD, duration: 2000 }); }
     await $(C.wait(2000));
   }
   M.forEach((m) => po(X, m, F.stand, d));

@@ -244,7 +244,6 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
 const smallHours = (ctx) => ctx.phase === "night" && ctx.rising === true;
 const LEAD = { small: "dough", dawn: "leaves", morning: "shape", afternoon: "bake", dusk: "hang", night: "ready" };
 const DAY = { dawn: "setout", morning: "round", afternoon: "home" };
@@ -255,10 +254,9 @@ const LEAD_STATE = {
   bake: [2, [2, 2], [2, 4], [0, 0]], hang: [1, [2, 2], [3, 5], [0, 3]], ready: [1, [2, 2], [5, 5], [3, 3]],
 };
 const BAGS = { setout: [0, 0], round: [0, 1], home: [1, 2] };
-const WILD = (f) => f === "storm" || f === "exceptional";
 function plan(ctx) {
   const f = ctx.family, wild = WILD(f), wet = f === "rain" || wild, lead = ctx.part === "lead";
-  const scene = lead ? LEAD[smallHours(ctx) ? "small" : PH.includes(ctx.phase) ? ctx.phase : "night"] : DAY[ctx.phase] || "none";
+  const scene = lead ? LEAD[smallHours(ctx) ? "small" : DAY_PHASES.includes(ctx.phase) ? ctx.phase : "night"] : DAY[ctx.phase] || "none";
   const [oven, bowl, tray, hung] = LEAD_STATE[scene] || [0, [2, 2], [null, null], [0, 0]];
   const glow = Math.round((oven === 2 ? 50 : oven === 1 ? (scene === "ready" ? 28 : 36) : 0) * (f === "fog" ? 1.3 : 1));
   return {
@@ -280,14 +278,10 @@ const FORCE = { stingy: null, leader: null };
 
 // ---- small helpers
 // A point on an actor from a point in its unmirrored box (viewport px).
-const onCard = (el) => (cards) => cards.filter((c) => c.el === el);
 const BAG_AT = { menina: [14, 12], menino: [14, 12], pequeno: [14, 14] }, BAG_BACK = [-2, 16], STYLE = { menina: 1, menino: 0, pequeno: 2 };
 const KID_UMB = [4, -12], AVO_UMB = [6, -12];
 // A picture that floats up over an actor (the rhyme, steam), kept under the strip.
-function riseFrom(X, name, p, o = {}) {
-  const sp = X.S[name], up = o.up || 20, y = Math.max(KEEP.y + sp.h + up + 4, p.y);
-  rise(X.run, X.run.stage, sp, p.x, y, { up, ms: o.ms || 1700, delay: o.delay || 0, dx: o.dx != null ? o.dx : 0, cls: o.cls });
-}
+const riseFrom = (X, name, p, o) => rise(X.run, X.run.stage, X.S[name], p.x, p.y, { clear: true, up: 20, ms: 1700, dx: 0, ...o });
 const rhyme = (X, a, k, delay) => riseFrom(X, RIMAS[k], { x: a.x, y: a.y - a.h - 2 }, { cls: `ppd-rima r${k}`, delay, up: 22 });
 
 // ---- the children
@@ -497,7 +491,7 @@ function leadDecor(X) {
     if (!c1) return false;
     st.mesaEl = c1.el;
     st.mesa = run.decorate({
-      id: "mesa", zone: "centre-top", at: 0.3, w: S.mesa.w, h: S.mesa.h, inset: 6, sink: 2, pick: onCard(c1.el),
+      id: "mesa", zone: "centre-top", at: 0.3, w: S.mesa.w, h: S.mesa.h, inset: 6, sink: 2, pick: onCardEl(c1.el),
       data: { bowl: P.bowl[0], tray: shown(P.tray[0]) },
       draw: (box) => { const d = box.data; box.el.innerHTML = frameHtml(S.mesa, d.bowl, 0, 0) + (d.tray != null ? frameHtml(S.tabuleiro, d.tray, TRAY_AT[0], TRAY_AT[1], { attrs: "data-tray" }) : ""); },
     });
@@ -511,7 +505,7 @@ function leadDecor(X) {
     const rc = c2 || c1, sp = S.sacos;
     st.railEl = rc.el;
     st.sacos = run.decorate({
-      id: "sacos", zone: rc === c1 ? "top-left" : "top-right", w: sp.w, h: sp.h, inset: 10, sink: 2, pick: onCard(rc.el), data: { hung: P.hung[0] },
+      id: "sacos", zone: rc === c1 ? "top-left" : "top-right", w: sp.w, h: sp.h, inset: 10, sink: 2, pick: onCardEl(rc.el), data: { hung: P.hung[0] },
       draw: (box) => {
         let html = frameHtml(sp, 0, 0, 0);
         for (let i = 0; i < box.data.hung; i++) html += frameHtml(S.saco, [0, 1, 2][i] * 3, (PEGS[i] + 1) * 2 + 1 - 7, 4, { attrs: `data-bag="${i}"` });

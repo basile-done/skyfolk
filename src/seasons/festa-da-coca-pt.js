@@ -18,10 +18,6 @@ const FC_PAL = {
   m: "#5fae52", M: "#2f7a3a", // herbs and grass
   p: "#e86aa0", // garland pink
 };
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 const merge = (lo, hi, dy = () => 0) => { for (let y = 0; y < hi.length; y++) for (let x = 0; x < hi[y].length; x++) if (hi[y][x] !== ".") px(lo, x, y + dy(x), hi[y][x]); return lo; };
 
 // THE COCA, 40 × 20, facing right: canvas over a frame, painted claws over

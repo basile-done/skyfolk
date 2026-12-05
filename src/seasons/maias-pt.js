@@ -190,13 +190,11 @@ function bush(f) {
 }
 const BUSH0 = bush(0), BUSH = [BUSH0, bush(1), bush(2), snowed(BUSH0)];
 
-const eyesOf = (f) => { const y = f.findIndex((r) => /sksks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("sksks")]; };
-const shadesAt = (f, i) => { if (i === 11) return null; const e = eyesOf(f); return e && [e[0], e[1], e[1] + 4]; };
 const art = (frames, o) => ({ frames, pal: MA_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const ART = {
   girl: art(GIRL, { pal: GIRL_PAL }), boy: art(BOY, { pal: BOY_PAL }), maio: art(MAIO), donkey: art(DONKEY_F),
   girlSnow: over(snowTop(GIRL, { rel: true })), boySnow: over(snowTop(BOY, { rel: true })), maioSnow: over(snowTop(MAIO, { rel: true })), donkeySnow: over(snowTop(DONKEY_F, { rel: true })),
-  girlShades: over(shadesOn(GIRL, shadesAt)), boyShades: over(shadesOn(BOY, shadesAt)),
+  girlShades: over(shadesOn(GIRL, shadesAt([11]))), boyShades: over(shadesOn(BOY, shadesAt([11]))),
   armful: art(ARMFUL), basket: art(BASKET), gift: art(GIFT), note: art(NOTE), ting: over([TING]), zed: art([ZED]),
   door: art(DOOR), sprig: art(SPRIG), crown: art(CROWN), bowl: art(BOWL), cone: art([SUIT]), bundle: art(BUNDLE), bush: art(BUSH),
 };
@@ -206,7 +204,6 @@ const sprites = lazyArt(ART);
 const DONKEY = { on: true }; // on: false: the wake-up plays without the donkey
 const FORCE = { r: null }; // tests: the sequence's chance
 const SMALL = (c) => c.phase === "night" && c.rising === true;
-const WILD = (f) => f === "storm" || f === "exceptional";
 const WET = (f) => f === "rain" || f === "storm";
 // [open, cap]: doors in bloom when a window opens, and the most its scenes reach.
 function bloomAt(part, phase, rising, n) {
@@ -369,19 +366,15 @@ function member(X, C, spec) {
     umbrella: UMB[kd], strips: { snow: S[kd + "Snow"], shades: S[kd + "Shades"] }, glow: kd === "donkey" ? 0 : 90, mouth: MOUTH[kd] }) });
   const m = { ...spec, a };
   if (kd === "maio" && X.st.cone) { X.st.cone = false; redrawDoor(X.st, 0); } // he wears it again
-  if (spec.arm != null) { a.wf = 8; m.arm = wearFrame(a.el, S.armful, ARM_AT[0], ARM_AT[1], "armful", spec.arm); }
-  if (spec.basket != null) { a.wf = 8; m.basket = wearFrame(a.el, S.basket, BASKET_AT[0], BASKET_AT[1], "basket", (m.bf = spec.basket)); }
+  if (spec.arm != null) { a.carry = 8; m.arm = wearFrame(a.el, S.armful, ARM_AT[0], ARM_AT[1], "armful", spec.arm); }
+  if (spec.basket != null) { a.carry = 8; m.basket = wearFrame(a.el, S.basket, BASKET_AT[0], BASKET_AT[1], "basket", (m.bf = spec.basket)); }
   if (spec.sprig) wearFrame(a.el, S.sprig, 14, 16, "sprig", 0);
-  if (spec.tip) a.wf = 12;
+  if (spec.tip) a.carry = 12;
   return m;
 }
-// A carrier walks on frames 8-9, the boy on tiptoe on 12-13.
-function tweak(C) {
-  const pose = C.pose;
-  C.pose = (a, f, d) => pose(a, f === -1 && a.wf ? { from: a.wf, n: 2, ms: a.cycle / 2 } : f, d);
-}
-const unload = (m) => { if (m.arm) { m.arm.remove(); m.arm = null; } m.a.wf = 0; };
-const standOf = (m) => (m.a.wf === 12 ? BF.tip : m.a.wf ? 8 : STAND[m.kind]);
+// The laden walk (C.pose's a.carry): frames 8-9 a carrier, 12-13 the boy on tiptoe.
+const unload = (m) => { if (m.arm) { m.arm.remove(); m.arm = null; } m.a.carry = 0; };
+const standOf = (m) => (m.a.carry === 12 ? BF.tip : m.a.carry ? 8 : STAND[m.kind]);
 // Out of a door (it opens; the figure fades in in the doorway), into one.
 async function outOf(X, k, kind, f, d, y) {
   const { C, st } = X, b = doorBox(st, k);
@@ -431,7 +424,6 @@ async function walk(X, specs, stops, o = {}) {
   const legs = routeVia(run, { side, max: 4, want, start: o.start });
   if (!legs) return stroll(X);
   return castPass(run, { side, legs, halt: () => tidy(X.st) }, async (C) => {
-    tweak(C);
     X.C = C;
     X.legs = legs;
     const M = (X.M = specs.map((s) => member(X, C, s)));
@@ -459,7 +451,6 @@ async function walk(X, specs, stops, o = {}) {
 function stroll(X) {
   const { run, ctx, side } = X, day = ctx.part !== "lead", ph = ctx.phase;
   return castPass(run, { side, legs: null }, async (C) => {
-    tweak(C);
     X.C = C;
     const specs = !day ? [{ kind: "girl", arm: 0 }, { kind: "boy", arm: 0 }] : ph === "dawn" ? [{ kind: "girl" }, ...(DONKEY.on ? [{ kind: "donkey" }] : [])]
       : ph === "night" ? [{ kind: "girl", sprig: 1 }] : [{ kind: "maio" }, { kind: "girl", basket: 0 }];
@@ -498,7 +489,7 @@ SC.cut = (X) => {
       await $(X.C.toss(S.sprig, 0, { x: bb.x + bb.w / 2, y: bb.y + 14 }, onActor(k.a, HAND), 12, 600));
       if (!k.arm) k.arm = wearFrame(k.a.el, S.armful, ARM_AT[0], ARM_AT[1], "armful", 2);
       else setFrame(k.arm, S.armful, 1);
-      k.a.wf = 8;
+      k.a.carry = 8;
       X.C.pose(k.a, 8);
       X.C.pose(c.a, STAND[c.kind]);
     }
@@ -598,7 +589,7 @@ SC.steal = (X) => {
   return walk(X, [{ kind: "boy", tip: 1, speed: 40 }], [{ b: b0, x: (b) => doorX(b), act: async (geo) => {
     const { C } = X, boy = X.M[0], a = boy.a;
     for (let i = 0; i < 2; i++) { await $(C.jump(a, a.x, a.y, 12, BF.reach, 500)); C.pose(a, BF.stand); swingCrown(st); await $(C.wait(700)); }
-    const run2 = () => { a.wf = 0; a.speed *= 1.6; };
+    const run2 = () => { a.carry = 0; a.speed *= 1.6; };
     if (X.r < 2 / 3) {
       const g = await outOf(X, 0, "girl", GF.hips, -geo.d, geo.L.y);
       await $(C.hold([[a, BF.stand, geo.d]], 500));

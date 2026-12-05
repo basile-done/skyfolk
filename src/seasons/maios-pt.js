@@ -182,14 +182,12 @@ const LAMP = [[".kkk.", "k...k", "kkkkk", "kwywk", "kwywk", "kwwwk", "kkkkk", ".
 const HA = [["..k.k", "..k.k", ".....", "...kk", "....."], [".k..k", ".k.k.", ".....", "..kk.", "....."]];
 const SACK = [[".ffff.", "fffffF", "fffffF", "fffffF", "fffffF", ".FFFF."], [".ffff.", "fkffkF", "fffffF", "faaafF", "fffffF", ".FFFF."]];
 
-const eyesOf = (f) => { for (let y = 0; y < f.length; y++) { const m = /sk(sks|s)/.exec(f[y]); if (m) return [y, m.index, m.index + m[0].length - 1]; } return null; };
 const NOSHADE = { maker: [11], lad: [11], walker: [7] };
-const shadesAt = (kind) => (f, i) => (NOSHADE[kind].includes(i) ? null : eyesOf(f));
 const art = (frames, o) => ({ frames, pal: MO_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const ART = {
   maker: art(MAKER), lad: art(LAD), walker: art(WALKER),
   makerSnow: over(snowTop(MAKER, { rel: true })), ladSnow: over(snowTop(LAD, { rel: true })), walkerSnow: over(snowTop(WALKER, { rel: true })),
-  makerShades: over(shadesOn(MAKER, shadesAt("maker"))), ladShades: over(shadesOn(LAD, shadesAt("lad"))), walkerShades: over(shadesOn(WALKER, shadesAt("walker"))),
+  makerShades: over(shadesOn(MAKER, shadesAt(NOSHADE.maker, true))), ladShades: over(shadesOn(LAD, shadesAt(NOSHADE.lad, true))), walkerShades: over(shadesOn(WALKER, shadesAt(NOSHADE.walker, true))),
   doll: art(DOLL), dollWet: art(DOLL, { pal: MO_WET }), dollAlt: art(DOLL, { pal: MO_ALT }), dollSnow: over(snowTop(DOLL, { rel: true })),
   hat: art(HAT), hatSnow: over(snowTop(HAT, { rel: true })), seat: art(SEAT), verse: art(VERSE), sheaf: art(SHEAF), clothes: art(CLOTHES), heap: art(HEAP),
   carried: art(CARRIED), plate: art(PLATE), fig: art(FIG), lamp: art(LAMP), ha: over(HA), sack: art(SACK),
@@ -372,19 +370,15 @@ function member(X, C, spec) {
   const a = C.actor(S[kd], NAME[kd], { speed: (spec.speed || 60) * hk, cycle: 480 / hk, dress: (el) => LOOKS.dress(run, el, look, {
     umbrella: UMB[kd], strips: { snow: S[kd + "Snow"], shades: S[kd + "Shades"] }, glow: 90, mouth: MOUTH[kd] }) });
   const m = { ...spec, a };
-  if (spec.sheaf != null) { a.wf = 8; m.held = wearFrame(a.el, S.sheaf, PIN.arms[0], PIN.arms[1], "sheaf", spec.sheaf); }
-  if (spec.clothes != null) { a.wf = 8; m.held = wearFrame(a.el, S.clothes, PIN.arms[0] + 2, PIN.arms[1] - 2, "clothes", 0); }
-  if (spec.plate) { a.wf = 8; m.held = wearFrame(a.el, S.plate, PIN.arms[0] + 2, PIN.arms[1] - 2, "plate", 0); }
+  if (spec.sheaf != null) { a.carry = 8; m.held = wearFrame(a.el, S.sheaf, PIN.arms[0], PIN.arms[1], "sheaf", spec.sheaf); }
+  if (spec.clothes != null) { a.carry = 8; m.held = wearFrame(a.el, S.clothes, PIN.arms[0] + 2, PIN.arms[1] - 2, "clothes", 0); }
+  if (spec.plate) { a.carry = 8; m.held = wearFrame(a.el, S.plate, PIN.arms[0] + 2, PIN.arms[1] - 2, "plate", 0); }
   if (spec.hat) m.hat = wearFrame(a.el, S.hat, PIN.head[0], PIN.head[1], "hat", 0);
   return m;
 }
-// A carrier walks on frames 8-9; o.wk: a frame of its own while walking (the apron held up).
-function tweak(C) {
-  const pose = C.pose;
-  C.pose = (a, f, d) => pose(a, f === -1 && a.wk != null ? a.wk : f === -1 && a.wf ? { from: a.wf, n: 2, ms: a.cycle / 2 } : f, d);
-}
-const unload = (m) => { if (m.held) { m.held.remove(); m.held = null; } m.a.wf = 0; };
-const standOf = (m) => (m.a.wk != null ? m.a.wk : m.a.wf ? 8 : STAND[m.kind]);
+// The laden walk (C.pose's a.carry): frames 8-9 a carrier; a.still: a frame of its own (the apron held up).
+const unload = (m) => { if (m.held) { m.held.remove(); m.held = null; } m.a.carry = 0; };
+const standOf = (m) => (m.a.still != null ? m.a.still : m.a.carry ? 8 : STAND[m.kind]);
 // One pass over the route with stops at scenes. stops: [{ b (a box), x(b, d),
 // act(geo), who(m), spots(b, d), miss() }]; o: max (stops kept, at random).
 async function walk(X, specs, stops, o = {}) {
@@ -393,7 +387,6 @@ async function walk(X, specs, stops, o = {}) {
   const legs = routeVia(run, { side, max: 4, want });
   if (!legs) { stops.forEach((s) => s.miss && s.miss()); return stroll(X); }
   return castPass(run, { side, legs, halt: () => { X.air.forEach((e) => e.remove()); X.air.clear(); if (X.st.hatOff || X.st.manUp) touch(X.st, 0, { hatOff: false, manUp: false }); } }, async (C) => {
-    tweak(C);
     X.C = C;
     X.legs = legs;
     const M = (X.M = specs.map((s) => member(X, C, s)));
@@ -417,12 +410,11 @@ async function walk(X, specs, stops, o = {}) {
 function stroll(X) {
   const { run, ctx, side } = X, lead = ctx.part === "lead";
   return castPass(run, { side, legs: null }, async (C) => {
-    tweak(C);
     X.C = C;
     const specs = lead ? [{ kind: "maker", sheaf: 0 }, { kind: "lad", clothes: 0, hat: true }] : [{ kind: "maker" }, { kind: "lad" }, { kind: "walker" }];
     const M = specs.map((s) => member(X, C, s));
     if (!lead) {
-      M[0].a.wf = 8; M[0].held = wearFrame(M[0].a.el, X.S.carried, PIN.arms[0] - 4, PIN.arms[1], "carried", 0);
+      M[0].a.carry = 8; M[0].held = wearFrame(M[0].a.el, X.S.carried, PIN.arms[0] - 4, PIN.arms[1], "carried", 0);
       wearFrame(M[1].a.el, X.S.verse, PIN.card[0], PIN.card[1], "verse", 0);
       X.bg.push(safe((async () => { await $(C.wait(5200)); await $(C.hold([[M[2].a, WF.tip]], 700)); C.pose(M[2].a, -1); })()));
     }
@@ -689,7 +681,7 @@ SC.home = (X) => {
     await $(C.hold([[mk.a, MF.stoop]], 700));
     take();
     mk.held = wearFrame(mk.a.el, S.carried, PIN.arms[0] - 4, PIN.arms[1], "carried", [0, 2, 1][kind]);
-    mk.a.wf = 8;
+    mk.a.carry = 8;
     C.pose(mk.a, 8);
     if (hat) { await $(C.hold([[ld.a, LF.reach]], 400)); wearFrame(ld.a.el, S.hat, PIN.head[0], PIN.head[1], "hat", HATF[kind]); }
     if (card) { await $(C.hold([[ld.a, LF.stoop]], 400)); wearFrame(ld.a.el, S.verse, PIN.card[0], PIN.card[1], "verse", X.P.verseF === 3 ? 0 : X.P.verseF); }
@@ -722,7 +714,7 @@ SC.cover = (X) => {
     const u = mk.a.el.querySelector('[data-look="umbrella"]');
     if (u) u.remove();
     touch(st, 0, { brolly: true });
-    mk.a.wk = MF.reach;
+    mk.a.still = MF.reach;
     mk.a.speed *= LOOKS.HURRY;
     mk.a.cycle /= LOOKS.HURRY;
     return true;
@@ -804,6 +796,6 @@ defineSeason({
   },
   internals: {
     ART, sprites, MO_PAL, MO_WET, MO_ALT, KINDS, MAKER, LAD, WALKER, DOLL, HAT, SEAT, VERSE, PLATE, CARRIED, SACK, MF, LF, WF, GLASS, FORCE, TAKE,
-    unitsAt, cardsAt, outAt, takeable, sceneOf, plan, eyesOf,
+    unitsAt, cardsAt, outAt, takeable, sceneOf, plan, eyesOf: (f) => eyesOf(f, true),
   },
 });

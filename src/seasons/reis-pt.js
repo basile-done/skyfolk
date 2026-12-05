@@ -241,7 +241,6 @@ const DAYS = {
 };
 const WEARS = { all: () => true, butLast: (i, n) => i < n - 1, first: (i) => i === 0, none: () => false };
 const CAST3 = ["violeiro", "cantadeira", "miuda"], CAST4 = ["violeiro", "cantadeira", "tocador", "miuda"];
-const WILD = (f) => f === "storm" || f === "exceptional";
 function plan(ctx) {
   const f = ctx.family, wild = WILD(f), wet = f === "rain" || wild, lead = ctx.part === "lead", cell = cellOf(ctx);
   const eve = lead && ctx.dayIndex >= 1, L = LEAD[cell], D = DAYS[cell], scene = lead ? L[0] : D[0];
@@ -263,16 +262,12 @@ function plan(ctx) {
 const FORCE = { stingy: null, finder: null, charm: null };
 
 // ---- small helpers
-const onCard = (el) => (cards) => cards.filter((c) => c.el === el);
 const dist = (a, b) => Math.abs(a.left + a.width / 2 - b.left - b.width / 2) + 2 * Math.abs(a.top - b.top);
 const faceTo = (a, x) => Math.sign(x - a.x) || a.d;
 // the decoration and actor names, written out for the self-test's conformance check
 const DOOR_DECOR = { id: "portas" }, LEADER = { name: "violeiro" };
 // A small picture (sprite name + f) that floats up from (x, y) and fades (rise), kept under the strip.
-function lift(X, name, f, x, y, o = {}) {
-  const sp = X.S[`${name}${f}`], up = o.up || 22, dx = o.dx != null ? o.dx : X.wind >= 2 ? 14 : (Math.random() - 0.5) * 8;
-  rise(X.run, X.run.stage, sp, x, Math.max(KEEP.y + sp.h + up + 4, y), { up, dx, ms: o.ms || 1700, delay: o.delay || 0, cls: o.cls });
-}
+const lift = (X, name, f, x, y, o) => rise(X.run, X.run.stage, X.S[`${name}${f}`], x, y, { clear: true, up: 22, ms: 1700, dx: X.wind >= 2 ? 14 : (Math.random() - 0.5) * 8, ...o });
 const note = (X, m, f, o) => lift(X, "nota", f, m.a.x, m.a.y - m.a.h, { cls: `reis-nota n${f}`, ...o });
 const found = (X, m, f, o) => lift(X, "achado", f, m.a.x, m.a.y - m.a.h - 2, { cls: `reis-achado a${f}`, up: 26, ms: 2000, ...o });
 const bow = (X, list) => list.forEach((m) => X.run.fx(m.a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(2px)" }, { transform: "translateY(0)" }], { duration: 200 }));
@@ -470,7 +465,7 @@ function dayDecor(X) {
     if (!c) return false;
     st.mesaEl = c.el;
     st.mesa = run.decorate({
-      id: "mesa", zone: "centre-top", at: 0.4, w: S.mesa.w, h: S.mesa.h + S.bolo.h - 4, inset: 6, sink: 2, pick: onCard(c.el), data: { cake: 0 },
+      id: "mesa", zone: "centre-top", at: 0.4, w: S.mesa.w, h: S.mesa.h + S.bolo.h - 4, inset: 6, sink: 2, pick: onCardEl(c.el), data: { cake: 0 },
       draw: (box) => { box.el.innerHTML = frameHtml(S.mesa, 0, 0, S.bolo.h - 4) + frameHtml(S.bolo, box.data.cake, (S.mesa.w - S.bolo.w) / 2, 0, { attrs: "data-bolo" }); },
     });
   }
@@ -481,7 +476,7 @@ function dayDecor(X) {
     if (c) {
       st.caixaEl = c.el;
       st.caixa = run.decorate({
-        id: "caixa", zone: "centre-top", at: c === tc ? 0.12 : 0.5, w: S.caixa.w + 2, h: S.caixa.h + 2, inset: 6, sink: 2, pick: onCard(c.el), data: { f: P.box[0], gone: false },
+        id: "caixa", zone: "centre-top", at: c === tc ? 0.12 : 0.5, w: S.caixa.w + 2, h: S.caixa.h + 2, inset: 6, sink: 2, pick: onCardEl(c.el), data: { f: P.box[0], gone: false },
         draw: (box) => {
           const d = box.data, snow = d.f === 2 && box.ctx && box.ctx.family === "snow";
           box.el.innerHTML = d.gone ? "" : frameHtml(S.caixa, d.f, 0, 2, { attrs: "data-caixa" }) + (snow ? frameHtml(S.caixaSnow, 0, 0, 2) : "");

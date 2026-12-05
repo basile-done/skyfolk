@@ -319,11 +319,8 @@ function skyWord(ctx) {
 const ACTOR = { name: "careto" }; // for the self-test
 const DOOR_X = 14, LINTEL = [14, 10], PANE = [38, 22], WIN = [40, 24]; // px in the house box
 const casaEl = (b) => b.el.querySelector("[data-casa]");
-// A picture of a sprite's frame floating up in a parent (rise draws frame 0).
-function mark(X, parent, f, x, y, o = {}) {
-  rise(X.run, parent, X.S.clang, x, y, { up: 16, ms: 900, cls: "ct-clang", ...o });
-  if (f) setFrame(parent.lastElementChild, X.S.clang, f);
-}
+// A picture of a sprite's frame floating up in a parent.
+const mark = (X, parent, f, x, y, o) => rise(X.run, parent, X.S.clang, x, y, { up: 16, ms: 900, cls: "ct-clang", frame: f, ...o });
 // One bell sound from a member's hip.
 function clang(X, m, f) {
   if (X.quiet) return;

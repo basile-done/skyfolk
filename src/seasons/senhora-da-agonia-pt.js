@@ -256,12 +256,9 @@ const ART = makeArt(LITTER);
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
 const dayOf = (ctx) => (ctx.part === "lead" ? (ctx.dayIndex >= 1 ? 1 : 0) : 2);
 const TABLE = ["rest raise parade parade parade nightdrum", "rest sacks sacks stencil lay lay", "finish tidy watch cross home quiet"].map((r) => r.split(" "));
 const EVE = [[0, 0], [0, 0], [0, 0], [0, 0.3], [0.3, 0.6], [0.6, 0.85]];
-const WILD = (f) => f === "storm" || f === "exceptional";
 const LOOK = { storm: "ghost", rain: "wet", snow: "snow" };
 function plan(ctx, litter = SW.litter) {
   const d = dayOf(ctx), c = cell(ctx), f = ctx.family, wild = WILD(f);
@@ -361,11 +358,7 @@ function frameOf(T, g) {
 }
 // A new tile fades in; a change of frame is plain.
 function paintTile(X, t, g, T = X.st.carpet.data, fresh) {
-  const f = frameOf(T, g), img = t.firstChild, was = t.dataset.f;
-  t.style.opacity = f < 0 ? 0 : 1;
-  t.dataset.f = f;
-  if (f >= 0) img.style.transform = `translateX(${-f * TW}px)`;
-  if (fresh && f >= 0 && (was == null || was < 0)) X.run.fx(t, fade(0, 1), { duration: 300 });
+  if (setTile(t, { w: TW }, frameOf(T, g)) && fresh) X.run.fx(t, fade(0, 1), { duration: 300 });
 }
 // fn(tile, index, box, its centre x) for every tile shown.
 function eachTile(X, fn) {
@@ -375,7 +368,7 @@ function eachTile(X, fn) {
   rescale(d.data, o.n);
   for (const box of d.boxes.values()) { const off = o.get(box.card.el), strip = box.el.firstChild; if (strip && off != null) [...strip.children].forEach((t, i) => fn(t, off + i, box, box.x + (i + 0.5) * TW)); }
 }
-function setTile(X, g, fn) { fn(X.st.carpet.data); eachTile(X, (t, k) => { if (k === g) paintTile(X, t, k, undefined, true); }); }
+function retile(X, g, fn) { fn(X.st.carpet.data); eachTile(X, (t, k) => { if (k === g) paintTile(X, t, k, undefined, true); }); }
 function tileAt(X, g) {
   let at = null;
   eachTile(X, (t, k, box, x) => { if (k === g) at = { el: box.card.el, x }; });
@@ -566,7 +559,7 @@ async function kneel(X, C, a, g) {
   knee(C, a);
   await $(C.hold([[a, [F.kneel, F.shake]]], 1800, 300));
   if (t) puff(X.run, t.x, t.y + 4, { n: 4, spread: 10, colour: X.st.carpet.data.laid % 2 ? colourOf(g) : COL[1], dy: 6 });
-  setTile(X, g, (T) => { T.laid++; });
+  retile(X, g, (T) => { T.laid++; });
   if (X.st.carpet.data.laid % 2 === 0) await $(C.hold([[a, F.lift]], 500));
   knee(C, a);
 }
@@ -576,7 +569,7 @@ async function repair(X, C, a, L) {
   if (!done) return;
   const g = Math.floor(Math.random() * done), t = tileAt(X, g);
   if (!t || t.c.el !== L.c.el) return;
-  setTile(X, g, (D) => D.over.set(g, MOTIF[g % 4] + 6));
+  retile(X, g, (D) => D.over.set(g, MOTIF[g % 4] + 6));
   puff(X.run, t.x + 8, t.y + 8, { n: 6, spread: 12, colour: colourOf(g), dx: 40 });
   try {
     umb(a);
@@ -585,7 +578,7 @@ async function repair(X, C, a, L) {
     a.speed /= 1.6;
     knee(C, a);
     await $(C.hold([[a, [F.kneel, F.shake]]], 1500, 300));
-  } finally { setTile(X, g, (D) => D.over.delete(g)); }
+  } finally { retile(X, g, (D) => D.over.delete(g)); }
 }
 // Rain: pale drips creep down the card under the carpet.
 function drips(X) {
@@ -669,7 +662,7 @@ async function cross(X) {
       const heel = p.x - p.d * (p.w / 2 - 10);
       for (const [g, tx] of todo) {
         if (!T.scuff.has(g) && (heel - tx) * p.d > 0 && frameOf(T, g) >= 2 && frameOf(T, g) <= 4) {
-          setTile(X, g, (D) => D.scuff.add(g));
+          retile(X, g, (D) => D.scuff.add(g));
           puff(run, tx, L.y + 6, { n: 2, spread: 6, colour: colourOf(g), dy: 4 });
         }
       }
@@ -687,25 +680,8 @@ const strollers = (X, kinds) => castPass(X.run, { side: X.side, legs: routeVia(X
   groupPass(C, legs, kinds.map((kind) => ({ kind, a: actor(X, C, kind) })), { side: X.side, gap: 30, stand: 1 }));
 
 // ---- the sea and the boats
-function seaOn(X) {
-  const { run, S, ctx } = X, dark = ctx.phase === "dusk" || ctx.phase === "night", sp = dark ? S.wavesNight : ctx.family === "fog" ? S.wavesFog : S.waves, H = sp.h;
-  const el = document.createElement("div");
-  el.dataset.sfFixed = "";
-  el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
-  el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
-  run.stage.appendChild(el);
-  run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-sp.w}px)` }], { duration: 1500, iterations: Infinity });
-  run.fx(el, fade(0, 1), { duration: 800, fill: "forwards" });
-  return { el, H, async remove() { if (!run.dead) await run.fx(el, fade(1, 0), { duration: 800, fill: "forwards" }).finished.catch(() => {}); el.remove(); } };
-}
-// Riding the sea from off one side to off the other (o.still: in place).
-function cruise(run, el, w, h, dir, ms, o = {}) {
-  const at = (u) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * w)}px),calc(100vh - ${Math.round(h + (o.lift || 0))}px))` });
-  const kf = o.still != null ? [at(o.still), at(o.still)] : [at(dir > 0 ? 0 : 1), at(dir > 0 ? 1 : 0)];
-  return run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" }).finished.then(() => true, () => false);
-}
 async function sail(X, mode) {
-  const { run, S, ctx } = X, sea = seaOn(X), wet = windOf(ctx) === 0, lamp = ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog";
+  const { run, S, ctx } = X, sea = seaOn(run, ctx, S, { ms: 1500 }), wet = windOf(ctx) === 0, lamp = ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog";
   const n = mode === "out" ? (innerWidth < 600 ? 3 : 4 + Math.floor(Math.random() * 3)) : mode === "quiet" ? 1 : 3, dir = mode === "home" ? -1 : 1;
   const off = Math.floor(Math.random() * 3), ms = mode === "out" ? 13000 : mode === "home" ? 16000 : 12000, step = windOf(ctx) >= 2 ? 250 : 500;
   if (!(await run.sleep(600))) return void sea.el.remove();

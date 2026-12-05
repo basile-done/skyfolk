@@ -25,10 +25,6 @@ const PALS = {
   kidA: fig(PAL.b, PAL.y, PAL.u, PAL.s, PAL.k), kidB: fig(PAL.k, PAL.v, PAL.b, PAL.s, PAL.a),
 };
 
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 // One figure, facing right. Q: its measures (grid, head, face, body, legs,
 // shoulder). o: legs ([a, b] | "tuck"), arm, lean, low (crouch), sink (the
 // head), up (head back), smile, sit, bun.
@@ -92,13 +88,7 @@ const ADULT_A = framesOf(QA, { bun: 1 }), ADULT_B = framesOf(QA), KID = framesOf
 const HAND_A = [[10, 13], [10, 13], [10, 13], [10, 13], [10, 13], [12, 8], [10, 13], [11, 0], [13, 5], [10, 13], [11, 13], [13, 9], [11, 1], [12, 17], [12, 17], [11, 5]];
 const HAND_K = [[9, 10], [9, 10], [9, 10], [9, 10], [9, 10], [11, 7], [9, 10], [10, 0], [11, 4], [9, 10], [10, 10], [11, 8], [10, 1], [11, 14], [11, 14], [10, 4]];
 
-// The eyes (the lowest "s k s k s" row): [y, first eye x], or null.
-function eyesOf(f) {
-  for (let y = f.length - 1; y >= 0; y--) { const i = f[y].indexOf("sksk"); if (i >= 0 && f[y][i + 4] === "s") return [y, i + 1]; }
-  return null;
-}
 const NO_SHADES = [F.tapped, F.arms, F.sit, F.bend];
-const shadesAt = (f, i) => { if (NO_SHADES.includes(i)) return null; const e = eyesOf(f); return e && [e[0], e[1] - 1, e[1] + 3]; };
 
 // Props. The hammer, 7 × 8: 0 upright, 1 striking (squashed), 2 lying, 3 and 4 a blue one.
 const HEAD = "yrdrdry", HANDLE = Array(5).fill("...y...");
@@ -120,16 +110,8 @@ const BALLOON = [
   fullBalloon("O"), fullBalloon("y"), fullBalloon("u"),
 ];
 const LIGHT = ["O", "y"].map((c) => [c.repeat(3), c.repeat(3), c.repeat(3), ".F."]);
-// The basil pot, 9 × 14: 0 no flag, 1 the folded paper flag, 2 the dome stroked.
-const DOME = [5, 7, 9, 9, 9, 7, 5];
-function pot(flag, pressed) {
-  const g = grid(9, 14);
-  DOME.forEach((w, i) => { const a = (9 - w) / 2; for (let x = a; x < a + w; x++) if (!(pressed && x < 4 && i === 0)) px(g, x, 3 + i, (x + i) % 3 ? "B" : "m"); });
-  hl(g, 1, 7, 10, "T"); for (let y = 11; y <= 13; y++) { hl(g, 2, 5, y, "T"); px(g, 6, y, "t"); }
-  if (flag) { px(g, 6, 2, "a"); hl(g, 6, 8, 0, "f"); hl(g, 6, 8, 1, "f"); px(g, 7, 1, "H"); }
-  return out(g);
-}
-const POT = [pot(0), pot(1), pot(1, 1)];
+// The basil pot (basilPot), 9 × 14: 0 no flag, 1 the folded paper flag, 2 the dome stroked.
+const POT = basilPot();
 const BUNDLE = [".G.m.G..", "GmGGmGpG", "mGmGGmpm", ".G.mG..."];
 const CLAY = [[".OO.", "OOOO", "nnnn", "nknn"], ["....", "nnnk", "nnnn", "n.n."]];
 
@@ -192,7 +174,7 @@ const art = (frames, o) => ({ frames, pal: SJ_PAL, ...o }), over = (frames) => a
 const ART = {
   revA: art(ADULT_A, { pal: PALS.revA }), revB: art(ADULT_B, { pal: PALS.revB }), kidA: art(KID, { pal: PALS.kidA }), kidB: art(KID, { pal: PALS.kidB }),
   revSnow: over(snowTop(ADULT_A, { rel: true })), kidSnow: over(snowTop(KID, { rel: true })),
-  revShades: over(shadesOn(ADULT_A, shadesAt)), kidShades: over(shadesOn(KID, shadesAt)),
+  revShades: over(shadesOn(ADULT_A, shadesAt(NO_SHADES))), kidShades: over(shadesOn(KID, shadesAt(NO_SHADES))),
   hammer: art(HAMMER), leek: art(LEEK), squeak: over([SQUEAK]), balloon: art(BALLOON), light: art(LIGHT), pot: art(POT), bundle: art([BUNDLE]), clay: art(CLAY),
   hill: art([HILL]), houses: over([HOUSES]), folk: over([FOLK]), water: over(WATER), lamp: art([LAMP]), fire: art(FIRE),
 };
@@ -200,10 +182,7 @@ const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 const WET = (f) => f === "rain" || f === "storm" || f === "exceptional"; // nothing is lit
-const WILD = (f) => f === "storm" || f === "exceptional";
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
-// The cell of the part × phase table: 0 the small hours, 1-5 PH.
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
+// The cell of the part × phase table: 0 the small hours, 1-5 dawn to night (cell).
 const dayOf = (ctx) => (ctx.part === "lead" ? -1 : ctx.part === "day" && ctx.dayIndex !== 1 ? 0 : 1);
 const TABLE = {
   "-1": ["lamp", "moss", "casas", "figuras", "agua", "vespera"],
@@ -262,7 +241,6 @@ const lightPath = (u0, y0, wind, dir, top, drift) => (t) => ({
 });
 
 // ---- small pieces
-const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const between = ([a, b]) => a + Math.random() * (b - a);
 
 // ---- the cascata (one per window; it never moves)
@@ -405,7 +383,6 @@ function po(X, m, f, d) {
   place(m);
 }
 const hold = async (X, list, ms) => { list.forEach(([m, f, d]) => po(X, m, f, d)); return $(X.C.wait(ms)); };
-const nod = (X, m) => m && X.run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 500 });
 // Walk on the scene's leg to x (standing after).
 async function walk(X, m, x, k = 1) {
   const L = X.L, to = L ? onLeg(L, x) : x;
@@ -659,7 +636,7 @@ const SCENES = {
   figuras: ["hill", (X) => [{ k: "kidB", at: -60, h: ["clay", 1] }, { k: grown(X), at: -86, h: ["clay", 1] }], async (X, M) => {
     await build(X, M, 2);
     await hold(X, [[M[0], F.fwd]], 800);
-    nod(X, M[1]);
+    nod(X.run, M[1] && M[1].a, 500);
     return hold(X, [[M[0], F.stand]], 600);
   }],
   agua: ["hill", () => [{ k: "revB", at: -60 }, { k: "kidA", at: -86 }, { k: "revA", at: -112 }], async (X, [b, kid, a]) => {
@@ -675,7 +652,7 @@ const SCENES = {
     await hold(X, [[a, F.lean]], 800);
     po(X, a, F.stand);
     await tryIt(X, kid);
-    nod(X, a);
+    nod(X.run, a && a.a, 500);
     return $(X.C.wait(700));
   }],
   ervas: ["fire", () => [{ k: "revA", at: -30, h: ["bundle"] }, { k: "kidA", at: -58, h: ["bundle"] }], async (X, [a, kid]) => {

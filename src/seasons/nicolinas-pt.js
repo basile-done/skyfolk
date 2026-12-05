@@ -211,9 +211,7 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const PH = ["dawn", "morning", "afternoon", "dusk", "night"];
 // The cell of a day: 0 the small hours, 1 dawn ... 4 dusk, 5 the evening.
-const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : PH.indexOf(ctx.phase) + 1 || 3);
 // The night of the prank is kept secret: 2 December in an even year, 3 in an odd one.
 const secretDay = (y) => (y % 2 ? 4 : 3);
 const TABLE = {

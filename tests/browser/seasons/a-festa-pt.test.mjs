@@ -95,7 +95,7 @@ describe("A Festa", () => {
   h.test("24 Dec, morning: the flowers go on the arch, a cross-fade from the greens to the dressed nativity", async (p) => {
     await install(p);
     await until(p, () => __decoF("lapinha") === 0, null, 15000);
-    await until(p, () => !!__box("lapinha").querySelector(".af-b"), null, 70000);
+    await until(p, () => T.decor("lapinha").length === 2, null, 70000); // the cross-fade: the old box over the new
     await until(p, () => __decoF("lapinha") === 2, null, 10000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
 

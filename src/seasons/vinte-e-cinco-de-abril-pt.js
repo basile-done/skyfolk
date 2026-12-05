@@ -168,18 +168,10 @@ const HANDS = { avo: G_HANDS, vizinha: G_HANDS, crianca: [[10, 10], [10, 10], [1
 const GRIP = { cravo: [2, 6], ramo: [3, 8], copo: [1, 3] };
 const KID_GRIP = { cravo: [2, 4] };
 
-// The buttonhole (3 × 3) on each frame of a figure's outlined grid: `down`
-// rows under the first row of the coat colour, one pixel inside its front
-// (right) edge. (lapelOf: a pinned mark, as premier-mai-fr has its own.)
+// The buttonhole (3 × 3) on each frame of a figure's outlined grid (pinOn):
+// two rows under the first row of the coat colour, inside its front edge.
 const MARK = ["RPR", "DRD", ".E."];
-function lapelOf(frames, coat, down = 2) {
-  return frames.map((f) => {
-    const g = blank(f[0].length + 2, f.length + 2), y = f.findIndex((r) => r.includes(coat));
-    if (y < 0) return g;
-    const xr = Math.min(f[y + down].lastIndexOf(coat), f[y + down + 1].lastIndexOf(coat));
-    return xr < 0 ? g : stamp(g, MARK, xr - 2, y + down + 1);
-  });
-}
+const lapelOf = (frames, coat, down) => pinOn(frames, coat, MARK, { down });
 const snowOf = (frames) => snowTop(frames, { rel: true });
 const shadesOf = (frames) => shadesOn(frames, (f, i) => {
   if (i === FR.look) return null;
