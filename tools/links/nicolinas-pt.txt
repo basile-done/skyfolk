@@ -1,0 +1,18 @@
+29 Nov, small hours: the oxen are brought in | nicolinas-pt:day:0,clear-night,night,rising,cold,6
+29 Nov, morning: the pine is garlanded | nicolinas-pt:day:0,cloudy,morning,cool,11
+29 Nov, evening: the pine hauled to massed drums | nicolinas-pt:day:0,clear-night,night,rising:0,cold,7
+29 Nov, rain at dusk: the drums splash, nobody stops | nicolinas-pt:day:0,rainy,dusk,cool,10
+30 Nov, small hours: the pine goes up | nicolinas-pt:day:1,clear-night,night,rising,cold,5
+1 Dec, dawn: drums at dawn | nicolinas-pt:day:2,partlycloudy,dawn,cold,4
+1 Dec, afternoon: call and answer on two cards | nicolinas-pt:day:2,sunny,afternoon,cool,12
+2 Dec, morning: the pile, or the ribbons (by year) | nicolinas-pt:day:3,sunny,morning,cool,9
+3 Dec, small hours: the prank, or the sleeper (by year) | nicolinas-pt:day:4,clear-night,night,rising,cold,3
+4 Dec, morning: the Posses under the balcony | nicolinas-pt:day:5,cloudy,morning,cool,10
+4 Dec, evening: the embers and the chestnuts | nicolinas-pt:day:5,clear-night,night,rising:0,cold,6
+5 Dec, afternoon: the scroll that is too long | nicolinas-pt:day:6,sunny,afternoon,cool,12
+6 Dec, afternoon: the apple on the lance | nicolinas-pt:day:7,sunny,afternoon,cool,12
+6 Dec, snow: snow on the eave, the apple goes up | nicolinas-pt:day:7,snowy,morning,freezing,-3
+6 Dec, wind: the ribbons stream | nicolinas-pt:day:7,windy,afternoon,cool,9
+7 Dec, afternoon: the lance handed up, two dance turns | nicolinas-pt:day:8,sunny,afternoon,cool,11
+7 Dec, dusk: the ball | nicolinas-pt:day:8,clear-night,dusk,cold,7
+Heat: sweat, and everyone further from the embers | nicolinas-pt:day:5,sunny,afternoon,hot,33
