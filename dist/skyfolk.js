@@ -47,7 +47,7 @@
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.
  * Bands: freezing, cold, cool, mild, warm, hot (0.5 °C hysteresis).
- * Phases from sun.sun elevation/rising: night, dawn, morning, afternoon, dusk.
+ * Phases from sun.sun elevation/rising (or the sun computed from the home's location): night, dawn, morning, afternoon, dusk.
  *
  * The background is shown while this card is on screen and removed when the
  * user navigates away from the view, so other panels keep the normal theme.
@@ -58,7 +58,7 @@
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
  * another's afterglow. A date starts at solar midnight (the sun's lowest
- * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * point, from the sun entity's next_midnight, or the computed sun's), not at the clock's midnight,
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
  * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
@@ -276,6 +276,34 @@ const SF = {
     if (el < -6) return "night";
     if (el < 8) return a.rising ? "dawn" : "dusk";
     return a.rising ? "morning" : "afternoon";
+  },
+  // The sun where the home is, for a card without a usable sun entity
+  // (docs/DECISIONS.md, "The sky"): from latitude and longitude (degrees,
+  // north and east positive) and a time (ms) → { elevation (degrees, the
+  // sun's centre without refraction: sun.sun's differs by under 0.6° at the
+  // horizon and by about 0.1° at the phases' 8° and -6°), rising (from solar midnight to solar noon, as sun.sun's `rising`),
+  // next_midnight (the next solar midnight, ISO) }, the attributes SF.phase,
+  // SF.rising and the solar date read. The Astronomical Almanac's
+  // low-precision formulas: within about 0.1° this century, enough for the
+  // phases' 8° and -6°. Polar day and night follow by themselves: the
+  // elevation simply never crosses a threshold.
+  sunAt(lat, lon, at) {
+    const R = Math.PI / 180, wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
+    // the hour angle (0 at solar noon, ±180 at solar midnight) and the declination at time t
+    const place = (t) => {
+      const n = t / 864e5 - 10957.5; // days from J2000.0 (1 Jan 2000, 12:00 UTC)
+      const g = (357.528 + 0.9856003 * n) * R, L = 280.46 + 0.9856474 * n;
+      const lam = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R, eps = (23.439 - 4e-7 * n) * R;
+      const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)) / R;
+      return { h: wrap(280.46061837 + 360.98564736629 * n + lon - ra), dec: Math.asin(Math.sin(eps) * Math.sin(lam)) };
+    };
+    const p = place(at), phi = Math.max(-90, Math.min(90, lat)) * R;
+    const elevation = Math.asin(Math.max(-1, Math.min(1, Math.sin(phi) * Math.sin(p.dec) + Math.cos(phi) * Math.cos(p.dec) * Math.cos(p.h * R)))) / R;
+    // the next solar midnight: the hour angle turns about 360° a day; one correction step
+    let dt = ((180 - p.h) / 360) * 864e5;
+    dt -= (wrap(place(at + dt).h - 180) / 360) * 864e5;
+    if (dt <= 0) dt += 864e5;
+    return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
   },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
@@ -673,7 +701,9 @@ const DAY = {
 // it, and its noon is 12 hours before that. A next_midnight already past
 // (the entity updates it at the event) counts from a day later. → that date
 // at local noon, or null without a usable value (then the card keeps the
-// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+// last usable value it saw, else the clock's date applies). Without a sun
+// entity the card hands in the solar midnight it computes (SF.sunAt). Polar
+// latitudes are a known gap (docs/DECISIONS.md).
 function solarDate(next, at = Date.now()) {
   let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
   if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
@@ -1940,13 +1970,16 @@ class ShowRun {
     return keepAbove(keepBelow(kf, KEEP.y + headroom(el), h), KEEP.floor - h + 2); // feet sink 2 px into a card top
   }
   // Animate transform/opacity; resolves true when finished, false if cancelled.
+  // The latest move of a thing not fixed to the screen is run.cur, which a
+  // halt cancels; a flyby's flight (data-sf-fixed) never is, so a scroll
+  // leaves it flying (the scrolling rule: screen-fixed ignores scrolling).
   move(el, kf, ms, easing = "linear") {
     return new Promise((res) => {
       if (this.dead) return res(false);
       kf = this.clear(el, kf);
       const a = el.animate(kf, { duration: Math.max(1, ms), easing, fill: "forwards" });
       this._a.add(a);
-      this.cur = a;
+      if (!(el.dataset && "sfFixed" in el.dataset)) this.cur = a;
       a.oncancel = () => { this._a.delete(a); if (this.cur === a) this.cur = null; res(false); };
       a.onfinish = () => { Object.assign(el.style, kf[kf.length - 1]); res(true); a.cancel(); };
     });
@@ -2916,6 +2949,20 @@ const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: 
 // In force without shows.cultures: the first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The country (Home Assistant's hass.config.country, an ISO 3166 code) each
+// calendar belongs to: a new card starts with its home's calendar (stubShows).
+const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", serbia: "RS", usa: "US" });
+// The shows part a new card starts with, from hass.config.country: {} for a
+// home in Romania (no shows.cultures means Romania) or when the country is
+// not known; the home's calendar; or no calendar (cultures: [], the
+// everyday shows still play) for a country without one yet.
+function stubShows(hass) {
+  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
+  if (!code) return {};
+  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
+  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
+  return { shows: { cultures: c ? [c] : [] } };
+}
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
 // An everyday show (a weather moment; season objects and calendar facts alike).
@@ -3000,8 +3047,9 @@ function seasonFor(o, id, ok) {
 // for a phase that may never come (polar day, polar night, a day without a
 // dawn or a dusk): that part does not play, and nothing waits or stalls for
 // it; the show's other parts, and anything not tied to that phase, play as
-// usual. The phase is read from the sun as always; there is no solar
-// calculation and no stand-in phase (docs/DECISIONS.md).
+// usual. The phase is read from the sun as always (sun.sun, or the sun the
+// card computes without one: SF.sunAt) and there is no stand-in phase
+// (docs/DECISIONS.md).
 const phaseOk = (b, ctx) => !b.phases || b.phases.includes(ctx.phase);
 // The window's own show among those due for card o now, also when it is not
 // its turn (then with `turns`, as takeTurn gives it), or null.
@@ -3535,6 +3583,22 @@ function weatherEntity(configured, states) {
   return first;
 }
 
+// The sun the card follows: its sun entity (`id`, default sun.sun) while
+// that is there and available; else, when Home Assistant knows the home's
+// location (hass.config.latitude and longitude), the sun computed in the
+// browser for time `at` (SF.sunAt: elevation, rising, next_midnight; no
+// request); else the entity as it is (missing or unavailable: the afternoon,
+// as before). → { sun, computed }.
+const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
+function sunOf(hass, id, at = Date.now()) {
+  const s = hass && hass.states && id ? hass.states[id] : undefined;
+  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false };
+  const c = (hass && hass.config) || {}, lat = finiteOf(c.latitude), lon = finiteOf(c.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(at)) return { sun: s, computed: false };
+  const a = SF.sunAt(lat, lon, at);
+  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true };
+}
+
 // Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
@@ -3552,9 +3616,10 @@ function rivalOnView(card, names = NAMES.rivals) {
 const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
 
 class SkyfolkCard extends HTMLElement {
-  // The card picker's starting config: no entity needed (see weatherEntity()).
-  static getStubConfig() {
-    return {};
+  // The card picker's starting config: no entity needed (see weatherEntity());
+  // the calendar of the home's country (stubShows).
+  static getStubConfig(hass) {
+    return stubShows(hass);
   }
 
   // The visual editor's shell (card/30-editor.js).
@@ -3622,7 +3687,7 @@ class SkyfolkCard extends HTMLElement {
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
     const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(typeof v === "string" ? v.trim() : "");
     if (m) return new Date(+m[1], m[2] - 1, +m[3], 12);
-    const now = at == null ? Date.now() : at, states = this._hass && this._hass.states, id = this._config && this._config.sun, sun = states && id && states[id];
+    const now = at == null ? Date.now() : at, id = this._config && this._config.sun, sun = sunOf(this._hass, id, now).sun;
     const next = sun && sun.attributes && sun.attributes.next_midnight, d = solarDate(next, now);
     if (d) { this._mid = { id, next }; return d; }
     return (this._mid && this._mid.id === id && solarDate(this._mid.next, now)) || new Date(now);
@@ -3633,7 +3698,8 @@ class SkyfolkCard extends HTMLElement {
     const o = this._overrides() || {};
     const entity = (this._entity = weatherEntity(this._config.entity, hass.states));
     let w = entity ? hass.states[entity] : undefined;
-    let sun = hass.states[this._config.sun];
+    const found = sunOf(hass, this._config.sun);
+    let sun = found.sun;
     if (o.condition || o.temperature != null || o.humidity != null || o.wind_speed != null) {
       const at = { ...(w && w.attributes) };
       for (const k of ["temperature", "humidity", "wind_speed"]) if (o[k] != null && o[k] !== "") at[k] = Number(o[k]);
@@ -3645,7 +3711,7 @@ class SkyfolkCard extends HTMLElement {
       if (o.rising != null) at.rising = !!o.rising;
       sun = { state: at.elevation < 0 ? "below_horizon" : "above_horizon", attributes: at };
     }
-    const condition = w ? w.state : "unavailable";
+    let condition = w ? w.state : "unavailable";
     const a = (w && w.attributes) || {};
     const temp = Number(a.temperature);
     const unitF = (a.temperature_unit || "°C").indexOf("F") >= 0;
@@ -3659,8 +3725,13 @@ class SkyfolkCard extends HTMLElement {
     const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
+    // No weather entity at all (none set, none found): a clear sky plays, and
+    // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
+    // entity that is missing or unavailable keeps the neutral sky.
+    const noWeather = !entity && !w;
+    if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -3679,8 +3750,8 @@ class SkyfolkCard extends HTMLElement {
     const icon = this.shadowRoot.querySelector("ha-icon");
     const t = this.shadowRoot.querySelector(".t");
     const s = this.shadowRoot.querySelector(".s");
-    icon.setAttribute("icon", ICONS[sc.condition] || "mdi:weather-cloudy-alert");
-    t.textContent = LABELS[sc.condition] || (sc.w ? sc.condition : sc.entity ? "Weather unavailable" : "No weather entity");
+    icon.setAttribute("icon", (!sc.noWeather && ICONS[sc.condition]) || "mdi:weather-cloudy-alert");
+    t.textContent = sc.noWeather ? "No weather entity" : LABELS[sc.condition] || (sc.w ? sc.condition : "Weather unavailable");
     if (Number.isFinite(sc.temp)) {
       const unit = (sc.w.attributes.temperature_unit || "°C");
       let text = `${Math.round(sc.temp * 10) / 10} ${unit}`;
@@ -3699,6 +3770,22 @@ class SkyfolkCard extends HTMLElement {
     PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
+    this._sunWatch();
+  }
+
+  // A sun computed in the browser (sunOf) moves without any state update:
+  // while the card follows one, it looks again every minute and renders when
+  // the phase or `rising` (and with it the solar date) has moved on. Timing
+  // only: the time of day still comes from the sun's elevation and rising.
+  _sunWatch() {
+    const want = !!(this._connected && this._sc && this._sc.sunComputed);
+    if (want === !!this._sunT) return;
+    clearInterval(this._sunT);
+    this._sunT = want ? setInterval(() => {
+      if (!this._hass || this._off || document.hidden) return;
+      const sc = this._scene(this._hass);
+      if (sc.phase !== this._sc.phase || sc.rising !== this._sc.rising || !sc.sunComputed) this.hass = this._hass;
+    }, 60000) : null;
   }
 
   // Developer: force inputs (the header's `preview:` keys); null or {} clears.
@@ -3744,6 +3831,7 @@ class SkyfolkCard extends HTMLElement {
     SHOW.arm();
     PUDDLES.note(this);
     DECOR.sync();
+    this._sunWatch();
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
@@ -3782,6 +3870,7 @@ class SkyfolkCard extends HTMLElement {
 
   disconnectedCallback() {
     this._connected = false;
+    this._sunWatch();
     clearTimeout(this._checkT);
     clearInterval(this._watch);
     SkyfolkCard._watched.delete(this);
@@ -4146,7 +4235,7 @@ export const __test = Object.freeze({
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, culturesOf, preselected, showsProblem, isEveryday,
+  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, ownDialog,
 });
