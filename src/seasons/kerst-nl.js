@@ -315,7 +315,7 @@ async function kerst(run, ctx) {
 defineSeason({
   id: "kerst-nl",
   name: "Kerst",
-  since: "0.2.7",
+  since: "0.2.8",
   about: "The Netherlands keeps two Christmas days. The first is for a long family dinner at home, the second for visits and a second dinner.",
   cultures: ["netherlands"],
   date: DATE.fixed(12, 25, 12, 26),

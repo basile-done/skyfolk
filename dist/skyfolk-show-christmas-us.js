@@ -333,7 +333,7 @@ async function christmasUs(run, ctx) {
 defineSeason({
   id: "christmas-us",
   name: "Christmas (United States)",
-  since: "0.2.7",
+  since: "0.2.8",
   about: "American children hang stockings by the fireplace on Christmas Eve and leave cookies and milk for Santa Claus. In the morning the stockings are full and the presents wait by the tree.",
   cultures: ["usa"],
   date: DATE.fixed(12, 25),

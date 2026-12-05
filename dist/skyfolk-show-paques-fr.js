@@ -313,7 +313,7 @@ async function paques(run, ctx) {
 defineSeason({
   id: "paques-fr",
   name: "Pâques",
-  since: "0.2.7",
+  since: "0.2.8",
   about: "In France the church bells fall silent before Easter and are said to fly to Rome. On Easter morning they return and drop eggs in the gardens for the children to find.",
   cultures: ["france"],
   date: DATE.westernEaster(0, 2),

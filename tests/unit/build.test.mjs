@@ -84,7 +84,7 @@ describe("build", () => {
   test("adding a season = adding one file: a new folder of seasons is built and registered with no other edit", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
     try {
-      fs.writeFileSync(path.join(dir, "zz-extra.js"), '// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", since: "0.2.7", about: "A throwaway show for this test only.", date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n');
+      fs.writeFileSync(path.join(dir, "zz-extra.js"), '// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", since: "0.2.8", about: "A throwaway show for this test only.", date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n');
       const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
       assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "zz-extra"]);
       // every show names the release it first ships in (since)
@@ -94,7 +94,7 @@ describe("build", () => {
       }
       // and what it is, in a sentence or two of plain text (about)
       for (const about of [null, '"Short."', JSON.stringify("x".repeat(241)), '"Two lines\\nof text here, too long."', '" Spaces around it, not trimmed. "', '"A <b>bold</b> claim in markup."']) {
-        fs.writeFileSync(path.join(dir, "zz-extra.js"), `// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", since: "0.2.7", ${about ? `about: ${about}, ` : ""}date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n`);
+        fs.writeFileSync(path.join(dir, "zz-extra.js"), `// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", since: "0.2.8", ${about ? `about: ${about}, ` : ""}date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n`);
         assert.throws(() => buildFiles({ extra: [dir] }), /season zz-extra: about: what the holiday is/, String(about));
       }
     } finally {

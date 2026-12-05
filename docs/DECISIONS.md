@@ -394,7 +394,7 @@ Every published release becomes an update offer in each user's Home Assistant (a
 
 ## Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia
 
-Decided 4 December 2026, for release 0.2.7. Each decision below can be reopened; the reason is written next to it so that a change knows what it changes.
+Decided 4 December 2026, for release 0.2.7, which was never published: these shows first ship in 0.2.8. Each decision below can be reopened; the reason is written next to it so that a change knows what it changes.
 
 - **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly three files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
 - **A holiday's id is `<its own name>-<country>`.** The name is what people in that country call the day, in their language; the country is its two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`): `christmas-us`, `noel-fr`, `weihnachten-de`, `kerst-nl`, `vaskrs-rs`. The rule, for every country:

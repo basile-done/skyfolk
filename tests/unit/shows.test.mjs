@@ -176,12 +176,28 @@ describe("a holiday a later release adds", () => {
     assert.throws(() => T.makeSeason({ id: "zz-x", date: T.DATE.fixed(9, 9), since: "0.2" }), /since: the release/);
     assert.throws(() => T.makeSeason({ id: "zz-x", date: T.DATE.fixed(9, 9), since: "0.2.8-beta.1" }), /since: the release/);
   });
-  test("every show of the build names the release it first shipped in, none after this one", () => {
+  test("every show of the build names the release it first shipped in, none after the next release, none a release that was never published", () => {
     const rel = (v) => v.split(".").map(Number), le = (a, b) => { const x = rel(a), y = rel(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return true; };
+    // Versions that were never published (no tag, no CHANGELOG section): a
+    // show cannot first ship in one. The next release is the version after
+    // the installed one (VERSION), skipping these.
+    const NEVER_RELEASED = ["0.2.7"];
+    const next = (v) => {
+      const [a, b, c] = rel(T.releaseOf(v));
+      let n = c + 1;
+      while (NEVER_RELEASED.includes(`${a}.${b}.${n}`)) n++;
+      return `${a}.${b}.${n}`;
+    };
+    assert.equal(next("0.2.6"), "0.2.8");
+    assert.equal(next("0.2.8-beta.1"), "0.2.9");
+    const top = next(T.VERSION);
     for (const f of T.SHOW_FACTS) {
       assert.match(String(f.since), T.RELEASE_RE, f.id);
       assert.ok(le("0.1.0", f.since), f.id);
+      assert.ok(le(f.since, top), `${f.id}: since ${f.since} is after the next release, ${top}`);
+      assert.ok(!NEVER_RELEASED.includes(f.since), `${f.id}: since ${f.since} was never released`);
     }
+    assert.equal(T.season("noel-fr").since, "0.2.8", "the Christmas, New Year and Easter shows first ship in 0.2.8");
     assert.equal(T.season("christmas").since, "0.1.0");
     assert.equal(T.season("fireflies").since, "0.2.1");
     assert.equal(T.season("cucii").since, "0.2.2");

@@ -315,7 +315,7 @@ async function noelFr(run, ctx) {
 defineSeason({
   id: "noel-fr",
   name: "Noël",
-  since: "0.2.7",
+  since: "0.2.8",
   about: "French Christmas centres on a long supper on the evening of 24 December, ending with a log-shaped cake. Children leave their shoes by the tree for Père Noël to fill.",
   cultures: ["france"],
   date: DATE.fixed(12, 24, 12, 25),

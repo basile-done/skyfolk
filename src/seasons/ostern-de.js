@@ -415,7 +415,7 @@ async function ostern(run, ctx) {
 defineSeason({
   id: "ostern-de",
   name: "Ostern",
-  since: "0.2.7",
+  since: "0.2.8",
   about: "At German Easter a hare is said to hide painted eggs in the garden for the children to hunt. Fires of pruned branches are lit on the evening before.",
   cultures: ["germany"],
   date: DATE.westernEaster(0, 2),
