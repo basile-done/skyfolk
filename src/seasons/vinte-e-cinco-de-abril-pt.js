@@ -68,23 +68,24 @@ const COPO = ["q..q", "qggq", "qggq", ".qq."];
 const JAR0 = ["vvvvvvv", "vqqqqqv", "vqqqqqv", "vqqqqqv", "vgggggv", "vgggggv", "vgggggv", ".vvvvv."];
 const JARRA = [JAR0, fr(JAR0, { 2: "vgggggv", 3: "vgggggv" }), fr(JAR0, { 1: "vnqqqnv", 2: "vqqqqnv" })];
 // A slice of a house wall standing on the card (24 × 28), a ground-floor
-// window: a stone lintel, the white frame with one upright and one cross
-// bar, plain shutters folded open, a stone sill standing proud. Frames: 0 by
+// window: a stone lintel, a wide opening in a white frame with one upright
+// and one cross bar (the lit panes show either side of the jar), plain
+// shutters folded open, a stone sill standing proud. Frames: 0 by
 // day, 1 lit, 2 by day with snow on the lintel and sill, 3 lit with snow.
 function janela(lit, snow) {
   const g = grid(24, 28);
   for (let y = 0; y < 28; y++) { hl(g, 0, 22, y, "C"); px(g, 23, y, "c"); }
-  hl(g, 4, 19, 1, "x"); hl(g, 4, 19, 2, "x");
-  for (let y = 3; y <= 18; y++) { hl(g, 1, 4, y, y % 2 ? "a" : "b"); hl(g, 19, 22, y, y % 2 ? "a" : "b"); hl(g, 5, 18, y, "n"); }
-  for (const [x0, x1] of [[6, 10], [13, 17]]) for (const [y0, y1] of [[4, 9], [11, 17]]) for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, lit ? "W" : "k");
-  if (!lit) for (const [x, y] of [[7, 5], [8, 6], [14, 5], [15, 6], [7, 12], [14, 12]]) px(g, x, y, "v");
-  hl(g, 3, 20, 19, "x"); hl(g, 3, 20, 20, "x"); hl(g, 4, 19, 21, "c");
-  if (snow) { hl(g, 4, 19, 0, "n"); hl(g, 3, 20, 19, "n"); }
+  hl(g, 2, 21, 1, "x"); hl(g, 2, 21, 2, "x");
+  for (let y = 3; y <= 18; y++) { hl(g, 0, 2, y, y % 2 ? "a" : "b"); hl(g, 21, 23, y, y % 2 ? "a" : "b"); hl(g, 3, 20, y, "n"); }
+  for (const [x0, x1] of [[4, 10], [13, 19]]) for (const [y0, y1] of [[4, 9], [11, 17]]) for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, lit ? "W" : "k");
+  if (!lit) for (const [x, y] of [[5, 5], [6, 6], [14, 5], [15, 6], [5, 12], [14, 12]]) px(g, x, y, "v");
+  hl(g, 1, 22, 19, "x"); hl(g, 1, 22, 20, "x"); hl(g, 2, 21, 21, "c");
+  if (snow) { hl(g, 2, 21, 0, "n"); hl(g, 1, 22, 19, "n"); }
   return out(g);
 }
 const JANELA = [janela(false, false), janela(true, false), janela(false, true), janela(true, true)];
-// The lower panes' glaze, drawn over the jar when it stands inside (14 × 8).
-const VIDRO = Array.from({ length: 8 }, (_, y) => (y === 7 ? "n".repeat(14) : "ngggggnngggggn"));
+// The lower panes' glaze, drawn over the jar when it stands inside (18 × 8).
+const VIDRO = Array.from({ length: 8 }, (_, y) => (y === 7 ? "n".repeat(18) : "ngggggggnngggggggn"));
 
 // The walkers, facing right. Frames: 0–3 walk, 4 jump, 5 slip, 6 one hand
 // forward at chest height, 7 hand at the lapel, 8 (the child) on tiptoe
@@ -160,9 +161,12 @@ const CRIANCA = [
 // Where the free hand is on each frame (art px of the body): the flower
 // stands in it.
 const G_HANDS = [[11, 11], [11, 11], [11, 11], [11, 11], [12, 9], [12, 9], [13, 9], [10, 9], [13, 9], [11, 9], [11, 11]];
-const HANDS = { avo: G_HANDS, vizinha: G_HANDS, crianca: [[9, 10], [9, 10], [9, 10], [9, 10], [10, 9], [10, 9], [11, 9], [7, 9], [10, 0], [8, 9], [9, 10]] };
-// What a hand holds, and the pixel of it in the hand.
+const HANDS = { avo: G_HANDS, vizinha: G_HANDS, crianca: [[10, 10], [10, 10], [10, 10], [10, 10], [10, 9], [10, 9], [11, 9], [7, 10], [10, 0], [8, 10], [10, 10]] };
+// What a hand holds, and the pixel of it in the hand. The child holds her
+// carnation higher up the stem and out in front, so its head stays under her
+// face; a second one stands further out, not nearer.
 const GRIP = { cravo: [2, 6], ramo: [3, 8], copo: [1, 3] };
+const KID_GRIP = { cravo: [2, 4] };
 
 // The buttonhole (3 × 3) on each frame of a figure's outlined grid: `down`
 // rows under the first row of the coat colour, one pixel inside its front
@@ -240,7 +244,7 @@ const florFrame = (dt, i) => (i === dt.tend ? 1 : dt.flor === 1 ? 1 + (i % 2) : 
 function castOf(P, k, storm) {
   const L = (on) => on || storm;
   switch (P.scene) {
-    case "first": return { list: [[k % 3 === 2 ? "vizinha" : "avo", 0, L(false), 0]] };
+    case "first": return { list: [[k % 3 === 2 ? "vizinha" : "avo", 0, L(false), 1]] };
     case "fill": return { list: [["crianca", 0, false, 0], ["avo", 0, L(false), 1]] };
     case "pin": {
       const other = k % 3 === 2; // the grandfather wears his already: the neighbour gets hers
@@ -250,7 +254,7 @@ function castOf(P, k, storm) {
     case "avenue": {
       const order = [["crianca", 1, false, 0], ["avo", 1, true, 0], ["vizinha", 1, true, 0]];
       const r = k % 3, list = [...order.slice(r), ...order.slice(0, r)];
-      return { list, ahead: k % 3 === 1 && list[0][0] === "crianca" };
+      return { list, ahead: r === 0 }; // when the child leads (one in three), she runs ahead
     }
     case "home": return { list: k % 2 ? [["crianca", 1, false, 0], ["vizinha", 1, true, 0], ["avo", 1, true, 0]] : [["crianca", 1, false, 0], ["avo", 1, true, 0], ["vizinha", 1, true, 0]] };
     default: return { list: k % 2 ? [["avo", 0, true, 0], ["crianca", 1, false, 0]] : [["vizinha", 1, true, 0]] };
@@ -261,28 +265,30 @@ const FORCE = { k: null };
 
 // ---- the windows
 const FLOR_AT = [[-4, 0], [-1, -2], [2, -1], [5, -3]];
+// The light of the lit window: warm and strong enough to read on a white card.
+const LAMP = "radial-gradient(circle, rgba(255,196,84,.95) 0, rgba(255,200,96,.6) 30%, rgba(255,210,120,0) 70%)";
 // The wall with its window, the jar on the sill (or inside, behind the
 // glass) and its flowers, the light when lit.
 function drawWindow(box, S) {
   const dt = box.data, sp = S.janela, snow = dt.snow ? 2 : 0, cx = sp.w / 2, inside = dt.where === "inside", jb = inside ? 40 : 42;
   let h = frameHtml(sp, snow, 0, 0, { attrs: 'data-k="wall"' }) + frameHtml(sp, snow + 1, 0, 0, { attrs: 'data-k="lit"', style: `opacity:${dt.lit ? 1 : 0}` })
-    + `<div data-k="glow" style="position:absolute;inset:0;opacity:${dt.lit ? 1 : 0}">${glowHtml(52, cx, 24)}</div>`;
+    + `<div data-k="glow" style="position:absolute;inset:0;opacity:${dt.lit ? 1 : 0}">${glowHtml(48, cx, 24, LAMP)}</div>`;
   for (let i = 0; i < Math.min(4, dt.jar); i++) {
     const [ox, oy] = FLOR_AT[i];
     h += frameHtml(S.flor, florFrame(dt, i), cx + ox * 2 - S.flor.w / 2, jb - 4 - S.flor.h + oy * 2, { attrs: `data-k="flor" data-i="${i}"`, foot: true });
   }
   h += frameHtml(S.jarra, dt.jarF, cx - S.jarra.w / 2, jb - S.jarra.h, { attrs: 'data-k="jarra"' });
-  if (inside) h += frameHtml(S.vidro, 0, 12, 24, { attrs: 'data-k="vidro"', style: "opacity:.45" });
+  if (inside) h += frameHtml(S.vidro, 0, 8, 24, { attrs: 'data-k="vidro"', style: "opacity:.45" });
   box.el.innerHTML = h;
   if (dt.flor === 1 && !inside) box.el.querySelectorAll('[data-k="flor"]').forEach((el) => sway(el, 2, { origin: "50% 100%", k: 0.6 }));
 }
-function windowDecor(run, S, id, data, ok) {
+function windowDecor(run, S, id, at, data, ok) {
   return run.decorate({
-    id, zone: "centre-top", at: 0.5, w: S.janela.w, h: S.janela.h, inset: 14, sink: 0, data,
+    id, zone: "centre-top", at, w: S.janela.w, h: S.janela.h, inset: 14, sink: 0, data,
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= 140 && c.top < innerHeight * 0.85 && ok(c)),
     draw: (box) => drawWindow(box, S),
-    grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }),
-    leave: (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: "ease-in", fill: "forwards" }).finished,
+    grow: (box) => fadeIn(box, 700),
+    leave: (g) => fadeOut(g, 900),
   });
 }
 const homeEl = (st) => { const b = firstBox(st.home); return b ? b.card.el : null; };
@@ -310,8 +316,6 @@ function lightUp(run, st) {
     if (el) { el.style.opacity = "1"; run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }); }
   }
 }
-// The jar's flowers set to frame f (brushed clean), or the tended one upright.
-function florTo(st, o) { const d = st.home; if (d && !d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } }
 // The jar in viewport px (its middle), or null.
 const jarAt = (st) => { const b = firstBox(st.home); return b ? { x: b.x + b.w / 2, y: b.y + 30, g: st.home.g } : null; };
 
@@ -334,7 +338,7 @@ function dressAs(run, S, m, look, P) {
     for (let i = 0; i < 2; i++) {
       const c = wearFrame(el, S.cravo, 0, 0, "cravo", P.hand);
       c.style.opacity = i < m.hand ? "1" : "0";
-      c.dx = i ? -4 : 0;
+      c.dx = i ? (m.kind === "crianca" ? 4 : -4) : 0;
       a.pins.push([c, "cravo"]);
     }
     a.cravo = a.pins.map((p) => p[0]);
@@ -348,7 +352,7 @@ function placePins(a, f) {
   if (!h || !a.pins) return;
   for (const [el, what] of a.pins) {
     if (!el.isConnected) continue;
-    const g = GRIP[what];
+    const g = (a.kind === "crianca" && KID_GRIP[what]) || GRIP[what];
     el.style.left = `${(h[0] - g[0]) * 2 + (el.dx || 0)}px`;
     el.style.top = `${(h[1] - g[1]) * 2}px`;
   }
@@ -359,10 +363,10 @@ const show = (run, el, on, ms = 250) => {
   el.style.opacity = on ? "1" : "0";
 };
 // The hand's middle in viewport px for frame f.
-const handAt = (a, f) => { const h = HANDS[a.kind][f], x = (h[0] + 1) * 2 + 1; return { x: a.x - a.w / 2 + (a.d > 0 ? x : a.w - x), y: a.y - a.h + 2 + (h[1] + 1) * 2 + 1 }; };
+const handAt = (a, f) => { const h = HANDS[a.kind][f]; return onActor(a, [(h[0] + 1) * 2 + 1, (h[1] + 1) * 2 + 1]); };
 
 // ---- one pass
-const GAP = 22;
+const GAP = 28;
 async function pass(run, st, S, ctx, P, side, k) {
   const look = LOOKS.of(ctx), hk = look.hurry ? LOOKS.HURRY : 1, storm = ctx.family === "storm";
   const speed = (P.scene === "home" ? 50 : 58) * hk, cycle = 520 / hk;
@@ -377,17 +381,19 @@ async function pass(run, st, S, ctx, P, side, k) {
     const once = !st.played.has(P.scene); // the jar's change plays once per window
     const done = () => st.played.add(P.scene);
     const M = list.map(([kind, hand, lapel, ramo], i) => {
-      const m = { kind, hand, lapel: lapel || (stroll && kind !== "crianca"), ramo: ramo ? (P.scene === "first" ? (once ? 1 : 2) : 2) : 0, i };
+      const m = { kind, hand, lapel: lapel || (stroll && kind !== "crianca"), ramo: !ramo ? 0 : P.scene === "first" ? (once ? 1 : 2) : once ? 2 : 0, i }; // after the jar is filled at dawn, no bunch
       m.a = C.actor(S[kind], WHO[kind].name, { dress: dressAs(run, S, m, look, P) });
       return m;
     });
     const lead = M[0], by = (kind) => M.find((m) => m.kind === kind);
-    // the stop at the window: beside the wall on the side the group comes from (else the far side)
+    // the stop at the window: beside the wall on the side the group comes from
+    // (the leg stretched to reach it: a phone's or a wide card's leg is short), else the far side
     const kh = legs && el ? legOnCard(legs, el) : -1, hb = kh >= 0 ? firstBox(st.home) : null;
     let win = null;
     if (hb) {
-      const G = legs[kh], d = legDir(G), lo = Math.min(G.x0, G.x1), hi = Math.max(G.x0, G.x1);
-      const near = d > 0 ? hb.x - 14 : hb.x + hb.w + 14, far = d > 0 ? hb.x + hb.w + 14 : hb.x - 14;
+      const G = legs[kh], d = legDir(G), near = d > 0 ? hb.x - 14 : hb.x + hb.w + 14, far = d > 0 ? hb.x + hb.w + 14 : hb.x - 14;
+      stretchLeg(G, near - d * GAP * (M.length - 1), near + d * 20);
+      const lo = Math.min(G.x0, G.x1), hi = Math.max(G.x0, G.x1);
       if (near >= lo && near <= hi) win = { leg: kh, x: near, face: d };
       else if (far >= lo && far <= hi) win = { leg: kh, x: far, face: -d };
     }
@@ -402,7 +408,7 @@ async function pass(run, st, S, ctx, P, side, k) {
       if (P.brush && j) {
         if (!(await hold([[m.a, kidReach, d]], 500))) return false;
         puff(run, j.x, j.y - 6, { n: 6, spread: 16, colour: "#ffffff", parent: j.g });
-        florTo(st, { flor: 0 });
+        setDecor(st.home, "flor", 0);
         if (!(await hold([[m.a, FR.stand, d]], 300))) return false;
       }
       if (P.water && !st.watered && j) {
@@ -411,7 +417,7 @@ async function pass(run, st, S, ctx, P, side, k) {
         w.a.pins.push([cup, "copo"]);
         if (!(await hold([[w.a, f, d]], 700))) return false;
         st.watered = true;
-        florTo(st, { jarF: 1 });
+        setDecor(st.home, "jarF", 1);
         puff(run, j.x, j.y, { n: 2, spread: 6, colour: AB_PAL.v, dy: 4, parent: j.g });
         if (!(await hold([[w.a, f, d]], 400))) return false;
         cup.remove();
@@ -421,9 +427,9 @@ async function pass(run, st, S, ctx, P, side, k) {
     };
     // a flower straightened: one leans, a hand sets it upright
     const tend = async (m, d) => {
-      if (st.home && !st.home.dead && st.home.data.jar > 0) florTo(st, { tend: 0 });
+      if (st.home && !st.home.dead && st.home.data.jar > 0) setDecor(st.home, "tend", 0);
       if (!(await hold([[m.a, m.kind === "crianca" ? FR.reach : FR.hold, d]], 800))) return false;
-      florTo(st, { tend: -1 });
+      setDecor(st.home, "tend", -1);
       return hold([[m.a, FR.look, d]], 800);
     };
     // the child sets carnation i in the jar on tiptoe
@@ -438,12 +444,16 @@ async function pass(run, st, S, ctx, P, side, k) {
     const byItself = async () => {
       const n = (st.home && !st.home.dead ? P.jar.to - st.home.data.jar : 0);
       for (let i = 0; i < n; i++) { popIn(run, st); if (!(await C.wait(350))) return false; }
+      // the bunch: two flowers left in the small hours, only the paper (put away) at dawn
       const r = M.find((m) => m.a.ramo);
-      if (r) { r.a.ramo.remove(); }
+      if (r && P.scene === "first") setFrame(r.a.ramo, S.ramo, 1);
+      else if (r) r.a.ramo.remove();
       if (P.scene === "fill" || P.scene === "home") { const kc = by("crianca"); if (kc && kc.hand) { showC(kc, 0, false); kc.hand--; } }
       if (P.scene === "home") lightUp(run, st);
       done();
-      return hold(all(FR.look), 1200);
+      // they turn to the window to look
+      const hb = firstBox(st.home), toWin = (m) => (hb ? Math.sign(hb.x + hb.w / 2 - m.a.x) || 1 : m.a.d);
+      return hold(M.map((m) => [m.a, FR.look, toWin(m)]), 1200);
     };
     // the hand-over: the child holds a carnation out, it crosses to the
     // grown-up's hand, and it goes into the buttonhole
@@ -495,16 +505,15 @@ async function pass(run, st, S, ctx, P, side, k) {
         if (!once || !g) return tend(lead, d);
         for (let n = 0; n < 2; n++) {
           if (!(await hold([[g.a, FR.hold, d], [lead.a, FR.hold, -d]], 600))) return false;
-          setFrame(g.a.ramo, S.ramo, 2 + n);
+          if (n) g.a.ramo.remove(); // the last flower out: the paper put away
+          else setFrame(g.a.ramo, S.ramo, 2);
           showC(lead, 0, true);
           lead.hand = 1;
           if (!(await hold([[lead.a, FR.stand, d], [g.a, FR.stand, d]], 300))) return false;
           if (!(await setIn(lead, 0, d))) return false;
         }
         done();
-        if (!(await hold(all(FR.look, d), 1200))) return false;
-        g.a.ramo.remove();
-        return true;
+        return hold(all(FR.look, d), 1200);
       }
       if (P.scene === "pin") return handOver();
       if (P.scene === "home") {
@@ -531,7 +540,7 @@ async function pass(run, st, S, ctx, P, side, k) {
     if (win && (P.scene === "avenue" || ctx.family === "exceptional")) {
       stops.push({ leg: win.leg, x: win.x, cue: true, action: async () => {
         C.pose(lead.a, FR.look);
-        if (!(await C.wait(500))) return false;
+        if (!(await C.wait(250))) return false;
         if (lead.moving) C.pose(lead.a, -1);
         return true;
       } });
@@ -557,11 +566,11 @@ async function play(run, ctx) {
   const jar = st.played.has(P.scene) || !P.stop ? P.jar.to : P.jar.from;
   const lit = P.lit && !(P.scene === "home" && P.stop && !st.played.has("home"));
   const look = winLook(ctx, P, st, jar, lit);
-  if (!st.home || st.home.dead) st.home = windowDecor(run, S, "abril-janela", { cards: new Set(), ...look }, () => true);
+  if (!st.home || st.home.dead) st.home = windowDecor(run, S, "abril-janela", 0.5, { cards: new Set(), ...look }, () => true);
   else setWin(st.home, look);
   const nbLook = { ...winLook(ctx, P, st, 2, P.lit), jarF: jarFrame(ctx, P, false) };
   if (!st.nb || st.nb.dead) {
-    st.nb = windowDecor(run, S, "abril-vizinha", { cards: new Set(), ...nbLook }, (c) => {
+    st.nb = windowDecor(run, S, "abril-vizinha", 0.25, { cards: new Set(), ...nbLook }, (c) => {
       const h = homeEl(st), hc = h && DECOR.forDecor(run.owner).find((q) => q.el === h);
       return !!hc && c.el !== h && Math.abs(c.top - hc.top) > 8;
     });

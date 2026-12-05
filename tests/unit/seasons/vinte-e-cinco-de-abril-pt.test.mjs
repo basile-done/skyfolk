@@ -73,6 +73,10 @@ describe("the story", () => {
       if (scene === "avenue") for (const [, hand] of c.list) assert.equal(hand, 1, "a carnation in every hand");
     }
     assert.ok([0, 1, 2].some((k) => I.castOf({ scene: "pin" }, k, false).list[1][0] === "vizinha"), "the neighbour gets hers sometimes");
+    const av = [0, 1, 2].map((k) => I.castOf({ scene: "avenue" }, k, false));
+    assert.equal(av.filter((c) => c.ahead).length, 1, "the child runs ahead one sequence in three");
+    for (const c of av) assert.equal(!!c.ahead, c.list[0][0] === "crianca", "only when she leads");
+    for (const k of [0, 1, 2]) for (const scene of ["first", "fill"]) assert.equal(I.castOf({ scene }, k, false).list.filter((m) => m[3]).length, 1, `${scene}: one carries the bunch`);
     for (const [kind, , lapel] of I.castOf({ scene: "first" }, 0, true).list) if (kind !== "crianca") assert.equal(lapel, true, "storm: buttonholes on");
   });
 });
@@ -113,16 +117,15 @@ describe("weather and temperature", () => {
 describe("the art", () => {
   const sz = (k) => { const f = I.ART[k].frames; return [f[0][0].length, f[0].length, f.length]; };
   test("sizes and frame counts", () => {
-    const want = { avo: [14, 22, 11], vizinha: [14, 21, 11], crianca: [12, 16, 11], cravo: [5, 10, 4], ramo: [7, 11, 4], copo: [4, 4, 1], janela: [24, 28, 4], jarra: [7, 8, 3], flor: [5, 14, 5], vidro: [14, 8, 1] };
+    const want = { avo: [14, 22, 11], vizinha: [14, 21, 11], crianca: [12, 16, 11], cravo: [5, 10, 4], ramo: [7, 11, 4], copo: [4, 4, 1], janela: [24, 28, 4], jarra: [7, 8, 3], flor: [5, 14, 5], vidro: [18, 8, 1] };
     for (const [k, v] of Object.entries(want)) assert.deepEqual(sz(k), v, k);
     for (const w of ["avo", "vizinha", "crianca"]) for (const s of ["Snow", "Shades", "Lapela"]) {
       const [bw, bh, n] = sz(w);
       assert.deepEqual(sz(w + s), [bw + 2, bh + 2, n], w + s);
     }
   });
-  test("ART has exactly the sprites of the design, none named for anything left out", () => {
+  test("ART has exactly the sprites of the design", () => {
     assert.deepEqual(Object.keys(I.ART).sort(), ["avo", "avoLapela", "avoShades", "avoSnow", "copo", "cravo", "crianca", "criancaLapela", "criancaShades", "criancaSnow", "flor", "janela", "jarra", "ramo", "vidro", "vizinha", "vizinhaLapela", "vizinhaShades", "vizinhaSnow"]);
-    for (const k of Object.keys(I.ART)) assert.doesNotMatch(k, /soldad|soldier|rifle|gun|arma|tank|chaimite|flag|bandeira|banner|faixa|punho|fist|placard|cartaz/i);
   });
   test("red only on petals: R, D, P only in the flowers and the buttonholes; no sprite uses PAL r, d, e or y", () => {
     const flowers = new Set(["cravo", "flor", "ramo", "avoLapela", "vizinhaLapela", "criancaLapela"]);
