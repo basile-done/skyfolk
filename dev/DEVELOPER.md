@@ -677,12 +677,21 @@ for experiments in the console. Shows never run with
 `tests/README.md` has the commands and what each layer covers. In short:
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
-unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 16 parallel shards,
-~25 min) when a branch `test/<name>` is pushed, on a pull request to `main`
-or by hand, and that run is the gate before a release or a merge to `main`:
-`main` changes only through a pull request whose "Skyfolk tests" check
-passed, and a release tag is refused unless a successful run tested its files.
+unit tests and the browser suites a change touches. The full run (unit tests
+and the whole browser suite) is local: `npm run test:full` runs the GitHub
+Actions workflow's steps and its shard plan (cut into 32 shards, 16 at a time on 24 CPU threads with the GPU)
+as a plain script, and writes a summary and one log per shard
+(`tests/README.md`, "The local full run"). Run it before a merge to `main`
+or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same
+thing only for merges to `main`: on a pull request to `main` or by hand,
+never on a push to a `test/<name>` branch (that push only keeps the work on
+GitHub). `main` changes only through a pull request whose "Skyfolk tests"
+check passed, and a release tag is refused unless a successful run tested its
+files.
+
+**Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
+only dev dependency, and its Chromium, the browser the browser tests run in
+on GitHub Actions and in `npm run test:full`).
 
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
@@ -838,8 +847,8 @@ pull request to `main` with a green "Skyfolk tests" check, merge, tag the
 merge on `main`). The release workflow runs only the unit tests itself and
 refuses the tag unless a successful "Skyfolk tests" run tested its files
 (that commit, or one with the same tree, such as the merge of an up-to-date
-pull request). A beta may be tagged on a `test/<name>` commit whose push
-run passed. A tag whose release already exists fails; a
+pull request). A beta may be tagged on a `test/<name>` commit once a run
+of "Skyfolk tests" started by hand on that branch passed. A tag whose release already exists fails; a
 published release is never replaced or deleted (`DECISIONS.md`, "Release
 cadence"): fix it with the next version. A tag `vX.Y.Z-beta.N` publishes a
 pre-release.

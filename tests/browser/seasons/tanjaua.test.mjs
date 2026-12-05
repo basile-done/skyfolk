@@ -1,5 +1,5 @@
 // Tânjaua de pe Mara on the mock dashboard: the plough team and the furrow
-// (Friday), the poles dressed (Saturday, also on a phone), the procession,
+// (Friday), the carved gate and the poles dressed (Saturday, also on a phone), the procession,
 // the splash at the stream and the dance (the day), the escape on a phone,
 // rain's empty pail, the storm's axe clear of the fiddler, the iced stream
 // and the slip, the heat's line of splashes, the dawn gathering, the quiet
@@ -49,9 +49,12 @@ describe("Tânjaua de pe Mara", () => {
     await until(p, () => __seen("plugar").some(__onCard), null, 30000);
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "morning", temperature: 14 }), timeout: 90000 });
 
-  h.test("Saturday: the gate and the poles; a pole gains a stage as the passers go by", async (p) => {
+  h.test("Saturday: the carved gate and the poles; a pole gains a stage as the passers go by", async (p) => {
     await install(p);
     await until(p, () => T.decor("pole").length >= 2 && T.decor("gate").length === 1, null, 15000);
+    // the gate is drawn with its carving (the sun and the rope): the gate sprite, unlit by day
+    const gate = await p.evaluate(() => { const g = T.decor("gate")[0].querySelector(".gt img"); return g && g.src === sfTest.season("tanjaua").internals.sprites().gate.url; });
+    assert.equal(gate, true, "the carved gate");
     const first = await p.evaluate(() => __stages());
     assert.ok(new Set(first).size > 1, `never all alike at the start: ${first}`);
     await until(p, (s0) => { const s = __stages(); return s.length === s0.length && s.some((v, i) => v > s0[i]); }, first, 45000);

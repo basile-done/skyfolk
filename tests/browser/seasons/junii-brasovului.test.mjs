@@ -1,7 +1,7 @@
 // Junii Brașovului on the mock dashboard: Friday's blanket toss (and the
 // mace after it), Saturday's meadow (the rocks, the table laid, a horse
-// groomed, the banner planted), the day (the ride past the gate in the
-// morning, the saddling off the gate's card, the second group, the hora
+// groomed, the banner planted), the day (at dawn the riders gather under
+// the church tower before the ride, the ride past the gate in the morning, the saddling off the gate's card, the second group, the hora
 // beside the rocks and the mace, the feast's mace handed over the table,
 // the rest, night by lantern, the cloak in the rain but not on the Tineri,
 // the shelter at the covered table's ends in a storm, the thrower still under
@@ -126,6 +126,27 @@ describe("Junii Brașovului", () => {
     for (let i = 1; i < out.length; i++) assert.ok(out[i] - out[i - 1] >= 22, `he climbs out onto a holder: ${out.map(Math.round)}`);
     await until(p, () => __seen("mace").length === 1, null, 20000); // the coda (forced)
   }, { mode: "window", cfg: cfg(`${ID}:lead`), ...forced({ coda: true }), timeout: 90000 });
+
+  h.test("the day, dawn: the church on another card than the gate's; the riders gather under its tower, then ride on", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("church").length === 1 && T.decor("gate").length === 1, null, 15000);
+    assert.ok(await p.evaluate(() => { const card = (id) => [...sfTest.DECOR.list.find((d) => d.id === id).boxes.keys()][0]; return card("church") !== card("gate"); }), "not on the gate's card");
+    assert.equal(await p.evaluate(() => T.decor("church")[0].querySelectorAll("img").length), 1, "a building only");
+    // standing together under the tower: at least two riders still, their feet on the church's card, near the tower
+    await until(p, () => {
+      const c = __rect(T.decor("church")[0]), tower = c.left + 10, rs = __seen("rider").filter((a) => Math.abs(__rect(a).bottom - c.bottom) < 8 && Math.abs(__x(a) - tower) < 110 && !__walking(a));
+      return rs.length >= 2;
+    }, null, 30000);
+    // then the ride (the gathering is dawn's closing beat): riders leave the church's card
+    await until(p, () => { const c = __rect(T.decor("church")[0]); return __seen("rider").some((a) => Math.abs(__rect(a).bottom - c.bottom) > 8); }, null, 40000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "partlycloudy", phase: "dawn" }), timeout: 120000 });
+
+  h.test("the day, morning: no church (it is dawn's)", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("gate").length === 1, null, 15000);
+    await p.waitForTimeout(2000);
+    assert.equal(await p.evaluate(() => T.decor("church").length), 0);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), timeout: 60000 });
 
   h.test("Saturday at dusk: the banner is planted by the rocks", async (p) => {
     await install(p);

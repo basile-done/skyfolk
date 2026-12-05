@@ -215,7 +215,8 @@ function scenery(run, p, D) {
   const W = run.eu;
   W.at = W.at || layout(upperCards(DECOR.forDecor(run.owner), 100, 0.8));
   if (p.made) D.st = { ...D.st, made: [true, true] };
-  if (p.there) D.st = { ...D.st, filled: [true, true], basket: true };
+  // every egg left already: the nests filled; redrawn where this window drew them empty (from dawn into the morning)
+  if (p.there) { [0, 1].forEach((i) => nestMark(run, D, i, "filled")); D.st = { ...D.st, basket: true }; }
   if (p.hats) [0, 1].forEach((i) => nestOn(run, i, D));
   if (p.basket && (D.st.basket || p.lawn) && !(p.lawn && W.at.lawn && W.at.basket && W.at.lawn.el === W.at.basket.el)) basketHere(run);
   if (p.eggs) eggsFor(run, D, p.there);
@@ -307,7 +308,7 @@ async function hunt(run, ctx, p, D) {
 async function roll(run, ctx) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), look = LOOKS.of(ctx), d = live(run.eu.lawn), box = d && firstBox(d), k = look.hurry ? LOOKS.HURRY : 1;
-  const c = box && DECOR.forPass(run.owner).find((q) => q.el === box.card.el && q.room >= S.kidPinkPush.h + 4);
+  const room = S.kidPinkPush.h + (look.acc === "umbrella" ? 18 : 4), c = box && DECOR.forPass(run.owner).find((q) => q.el === box.card.el && q.room >= room);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   const fast = Math.random() < 0.5 ? 0 : 1, loops = new Map();
   await castPass(run, { side: 1, legs: leg ? [leg] : null, speed: 30 * k, stand: PUSH_STAND }, async (C, L) => {

@@ -37,31 +37,103 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally (two at a time), ~25 min on CI (16 shards) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (16 shards at a time, GPU) about 30 min; ~35 min on CI |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
-**The GitHub Actions run is the required gate** before a release or a merge
-to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 16 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 25 minutes. It runs when you push a branch named
-`test/<name>` (every later push to it runs again and cancels the run still
-going), on every pull request to `main`, or when started by hand (Actions
-tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
+**The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
+It does what the GitHub Actions workflow does, as a plain script on your own
+machine: "dist/ is what src/ builds", the unit tests, then the whole browser
+suite cut from the workflow's plan into 32 shards (each with two browsers, a
+35-minute limit per shard, every shard runs even when another fails), two
+shards at a time per three CPU threads with the GPU (16 on 24 threads), one
+per three without it. The timing checks
+(frame times, fades after a scroll, page loads) need spare CPU: with
+Playwright's Chromium on 24 threads, 16 or 32 shards at once failed many of
+them, each passing alone. `keep-clear.test.mjs` is one file of about
+20 minutes, so no shard count makes the browser part shorter than that. Run it before a merge to `main` or a release. Pushing a `test/<name>`
+branch only keeps the work on GitHub; it starts no run.
+
+**GitHub Actions runs only for merges to `main`**: `.github/workflows/tests.yml`
+runs on every pull request to `main` (every push to one runs again) and when
+started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
+to `main` or to a `test/<name>` branch. It runs the same steps on 16 runners in
+parallel (Playwright's Chromium), in about 35 minutes. Its last job,
 "Skyfolk tests", passes only when the unit tests and every shard passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
 unless a successful run tested its files. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
-**Locally** run the unit tests and the browser suites your change touches
-(see Running); the full local run (`npm test`, over two hours) still works but is
-no longer required.
+**While working** run the unit tests and the browser suites your change touches
+(see Running).
+
+### The local full run
+
+```sh
+npm run test:full                    # everything: 32 shards, 16 at a time on 24 CPU threads
+npm run test:full -- --count 16      # exactly the workflow's 16 shards
+npm run test:full -- --jobs 8        # at most 8 shards at once
+npm run test:full -- --no-post       # no commit status on GitHub
+node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
+npm run test:full -- --shards 3,7    # only these shards, after the unit tests
+npm run test:full -- --skip-unit     # the browser shards only
+```
+
+It writes `test-results/full-run/<date>_<time>/` (git-ignored):
+
+- `summary.md` and `summary.json`: every step (build check, unit tests, each
+  shard) with passed or failed, minutes (and each shard's estimate), test
+  counts and the names of the failing tests;
+- one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
+  `--skip-unit`),
+  `shard-01.log` … `shard-32.log` (the full test output);
+- `artifacts/`: the screenshots of the tests that failed in this run.
+
+The console shows one line per finished step, not the tests, and the exit
+code is 0 only when everything passed. The steps run in the workflow's
+order: when the build check or the unit tests fail, no shard runs. The unit
+step writes the test builds (`tests/.build/`); each shard's own build then
+changes no file, so shards running side by side never disturb each other.
+The browser is Playwright's Chromium (`npm run test:setup` once after
+`npm ci`) drawing with the GPU, as users' browsers do (the run sets
+`SF_BROWSER=chromium-gpu`): the frame-time checks of `screens.test.mjs` then
+measure real drawing, 4K and 6K included. Without Chromium the run stops at
+once and says so. `SF_BROWSER=chromium npm run test:full` runs it as GitHub
+Actions does instead: the headless shell without a GPU, and `CI=true`, so
+those frame-time checks only report (a 4K page takes about 100 ms a frame
+there) and fail only on a stalled page. `summary.md` says which browser ran. The test server never takes a port the browser refuses
+(`net::ERR_UNSAFE_PORT`, such as 6665; `tests/browser/lib/server.mjs`).
+
+**It stays in step with the workflow.** The commands it runs are the
+workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
+`npm run build:check`, `npm run test:unit`, `npm run test:shard -- <n>/<count>`,
+the same shard plan from `tests/tools/shards.mjs`), with the same time limits;
+only the setup each runner does (`npm ci`, installing Chromium) is done once
+by hand. `tests/unit/shards.test.mjs` fails when the workflow's `run:` lines,
+its shard matrix or its time limits differ from the runner's.
+
+**It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`)
+it sets the commit status `local-full-suite` on the tested commit, success or
+failure with a one-line description, through the `gh` command line and the
+account signed in there (no token is stored; `tests/tools/post-status.mjs`).
+For a failed run the status links a secret gist (not listed, readable by
+whoever has the link) holding `summary.md` alone, and only when
+`tools/privacy-check.sh` finds nothing in it; otherwise the status says the
+summary was withheld. Nothing is posted for a run with uncommitted changes or
+for a commit GitHub does not have yet: push it, then run
+`node tests/tools/post-status.mjs <the run's folder>`. The status is
+information; the check a pull request must pass is still "Skyfolk tests".
+
+After a failure, read `summary.md`, then the failing shard's log; repeat one
+shard with `npm run test:shard -- <n>/32` (the number and count from the
+summary).
 
 ## Running
 
-Needs Node 22 or newer.
+Needs Node 22 or newer, then once `npm ci` and `npm run test:setup` (Playwright and its Chromium).
 
 ```sh
 npm ci                  # once: installs Playwright (dev dependency only; nothing is deployed)
+npm run test:setup      # once: Playwright's Chromium, the browser of the workflow and of test:full
 npm run hooks           # once: the pre-push hook (the privacy check, below)
 npm run build           # src/ -> dist/skyfolk.js + dist/skyfolk-show-<id>.js (reviewer / main branch)
 npm run build:check     # exit 1 when any file of dist/ is not what src/ builds
@@ -69,16 +141,17 @@ npm run test:unit       # always, before every push (builds tests/.build/ first)
 node --test tests/browser/caps.test.mjs   # the browser suites your change touches
 SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
 SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
-npm test                # everything, unit then browser (over 2 h; CI does this, see above)
+npm run test:full       # the full run: unit, then the browser shards side by side (see above)
+npm test                # everything, unit then browser, one file pair at a time (over 2 h)
 npm run test:browser    # the whole browser suite
 ```
 
-The full run on GitHub Actions:
+The shards:
 
 ```sh
-git push origin HEAD:test/<name>     # starts the workflow on that branch
 node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/15           # repeat one CI shard locally
+npm run test:shard -- 3/16           # repeat one shard locally
+git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
@@ -95,7 +168,11 @@ seasons>`) and balances the shards by the durations in its table (a file or
 season missing from the table gets a default estimate, so nothing is left
 out; `tests/unit/shards.test.mjs` checks that every file and every season
 lands in exactly one shard). Refresh the table when a file's duration
-changes a lot.
+changes a lot: the `summary.md` of a local full run lists each shard's
+minutes next to its estimate. The shard count is `DEFAULT_COUNT` there and the
+matrix of the workflow; `tests/unit/shards.test.mjs` checks that they agree,
+that the local run's time limits are the workflow's, and that the workflow
+runs only for pull requests to `main` and by hand.
 
 Options (environment variables):
 
@@ -114,8 +191,16 @@ Browser choice (`SF_BROWSER`):
 - unset / `auto`: the system Google Chrome (`channel: "chrome"`) if it can be
   launched, else Playwright's bundled Chromium;
 - `chrome`: only the system Chrome;
-- `chromium`: only the bundled Chromium (install it once with
-  `npx playwright install chromium`; the CI workflow uses this one).
+- `chromium`: only the bundled Chromium's headless shell, which draws without
+  a GPU (install it once with `npm run test:setup`; the CI workflow uses this
+  one);
+- `chromium-gpu`: the bundled Chromium in its full headless mode, which draws
+  with the GPU (`npm run test:full` uses this one).
+
+Every test file first opens one throwaway mock page and fades its caps once
+(`warmPage` in `tests/browser/lib/browser.mjs`): with a GPU, the first fade
+in a new browser stays pending for about 200 ms (every later one starts at
+once), which made the first timed fade of a file late.
 
 The mock dashboard (`tests/browser/mock/index.html`; its options are listed
 at the top of the file) loads every show file of the card before the page is

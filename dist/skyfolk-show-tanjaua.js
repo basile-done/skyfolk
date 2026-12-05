@@ -9,15 +9,20 @@ const { DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTo
 { // the show's own code
 // tanjaua: Tânjaua de pe Mara, the ploughman's day (Maramureș, the Mara valley; the second Sunday of May; lead-up Friday: the plough team cuts the first furrow and the ploughman walks his cards; Saturday: the young men dress the yoke poles with birch, ribbons, a towel and a bell by a carved gate; Sunday: pairs of lads pull the ploughman on the plough's little cart to the stream, a pail splashes him for a rich year, a fiddler plays and the village dances; afterglow Monday: the poles carried home, green shoots in the furrow; in real rain the sky does the splashing)
 //
-// A small story over four days (the ploughman is a role, not a person; no
-// church, no blessing, no officiant: the splash is a laughing lad's pail):
+// A small story over four days. The ploughman is a role, not a person. The
+// gate carries the carving of the old Maramureș gates, the sun rosette on
+// the lintel and the twisted rope down the posts (no cross: the sources for
+// these gates name the sun, the rope and the tree of life). What stays out:
+// any blessing of the ploughman or the field, and so any officiant, because
+// the rite is not acted out; the splash is a laughing lad's pail.
 //   lead 0 (Fri)  the plough team (two oxen, the yoke pole, the plough, the
 //                 ploughman behind) crosses low along the bottom of the
 //                 screen; a furrow grows along card tops; he walks his cards
 //                 and stops to wipe his brow and look at the sky.
-//   lead 1 (Sat)  a carved gate on one card, bare yoke poles on others. A lad
-//                 with a birch branch dresses each pole he passes (birch,
-//                 then ribbons); a girl adds the towel and the bell.
+//   lead 1 (Sat)  a carved gate (the sun and the rope) on one card, bare
+//                 yoke poles on others. A lad with a birch branch dresses
+//                 each pole he passes (birch, then ribbons); a girl adds the
+//                 towel and the bell.
 //   day (Sun)     the gate, a table with pies, the fiddler; the stream along
 //                 another card. The pogonici leads with his ribboned switch,
 //                 two to four pairs of lads at their dressed yoke poles, the
@@ -213,22 +218,23 @@ function team(k) {
 }
 const TEAM = [team(0), team(1)];
 
-// The carved Maramureș gate from the front (26 × 24): two thick posts with a
-// rope twist, a shingled little roof wider than the posts, a sun rosette on
-// the lintel, an open doorway. No cross, nothing on the ridge. 1: a lantern
-// lit under the roof.
+// The carved Maramureș gate from the front (26 × 24): two thick posts, a
+// shingled little roof wider than the posts, an open doorway, and the
+// carving the old gates carry: the sun on the lintel (a small rosette, a
+// round middle with a ring of rays) and the twisted rope down both posts
+// (diagonal strands, mirrored on the right post). No cross: the sources for
+// these gates name the sun, the twisted rope and the tree of life, not a
+// cross; nothing on the ridge. 1: a lantern lit under the roof.
+const ROPE = ["lab", "bla", "abl"]; // the left post's strands, row by row; the right post mirrors them
+const SUN = ["lblbl", "byyyb", "lyyyl", "byyyb", "lblbl"]; // on the lintel's middle, rows 4–8
 const GATE0 = [
   ".aaaaaaaaaaaaaaaaaaaaaaaa.",
   "aabaabaabaabaabaabaabaabaa",
   "abaabaabaabaabaabaabaabaab",
   "aaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "..bbbbbbbbbbbbbbbbbbbbbb..",
-  "..bbbbbbbbbbyyybbbbbbbbb..",
-  "..blbbbbbbbyyyyybbbbbblb..",
-  "..babbbbbbbyyyyybbbbbbab..",
-  "..blbbbbbbbbyyybbbbbbblb..",
-  ...Array.from({ length: 15 }, (_, i) => (i % 2 ? "..bab................bab.." : "..blb................blb..")),
-];
+  ...Array.from({ length: 5 }, (_, i) => `..bbbbbbbbb${SUN[i]}bbbbbbbb..`),
+  ...Array.from({ length: 15 }, () => "..bbb................bbb.."),
+].map((r, y) => (y < 6 ? r : `..${ROPE[y % 3]}${r.slice(5, 21)}${[...ROPE[y % 3]].reverse().join("")}..`));
 const GATE = [GATE0, dots(GATE0, [[12, 9, "k"], [12, 10, "k"], [11, 11, "k"], [12, 11, "L"], [13, 11, "k"], [11, 12, "k"], [12, 12, "y"], [13, 12, "k"], [12, 13, "k"]])];
 // A yoke pole stood on end (9 × 22), leaning a pixel: a plain shaft, no bar
 // across it (a bar near the top would read as a cross). 0 bare, 1 the birch

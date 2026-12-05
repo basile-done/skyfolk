@@ -273,13 +273,26 @@ describe("sprite data", () => {
     }
     assert.ok(I.TANJA.wet[0].join("").includes("d") && !I.TANJA.wet[0].join("").includes("X"), "wet: dark, limp ribbons");
   });
-  test("the gate has no cross: nothing on the ridge above the roof, a round sun rosette (filled diagonals)", () => {
+  test("the gate has no cross: nothing on the ridge above the roof, a round sun rosette", () => {
     for (const g of I.GATE) {
       const top = g[0].replace(/\./g, " ").trim();
       assert.ok(top.length >= 20 && !top.includes(" "), "one unbroken ridge");
       const rows = g.slice(0, 10).filter((r) => r.includes("y")).map((r) => /y+/.exec(r)[0].length);
       assert.ok(rows.length >= 3 && rows.every((n) => n >= 3), `a round rosette, no thin bars: ${rows}`);
-      assert.ok(rows.filter((n) => n === 5).length >= 2);
+      const at = g.findIndex((r) => r.includes("y")), x = g[at].indexOf("y");
+      assert.deepEqual(g.slice(at, at + 3).map((r) => r.slice(x, x + 3)), ["yyy", "yyy", "yyy"], "the sun's middle is round and filled: no plus");
+    }
+  });
+  test("the gate's carving: the sun's ring of rays on the lintel and the twisted rope down both posts, mirrored", () => {
+    const g = I.GATE[0], at = g.findIndex((r) => r.includes("y")), x = g[at].indexOf("y");
+    assert.equal(g[at - 1].slice(x - 1, x + 4), "lblbl", "rays above the sun");
+    assert.equal(g[at + 3].slice(x - 1, x + 4), "lblbl", "rays below it");
+    assert.deepEqual([g[at + 1][x - 1], g[at + 1][x + 3]], ["l", "l"], "rays at its sides");
+    const posts = g.slice(9).map((r) => [r.slice(2, 5), r.slice(21, 24)]);
+    for (const [i, [L, R]] of posts.entries()) {
+      assert.equal(R, [...L].reverse().join(""), `row ${i + 9}: the right post mirrors the left`);
+      assert.equal([...L].sort().join(""), "abl", `row ${i + 9}: a light strand, its shadow and the wood`);
+      if (i) assert.equal(L.indexOf("l"), (posts[i - 1][0].indexOf("l") + 1) % 3, "the strand runs on a diagonal: twisted, not banded");
     }
   });
   test("the yoke poles read as no cross: no wooden bar crossing a shaft with wood above and below it, stood or carried", () => {

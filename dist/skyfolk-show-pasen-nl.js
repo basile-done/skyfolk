@@ -29,7 +29,8 @@ const { BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath
 //   Good Friday: calm in every phase: the branch, nobody.
 //   Holy Saturday: calm in the small hours; from dawn to the evening the
 //     parent and the child sit at the two ends of the table and paint the
-//     white eggs in their cups in turn, one at a time; all four painted,
+//     white eggs in their cups in turn, one at a time, two a sequence (the
+//     painting spread over the day); all four painted,
 //     the two come and stand at the table to look at them.
 //   Easter Sunday: in the small hours and at dawn the hare hops over the
 //     cards and leaves eggs half behind them (the four painted, two in
@@ -205,7 +206,7 @@ function setTable(run, d, f, n) {
   DECOR.redraw(d);
   const box = firstBox(d);
   if (!box) return;
-  if (newFrame) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
+  if (newFrame) run.fx(d.g, [{ opacity: 0.6, offset: 0 }], { duration: 400, easing: "ease-out" });
   else for (let k = was; k < n; k++) { const e = box.el.querySelector(`[data-cup="${k}"]`); if (e) run.fx(e, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.35 }, { transform: "scale(1,1)" }], { duration: 420, easing: "ease-out" }); }
 }
 // The window's eggs, on the spots this date keeps (eggSpotsKept), none
@@ -251,12 +252,13 @@ const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
 // walks to its end of the table (the first on the left, the second on the
 // right, facing it: on its stool when sit, else just outside it), plays
 // beat(C, [{ a, d, who }]), and walks off the way it came. Without the
-// table's card: beat(C, null) and a stroll along the bottom.
+// table's card, or room over it for them (an umbrella's too): beat(C, null)
+// and a stroll along the bottom.
 const SEAT = 12, BESIDE = 16;
 async function atTable(run, ctx, who, sit, beat) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), look = LOOKS.of(ctx), box = live(run.ps.table) && firstBox(run.ps.table);
-  const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= S.parent.h);
+  const room = S.parent.h + (look.acc === "umbrella" ? 18 : 4), c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= room);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   return castPass(run, { side: run.psSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
     const cast = who.map((w) => C.actor(S[w], w === "parent" ? "parent" : "child", { dress: (el) => dress(run, el, look, w) }));
@@ -281,7 +283,8 @@ const sitOf = (q) => (q.who === "parent" ? A_SIT_F : K_SIT_F);
 async function calm(run) {
   await run.sleep(9000);
 }
-// Holy Saturday: the parent and the child sit at the table and paint the eggs in turn, one at a time.
+// Holy Saturday: the parent and the child sit at the table and paint the eggs in turn, one at a time, two a sequence.
+const PAINT_N = 2;
 async function painting(run, ctx, p, D) {
   const d = run.ps.table, one = () => {
     const n = Math.min(EGG_CUPS, (D.st.painted || 0) + 1);
@@ -292,7 +295,7 @@ async function painting(run, ctx, p, D) {
     if (!at) { while ((D.st.painted || 0) < EGG_CUPS) one(); return true; }
     if (!(await C.hold(at.map((q) => [q.a, sitOf(q), q.d]), 500))) return false;
     at.forEach((q) => hold(run, q.a, q.who, "brush"));
-    for (let k = 0; (D.st.painted || 0) < EGG_CUPS; k++) {
+    for (let k = 0; k < PAINT_N && (D.st.painted || 0) < EGG_CUPS; k++) {
       const q = at[k % at.length], b = q.a.el.querySelector('[data-look="brush"]');
       if (b) run.fx(b, [{ transform: "translate(0,0)" }, { transform: "translate(2px,-2px)" }, { transform: "translate(0,0)" }, { transform: "translate(2px,2px)" }, { transform: "translate(0,0)" }], { duration: 700, iterations: 2 });
       if (!(await C.hold(at.map((r) => [r.a, sitOf(r), r.d]), 1500))) return false;
@@ -323,10 +326,12 @@ async function hare(run, ctx) {
   await harePass(run, ctx, { side: run.psSide, stops: box ? [{ el: b.data.el, x: box.x + box.w / 2 }] : null, onStop: (st, a, C) => C.wait(1200) });
   await run.sleep(1400);
 }
-// A child with a basket hunts the hidden eggs; all found, a child walks past with the full basket.
+// A child with a basket hunts the hidden eggs (the scene "hunt", and after
+// the breakfast); else ("basket": all found; Monday) a child walks past
+// with the full basket.
 async function hunt(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), who = kidOf(run.psSide), f = fitOf(who), found = (D.spots || []).filter((s) => s.found).length, on = !eggState(D).found;
+  const S = sprites(), who = kidOf(run.psSide), f = fitOf(who), found = (D.spots || []).filter((s) => s.found).length, on = p.scene === "hunt" || p.scene === "breakfast";
   await eggHunt(run, ctx, {
     eggs: on ? run.ps.eggs : null, sprite: S[who], name: "child", side: run.psSide, frames: KID_FRAMES,
     wear: { umbrella: f.umbrella, glow: f.glow, mouth: f.mouth, strips: { snow: S[`${who}Snow`] } },
@@ -346,7 +351,6 @@ async function breakfast(run, ctx, p, D) {
     drop(q.a, "knife");
     return C.hold([[q.a, STAND, q.d]], 1200);
   });
-  if (!D.st.sliced && !run.dead) cut(); // sliced all the same where no walk could reach the table
   await hunt(run, ctx, p, D);
 }
 // Easter Monday by day: a child walks past with the full basket, then the hare hops by.

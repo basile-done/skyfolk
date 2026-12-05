@@ -1,5 +1,6 @@
 // Sfânta Maria and Ziua Marinei on the mock dashboard: the lead-up (walkers
-// set out left to right, bunting goes up, a paper boat), the day (the brig on
+// set out left to right to the monastery, set candles by its gate on the
+// eve, bunting goes up, a paper boat), the day (the brig on
 // the waves with gulls, sailors on the cards, flowers and grapes; calm heat:
 // towed; fog: a lighthouse and only ripples; night: lanterns, flowers laid,
 // the ship far off) and the afterglow (the bunting comes down, a hat hung up,
@@ -57,6 +58,28 @@ describe("Sfânta Maria", () => {
     assert.ok(w.seen >= 2 && w.back <= 3, JSON.stringify(w));
     assert.ok(await p.evaluate(() => T.decor("flags").length >= 2 && T.decor("flags").length <= 4));
   }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "clear-night", phase: "dusk", temperature: 20 }), timeout: 90000 });
+
+  h.test("the eve at night: the walkers set candles in the monastery's tray and go in at its gate", async (p) => {
+    await until(p, () => T.decor("monastery").length === 1, null, 15000);
+    assert.equal(await p.evaluate(() => T.decor("shrine").length), 0, "no wayside shrine");
+    const mon = await p.evaluate(() => { const r = T.decor("monastery")[0].getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom }; });
+    await until(p, () => T.decor("monastery")[0].querySelectorAll(".sm-candle").length >= 1, null, 60000);
+    const c = await p.evaluate(() => {
+      const b = T.decor("monastery")[0];
+      return { n: b.querySelectorAll(".sm-candle").length, glow: [...b.querySelectorAll('[data-look="candle-glow"]')].filter((g) => getComputedStyle(g).animationName === "none").length, flicker: [...b.querySelectorAll(".sm-flicker")].map((f) => f.getAnimations().length) };
+    });
+    assert.ok(c.n >= 1 && c.glow === c.n && c.flicker.every((n) => n === 1), JSON.stringify(c));
+    // a walker stood by the tray when the candle came: one is on the monastery's card now
+    const near = await p.evaluate((m) => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="pilgrim"]')].some((a) => { const r = T.rect(a); return r.x >= m.l - 30 && r.x <= m.r && Math.abs(r.b - m.b) < 12; }), mon);
+    assert.ok(near, "a walker by the monastery");
+    // they go in at the gate: a walker fades out on the monastery's card
+    await until(p, (m) => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="pilgrim"]')].some((a) => { const r = T.rect(a); return r.x >= m.l && r.x <= m.r && +getComputedStyle(a).opacity < 0.3; }), mon, 30000);
+  }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "clear-night", phase: "night", temperature: 18 }), timeout: 120000 });
+
+  h.test("the day in rain at night: the candles are set in glass jars", async (p) => {
+    await until(p, () => T.decor("monastery").length === 1 && T.decor("monastery")[0].querySelectorAll(".sm-candle").length >= 1, null, 60000);
+    assert.equal(await p.evaluate(() => T.decor("monastery")[0].querySelector(".sm-candle").src === sfTest.season("sf-maria").internals.sprites().candleJar.url), true);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "night", temperature: 18 }), timeout: 120000 });
 
   h.test("the day: the brig sails on the waves along the bottom with gulls; a sailor on the cards; bunting, flowers and grapes", async (p) => {
     const ship = await until(p, () => {
@@ -126,10 +149,11 @@ describe("Sfânta Maria", () => {
     assert.ok(d.hat === 1 && d.boat === 1 && d.birds.length === 1 && d.birds[0] >= 2, JSON.stringify(d));
   }, { mode: "window", cfg: cfg(`${ID}:after`), timeout: 90000 });
 
-  h.test("afterglow, second day: no bunting; more swallows on the wire; the walkers go home right to left, the hat put away", async (p) => {
+  h.test("afterglow, second day: no bunting; more swallows on the wire; the walkers leave the monastery and go home right to left, the hat put away", async (p) => {
     await until(p, () => T.decor("swallows").length === 1, null, 15000);
     assert.equal(await p.evaluate(() => T.decor("flags").length), 0);
     assert.ok(await p.evaluate(() => T.decor("swallows")[0].querySelectorAll(".sm-bird").length >= 5));
+    assert.equal(await p.evaluate(() => T.decor("monastery").length), 1);
     await onCard(p, "pilgrim", 20000);
     assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="pilgrim"] img.st').src === sfTest.season("sf-maria").internals.sprites().man0.url), true);
     const w = await watchWalkers(p, -1, 6000);
