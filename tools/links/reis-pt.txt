@@ -16,3 +16,5 @@ Storm: one door, a hurry | reis-pt:lead:1,lightning-rainy,afternoon,cool,10
 Snow: white roof edges, footprints, breath while they sing | reis-pt:lead:1,snowy,dusk,freezing,-3
 Fog: a glow at every door | reis-pt:lead:0,fog,morning,cold,4
 Heat: doors ajar, sweat, the tambourine as a fan | reis-pt:day:0,sunny,afternoon,hot,33
+Hurried table in a storm on the day: no door, one slice, umbrellas put away | reis-pt:day:0,lightning-rainy,morning,cool,9
+Freezing and dry on the day: one slip on the ice | reis-pt:day:0,sunny,afternoon,freezing,-4

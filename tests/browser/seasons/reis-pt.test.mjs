@@ -6,11 +6,13 @@
 // bean found, the garlands into the box, the box carried off, the boy's
 // peek), the weather (umbrellas and the guitar's bag in rain, one door in
 // a storm, glows in fog, doors ajar in the heat), the steady pane, a
-// stroll without cards and the real dates. Scrolling, dialogs and
+// stroll without cards and the real dates; the freezing slip, the doors on a
+// phone (the girl clear of the leader, the host's arm towards the band), the
+// hurried table in a storm with the umbrellas put away. Scrolling, dialogs and
 // teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -112,16 +114,19 @@ describe("Dia de Reis", () => {
     assert.deepEqual(r, { open: 0, dark: true });
   }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "partlycloudy", phase: "dusk" }), ...forced({ stingy: true }), timeout: 130000 });
 
-  h.test("6 Jan, morning: the table and the cake; asked in at a door; the cake cut, a slice in hand, the bean and next year's cake rise", async (p) => {
+  h.test("6 Jan, morning: the table and the cake; asked in at a door first; the cake cut, a slice in hand, the bean and next year's cake rise; the door shut again", async (p) => {
     await install(p);
     await until(p, () => __cake() === 0, null, 15000);
-    // the door and the table come in route order, either first
     const seen = (fn) => ever(p, fn, 100000);
     const slice = seen(() => !!document.querySelector('#skyfolk-show [data-look="fatia"]'));
     const bean = seen(() => __pics(".reis-achado.a0") > 0), owes = seen(() => __pics(".reis-achado.a2") > 0);
-    await until(p, () => __doors().some((f) => f === 4), null, 90000);
+    // the door opens and waves while the cake is still whole
+    const r = await (await until(p, () => (__doors().some((f) => f === 4 || f === 7) || __cake() > 0 ? { cake: __cake() } : false), null, 90000)).jsonValue();
+    assert.equal(r.cake, 0, "the cake was cut before the door opened");
+    await until(p, () => __doors().every((f) => f < 2), null, 10000);
     await until(p, () => __cake() === 2, null, 60000);
     assert.deepEqual([await slice, await bean, await owes], [true, true, true]);
+    assert.ok((await p.evaluate(() => __doors())).every((f) => f < 2));
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), ...forced({ finder: "miuda", charm: false }), timeout: 150000 });
 
   h.test("6 Jan, afternoon: the box on a card; a garland comes off a door and the box takes it", async (p) => {
@@ -175,6 +180,43 @@ describe("Dia de Reis", () => {
     });
     assert.equal(n, 1);
   }, { mode: "window", cfg: cfg(`${ID}:lead:1`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("6 Jan, morning in a storm: no door, the hurried table (one slice, the bean), the umbrellas put away at the table", async (p) => {
+    await install(p);
+    await until(p, () => __cake() === 0, null, 15000);
+    const opened = ever(p, () => __doors().some((f) => f >= 2), 60000);
+    const umb = await (await until(p, () => (__cake() === 1 ? { n: document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length,
+      shown: [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')].filter((e) => e.style.visibility !== "hidden").length } : false), null, 60000)).jsonValue();
+    assert.ok(umb.n >= 1);
+    assert.equal(umb.shown, 0);
+    await until(p, () => __pics(".reis-achado.a0") > 0, null, 15000);
+    assert.equal(await p.evaluate(() => __cake()), 1);
+    assert.equal(await opened, false);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "morning" }), timeout: 90000 });
+
+  h.test("the day, freezing and dry: the one slip shows the slip frame", async (p) => {
+    await install(p);
+    const got = await (await until(p, () => {
+      const a = ["violeiro", "cantadeira", "miuda"].flatMap((n) => __seen(n)).find((q) => { const i = q.querySelector("img.st"); return i && __frame(i) === 5; });
+      return a ? { t: getComputedStyle(a.querySelector("img.st")).transform } : false;
+    }, null, 80000)).jsonValue();
+    assert.doesNotMatch(got.t, /NaN/);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon", temperature: -4, band: "freezing" }), timeout: 120000 });
+
+  h.test("5 Jan, dusk, on a phone: at most two doors; at a giving door the girl stands clear of the leader and the host's arm reaches the band's way", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("portas").length >= 1, null, 15000);
+    assert.ok((await p.evaluate(() => T.decor("portas").length)) <= 2);
+    const at = await (await until(p, () => {
+      const i = __doors().findIndex((f) => f === 3 || f === 6);
+      const g = __seen("miuda")[0], v = __seen("violeiro")[0];
+      if (i < 0 || !g || !v || !__seen("oferta").length) return false;
+      return { f: __doors()[i], door: T.rect(T.decor("portas")[i]).x, girl: T.rect(g).x, lead: T.rect(v).x };
+    }, null, 90000)).jsonValue();
+    const left = at.girl < at.door;
+    assert.equal(at.f, left ? 6 : 3, JSON.stringify(at));
+    assert.ok(Math.abs(at.lead - at.door) - Math.abs(at.girl - at.door) >= 20, JSON.stringify(at));
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:lead:1`, { condition: "sunny", phase: "dusk" }), ...forced({ stingy: false }), timeout: 150000 });
 
   h.test("fog by day: a glow at every door, the panes lit", async (p) => {
     await install(p);

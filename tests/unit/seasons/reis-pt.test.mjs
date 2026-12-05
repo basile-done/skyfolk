@@ -92,7 +92,8 @@ describe("weather and temperature", () => {
   test("one stop and a hurry in storm and exceptional weather; the guitar in its bag in rain and storm; a short song when wet or freezing", () => {
     for (const c of all) {
       const p = I.plan(c), wild = c.family === "storm" || c.family === "exceptional";
-      if (wild) assert.equal(p.stops, 1);
+      if (wild) assert.equal(p.stops, c.part === "lead" ? 1 : 0);
+      if (c.part !== "lead") assert.equal(p.stops, 0); // nothing reads it on the day
       assert.equal(p.hurry, wild);
       assert.equal(p.bag, c.family === "rain" || c.family === "storm");
       assert.equal(p.short, wild || c.family === "rain" || c.band === "freezing");
@@ -101,10 +102,10 @@ describe("weather and temperature", () => {
       if (c.family === "fog") assert.equal(p.lit, true);
     }
   });
-  test("in the heat the cake waits under its cloth (but for the evening); a narrower line in rain", () => {
+  test("in the heat the cake waits under its cloth (but for the evening); a narrower line in rain, room for the grown-ups' props when dry", () => {
     assert.deepEqual(cells("day", { band: "hot" }).map((c) => I.plan(c).cover), [true, true, true, true, true, false]);
     assert.ok(cells("day").every((c) => !I.plan(c).cover));
-    assert.deepEqual([I.plan(ctx("lead", wx("rain"))).gap, I.plan(ctx("lead")).gap], [20, 24]);
+    assert.deepEqual([I.plan(ctx("lead", wx("rain"))).gap, I.plan(ctx("lead")).gap], [20, 28]);
   });
 });
 
@@ -134,8 +135,8 @@ describe("the art", () => {
   test("sizes and frame counts", () => {
     const want = {
       violeiro: [14, 20, 13], cantadeira: [14, 20, 13], miuda: [12, 16, 13], tocador: [12, 16, 13],
-      viola: [11, 7, 2], pandeireta: [6, 6, 3], bombo: [9, 9, 2], cesta: [8, 7, 4], oferta: [7, 7, 7], nota: [5, 7, 3], achado: [7, 8, 3],
-      fatia: [5, 5, 2], grinalda: [10, 4, 1], luz: [4, 4, 1], portaAzul: [18, 20, 5], portaVerde: [18, 20, 5], portaCastanha: [18, 20, 5],
+      viola: [11, 7, 2], pandeireta: [6, 6, 3], bombo: [9, 9, 2], cesta: [8, 7, 4], oferta: [7, 7, 7], nota0: [5, 7, 1], nota1: [5, 7, 1], nota2: [5, 7, 1], achado0: [7, 8, 1], achado1: [7, 8, 1], achado2: [7, 8, 1],
+      fatia: [5, 5, 2], grinalda: [10, 4, 1], luz: [4, 4, 1], portaAzul: [18, 20, 8], portaVerde: [18, 20, 8], portaCastanha: [18, 20, 8],
       mesa: [30, 14, 1], bolo: [14, 7, 6], caixa: [12, 9, 3],
     };
     for (const [n, w] of Object.entries(want)) assert.deepEqual(size(n), w, n);
@@ -150,7 +151,7 @@ describe("the art", () => {
     assert.equal(A.portaAzul.frames, A.portaCastanha.frames);
     assert.equal(new Set(I.DOORS.map((n) => A[n].pal.D)).size, 3);
     const ppd = T.season("pao-por-deus-pt").internals.ART.portaAzul.frames;
-    assert.deepEqual([ppd.length, ppd[0].length, ppd[0][0].length], [5, 20, 18]);
+    assert.deepEqual([ppd.length, ppd[0].length, ppd[0][0].length], [8, 20, 18]);
   });
   test("the lit pane's colours only in the pane; the candied orange only in the cake and the slice", () => {
     for (const [n, a] of Object.entries(A)) {
@@ -179,7 +180,8 @@ describe("the art", () => {
       });
       assert.equal(A[n].pal.s, A.violeiro.pal.s);
     }
-    for (const f of I.PORTA.slice(2)) assert.equal(f[7].slice(8, 11), "sss");
+    for (const f of I.PORTA.slice(2, 5)) assert.equal(f[7].slice(8, 11), "sss");
+    for (const f of I.PORTA.slice(5)) assert.equal(f[7].slice(7, 10), "sss");
   });
   test("wine: no cup, glass or bottle; no jug on the table or in the cake; the jug only as the last gift", () => {
     for (const n of Object.keys(A)) assert.doesNotMatch(n, /copo|cup|glass|garrafa|bottle|vinho|wine/i);
