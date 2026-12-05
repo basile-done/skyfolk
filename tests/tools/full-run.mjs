@@ -3,7 +3,7 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 32 shards, 8 at a time on 24 threads
+//   npm run test:full                     # everything: 32 shards, 16 at a time on 24 threads
 //   npm run test:full -- --count 16       # the workflow's 16 shards instead
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
@@ -67,14 +67,15 @@ export const UNIT_STEPS = [
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards, by default one at a time per three CPU threads. The
-// timing checks (frame times, fades after a scroll, page loads) need spare
-// CPU: on 24 threads with Playwright's Chromium, 16 shards at once (about
-// 70% CPU) and 32 at once failed many of them, each passing alone.
-// keep-clear.test.mjs is one file of ~20 minutes, so more shards do not make
-// the run shorter than that.
+// LOCAL_COUNT shards, by default two at a time per three CPU threads with
+// the GPU (16 on 24 threads), one per three without it. The timing checks
+// (frame times, fades after a scroll, page loads) need spare CPU. On 24
+// threads: without the GPU, 16 at once (about 70% CPU) failed many of them;
+// with the GPU, 8 at once used about 35% CPU and 32 at once took 26 minutes
+// with one scroll check failing that passed alone. keep-clear.test.mjs is
+// one file of ~20 minutes, so more shards do not make the run shorter.
 export const LOCAL_COUNT = 32;
-export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length) => Math.max(1, Math.min(count, Math.floor(cpus / 3)));
+export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, Math.floor((gpu ? 2 * cpus : cpus) / 3)));
 
 // Test counts and failing tests from node:test output (spec or TAP reporter).
 export function parseLog(text) {
@@ -101,7 +102,7 @@ function parseArgs(argv) {
   const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const count = at("--count") ? +at("--count") : LOCAL_COUNT;
   if (!Number.isInteger(count) || count < 1) throw new Error(`--count needs a positive integer, not ${at("--count")}`);
-  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count), skipUnit: argv.includes("--skip-unit"), shards: null };
+  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), shards: null };
   if (!Number.isInteger(o.jobs) || o.jobs < 1) throw new Error(`--jobs needs a positive integer, not ${at("--jobs")}`);
   if (at("--shards")) {
     o.shards = at("--shards").split(",").map((x) => +x);

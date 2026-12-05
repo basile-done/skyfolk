@@ -32,15 +32,16 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (8 shards at a time) about an hour; ~35 min on CI |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (16 shards at a time, GPU) about 30 min; ~35 min on CI |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
 It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
 suite cut from the workflow's plan into 32 shards (each with two browsers, a
-35-minute limit per shard, every shard runs even when another fails), one
-shard at a time per three CPU threads (8 on 24 threads). The timing checks
+35-minute limit per shard, every shard runs even when another fails), two
+shards at a time per three CPU threads with the GPU (16 on 24 threads), one
+per three without it. The timing checks
 (frame times, fades after a scroll, page loads) need spare CPU: with
 Playwright's Chromium on 24 threads, 16 or 32 shards at once failed many of
 them, each passing alone. `keep-clear.test.mjs` is one file of about
@@ -63,7 +64,7 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: 32 shards, 8 at a time on 24 CPU threads
+npm run test:full                    # everything: 32 shards, 16 at a time on 24 CPU threads
 npm run test:full -- --count 16      # exactly the workflow's 16 shards
 npm run test:full -- --jobs 8        # at most 8 shards at once
 npm run test:full -- --no-post       # no commit status on GitHub
