@@ -36,7 +36,8 @@ src/
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
                             legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
-                            spots (cardSpots), trail (followTrail)
+                            spots (cardSpots), trail (followTrail), embers (emberFire,
+                            emberSet, EMBER, LIT)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -392,7 +393,8 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
 (`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
-**trail** (`followTrail`). You use them the same way: the build sees the
+**trail** (`followTrail`) and **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
+`emberLit`, `emberFrame`, `emberSteps`, `emberFire`, `emberSet`). You use them the same way: the build sees the
 names and your show file names the family.
 
 ### Pixel art
@@ -865,6 +867,38 @@ for every show"). Never draw a firefly of your own.
 | `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
 | `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
 | `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
+
+### An ember fire
+
+(Helper family `embers`.)
+
+Every fire of embers (a magusto, a herb fire, a charcoal grill, a log
+pile) shares the ember colours and one fire on a card. Spread `EMBER`
+into your palette: `E` ember orange, a low flame; `F` the ember's core, a
+flame's tip; `A` ash (also iron); `H` pale ash, smoke. A frame is **lit**
+when it holds `E` or `F` (`LIT = /[EF]/`): its glow and smoke show only
+then, so keep every other colour of the fire's sprite off `E` and `F`. Draw
+the states of the fire as frames of one sprite and name them:
+`frames: { laid: 2, flames: [3, 3], embers: 6, dying: 7, ash: 8, covered: 9 }`;
+a state is a frame or `[from, n]`, frames stepped in turn (low flames).
+Any names, any number: a grill with no flame frame is
+`{ laid: 0, embers: 1, dying: 4, ash: 5 }`, a pile built up in steps adds
+`build0`, `build1`, …. Nothing flashes: a change of state is a cross-fade,
+the glow is the core's steady `.glow`, and only opacity and transform move.
+
+| Helper | Does |
+| --- | --- |
+| `EMBER`, `LIT` | the ember colours `{ E, F, A, H }`; the lit test |
+| `EMBER_LEAN` | `[0, 4, 14, 20]`: how far (px) the smoke leans at each wind level; pass `lean: (ctx) => EMBER_LEAN[windOf(ctx)]` (the wind family's `windOf`) |
+| `emberLit(lit)` | (pure) → `(f) => boolean`: is frame `f` lit, from the sprite's frames (rows: a `LIT` pixel) or a function of the frame; none: every frame |
+| `emberFrame(frames, s)` | (pure) a state's frame: a name of `frames` (a stepped state: its first frame) or a frame number as it is; → `null` for no such state |
+| `emberSteps(frames, f)` | (pure) the stepped state `[from, n]` (n ≥ 2) frame `f` is part of, or `null` (`!!emberSteps(…)`: "is a flame frame") |
+| `emberFire(run, card, o)` | one decoration on `card`: a box `o.w` × `o.h` (the sprite's size by default; give headroom for the glow and smoke) with the fire at its bottom centre, scaled by `data.scale` about its foot, a steady glow (`data.glow` px, at `o.glowAt` = `[x, y]` sprite px, default `[w / 2, 0.6 h]`) shown only on lit frames, a stepped state's frames every `o.step` (600) ms, and, while a lit frame shows, two pale ash puffs every 3 s from `o.smokeAt` (default `[w / 2, 0.4 h]`), leaning `o.lean(ctx)` px (steam too in rain and snow). `o`: `sprite` (painted), `frames`, `lit` (the sprite's rows, or a function), `state` (the first: a name or a frame), `id` (`"fire"`), `zone` (`"centre-top"`), `at`, `inset` (6), `sink` (3), `pick` (default: the card), `grow`, `leave`, `data` (more of the box's data), `scale` (1), `glow` (0), `smoke: false` (none), `more(box)` (HTML after the fire: props standing in the box, from `box.data`), `drawn(box)`. → the decoration (`data.f` the frame now) |
+| `emberSet(run, d, state, ms = 2000)` | the fire `d` to a state (a name or a frame): the new frame fades in over the old, the glow to the new frame's, never a cut; then `data.f` is set and the fire redrawn. At once while the decorations are not shown. → Promise (`false` once the run is dead; `true` with nothing to do) |
+
+The box keeps the class names `ember-w` (the scaled wrapper), `ember-g`
+(the glow) and `ember-f` (the frame) for your browser test. São Martinho's
+magusto is the example: the cones, the basket and the jug are its `more`.
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
 

@@ -5,16 +5,14 @@
 // rides on with half his red cloak and a sun glow rises behind the crest.
 
 // ---- art
-// THE EMBER FIRE, the set's shared pattern (Portuguese shows with a fire
-// reuse these colours, frame states and names):
-//   E ember orange, low flame    F ember core, flame tip
-//   A ash (also iron, a helmet)  H pale ash, smoke
-// A frame is lit when it holds E or F (LIT); the glow shows only then.
-const EMBER = { E: "#ff9a3c", F: "#ffd98a", A: "#8f8a84", H: "#c9c4bc" };
-const LIT = /[EF]/;
+// THE EMBER FIRE: the shared ember colours (EMBER: E ember orange, low
+// flame; F ember core, flame tip; A ash, also iron, a helmet; H pale ash,
+// smoke) and LIT (a frame is lit when it holds E or F; the glow shows only
+// then) are the embers helper family's, as is the fire on its card.
 // The fire's states (frames of FIRE; FLAMES steps 3-5 at 600 ms a frame):
 const FIRE_AT = { sticks: 0, half: 1, laid: 2, flames: 3, embers: 6, dying: 7, ash: 8, covered: 9 };
-const isFlame = (f) => f >= 3 && f <= 5;
+const FIRE_STATES = { ...FIRE_AT, flames: [FIRE_AT.flames, 3] };
+const isFlame = (f) => !!emberSteps(FIRE_STATES, f);
 const litF = (f) => f >= 3 && f <= 7; // = the frames with LIT pixels (unit-tested)
 const SM_PAL = {
   ...PAL, ...EMBER,
@@ -319,7 +317,7 @@ const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2
 const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 
-// ---- the ember fire on a card (layFire, setFire, the smoke tick; Promote)
+// ---- the ember fire on a card (layFire, setFire: the embers family)
 // One box FW × FH: the fire in the middle (scaled about its foot, a glow
 // behind it shown only on LIT frames), the eve's decorated cones on one
 // side, the basket and the jug on the other (mirrored with data.flip).
@@ -329,55 +327,23 @@ const fireSpots = (flip, S) => {
   return { cone: (i) => X(2 + i * 14, S.cone.w), basket: X(FW - 50, S.basket.w), jug: X(FW - 20, S.jug.w) };
 };
 function layFire(run, S, st, card, P, ctx, at) {
-  const sp = S.fire;
   st.fireEl = card.el;
-  st.fire = run.decorate({
-    id: "magusto", zone: "centre-top", at, w: FW, h: FH, inset: 6, sink: 3,
-    data: { f: P.fireF, scale: P.scale, glow: P.glow, basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5 },
-    pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
-    draw: (box) => {
+  st.fire = emberFire(run, card, {
+    id: "magusto", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
+    at, w: FW, h: FH, inset: 6, sink: 3, grow: fadeIn, leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    data: { basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5 },
+    more: (box) => {
       const d = box.data, at = fireSpots(d.flip, S);
-      let h = `<div class="sm-fw" style="position:absolute;left:${(FW - sp.w) / 2}px;top:${FH - sp.h}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%;transform:scale(${d.scale})">`
-        + `<div class="sm-gw" style="position:absolute;inset:0;opacity:${litF(d.f) ? 1 : 0}">${glowHtml(d.glow, sp.w / 2, sp.h * 0.6)}</div>`
-        + `${frameHtml(sp, d.f, 0, 0, { cls: "sm-fr" })}</div>`;
+      let h = "";
       for (let i = 0; i < d.cones; i++) h += frameHtml(S.cone, 1, at.cone(i), FH - S.cone.h);
       if (d.basket != null) h += frameHtml(S.basket, d.basket, at.basket, FH - S.basket.h);
       if (d.jug) h += frameHtml(S.jug, 0, at.jug, FH - S.jug.h);
-      box.el.innerHTML = h;
-      if (isFlame(d.f)) run.loop(box.el.querySelector(".sm-fr img"), sp.w, 1800, 3, FIRE_AT.flames);
+      return h;
     },
   });
-  smokeTick(run, st.fire);
 }
 // The fire to frame f: a cross-fade (the glow with it), never a cut.
-function setFire(run, st, f, ms = 2000) {
-  const d = st.fire;
-  if (!d || d.dead || d.data.f === f) return Promise.resolve(true);
-  const b = firstBox(d), w = b && b.el.querySelector(".sm-fw");
-  const done = () => { if (!d.dead) { d.data.f = f; DECOR.redraw(d); } return !run.dead; };
-  if (!w || DECOR.state !== "shown") return Promise.resolve(done());
-  const sp = sprites().fire, old = w.querySelector(".sm-fr"), gw = w.querySelector(".sm-gw");
-  w.insertAdjacentHTML("beforeend", frameHtml(sp, f, 0, 0, { style: "opacity:0" }));
-  const nu = w.lastElementChild, o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
-  if (isFlame(f)) run.loop(nu.querySelector("img"), sp.w, 1800, 3, FIRE_AT.flames);
-  run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o);
-  run.fx(gw, [{ opacity: +getComputedStyle(gw).opacity }, { opacity: litF(f) ? 1 : 0 }], o);
-  return run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], o).finished.then(done, done);
-}
-// Slow smoke puffs while a lit frame shows (steam too in rain and snow).
-function smokeTick(run, d) {
-  const tick = () => {
-    if (d.dead || d.leaving || run.dead) return;
-    const b = firstBox(d), ctx = run.ctx();
-    if (b && DECOR.state === "shown" && litF(d.data.f)) {
-      const x = b.x + FW / 2, y = b.y + FH - sprites().fire.h * d.data.scale * 0.6;
-      puff(run, x, y, { n: 2, spread: 8, colour: EMBER.H, dy: -8, dx: [0, 4, 14, 20][windOf(ctx)], ms: 1600, parent: d.g });
-      if (ctx.family === "rain" || ctx.family === "snow") puff(run, x, y - 4, { n: 3, spread: 10, colour: "#e4e6ea", dy: -10, ms: 1600, parent: d.g });
-    }
-    run.later(3000, tick);
-  };
-  run.later(1500, tick);
-}
+const setFire = (run, st, f, ms) => emberSet(run, st.fire, f, ms);
 // Points on the fire's box (viewport px): the embers, the basket.
 const embersPt = (b) => ({ x: b.x + FW / 2, y: b.y + FH - 8 });
 const basketPt = (b, S) => ({ x: b.x + fireSpots(b.data.flip, S).basket + S.basket.w / 2, y: b.y + FH - 16 });

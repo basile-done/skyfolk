@@ -96,6 +96,13 @@ split, the harder it gets.
   along a card edge (about 3 KB, 5), wind and sway (about 1.6 KB, 8),
   little pictures on cards (`cardSpots`, about 1.4 KB, 5) and followers on
   a trail (`followTrail`, about 2.8 KB, 3). The core is now 211 KB.
+- **Families added since:** `embers` (December 2026): the ember fire on a
+  card (`emberFire`, `emberSet`, the colours `EMBER` and `LIT`), first São
+  Martinho's magusto, written so that São João's herb fires, Santo
+  António's charcoal grill (no flame frames), the Madeiro's log pile (more
+  named states, the glow low in a tall box) and the Nicolinas' chestnut
+  embers use it instead of a copy. The smoke's lean comes from the show
+  (`lean`), since a family uses no other family's names (`windOf`).
 - **One file per family, not per helper.** The helpers of a family call
   each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
   `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file

@@ -26,8 +26,8 @@ const install = (p) => p.evaluate(() => {
     return Math.round(-m.m41 / img.parentElement.offsetWidth);
   };
   window.__box = (id) => T.decor(id)[0] || null;
-  window.__fire = () => { const b = __box("magusto"), fr = b && b.querySelector(".sm-fr img"); return fr ? __frame(fr) : null; };
-  window.__glow = () => { const b = __box("magusto"), g = b && b.querySelector(".sm-gw"); return g ? +getComputedStyle(g).opacity : null; };
+  window.__fire = () => { const b = __box("magusto"), fr = b && b.querySelector(".ember-f img"); return fr ? __frame(fr) : null; };
+  window.__glow = () => { const b = __box("magusto"), g = b && b.querySelector(".ember-g"); return g ? +getComputedStyle(g).opacity : null; };
   window.__url = (name) => sfTest.season("sao-martinho-pt").internals.sprites()[name].url;
   window.__flying = (name) => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url(name) && !i.closest("[data-sf-actor]"));
 });
@@ -71,7 +71,7 @@ describe("São Martinho", () => {
   h.test("the day in rain: umbrellas, a smaller fire, and never a ridge", async (p) => {
     await install(p);
     await until(p, () => __seen("roaster").some((r) => r.querySelector('[data-look="umbrella"]')), null, 30000);
-    assert.match(await p.evaluate(() => __box("magusto").querySelector(".sm-fw").style.transform), /scale\(0\.8\)/);
+    assert.match(await p.evaluate(() => __box("magusto").querySelector(".ember-w").style.transform), /scale\(0\.8\)/);
     const ridge = await p.evaluate(async () => { for (let t = 0; t < 30000; t += 200) { if (__box("ridge")) return true; await new Promise((r) => setTimeout(r, 200)); } return false; });
     assert.equal(ridge, false);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "afternoon" }), timeout: 90000 });

@@ -1,6 +1,6 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
-// directed puff, the shared firefly. dev/SEASONS.md ("The toolkit") documents each contract.
+// directed puff, the shared firefly, an ember fire. dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -521,6 +521,97 @@ describe("toolkit: the shared firefly", () => {
       const span = (k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
       assert.ok(span(0) <= 18 && span(1) <= 14, "around one home");
     }
+  });
+});
+
+describe("toolkit: an ember fire (family embers)", () => {
+  const FRAMES = { laid: 0, flames: [1, 3], embers: 4, dying: 5, ash: 6 };
+  const ROWS = [["ab"], ["EF"], ["Fa"], [".E"], ["EE"], ["aE"], ["AH"]];
+  test("EMBER and LIT: the shared ember colours; a frame is lit when it holds E or F", () => {
+    assert.deepEqual(Object.keys(K.EMBER).sort(), ["A", "E", "F", "H"]);
+    for (const v of Object.values(K.EMBER)) assert.match(v, /^#[0-9a-f]{6}$/i);
+    assert.ok(K.LIT.test("..E..") && K.LIT.test("F") && !K.LIT.test("AaHh.") && !K.LIT.test("e"));
+    assert.deepEqual(K.EMBER_LEAN, [0, 4, 14, 20], "a lean per wind level, wet to storm");
+  });
+  test("emberLit: from the frames' rows, or a function; none: every frame", () => {
+    const lit = K.emberLit(ROWS);
+    assert.deepEqual(ROWS.map((_, i) => lit(i)), [false, true, true, true, true, true, false]);
+    assert.equal(lit(9), false, "no such frame");
+    assert.equal(K.emberLit((f) => f === 2)(2), true);
+    assert.equal(K.emberLit()(0), true);
+  });
+  test("emberFrame and emberSteps: a name or a frame; a stepped state is its first frame; no such state: null", () => {
+    assert.deepEqual(["laid", "flames", "dying", 3, "lid"].map((s) => K.emberFrame(FRAMES, s)), [0, 1, 5, 3, null]);
+    assert.deepEqual([0, 1, 2, 3, 4].map((f) => K.emberSteps(FRAMES, f)), [null, [1, 3], [1, 3], [1, 3], null]);
+    assert.equal(K.emberSteps({ glow: [4, 1] }, 4), null, "one frame does not step");
+    assert.equal(K.emberSteps({ laid: 0, embers: 1, dying: 4, ash: 5 }, 1), null, "a sprite with no flame frames");
+  });
+  const fake = () => {
+    const loops = [], later = [], spec = {};
+    const run = { dead: false, decorate: (s) => Object.assign(spec, s, { boxes: new Map(), dead: false }), loop: (...a) => loops.push(a), later: (ms, fn) => later.push([ms, fn]), ctx: () => ({ family: "clear" }) };
+    return { run, spec, loops, later };
+  };
+  const SP = { url: "data:f", w: 48, h: 28, n: 7 };
+  const boxOf = (d) => { const img = {}; return { data: d.data, img, el: { set innerHTML(v) { this.html = v; }, querySelector: (q) => (q === ".ember-f img" ? img : null) } }; };
+  test("emberFire: one decoration on the card; the sprite at the box's bottom centre scaled about its foot; the glow only on lit frames; a stepped state steps", () => {
+    const { run, spec, loops, later } = fake(), card = { el: "c" };
+    const d = K.emberFire(run, card, { id: "pit", sprite: SP, frames: FRAMES, lit: ROWS, state: "flames", w: 100, h: 50, scale: 0.8, glow: 60, at: 0.4, data: { flip: true }, more: (box) => `<i data-more="${box.data.flip}"></i>` });
+    assert.equal(d, spec);
+    assert.deepEqual([d.id, d.zone, d.at, d.w, d.h, d.inset, d.sink], ["pit", "centre-top", 0.4, 100, 50, 6, 3]);
+    assert.deepEqual(d.data, { flip: true, f: 1, scale: 0.8, glow: 60 });
+    assert.deepEqual(d.pick([{ el: "a" }, { el: "c" }]).map((c) => c.el), ["c"], "default: the card given");
+    const box = boxOf(d);
+    d.draw(box);
+    assert.match(box.el.html, /^<div class="ember-w" style="position:absolute;left:26px;top:22px;width:48px;height:28px;transform-origin:50% 100%;transform:scale\(0\.8\)">/);
+    assert.match(box.el.html, /<div class="ember-g" style="position:absolute;inset:0;opacity:1"><div class="glow" style="width:60px;height:60px;left:-6px;top:-13px">/, "the glow at (w/2, 0.6 h) of the sprite");
+    assert.match(box.el.html, /class="ember-f"/);
+    assert.match(box.el.html, /<i data-more="true"><\/i>$/, "the show's props after the fire");
+    assert.deepEqual(loops, [[box.img, 48, 1800, 3, 1]], "the flames step at 600 ms a frame");
+    d.data.f = 6;
+    d.draw(box);
+    assert.match(box.el.html, /class="ember-g" style="position:absolute;inset:0;opacity:0"/, "no glow on an unlit frame");
+    assert.equal(loops.length, 1, "nothing steps");
+    const o2 = fake();
+    K.emberFire(o2.run, card, { sprite: SP, frames: FRAMES, lit: ROWS, glowAt: [10, 20], step: 400 });
+    const b2 = boxOf(o2.spec);
+    o2.spec.data.f = 2;
+    o2.spec.draw(b2);
+    assert.match(b2.el.html, /left:0px;top:0px;width:48px;height:28px;.*scale\(1\)/, "the sprite's own size by default");
+    assert.match(b2.el.html, /width:0px;height:0px;left:10px;top:20px/, "glowAt; no glow size: 0");
+    assert.deepEqual(o2.loops[0].slice(1), [48, 1200, 3, 1], "step");
+    assert.deepEqual(later.map((l) => l[0]), [1500], "its smoke tick starts");
+  });
+  test("emberFire's smoke: a tick every 3 s while it stands; none with smoke: false; it stops with the decoration", () => {
+    const { run, spec, later } = fake();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers", lean: () => 14 });
+    later.shift()[1]();
+    assert.deepEqual(later.map((l) => l[0]), [3000]);
+    spec.dead = true;
+    later.shift()[1]();
+    assert.equal(later.length, 0, "a gone fire stops ticking");
+    const o2 = fake();
+    K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, smoke: false });
+    assert.equal(o2.later.length, 0);
+  });
+  test("emberSet: a name or a frame; nothing to do for the same frame, an unknown state or no fire; at once while nothing is shown", async () => {
+    const { run, spec } = fake();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    assert.equal(await K.emberSet(run, spec, "laid"), true);
+    assert.equal(await K.emberSet(run, spec, "lid"), true);
+    assert.equal(spec.data.f, 0);
+    assert.equal(await K.emberSet(run, null, "ash"), true);
+    assert.equal(await K.emberSet(run, spec, "flames", 1200), true);
+    assert.equal(spec.data.f, 1, "no box shown: set at once (the next draw shows it)");
+    assert.equal(await K.emberSet(run, spec, 5), true);
+    assert.equal(spec.data.f, 5);
+    run.dead = true;
+    assert.equal(await K.emberSet(run, spec, "ash"), false, "false once the run is dead");
+  });
+  test("emberSet's cross-fade: the old frame out and the new in over ms, the glow to the new frame's, opacity only, never a cut", async () => {
+    const src = K.emberSet.toString();
+    assert.match(src, /\{ duration: ms, easing: "ease-in-out", fill: "forwards" \}/);
+    for (const m of src.matchAll(/run\.fx\([^,]+, \[([^\]]*)\]/g)) assert.doesNotMatch(m[1], /transform|filter|background|display|visibility/, "opacity only");
+    assert.equal((src.match(/run\.fx\(/g) || []).length, 3, "old out, glow, new in");
   });
 });
 
