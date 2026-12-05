@@ -15,15 +15,20 @@
 // Whole sequences of the shows whose parts depend on a phase:
 // phases-sequences.test.mjs. The beat and the scheduler's decision under
 // every phase are also checked in tests/unit/phases.test.mjs (every date).
+// The CI shards split this file by show (lib/split.mjs): SF_SEASON=<shows>
+// checks only those holidays, and the two test holidays run where SF_SHARED
+// names phases (all of it with SF_SEASON empty).
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
 import { DAYS, MORE, PAGE, look, at } from "./lib/phases.mjs";
 import { seasonFiles } from "../../dev/build.mjs";
+import { splitByShow } from "./lib/split.mjs";
 
 const h = harness();
+const { shows: SHOWS, shared } = splitByShow("phases", seasonFiles().map((s) => s.id));
 describe("every holiday draws something at every step of every simulated day", () => {
-  for (const { id } of seasonFiles()) h.test(id, async (p) => {
+  for (const id of SHOWS) h.test(id, async (p) => {
     // Every date of its lead-up, day and afterglow (2027), and the show the
     // calendar has for it (another holiday's on a shared date).
     const dates = await p.evaluate((id) => {
@@ -45,7 +50,7 @@ describe("every holiday draws something at every step of every simulated day", (
   }, { ...PAGE, timeout: 5 * 60000 });
 });
 
-describe("a part only at dawn and a part only at dusk", () => {
+if (shared) describe("a part only at dawn and a part only at dusk", () => {
   // Two test holidays (not shipped), alone on the card: the day of one
   // plays only at dawn, of the other only at dusk; their lead-ups and
   // afterglows have no limit. A sequence puts a marker on the stage.

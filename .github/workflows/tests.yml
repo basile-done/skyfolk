@@ -20,24 +20,24 @@
 # release workflow refuses a tag whose files no successful run has tested.
 #
 # JOBS: "unit" runs once (npm ci, dist/skyfolk.js is what src/ builds, unit
-# tests). "browser" then runs 16 shards in parallel, each with two browsers
-# at a time (Playwright's Chromium). The split comes from
-# tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
-# balanced by their measured duration, the two conformance files split by
-# season (SF_SEASON=<list>). Every shard reports (fail-fast off); a failing
-# shard uploads its screenshots (tests/artifacts/) as
-# skyfolk-test-artifacts-shard-<n>. npm run test:full runs the same plan
-# locally; to repeat one shard: npm run test:shard -- 3/16
+# tests). "browser" then runs 32 shards (GitHub starts up to 20 at once for
+# a free account, the rest as those end), each with two browsers at a time
+# (Playwright's Chromium). The split comes from tests/tools/shards.mjs (node
+# tests/tools/shards.mjs prints it): files balanced by their measured
+# duration; the files that loop over every show (the two conformance files,
+# keep-clear and phases) split by show (SF_SEASON=<list>). Every shard
+# reports (fail-fast off); a failing shard uploads its screenshots
+# (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm run test:full
+# runs the same plan locally; to repeat one shard: npm run test:shard -- 3/32
 #
-# EXPECTED TIME: ~35 min from push to result (unit ~12 min with 46
-# shows, then each
-# shard ~2 min of setup and up to ~21 min of tests, as the plan
-# estimates them: every part of every show plays in every weather; 46
-# shows); ~500 runner minutes per run (~470 of tests, ~32 of setup).
-# keep-clear.test.mjs plays every show's main part in one file, so its
-# shard is the longest whatever the count (~20 min with 46 shows). Keep
-# the longest shard well under timeout-minutes (35) below: add shards when
-# the plan grows, and split keep-clear when it nears the limit.
+# EXPECTED TIME: unit ~12 min, then each shard ~2 min of setup and up to
+# ~14 min of tests as the plan estimates them with 60 shows (every part of
+# every show plays in every weather), in two waves of shards: ~45 min from
+# push to result; ~490 runner minutes per run (~425 of tests, ~64 of
+# setup). The count keeps the longest shard's estimate, plus 15%, within 20
+# minutes (shards.mjs, TARGET_MINUTES), well under timeout-minutes (35)
+# below; tests/unit/shards.test.mjs fails when the shows outgrow it: then
+# add shards here and in DEFAULT_COUNT.
 name: Skyfolk tests
 
 on:
@@ -77,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         # the shard count is the number of entries (strategy.job-total below)
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
     name: browser (shard ${{ matrix.shard }})
     env:
       SF_BROWSER: chromium   # Playwright's bundled Chromium, installed below

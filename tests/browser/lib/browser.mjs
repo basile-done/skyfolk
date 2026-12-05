@@ -110,6 +110,7 @@ export async function openMock(env, o = {}) {
 // files (server.mjs serve(aliases); a missing file is a 404).
 export function harness(opts = {}) {
   const env = {};
+  const record = timings();
   before(async () => {
     writeTestBuilds(); // tests/.build/: the card as built from src/ (and with the fixture seasons)
     env.server = await serve(opts.aliases);
@@ -120,22 +121,50 @@ export function harness(opts = {}) {
   after(async () => {
     if (env.browser) await env.browser.close();
     if (env.server) await env.server.close();
+    record.file();
   });
   // A test on a fresh mock page. fn(page, env). Extra: o.timeout (ms), o.allowErrors,
   // o.skip, o.todo (a known gap: runs, and a failure is reported, not counted).
   const pageTest = (name, fn, o = {}) => test(name, { timeout: o.timeout || 120000, concurrency: false, skip: o.skip, todo: o.todo }, async () => {
+    const done = record.test(name, o.timeout || 120000);
     const p = await openMock(env, o);
     try {
       await fn(p, env);
       if (!o.allowErrors) assertNoErrors(p);
     } catch (e) {
       await snap(p, name);
+      done.ok = false;
       throw e;
     } finally {
       await p.context().close();
+      done();
     }
   });
   return { env, test: pageTest, open: (o) => openMock(env, o) };
+}
+
+// SF_TIMINGS=<file.jsonl> (set by tests/tools/full-run.mjs for each shard):
+// one JSON line per test of the harness ({ file, test, ms, timeout, ok }),
+// one when a test passes its timeout ({ file, test, timeout, over: true }),
+// and one per file ({ file, ms }, from loading the file to closing its
+// browser). tests/tools/timings.mjs makes the timing tables of
+// tests/tools/shards.mjs from them; the full run lists the tests near
+// their timeout. Without SF_TIMINGS nothing is written.
+function timings() {
+  const out = process.env.SF_TIMINGS, t0 = Date.now();
+  const file = path.relative(path.join(ROOT, "tests", "browser"), process.argv[1] || "").split(path.sep).join("/");
+  const write = (o) => { try { fs.appendFileSync(out, JSON.stringify({ file, ...o }) + "\n"); } catch { /* a timing is not worth a failure */ } };
+  if (!out) { const none = () => none; return { file: () => {}, test: () => none }; }
+  return {
+    file: () => write({ ms: Date.now() - t0 }),
+    test: (name, timeout) => {
+      const t = Date.now(), over = setTimeout(() => write({ test: name, timeout, over: true }), timeout);
+      over.unref();
+      const done = () => { clearTimeout(over); write({ test: name, ms: Date.now() - t, timeout, ok: done.ok }); };
+      done.ok = true;
+      return done;
+    },
+  };
 }
 
 export function assertNoErrors(p) {

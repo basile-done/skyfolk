@@ -1,56 +1,125 @@
-// The CI shard plan (tests/tools/shards.mjs) and the SF_SEASON list of the
-// browser conformance suites (tests/browser/lib/conformance.mjs).
+// The CI shard plan (tests/tools/shards.mjs), the SF_SEASON list of the
+// browser files split by show (tests/browser/lib/split.mjs,
+// lib/conformance.mjs), and the local full run's tools (full-run.mjs,
+// telemetry.mjs, timings.mjs, compare-runs.mjs, post-status.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, browserFiles, seasonIds, parseShard, laneTime, CONFORMANCE, FILE_SECONDS, SEASON_SECONDS, DEFAULT_COUNT, ROOT } from "../tools/shards.mjs";
+import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardsFor, withExtraShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, DEFAULT_COUNT, TARGET_MINUTES, MARGIN, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
+import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, shardCommand } from "../tools/full-run.mjs";
 import { describe, privacyHits } from "../tools/post-status.mjs";
+import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
+import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF } from "../tools/timings.mjs";
+import { compareRuns, totals } from "../tools/compare-runs.mjs";
 
-const files = browserFiles(), seasons = seasonIds();
+const files = browserFiles(), seasons = seasonIds(), shows = showIds();
 const count = (xs, x) => xs.filter((y) => y === x).length;
+const split = Object.keys(SPLIT);
+// [shard, show] for every show a split file checks in this plan
+const runs = (p, f, lists = { seasons, shows }) => p.flatMap((s) => (s.files.includes(f) ? s.seasons.filter((id) => (SPLIT[f].shows === "fixtures" ? lists.seasons : lists.shows).includes(id)).map((id) => [s.shard, id]) : []));
 
-test("the browser files and seasons are found on disk", () => {
-  for (const f of CONFORMANCE) assert.ok(files.includes(f), f);
+test("the browser files and shows are found on disk", () => {
+  for (const f of split) assert.ok(files.includes(f), f);
   assert.ok(files.includes("seasons/christmas.test.mjs"));
   assert.ok(!files.some((f) => f.startsWith("lib/") || f.startsWith("mock/")), "no helpers");
   assert.deepEqual(seasons, ALL_IDS, "the same seasons the conformance suites loop over");
+  assert.ok(shows.length > 40 && shows.every((id) => seasons.includes(id)), "the card's shows are seasons of the fixtures build");
+  assert.ok(seasons.some((id) => !shows.includes(id)), "and the fixtures build has test seasons");
+  for (const f of CONFORMANCE) assert.equal(SPLIT[f].shows, "fixtures", f);
 });
 
-for (const n of [1, 6, DEFAULT_COUNT, 12]) test(`${n} shards: every browser file and every season in exactly one shard`, () => {
-  const p = plan({ count: n });
+// Every file once; every show of a split file in exactly one shard that runs
+// that file; its shared tests in exactly one shard, one that also checks
+// some of its shows (an empty SF_SEASON would mean every show).
+function checkPlan(p, n, { files, seasons, shows }) {
   assert.equal(p.length, n);
-  const all = p.flatMap((s) => s.files.filter((f) => !CONFORMANCE.includes(f)));
-  for (const f of files.filter((f) => !CONFORMANCE.includes(f))) assert.equal(count(all, f), 1, f);
-  assert.equal(all.length, files.length - CONFORMANCE.length, "nothing else");
+  const whole = files.filter((f) => !split.includes(f));
+  const all = p.flatMap((s) => s.files.filter((f) => !split.includes(f)));
+  for (const f of whole) assert.equal(count(all, f), 1, f);
+  assert.equal(all.length, whole.length, "nothing else");
+  for (const f of split) {
+    const list = SPLIT[f].shows === "fixtures" ? seasons : shows;
+    const ran = p.flatMap((s) => (s.files.includes(f) ? s.seasons.filter((id) => list.includes(id)) : []));
+    for (const id of list) assert.equal(count(ran, id), 1, `${f}: ${id}`);
+    assert.equal(ran.length, list.length, `${f}: nothing else`);
+    if (SHARED_SECONDS[f]) {
+      const where = p.filter((s) => s.shared.includes(f));
+      assert.equal(where.length, 1, `${f}'s shared tests in one shard`);
+      assert.ok(where[0].files.includes(f) && where[0].seasons.some((id) => list.includes(id)), `${f}'s shared tests with some of its shows`);
+    }
+  }
   const ss = p.flatMap((s) => s.seasons);
   for (const id of seasons) assert.equal(count(ss, id), 1, id);
-  assert.equal(ss.length, seasons.length);
   for (const s of p) {
-    // the conformance files run exactly where there are seasons to check
-    for (const f of CONFORMANCE) assert.equal(s.files.includes(f), s.seasons.length > 0, `shard ${s.shard}: ${f}`);
-    assert.deepEqual(s.seasons, seasons.filter((id) => s.seasons.includes(id)), "seasons in build order");
+    // a split file runs exactly where it has shows to check or its shared tests
+    for (const f of split) {
+      const list = SPLIT[f].shows === "fixtures" ? seasons : shows;
+      assert.equal(s.files.includes(f), s.seasons.some((id) => list.includes(id)) || s.shared.includes(f), `shard ${s.shard}: ${f}`);
+    }
+    assert.deepEqual(s.seasons, seasons.filter((id) => s.seasons.includes(id)), "shows in build order");
     assert.ok(s.files.length, `shard ${s.shard} is not empty`);
+    // what the shard's files are told
+    const env = shardEnv(s, {});
+    assert.equal(env.SF_SEASON, s.seasons.length ? s.seasons.join(",") : undefined);
+    for (const f of split.filter((f) => s.files.includes(f) && f !== CONFORMANCE[0] && f !== CONFORMANCE[1])) {
+      const name = f.replace(".test.mjs", ""), got = splitByShow(name, shows, env, () => seasons);
+      assert.deepEqual(got, { shows: s.seasons.filter((id) => shows.includes(id)), shared: s.shared.includes(f) }, `shard ${s.shard}: what ${f} runs`);
+    }
+  }
+}
+
+for (const n of [1, 6, 12, DEFAULT_COUNT]) test(`${n} shards: every browser file once, every show of a split file in exactly one shard`, () => {
+  checkPlan(plan({ count: n }), n, { files, seasons, shows });
+});
+
+test("16 more shows (a dry run): every one of them in exactly one shard of each split file", () => {
+  const o = withExtraShows(16, 250);
+  assert.equal(o.shows.length, shows.length + 16);
+  checkPlan(plan({ ...o, count: DEFAULT_COUNT }), DEFAULT_COUNT, o);
+});
+
+test("keep-clear and phases are split by show, not run whole", () => {
+  for (const f of ["keep-clear.test.mjs", "phases.test.mjs"]) {
+    assert.equal(SPLIT[f].shows, "shipped", f);
+    assert.ok(!(f in FILE_SECONDS), `${f} has no whole-file time`);
+    const p = plan();
+    assert.ok(runs(p, f).length === shows.length && p.filter((s) => s.files.includes(f)).length > DEFAULT_COUNT / 2, `${f} spread over the shards`);
   }
 });
 
 test("the plan is deterministic and balanced", () => {
   assert.deepEqual(plan(), plan());
+  assert.deepEqual(plan({ ...withExtraShows(16, 250), count: 20 }), plan({ ...withExtraShows(16, 250), count: 20 }));
   const est = plan().map((s) => s.est);
   assert.ok(Math.max(...est) <= Math.min(...est) * 1.3, `estimates ${est.map(Math.round)}`);
 });
 
-test("a file or season missing from the timing table still lands in one shard", () => {
-  const p = plan({ files: [...files, "seasons/new-one.test.mjs"], seasons: [...seasons, "new-one"], count: 8 });
-  assert.equal(p.filter((s) => s.files.includes("seasons/new-one.test.mjs")).length, 1);
-  assert.equal(p.filter((s) => s.seasons.includes("new-one")).length, 1);
+test(`the count: ${DEFAULT_COUNT} shards keep the longest within ${TARGET_MINUTES} min with the margin`, () => {
+  const need = shardsFor();
+  assert.ok(need && need <= DEFAULT_COUNT, `${need} shards needed: raise DEFAULT_COUNT and the workflow's matrix`);
+  assert.ok(Math.max(...plan().map((s) => s.est)) * MARGIN <= TARGET_MINUTES * 60);
+  assert.ok(need > DEFAULT_COUNT / 2, `${need} shards would do: DEFAULT_COUNT ${DEFAULT_COUNT} is far more than needed`);
+  // shardsFor is the fewest: one fewer does not
+  assert.ok(need === 1 || Math.max(...plan({ count: need - 1 }).map((s) => s.est)) * MARGIN > TARGET_MINUTES * 60);
 });
 
-test("the timing table names only files and seasons that exist", () => {
-  for (const f of Object.keys(FILE_SECONDS)) assert.ok(files.includes(f), f);
+test("a file or show missing from the timing tables still lands in one shard", () => {
+  const lists = { files: [...files, "seasons/new-one.test.mjs"], seasons: [...seasons, "new-one"], shows: [...shows, "new-one"] };
+  const p = plan({ ...lists, count: 8 });
+  assert.equal(p.filter((s) => s.files.includes("seasons/new-one.test.mjs")).length, 1);
+  assert.equal(p.filter((s) => s.seasons.includes("new-one")).length, 1);
+  for (const f of split) assert.equal(runs(p, f, lists).filter(([, id]) => id === "new-one").length, 1, f);
+});
+
+test("the timing tables name only files and shows that exist", () => {
+  for (const f of Object.keys(FILE_SECONDS)) assert.ok(files.includes(f) && !SPLIT[f], f);
   for (const id of Object.keys(SEASON_SECONDS)) assert.ok(seasons.includes(id), id);
+  for (const [f, t] of Object.entries(SHOW_SECONDS)) { assert.ok(SPLIT[f], f); for (const id of Object.keys(t)) assert.ok(shows.includes(id), `${f}: ${id}`); }
+  for (const f of Object.keys(SHARED_SECONDS)) assert.ok(SPLIT[f], f);
 });
 
 test("parseShard and laneTime", () => {
@@ -70,6 +139,15 @@ test("SF_SEASON: empty means all, an id or a list selects in build order, an unk
   assert.throws(() => pickSeasons(all, "a,x"), /unknown season x/);
 });
 
+test("a file split by show: SF_SEASON picks its shows, SF_SHARED its other tests", () => {
+  const list = ["christmas", "paste", "snowman"];
+  assert.deepEqual(splitByShow("keep-clear", list, {}), { shows: list, shared: true }, "no SF_SEASON: everything");
+  assert.deepEqual(splitByShow("keep-clear", list, { SF_SEASON: "snowman,christmas" }), { shows: ["christmas", "snowman"], shared: false });
+  assert.deepEqual(splitByShow("keep-clear", list, { SF_SEASON: "test-hello", SF_SHARED: "phases,keep-clear" }), { shows: [], shared: true }, "a test season is known, and not one of these shows");
+  assert.deepEqual(splitByShow("phases", list, { SF_SEASON: "paste", SF_SHARED: "keep-clear" }), { shows: ["paste"], shared: false });
+  assert.throws(() => splitByShow("keep-clear", list, { SF_SEASON: "no-such-show" }), /unknown season no-such-show/);
+});
+
 // The local full run (tests/tools/full-run.mjs) mirrors the workflow: the
 // same plan (cut into more shards) and the same time limits. The workflow runs only for pull
 // requests to main and by hand; full runs on test/<name> branches are local.
@@ -78,6 +156,7 @@ test("the local full run and the workflow: same shards, same limits, the workflo
   const m = /^\s*shard: \[([\d, ]+)\]\s*$/m.exec(wf);
   assert.ok(m, "the workflow's shard matrix");
   assert.deepEqual(m[1].split(",").map((x) => +x), Array.from({ length: DEFAULT_COUNT }, (_, i) => i + 1), "shards 1..DEFAULT_COUNT");
+  assert.equal(LOCAL_COUNT, DEFAULT_COUNT, "the local run's count is the workflow's");
   const limit = (job) => +new RegExp(String.raw`^  ${job}:\n(?:    .*\n)*?    timeout-minutes: (\d+)`, "m").exec(wf)?.[1];
   assert.equal(limit("unit"), UNIT_MINUTES);
   assert.equal(limit("browser"), SHARD_MINUTES);
@@ -125,4 +204,87 @@ test("post-status: the one-line description and the privacy check's hits", () =>
   assert.deepEqual(privacyHits(["== MUST BE EMPTY ==", "(no .privacy-local file: only the generic rules were checked)", "== last commit ==", "x"].join("\n")), []);
   assert.deepEqual(privacyHits(["== MUST BE EMPTY ==", "./a.md:1:secret", "== last commit ==", ""].join("\n")), ["./a.md:1:secret"]);
   assert.deepEqual(privacyHits(""), ["the privacy check did not run"]);
+});
+
+test("telemetry: the PowerShell and nvidia-smi lines, and the summary of a CSV", () => {
+  assert.deepEqual(parsePsLine('{"engines":{"3D":12.5,"Copy":3,"VideoDecode":1,"VideoProcessing":0.5,"Compute_0":0},"mem":3900000000,"chrome":40,"node":9}'),
+    { chrome: 40, node: 9, error: null, gpu: { "3d": 12.5, copy: 3, video: 1.5, compute: 0, mem_gb: 3.9 } });
+  assert.deepEqual(parsePsLine('{"error":"no GPU counters","chrome":2,"node":1}'), { chrome: 2, node: 1, error: "no GPU counters", gpu: null });
+  assert.equal(parsePsLine("Get-Counter : not json"), null);
+  assert.equal(parsePsLine('{"engines":{"3D":180}}').gpu["3d"], 100, "held at 100%");
+  assert.deepEqual(parseNvidiaLine("37, 2048"), { gpu: { "3d": 37, copy: null, video: null, compute: null, mem_gb: 2 } });
+  assert.equal(parseNvidiaLine(""), null);
+  const row = (t, run, cpu, ram, gpu) => [`2026-12-05T19:4${t}:00.000Z`, t * 2, run, cpu, ram, 128, gpu, "", "", "", "", 10, 4].join(",");
+  const csv = [COLUMNS.join(","), row(0, 0, 80, 10, ""), row(1, 16, 20, 20, 5), row(2, 16, 40, 30, 15), row(3, 8, 100, 25, 10)].join("\n") + "\n";
+  const t = summarizeTelemetry(csv);
+  assert.equal(t.samples, 4);
+  assert.deepEqual([t.all.cpu_pct.avg, t.all.cpu_pct.peak, t.all.cpu_pct.peakAt], [60, 100, "2026-12-05T19:43:00.000Z"]);
+  assert.equal(t.all.cpu_pct.median, 80);
+  assert.equal(t.all.ram_used_gb.peak, 30);
+  assert.deepEqual([t.all.gpu_3d_pct.avg, t.all.gpu_3d_pct.peak], [10, 15], "empty cells are no samples");
+  assert.ok(!("gpu_copy_pct" in t.all), "a column never measured is left out");
+  assert.deepEqual([t.busy.shards, t.busy.samples, t.busy.cpu_pct.avg], [16, 2, 30], "while the most shards ran");
+  const md = telemetryMd(t, { gpuSource: "nvidia-smi" }).join("\n");
+  assert.match(md, /^4 samples/);
+  assert.match(md, /\| CPU \| 60% \| 80% \| 100% \| 100% \| .+ \| 30% \|/);
+  assert.match(md, /RAM used of 128 GB/);
+  assert.match(telemetryMd(summarizeTelemetry(COLUMNS.join(",") + "\n" + row(0, 0, 50, 1, "")), { gpuSource: "none", gpuNote: "no GPU counters" })[0], /GPU: not measured \(no GPU counters\)/);
+});
+
+test("timings: the tables refreshed from a run's records, and the tests near their timeout", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-timings-"));
+  try {
+    const rec = (o) => JSON.stringify(o) + "\n";
+    fs.writeFileSync(path.join(dir, "timings-01.jsonl"), [
+      rec({ file: "caps.test.mjs", test: "caps fade", ms: 4000, timeout: 120000, ok: true }), rec({ file: "caps.test.mjs", ms: 21900 }),
+      rec({ file: "conformance-parts.test.mjs", test: "snowman:day: plays to completion ...", ms: 80000, timeout: 600000, ok: true }),
+      rec({ file: "conformance-parts.test.mjs", test: "snowman: reduced motion: nothing plays", ms: 3000, timeout: 120000, ok: true }),
+      rec({ file: "conformance-rules.test.mjs", test: "snowman: card-tied things hide on scroll", ms: 6400, timeout: 120000, ok: true }),
+      rec({ file: "conformance-parts.test.mjs", ms: 99000 }),
+      rec({ file: "keep-clear.test.mjs", test: "a weather card lower on the dashboard: snowman's main part plays to the end, nothing in the zone", ms: 140000, timeout: 150000, ok: true }),
+      rec({ file: "keep-clear.test.mjs", test: "a turning rig: the core declares its reach", ms: 30000, timeout: 120000, ok: true }),
+      rec({ file: "keep-clear.test.mjs", test: "one row of cards under the strip: paste (day:2, afternoon) puts no character on those cards", ms: 52000, timeout: 150000, ok: true }),
+      rec({ file: "phases.test.mjs", test: "snowman", ms: 9200, timeout: 300000, ok: true }),
+      rec({ file: "phases.test.mjs", test: "day a (night -> night)", ms: 20000, timeout: 180000, ok: true }),
+    ].join("") + '{"file":"cut sh');
+    fs.writeFileSync(path.join(dir, "timings-02.jsonl"), rec({ file: "seasons/christmas.test.mjs", test: "Santa walks", timeout: 90000, over: true }) + rec({ file: "seasons/christmas.test.mjs", ms: 150000 }));
+    const r = readTimings(dir);
+    assert.equal(r.length, 13, "the line cut short is skipped");
+    assert.deepEqual([r[0].shard, r.at(-1).shard], [1, 2]);
+    const t = refreshTables(r);
+    assert.equal(t.fileSec["caps.test.mjs"], 20, "the file's time less 2 s, to 5 s");
+    assert.equal(t.fileSec["seasons/christmas.test.mjs"], 150);
+    assert.ok(!("conformance-parts.test.mjs" in t.fileSec), "a split file has no whole-file time");
+    assert.deepEqual(t.seasonSec.snowman, [85, 6]);
+    assert.deepEqual(t.seasonSec.christmas, SEASON_SECONDS.christmas, "a show not measured keeps its value");
+    assert.equal(t.showSec["keep-clear.test.mjs"].snowman, 140);
+    assert.equal(t.showSec["phases.test.mjs"].snowman, 9);
+    assert.deepEqual([t.sharedSec["keep-clear.test.mjs"], t.sharedSec["phases.test.mjs"]], [80, 20]);
+    assert.deepEqual(t.measured, { files: 2, shows: 1 });
+    const js = tablesJs(t);
+    for (const name of ["FILE_SECONDS", "SEASON_SECONDS", "SHOW_SECONDS", "SHARED_SECONDS"]) assert.match(js, new RegExp(`export const ${name} = \\{`));
+    // the printed tables are JavaScript that gives the same values
+    const back = new Function(js.replaceAll("export const", "var") + "; return { FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS };")();
+    assert.deepEqual(back, { FILE_SECONDS: t.fileSec, SEASON_SECONDS: t.seasonSec, SHOW_SECONDS: t.showSec, SHARED_SECONDS: t.sharedSec });
+    const slow = slowTests(r);
+    assert.deepEqual(slow.map((x) => [x.shard, x.test.slice(0, 20), x.over, Math.round(x.share * 100)]), [[2, "Santa walks", true, 100], [1, "a weather card lower", false, 93]]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  assert.equal(SHOW_OF["phases.test.mjs"]("day b (morning -> afternoon)"), null);
+  assert.equal(SHOW_OF["conformance-parts.test.mjs"]("sf-ilie:after: plays"), "sf-ilie");
+});
+
+test("compare-runs: per shard and in total against an earlier run", () => {
+  const shard = (n, of, minutes, ok = true) => ({ name: `shard ${n}/${of}`, ok, minutes, timedOut: !ok && minutes >= 35 });
+  const a = { started: "2026-12-05T19:34:46Z", commit: "aaa", shardCount: 2, jobs: 2, minutes: 42.3, steps: [{ name: "unit tests", ok: true, minutes: 7 }, shard(1, 2, 35, false), shard(2, 2, 23.7)], telemetry: { all: { cpu_pct: { avg: 30 } } } };
+  const b = { started: "2026-12-06T10:00:00Z", commit: "bbb", shardCount: 2, jobs: 2, minutes: 30, steps: [{ name: "unit tests", ok: true, minutes: 7.5 }, shard(1, 2, 20), shard(2, 2, 19)] };
+  assert.deepEqual(totals(a), { run: 42.3, unit: 7, shardSum: 58.7, longest: 35, shards: 2, jobs: 2, passed: 2, failed: 1, timedOut: 1, cpuAvg: 30, ramPeak: null, gpuAvg: null, gpuMemPeak: null });
+  const md = compareRuns(a, b).join("\n");
+  assert.match(md, /\| Whole run \| 42\.3 min \| 30 min \| -12\.3 \(-29%\) \|/);
+  assert.match(md, /\| Longest shard \| 35 min \| 20 min \| -15 \(-43%\) \|/);
+  assert.match(md, /\| shard 1\/2 \| 35 \| 20 \| -15 \(-43%\) \| timed out → passed \|/);
+  assert.match(md, /\| CPU, average \| 30% \|  \|  \|/);
+  assert.ok(md.indexOf("unit tests") < md.indexOf("shard 1/2") && md.indexOf("shard 1/2") < md.indexOf("shard 2/2"), "unit first, shards in order");
+  const c = compareRuns(a, { ...b, shardCount: 32, steps: [shard(1, 32, 12)] }).join("\n");
+  assert.match(c, /shard counts differ/);
+  assert.match(c, /\| shard 1\/32 \|  \| 12 \|  \| passed \|/);
 });

@@ -37,27 +37,29 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (16 shards at a time, GPU) about 30 min; ~35 min on CI |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, 16 at a time, GPU) about 30 min; ~45 min on CI |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
 It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
-suite cut from the workflow's plan into 32 shards (each with two browsers, a
-35-minute limit per shard, every shard runs even when another fails), two
-shards at a time per three CPU threads with the GPU (16 on 24 threads), one
-per three without it. The timing checks
+suite cut by the workflow's plan into its 32 shards (each with two browsers, a
+35-minute limit per shard counted from the shard's own start, every shard
+runs even when another fails), two shards at a time per three CPU threads
+with the GPU (16 on 24 threads), one per three without it, started 10 s
+apart so their browsers do not all start at once. The timing checks
 (frame times, fades after a scroll, page loads) need spare CPU: with
 Playwright's Chromium on 24 threads, 16 or 32 shards at once failed many of
-them, each passing alone. `keep-clear.test.mjs` is one file of about
-20 minutes, so no shard count makes the browser part shorter than that. Run it before a merge to `main` or a release. Pushing a `test/<name>`
+them, each passing alone. While it runs it samples CPU, RAM and GPU every
+2 s (below). Run it before a merge to `main` or a release. Pushing a `test/<name>`
 branch only keeps the work on GitHub; it starts no run.
 
 **GitHub Actions runs only for merges to `main`**: `.github/workflows/tests.yml`
 runs on every pull request to `main` (every push to one runs again) and when
 started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
-to `main` or to a `test/<name>` branch. It runs the same steps on 16 runners in
-parallel (Playwright's Chromium), in about 35 minutes. Its last job,
+to `main` or to a `test/<name>` branch. It runs the same steps on 32 runners
+(Playwright's Chromium; GitHub starts 20 at once, the rest as those end), in
+about 45 minutes. Its last job,
 "Skyfolk tests", passes only when the unit tests and every shard passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
 unless a successful run tested its files. A failing shard uploads its screenshots
@@ -69,8 +71,9 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: 32 shards, 16 at a time on 24 CPU threads
-npm run test:full -- --count 16      # exactly the workflow's 16 shards
+npm run test:full                    # everything: the workflow's 32 shards, 16 at a time on 24 CPU threads
+npm run test:full -- --count 16      # another shard count (the plan cut into 16)
+npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: times against that earlier run
 npm run test:full -- --jobs 8        # at most 8 shards at once
 npm run test:full -- --no-post       # no commit status on GitHub
 node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
@@ -81,12 +84,40 @@ npm run test:full -- --skip-unit     # the browser shards only
 It writes `test-results/full-run/<date>_<time>/` (git-ignored):
 
 - `summary.md` and `summary.json`: every step (build check, unit tests, each
-  shard) with passed or failed, minutes (and each shard's estimate), test
-  counts and the names of the failing tests;
+  shard) with passed or failed, when it started (minutes after the run
+  began), minutes (and each shard's estimate), test counts and the names of
+  the failing tests; the tests that took over 80% of their timeout or passed
+  it; and the resources the run used (average, median, 95th percentile and
+  peak of CPU, RAM, GPU and the Chrome and node processes, and the average
+  while the most shards ran);
 - one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
   `--skip-unit`),
   `shard-01.log` … `shard-32.log` (the full test output);
+- `telemetry.csv`: one row every ~2 s from the start of the run: time,
+  shards running, CPU %, RAM used and total, GPU 3D, copy, video and compute
+  %, GPU dedicated memory, Chrome and node processes
+  (`tests/tools/telemetry.mjs`). CPU and RAM come from Node itself. On
+  Windows the GPU columns and the process counts come from one PowerShell
+  process left running for the whole run (the counters `\GPU Engine(*)\Utilization Percentage`,
+  the busiest engine of each type as the Task Manager shows them, and
+  `\GPU Adapter Memory(*)\Dedicated Usage`; no `nvidia-smi` needed); on Linux
+  from `nvidia-smi` when there is one, and the processes from `/proc`;
+  elsewhere, or without those counters, the GPU columns stay empty and the
+  summary says so;
+- `timings-01.jsonl` … `timings-32.jsonl`: every browser test's time and
+  timeout, and every file's time (the harness writes them when the run sets
+  `SF_TIMINGS`), for the timing tables below;
+- `compare.md` with `--compare`: this run against the earlier one;
 - `artifacts/`: the screenshots of the tests that failed in this run.
+
+**Comparing two runs (a benchmark).** `node tests/tools/compare-runs.mjs
+<earlier run> [<later run>]` prints the totals (whole run, unit tests, all
+shards summed, the longest shard, failures and timeouts, average CPU and GPU,
+peak RAM and GPU memory) and every step's minutes side by side with the
+change; a run is its folder or its `summary.json`, and the later one defaults
+to the latest run. With different shard counts the shard rows do not match:
+compare the totals. `npm run test:full -- --compare <earlier run>` writes the
+same into the new run's `compare.md`.
 
 The console shows one line per finished step, not the tests, and the exit
 code is 0 only when everything passed. The steps run in the workflow's
@@ -150,7 +181,9 @@ The shards:
 
 ```sh
 node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/16           # repeat one shard locally
+node tests/tools/shards.mjs --extra-shows 16:250   # the plan as if 16 more shows came, 250 s each
+node tests/tools/timings.mjs test-results/full-run/<date>_<time>   # the timing tables, refreshed from that run
+npm run test:shard -- 3/32           # repeat one shard locally
 git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
@@ -162,24 +195,43 @@ e-mails (GitHub noreply addresses only), annotated tags and the ref names. A
 hit blocks the push.
 
 The shards come from `tests/tools/shards.mjs`: it finds every
-`tests/browser/**/*.test.mjs` file and every season, splits the two
-conformance files by season (each shard runs them with `SF_SEASON=<its
-seasons>`) and balances the shards by the durations in its table (a file or
-season missing from the table gets a default estimate, so nothing is left
-out; `tests/unit/shards.test.mjs` checks that every file and every season
-lands in exactly one shard). Refresh the table when a file's duration
-changes a lot: the `summary.md` of a local full run lists each shard's
-minutes next to its estimate. The shard count is `DEFAULT_COUNT` there and the
-matrix of the workflow; `tests/unit/shards.test.mjs` checks that they agree,
-that the local run's time limits are the workflow's, and that the workflow
-runs only for pull requests to `main` and by hand.
+`tests/browser/**/*.test.mjs` file and every show, splits the files that loop
+over every show by show (the two conformance files, `keep-clear.test.mjs` and
+`phases.test.mjs`: each shard runs them with `SF_SEASON=<its shows>`, and the
+tests of keep-clear and phases not about one show run in one shard, named by
+`SF_SHARED`; `tests/browser/lib/split.mjs`) and balances the shards by the
+durations in its tables (a file or show missing from them gets a default
+estimate, so nothing is left out; `tests/unit/shards.test.mjs` checks that
+every file lands in exactly one shard and every show of a split file in
+exactly one shard that runs it).
+
+The shard count is `DEFAULT_COUNT` there and the matrix of the workflow (32);
+`tests/unit/shards.test.mjs` checks that they agree, that the local run uses
+the same count and time limits, and that the workflow runs only for pull
+requests to `main` and by hand. A shard should end within 20 minutes with a
+15% margin on its estimate (`TARGET_MINUTES`, `MARGIN`): `node
+tests/tools/shards.mjs` prints the fewest shards that do, and the unit test
+fails when that is more than `DEFAULT_COUNT` (then raise both). The plan
+estimates a shard at the longer of its two lanes; the conformance-parts file
+of a shard runs on one lane, so it sets most shards' time.
+
+**Refreshing the timing tables.** After a local full run, `node
+tests/tools/timings.mjs test-results/full-run/<date>_<time>` reads its
+`timings-*.jsonl` and prints `FILE_SECONDS`, `SEASON_SECONDS`, `SHOW_SECONDS`
+and `SHARED_SECONDS` with that run's times (a file's own time less the 2 s
+the plan adds, a show's tests summed per split file, rounded; whatever the
+run did not measure keeps its value), followed by the tests near their
+timeout. Paste them over the tables in `shards.mjs`, run
+`node --test tests/unit/shards.test.mjs`, and look at the new plan.
 
 Options (environment variables):
 
 | Variable | Effect |
 | --- | --- |
 | `SF_SKIP_BUILT_CHECK=1` | skip the "dist/ is current" unit test (the core and every show and helper file) |
-| `SF_SEASON=<id>` | the conformance suites check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error) |
+| `SF_SEASON=<id>` | the files split by show (the conformance suites, `keep-clear.test.mjs`, `phases.test.mjs`) check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error); keep-clear's and phases' tests not about one show then run only with `SF_SHARED` |
+| `SF_SHARED=keep-clear,phases` | with `SF_SEASON`: these files also run their tests not about one show (the shard plan sets it in one shard) |
+| `SF_TIMINGS=<file.jsonl>` | browser tests: the harness appends every test's time and timeout, and every file's time, there (the full run sets it per shard) |
 | `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
 | `SF_BROWSER` | which browser, below |
 | `SF_CPU_THROTTLE=<n>` | browser tests: every page runs n times slower (Chrome's CPU throttling), to check a suite on a loaded machine (see "Waits on a loaded machine") |
@@ -380,7 +432,7 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `dialogs.test.mjs` | `show-dialog`, more-info from the strip (closed through history like HA 2026.11), `dialog-closed`, entity-less more-info and `popstate`; Santa during a dialog; a window stopped with the dialog open leaves no show listener; a top-layer `<dialog>` paints above everything (pixel check) |
 | `sleigh-gifts.test.mjs` | the sleigh ignores scroll and resize; gifts land on card tops and fade for good on scroll |
 | `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
-| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top; every show's main part plays to the end there with nothing in the zone; a slip of the body is no turning rig; one row of cards under the strip: the snowman still shows, lowered under the line, Santa strolls along the bottom edge, and Paște's hare and 1 Iunie's visit put no character on those cards |
+| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top; every show's main part plays to the end there with nothing in the zone (the shards split these by show: `SF_SEASON`); a slip of the body is no turning rig; one row of cards under the strip: the snowman still shows, lowered under the line, Santa strolls along the bottom edge, and Paște's hare and 1 Iunie's visit put no character on those cards |
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due, and `run.decorate()` then adds none; switched off mid-window, its decorations stay until the window ends; a leave in progress when the window ends is waited for |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |

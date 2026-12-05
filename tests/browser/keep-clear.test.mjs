@@ -15,14 +15,20 @@
 //   - one row of cards right under the strip: decorations still show, on
 //     the cards and lowered under the line; characters keep off them, also
 //     in the shows that place their characters themselves.
+// The CI shards split this file by show (lib/split.mjs): SF_SEASON=<shows>
+// plays only those shows' main parts, and the other tests run where
+// SF_SHARED names keep-clear (all of it with SF_SEASON empty).
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
 import { XMAS, until, santaOnCard } from "./lib/helpers.mjs";
 import { seasonFiles } from "../../dev/build.mjs";
+import { splitByShow } from "./lib/split.mjs";
 
 const h = harness();
-const SHOWS = seasonFiles().map((s) => s.id);
+const { shows: SHOWS, shared } = splitByShow("keep-clear", seasonFiles().map((s) => s.id));
+// a test not about one show of SHOWS
+const common = shared ? h.test : () => {};
 // In the page: the show's self-test weather (a phase its part allows), the
 // automatic windows stopped, one sequence per window; the decorations (caps
 // of the weather before) settled.
@@ -37,7 +43,7 @@ const prepare = (p, id, part) => p.evaluate(async ([id, part]) => {
 }, [id, part]);
 
 describe("the keep-clear zone", () => {
-  h.test("particles and the visible part of glows count; a particle animated in vw/vh is fixed to the screen", async (p) => {
+  common("particles and the visible part of glows count; a particle animated in vw/vh is fixed to the screen", async (p) => {
     await santaOnCard(p, 15000);
     const r = await p.evaluate(async () => {
       const run = sfTest.SHOW.run, zone = sfTest.keepClear(wb), hits = () => sfTest.zoneHits(sfTest.showRects(), zone, innerWidth).map((x) => `${x.name}:${x.kind}:${x.why}`);
@@ -85,7 +91,7 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.decorGlow, ["probe-decor glow:decor:zone"], "a glow in a decoration, up in the top bar");
   }, { mode: "window", cfg: XMAS });
 
-  h.test("a particle that grows about its centre (a firework's flash) is held clear as a whole, not only its corner", async (p) => {
+  common("a particle that grows about its centre (a firework's flash) is held clear as a whole, not only its corner", async (p) => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
       const run = sfTest.SHOW.run, zone = sfTest.keepClear(wb), out = {};
@@ -117,7 +123,7 @@ describe("the keep-clear zone", () => {
     assert.equal(r.low, 428, "a flash well under the line keeps its place");
   }, { mode: "window", cfg: XMAS });
 
-  h.test("a turning rig: the core declares its reach when it turns through the run; one turned otherwise is reported", async (p) => {
+  common("a turning rig: the core declares its reach when it turns through the run; one turned otherwise is reported", async (p) => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
       const run = sfTest.SHOW.run, sp = sfTest.TOOLKIT.sharedArt().umbrella;
@@ -158,7 +164,7 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.after, [], "with a declared reach: fine");
   }, { mode: "window", cfg: XMAS });
 
-  h.test("a wobble of the body (a slip) is no turning rig: the reach is not raised, nothing is reported", async (p) => {
+  common("a wobble of the body (a slip) is no turning rig: the reach is not raised, nothing is reported", async (p) => {
     await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
     const r = await p.evaluate(async () => {
       const run = sfTest.SHOW.run, a = run.actor(sfTest.TOOLKIT.sharedArt().umbrella, "rig-slip");
@@ -178,7 +184,7 @@ describe("the keep-clear zone", () => {
     assert.ok(r.dive > r.before, `a real turn of the body still counts (${r.dive} > ${r.before})`);
   }, { mode: "window", cfg: XMAS });
 
-  h.test("a weather card lower on the dashboard: the shows play on the cards above it, clear of the strip", async (p) => {
+  common("a weather card lower on the dashboard: the shows play on the cards above it, clear of the strip", async (p) => {
     const r = await p.evaluate(async () => {
       const strip = () => __rect(wb.shadowRoot.querySelector("ha-card"));
       const s0 = strip(), k = sfTest.keepClear(wb);
@@ -244,7 +250,7 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.hits, [], "nothing in the zone");
   }, { mode: "window", query: { above: "16" }, timeout: 150000 });
 
-  h.test("one row of cards under the strip: a decoration still shows, lowered under the line; no character on those cards", async (p) => {
+  common("one row of cards under the strip: a decoration still shows, lowered under the line; no character on those cards", async (p) => {
     const r = await p.evaluate(async () => {
       const ok = await T.until(() => T.decor("snowman").length, 20000);
       const zone = sfTest.keepClear(wb), cards = T.cards(), hits = new Set();
@@ -271,7 +277,7 @@ describe("the keep-clear zone", () => {
   // the stand-ins carry their decorations (the lit fire's glow too, under
   // the line), never a character.
   const ROW = { sections: "4", tiles: "2", stack: "0" }, WIDE_ROW = { sections: "4", tiles: "1", cols: "1", stack: "0" }; // a row of tiles; a row of wide cards (room for the fire)
-  for (const [id, beat, phase, query] of [["paste", "day:2", "afternoon", ROW], ["unu-iunie", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) h.test(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
+  for (const [id, beat, phase, query] of [["paste", "day:2", "afternoon", ROW], ["unu-iunie", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) common(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
     await prepare(p, id, beat.split(":")[0]);
     const r = await p.evaluate(async ([id, beat, phase]) => {
       wb.setPreview({ condition: "sunny", temperature: 18, phase });
@@ -305,7 +311,7 @@ describe("the keep-clear zone", () => {
     if (id === "ostern-de") assert.ok(r.glow, "the fire lit, its glow on the stand-in");
   }, { mode: "window", query, timeout: 150000 });
 
-  h.test("one row of cards under the strip: Santa strolls along the bottom edge", async (p) => {
+  common("one row of cards under the strip: Santa strolls along the bottom edge", async (p) => {
     await until(p, () => T.santa() && +getComputedStyle(T.santa()).opacity > 0.5, null, 15000);
     const r = await p.evaluate(() => ({ b: Math.round(T.rect(T.santa()).b), vh: innerHeight, fixed: "sfFixed" in T.santa().dataset }));
     assert.deepEqual([r.b, r.fixed], [r.vh, true]);

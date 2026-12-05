@@ -5,20 +5,12 @@
 // and the page they run on (the fixtures build of the card on the mock
 // dashboard).
 import { seasonFiles, seasonFacts, FIXTURE_SEASONS } from "../../../dev/build.mjs";
+import { pickSeasons } from "./split.mjs";
+export { pickSeasons };
 
 export const SRC = "/tests/.build/fixtures/skyfolk.js?v=test";
 const FILES = seasonFiles([FIXTURE_SEASONS]);
 export const ALL_IDS = FILES.map((s) => s.id);
-// The seasons a SF_SEASON value selects, in build order: all of them when it
-// is empty. An unknown id is an error, so a typo or a renamed season cannot
-// pass by checking nothing.
-export function pickSeasons(all, spec) {
-  const want = String(spec || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!want.length) return all;
-  const unknown = want.filter((id) => !all.includes(id));
-  if (unknown.length) throw new Error(`SF_SEASON: unknown season ${unknown.join(", ")} (known: ${all.join(", ")})`);
-  return all.filter((id) => want.includes(id));
-}
 export const IDS = pickSeasons(ALL_IDS, process.env.SF_SEASON);
 // The calendar facts of the seasons checked (dev/build.mjs, seasonFacts), by
 // id: their parts, the phases a part may play in, a weather moment's

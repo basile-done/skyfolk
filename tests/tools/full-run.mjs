@@ -4,11 +4,12 @@
 // GitHub Actions then runs it once more on the pull request to main.
 //
 //   npm run test:full                     # everything: 32 shards, 16 at a time on 24 threads
-//   npm run test:full -- --count 16       # the workflow's 16 shards instead
+//   npm run test:full -- --count 16       # another count than the workflow's 32
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
 //   npm run test:full -- --skip-unit      # browser shards only
 //   npm run test:full -- --no-post        # no commit status on GitHub
+//   npm run test:full -- --compare test-results/full-run/<date>_<time>   # times against that run
 //
 // Steps: the workflow's own commands (WORKFLOW below), in its order:
 //   1. npm run build:check ("dist/ is what src/ builds");
@@ -18,16 +19,21 @@
 //   3. npm run test:shard -- <n>/<count> for every shard of
 //      tests/tools/shards.mjs, --jobs of them at a time, each with its two
 //      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
-//      runs even when another fails (fail-fast off). The plan is the
-//      workflow's, cut into LOCAL_COUNT shards instead of its 16 (one machine
-//      with many threads runs more at once than GitHub gives a free
-//      repository); --count 16 gives exactly the workflow's shards.
+//      runs even when another fails (fail-fast off). The plan and the count
+//      are the workflow's (DEFAULT_COUNT); --count gives another. Shards
+//      start at least STAGGER_SECONDS apart, so their browsers do not all
+//      start at once; each shard's limit counts from its own start.
 // The setup the workflow does on every runner (SETUP) is done once by hand.
 //
 // Output: test-results/full-run/<date>_<time>/ (git-ignored) holds
-// summary.md and summary.json (every step: passed or failed, minutes, test
-// counts, the failing tests), one log per step (build-check.log, unit.log,
-// shard-01.log, ...) and artifacts/, the failure screenshots this run left in
+// summary.md and summary.json (every step: passed or failed, minutes, when
+// each shard started, test counts, the failing tests; the telemetry's
+// summary; the tests near or over their timeout), one log per step
+// (build-check.log, unit.log, shard-01.log, ...), telemetry.csv (CPU, RAM,
+// GPU and processes every ~2 s: tests/tools/telemetry.mjs), timings-NN.jsonl
+// (every test's time, for node tests/tools/timings.mjs <folder>, which
+// prints the shard plan's timing tables refreshed), with --compare
+// compare.md, and artifacts/, the failure screenshots this run left in
 // tests/artifacts/. The console shows one line per step, not the tests. The
 // exit code is 0 only when every step passed.
 //
@@ -47,8 +53,11 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { plan, ROOT } from "./shards.mjs";
+import { plan, ROOT, DEFAULT_COUNT } from "./shards.mjs";
 import { postStatus } from "./post-status.mjs";
+import { startTelemetry, summarizeTelemetry, telemetryMd } from "./telemetry.mjs";
+import { readTimings, slowTests, slowTestsMd } from "./timings.mjs";
+import { compareRuns, loadSummary } from "./compare-runs.mjs";
 
 export const UNIT_MINUTES = 25, SHARD_MINUTES = 35;
 // What the workflow's jobs run, word for word; the full run runs the same
@@ -67,14 +76,15 @@ export const UNIT_STEPS = [
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards, by default two at a time per three CPU threads with
-// the GPU (16 on 24 threads), one per three without it. The timing checks
-// (frame times, fades after a scroll, page loads) need spare CPU. On 24
-// threads: without the GPU, 16 at once (about 70% CPU) failed many of them;
-// with the GPU, 8 at once used about 35% CPU and 32 at once took 26 minutes
-// with one scroll check failing that passed alone. keep-clear.test.mjs is
-// one file of ~20 minutes, so more shards do not make the run shorter.
-export const LOCAL_COUNT = 32;
+// LOCAL_COUNT shards (the workflow's), by default two at a time per three
+// CPU threads with the GPU (16 on 24 threads), one per three without it.
+// The timing checks (frame times, fades after a scroll, page loads) need
+// spare CPU. On 24 threads: without the GPU, 16 at once (about 70% CPU)
+// failed many of them; with the GPU, 8 at once used about 35% CPU and 32 at
+// once took 26 minutes with one scroll check failing that passed alone; 16
+// at once averaged 30% CPU (December 2026).
+export const LOCAL_COUNT = DEFAULT_COUNT;
+export const STAGGER_SECONDS = 10;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, Math.floor((gpu ? 2 * cpus : cpus) / 3)));
 
 // Test counts and failing tests from node:test output (spec or TAP reporter).
@@ -102,8 +112,9 @@ function parseArgs(argv) {
   const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const count = at("--count") ? +at("--count") : LOCAL_COUNT;
   if (!Number.isInteger(count) || count < 1) throw new Error(`--count needs a positive integer, not ${at("--count")}`);
-  const o = { post: !argv.includes("--no-post"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), shards: null };
+  const o = { post: !argv.includes("--no-post"), compare: at("--compare"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), shards: null };
   if (!Number.isInteger(o.jobs) || o.jobs < 1) throw new Error(`--jobs needs a positive integer, not ${at("--jobs")}`);
+  if (o.compare && !fs.existsSync(o.compare)) throw new Error(`--compare: no run at ${o.compare} (a run's folder or its summary.json)`);
   if (at("--shards")) {
     o.shards = at("--shards").split(",").map((x) => +x);
     if (o.shards.some((n) => !Number.isInteger(n) || n < 1 || n > count)) throw new Error(`--shards takes numbers from 1 to ${count}`);
@@ -157,7 +168,7 @@ function step(name, cmd, { log, env = process.env, minutes }) {
       out.end(() => {
         const ms = Date.now() - t0;
         const { counts, failing } = parseLog(fs.readFileSync(log, "utf8"));
-        resolve({ name, ok: code === 0 && !timedOut, code, timedOut, minutes: +mins(ms), counts, failing, log: path.basename(log) });
+        resolve({ name, ok: code === 0 && !timedOut, code, timedOut, minutes: +mins(ms), counts, failing, log: path.basename(log), t0 });
       });
     });
   });
@@ -170,8 +181,9 @@ function report(r) {
 
 function summaryMd(s) {
   const lines = [`# Full test run, ${s.started}`, "", `Result: **${s.ok ? "passed" : "FAILED"}** in ${s.minutes} min. Commit ${s.commit}${s.dirty ? " (with uncommitted changes)" : ""}, ${s.shardCount} shards, ${s.jobs} at a time, Node ${process.versions.node}, ${os.availableParallelism?.() ?? os.cpus().length} CPU threads. Browser: ${s.browser}.`, ""];
-  lines.push("| Step | Result | Minutes | Estimate | Tests | Failed | Log |", "|---|---|---|---|---|---|---|");
-  for (const r of s.steps) lines.push(`| ${r.name} | ${r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "FAILED"} | ${r.minutes ?? ""} | ${r.est ?? ""} | ${r.counts?.tests ?? ""} | ${(r.counts?.fail ?? 0) + (r.counts?.cancelled ?? 0) || ""} | ${r.log ?? ""} |`);
+  lines.push("| Step | Result | Started | Minutes | Estimate | Tests | Failed | Log |", "|---|---|---|---|---|---|---|---|");
+  for (const r of s.steps) lines.push(`| ${r.name} | ${r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "FAILED"} | ${r.startMin != null ? `+${r.startMin}` : ""} | ${r.minutes ?? ""} | ${r.est ?? ""} | ${r.counts?.tests ?? ""} | ${(r.counts?.fail ?? 0) + (r.counts?.cancelled ?? 0) || ""} | ${r.log ?? ""} |`);
+  lines.push("", "Started: minutes after the run began.");
   const bad = s.steps.filter((r) => r.failing?.length || (!r.ok && !r.skipped));
   if (bad.length) {
     lines.push("", "## Failing");
@@ -183,6 +195,8 @@ function summaryMd(s) {
     }
   }
   if (s.artifacts.length) lines.push("", `Screenshots of failing tests: artifacts/ (${s.artifacts.length} files).`);
+  if (s.slowTests) lines.push("", "## Tests near or over their timeout", "", ...slowTestsMd(s.slowTests));
+  if (s.telemetry) lines.push("", "## Resources (telemetry.csv)", "", ...telemetryMd(s.telemetry, s.telemetry));
   return lines.join("\n") + "\n";
 }
 
@@ -209,6 +223,9 @@ async function main(argv) {
   const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
   console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
 
+  // CPU, RAM and GPU every ~2 s, with the shards running at that moment
+  let shardsRunning = 0;
+  const telemetry = startTelemetry(path.join(dir, "telemetry.csv"), { running: () => shardsRunning });
   const stopAll = () => { for (const c of running) killTree(c); process.exit(130); };
   process.on("SIGINT", stopAll);
   process.on("SIGTERM", stopAll);
@@ -232,11 +249,18 @@ async function main(argv) {
     // longest first, so the pool ends together
     const queue = [...shards].sort((a, b) => b.est - a.est || a.shard - b.shard);
     const results = [];
+    // one shard starts at a time, STAGGER_SECONDS after the one before
+    let nextStart = 0;
+    const turn = () => { const wait = Math.max(0, nextStart - Date.now()); nextStart = Math.max(nextStart, Date.now()) + STAGGER_SECONDS * 1000; return new Promise((r) => setTimeout(r, wait)); };
     const worker = async () => {
       for (let p; (p = queue.shift());) {
-        const name = `shard ${p.shard}/${o.count}`;
-        const r = await step(name, shardCommand(p.shard, o.count), { log: path.join(dir, `shard-${String(p.shard).padStart(2, "0")}.log`), minutes: SHARD_MINUTES });
-        r.shard = p.shard; r.est = +mins(p.est * 1000);
+        await turn();
+        const name = `shard ${p.shard}/${o.count}`, nn = String(p.shard).padStart(2, "0");
+        const env = { ...process.env, SF_TIMINGS: path.join(dir, `timings-${nn}.jsonl`) };
+        shardsRunning++;
+        const r = await step(name, shardCommand(p.shard, o.count), { log: path.join(dir, `shard-${nn}.log`), env, minutes: SHARD_MINUTES });
+        shardsRunning--;
+        r.shard = p.shard; r.est = +mins(p.est * 1000); r.startMin = +mins(r.t0 - t0);
         report(r); results.push(r);
       }
     };
@@ -258,9 +282,22 @@ async function main(argv) {
   }
 
   s.ok = ok; s.minutes = +mins(Date.now() - t0);
+  const tm = await telemetry.stop();
+  try {
+    s.telemetry = { ...summarizeTelemetry(fs.readFileSync(path.join(dir, "telemetry.csv"), "utf8")), gpuSource: tm.gpuSource, gpuNote: tm.gpuNote };
+  } catch (e) { s.telemetry = { samples: 0, note: String(e.message || e) }; }
+  s.slowTests = slowTests(readTimings(dir));
+  for (const r of s.steps) delete r.t0;
   fs.writeFileSync(path.join(dir, "summary.json"), JSON.stringify(s, null, 2) + "\n");
   fs.writeFileSync(path.join(dir, "summary.md"), summaryMd(s));
   console.log(`[${clock()}] full run ${ok ? "PASSED" : "FAILED"} in ${s.minutes} min: ${path.relative(ROOT, path.join(dir, "summary.md"))}`);
+  if (o.compare) {
+    try {
+      const md = compareRuns(loadSummary(path.resolve(o.compare)), s).join("\n") + "\n";
+      fs.writeFileSync(path.join(dir, "compare.md"), md);
+      console.log(md);
+    } catch (e) { console.log(`[${clock()}] no comparison: ${e.message}`); }
+  }
   if (o.post && !o.shards && !o.skipUnit) postStatus(dir);
   else if (o.post) console.log(`[${clock()}] no commit status: only a whole run (no --shards, no --skip-unit) reports one`);
   return ok ? 0 : 1;
