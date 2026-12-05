@@ -198,10 +198,12 @@ const regionOf = (id) => {
 };
 // A region for people: "nationwide" in the editor's words, else its name.
 const regionName = (r) => (r === NATIONWIDE ? tr("regionNationwide") : r);
-// The regions named by the holidays of this build: "nationwide" first, the
+// The regions named by the holidays of the given calendars (every holiday of
+// this build when none is given or none is ticked): "nationwide" first, the
 // others sorted; [] hides the chips.
-const regionsOf = () => {
-  const all = new Set(holidaysOf().flatMap((s) => regionOf(s.id)));
+const regionsOf = (cultures = []) => {
+  const pick = holidaysOf().filter((s) => !cultures.length || (s.cultures || []).some((c) => cultures.includes(c)));
+  const all = new Set(pick.flatMap((s) => regionOf(s.id)));
   return [...(all.has(NATIONWIDE) ? [NATIONWIDE] : []), ...[...all].filter((r) => r !== NATIONWIDE).sort((a, b) => a.localeCompare(b))];
 };
 // The occurrence of a holiday whose main day(s) end on day n or later, the nearest.

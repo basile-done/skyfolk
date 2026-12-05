@@ -44,7 +44,23 @@ describe("the card's editor and the picker", () => {
     assert.equal(T.SkyfolkLegacyAlias.getConfigElement().localName, "skyfolk-card-editor");
     assert.equal(calls.length, 0);
     assert.equal(customElements.get("skyfolk-card-editor"), T.SkyfolkEditorShell);
-    assert.deepEqual(T.SkyfolkCard.getStubConfig(), {}, "the stub stays {} while Romania is the only calendar");
+    assert.deepEqual(T.SkyfolkCard.getStubConfig(), {}, "without hass the stub stays {}");
+  });
+  test("a new card starts with its home's calendar (hass.config.country); Romania and an unknown country stay as today", () => {
+    const stub = (country) => T.SkyfolkCard.getStubConfig({ states: {}, config: country === undefined ? {} : { country } });
+    assert.deepEqual(stub("RO"), {}, "Romania is what no shows.cultures means: nothing written");
+    assert.deepEqual(stub("FR"), { shows: { cultures: ["france"] } });
+    assert.deepEqual(stub("DE"), { shows: { cultures: ["germany"] } });
+    assert.deepEqual(stub("nl"), { shows: { cultures: ["netherlands"] } }, "the code's case does not matter");
+    assert.deepEqual(stub("US"), { shows: { cultures: ["usa"] } });
+    assert.deepEqual(stub("RS"), { shows: { cultures: ["serbia"] } });
+    assert.deepEqual(stub("IT"), { shows: { cultures: [] } }, "a country without a calendar: none ticked, the everyday shows still play");
+    assert.deepEqual(stub(undefined), {}, "no country set: as today");
+    assert.deepEqual(stub(""), {});
+    for (const c of Object.keys(CULTURES)) assert.ok(T.CULTURE_COUNTRY[c], `${c} has a country`);
+    for (const c of ["FR", "US", "IT"]) assert.deepEqual(canonical({ type: "custom:skyfolk-card", ...stub(c) }), { type: "custom:skyfolk-card", ...stub(c) }, `${c}: the stub is already the editor's canonical form`);
+    for (const c of ["RO", "FR", "IT"]) assert.doesNotThrow(() => new T.SkyfolkCard().setConfig(stub(c)));
+    assert.deepEqual(T.SkyfolkLegacyAlias.getStubConfig({ config: { country: "FR" } }), { shows: { cultures: ["france"] } }, "the alias inherits it");
   });
   test("the editor file is looked for next to the card, with its query string, the hash dropped", () => {
     const cases = [
@@ -461,6 +477,10 @@ describe("the rows", () => {
     assert.equal(P.partOff(dusk, "day", null), null, "no card on the page: not known, not off");
     const named = [...new Set(T.SHOW_FACTS.flatMap((f) => f.region || []))].filter((r) => r !== "nationwide").sort((a, b) => a.localeCompare(b));
     assert.deepEqual(P.regionsOf(), ["nationwide", ...named], "the chips read the region fact: nationwide first, then the regions");
+    assert.deepEqual(P.regionsOf([]), P.regionsOf(), "no calendar ticked: every region");
+    assert.deepEqual(P.regionsOf(["romania"]), ["nationwide", ...named.filter((r) => T.SHOW_FACTS.some((f) => (f.cultures || []).includes("romania") && [].concat(f.region || []).includes(r)))], "Romania's regions");
+    assert.deepEqual(P.regionsOf(["france"]), ["nationwide"], "France's holidays name no region yet");
+    assert.ok(!P.regionsOf(["usa"]).includes("Maramureș"), "another calendar's regions are not listed");
     assert.ok(named.includes("Maramureș") && named.includes("Dobrogea"));
     assert.deepEqual(P.regionOf("caloianul"), ["Muntenia", "Dobrogea"]);
     assert.deepEqual(row("caloianul", 2026, 12, 1).tags, ["Romania", "Muntenia", "Dobrogea"], "a region is a tag");

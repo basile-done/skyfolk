@@ -128,6 +128,20 @@ const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: 
 // In force without shows.cultures: the first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The country (Home Assistant's hass.config.country, an ISO 3166 code) each
+// calendar belongs to: a new card starts with its home's calendar (stubShows).
+const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", serbia: "RS", usa: "US" });
+// The shows part a new card starts with, from hass.config.country: {} for a
+// home in Romania (no shows.cultures means Romania) or when the country is
+// not known; the home's calendar; or no calendar (cultures: [], the
+// everyday shows still play) for a country without one yet.
+function stubShows(hass) {
+  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
+  if (!code) return {};
+  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
+  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
+  return { shows: { cultures: c ? [c] : [] } };
+}
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
 // An everyday show (a weather moment; season objects and calendar facts alike).

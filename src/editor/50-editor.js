@@ -234,7 +234,7 @@ class Editor {
     if (sum) {
       const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
       this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.regions = regionsOf();
+      this.hol.regions = regionsOf(cult); // the chips of the calendars ticked
       this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }

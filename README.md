@@ -364,8 +364,10 @@ clicks nothing and calls no Home Assistant API. Details in
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
 - **Six calendars** so far (Romania, France, Germany, the Netherlands,
-  Serbia, the United States). A card without `shows:` plays the Romanian
-  calendar; pick others in the editor. The new calendars do not yet have
+  Serbia, the United States). A card added from the card picker starts with
+  the calendar of the home's country (Settings, System, General), or none
+  for a country without one yet; a card without `shows:` in its YAML plays
+  the Romanian calendar; pick others in the editor. The new calendars do not yet have
   their own Christmas, New Year or Easter; more holidays and calendars are
   planned.
 - **Layout:** shows play from the second row of cards down (with the weather

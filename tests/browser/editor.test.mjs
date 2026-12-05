@@ -321,6 +321,19 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $ed(".also").textContent), "Also set in YAML: bands");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { christmas: "no" } }, bands: { cold: 5 } } });
 
+  edTest("the region chips list the regions of the calendars ticked; a chip that leaves goes back to All", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const chips = () => p.evaluate(() => [...$list(0).querySelectorAll(".chips button")].map((b) => b.textContent));
+    assert.ok((await chips()).includes("Maramureș"), "Romania (no shows.cultures): its regions");
+    await p.getByRole("button", { name: "Maramureș" }).click();
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: ["france"] } }));
+    assert.deepEqual(await chips(), ["All", "Nationwide"], "France: its holidays name no region yet");
+    const n = await counts(p);
+    assert.equal((await p.evaluate(() => $rows(0))).length, n.all, "the chosen region left with Romania: the list shows All again");
+    assert.equal(await p.evaluate(() => $list(0).querySelector('.chips button[aria-pressed="true"]').textContent), "All");
+  }, { haform: true });
+
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);

@@ -24,9 +24,10 @@ function rivalOnView(card, names = NAMES.rivals) {
 const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
 
 class SkyfolkCard extends HTMLElement {
-  // The card picker's starting config: no entity needed (see weatherEntity()).
-  static getStubConfig() {
-    return {};
+  // The card picker's starting config: no entity needed (see weatherEntity());
+  // the calendar of the home's country (stubShows).
+  static getStubConfig(hass) {
+    return stubShows(hass);
   }
 
   // The visual editor's shell (card/30-editor.js).

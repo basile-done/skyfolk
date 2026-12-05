@@ -60,7 +60,7 @@ With the shows, the browser suites' shard count (`DEFAULT_COUNT` in `tests/tools
   6. Left from the review (taste): a pick can play under the open dialog after switching to the code editor once a nested dialog has closed; without `ha-form` the options appear after 2 seconds and move the lists.
   4. Rhythm (#10) in the editor, with the option.
   7. **Built on branch `2.2.3-beta-basefunction`, not yet merged: the ▶ preview plays with motion forced** (#39): the preview a viewer asks for in the editor plays even when the device asks for reduced motion (as the developer preview's `force`), and the editor says plainly, next to the button, when animations are turned off on the device it is viewed from. Change the "Preview plays on the dashboard" rule in `DECISIONS.md` with it.
-  5. Now due (six calendars ship in 0.2.6; not done in it): `getStubConfig(hass)` picks the calendar of `hass.config.country`; the region chips (Nationwide, then each region named by a holiday's `region` fact) then list that calendar's regions too.
+  5. ~~`getStubConfig(hass)` picks the calendar of `hass.config.country`; the region chips then list that calendar's regions too.~~ Built (`DECISIONS.md`, "Visual editor", "A new card starts with its home's calendar").
 
 ## Open questions for the maintainer
 
