@@ -4,9 +4,12 @@
 // and the fire is still lit in the next sequence; on Easter Sunday at dawn
 // the hare hides eggs half behind the cards, its pannier emptying; in the
 // morning a child finds eggs and the basket fills, and the found ones stay
-// found after a scroll; on Monday the full basket and the cut cake; and on
-// its real dates. Scrolling, dialogs, keep-clear and teardown: the
-// conformance suites and the eggs family's own tests.
+// found after a scroll; on Monday the full basket and the cut cake; over
+// two windows of one date the fire lit in the first burns in the second
+// from the start (the bread, no lighting) and the eggs found in the first
+// stay found; in a storm at dusk the pile stays unlit; and on its real
+// dates. Scrolling, dialogs, keep-clear and teardown: the conformance
+// suites and the eggs family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -115,6 +118,68 @@ describe("ostern-de", () => {
     await seen(p, `${actor("child")} [data-look="basket"]`);
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="eggs"]').length), 0, "no eggs left out");
   }, { mode: "window", cfg: cfg("day:1", "cloudy", "afternoon"), timeout: 60000 });
+
+  h.test("a storm at dusk: the neighbour comes under an umbrella, looks at the full pile and goes; it stays unlit, no flames", async (p) => {
+    await until(p, () => document.querySelector('[data-os="pile"]'), null, 15000);
+    assert.equal(await frameOf(p, "pile"), 2, "the pile is full");
+    await seen(p, `${actor("neighbour")} [data-look="umbrella"]`, 30000);
+    const flames = await p.evaluate(async () => {
+      let n = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 12000 && document.querySelector('#skyfolk-show [data-sf-actor="neighbour"]')) { n = Math.max(n, document.querySelectorAll('[data-flames], [data-sf-decor="pile"] .glow').length); await T.sleep(100); }
+      return n + document.querySelectorAll("[data-flames]").length;
+    });
+    assert.equal(flames, 0, "not lit");
+  }, { mode: "window", cfg: cfg("lead:1", "lightning-rainy", "dusk"), timeout: 90000 });
+
+  // Two windows of one date, one sequence each, as the schedule plays them.
+  const twice = (p, date, phase, part, watch) => p.evaluate(async ([date, phase, part, watch]) => {
+    sfTest.SHOW.stop();
+    sfTest.SHOW.FIRST = 1e9;
+    sfTest.SHOW.runMs = () => 1;
+    wb.setPreview({ date, condition: "sunny", phase });
+    await T.until(T.decorSettled, 30000, 50);
+    const first = await Promise.race([wb.playSeasonal(`ostern-de:${part}`), T.sleep(90000).then(() => "timeout")]);
+    await T.until(() => !T.stage() && !document.querySelector('[data-sf-decor="eggs"],[data-sf-decor="pile"]'), 10000);
+    const seen = { first, st: { ...wb.osDate.st }, spots: (wb.osDate.spots || []).map((s) => ({ frame: s.frame, found: s.found })) };
+    let done = false;
+    const second = wb.playSeasonal(`ostern-de:${part}`).then((v) => { done = v; });
+    if (watch === "fire") {
+      await T.until(() => document.querySelector('[data-os="pile"]'), 15000, 20);
+      seen.flamesAtStart = !!document.querySelector("[data-flames]");
+      seen.ramp = false;
+      seen.stick = false;
+      while (!done) {
+        const f = document.querySelector("[data-flames]");
+        if (f && f.getAnimations().some((a) => a.effect.getKeyframes().some((k) => k.opacity != null))) seen.ramp = true;
+        seen.stick ||= !!document.querySelector('#skyfolk-show [data-look="stick"]');
+        await T.sleep(50);
+      }
+    } else {
+      await T.until(() => document.querySelector('[data-sf-decor="eggs"]'), 15000, 20);
+      seen.drawn = document.querySelectorAll('[data-sf-decor="eggs"] .egg').length;
+    }
+    await second;
+    return seen;
+  }, [date, phase, part, watch]);
+
+  h.test("over two windows: the fire lit in the first burns in the second from the start, with bread on sticks and no lighting again", async (p) => {
+    const r = await twice(p, "2027-03-27", "dusk", "lead:1", "fire");
+    assert.equal(r.first, true, "the first window played to its end");
+    assert.equal(r.st.lit, true, "lit in the first");
+    assert.equal(r.flamesAtStart, true, "burning as the second opens");
+    assert.equal(r.ramp, false, "not lit again (no fade-in)");
+    assert.equal(r.stick, true, "the bread scene");
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-27", condition: "sunny", phase: "dusk" } }, timeout: 240000 });
+
+  h.test("over two windows: the eggs found in the first stay found in the second (not drawn again), each keeping its egg", async (p) => {
+    const r = await twice(p, "2027-03-28", "morning", "day:0", "eggs");
+    assert.equal(r.first, true);
+    const found = r.spots.filter((s) => s.found);
+    assert.ok(found.length >= 1, `found in the first (${found.length})`);
+    assert.ok(r.spots.every((s) => s.frame >= 0), "every spot keeps its egg, the found ones too");
+    assert.equal(r.drawn, r.spots.length - found.length, "only those not found drawn in the second");
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "morning" } }, timeout: 240000 });
 
   h.test("on its real dates: Holy Saturday 2027 is the lead-up with the pile; Easter Monday 2027 the day with the cut cake", async (p) => {
     await until(p, () => document.querySelector('[data-os="pile"]'), null, 30000);

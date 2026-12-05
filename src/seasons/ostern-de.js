@@ -11,10 +11,15 @@
 // many colours, and putting them in a basket (s35, s37); a lamb-shaped
 // sponge cake dusted with sugar on the table (s37); Monday the second
 // feast day (s1, s37). The show's own, not the sources': the neighbour and
-// the child who carry the bundles, the hare coming in the small hours too
-// (so a polar night has its hare), the cake cut on Monday. Nothing
-// religious is drawn (none is in the plan's row); no chocolate hare, no
-// brand, no text, no greeting.
+// the child who carry the bundles; the hare coming in the small hours too,
+// before it is light (the sources have it at dawn; so a polar night keeps
+// its hare); the hare passing again on Sunday evening and on Monday (the
+// sources have it at dawn only); the red ribbon on the basket; the cake
+// cut on Monday. Nothing religious is drawn (none is in the plan's row);
+// no chocolate hare, no brand, no text, no greeting. Good Friday stays
+// empty (the research: "should stay empty"); no grilled sausage at the
+// fire (s38 records it; the stick bread carries the food, a grill would
+// be a second flame).
 //
 // The story, by day and phase (plan() decides; the unit tests pin it down):
 //   Good Friday: calm in every phase: the twigs, nobody.
@@ -40,12 +45,14 @@
 // The date keeps what it has seen (the bundles, the fire lit, each egg
 // hidden or found), marked the moment it happens: nothing goes back.
 // Weather: LOOKS on the people (umbrellas in rain and storm, snow on heads,
-// lantern glow at night and in fog, a hurry in storms, one slip on ice,
-// breath in a frost, sweat in the heat); the hare and the eggs as the eggs
-// family has them (snow on its back, ears in the wind, more of an egg over
-// the edge in snow); the fire upright, leaning in the wind, low with grey
-// smoke in the rain, never lit in a storm; snow on the pile until it is
-// lit. The twigs and the cake are indoors and do not change.
+// lantern glow at night and in fog, a hurry in storms, breath in a frost,
+// sweat in the heat; one slip on ice on the walks over the cards, the hunt
+// and the walk past with the basket, none at the pile); the hare and the
+// eggs as the eggs family has them (snow on its back, ears in the wind,
+// one slip on ice, more of an egg over the edge in snow); the fire
+// upright, leaning in the wind, low with grey smoke in the rain, never lit
+// in a storm; snow on the pile until it is lit. The twigs and the cake are
+// indoors and do not change.
 
 // ---- art
 const OS_PAL = {
@@ -184,22 +191,28 @@ const live = (d) => (d && !d.dead ? d : null);
 // The flames' pair for the weather (wind, rain or neither).
 const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "storm") ? FLAME_PAIR.low : ctx && /windy/.test(ctx.condition || "") ? FLAME_PAIR.wind : FLAME_PAIR.up);
 // One of the show's things in its place (made once per window): twigs, cake, pile.
-function prop(run, id, f) {
-  const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map();
+// lit: a fire lit before (in an earlier window) burns from the start. The
+// pile's box has GLOW_PAD px of room over it, so the visible part of the
+// fire's glow stays inside the box (and under the keep-clear line, where
+// the box is lowered onto a stand-in card).
+const GLOW = 70, GLOW_PAD = 12;
+function prop(run, id, f, lit = false) {
+  const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? GLOW_PAD : 0;
   if (W[id]) return live(W[id]);
   if (!at) return null;
   return (W[id] = run.decorate({
-    id, zone: at.zone, at: 0.45, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f, lit: false },
+    id, zone: at.zone, at: 0.45, w: sp.w, h: sp.h + pad, inset: 14, sink: 2, data: { el: at.el, f, lit, pad },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const D = box.data, fire = id === "pile" && D.lit, F = S.flames, snow = id === "pile" && !D.lit && box.ctx && box.ctx.family === "snow";
       if (loops.has(box.card.el)) loops.get(box.card.el).cancel();
-      box.el.innerHTML = (fire ? glowHtml(70, sp.w / 2, sp.h * 0.45) : "") + frameHtml(sp, D.f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-os="${id}" data-frame="${D.f}"` })
-        + (snow ? frameHtml(S.pileSnow, D.f, -2, -2, { style: "z-index:2" }) : "")
-        + (fire ? frameHtml(F, flamePair(box.ctx), 2, 2, { style: "z-index:2", attrs: "data-flames" }) : "");
+      box.el.innerHTML = (fire ? glowHtml(GLOW, sp.w / 2, pad + sp.h * 0.45) : "") + frameHtml(sp, D.f, 0, pad, { foot: true, style: "z-index:1", attrs: `data-os="${id}" data-frame="${D.f}"` })
+        + (snow ? frameHtml(S.pileSnow, D.f, 0, pad, { style: "z-index:2" }) : "")
+        + (fire ? frameHtml(F, flamePair(box.ctx), 2, pad + 2, { foot: true, style: "z-index:2", attrs: "data-flames" }) : "");
       if (fire) loops.set(box.card.el, run.loop(box.el.querySelector("[data-flames] img"), F.w, 1100, 2, flamePair(box.ctx)));
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
+    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
 // A thing's frame changed and redrawn, with a soft dip when it was on view.
@@ -217,17 +230,21 @@ function lightUp(run, d) {
   const box = firstBox(d);
   if (box) box.el.querySelectorAll("[data-flames], .glow").forEach((el) => run.fx(el, [{ opacity: 0, transform: "scaleY(.3)" }, { opacity: 1, transform: "scaleY(1)" }], { duration: 2000, easing: "ease-out", fill: "backwards" }));
 }
-// The window's eggs, on the spots this date keeps (made again from the cards
-// of this window, each keeping what happened to it): none on the corner
-// things' side of their cards. there: every egg hidden already.
+// The window's eggs, on the spots this date keeps (eggSpotsKept: made again
+// from the cards of this window, each keeping what happened to it), none
+// beside the corner things (the twigs, the cake). there: every egg hidden
+// already, also in a window that opened before they all were (from dawn
+// into the morning: those still in the pannier are there now).
 function eggsFor(run, D, there) {
   const W = run.os;
-  if (W.eggs) return live(W.eggs);
-  const cards = upperCards(DECOR.forDecor(run.owner), 80), corner = [W.at.twigs, W.at.cake].filter(Boolean).map((s) => s.el), old = D.spots || [];
-  D.spots = eggSpots(cards, EGGS_N).map((s) => {
-    const o = old[s.i] || {}, frame = o.frame >= 0 ? o.frame : there ? s.i % EGGS_N : -1;
-    return { ...s, frac: corner.includes(s.el) ? Math.min(s.frac, 0.55) : s.frac, egg: s.i % EGGS_N, frame, found: !!o.found };
-  });
+  if (W.eggs) {
+    const d = live(W.eggs);
+    if (d && there) d.data.spots.forEach((s) => { if (s.frame < 0 && !s.found) eggSet(run, d, s, s.egg); });
+    return d;
+  }
+  const cards = upperCards(DECOR.forDecor(run.owner), 80);
+  const avoid = [W.at.twigs, W.at.cake].filter(Boolean).map((s) => (s.zone === "top-left" ? { el: s.el, from: 0, to: 0.42 } : { el: s.el, from: 0.58, to: 1 }));
+  D.spots = eggSpotsKept(D.spots, cards, EGGS_N, { there, avoid, egg: (i) => i % EGGS_N });
   return (W.eggs = eggsOn(run, D.spots, { sprite: eggArt(OS_EGGS), hidden: true }));
 }
 function scenery(run, ctx, p, D) {
@@ -235,7 +252,7 @@ function scenery(run, ctx, p, D) {
   W.at = W.at || layout(upperCards(DECOR.forDecor(run.owner), 100, 0.8));
   prop(run, "twigs", 0);
   if (p.pile != null) {
-    const d = prop(run, "pile", p.pile);
+    const d = prop(run, "pile", p.pile, p.lit);
     if (live(d) && d.data.f < p.pile) setProp(run, d, p.pile);
     if (p.lit) lightUp(run, d);
   }
@@ -243,7 +260,8 @@ function scenery(run, ctx, p, D) {
   if (p.eggs) eggsFor(run, D, p.there);
   if (p.basket) W.basket = basketOn(run, { ...OS_BASKET, fill: BASKET_FULL, avoid: [W.at.twigs, W.at.cake].filter(Boolean).map((s) => s.el) }) || basketOn(run, { ...OS_BASKET, fill: BASKET_FULL, at: 0.25, card: W.at.cake && W.at.cake.el });
 }
-// What the date's eggs have seen (st.hidden, st.found).
+// What the date's eggs have seen (st.hidden: every egg there or found, a
+// found one keeping its frame; st.found).
 const eggState = (D) => { const s = D.spots || []; return { hidden: s.length > 0 && s.every((x) => x.frame >= 0), found: s.length > 0 && s.every((x) => x.found) }; };
 
 // ---- the people
@@ -285,7 +303,7 @@ async function atPile(run, ctx, who, beat) {
 function embers(run, d, ctx, n) {
   const box = live(d) && firstBox(d), S = sprites(), wet = ctx.family === "rain" || ctx.family === "storm";
   if (!box) return;
-  for (let k = 0; k < n; k++) rise(run, box.el, wet ? S.smoke : S.spark, box.w * (0.3 + 0.4 * Math.random()), box.h * 0.3, { up: wet ? 26 : 34, ms: 2400, delay: k * 700 });
+  for (let k = 0; k < n; k++) rise(run, box.el, wet ? S.smoke : S.spark, box.w * (0.3 + 0.4 * Math.random()), box.data.pad + (box.h - box.data.pad) * 0.3, { up: wet ? 26 : 34, ms: 2400, delay: k * 700 });
 }
 
 // ---- the scenes
@@ -299,7 +317,7 @@ async function pile(run, ctx, p, D) {
     see(D, "pile", (D.st.pile || 0) + 1);
     setProp(run, d, Math.min(PILE_FULL, D.st.pile));
     const box = live(d) && firstBox(d);
-    if (box) puff(run, box.x + box.w / 2, box.y + box.h / 2, { parent: d.g, n: 5, spread: 18, colour: "#c99a63" });
+    if (box) puff(run, box.x + box.w / 2, box.y + box.data.pad + (box.h - box.data.pad) / 2, { parent: d.g, n: 5, spread: 18, colour: "#c99a63" });
   };
   await atPile(run, ctx, ["neighbour", kidOf(run.osSide)], async (C, at) => {
     if (!at) { put(); put(); return true; }
@@ -356,8 +374,8 @@ async function hide(run, ctx, p, D) {
 // The hare hops past, sniffs and rests (all hidden; the evening; Monday night); with a basket: it sniffs at it.
 async function hare(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const b = live(run.os.basket);
-  await harePass(run, ctx, { side: run.osSide, stops: b ? [{ el: b.data.el, frac: 0.3 }] : null, onStop: (st, a, C) => C.wait(1200) });
+  const b = live(run.os.basket), box = b && firstBox(b);
+  await harePass(run, ctx, { side: run.osSide, stops: box ? [{ el: b.data.el, x: box.x + box.w / 2 }] : null, onStop: (st, a, C) => C.wait(1200) });
   await run.sleep(1400);
 }
 // A child with a basket hunts the hidden eggs; all found, a child walks past with the full basket.
@@ -412,6 +430,6 @@ defineSeason({
   },
   internals: {
     ART, OS_PAL, PEOPLE, KID, ADULT, BUNDLE, STICK, TWIGS, PILE, PILE_FULL, FLAMES, FLAME_PAIR, LAMBS, WHOLE, CUT, OS_EGGS, OS_BASKET, OS_BASKET_AT, KID_FRAMES, EGGS_N,
-    JUMP, SLIP, STAND, STOOP, K_REACH, A_REACH, plan, layout, flamePair, people, sprites,
+    JUMP, SLIP, STAND, STOOP, K_REACH, A_REACH, plan, layout, flamePair, people, sprites, eggsFor, eggState, dateState,
   },
 });

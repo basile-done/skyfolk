@@ -151,6 +151,36 @@ describe("ostern-de: the layout", () => {
     assert.deepEqual(layout([c("a", 150), c("b", 150)]).pile, null);
     assert.deepEqual(layout([]), { twigs: null, cake: null, pile: null });
   });
+  test("the eggs kept for the date: none beside the twigs or a cake in a top-left corner; a window that passes from dawn into the morning has the rest there then; found ones stay found and keep their egg", () => {
+    const cards = [{ el: "a", width: 400, top: 200, l: 0, r: 400 }, { el: "b", width: 400, top: 200, l: 420, r: 820 }, { el: "c", width: 400, top: 420, l: 0, r: 400 }];
+    const forDecor = T.DECOR.forDecor, redraw = T.DECOR.redraw, create = document.createElement;
+    document.createElement = (t) => (t === "canvas"
+      ? { width: 0, height: 0, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }), toDataURL: () => "data:image/png;base64,x" }
+      : create(t));
+    T.DECOR.forDecor = () => cards;
+    T.DECOR.redraw = () => {};
+    try {
+      const mk = () => ({ owner: {}, fx: () => ({ finished: new Promise(() => {}), cancel() {} }), decorate: (spec) => Object.assign(spec, { dead: false, boxes: new Map(), data: spec.data }) });
+      const run = mk(), D = { st: {}, spots: null };
+      run.os = { at: { twigs: { el: "a", zone: "top-right" }, cake: { el: "b", zone: "top-left" } } };
+      const d = I.eggsFor(run, D, false);
+      assert.equal(D.spots.length, EGGS_N);
+      assert.ok(D.spots.every((s) => s.frame === -1), "before the hare: none there");
+      assert.ok(D.spots.filter((s) => s.el === "a").every((s) => s.frac < 0.58), "not beside the twigs");
+      assert.ok(D.spots.filter((s) => s.el === "b").every((s) => s.frac > 0.42), "not beside a cake top-left");
+      D.spots[0].frame = D.spots[0].egg;
+      D.spots[1].frame = D.spots[1].egg;
+      D.spots[1].found = true;
+      assert.equal(I.eggsFor(run, D, true), d, "the same window's eggs");
+      assert.ok(D.spots.every((s) => s.frame >= 0), "the morning: every egg there");
+      assert.deepEqual(I.eggState(D), { hidden: true, found: false });
+      const next = mk();
+      next.os = { at: run.os.at };
+      const D2 = { st: {}, spots: D.spots.map((s) => ({ ...s })) };
+      I.eggsFor(next, D2, true);
+      assert.deepEqual(D2.spots.map((s) => [s.egg, s.frame, s.found]), D.spots.map((s) => [s.egg, s.frame, s.found]), "the next window keeps them");
+    } finally { T.DECOR.forDecor = forDecor; T.DECOR.redraw = redraw; document.createElement = create; }
+  });
 });
 
 describe("ostern-de: sprites and content", () => {
