@@ -8,12 +8,13 @@
 // never white, no glass, no text).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const ID = "new-year-us";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, NY_PAL, ADULT, KID, HAT, HATS, POLE, BALL, BALL_END, NY_SKY, NY_FINALE, NY_CONFETTI, CROWD, STAND, HORN, RATTLE, RATTLE2, CHEER, NOISE, plan } = I;
+const { ART, NY_PAL, ADULT, KID, HAT, HATS, POLE, BALL, BALL_END, NY_SKY, NY_FINALE, NY_CONFETTI, CROWD, STAND, HORN, RATTLE, RATTLE2, CHEER, NOISE, CROWD_W, plan, clearAbove, poleCard } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const EVENING = [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }];
@@ -129,7 +130,7 @@ describe("new-year-us: sprites and content", () => {
     assert.deepEqual([size(ADULT), ADULT.length], [[12, 18], 11]);
     assert.deepEqual([size(KID), KID.length], [[10, 15], 11]);
     assert.deepEqual([STAND, HORN, RATTLE, RATTLE2, CHEER], [6, 7, 8, 9, 10]);
-    assert.deepEqual([size([HAT]), size([POLE]), size(BALL), BALL.length], [[5, 3], [11, 34], [9, 9], 2]);
+    assert.deepEqual([size([HAT]), size([POLE]), size(BALL), BALL.length], [[5, 3], [11, 34], [11, 11], 2]);
     for (const who of CROWD) assert.equal(ART[who].frames.length, 11, who);
   });
   test("the two rows over the head stay clear but for a raised rattle or arms (the paper hat goes there)", () => {
@@ -157,7 +158,32 @@ describe("new-year-us: sprites and content", () => {
     assert.equal(count(BALL[0], "q") + count(BALL[0], "t"), 0);
     assert.equal(count(BALL[1], "h") + count(BALL[1], "i"), 0);
     assert.ok(POLE.every((r) => /^[.hi]+$/.test(r)));
-    assert.ok(BALL_END > 10 && BALL_END * 2 + 22 <= (POLE.length - 3 + 1) * 2, "the ball rests on the base at the foot");
+    assert.ok(BALL_END > 10 && (BALL_END + BALL[0].length) * 2 + 4 <= (POLE.length - 3 + 1) * 2, "the ball rests on the base at the foot");
+    assert.equal(BALL[0][0].length, POLE[POLE.length - 1].length, "as wide as the pole's base");
+    // square facets: dark seams in full rows and columns, the facets between them
+    assert.deepEqual([2, 5, 8].map((y) => BALL[0][y].replace(/\./g, "")).map((r) => /^h+$/.test(r)), [true, true, true]);
+    assert.ok(BALL[0].every((r) => [2, 5, 8].every((x) => r[x] !== "i")), "seams down");
+    assert.ok(count(BALL[0], "i") >= 30, "facets");
+  });
+  test("the ball comes on as a lamp: its glow fades in over 600 ms, no sparkle", () => {
+    const code = fs.readFileSync(new URL("../../../src/seasons/new-year-us.js", import.meta.url), "utf8");
+    const body = code.slice(code.indexOf("function lightUp"), code.indexOf("function scenery"));
+    assert.match(body, /\.glow'\)\) run\.fx\(g, \[\{ opacity: 0 \}, \{ opacity: 1 \}\], \{ duration: 600/);
+    assert.doesNotMatch(body, /puff\(/);
+  });
+  test("the pole's card: the widest upper card, one with no card above the pole and its crowd first; on a dense grid the widest", () => {
+    const card = (el, left, top, width, height = 60) => ({ el, left, top, width, height, l: left, r: left + width, room: top - 100 });
+    const a = card("a", 0, 300, 400), b = card("b", 420, 300, 400), above = card("x", 420, 230, 400);
+    assert.equal(clearAbove([a, b, above], b, 820 - 16 - 22 - CROWD_W, 804, 70), false, "a card right above");
+    assert.equal(clearAbove([a, b, above], a, 400 - 16 - 22 - CROWD_W, 384, 70), true, "nothing above");
+    assert.equal(clearAbove([a, card("y", 0, 150, 400)], a, 200, 384, 70), true, "a card far above (more than the pole's height)");
+    const prev = globalThis.innerHeight;
+    globalThis.innerHeight = 900;
+    try {
+      assert.equal(poleCard([b, a], [a, b, above], 70, 22).el, "a", "the clear one, though both are as wide");
+      assert.equal(poleCard([b, a], [a, b, above, card("z", 0, 230, 400)], 70, 22).el, "a", "dense: the first widest as before");
+      assert.equal(poleCard([card("n", 0, 300, 150)], [], 70, 22), undefined, "too narrow");
+    } finally { globalThis.innerHeight = prev; }
   });
   test("the noise: a horn, a rattle, the child cheering, a cheer", () => {
     assert.deepEqual(NOISE, [[HORN, STAND], [RATTLE, RATTLE2], [CHEER, 4], [CHEER, HORN]]);

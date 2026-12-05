@@ -108,13 +108,15 @@ const HAT = ["..T..", ".PSP.", "PSPSP"];
 const HATS = { neighbour: { T: "y", P: "r", S: "q" }, parent: { T: "q", P: "u", S: "t" }, kid: { T: "y", P: "p", S: "z" }, friend: { T: "r", P: "e", S: "q" } };
 const HAT_AT = [6, 0];
 
-// The pole, 11 × 34, on a small base; the ball, 9 × 9: dark steel (0), lit
-// gold and warm white (1). BALL_END: the ball's lowest place (art px down
-// the pole from the top); each step of its slide is one art pixel.
+// The pole, 11 × 34, on a small base; the ball, 11 × 11, as wide as the
+// pole's base, faceted (square facets between seams, so by day it reads as
+// the ball and not a street lamp): dark steel (0), lit warm white facets
+// on gold seams (1). BALL_END: the ball's lowest place (art px down the
+// pole from the top); each step of its slide is one art pixel.
 const POLE = [".....h.....", ...Array(30).fill(".....i....."), "....hhh....", "...hhhhh...", "..hhhhhhh.."];
-const BALL_DARK = ["...hhh...", ".hhihihh.", ".hihihih.", "hihihihih", "ihihihihi", "hihihihih", ".hihihih.", ".hhihihh.", "...hhh..."];
+const BALL_DARK = ["...hhhhh...", "..hiihiih..", ".hhhhhhhhh.", "hihiihiihih", "hihiihiihih", "hhhhhhhhhhh", "hihiihiihih", "hihiihiihih", ".hhhhhhhhh.", "..hiihiih..", "...hhhhh..."];
 const BALL = [BALL_DARK, BALL_DARK.map((r) => r.replace(/h/g, "q").replace(/i/g, "t"))];
-const BALL_END = 21, STEP = 300;
+const BALL_END = 19, STEP = 300;
 
 const NY = (frames, o = {}) => ({ frames, pal: NY_PAL, ...o });
 const ART = {
@@ -150,14 +152,28 @@ function plan(ctx, st = {}) {
 }
 
 // ---- the pole and the ball
-// The window's pole (made once per window) in the top-right corner of the
-// widest card in the upper part of the screen with room for it and the crowd; null
-// without one (asked again, it tries again). o: the ball's first place and light ({ pos, lit }).
+// Whether no other card (all: every card measured) reaches into the strip
+// above card c from x0 to x1, h px tall (pure): the pole and its crowd
+// would cover nothing there.
+const clearAbove = (all, c, x0, x1, h) => !all.some((k) => k.el !== c.el && k.left < x1 && k.left + k.width > x0 && k.top < c.top && k.top + (k.height || 0) > c.top - h);
+// The pole's card (pure): the widest card in the upper part of the screen
+// with room for it and the crowd, one with nothing above the pole and the
+// crowd (CROWD_W px left of it) first; on a dense grid, where every card has
+// one above, the widest as before (the pole is thin and stands in the
+// top-right corner, where a tile above is usually empty). → the card or undefined
+const CROWD_W = 130;
+function poleCard(cards, all, h, w) {
+  const ok = byTop(cards, (k) => k.room >= h + 6 && k.r - k.l >= 180), up = ok.filter((k) => k.top < innerHeight * 0.6);
+  const by = (up.length ? up : ok).slice().sort((m, n) => n.r - n.l - (m.r - m.l) || m.top - n.top);
+  return by.find((k) => clearAbove(all, k, k.left + k.width - 16 - w - CROWD_W, k.left + k.width - 16, h)) || by[0];
+}
+// The window's pole (made once per window) in the top-right corner of its
+// card (poleCard); null without one (asked again, it tries again). o: the
+// ball's first place and light ({ pos, lit }).
 function pole(run, o = {}) {
   const W = run.ny, S = sprites();
   if (W.pole) return W.pole.dead ? null : W.pole;
-  const ok = byTop(DECOR.forPass(run.owner), (k) => k.room >= S.pole.h + 6 && k.r - k.l >= 180), up = ok.filter((k) => k.top < innerHeight * 0.6);
-  const c = (up.length ? up : ok).slice().sort((m, n) => n.r - n.l - (m.r - m.l) || m.top - n.top)[0];
+  const c = poleCard(DECOR.forPass(run.owner), perches(run.owner), S.pole.h, S.pole.w);
   if (!c) return null;
   return (W.pole = run.decorate({
     id: "pole", zone: "top-right", w: S.pole.w, h: S.pole.h, inset: 16, sink: 2, data: { el: c.el, pos: o.pos || 0, lit: !!o.lit },
@@ -187,13 +203,13 @@ function setBall(run, d, pos, lit) {
   DECOR.redraw(d);
   if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
 }
-// The ball lights up at the top of its pole, with a small sparkle.
+// The ball lights up at the top of its pole: a lamp coming on, its glow
+// fading in over 600 ms (no sparkle, nothing that pops).
 function lightUp(run, d) {
   if (!d || d.dead || d.data.lit) return;
   d.data.lit = true;
   DECOR.redraw(d);
-  const b = firstBox(d);
-  if (b) puff(run, b.x + b.w / 2, b.y + 6 + d.data.pos * 2, { parent: d.g, n: 6, spread: 18, colour: "#fff3b0" });
+  for (const b of boxesOf(d)) for (const g of b.el.querySelectorAll('[data-ny="ball"] .glow')) run.fx(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-in-out" });
 }
 function scenery(run, ctx, p) {
   if (p.ball != null) { const had = run.ny.pole, d = pole(run, { pos: p.ball, lit: p.lit }); if (had) setBall(run, d, p.ball, p.lit); }
@@ -354,6 +370,6 @@ defineSeason({
   },
   internals: {
     ART, NY_PAL, PEOPLE, CROWD, ADULT, KID, HAT, HATS, POLE, BALL, BALL_END, NY_SKY, NY_FINALE, NY_CONFETTI,
-    JUMP, SLIP, STAND, HORN, RATTLE, RATTLE2, CHEER, NOISE, plan, people, sprites,
+    JUMP, SLIP, STAND, HORN, RATTLE, RATTLE2, CHEER, NOISE, CROWD_W, plan, people, sprites, clearAbove, poleCard,
   },
 });
