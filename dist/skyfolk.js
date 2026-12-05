@@ -2827,8 +2827,12 @@ async function castPass(run, o, script) {
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
 // the shows play above a lower strip, the path also keeps FLY_GAP +
-// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
-// both cannot hold, the strip wins.
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed. Where
+// the path climbs or falls more than the band between the top bar and the
+// strip holds, it is squashed upright into the band (same ends along u,
+// heights scaled), and only where even the sprite does not fit the band
+// does the strip win (docs/DECISIONS.md, "A weather card lower on the
+// dashboard").
 const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
@@ -2841,14 +2845,24 @@ function clearPath(run, path, h, high = false, o = {}) {
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity, up = Infinity;
+  let s = -Infinity, up = Infinity, hmax = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= 48; i++) {
     const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
     s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
     if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
+    hmax = Math.max(hmax, half); lo = Math.min(lo, yv); hi = Math.max(hi, yv);
   }
-  if (up < s) s = up; // no room for both: keep the strip clear
-  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (up < s) {
+    // No room for both as it is: squash its heights into the band between
+    // the top bar and the strip; if the sprite itself does not fit, keep
+    // the strip clear.
+    const top = ((z.y + FLY_GAP + hmax) / vh) * 100, bottom = ((under - FLY_GAP - FLY_TRAIL - hmax) / vh) * 100;
+    if (bottom > top && hi > lo) {
+      const k = Math.min(1, (bottom - top) / (hi - lo)), a = top - k * lo;
+      return Object.assign((t) => { const q = path(t); return { ...q, yv: a + k * q.yv }; }, { cleared: a + k * lo - lo, squashed: k });
+    }
+    s = up;
+  } else if (!(s > 0)) s = up < 0 ? up : 0;
   if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }

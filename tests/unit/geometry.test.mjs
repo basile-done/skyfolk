@@ -573,4 +573,27 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const q = clearPath(run, deep, 26);
     assert.ok(q(1).yv * VH / 100 + 13 <= 500 - 4 - 20 + 1e-9, "no room for both: the strip is kept clear");
   });
+
+  test("clearPath(): a path that climbs more than the band above a lower strip holds is squashed into it, clear of the top bar too", () => {
+    setVP();
+    const run = { owner: page(R(16, 500, 1248, 35), []) };
+    const z = keepClear(run.owner);
+    // a paper balloon rising from 86 vh to 22 vh (São João): taller than the band
+    const rise = (t) => ({ u: 0.4 + 0.2 * t, yv: 86 - 64 * t });
+    const p = clearPath(run, rise, 12);
+    assert.ok(p.squashed > 0 && p.squashed < 1, `squashed by ${p.squashed}`);
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i <= 48; i++) { const y = (p(i / 48).yv * VH) / 100; min = Math.min(min, y); max = Math.max(max, y); }
+    assert.ok(min - 6 >= z.y + 4 - 1e-9, `top ${min - 6} px clear of the top bar (${z.y})`);
+    assert.ok(max + 6 <= 500 - 4 - 20 + 1e-9, `bottom ${max + 6} px clear of the strip and a trail`);
+    assert.ok(Math.abs(min - (z.y + 4 + 6)) < 1e-9 && Math.abs(max - (500 - 4 - 20 - 6)) < 1e-9, "it fills the band");
+    assert.equal(p(0.3).u, rise(0.3).u, "along u as given");
+    assert.ok(p(0).yv > p(0.5).yv && p(0.5).yv > p(1).yv, "still rising all the way");
+    // a path that fits is not squashed
+    assert.equal(clearPath(run, (t) => ({ u: t, yv: 10 + 6 * Math.sin(t * Math.PI) }), 26).squashed, undefined);
+    // a sprite taller than the band: the strip still wins
+    const q = clearPath(run, rise, 600);
+    assert.equal(q.squashed, undefined);
+    for (let i = 0; i <= 48; i++) assert.ok((q(i / 48).yv * VH) / 100 + 300 <= 500 - 4 - 20 + 1e-9, "the strip kept clear");
+  });
 });

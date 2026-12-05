@@ -813,7 +813,10 @@ does with it, for every season:
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
   enough that the sprite, and the visible part of its glow, passes under
   the strip; the default arc and your
-  own `path` alike. `high: true` flies the path as given: only for a pass
+  own `path` alike. Above a lower strip, a path that climbs or falls more
+  than the band between the top bar and the strip is squashed upright into
+  it (`p.squashed`, the scale), so a long rise stays clear of both.
+  `high: true` flies the path as given: only for a pass
   that keeps clear of the strip by itself (e.g. above it). Anything you draw
   along the same path yourself (a smoke trail) must use the same lowered
   path: `const p = clearPath(run, path, sprite.h, false, { w: sprite.w })`
