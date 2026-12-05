@@ -2,16 +2,20 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "junii-brasovului";
-export const helpers = ["route","tiles","wind"];
+export const helpers = ["church","route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, breath, breather, byTop, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
+const { DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
 { // the show's own code
-// junii-brasovului: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
+// junii-brasovului: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: at dawn the riders gather under a church tower, then one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
 //
-// A small story over three days (the folk custom only: no clergy, no church,
-// no cross, no banner pictures, nobody real; the seven groups are generic
-// riders told apart by their caps):
+// A small story over three days. The Junii gather at the church in Șchei
+// and the ride comes down from the square there; the show draws the church
+// as a building outline (a tall tower with the small plain cross on top, as
+// every church in the shows carries, the nave), and nothing of the church's
+// side of the day: no clergy, no service, no cross on the banners and no
+// banner pictures, nobody real; the seven groups are generic riders
+// told apart by their caps:
 //   lead 0 (Fri)   a plain banner planted on a card. Three young men walk on
 //                  with a rolled woollen blanket; two hold it, the third hops
 //                  in and is tossed three times, each higher; at the top he
@@ -24,16 +28,22 @@ const { DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, breath, bre
 //                  tassel to its bridle (it nods). At dusk, and by chance, the
 //                  banner is planted by the rocks.
 //   day (Sun)      dawn and morning: a town gate on a card, the ride passes in
-//                  front of it. Afternoon to night: the rocks and the table
-//                  (laid, or after the feast at night, covered in rain). Each
-//                  sequence one group rides (by chance, all seven alike): the
-//                  leader with a red sash and the mace upright, the banner
-//                  bearer, a rider, on wide screens the piper; notes drift
-//                  ahead of them. Then one closing beat, the phase's own three
-//                  times in five: saddling (dawn), a second group later in
-//                  the parade (morning), the open hora danced to the left and
-//                  the mace thrown and caught (afternoon), the feast with the
-//                  mace passed on (dusk), horses dozing by the lantern (night).
+//                  front of it. At dawn, first, the group gathers under the
+//                  church tower on another card: they ride in, stand there
+//                  a while, the horses nodding, and ride on (on foot in
+//                  exceptional weather they go straight to the ride); then
+//                  the ride, and no closing beat after it. Afternoon to
+//                  night: the rocks and the table (laid, or after the feast
+//                  at night, covered in rain). Each sequence one group rides
+//                  (by chance, all seven alike): the leader with a red sash
+//                  and the mace upright, the banner bearer, a rider, on wide
+//                  screens the piper; notes drift ahead of them. Then one
+//                  closing beat, the phase's own three times in five:
+//                  saddling (dawn, when there was no gathering), a second
+//                  group later in the parade (morning), the open hora danced
+//                  to the left and the mace thrown and caught (afternoon),
+//                  the feast with the mace passed on (dusk), horses dozing by
+//                  the lantern (night).
 // Weather: the cloak in rain, storm, snow and frost for all but the Tineri,
 // who ride in shirt and waistcoat whatever the weather (the custom's own
 // weather fact). The banner flutters, streams in wind, hangs wet in rain and
@@ -55,6 +65,10 @@ const JB_PAL = {
   t: "#c8603a", // roof tile, blanket stripe
   m: "#d9a520", // gilt: sequins, embroidery, fringe, the mace head
   L: "#fff2b0", // lantern light
+  U: "#e2dacb", // the church's walls
+  V: "#4f5a62", // its roofs
+  K: "#2b2a2e", // its openings
+  C: "#4f5a62", // the plain cross on its tower
 };
 const B22 = ".".repeat(22);
 const rowsOf = (rows) => rows.map((r) => r.split(""));
@@ -310,6 +324,12 @@ const GATE = [
   "hhhhhhhkkkkkkhhhhhhh", "hhhhhhkkkkkkkkhhhhhh", "hhhhhhkkkkkkkkhhhhhh", "hhzhhhkkkkkkkkhhhzhh",
   ...Array(7).fill("hzzzhhkkkkkkkkhhzzzh"), "zzzzzzkkkkkkkkzzzzzz",
 ];
+// The church at the head of the ride, a town church seen from the side
+// (19 × 37; churchRows, helper family church): a tall bell tower at the west
+// end with a pointed roof and the small plain cross on top, a slit window
+// lower down it, the nave, the lower apse. A building outline. U wall, V
+// roof, K an opening, C the cross.
+const CHURCH = churchRows(19, 37, { nave: 7, slit: true });
 const LANTERN = ["..k..", ".kkk.", "kLLLk", "kLyLk", "kLLLk", ".kkk.", "..k.."];
 const BUCKET = ["l....l", ".llll.", "bvvvvb", "bbbbbb", "blbblb", ".bbbb."];
 const NOTE = ["..kk.", "..k.k", "..k..", "kkk..", "kk..."];
@@ -331,6 +351,7 @@ const ART = {
   rocks: { frames: ROCKS, pal: JB_PAL },
   table: { frames: TABLE, pal: JB_PAL },
   gate: { frames: [GATE], pal: JB_PAL },
+  church: { frames: [CHURCH], pal: JB_PAL },
   lantern: { frames: [LANTERN], pal: JB_PAL },
   bucket: { frames: [BUCKET], pal: JB_PAL },
   note: { frames: [NOTE], pal: JB_PAL },
@@ -420,10 +441,10 @@ function throwPlan(ctx, rand = Math.random()) {
 function decorPlan(ctx) {
   const fam = ctx.family, ph = ctx.phase, wet = fam === "rain" || fam === "storm";
   const rocks = fam === "snow" ? 2 : fam === "clear" || fam === "partly" || (ctx.band === "mild" && !wet && fam !== "exceptional") ? 1 : 0;
-  const p = { banner: false, gate: false, rocks: null, table: null, lantern: false, bucket: false, cloth: false, plant: null };
+  const p = { banner: false, gate: false, church: false, rocks: null, table: null, lantern: false, bucket: false, cloth: false, plant: null };
   if (ctx.part === "lead" && ctx.dayIndex === 0) return { ...p, banner: true };
   if (ctx.part === "lead") return { ...p, rocks, table: 0, lantern: ph === "night" || fam === "fog", bucket: ctx.band === "hot", cloth: !wet, plant: ph === "dusk" ? true : null };
-  if (ph === "dawn" || ph === "morning") return { ...p, gate: true };
+  if (ph === "dawn" || ph === "morning") return { ...p, gate: true, church: ph === "dawn" };
   const table = wet || fam === "exceptional" ? 4 : ph === "night" ? 3 : 2;
   return { ...p, rocks, table, lantern: ph === "night" || ph === "dusk" || fam === "fog", bucket: ctx.band === "hot" };
 }
@@ -486,6 +507,14 @@ function tableDecor(run, S, st, keep, stage) {
     },
   });
 }
+// The church at dawn, on another card than the gate's (with room for its tower).
+function churchDecor(run, S, st, keep) {
+  const sp = S.church;
+  return standDecor(run, "church", sp.w, sp.h, {
+    at: 0.3, minW: 220, keep, ok: (c) => c.el !== cardOf(st.gate) && (c.room == null || c.room >= sp.h + 8),
+    draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); },
+  });
+}
 function gateDecor(run, S, keep) {
   const sp = S.gate;
   return standDecor(run, "gate", sp.w, sp.h, { at: 0.5, minW: 200, keep, draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); } });
@@ -501,6 +530,7 @@ function decorate(run, st, S, ctx) {
   const keepRocks = ctx.part === "day" ? () => !dayGate() : null;
   if (D.banner && !live(st.banner)) st.banner = bannerDecor(run, S, "tineri");
   if (D.gate && !live(st.gate)) st.gate = gateDecor(run, S, dayGate);
+  if (D.church && !live(st.church)) st.church = churchDecor(run, S, st, () => { const c = run.ctx(); return c.part === "day" && c.phase === "dawn"; });
   if (D.rocks != null && !live(st.rocks)) st.rocks = rocksDecor(run, S, keepRocks);
   if (D.table != null && !live(st.table)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
   return D;
@@ -794,6 +824,20 @@ async function meadow(run, st, S, ctx, side, D) {
 }
 
 // ---- the day: the ride
+// A rider's dress: the cloak in bad weather (not the Tineri), the Tineri's
+// ribbons, snow on the cap and the horse's back, the leader's sash and mace,
+// the piper's pipe; a glow at night and in fog (the leader's always); breath
+// in the cold.
+function riderDress(run, S, ctx, look, group, role, el) {
+  if (cloaked(group, ctx)) run.wear(el, S.cloak, null, null, "cloak");
+  if (group === "tineri") run.wear(el, S[`ribbons${ribbonsOf(ctx)}`], null, null, "ribbons");
+  if (ctx.family === "snow") run.wear(el, S[`snow_${group}`], null, null, "snow");
+  if (role === "leader") run.wear(el, S.leader, null, null, "leader");
+  if (role === "piper") run.wear(el, S.pipe, null, null, "pipe");
+  LOOKS.dress(run, el, look, { glow: role === "leader" || ctx.phase === "night" ? 80 : 0, brow: [2, 8] });
+  const mouths = ctx.band === "freezing" ? [[20, 20], [3, 10]] : ctx.band === "cold" ? [[20, 20]] : null;
+  if (mouths) follow(run, el, breather(run, mouths, { every: 1300 }), 150);
+}
 // One group rides the card tops in order: the leader (the red sash, the mace
 // upright), the banner bearer, a rider, on wide screens the piper (a note
 // every other leg). Coats by chance; the cloak in bad weather (not the
@@ -806,7 +850,7 @@ async function ride(run, S, ctx, group, o) {
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 64);
   const legs0 = cards.length >= 2 ? route(cards, 30, innerWidth, innerHeight, o.side, Math.random, o.start ? (c) => c.el === o.start : null) : null;
   const legs = legs0 && legs0.slice(0, 3);
-  const bf = bannerFrame(ctx), cloak = cloaked(group, ctx), rib = ribbonsOf(ctx), wet = windOf(ctx) === 0 || ctx.family === "storm";
+  const bf = bannerFrame(ctx), wet = windOf(ctx) === 0 || ctx.family === "storm";
   const roles = ["leader", "banner", "plain", "piper"].slice(0, o.n);
   // who passes: a rider per role, or on foot a young man and his horse
   const M = [];
@@ -828,16 +872,8 @@ async function ride(run, S, ctx, group, o) {
         n: 4, cycle: m.kind === "horse" ? cycle * 1.4 : cycle,
         dress: (el) => {
           el.style.opacity = "0";
-          if (m.kind === "rider") {
-            if (cloak) run.wear(el, S.cloak, null, null, "cloak");
-            if (group === "tineri") run.wear(el, S[`ribbons${rib}`], null, null, "ribbons");
-            if (ctx.family === "snow") run.wear(el, S[`snow_${group}`], null, null, "snow");
-            if (m.role === "leader") run.wear(el, S.leader, null, null, "leader");
-            if (m.role === "piper") run.wear(el, S.pipe, null, null, "pipe");
-            LOOKS.dress(run, el, look, { glow: m.role === "leader" || ctx.phase === "night" ? 80 : 0, brow: [2, 8] });
-            const mouths = ctx.band === "freezing" ? [[20, 20], [3, 10]] : ctx.band === "cold" ? [[20, 20]] : null;
-            if (mouths) follow(run, el, breather(run, mouths, { every: 1300 }), 150);
-          } else if (m.kind === "june") LOOKS.dress(run, el, look, { strips: { snow: S.juneSnow }, glow: 70, mouth: [5, 10] });
+          if (m.kind === "rider") riderDress(run, S, ctx, look, group, m.role, el);
+          else if (m.kind === "june") LOOKS.dress(run, el, look, { strips: { snow: S.juneSnow }, glow: 70, mouth: [5, 10] });
           if (m.role === "banner") {
             const sp = S[`banner_${group}`], b = wearFrame(el, sp, m.kind === "june" ? 4 : 8, m.kind === "june" ? -16 : -18, "banner", Array.isArray(bf) ? 0 : afoot ? 4 : bf);
             if (Array.isArray(bf) && !afoot) run.loop(b.querySelector("img"), sp.w, 520, 2);
@@ -967,6 +1003,31 @@ function shelterBeat(run, st, S, ctx, side) {
   if (!c || c.width >= 300) list.push({ key: "h", sp: S[`idle_${coatOf()}`], name: "horse", x: side * 84, d: -side, stand: IDLE.rug, idle: true, delay: 300 });
   return scene(run, ctx, c, side, list, (C, A) => C.hold([[A.a, FR.stand], [A.b, FR.stand]], 4200), { cx: cx != null ? cx : undefined });
 }
+// dawn, before the ride: the group gathers under the church tower, the
+// leader first, the banner beside him; the horses stand and nod a while,
+// then they ride on (the ride then comes down past the gate).
+function gatherBeat(run, st, S, ctx, side, group, n) {
+  const look = LOOKS.of(ctx), c = sceneCard(run, st.church, 200, { st });
+  const b = firstBox(st.church), tower = b && c && b.card.el === c.el ? b.x + (4 + 1) * 2 : undefined;
+  const roles = ["leader", "banner", "plain", "piper"].slice(0, n), spots = [34, -34, 84, -84];
+  const list = roles.map((role, i) => ({
+    key: role, sp: S[`m_${group}_${coatOf()}`], name: "rider", x: spots[i], d: side, walk: true, delay: i * 650, stand: 0, speed: 80, cycle: 420,
+    dress: (el) => {
+      riderDress(run, S, ctx, look, group, role, el);
+      if (role === "banner") {
+        const bs = S[`banner_${group}`], f = bannerFrame(ctx), w = wearFrame(el, bs, 8, -18, "banner", Array.isArray(f) ? 0 : f);
+        if (Array.isArray(f)) run.loop(w.querySelector("img"), bs.w, 520, 2);
+      }
+    },
+  }));
+  return scene(run, ctx, c, side, list, async (C, A) => {
+    // they stand together under the tower; the horses nod
+    const all = roles.map((r) => A[r]);
+    if (!(await C.hold(all.map((a, i) => [a, i % 2 ? [1, 0] : [0, 1]]), 2600, 520))) return false;
+    all.forEach((a) => C.pose(a, 0));
+    return C.wait(300);
+  }, { cx: tower != null ? tower : undefined });
+}
 const BEAT_FN = { saddle: saddleBeat, hora: horaBeat, feast: feastBeat, rest: restBeat, shelter: shelterBeat };
 
 // ---- one sequence
@@ -983,8 +1044,15 @@ async function play(run, ctx) {
     const group = FORCE.group || groupOf(), beat = FORCE.beat || beatFor(ctx);
     const second = beat === "second" ? laterGroup(group) : null, n = riderCount(innerWidth);
     const start = D.gate ? cardOf(st.gate) : null;
+    // dawn: first the group gathers under the church tower (on foot in
+    // exceptional weather they go straight to the ride)
+    const gather = D.church && st.church && !st.church.dead && !!firstBox(st.church) && ctx.family !== "exceptional";
+    if (gather) {
+      await gatherBeat(run, st, S, ctx, side, group, n);
+      if (!(await run.settle(1500))) return;
+    }
     if (!(await ride(run, S, ctx, group, { side, n, start, longNotes: beat === "second" && !second }))) return;
-    if (beat === "second") {
+    if (gather) { /* the gathering was this dawn's closing beat */ } else if (beat === "second") {
       if (second && (await run.settle(1500))) await ride(run, S, ctx, second, { side: -side, n, start });
     } else if (await run.settle(1500)) await BEAT_FN[beat](run, st, S, ctx, -side);
   }
@@ -1011,7 +1079,7 @@ defineSeason({
     decor: { name: "the rocks", id: "rocks", min: 1 },
   },
   internals: {
-    JB_PAL, ART, sprites, GROUPS, GROUP, COAT_IDS, RIDER, HEADS, JUNE, JUNE_AIR, DANCER, BLANKET, MACE, ROCKS, TABLE, GATE, BANNER_T, FR, IDLE, FORCE,
+    JB_PAL, ART, sprites, GROUPS, GROUP, COAT_IDS, RIDER, HEADS, JUNE, JUNE_AIR, DANCER, BLANKET, MACE, ROCKS, TABLE, GATE, CHURCH, BANNER_T, FR, IDLE, FORCE,
     groupOf, coatOf, laterGroup, cloaked, ribbonsOf, bannerFrame, beatFor, tossPlan, throwPlan, decorPlan, riderCount, BEATS, FAVOURED, EARLY, horseClear,
   },
 });

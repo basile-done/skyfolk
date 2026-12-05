@@ -204,15 +204,15 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `ignat` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
 | `christmas` | Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
 | `anul-nou` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers | 4–9 Jan (days 6–7 Jan) |
+| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
 | `dragobete` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
 | `maslenita` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
 | `cucii` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
 | `lazarelul` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
-| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste` | Paște, Orthodox Easter: red eggs, the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
 | `junii-brasovului` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
 | `caloianul` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
 | `paparuda` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
@@ -222,13 +222,13 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `unu-iunie` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
 | `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 **France** (`france`):
 
 | Id | Show | When |
 | --- | --- | --- |
-| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, and the real sky read for winter's end | 2 Feb |
+| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, the crib's santons wrapped and packed away, and the real sky read for winter's end | 2 Feb |
 | `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
 | `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
 | `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
@@ -240,7 +240,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | --- | --- | --- |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
-| `martinstag-de` | Martinstag: lanterns, a goose, the riderless white horse, the bonfire and bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
 
 **Netherlands** (`netherlands`):
 
@@ -254,7 +254,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 
 | Id | Show | When |
 | --- | --- | --- |
-| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth and the first visitor | 6–9 Jan (days 7–9 Jan) |
+| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
 | `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
 | `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
 

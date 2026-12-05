@@ -1,7 +1,8 @@
 // Sfântul Ilie on the mock dashboard: the lead-up's apiary (bees between the
 // hive and the flowers, the beekeeper's smoker, the eve's dark cloud), the
-// day's fire chariot (high and small in fair weather; twice, big and with a
-// spark shower in a real storm; only its glow in fog; the only light at night,
+// day's fire chariot and its dark driver (high and small in fair weather,
+// shading his eyes; twice, big and with a spark shower in a real storm, the
+// whip arm up with the sky's lightning; only its glow in fog; the only light at night,
 // with fireflies by the hives), the honey on the cards and the honey scene,
 // and the afterglow (a scorched trail, the hives carried away, an apple).
 // (Scrolling, dialogs, teardown, reduced motion: the conformance suites.)
@@ -68,13 +69,16 @@ describe("sf-ilie", () => {
       const el = T.ilie.actors("chariot")[0];
       await T.sleep(2500);
       const r = __rect(el);
-      return { fixed: "sfFixed" in el.dataset, w: Math.round(r.width), top: Math.round(r.top), vh: innerHeight, glow: !!el.querySelector(".glow"), bees: T.ilie.bees() };
+      // mid-sky the driver shades his eyes and looks for clouds (frames 8–11)
+      const look = await T.until(() => !el.isConnected || el.dataset.pose === "8", 20000);
+      return { fixed: "sfFixed" in el.dataset, w: Math.round(r.width), top: Math.round(r.top), vh: innerHeight, glow: !!el.querySelector(".glow"), bees: T.ilie.bees(), look: el.dataset.pose === "8" && !!look };
     });
     assert.ok(c.fixed, "fixed to the screen");
     assert.ok(c.w <= 115, `small (${c.w} px)`);
     assert.ok(c.top < c.vh * 0.25, `high (${c.top} px)`);
     assert.ok(c.glow, "a glow");
     assert.equal(c.bees, 0, "the bees hide while it passes");
+    assert.ok(c.look, "the driver shades his eyes mid-sky");
     await until(p, () => T.ilie.actors("keeper")[0] && T.ilie.onCard(T.ilie.actors("keeper")[0]), null, 20000);
     await until(p, () => T.decor("share").length, null, 40000);
     const s = await p.evaluate(async () => {
@@ -95,16 +99,25 @@ describe("sf-ilie", () => {
     await setup(p);
     await until(p, () => T.ilie.actors("chariot")[0], null, 15000);
     const r = await p.evaluate(async () => {
-      const seen = new Set();
-      let w = 0, shower = false, bigTop = 0;
+      const seen = new Set(), poses = new Set();
+      let w = 0, shower = false, bigTop = 0, whipFlash = 0;
+      const flash = document.querySelector("#skyfolk-layer .flash");
       const t0 = performance.now();
-      while (performance.now() - t0 < 70000 && !(seen.size >= 2 && shower)) {
-        for (const el of T.ilie.actors("chariot")) { seen.add(el); const r = __rect(el); w = Math.max(w, r.width); bigTop = Math.max(bigTop, r.top); }
+      while (performance.now() - t0 < 70000 && !(seen.size >= 2 && shower && poses.has("4"))) {
+        for (const el of T.ilie.actors("chariot")) {
+          seen.add(el); const r = __rect(el); w = Math.max(w, r.width); bigTop = Math.max(bigTop, r.top);
+          if (el.dataset.pose) poses.add(el.dataset.pose);
+          if (el.dataset.pose === "4" && flash && +getComputedStyle(flash).opacity > 0.05) whipFlash++;
+        }
         if (!T.ilie.actors("chariot").length && [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => e.style.boxShadow).length >= 6) shower = true;
         await T.sleep(40);
       }
-      return { n: seen.size, w: Math.round(w), shower, low: bigTop > innerHeight * 0.2, hive: T.ilie.hive(), bees: T.ilie.bees(), part: sfTest.SHOW.run.ctx().family };
+      return { n: seen.size, w: Math.round(w), shower, low: bigTop > innerHeight * 0.2, hive: T.ilie.hive(), bees: T.ilie.bees(), part: sfTest.SHOW.run.ctx().family, poses: [...poses].sort(), flash: !!flash, whipFlash };
     });
+    assert.ok(r.flash, "the storm sky has its own lightning");
+    assert.ok(r.poses.includes("4"), `the whip arm rises with the sky's lightning (${r.poses})`);
+    assert.ok(!r.poses.includes("8"), "no looking for clouds in a storm");
+    assert.ok(r.whipFlash > 0, "the arm is up when the flash comes");
     assert.equal(r.part, "storm");
     assert.ok(r.n >= 2, `${r.n} passes`);
     assert.ok(r.w >= 150, `big (${r.w} px)`);

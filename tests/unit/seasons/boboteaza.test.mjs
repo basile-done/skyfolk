@@ -1,6 +1,8 @@
 // Boboteaza and Sf. Ion: the dates (lead-up 4–5 Jan, the days 6–7 Jan,
 // afterglow 8–9 Jan), which scene plays when, the weather choices (ice,
-// shivering, a mild winter), the card choices and the sprite data.
+// shivering, a mild winter), the card choices and the sprite data (the
+// small plain wooden cross the swimmers race for; the winner holds it up,
+// the others clap).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -86,9 +88,9 @@ describe("Boboteaza: the story's beats", () => {
 
 describe("Boboteaza: cards", () => {
   const c = (left, top, width, height = 60, el = {}) => ({ left, top, width, height, el, l: left, r: left + width });
-  test("climbCard: a low card over the float, not one under the river", () => {
+  test("climbCard: a low card over the cross, not one under the river", () => {
     const a = c(0, 200, 300), low = c(320, 600, 300), lowFar = c(800, 640, 300), under = c(0, 760, 300);
-    assert.equal(I.climbCard([a, low, lowFar, under], 450, 800), low, "over the float");
+    assert.equal(I.climbCard([a, low, lowFar, under], 450, 800), low, "over the cross");
     assert.equal(I.climbCard([a, low, lowFar, under], 300, 800), low, "the nearer of the lowest two");
     assert.equal(I.climbCard([under], 100, 800), null);
   });
@@ -112,11 +114,32 @@ describe("Boboteaza: sprites", () => {
       assert.deepEqual(fs.slice(0, 4).map(empty), [true, false, true, false]);
     }
   });
-  test("no cross anywhere: the swimmers race for a plain wooden block", () => {
-    const fl = I.ART.float.frames[0];
-    for (const row of fl) assert.match(row, /^\.*[^.]+\.*$/, "each row one solid run");
-    assert.ok(fl.length <= 4 && fl[0].length <= 8, "small");
-    assert.doesNotMatch(fl.join(""), /[nwy]/, "wood colours only");
+  test("the cross they race for: small, plain wood (two bars, nothing on it: no figure, no other colour)", () => {
+    const x = I.ART.cross.frames[0];
+    assert.deepEqual([x[0].length, x.length], [6, 7], "small");
+    assert.match(x.join(""), /^[.Ta]*$/, "wood colours only");
+    const wide = x.map((r) => r.replace(/\./g, "").length);
+    assert.deepEqual(wide, [2, 6, 6, 2, 2, 2, 2], "an upright and one crossbar");
+    // wrapped in the blanket: the same top above a fold of the blanket's colours
+    assert.deepEqual(I.CROSS_WRAP.slice(0, 3), x.slice(0, 3));
+    assert.match(I.CROSS_WRAP.slice(3).join(""), /^[mcTa]*$/);
+  });
+  test("in the water: the winner holds the cross up above his head, his hand on it and clear of his hair; the others clap, hands up; the stroke frames have no cross", () => {
+    assert.deepEqual(size(I.SWIM), [16, 15, 5]);
+    const wood = (f) => f.join("").replace(/[^T]/g, "").length;
+    assert.equal(wood(I.SWIM[0]) + wood(I.SWIM[1]) + wood(I.SWIM[3]) + wood(I.SWIM[4]), 0);
+    const won = I.SWIM[I.SWIM_FR.won];
+    assert.ok(wood(won) >= 6, "the cross in his hand");
+    const head = won.findIndex((r) => r.includes("aaaa."));
+    assert.ok(won.slice(0, head).join("").includes("TTTaTT"), "held up high, the crossbar above his head");
+    const foot = won.reduce((y, r, i) => (/T/.test(r) ? i : y), -1);
+    assert.ok(head - foot >= 3, "his arm between the cross and his hair");
+    assert.match(won[foot], /sT/, "his hand on it");
+    // the others: the swimming rows below the hands are the same; the hands open, then together
+    const [open, shut] = [I.SWIM[I.SWIM_FR.clap], I.SWIM[I.SWIM_FR.clap + 1]];
+    assert.deepEqual(open.slice(6), shut.slice(6));
+    assert.equal(open[5], "...........s.s..");
+    assert.equal(shut[5], "............s...", "the hands meet");
   });
   test("ribbons go into the mane one by one", () => {
     const red = (f) => f.join("").split("r").length - 1;

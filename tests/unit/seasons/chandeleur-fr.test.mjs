@@ -169,11 +169,13 @@ describe("the sprites", () => {
   const size = (fr) => [fr[0][0].length, fr[0].length, fr.length];
   test("sizes and frame counts; every frame of a sprite the same size", () => {
     assert.deepEqual(size(I.COOK), [16, 20, 14]);
-    assert.deepEqual(size(I.CHILD), [12, 15, 14]);
-    assert.deepEqual(size(I.CHILD_CARRY), [12, 15, 14]);
+    assert.deepEqual(size(I.CHILD), [12, 15, 17]);
+    assert.deepEqual(size(I.CHILD_CARRY), [12, 15, 17]);
     assert.deepEqual(size(I.CREPE), [10, 4, 5]);
-    assert.deepEqual(size(I.HELD), [6, 3, 2]);
+    assert.deepEqual(size(I.HELD), [6, 3, 4]);
     assert.deepEqual(size([I.BOX]), [8, 6, 1]);
+    assert.deepEqual(size(I.PACKBOX), [8, 6, 6]);
+    assert.deepEqual(size(I.SANTON), [8, 10, 6]);
     assert.deepEqual(size([I.SPARKLE]), [5, 5, 1]);
     assert.deepEqual(size(I.SIGN), [9, 9, 3]);
     assert.deepEqual(size(I.KITCHEN), [22, 11, 7]);
@@ -214,6 +216,30 @@ describe("the sprites", () => {
   });
   test("the dark glasses stay on when they look up (frame 10: the eye row one higher)", () => {
     for (const k of ["cookShades", "childShades"]) I.ART[k].frames.forEach((f, i) => assert.ok(/[^.]/.test(f.join("")), `${k} ${i}`));
+  });
+  test("the crib put away: four santons (a shepherd, a miller, the ox, the donkey), each wrapped in paper; the box fills one by one and closes", () => {
+    assert.deepEqual(I.SANTONS, [0, 1, 2, 3]);
+    assert.deepEqual(I.WRAPPED, [4, 4, 5, 5], "the figures wrapped standing, the animals low");
+    for (const k of I.WRAPPED) assert.ok(/q/.test(I.SANTON[k].join("")) && !/[sbnDu]/.test(I.SANTON[k].join("")), `wrapped ${k}: paper only`);
+    for (const k of I.SANTONS) assert.ok(!/q/.test(I.SANTON[k].join("")), `santon ${k}: no paper`);
+    // each santon is about as tall as the child's waist, and stands on the bottom row
+    for (const f of I.SANTON) assert.ok(/[^.]/.test(f[f.length - 1]), "on the bottom row");
+    const paper = (f) => [...f.join("")].filter((c) => c === "q" || c === "Q").length;
+    for (let k = 1; k <= 4; k++) assert.ok(paper(I.PACKBOX[k]) > paper(I.PACKBOX[k - 1]), `box ${k}`);
+    assert.deepEqual(I.PACKBOX[5], I.BOX, "the closed box is the box that goes up");
+    assert.equal(I.WRAP, 14);
+    assert.deepEqual(I.PAT, [15, 16]);
+    assert.deepEqual(size(I.HELD.slice(2)), [6, 3, 2], "a wrapped figure and a wrapped animal in the child's hands");
+  });
+  test("the crib's row fits right of the wardrobe and its chair, and Mamie past it on a card of PACK.card px", () => {
+    const S = { armoire: (I.ARMOIRE[0][0].length + 2) * 2, santon: (I.SANTON[0][0].length + 2) * 2, box: (I.PACKBOX[0][0].length + 2) * 2 };
+    assert.ok(I.PACK.at >= 8 + S.armoire, "after the wardrobe's box");
+    assert.equal(I.PACK.box, S.box);
+    assert.ok(I.PACK.work - 14 >= I.PACK.box - 4 && I.PACK.work + 14 <= I.PACK.first + 4, "the child's place between the box and the first santon");
+    assert.equal(I.PACK.w, I.PACK.first + I.PACK.step * (I.SANTONS.length - 1) + S.santon);
+    assert.ok(I.PACK.step >= S.santon, "the santons do not overlap");
+    assert.ok(I.PACK.at + I.PACK.w + 22 + 18 + 26 <= I.PACK.card, "Mamie past the row, inside the card");
+    assert.ok(I.PACK_WAIT >= 20000, "the child is held at the stop for the whole packing act (about 15 s), past groupPass's default 12 s");
   });
   test("the sign's faces: a blue snowflake, a seedling on cream; the edge-on frame neither face's colour", () => {
     assert.ok(/u/.test(I.SIGN[0].join("")) && !/[gw]/.test(I.SIGN[0].join("")));

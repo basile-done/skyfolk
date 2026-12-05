@@ -122,9 +122,10 @@ describe("weather, phase and temperature", () => {
     assert.ok(RS.some((r) => I.throwPlan(ctx("day", 0, { band: "freezing" }), r).throws.some((x) => x.drop)), "a frost: sometimes it lands by his boots");
     assert.equal(I.throwPlan(ctx("day", 0, { condition: "windy" }), 0.3).dx, 6);
   });
-  test("decorations: the banner on Friday; the rocks and the table on Saturday; the gate at dawn and in the morning of the day, else the rocks and the table", () => {
+  test("decorations: the banner on Friday; the rocks and the table on Saturday; the gate at dawn and in the morning of the day (the church tower too at dawn), else the rocks and the table", () => {
     const f = I.decorPlan(ctx("lead", 0));
-    assert.deepEqual([f.banner, f.rocks, f.table, f.gate], [true, null, null, false]);
+    assert.deepEqual([f.banner, f.rocks, f.table, f.gate, f.church], [true, null, null, false, false]);
+    assert.equal(I.decorPlan(ctx("lead", 1, { phase: "dawn" })).church, false, "no church before the day");
     const s = I.decorPlan(ctx("lead", 1));
     assert.deepEqual([s.rocks, s.table, s.cloth], [1, 0, true]);
     assert.equal(I.decorPlan(ctx("lead", 1, { family: "rain", condition: "rainy" })).cloth, false, "the cloth is not laid in the rain");
@@ -132,6 +133,7 @@ describe("weather, phase and temperature", () => {
     for (const phase of PHASES) {
       const d = I.decorPlan(ctx("day", 0, { phase })), gate = phase === "dawn" || phase === "morning";
       assert.equal(d.gate, gate, phase);
+      assert.equal(d.church, phase === "dawn", `${phase}: the church tower where they gather, at dawn only`);
       assert.equal(d.rocks != null && d.table != null, !gate, phase);
       assert.equal(d.lantern, phase === "night" || phase === "dusk", phase);
     }
@@ -238,10 +240,21 @@ describe("sprite data", () => {
       frames.forEach((f, k) => assert.equal(cross(f), false, `${name} ${k}`));
     }
   });
+  test("the church at dawn: a building outline (walls, roofs, openings) with the small plain cross on its tower, a tower taller than a rider", () => {
+    assert.deepEqual(size([I.CHURCH]), [19, 37]);
+    assert.ok(/^[.UVKC]+$/.test(I.CHURCH.join("")), "walls, roofs, openings and the cross only");
+    assert.equal(I.CHURCH.join("").split("C").length - 1, 5, "a small plain cross");
+    assert.ok(I.CHURCH.slice(0, 3).join("").replace(/\./g, "").split("").every((c) => c === "C"), "on top of the tower only");
+    assert.ok(I.CHURCH.slice(3).every((r) => !r.includes("C")), "nowhere else");
+    assert.ok(I.CHURCH.length > 22 + 4, "the tower stands over the riders (22 px)");
+    const top = I.CHURCH.findIndex((r) => r.includes("V")), nave = I.CHURCH.findIndex((r) => r.slice(8).includes("V"));
+    assert.ok(nave - top >= 12, "a tall tower over the nave");
+    assert.equal(I.ART.church.pal, I.JB_PAL);
+  });
 });
 
 describe("content", () => {
-  test("the show's source names no clergy, no church and nobody real", () => {
+  test("the show's source names no clergy and nobody real (the church is a building outline only)", () => {
     const src = readFileSync(new URL("../../../src/seasons/junii-brasovului.js", import.meta.url), "utf8");
     for (const w of ["preot", "priest", "biseric", "Toma", "Thomas", "troiț", "hymn", "Hristos"]) assert.ok(!src.includes(w), w);
   });

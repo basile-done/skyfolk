@@ -1,6 +1,7 @@
 // Sfânta Maria and Ziua Marinei (15 August): the five-day window on the
-// calendar, the story's choices per part and weather (pilgrims, sailors, the
-// ship), the card picks, and the sprite rules (sizes, frames, no crosses).
+// calendar, the story's choices per part and weather (pilgrims, the monastery
+// and its candles, sailors, the ship), the card picks, and the sprite rules
+// (sizes, frames, no crosses but the plain one on the monastery, no image on it).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -115,6 +116,19 @@ describe("the story", () => {
     for (let i = 1; i < I.FLAP.length; i++) assert.ok(I.FLAP[i].ms < I.FLAP[i - 1].ms && I.FLAP[i].base >= I.FLAP[i - 1].base);
     assert.equal(I.FLAP[0].base, 0, "limp in the rain");
   });
+  test("the candles: on the eve and on the day, at dusk and night only; in glass jars in rain and storm", () => {
+    for (const phase of ["dusk", "night"]) {
+      assert.equal(I.candleTime(ctx({ phase })), true, phase);
+      assert.equal(I.candleTime(ctx({ part: "lead", dayIndex: 1, phase })), true, `the eve, ${phase}`);
+      assert.equal(I.candleTime(ctx({ part: "lead", dayIndex: 0, phase })), false, "not two days before");
+      assert.equal(I.candleTime(ctx({ part: "after", dayIndex: 0, phase })), false, "not after the feast");
+    }
+    for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(I.candleTime(ctx({ phase })), false, phase);
+    assert.equal(I.candleTime(ctx({ family: "fog", condition: "fog", phase: "morning" })), false, "fog by day: lanterns, not candles");
+    assert.equal(I.candleKind(ctx({ family: "rain", condition: "rainy" })), "jar");
+    assert.equal(I.candleKind(ctx({ family: "storm", condition: "lightning-rainy" })), "jar");
+    for (const family of ["clear", "partly", "cloudy", "snow", "fog", "exceptional"]) assert.equal(I.candleKind(ctx({ family })), "open", family);
+  });
 });
 
 describe("cards for the scenes", () => {
@@ -132,6 +146,22 @@ describe("cards for the scenes", () => {
     assert.equal(I.climbable([low, short, top, edge], 1, 1280, 800), top, "the card at the screen edge cannot be climbed from the left");
     assert.equal(I.climbable([edge], -1, 1280, 800), edge, "but from the right");
     assert.equal(I.climbable([low, short], 1, 1280, 800), null);
+  });
+  test("the monastery's card: the right-most of the top row, wide enough", () => {
+    const a = c(20, 120), b = c(180, 124), d = c(340, 300), narrow = c(500, 120, 90);
+    assert.equal(I.lastCard([a, b, d, narrow], 130), b, "the lower card further right is not on the top row; the narrow one is too small");
+    assert.equal(I.lastCard([a, c(180, 170)], 130), a, "a card 50 px lower is another row");
+    assert.equal(I.lastCard([narrow], 130), null);
+  });
+  test("a route to the monastery ends on its card; home starts from it; never turning round", () => {
+    const M = {}, g = (x0, x1, el = {}) => ({ x0, x1, y: 100, c: { el } });
+    const L = [g(10, 100), g(130, 200, M), g(230, 300)];
+    assert.deepEqual(I.toMonastery(L, 1, M), L.slice(0, 2), "cut at the monastery: they go in at the gate");
+    assert.equal(I.toMonastery([g(10, 100), g(130, 60), g(230, 300, M)], 1, M), null, "not on the way (the route turns before it)");
+    assert.equal(I.toMonastery(L, 1, {}), null);
+    const H = [g(300, 200, M), g(170, 60)];
+    assert.deepEqual(I.fromMonastery(H, -1, M), H);
+    assert.equal(I.fromMonastery([g(300, 200), g(170, 60, M)], -1, M), null, "home starts at the monastery");
   });
   test("the walkers never turn round: the route is cut at the first leg the other way", () => {
     const g = (x0, x1) => ({ x0, x1, y: 100 });
@@ -192,6 +222,49 @@ describe("sprite data", () => {
     }
     assert.deepEqual(size([I.LIGHTHOUSE]), [8, 17]);
     assert.deepEqual(size([I.WAVES]), [16, 8]);
+  });
+  test("the monastery: 35 × 29, white walls, a shingle roof, a gate and a sand tray; the small plain cross on its tower and no picture; snow whitens only the roofs", () => {
+    assert.deepEqual([I.MON_W, I.MON_H], [35, 29]);
+    assert.deepEqual(size([I.MONASTERY]), [I.MON_W, I.MON_H]);
+    assert.deepEqual(size([I.MONASTERY_SNOW]), [I.MON_W, I.MON_H]);
+    const all = I.MONASTERY.join("");
+    for (const ch of ["W", "f", "F", "Y", "j", "k"]) assert.ok(all.includes(ch), `has ${ch}`);
+    assert.match(all, /^[.WSfFYjkab]*$/, "walls, shingles, sand, windows, the gateway and wood only");
+    // the small plain cross on the tower's cap, and nothing else above it: the cap's top row is two shingles
+    assert.deepEqual(I.MONASTERY.slice(0, I.MON_TOP).map((r) => r.replace(/\./g, "")), ["F", "FFF", "F"]);
+    assert.deepEqual([0, 1, 2].map((y) => I.MONASTERY[y].indexOf("F")), [30, 29, 30]);
+    assert.equal(I.MONASTERY[I.MON_TOP].replace(/\./g, ""), "FF");
+    // the gate is open and the tray stands left of it, where the walkers come from
+    assert.equal(I.MONASTERY[25][I.MON_GATE], "k");
+    assert.equal(I.MONASTERY[23][I.MON_TRAY], "Y");
+    assert.ok(I.MON_TRAY < I.MON_GATE);
+    for (let y = 0; y < I.MON_H; y++) for (let x = 0; x < I.MON_W; x++) {
+      const a = I.MONASTERY[y][x], b = I.MONASTERY_SNOW[y][x];
+      if (a !== b) assert.ok("fF".includes(a) && b === "n" && y >= I.MON_TOP, `snow on the roofs only, never on the cross (${x}, ${y})`);
+    }
+    assert.ok(I.MONASTERY_SNOW.join("").includes("n"));
+  });
+  test("the candles: small and steady, in the tray's sand; no more than the slots", () => {
+    assert.deepEqual(size([I.CANDLE]), [2, 3]);
+    assert.deepEqual(size([I.CANDLE_SHORT]), [2, 2]);
+    for (const f of [I.CANDLE, I.CANDLE_SHORT]) assert.ok(f.every((r) => r[1] === "."), "one pixel wide (the second column is clear)");
+    assert.deepEqual(size([I.CANDLE_JAR]), [3, 3]);
+    for (const f of [I.CANDLE, I.CANDLE_SHORT, I.CANDLE_JAR]) assert.equal(f.join("").split("L").length - 1, 1, "one flame pixel");
+    for (const k of ["candle", "candleShort", "candleJar", "flicker"]) { assert.equal(I.ART[k].ring, false, k); assert.ok(!I.ART[k].scale || I.ART[k].scale === 2); }
+    for (const [kind, slots] of Object.entries(I.MON_SLOTS)) {
+      assert.ok(slots.length >= 3 && slots.length <= 5, kind);
+      for (const p of slots) {
+        const f = { candle: I.CANDLE, candleShort: I.CANDLE_SHORT, candleJar: I.CANDLE_JAR }[p.k];
+        assert.equal(p.y + f.length, 23, `${kind}: stands on the sand (row 23)`);
+        for (let x = p.x; x < p.x + f[0].length; x++) if (f.some((r) => r[x - p.x] !== ".")) assert.equal(I.MONASTERY[23][x], "Y", `${kind}: over the tray`);
+      }
+      const xs = slots.flatMap((p) => Array.from({ length: { candleJar: 3 }[p.k] || 1 }, (_, i) => p.x + i));
+      assert.equal(new Set(xs).size, xs.length, `${kind}: never one on another`);
+    }
+  });
+  test("no wayside shrine: the sources for the walk name the monastery and the candles only", () => {
+    assert.equal(I.SHRINE, undefined);
+    assert.ok(!Object.keys(I.ART).some((k) => /shrine/i.test(k)));
   });
   test("snow overlays: on the outlined grid of their character, only white, only near the top", () => {
     for (const [base, snow] of [["woman", "womanSnow"], ["man", "manSnow"], ["man0", "man0Snow"], ["kid", "kidSnow"], ["sailor", "sailorSnow"]]) {

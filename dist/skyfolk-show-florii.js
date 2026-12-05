@@ -2,26 +2,31 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "florii";
-export const helpers = ["wind"];
+export const helpers = ["church","trail","wind"];
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, orthodoxEaster, out, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
+const { CSS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
 { // the show's own code
-// florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
+// florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: in the morning two families walk to a small church far off with their willow and come back with the same branches while its bell swings, and at home the bundle is put up behind a small gold-framed picture on a shelf; then the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
 // Florii is Palm Sunday in the Orthodox calendar. In Romania willow branches
-// with silver catkins (mâțișori) take the place of palms: people bring
-// branches home and put them at the door and the windows, and it is the name
-// day of everyone named after a flower (Florin, Florina, Viorica, Margareta…).
-// It is a religious feast: following the agreed rule only the folk custom and
-// nature are shown (a child, a grandmother, a willow, spring), never clergy,
-// a church, icons, crosses, a procession or the Gospel scene. The Monday and
-// Tuesday after are in Holy Week: the afterglow is QUIET, the bundles simply
-// stay where they were put (in wind their catkins sway a little), nothing else.
+// with silver catkins (mâțișori) take the place of palms: people take the
+// branches to church in the morning and bring them home, put them at the
+// icons and at the door and the windows, and it is the name day of everyone
+// named after a flower (Florin, Florina, Viorica, Margareta…). The show
+// draws what people do: the walk there and back with the willow (the church
+// a small plain outline far off on a card, a small plain cross on its tower,
+// the bell swinging), and the bundle put up at home behind a small
+// gold-framed picture, too small to read. The rite stays out: no clergy, no
+// service or blessing, no procession with religious objects, no Gospel scene,
+// no readable icon. The Monday and Tuesday after are in Holy Week: the
+// afterglow is QUIET, the bundles simply stay where they were put (in wind
+// their catkins sway a little), nothing else.
 //
-// Card-tied (fade on scroll and come back): the twigs and the bundles
-// (run.decorate), the name-day greeting (a decoration scene), the walkers
-// (cardPass), the bees at the catkins (drawn inside the bundles' boxes).
+// Card-tied (fade on scroll and come back): the twigs, the bundles, the
+// church and the shelf (run.decorate), the name-day greeting (a decoration
+// scene), the walkers (cardPass, the second family on the first one's trail),
+// the bees at the catkins (drawn inside the bundles' boxes).
 // Fixed to the screen: the willow at the edge and the gathering under it, the
 // swallows and the butterfly (flyby), catkin fluff in the wind.
 // Weather: rain (an umbrella over the walkers, rain beads on the catkins),
@@ -29,6 +34,8 @@ const { CSS, DATE, DECOR, LOOKS, PAL, blank, breath, breather, cardPass, defineS
 // wind (catkin fluff drifts across the screen; afterwards the bundles sway),
 // sunny and mild (bees at the catkins, a butterfly), night (no gathering, no
 // bees: the bundles rest, a lantern glow on the walkers), freezing (breath).
+// The church walk is the morning's: where a day has no morning it does not
+// play, and the rest of the day plays as before.
 
 // ---- art
 const FL_PAL = {
@@ -196,6 +203,27 @@ const SWALLOWS = [SW_UP, SW_DOWN].map((a) => {
   return stamp(stamp(stamp(blank(46, 16), a, 0, 5), b, 17, 0), a, 34, 8);
 });
 
+// A second family walking to church: the same two in other colours (a
+// wine kerchief, a blue cardigan, a red spring coat).
+const FL_PAL2 = { ...FL_PAL, h: "#6b2b33", m: "#4f6a8a", f: "#3a4636", e: "#c0504d" };
+
+// A small village church far off, facing right (churchRows, helper family
+// church: a plain outline, the bell tower with its pointed roof, an open
+// belfry and the small plain cross, the nave, the lower apse).
+const CHURCH = churchRows(19, 23, { nave: 5, bell: true });
+const CHURCH_PAL = { ...FL_PAL, U: "#efe9dc", V: "#5d6472", K: "#3b302c", C: "#c9a43c" };
+// The bell in the belfry (3 × 3, no outline) and where it hangs on the
+// church's outlined grid (px): it swings about its top.
+const BELL = [".y.", "yyy", "yyy"];
+const BELL_AT = [8, 24];
+// At home: a small shelf with a gold-framed picture too small to read
+// (16 × 20): bare (0), and with the bundle put up behind it (1 dry, 2 rain
+// beads, 3 a pinch of snow).
+const PICTURE = ["GGGGGG", "GOOOOG", "GOPPOG", "GOPPOG", "GOOPOG", "GOOOOG", "GGGGGG"];
+const SHELF_BASE = stamp(stamp(blank(16, 20), PICTURE, 5, 8), ["bbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaa", "..a..........a..", "..a..........a..", ".aa..........aa."], 0, 15);
+const SHELF = [SHELF_BASE, ...[DRY, BEADED, SNOWY].map((k) => stamp(stamp(blank(16, 20), BUNDLE[k], 1, 0), SHELF_BASE, 0, 0))];
+const SHELF_PAL = { ...FL_PAL, G: "#d4a93a", O: "#6b4426", P: "#d9b98a" };
+
 const ART = {
   gran: { frames: GRAN_STAND, pal: FL_PAL }, kid: { frames: KID, pal: FL_PAL }, kidSnow: { frames: snowTop(KID), ring: false },
   kidGive: { frames: KID_GIVE, pal: FL_PAL }, pair: { frames: PAIR, pal: FL_PAL }, pairSnow: { frames: snowTop(PAIR), ring: false },
@@ -203,6 +231,8 @@ const ART = {
   violet: { frames: [VIOLET], pal: FL_PAL }, twigs: { frames: TWIGS, pal: FL_PAL }, bundle: { frames: BUNDLE, pal: FL_PAL },
   willow: { frames: [WILLOW], pal: FL_PAL }, bee: { frames: BEE, pal: FL_PAL }, butterfly: { frames: BUTTERFLY, pal: FL_PAL },
   swallows: { frames: SWALLOWS, pal: FL_PAL },
+  pair2: { frames: PAIR, pal: FL_PAL2 },
+  church: { frames: [CHURCH], pal: CHURCH_PAL }, bell: { frames: [BELL], ring: false, pal: CHURCH_PAL }, shelf: { frames: SHELF, pal: SHELF_PAL },
 };
 const sprites = lazyArt(ART);
 // Where things go on the outlined grids (px, sprite facing right): the
@@ -241,9 +271,11 @@ function plan(ctx) {
     const tw = twigStages(ctx.dayIndex || 0);
     return { scene: "gather", gather: !w.night, twigs: tw, bees: w.bees && tw.max >= TWIG_FULL, butterfly: w.butterfly && tw.max >= TWIG_FULL, swallows: false, fluff: w.wind, w };
   }
-  if (part === "day") return { scene: "tuck", greet: !w.night, bees: w.bees, butterfly: w.butterfly, swallows: w.swallows, fluff: w.wind, w };
+  // The morning: to church with the branches and home again; the bundle put up at home.
+  if (part === "day" && ctx.phase === "morning") return { scene: "church", shelf: true, bees: w.bees, butterfly: w.butterfly, swallows: w.swallows, fluff: w.wind, w };
+  if (part === "day") return { scene: "tuck", shelf: ctx.phase !== "dawn", greet: !w.night, bees: w.bees, butterfly: w.butterfly, swallows: w.swallows, fluff: w.wind, w };
   // Holy Week: nothing but the bundles, still (a gentle sway in the wind).
-  return { scene: "rest", sway: w.wind, bees: false, butterfly: false, swallows: false, fluff: false, w };
+  return { scene: "rest", shelf: true, sway: w.wind, bees: false, butterfly: false, swallows: false, fluff: false, w };
 }
 // Which end of a card a bundle goes to: the end the child walks towards.
 const tuckEnd = (dir) => (dir < 0 ? -1 : 1);
@@ -548,6 +580,85 @@ async function greeting(run, d) {
   return true;
 }
 
+// ---- the morning of the day: to church and home again
+// The church far off on a card toward one side, its bell swinging in the
+// open belfry (card-tied). Nothing is shown of the service: the families
+// walk towards it and come back with the same branches.
+function churchFor(run, toward) {
+  const st = run.fl;
+  if (st.church && !st.church.dead) return st.church;
+  const S = sprites(), sp = S.church, b = S.bell;
+  const all = upperCards(DECOR.forDecor(run.owner)), roomy = all.filter((c) => (c.room == null || c.room >= sp.h + 6) && c.width >= sp.w + 40);
+  const pool = roomy.length ? roomy : all, c = pool.slice().sort((p, q) => toward * (q.left + q.width / 2 - p.left - p.width / 2))[0];
+  if (!c) return null;
+  return (st.church = run.decorate({
+    id: "church", zone: "centre-top", at: toward > 0 ? 0.8 : 0.2, w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, swing: true },
+    pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    keep: () => { const x = run.ctx(); return x.part === "day" && x.phase === "morning"; },
+    draw(box) {
+      box.el.innerHTML = frameHtml(sp, 0, 0, 0, { cls: "church" }) + imgHtml(b, BELL_AT[0], BELL_AT[1], { cls: "bell", style: "transform-origin:50% 0" });
+      const bell = box.el.querySelector(".bell");
+      if (box.data.swing && bell) run.fx(bell, [{ transform: "rotate(-18deg)" }, { transform: "rotate(18deg)" }], { duration: 900, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+    },
+    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "backwards" }),
+  }));
+}
+// The shelf's card, the same in the morning and in the afternoon: an upper
+// card not in avoid and not the first upper card, where the day's first
+// bundle is tucked; that one only when it is wide enough for both (the
+// bundle at its left end, the shelf in the middle). → a card or null
+const SHELF_SHARE_W = 160;
+function shelfCard(cards, avoid = []) {
+  const up = upperCards(cards), first = up[0], free = up.filter((c) => !avoid.includes(c.el));
+  return free.find((c) => c !== first) || free.find((c) => c === first && c.width >= SHELF_SHARE_W) || null;
+}
+// At home: the shelf with the small gold-framed picture; the bundle is put
+// up behind it when they are back (stage: 0 bare, else the bundle's look + 1).
+function shelfFor(run, stage, avoid = []) {
+  const st = run.fl;
+  if (st.shelf && !st.shelf.dead) return st.shelf;
+  const sp = sprites().shelf, c = shelfCard(DECOR.forDecor(run.owner), avoid);
+  if (!c) return null;
+  return (st.shelf = run.decorate({
+    id: "icon-shelf", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, stage },
+    pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    draw(box) {
+      const look = box.data.stage ? 1 + bundleLook(weatherOf(box.ctx || {})) : 0;
+      box.el.innerHTML = frameHtml(sp, look, 0, 0, { cls: "shelf", foot: true });
+    },
+    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "backwards" }),
+  }));
+}
+function putUp(run, d) {
+  if (!d || d.dead || d.data.stage) return;
+  d.data.stage = 1;
+  DECOR.redraw(d);
+  const b = firstBox(d), el = b && b.el.querySelector(".shelf");
+  if (el) run.fx(el.firstChild, [{ transform: "translateY(3px) scale(.96)" }, { transform: "translateY(0) scale(1)" }], { duration: 520, easing: "ease-out" });
+}
+// The two families walk the cards one way (to church, or home), each child
+// with the same bundle of catkin willow; the second family follows on the
+// first one's trail.
+async function familiesPass(run, ctx, side) {
+  const S = sprites(), look = LOOKS.of(ctx);
+  const lead = pairPass(run, ctx, side, { carry: 3 });
+  const el = run.actor(S.pair2, "family");
+  dress(run, el, look, S.pair2, PAIR_UMBRELLA, S.pairSnow);
+  run.wear(el, S.carry3, PAIR_CARRY[0], PAIR_CARRY[1], "carry");
+  const f = { el, lag: 1500, frame: -2, loop: null };
+  const pose = (q, m) => {
+    const want = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : 0;
+    if (q.frame === want) return;
+    q.frame = want;
+    if (q.loop) { q.loop.forEach((a) => a.cancel()); q.loop = null; }
+    const imgs = [...q.el.querySelectorAll("img.st")];
+    if (want < 0) q.loop = imgs.map((img) => run.loop(img, S.pair2.w, 560, 4));
+    else imgs.forEach((img) => { img.style.transform = `translateX(${-want * S.pair2.w}px)`; });
+  };
+  if (ctx.band === "freezing") follow(run, el, breather(run, PAIR_MOUTHS));
+  await Promise.all([lead, followTrail(run, actorNamed(run, "pair"), [f], { pose })]);
+}
+
 // ---- fixed to the screen
 function swallows(run, d) {
   return flyby(run, {
@@ -571,7 +682,27 @@ async function florii(run, ctx) {
   if (p.fluff) extras.push(run.sleep(1500).then((ok) => ok && fluff(run, side)));
   if (p.butterfly && st.seq % 2 === 1) extras.push(run.sleep(4000).then((ok) => ok && butterfly(run, -side)));
 
-  if (p.scene === "gather") {
+  if (p.scene === "church") {
+    // The morning of the day: the bell swings in the church far off; two
+    // families walk the cards towards it with their bundles of catkin
+    // willow, and come back the other way with the same branches. At home the
+    // bundle is put up behind the small picture on the shelf.
+    if (!(await run.settle(1500))) return;
+    const toward = st.toward || (st.toward = side);
+    const church = churchFor(run, toward), shelf = shelfFor(run, 0, church ? [church.data.el] : []);
+    if (p.swallows && st.seq % 2 === 1) extras.push(run.sleep(5000).then((ok) => ok && swallows(run, -toward)));
+    if (shelf && shelf.data.stage) { // already home: once more to church and back is the next window's
+      if (!(await run.sleep(1500))) return;
+      if (await run.settle(1500)) await familiesPass(run, ctx, st.seq % 2 ? toward : -toward);
+    } else {
+      if (!(await run.sleep(1400))) return;
+      if (await run.settle(1500)) await familiesPass(run, ctx, toward);
+      if (!(await run.sleep(2500))) return; // the bell rings on
+      if (await run.settle(1500)) await familiesPass(run, ctx, -toward);
+      putUp(run, shelf);
+      if (!(await run.sleep(1500))) return;
+    }
+  } else if (p.scene === "gather") {
     // The lead-up: the twigs on the card corners bud a little more; the
     // willow leans in at an edge; the two gather a sprig under it and walk
     // the cards homeward with the growing bundle.
@@ -595,6 +726,7 @@ async function florii(run, ctx) {
     // gives the grandmother a violet for her name day; bees and swallows.
     if (!(await run.settle(1500))) return;
     let d = st.bundles && !st.bundles.dead ? st.bundles : null;
+    if (p.shelf) shelfFor(run, 1, d ? d.data.spots.map((s) => s.el) : []);
     if (!d) {
       const first = upperCards(DECOR.forDecor(run.owner))[0];
       d = bundlesFor(run, first ? [{ el: first.el, end: -1 }] : []);
@@ -603,7 +735,7 @@ async function florii(run, ctx) {
     if (p.bees) extras.push(run.sleep(1000).then((ok) => ok && bees(run, d, 2)));
     if (p.greet && !st.greeted) {
       st.greeted = true;
-      const g = greetingFor(run, d.data.spots.map((s) => s.el));
+      const g = greetingFor(run, [...d.data.spots.map((s) => s.el), ...(st.shelf && !st.shelf.dead ? [st.shelf.data.el] : [])]);
       if (g && !(await greeting(run, g))) return;
     }
     const full = d.data.spots.length >= Math.min(MAX_BUNDLES, upperCards(DECOR.cards).length);
@@ -615,6 +747,7 @@ async function florii(run, ctx) {
     // Monday and Tuesday of Holy Week: the bundles stay where they were put.
     if (!(await run.settle(1500))) return;
     if (!st.bundles || st.bundles.dead) bundlesFor(run, restingSpots(DECOR.forDecor(run.owner)));
+    if (p.shelf) shelfFor(run, 1);
     if (!(await run.sleep(12000))) return;
   }
   await Promise.all(extras);
@@ -639,8 +772,8 @@ defineSeason({
     decor: { name: "the willow bundles", id: "willow-bundles", min: 1 },
   },
   internals: {
-    ART, FL_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
+    ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
+    BEE, BUTTERFLY, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });
 } // end of the show's own code

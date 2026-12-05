@@ -9,8 +9,8 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("florii");
 const {
-  ART, FL_PAL, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-  BEE, SWALLOWS, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
+  ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, CHURCH, BELL, BELL_AT, PICTURE, SHELF, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
+  BEE, SWALLOWS, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -80,11 +80,21 @@ describe("Florii: the beat per part", () => {
   });
   test("the day: the child tucks bundles (a few per walk), the name-day greeting by daylight, swallows, bees in the sun", () => {
     const d = c("day");
-    assert.deepEqual([d.scene, d.greet, d.swallows, d.bees], ["tuck", true, true, true]);
+    assert.deepEqual([d.scene, d.greet, d.swallows, d.bees, d.shelf], ["tuck", true, true, true, true]);
+    assert.equal(c("day", { phase: "dawn" }).shelf, false, "before church the shelf is not shown yet");
     assert.equal(c("day", { phase: "night" }).greet, false);
     assert.ok(TUCKS_PER_PASS >= 1 && TUCKS_PER_PASS <= 3 && MAX_BUNDLES >= 4);
     assert.equal(tuckEnd(1), 1);
     assert.equal(tuckEnd(-1), -1);
+  });
+  test("the morning of the day: to church and home again (the bell, the families with the branches, the bundle put up at home); in every weather", () => {
+    for (const [family, condition] of [["clear", "sunny"], ["rain", "rainy"], ["snow", "snowy"], ["fog", "fog"], ["partly", "windy"], ["storm", "lightning-rainy"]]) {
+      const m = c("day", { phase: "morning", family, condition });
+      assert.deepEqual([m.scene, m.shelf], ["church", true], condition);
+      assert.equal("greet" in m, false, "the greeting is for later in the day");
+    }
+    for (const phase of ["dawn", "afternoon", "dusk", "night"]) assert.equal(c("day", { phase }).scene, "tuck", phase);
+    for (const part of ["lead", "after"]) assert.notEqual(c(part, { phase: "morning" }).scene, "church", part);
   });
   test("afterglow (Holy Week): quiet, only the bundles: no characters, bees, swallows, butterflies or fluff in any weather", () => {
     for (const [family, condition, phase] of [["clear", "sunny", "afternoon"], ["partly", "windy", "morning"], ["rain", "rainy", "morning"], ["snow", "snowy", "dusk"], ["clear", "clear-night", "night"]]) {
@@ -95,6 +105,7 @@ describe("Florii: the beat per part", () => {
     }
     assert.equal(c("after", { family: "partly", condition: "windy" }).sway, true, "the catkins sway in the wind");
     assert.equal(c("after").sway, false);
+    assert.equal(c("after").shelf, true, "the bundle stays put up at home");
   });
   test("afterglow bundles: spread over the upper cards, alternating ends, at most MAX_BUNDLES", () => {
     const cards = Array.from({ length: 12 }, (_, i) => ({ el: { i }, left: (i % 4) * 300, top: 120 + Math.floor(i / 4) * 150, width: 280 }));
@@ -104,6 +115,14 @@ describe("Florii: the beat per part", () => {
     assert.deepEqual(s.slice(0, 4).map((x) => x.end), [-1, 1, -1, 1]);
     assert.ok(new Set(s.map((x) => cards.find((k) => k.el === x.el).top)).size >= 2, "not all in one row");
     assert.equal(restingSpots(cards.slice(0, 2)).length, 2);
+  });
+  test("the shelf's card is never the first upper card, where the day's first bundle goes, unless that card is wide enough for both (the same choice morning and afternoon)", () => {
+    const cards = [100, 100, 100].map((width, i) => ({ el: { i }, left: i * 120, top: 120, width }));
+    assert.equal(shelfCard(cards), cards[1], "the next upper card");
+    assert.equal(shelfCard(cards, [cards[1].el]), cards[2], "and not one it is told to avoid (the church's)");
+    assert.equal(shelfCard(cards.slice(0, 1)), null, "a narrow first card alone: no shelf");
+    const wide = [{ el: {}, left: 0, top: 120, width: SHELF_SHARE_W }];
+    assert.equal(shelfCard(wide), wide[0], "a wide first card holds both");
   });
 });
 
@@ -187,17 +206,37 @@ describe("Florii: sprites", () => {
     assert.equal(CARRY.length, 3);
     for (let i = 1; i < 3; i++) assert.ok(ink(CARRY[i]) > ink(CARRY[i - 1]));
   });
-  test("small things: a violet, a bee, three swallows; only palette colours of the season", () => {
+  test("small things: a violet, a bee, three swallows; only palette colours of the season (and the few added for the second family, the church and the shelf)", () => {
     assert.ok(has([VIOLET[0], VIOLET[1]], "q") && has(VIOLET, "y"));
     assert.equal(BEE.length, 2);
     assert.equal(SWALLOWS.length, 2);
     assert.deepEqual(size(SWALLOWS), [46, 16]);
     assert.ok(SWALLOWS.every((f) => has(f, "r") && has(f, "w")), "red throats, pale bellies");
-    for (const d of Object.values(ART)) if (d.pal) assert.equal(d.pal, FL_PAL);
+    for (const d of Object.values(ART)) if (d.pal) assert.ok([FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL].includes(d.pal));
+    for (const pal of [CHURCH_PAL, SHELF_PAL]) for (const [k, v] of Object.entries(FL_PAL)) assert.equal(pal[k], v, `${k}: the season's colours kept`);
+    assert.deepEqual(Object.keys(FL_PAL2).filter((k) => FL_PAL2[k] !== FL_PAL[k]).sort(), ["e", "f", "h", "m"], "the second family: other clothes only");
   });
-  test("no sacred imagery: the art has no cross shape and no gold halo colour", () => {
+  test("the church far off: a plain outline (walls, roof, openings) with a small plain cross on its tower and the bell in an open belfry", () => {
+    assert.deepEqual(size([CHURCH]), [19, 23]);
+    assert.ok(/^[.UVKC]+$/.test(CHURCH.join("")), "an outline only");
+    assert.equal(count(CHURCH, "C"), 5, "a small plain cross");
+    assert.ok(CHURCH.slice(0, 3).join("").replace(/\./g, "").split("").every((c) => c === "C"), "on top of the tower only");
+    const [bx, by] = BELL_AT.map((v) => v / 2 - 1); // the belfry opening on the art grid
+    for (let y = by; y < by + 3; y++) for (let x = bx; x < bx + 3; x++) assert.equal(CHURCH[y][x], "K", `the belfry is open at ${x},${y}`);
+    assert.deepEqual(size([BELL]), [3, 3]);
+    assert.equal(ART.bell.ring, false);
+  });
+  test("at home: the shelf with a gold-framed picture too small to read; the bundle put up behind it (dry, rain beads, snow)", () => {
+    assert.equal(SHELF.length, 4);
+    assert.deepEqual(size(SHELF), [16, 20]);
+    assert.deepEqual(size([PICTURE]), [6, 7]);
+    assert.ok(!has(SHELF[0], "c") && SHELF.slice(1).every((f) => has(f, "c") && has(f, "t")), "bare, then the catkins behind the frame");
+    for (const f of SHELF) assert.equal(f.slice(8, 15).map((r) => r.slice(5, 11)).join(), PICTURE.join(), "the picture stays in front");
+    assert.ok(has(SHELF[2], "v") && has(SHELF[3], "n"));
+  });
+  test("the only cross is the small plain one on the church's tower: nothing else is cross-shaped", () => {
     // A plus-shaped run of 3 × 3 in one colour would read as a cross on these tiny sprites.
-    for (const [name, d] of Object.entries(ART)) for (const f of d.frames) {
+    for (const [name, d] of Object.entries(ART)) for (const f of name === "church" ? [] : d.frames) {
       for (let y = 1; y < f.length - 2; y++) for (let x = 1; x < f[0].length - 1; x++) {
         const ch = f[y][x];
         if (ch === "." || ch === "n" || ch === "c") continue;
