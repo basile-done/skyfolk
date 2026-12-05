@@ -438,7 +438,7 @@ async function walkIn(X, m, x) {
   const { C, R } = X, L = R.legs;
   await $(C.drop(m.a, L[0], L[0].x0, legDir(L[0])));
   for (let i = 0; i <= R.k; i++) {
-    if (i) { await $(C.jump(m.a, L[i].x0, L[i].y, 30 + Math.abs(L[i].x0 - m.a.x) * 0.15)); C.land(m.a, L[i]); }
+    if (i) await $(legHop(C, m.a, L[i]));
     await $(C.walk(m.a, L[i], i === R.k ? x : L[i].x1));
   }
   po(X, m, F.stand);

@@ -320,6 +320,38 @@ describe("toolkit: a group on a route", () => {
     assert.equal(r, false, "the leader stopped");
     assert.deepEqual(s1.of("b").slice(-2), ["walk 420", "exit 1"], "b walked on and left");
   });
+  test("walkRoute: dropped in at the start without a leg, to the end of each leg and a hop to the next, to x on leg k; m.g follows", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0);
+    assert.equal(await K.walkRoute(C, legs, m, 1, 380), true);
+    assert.deepEqual(of("a"), ["drop 100", "walk 240", "jump 300", "walk 380"]);
+    assert.deepEqual([m.g, m.moving], [1, false]);
+    assert.equal(await K.walkRoute(C, legs, m, 2, 900), true, "on from where it is; x kept on the leg");
+    assert.deepEqual(of("a").slice(4), ["walk 420", "jump 600", "walk 600"]);
+    assert.equal(await K.walkRoute(C, legs, m, 0, 550), true, "past leg k: to x on its own leg");
+    assert.deepEqual([of("a").pop(), m.g], ["walk 550", 2]);
+  });
+  test("walkRoute: o.leg before each leg's walk, o.walk, o.slip (once, on a long walk), o.frame; false once halted", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0), seen = [], frames = [];
+    C.jump = async (a, x, y, lift, f) => { frames.push([Math.round(lift), f]); Object.assign(a, { x, y }); return !C.halted; };
+    let slips = 0;
+    const o = { leg: (q, L, g, end) => { seen.push([g, end]); return true; }, walk: (q, L, x) => C.walk(q.a, L, x), slip: (q, g) => g === 0 && !slips++, frame: (q) => q.a.name === "a" ? 7 : 4 };
+    m.g = 0;
+    m.a.x = 100;
+    assert.equal(await K.walkRoute(C, legs, m, 1, 400, o), true);
+    assert.deepEqual(seen, [[0, 240], [1, 400]]);
+    assert.deepEqual(of("a"), ["walk 140", "walk 240", "walk 400"], "40 px, the slide (30 px), on");
+    assert.deepEqual(frames, [[39, 7]], "lift 30 + 0.15 × the gap; the jump frame");
+    C.halted = true;
+    assert.equal(await K.walkRoute(C, legs, m, 2, 500), false);
+    assert.equal(await K.legHop(C, m.a, legs[2]), false);
+  });
+  test("walkOff: to the end of the route, then off the way the last leg goes", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0);
+    m.g = 1;
+    m.a.x = 300;
+    await K.walkOff(C, legs, m);
+    assert.deepEqual(of("a"), ["walk 420", "jump 600", "walk 480", "exit -1"]);
+  });
   test("no cards: along the bottom edge, placed (no drop) and gone off the far side (no exit); a halt ends it", async () => {
     const s1 = stage({ tied: false }), M = [s1.actor("a", 0)];
     assert.equal(await K.groupPass(s1.C, null, M, { side: -1 }), true);

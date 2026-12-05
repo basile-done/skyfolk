@@ -797,8 +797,7 @@ async function outScene(X) {
         m.moving = true;
         for (let g = dk; g < legs.length; g++) {
           const Lg = legs[g];
-          if (g > dk && !(await C.jump(m.a, Lg.x0, Lg.y, 30 + Math.abs(Lg.x0 - m.a.x) * 0.15))) return;
-          if (g > dk) C.land(m.a, Lg);
+          if (g > dk && !(await legHop(C, m.a, Lg))) return;
           if (!(await C.walk(m.a, Lg, Lg.x1))) return;
         }
         m.moving = false;

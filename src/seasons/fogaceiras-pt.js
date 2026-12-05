@@ -394,16 +394,6 @@ function routeFor(X, ids, side = X.side) {
   const want = new Set(ids.map((id) => cardOf(X.st.d[id])).filter(Boolean));
   return routeVia(X.run, { side, want, pad: 26, room: X.P.room, max: 4 });
 }
-// Walk member m from the route's start to x on leg k.
-async function walkTo(C, m, legs, k, x) {
-  for (let i = 0; i <= k; i++) {
-    const L = legs[i];
-    if (i) { await $(C.jump(m.a, L.x0, L.y, 30 + Math.abs(L.x0 - m.a.x) * 0.15)); C.land(m.a, L); }
-    else await $(C.drop(m.a, L, L.x0, legDir(L)));
-    await $(C.walk(m.a, L, i === k ? onLeg(L, x) : L.x1));
-  }
-  return true;
-}
 // Back px of each member behind the leader: the litter keeps more room.
 const backsOf = (M, gap) => M.reduce((acc, m, i) => { if (i) acc.push(acc[i - 1] + (m.kind === "andor" || M[i - 1].kind === "andor" ? 64 : gap)); return acc; }, [0]);
 function fileOpts(X, C, legs, M) {
@@ -549,7 +539,7 @@ async function bake(X) {
     };
     const girlPart = async (m, i) => {
       await $(C.wait(4000 + i * 2200));
-      await $(walkTo(C, m, legs, r.k, stop - ovenDir * 34 * i));
+      await $(walkRoute(C, legs, m, r.k, stop - ovenDir * 34 * i));
       C.pose(m.a, 6, d);
       return true;
     };

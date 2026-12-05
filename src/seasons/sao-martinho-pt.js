@@ -459,27 +459,8 @@ function member(X, spec) {
   if (spec.carry) m.prop = wearFrame(a.el, S[spec.carry[0]], spec.carry[2][0], spec.carry[2][1], spec.carry[0], spec.carry[1]);
   return m;
 }
-const hop = async (C, a, L) => { await $(C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15)); C.land(a, L); return true; };
-// Walk legs from..upto to x (m.pick on each leg; the one slip on ice).
-async function walkTo(X, m, from, upto, x) {
-  const { C, legs, P } = X;
-  for (let i = from; i <= upto; i++) {
-    const L = legs[i], end = i === upto ? onLeg(L, x) : L.x1;
-    if (i > from) await hop(C, m.a, L);
-    if (m.pick) await $(m.pick(m, L));
-    if (P.slip === m.kind && !X.slipped && Math.abs(end - m.a.x) > 90) {
-      X.slipped = true;
-      const d = Math.sign(end - m.a.x);
-      await $(C.walk(m.a, L, m.a.x + d * 40));
-      C.pose(m.a, 5, d);
-      await $(C.move(m.a.el, [C.at(m.a, m.a.x, m.a.y), C.at(m.a, m.a.x + d * 30, m.a.y)], 650, "ease-out"));
-      m.a.x += d * 30;
-      await $(C.wait(200));
-    }
-    await $(C.walk(m.a, L, end));
-  }
-  return true;
-}
+// On along the route to x on leg k (m.pick on each leg; the one slip on ice).
+const walkOn = (X, m, k, x) => walkRoute(X.C, X.legs, m, k, x, { leg: m.pick, slip: () => X.P.slip === m.kind && !X.slipped && (X.slipped = true) });
 // The fire's route: through the fire card (and the cask's), cut at the fire.
 function fireRoute(run, st, side) {
   if (!st.fireEl) return null;
@@ -509,8 +490,9 @@ async function atFire(X0, specs, act) {
     });
     const go = (m, i) => C.wait(m.lag != null ? m.lag : i * 1200).then(async (ok) => {
       if (!ok || !(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
+      m.g = 0;
       if (m.toCask) await $(m.toCask(m));
-      await $(walkTo(X, m, m.from || 0, r.k, m.x));
+      await $(walkOn(X, m, r.k, m.x));
       if (m.setJug) { m.prop.remove(); m.setJug = false; setDecor(st.fire, "jug", true); } // the first jug set down by the fire
       C.pose(m.a, m.st, m.face);
       return true;
@@ -757,8 +739,7 @@ function caskSpec(st, o) {
     const X = m.X, kc = legOnCard(X.legs, st.caskEl), cb = firstBox(st.cask);
     if (kc < 0 || kc > X.k || !cb) return true;
     const d = legDir(X.legs[kc]);
-    await $(walkTo(X, m, 0, kc, cb.x + cb.w / 2 - d * 30));
-    m.from = kc;
+    await $(walkOn(X, m, kc, cb.x + cb.w / 2 - d * 30));
     X.C.pose(m.a, 6, d);
     return m.atCaskAct(m);
   } };

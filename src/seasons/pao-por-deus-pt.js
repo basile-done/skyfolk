@@ -573,7 +573,7 @@ async function goTo(X, m, el, x) {
   const { C, legs } = X, k = legOnCard(legs, el), to = k < 0 ? m.leg : Math.max(k, m.leg);
   for (let g = m.leg; g <= to; g++) {
     const L = legs[g];
-    if (g > m.leg) { await $(C.jump(m.a, L.x0, L.y, 30 + Math.abs(L.x0 - m.a.x) * 0.15)); C.land(m.a, L); }
+    if (g > m.leg) await $(legHop(C, m.a, L));
     const end = g === to && k >= 0 ? onLeg(L, x) : g === to ? m.a.x : L.x1;
     if (X.look.slip && !X.slipped && Math.abs(end - m.a.x) > 90) {
       X.slipped = true;

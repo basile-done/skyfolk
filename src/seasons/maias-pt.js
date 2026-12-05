@@ -402,15 +402,6 @@ async function into(X, m, k) {
   m.in = true;
   return true;
 }
-// On along the route from leg g to its end, and off.
-async function walkOn(C, legs, g, a) {
-  for (let i = g; i < legs.length; i++) {
-    const L = legs[i];
-    if (i > g) { await $(C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15)); C.land(a, L); }
-    await $(C.walk(a, L, L.x1));
-  }
-  return C.exit(a, legDir(legs[legs.length - 1]));
-}
 // A tie at door k: hand up to the latch, the sprig grows from its knot, a step back.
 async function tie(X, m, k) {
   const { C, st, ctx, run } = X, b = doorBox(st, k);
@@ -525,7 +516,7 @@ SC.carry = (X) => {
     const g = X.M.find((m) => m.kind === "girl");
     if (g) { seated(X, g, GF.hips); g.crown = wearFrame(g.a.el, S.crown, LAP[0], LAP[1], "crown", 4); }
     return $(X.C.wait(400));
-  }, end: (m, geo) => (m.kind === "girl" ? X.C.wait(sitMs(X, 3000)).then((ok) => ok && into(X, m, 0)) : walkOn(X.C, X.legs, geo.g, m.a)) }],
+  }, end: (m, geo) => (m.kind === "girl" ? X.C.wait(sitMs(X, 3000)).then((ok) => ok && into(X, m, 0)) : walkOff(X.C, X.legs, { a: m.a, g: geo.g })) }],
   { side: later && (async () => {
     const g = await outOf(X, 0, "girl", GF.hips, 1, b0.card.top);
     if (!g) return;
@@ -658,7 +649,7 @@ SC.wake = (X) => {
     await $(C.hold([[g.a, GF.point]], 700));
     C.pose(g.a, GF.stand);
     setDoor(st, t, 0);
-    X.bg.push(safe(walkOn(C, X.legs, geo.g, boy.a)));
+    X.bg.push(walkOff(C, X.legs, { a: boy.a, g: geo.g }));
     return $(C.wait(400));
   } }] : []);
 };
@@ -726,7 +717,7 @@ SC.share = (X) => {
     for (let i = 0; i < 2; i++) { await chestnuts(X, [g, boy], 1); bowlDown(st); }
     await $(C.wait(sitMs(X, 1200)));
     setDoor(st, 0, 0);
-    X.bg.push(safe(walkOn(C, X.legs, geo.g, boy.a)));
+    X.bg.push(walkOff(C, X.legs, { a: boy.a, g: geo.g }));
     return $(C.wait(300));
   } }]);
 };

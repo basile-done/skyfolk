@@ -391,7 +391,7 @@ Everything a season needs is in scope in its file. The Promises resolve
 Most of it is in the core. The helpers only some shows use are in helper
 families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
-`legOnCard`, `routeVia`, `routeStops`), **fireflies** (`firefly`,
+`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
 (`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
@@ -582,6 +582,9 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `cardLeg(c, side, pad)`, `edgeLeg(side, pad)` | one leg across card `c` from `side`; the bottom edge of the screen from `pad` px past one side to `pad` px past the other |
 | `routeStops(legs, stops)` | the stops in route order, none off the route, none on a leg after the stop that ends it |
 | `legOnCard(legs, el)` | the index of the leg on card element `el` (-1: none, or no legs) |
+| `legHop(C, a, L, frame)` | (not pure) actor `a` jumps to the start of leg `L` (`lift` 30 + 0.15 × the gap, as `groupPass` jumps; `frame` the jump frame) and lands (`C.land`); → `false` once halted |
+| `walkRoute(C, legs, m, k, x, o)` | (not pure) one member `m` (`{ a, g }`) on along the route on its own, outside a `groupPass`: from leg `m.g` (none: dropped in at the first leg's start, facing its way) to the end of each leg and `legHop` the next, to `x` (kept on the leg) on leg `k` (already past `k`: to `x` on its own leg). `m.g` follows it; `m.moving` is true while it walks a leg. `o`: `speed`; `walk(m, L, x)` (a step of your own: a carry pose, a prop); `leg(m, L, g, end)` before each leg's walk (things to do on the way; `false` stops); `slip(m, g)` asked before a walk of more than 90 px (`true`: the slip: 40 px on, frame 5, a 30 px slide in 650 ms, a 200 ms rest; keep your own "once"); `frame` (the jump's, or `(m) → frame`). → `true`, `false` once halted |
+| `walkOff(C, legs, m, o)` | (not pure) on to the end of the last leg (`walkRoute`, `o` as there), then `C.exit` the way it goes |
 | `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
 | `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 

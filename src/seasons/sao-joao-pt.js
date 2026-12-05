@@ -550,7 +550,7 @@ async function scene(X0, where, specs, act) {
       if (!ok || !(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
       for (let i2 = 0; i2 <= k; i2++) {
         const G = legs[i2];
-        if (i2) { await $(C.jump(m.a, G.x0, G.y, 30 + Math.abs(G.x0 - m.a.x) * 0.15)); C.land(m.a, G); }
+        if (i2) await $(legHop(C, m.a, G));
         await $(C.walk(m.a, G, i2 === k ? m.x : G.x1));
       }
       po(X, m, m.f = F.stand, m.face);

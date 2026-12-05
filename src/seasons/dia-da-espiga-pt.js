@@ -482,25 +482,18 @@ function place(m, f) {
 const pose = (X, m, f, dir) => { X.C.pose(m.a, f, dir); place(m, f); };
 const holdFor = async (X, m, f, ms, dir) => { pose(X, m, f, dir); return $(X.C.wait(ms)); };
 const posyF = (m, f) => { if (m.pins.hand) setFrame(m.pins.hand, m.pins.hand.sp, f); };
-const hop = async (C, a, L) => { await $(C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15)); C.land(a, L); return true; };
 async function dropAt(X, m, k, x, d) {
   const L = X.legs[k];
-  m.k = k;
+  m.g = k;
   await $(X.C.drop(m.a, L, x != null ? onLeg(L, x) : L.x0, d || legDir(L)));
   pose(X, m, G.stand);
   return true;
 }
 // Walk on along the route to leg k at x (hopping between cards).
-async function walkTo(X, m, k, x, speed) {
-  const { C, legs } = X;
-  while (m.k < k) { await $(C.walk(m.a, legs[m.k], legs[m.k].x1, speed)); m.k++; await hop(C, m.a, legs[m.k]); }
-  await $(C.walk(m.a, legs[m.k], onLeg(legs[m.k], x), speed));
-  place(m, G.stand);
-  return true;
-}
+const walkOn = async (X, m, k, x) => { await $(walkRoute(X.C, X.legs, m, k, x)); place(m, G.stand); return true; };
 // Off: to the end of this leg in direction d, then a jump off the screen.
 async function off(X, m, d, speed) {
-  const L = X.legs[m.k];
+  const L = X.legs[m.g];
   d = d || legDir(L);
   await $(X.C.walk(m.a, L, d === legDir(L) ? L.x1 : L.x0, speed));
   return X.C.exit(m.a, d);
@@ -559,7 +552,7 @@ const SCENES = {
     const kf = fieldLeg(X), L = X.legs[kf], d = legDir(L);
     await dropAt(X, m, kf);
     if (P.field === "none") {
-      await walkTo(X, m, kf, (L.x0 + L.x1) / 2);
+      await walkOn(X, m, kf, (L.x0 + L.x1) / 2);
       for (let f = 0; f < 4; f++) { await holdFor(X, m, G.tie, 250); if (!m.pins.hand) hold(X, m, S.posy, f); else posyF(m, f); await holdFor(X, m, G.stand, 250); }
     } else {
       const first = Math.random() < 0.5 ? "a" : "b", second = first === "a" ? "b" : "a";
@@ -567,7 +560,7 @@ const SCENES = {
       const pick = async (k, frames, gap) => {
         const x = fieldPt(X, k);
         if (x == null) return;
-        await walkTo(X, m, kf, x - d * 16);
+        await walkOn(X, m, kf, x - d * 16);
         for (const f of frames) {
           await holdFor(X, m, G.stoop, gap);
           if (!m.pins.hand) hold(X, m, S.posy, f, "hand"); else posyF(m, f);
@@ -580,7 +573,7 @@ const SCENES = {
       await pick(order[1], [1, 2], 500);
       const ox = fieldPt(X, "olive");
       if (ox != null) {
-        await walkTo(X, m, kf, ox - d * 18);
+        await walkOn(X, m, kf, ox - d * 18);
         pose(X, m, G.reach);
         const ob = firstBox(st.field), oe = ob && ob.el.querySelector('[data-k="olive"]');
         if (oe) run.fx(oe.firstChild, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 300 });
@@ -614,7 +607,7 @@ const SCENES = {
     }
     hold(X, m, S.posy, 4);
     await dropAt(X, m, k);
-    await walkTo(X, m, k, (L.x0 + L.x1) / 2);
+    await walkOn(X, m, k, (L.x0 + L.x1) / 2);
     if (st.saucer) { await holdFor(X, m, G.tie, 11000); return off(X, m); }
     await raise(X, m, 11000, P.halo);
     await holdFor(X, m, G.tie, 1000);
@@ -634,7 +627,7 @@ const SCENES = {
     hold(X, m, S.posy, 4);
     await dropAt(X, m, 0);
     const kd = doorLeg(X), dx = doorPt(X);
-    await walkTo(X, m, kd, dx != null ? dx - legDir(X.legs[kd]) * 14 : (X.legs[kd].x0 + X.legs[kd].x1) / 2);
+    await walkOn(X, m, kd, dx != null ? dx - legDir(X.legs[kd]) * 14 : (X.legs[kd].x0 + X.legs[kd].x1) / 2);
     if (Math.random() < 0.5) await holdFor(X, m, G.look, 1000);
     pose(X, m, G.stoop);
     await $(C.wait(450));
@@ -685,7 +678,7 @@ const SCENES = {
     const { C, st, P, S, run } = X, kd = doorLeg(X), L = X.legs[kd], d = legDir(L), m = person(X, "gatherer");
     const dx = doorPt(X), at = dx != null ? dx - d * 14 : (L.x0 + L.x1) / 2;
     await dropAt(X, m, kd);
-    await walkTo(X, m, kd, at);
+    await walkOn(X, m, kd, at);
     await holdFor(X, m, G.stoop, 800);
     settleBunch(run, st);
     pose(X, m, G.tie);
@@ -704,7 +697,7 @@ const SCENES = {
   async night(X) {
     const m = person(X, "gatherer"), kd = doorLeg(X), L = X.legs[kd], dx = doorPt(X);
     await dropAt(X, m, 0);
-    await walkTo(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
+    await walkOn(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
     await holdFor(X, m, G.stoop, 800);
     await holdFor(X, m, G.stand, 400);
     return off(X, m);
@@ -715,7 +708,7 @@ const SCENES = {
     hold(X, s, X.S.basin, 0);
     await dropAt(X, s, 0);
     for (let k = 0; k < legs.length; k++) {
-      if (k) { s.k = k; await hop(C, s.a, legs[k]); }
+      if (k) { s.g = k; await $(legHop(C, s.a, legs[k])); }
       const L = legs[k], nest = spotsOf(st).find((q) => q.el === L.c.el && q.cx != null);
       if (nest) {
         await $(C.walk(s.a, L, onLeg(L, nest.cx)));
@@ -727,7 +720,7 @@ const SCENES = {
     return C.exit(s.a, legDir(legs[legs.length - 1]));
   },
 };
-const walkTo1 = (X, m, x) => $(X.C.walk(m.a, X.legs[m.k], onLeg(X.legs[m.k], x)));
+const walkTo1 = (X, m, x) => $(X.C.walk(m.a, X.legs[m.g], onLeg(X.legs[m.g], x)));
 // Storm and exceptional weather: no picking, no sale. She goes straight to
 // the door card; in a storm a leaf of the bunch smoulders in a saucer.
 async function wild(X) {
@@ -741,7 +734,7 @@ async function wild(X) {
   const m = person(X, "gatherer"), kd = doorLeg(X), L = X.legs[kd], dx = doorPt(X);
   if (sc !== "evening" && sc !== "night") hold(X, m, S.posy, 4);
   await dropAt(X, m, kd);
-  await walkTo(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
+  await walkOn(X, m, kd, dx != null ? dx - legDir(L) * 14 : (L.x0 + L.x1) / 2);
   pose(X, m, G.stoop);
   await $(C.wait(900));
   if (sc === "home" && !storm) { await bunchTo(run, st, S, 0); posyF(m, 6); settleBunch(run, st); }

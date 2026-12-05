@@ -388,24 +388,11 @@ function step(m, L, x) {
   else if (m.walkF != null) C.pose(m.a, m.walkF);
   return p;
 }
-async function walkTo(X, m, from, upto, x) {
-  const { C, legs } = X;
-  for (let i = from; i <= upto; i++) {
-    const L = legs[i], end = i === upto ? onLeg(L, x) : L.x1, d = legDir(L);
-    if (i > from) { await $(C.jump(m.a, L.x0, L.y, 30 + Math.abs(L.x0 - m.a.x) * 0.15, m.jf != null ? m.jf : 4)); C.land(m.a, L); }
-    for (const s of m.stops || []) if (s.leg === i && (s.x - m.a.x) * d > 0 && (end - s.x) * d >= 0) { await $(step(m, L, s.x)); await $(s.act(m)); }
-    if (m.slip && i === 0 && Math.abs(end - m.a.x) > 90) {
-      m.slip = false;
-      await $(step(m, L, m.a.x + d * 40));
-      C.pose(m.a, 5, d);
-      await $(C.move(m.a.el, [C.at(m.a, m.a.x, m.a.y), C.at(m.a, m.a.x + d * 30, m.a.y)], 650, "ease-out"));
-      m.a.x += d * 30;
-      await $(C.wait(200));
-    }
-    await $(step(m, L, end));
-  }
+// From the route's start to x on leg k: m.stops on the way, the one slip on the first leg.
+const walkOn = (X, m, k, x) => { m.g = 0; return walkRoute(X.C, X.legs, m, k, x, { walk: step, frame: m.jf != null ? m.jf : 4, slip: (m2, g) => !g && m.slip && !(m.slip = false), leg: async (m2, L, g, end) => {
+  for (const s of m.stops || []) if (s.leg === g && (s.x - m.a.x) * legDir(L) > 0 && (end - s.x) * legDir(L) >= 0) { await $(step(m, L, s.x)); await $(s.act(m)); }
   return true;
-}
+} }); };
 function fireRoute(run, st, side, max = 3) {
   if (!st.fireEl) return null;
   let legs = routeVia(run, { side, want: new Set([st.fireEl]), max, room: 48 }), k = legOnCard(legs, st.fireEl);
@@ -465,7 +452,7 @@ async function atFire(X0, specs, act) {
     const go = async (m, i) => {
       if (!(await C.wait(m.lag != null ? m.lag : i * 1100))) return false;
       if (m.far) { if (!(await C.drop(m.a, L, m.x, m.face))) return false; }
-      else { if (!(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false; await $(walkTo(X, m, 0, r.k, m.x)); }
+      else { if (!(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false; await $(walkOn(X, m, r.k, m.x)); }
       if (m.prop && m.seat) { m.prop.remove(); m.prop = null; }
       C.pose(m.a, m.st, m.face);
       return true;
@@ -528,7 +515,7 @@ async function haul(X0, o) {
         if (m.role === "cart") C.pose(m.a, m.st);
         if (!(await dr)) return false;
         if (m.walkF != null || m.role === "cart") C.pose(m.a, m.role === "pusher" ? 8 : m.st);
-        await $(walkTo(X, m, 0, m.leg, m.x));
+        await $(walkOn(X, m, m.leg, m.x));
         C.pose(m.a, m.st, d);
         return true;
       };

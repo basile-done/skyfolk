@@ -436,27 +436,14 @@ function centreOf(st, key, card) {
   return card.l + card.width / 2;
 }
 const MIN = { adro: 16, feira: 0, casa: 26, casa2: 26 };
-async function walkTo(X, m, upto, x) {
-  const { C, legs } = X;
-  for (let i = 0; i <= upto; i++) {
-    const L = legs[i], end = i === upto ? onLeg(L, x) : L.x1, d = legDir(L);
-    if (i > 0) { await $(C.jump(m.a, L.x0, L.y, 30 + Math.abs(L.x0 - m.a.x) * 0.15)); C.land(m.a, L); }
-    if (X.slip && i === 0 && upto > 0 && Math.abs(end - m.a.x) > 90) {
-      X.slip = false;
-      await $(walk(m, L, m.a.x + d * 40));
-      C.pose(m.a, 5, d);
-      await $(C.move(m.a.el, [C.at(m.a, m.a.x, m.a.y), C.at(m.a, (m.a.x += d * 30), m.a.y)], 650, "ease-out"));
-    }
-    await $(walk(m, L, end));
-  }
-  return true;
-}
+// On along the route from its start to x on leg k (one slip, on the first leg if the route goes on).
+const walkOn = (X, m, k, x) => { m.g = 0; return walkRoute(X.C, X.legs, m, k, x, { walk, slip: (m2, g) => !g && k > 0 && X.slip && !(X.slip = false) }); };
 async function arrive(X, m) {
   const { C, legs, L, d, k } = X;
   if (!(await C.wait(m.lag || 0))) return false;
   if (m.appear) { C.place(m.a, m.x, L.y, m.face); pose(m, m.st, m.face); await $(C.move(m.a.el, [{ ...C.at(m.a, m.x, L.y), opacity: 0 }, { ...C.at(m.a, m.x, L.y), opacity: 1 }], 900)); }
   else if (m.drop || (m.x - X.cx) * d > 0) { await $(C.drop(m.a, L, m.x, m.face)); }
-  else { await $(C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0]))); await walkTo(X, m, k, m.x); }
+  else { await $(C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0]))); await $(walkOn(X, m, k, m.x)); }
   if (m.raise) C.place(m.a, m.x, L.y - m.raise, m.face);
   pose(m, m.st, m.face);
   return true;
@@ -704,9 +691,9 @@ function road(X0, specs) {
       if (!(await C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
       const stop = m.strumming ? (propFrame(m, "braguinha", X.P.slung ? 1 : 0), X.P.slung ? () => {} : ticker(X, 1100, () => riseFrom(X, m, "braguinha", X.S.nota, { up: 22, ms: 1600 }))) : () => {};
       const skip = m.skip ? ticker(X, 1400, () => hop(X, m)) : () => {};
-      const ok = await safe(() => walkTo(X, m, legs.length - 1, L.x1));
+      const ok = await walkOn(X, m, legs.length - 1, L.x1);
       stop(); skip();
-      return ok !== undefined && off(X, m, X.d);
+      return ok && off(X, m, X.d);
     };
     await Promise.all(M.map(go));
   });

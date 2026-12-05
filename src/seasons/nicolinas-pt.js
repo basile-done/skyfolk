@@ -399,35 +399,9 @@ function mk(X, spec) {
   drumOn(X, m);
   return m;
 }
-// Walk m on along the route to x on leg g (from where it is; dropped in first).
-async function walkTo(X, m, g, x) {
-  const { C, legs, P } = X;
-  if (m.g == null) { m.g = 0; await $(C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0]))); }
-  for (;;) {
-    const L = legs[m.g], end = m.g === g ? onLeg(L, x) : L.x1;
-    m.moving = true;
-    if (P.slip && !X.slipped && Math.abs(end - m.a.x) > 90) {
-      X.slipped = 1;
-      const d = Math.sign(end - m.a.x), x0 = m.a.x + d * 40;
-      await $(C.walk(m.a, L, x0));
-      C.pose(m.a, 5, d);
-      m.a.x = x0 + d * 30;
-      await $(C.move(m.a.el, [C.at(m.a, x0, m.a.y), C.at(m.a, m.a.x, m.a.y)], 650, "ease-out"));
-      await $(C.wait(200));
-    }
-    await $(C.walk(m.a, L, end));
-    m.moving = false;
-    if (m.g >= g) return true;
-    const N2 = legs[++m.g];
-    await $(C.jump(m.a, N2.x0, N2.y, 30 + Math.abs(N2.x0 - m.a.x) * 0.15));
-    C.land(m.a, N2);
-  }
-}
-async function leave(X, m) {
-  const L = X.legs[X.legs.length - 1];
-  await walkTo(X, m, X.legs.length - 1, L.x1);
-  return X.C.exit(m.a, legDir(L));
-}
+// On along the route to x on leg g (dropped in first; the one slip), and off.
+const walkOn = (X, m, g, x) => $(walkRoute(X.C, X.legs, m, g, x, { slip: () => X.P.slip && !X.slipped && (X.slipped = 1) }));
+const leave = (X, m) => walkOff(X.C, X.legs, m, { slip: () => X.P.slip && !X.slipped && (X.slipped = 1) });
 const longest = (legs) => legs.reduce((b, L, g) => (Math.abs(L.x1 - L.x0) > Math.abs(legs[b].x1 - legs[b].x0) ? g : b), 0);
 // Where a scene gathers: the decoration's point on its card (viewport px).
 const ANCHOR = {
@@ -468,7 +442,7 @@ async function stage(X, sc) {
     try {
       await Promise.all(M.map((m, j) => C.wait(j * (sc.lag || 600)).then(async (ok) => {
         if (!ok) return false;
-        await walkTo(X, m, m.to[0], m.to[1]);
+        await walkOn(X, m, m.to[0], m.to[1]);
         C.pose(m.a, m.st, m.face);
         return true;
       })));

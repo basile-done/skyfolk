@@ -605,14 +605,6 @@ async function rollout(X0) {
   });
 }
 const petals = (X, a) => { const p = onActor(posOf(a), [at2(19), 2 * 9]); for (const c of ["#e86aa0", "#f2c443"]) puff(X.run, p.x, p.y, { n: 2, spread: 8, colour: c, dy: -4, fixed: !X.C.tied }); };
-async function walkOn(C, a, legs, from) {
-  for (let g = from; g < legs.length; g++) {
-    const L = legs[g];
-    if (g > from) { await $(C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15)); C.land(a, L); }
-    await $(C.walk(a, L, L.x1));
-  }
-  return $(C.exit(a, legDir(legs[legs.length - 1])));
-}
 async function dress(X0) {
   const { run, side } = X0, legs = routeVia(run, { side, room: 48, max: 2 });
   if (!legs) return procession(X0, true);
@@ -625,7 +617,7 @@ async function dress(X0) {
       const c = makeCart(X);
       await $(C.drop(c, L, L.x0, d)); C.pose(c, 6);
       while (!left) await $(C.wait(150));
-      return walkOn(C, c, legs, 0);
+      return $(walkOff(C, legs, { a: c, g: 0 }));
     }).catch((e) => { if (e !== STOP) throw e; return false; });
     try {
       await $(C.drop(o, L, L.x0, d));
@@ -639,7 +631,7 @@ async function dress(X0) {
       const L2 = legs[1];
       await $(C.walk(o, L, L.x1));
       left = true;
-      await $(C.jump(o, L2.x0, L2.y, 30 + Math.abs(L2.x0 - o.x) * 0.15)); C.land(o, L2);
+      await $(legHop(C, o, L2));
       await $(C.walk(o, L2, L2.x1)); await $(C.exit(o, legDir(L2)));
       if (cartGo) await cartGo;
     } catch (e) { if (e !== STOP) throw e; }
