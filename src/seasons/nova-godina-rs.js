@@ -112,9 +112,9 @@ const PEOPLE = {
 };
 const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
 const JUMP = 4, SLIP = 5, STAND = 6, REACH = 7, CHEER = 8;
-// The paketić, 7 × 8: a light paper bag tied at the top with a red ribbon,
+// The paketić, 6 × 7: a light paper bag tied at the top with a red ribbon,
 // an orange (O) and sweets showing through. Pinned in a hand, never part of a figure.
-const PACKET = [".r...r.", "..rrr..", "..ttt..", ".ttttt.", "tOOttyt", "tOOtrtt", "ttttutt", ".ttttt."];
+const PACKET = [".r..r.", "..rr..", ".tttt.", "tOOtyt", "tOOrtt", "tttutt", ".tttt."];
 
 const RS = (frames, o = {}) => ({ frames, pal: RS_PAL, ...o });
 const snowOf = (frames) => RS(snowTop(frames, { rel: true }), { ring: false });
@@ -185,7 +185,7 @@ function spotOf(run, d, h) {
 // ---- the people
 const FIT = { kid: { umbrella: [2, -18], mouth: [4, 10], glow: 70 }, adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80 }, mraz: { umbrella: [6, -14], mouth: [10, 12], glow: 96 } };
 // Where the packet hangs (px from the figure's frame): from Deda Mraz's hand held out, at the child's chest.
-const HOLD = { mraz: [26, 20], kid: [9, 12] };
+const HOLD = { mraz: [26, 22], kid: [5, 11] };
 const wearOf = (who) => { const S = sprites(), fit = FIT[who === "kid" || who === "mraz" ? who : "adult"]; return { umbrella: fit.umbrella, strips: { snow: S[`${who}Snow`] }, glow: fit.glow, mouth: fit.mouth }; };
 const carry = (run, el, who) => run.wear(el, sprites().packet, HOLD[who][0], HOLD[who][1], "packet");
 function dress(run, el, look, who, packet) {

@@ -139,7 +139,7 @@ describe("nova-godina-rs: sprites and content", () => {
     assert.deepEqual([size(MRAZ), MRAZ.length], [[16, 22], 8]);
     assert.deepEqual([size(KID), KID.length], [[10, 14], 9]);
     assert.deepEqual([size(ADULT), ADULT.length], [[12, 17], 9]);
-    assert.deepEqual(size([PACKET]), [7, 8]);
+    assert.deepEqual(size([PACKET]), [6, 7]);
     assert.deepEqual(MR_FRAMES, { walk: 4, jump: 4, slip: 5, give: 6, stand: 7 });
     assert.deepEqual([MR_GIVE, MR_STAND, STAND, REACH, CHEER], [6, 7, 6, 7, 8]);
     for (const who of ["kid", "parent", "granny"]) assert.equal(ART[who].frames.length, 9, who);
@@ -159,7 +159,7 @@ describe("nova-godina-rs: sprites and content", () => {
     assert.equal(MRAZ[MR_STAND][11][15], ".", "no hand out when he stands");
   });
   test("the packet only pinned in a hand; no figure carries it in its own frames; a plain bag with a ribbon, an orange, no text", () => {
-    assert.ok(count(PACKET, /O/g) >= 3 && count(PACKET, /r/g) >= 4 && count(PACKET, /t/g) >= 20);
+    assert.ok(count(PACKET, /O/g) >= 3 && count(PACKET, /r/g) >= 4 && count(PACKET, /t/g) >= 15);
     for (const F of [MRAZ, KID, ADULT]) for (const g of F) assert.equal(count(g, /[tO]/g), 0);
   });
   test("the child reaches with both hands and cheers with both arms up; a grown-up reaches up to the tree's top", () => {
