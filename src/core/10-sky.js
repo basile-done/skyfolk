@@ -190,6 +190,9 @@ const SF = {
 };
 
 // ---------------------------------------------------------------- layers
+// The storm sky's lightning: one cycle of FLASH_MS, its first flash at
+// FLASH_AT of it (the keyframes below are built from both).
+const FLASH_MS = 11000, FLASH_AT = 0.94;
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
@@ -248,7 +251,7 @@ const CSS = `
 #${LAYER_ID} .night .haze{opacity:.3}
 #${LAYER_ID} .shimmer{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18vmax,rgba(255,255,255,.07) 18vmax 24vmax);
   animation:${KF}shimmer 9s ease-in-out infinite alternate}
-#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash 11s linear infinite}
+#${LAYER_ID} .flash{background:#fff;opacity:0;animation:${KF}flash ${FLASH_MS / 1000}s linear infinite}
 #${LAYER_ID} .tint{inset:0;background:var(--sf-tint,transparent)}
 @keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 @keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
@@ -256,9 +259,23 @@ const CSS = `
 @keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
 @keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
-@keyframes ${KF}flash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}97%{opacity:.3}98%{opacity:0}}
+@keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#${LAYER_ID} .l{animation:none !important}}
 `;
+
+// When the sky's next lightning flash comes, read from the storm layer's
+// running animation: { in: ms until it, period: ms of its cycle }, or null
+// when the sky has no flash now (not a storm, reduced motion, not painted
+// yet). Read only: it requests nothing, stores nothing and makes no flash;
+// a show times its own beat by it (Sf. Ilie's whip).
+function skyFlash() {
+  const layer = document.getElementById(LAYER_ID), el = layer && layer.querySelector(".flash");
+  const a = el && el.getAnimations ? el.getAnimations()[0] : null;
+  if (!a || a.currentTime == null) return null;
+  const period = a.effect.getComputedTiming().duration;
+  if (!(period > 0)) return null;
+  return { in: (((FLASH_AT * period - (a.currentTime % period)) % period) + period) % period, period };
+}
 
 function layersFor(condition, family, sky, bandName, intensity) {
   const i = intensity;

@@ -36,7 +36,7 @@ src/
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
                             legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
-                            spots (cardSpots), trail (followTrail)
+                            spots (cardSpots), trail (followTrail), church (churchRows)
   card/…                    the self-test loader, the card element, the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
 ```
@@ -394,8 +394,9 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legOnCard`, `routeVia`, `routeStops`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
-(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`) and
-**trail** (`followTrail`). You use them the same way: the build sees the
+(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
+**trail** (`followTrail`) and **church** (`churchRows`, `plainCross`,
+`roofSnow`). You use them the same way: the build sees the
 names and your show file names the family.
 
 ### Pixel art
@@ -452,6 +453,7 @@ of a season file, where the build reads its art):
 | `run.decorate(spec)` | a decoration on the cards for this window (below) |
 | `run.ctx()`, `run.left()` | the context now; ms left in the window |
 | `run.atEnd(fn)` | something to do when the window ends normally (`fn()` may return a Promise, which the end waits for, with the decorations' leave and a firefly swarm's fade): a figure fixed to the screen climbing down. A hidden tab or the card leaving the page ends at once |
+| `skyFlash()` | (core/10-sky.js) when the sky's next lightning flash comes: `{ in, period }` in ms, or `null` when the sky has no flash now (not a storm, reduced motion). Read only: it makes no flash and stores nothing; time a beat to the sky's own flash with it (Sf. Ilie's whip), never draw a flash of your own |
 | `run.due()` | is this window's show still due on the effective date (always, when forced)? Only a move of the date can make it false, not the weather or the `seasons:` switches |
 | `run.gifts` | things that landed on cards (faded for good on scroll) |
 | `run.stage` | the overlay element (particles, your own elements) |
@@ -771,6 +773,10 @@ All of them draw at whole pixels, pixelated.
 | `imgHtml(sp, x, y, o)` | the whole image of `sp` at (x, y) (rounded), absolutely placed; `o`: `cls`, `attrs`, `style` (e.g. a rotation) |
 | `wearFrame(el, sp, x, y, look, f)` | a frame window pinned on an actor (it moves and mirrors with it), `data-look="look"`; → the box, for `setFrame` |
 | `glowHtml(size, x, y, bg)` | a warm glow centred at (x, y); `bg`: another radial gradient |
+| `steadyGlowHtml(size, x, y, o)` | the same glow held still, for candle and fire light, which never pulses: `o`: `opacity` (fixed), `bg` (another gradient), `attrs` (more attributes) |
+| `churchRows(w, h, o)` | (helper family `church`) rows of a small village church seen from the side, facing right (`h` at least 20): the bell tower at the west end with its pointed roof and the plain cross on top, the nave, the lower apse. `U` wall, `V` roof, `K` an opening, `L` a lit window, `C` the cross (give them in the palette). `o`: `nave` (the nave wall's height, 6), `bell` (an open belfry), `lit` (the index of the nave window that is lit), `slit` (a slit window lower down a tall tower) |
+| `plainCross(g, cx, y, ch)` | (helper family `church`) the plain cross every church carries (docs/DECISIONS.md, "Content rules"), on a `grid` changed in place: a stem of three pixels from (cx, y) down, the bar across the middle one, in `ch` (`C`). A church drawn by hand puts it on top with this |
+| `roofSnow(rows, roof, from)` | (helper family `church`) snow on a building's roofs: in every column the top pixel at row `from` (0) or below turns white (`n`) when it is one of the characters in `roof`; `from` under a cross leaves the cross bare |
 | `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
 | `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
 | `spotFrame(d, spot, f)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
