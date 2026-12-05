@@ -5,9 +5,12 @@
 // nests and sets its basket down; in the morning a child finds eggs and its
 // basket fills, and the found ones stay found after a scroll; on Easter
 // Monday two children push rolling eggs along the lawn with long-handled
-// spoons towards the finish stake; over two windows of one date the nests
-// made in the first stand made in the second (the look, no making again)
-// and the eggs found stay found; and on its real dates. Scrolling,
+// spoons towards the finish stake, and the first there hops; over two
+// windows of one date the nests made in the first stand made in the second
+// (the look, no making again) and the eggs found stay found; a window that
+// passes from dawn into the morning shows the nests filled; on cards with
+// room for nobody under an umbrella the nests are still made; and on its
+// real dates. Scrolling,
 // dialogs, keep-clear and teardown: the conformance suites and the eggs
 // family's own tests.
 import { describe } from "node:test";
@@ -111,9 +114,9 @@ describe("easter-us", () => {
       const xs = new Map(), t0 = performance.now();
       let rolling = 0;
       while (performance.now() - t0 < 12000) {
-        document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]').forEach((el, i) => {
+        document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]').forEach((el) => {
           const r = el.getBoundingClientRect();
-          if (+getComputedStyle(el).opacity > 0.5) xs.set(i, [...(xs.get(i) || []), r.left + r.width / 2]);
+          if (+getComputedStyle(el).opacity > 0.5) xs.set(el, [...(xs.get(el) || []), r.left + r.width / 2]);
         });
         rolling = Math.max(rolling, [...document.querySelectorAll('#skyfolk-show [data-look="egg"] img')].filter((i) => i.getAnimations().length).length);
         await T.sleep(100);
@@ -128,6 +131,36 @@ describe("easter-us", () => {
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="eggs"], [data-sf-decor^="nest"]').length), 0, "no eggs or nests on Monday");
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="basket"] [data-basket]').length), 1, "the hare's basket still standing");
   }, { mode: "window", cfg: cfg("day:1", "cloudy", "afternoon"), timeout: 60000 });
+
+  h.test("Easter Monday: the first child at the finish stake hops; the other does not", async (p) => {
+    await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="spoon"]').length === 2, null, 30000);
+    const out = await p.evaluate(async () => {
+      const stake = document.querySelector('[data-eu="finish"]').getBoundingClientRect(), ys = new Map(), t0 = performance.now();
+      // a hop: up from the lawn and down again on the spot (x unchanged), near the stake; the jump off at the end moves along
+      const hop = () => [...ys.values()].map((v) => {
+        const near = v.filter((q) => q.x > stake.left - 70), n = new Map();
+        near.forEach((q) => n.set(Math.round(q.y), (n.get(Math.round(q.y)) || 0) + 1));
+        const ground = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        let at = null, up = 0;
+        for (const q of near) {
+          if (Math.abs(q.y - ground) <= 1) at = q.x;
+          else if (q.y < ground && at != null && Math.abs(q.x - at) <= 1.5) up = Math.max(up, ground - q.y);
+          else at = null;
+        }
+        return up;
+      });
+      while (performance.now() - t0 < 45000) {
+        const kids = document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]');
+        kids.forEach((el) => { const r = el.getBoundingClientRect(); ys.set(el, [...(ys.get(el) || []), { x: r.left + r.width / 2, y: r.bottom }]); });
+        if (!kids.length && ys.size) break;
+        await T.sleep(30);
+      }
+      return hop().sort((a, b) => b - a);
+    });
+    assert.equal(out.length, 2, "two children");
+    assert.ok(out[0] >= 8, `the first hops at the stake (${out})`);
+    assert.ok(out[1] <= 3, `the other does not (${out})`);
+  }, { mode: "window", cfg: cfg("day:1", "sunny", "afternoon"), timeout: 90000 });
 
   // Two windows of one date, one sequence each, as the schedule plays them.
   const twice = (p, date, phase, part, watch) => p.evaluate(async ([date, phase, part, watch]) => {
@@ -166,6 +199,49 @@ describe("easter-us", () => {
     assert.ok(r.spots.every((s) => s.frame >= 0), "every spot keeps its egg, the found ones too");
     assert.equal(r.drawn, r.spots.length - found.length, "only those not found drawn in the second");
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "morning" } }, timeout: 240000 });
+
+  h.test("a window that passes from dawn into the morning: the nests drawn empty at dawn show filled once it is morning", async (p) => {
+    const r = await p.evaluate(async () => {
+      sfTest.SHOW.stop();
+      sfTest.SHOW.FIRST = 1e9;
+      sfTest.SHOW.runMs = () => 120000;
+      wb.euDate = null;
+      wb.setPreview({ date: "2027-03-28", condition: "sunny", phase: "dawn" });
+      await T.until(T.decorSettled, 30000, 50);
+      // nobody can walk the cards, so the hare fills no nest at dawn
+      const forPass = sfTest.DECOR.forPass;
+      sfTest.DECOR.forPass = (w) => { const c = forPass.call(sfTest.DECOR, w); return Object.assign(c.map((k) => ({ ...k, room: 10 })), { clear: c.clear, root: c.root, standIn: c.standIn }); };
+      const filled = () => document.querySelectorAll('[data-eu="nest"][data-filled="1"]').length;
+      const play = wb.playSeasonal("easter-us:day:0");
+      await T.until(() => document.querySelectorAll('[data-eu="nest"]').length === 2, 15000, 20);
+      const run = sfTest.SHOW.run, atDawn = filled();
+      wb.setPreview({ date: "2027-03-28", condition: "sunny", phase: "morning" });
+      await T.until(() => filled() === 2 || sfTest.SHOW.run !== run, 60000, 50).catch(() => {});
+      const out = { atDawn, morning: filled(), same: sfTest.SHOW.run === run, st: wb.euDate.st.filled };
+      sfTest.SHOW.stop();
+      await play;
+      sfTest.DECOR.forPass = forPass;
+      return out;
+    });
+    assert.deepEqual(r, { atDawn: 0, morning: 2, same: true, st: [true, true] });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "dawn" } }, timeout: 180000 });
+
+  h.test("cards with room for nobody under an umbrella: in the rain the nests are still made on Saturday", async (p) => {
+    const r = await p.evaluate(async () => {
+      sfTest.SHOW.stop();
+      sfTest.SHOW.FIRST = 1e9;
+      sfTest.SHOW.runMs = () => 1;
+      wb.euDate = null;
+      wb.setPreview({ date: "2027-03-27", condition: "rainy", phase: "afternoon" });
+      await T.until(T.decorSettled, 30000, 50);
+      const forPass = sfTest.DECOR.forPass;
+      sfTest.DECOR.forPass = (w) => { const c = forPass.call(sfTest.DECOR, w); return Object.assign(c.map((k) => ({ ...k, room: Math.min(k.room, 36) })), { clear: c.clear, root: c.root, standIn: c.standIn }); };
+      const first = await Promise.race([wb.playSeasonal("easter-us:lead"), T.sleep(90000).then(() => "timeout")]);
+      sfTest.DECOR.forPass = forPass;
+      return { first, made: wb.euDate.st.made };
+    });
+    assert.deepEqual(r, { first: true, made: [true, true] });
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-27", condition: "rainy", phase: "afternoon" } }, timeout: 150000 });
 
   h.test("on its real dates: Holy Saturday 2027 is the lead-up with the hats", async (p) => {
     await until(p, () => document.querySelector('[data-eu="nest"]'), null, 30000);
