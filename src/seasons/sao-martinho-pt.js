@@ -60,16 +60,18 @@ function adult(o = {}) {
     case "low": for (let y = 8; y <= 14; y++) P(s + (y > 11 ? 1 : 0), y, "M"); P(s + 1, 15, "s"); break;
     case "rake": P(10, 13, "M"); P(11, 14, "s"); line(g, 12, 15, 13, 21, "a"); break; // the stick into the fire
     case "rakeBack": P(10, 13, "M"); P(10, 14, "s"); line(g, 11, 15, 12, 21, "a"); break;
+    case "knee": P(10, 13, "M"); P(11, 14, "s"); break; // crouched, the hand low (the knife pinned there)
     default: for (let y = 8; y <= 12; y++) P(s, y + dy, "M"); P(s, 13 + dy, "s");
   }
   return out(g);
 }
-// Frames: 0-3 walk, 4 jump, 5 slip, then AD (7/8 the rake in and back).
+// Frames: 0-3 walk, 4 jump, 5 slip, then AD (7/8 the rake in and back, 13 crouched without it).
 const ADULT = [
   adult({ legs: [-1, 1] }), adult({}), adult({ legs: [1, -1] }), adult({}), adult({ legs: "tuck" }), adult({ legs: [-2, 2], arm: "out" }), adult({}),
   adult({ low: 5, arm: "rake" }), adult({ low: 5, arm: "rakeBack" }), adult({ arm: "carry" }), adult({ up: 1, arm: "shade" }), adult({ arm: "palm" }), adult({ lean: 1, arm: "low" }),
+  adult({ low: 5, arm: "knee" }),
 ];
-const AD = { stand: 6, rake: 7, rakeBack: 8, carry: 9, shade: 10, palm: 11, bend: 12 };
+const AD = { stand: 6, rake: 7, rakeBack: 8, carry: 9, shade: 10, palm: 11, bend: 12, crouch: 13 };
 
 // A child of about eight, 12 × 17, bare-headed, facing right.
 function child(o = {}) {
@@ -129,7 +131,7 @@ const CHESTNUT = [
 const CONE_FULL = [".c.c..c.", "cCcCccCc", "ffffffff"];
 const CONE = [
   [...CONE_FULL, ".fHHHHf.", ".ffffff.", "..fHHf..", "..ffff..", "...ff..."],
-  [...CONE_FULL, ".fuffef.", ".ffyfff.", "..feuf..", "..ffff..", "...ff..."],
+  [...CONE_FULL, ".ffuuyf.", ".fuuyyf.", "..uyyf..", "..yfff..", "...ff..."], // two diagonal bands
   ["........", "........", "......H.", "...fffHH", "ffHHffHH", "...fffHH", "......H.", "........"],
   ["........", "........", "......H.", "...fufHH", "fffyffHH", "...ffeHH", "......H.", "........"],
   ["........", "........", "ffffffff", ".ffffff.", ".ffffff.", "..ffff..", "..ffff..", "...ff..."],
@@ -138,6 +140,8 @@ const B_BASE = ["llllllllll", "lblblblblb", "blblblblbl", ".lblblblb.", "..bbbbb
 const BASKET = [["..cCcCc...", ".cCcCcCcC.", ...B_BASE], ["..........", "..cCc.cC..", ...B_BASE], ["..........", "..........", ...B_BASE]];
 const JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 const HALF_CLOAK = ["rrrr", "rrdr", ".rr."];
+// A closed umbrella leaning on the cask just after the rain, 4 × 13.
+const BROLLY = ["..kk", "..k.", "..u.", "..u.", ".uu.", ".uu.", ".uu.", ".uu.", ".uu.", "uu..", "uu..", "u...", "k..."];
 const KNIFE = ["A.", ".A"];
 
 // The fire, 24 × 14 (frames: FIRE_AT). Nothing above row 5: the flames stay low.
@@ -231,20 +235,19 @@ const RIDER = [
   rider({ legs: "a", cloak: "full" }), rider({ legs: "b", cloak: "full" }), rider({ up: 1, cloak: "full" }), rider({ up: 1, cloak: "out" }),
   rider({ up: 1, cloak: "half" }), rider({ up: 1, cloak: "half" }), rider({ legs: "a", cloak: "half" }), rider({ legs: "b", cloak: "half" }),
 ];
-// The Seven Stars, 9 × 7: six single stars and one of two pixels, each
+// The Seven Stars, 9 × 7: the three brightest 2 × 2, four single, each
 // with a shade below and to the right (reads on a white card too).
-const PLEIADES = dots(blank(9, 7), [[0, 3, "n"], [2, 5, "n"], [4, 4, "n"], [3, 2, "n"], [6, 0, "n"], [7, 3, "n"], [1, 0, "g"], [2, 0, "n"],
-  [1, 4, "z"], [3, 6, "z"], [5, 5, "z"], [4, 3, "z"], [7, 1, "z"], [8, 4, "z"], [3, 1, "z"]]);
+const PLEIADES = [".gn...nn.", ".nn...nn.", "...z....z", "n...n.nn.", ".z...znn.", "..n.n...z", "...z.z..."];
 
 const art = (frames, o) => ({ frames, pal: SM_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const ART = {
   roaster: art(ADULT, { pal: ROASTER_PAL }), vintner: art(ADULT, { pal: VINTNER_PAL }),
   kidA: art(KID, { pal: KIDA_PAL }), kidB: art(KID, { pal: KIDB_PAL }),
   roasterSnow: over(snowTop(ADULT, { rel: true })), kidSnow: over(snowTop(KID, { rel: true })),
-  roasterShades: over(shadesOn(ADULT, shadesAt([7, 8, 11, 12]))), kidShades: over(shadesOn(KID, shadesAt([11]))),
+  roasterShades: over(shadesOn(ADULT, shadesAt([7, 8, 11, 12, 13]))), kidShades: over(shadesOn(KID, shadesAt([11]))),
   roasterSmudge: over(smudgeOf(ADULT)), kidSmudge: over(smudgeOf(KID)),
   bundle: art([BUNDLE]), chestnut: art(CHESTNUT), cone: art(CONE), basket: art(BASKET), jug: art([JUG]),
-  halfCloak: art([HALF_CLOAK]), knife: over([KNIFE]), fire: art(FIRE), cask: art(CASK), ridge: over([RIDGE]), rider: art(RIDER), pleiades: over([PLEIADES]),
+  halfCloak: art([HALF_CLOAK]), brolly: art([BROLLY]), knife: over([KNIFE]), fire: art(FIRE), cask: art(CASK), ridge: over([RIDGE]), rider: art(RIDER), pleiades: over([PLEIADES]),
 };
 const sprites = lazyArt(ART);
 
@@ -269,7 +272,7 @@ function fireAt(ctx) {
   const i = cell(ctx), wild = WILD(ctx.family);
   if (i === 0) return WET(ctx.family) ? FIRE_AT.covered : FIRE_AT.laid;
   if (i === 5) return FIRE_AT.dying;
-  if (wild) return FIRE_AT.dying; // embers only, no flames in a storm
+  if (wild) return i === 1 ? (WET(ctx.family) ? FIRE_AT.covered : FIRE_AT.laid) : FIRE_AT.dying; // embers only, no flames in a storm; nobody lit it yet at dawn
   return i === 1 ? FIRE_AT.laid : i === 2 ? FIRE_AT.flames : FIRE_AT.embers;
 }
 const afterAt = (ctx) => (cell(ctx) <= 2 ? FIRE_AT.dying : FIRE_AT.ash);
@@ -278,13 +281,14 @@ const basketOf = (ctx) => (ctx.part === "lead" ? (cell(ctx) <= 2 ? null : 0) : c
 // The sky look: a nod (fair), a shrug (cloud, fog), else a palm held out.
 const skyLook = (ctx) => (FAIR(ctx.family) ? "nod" : ctx.family === "cloudy" || ctx.family === "fog" ? "shrug" : "palm");
 const riderOk = (ctx) => ctx.part === "day" && ["dawn", "morning", "afternoon", "dusk"].includes(ctx.phase) && FAIR(ctx.family);
-// The rider: first in the window, then every third sequence (second after rain).
-const riderDue = (ctx, st = {}, wet = 0) => riderOk(ctx) && (st.sinceRider == null || st.sinceRider >= (wet > 0 ? 2 : 3));
+// The rider: first in the window, then every third sequence (every second
+// just after rain: ctx.wet, the puddles' level, with a fair sky).
+const riderDue = (ctx, st = {}) => riderOk(ctx) && (st.sinceRider == null || st.sinceRider >= (ctx.wet > 0 ? 2 : 3));
+// The closed umbrella by the cask: the day, a fair sky, the cards still wet.
+const brollyOf = (ctx) => ctx.part === "day" && FAIR(ctx.family) && ctx.wet > 0;
 const starsDue = (ctx, st = {}) => ctx.phase === "night" && FAIR(ctx.family) && (st.sinceStars == null || st.sinceStars >= 3);
 const kidsFor = (width) => (width >= 260 ? 2 : 1);
-// Has it rained lately (0-4)? ctx.wet when the core gives it, else 0.
-const wetOf = (ctx) => (Number.isInteger(ctx.wet) ? Math.max(0, Math.min(4, ctx.wet)) : 0);
-function plan(ctx, seq = 0, wet = 0) {
+function plan(ctx, seq = 0) {
   seq = Number.isInteger(seq) && seq >= 0 ? seq : 0;
   const f = ctx.family, wild = WILD(f), hot = ctx.band === "hot", scene = sceneOf(ctx), fireF = fireOf(ctx);
   const dark = ctx.phase === "dusk" || ctx.phase === "night";
@@ -307,32 +311,39 @@ function plan(ctx, seq = 0, wet = 0) {
 // ---- where things are (px in a sprite's box, outline included)
 const ADULT_UMB = [4, -12], KID_UMB = [3, -17];
 const CARRY = [12, 12], JUG_AT = [20, 14], HAND_LOW = [26, 32], KNIFE_AT = [24, 30];
-const KID_CONE = [16, 12], KID_HAND = [24, 14], KID_BASKET = [8, 16];
+const KID_CONE = [16, 15], KID_HAND = [24, 14], KID_BASKET = [8, 16];
 // A point on an actor from a point in its unmirrored box (viewport px).
 const nod = (run, m, ms) => run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: ms });
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 
 // ---- the ember fire on a card (layFire, setFire: the embers family)
-// One box FW × FH: the fire in the middle (scaled about its foot, a glow
-// behind it shown only on LIT frames), the eve's decorated cones on one
-// side, the basket and the jug on the other (mirrored with data.flip).
-const FW = 150, FH = 58;
-const fireSpots = (flip, S) => {
-  const X = (x, w) => (flip ? FW - x - w : x);
-  return { cone: (i) => X(2 + i * 14, S.cone.w), basket: X(FW - 50, S.basket.w), jug: X(FW - 20, S.jug.w) };
+// Round the fire (px from its centre, + towards the children's side; pure):
+// the children near it with the basket and the jug beyond the outer one, the
+// roaster (and the vintner) across with the eve's cones beyond him, so nobody
+// stands on a prop; squeezed into a narrow box (W wide).
+const placesAt = (W, kids, back = 0) => {
+  const fit = (x, w) => Math.max(28, Math.min(x, W / 2 - w)), kid = (i) => 30 + 24 * i + back, basket = fit(kid(kids - 1) + 18, 24);
+  return { kid, roaster: 32 + back, vintner: 56 + back, basket, jug: fit(basket + 26, 16), cone: (i) => fit(50 + back + 14 * i, 20) };
 };
+// The fire's box: as wide as its people and props need, within its card.
+const boxW = (cardW) => Math.min(cardW - 12, kidsFor(cardW) > 1 ? 232 : 196);
+const FH = 58;
+const kidSide = (d) => (d.flip ? -1 : 1);
+// The left edge in the box of a thing w wide, o px from the fire's centre on side s.
+const inBox = (W, s, o, w) => (s > 0 ? W / 2 + o : W / 2 - o - w);
 function layFire(run, S, st, card, P, ctx, at) {
+  const W = boxW(card.width);
   st.fireEl = card.el;
   st.fire = emberFire(run, card, {
     id: "magusto", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
-    at, w: FW, h: FH, inset: 6, sink: 3, grow: (b) => fadeIn(b, 800), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
-    data: { basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5 },
+    at, w: W, h: FH, inset: 6, sink: 3, grow: (b) => fadeIn(b, 800), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    data: { basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5, W, kids: kidsFor(card.width), back: P.back },
     more: (box) => {
-      const d = box.data, at = fireSpots(d.flip, S);
+      const d = box.data, p = placesAt(d.W, d.kids, d.back), s = kidSide(d), pic = (sp, f, side, o) => frameHtml(sp, f, inBox(d.W, side, o, sp.w), FH - sp.h);
       let h = "";
-      for (let i = 0; i < d.cones; i++) h += frameHtml(S.cone, 1, at.cone(i), FH - S.cone.h);
-      if (d.basket != null) h += frameHtml(S.basket, d.basket, at.basket, FH - S.basket.h);
-      if (d.jug) h += frameHtml(S.jug, 0, at.jug, FH - S.jug.h);
+      for (let i = 0; i < d.cones; i++) h += pic(S.cone, 1, -s, p.cone(i));
+      if (d.basket != null) h += pic(S.basket, d.basket, s, p.basket);
+      if (d.jug) h += pic(S.jug, 0, s, p.jug);
       return h;
     },
   });
@@ -340,19 +351,20 @@ function layFire(run, S, st, card, P, ctx, at) {
 // The fire to frame f: a cross-fade (the glow with it), never a cut.
 const setFire = (run, st, f, ms) => emberSet(run, st.fire, f, ms);
 // Points on the fire's box (viewport px): the embers, the basket.
-const embersPt = (b) => ({ x: b.x + FW / 2, y: b.y + FH - 8 });
-const basketPt = (b, S) => ({ x: b.x + fireSpots(b.data.flip, S).basket + S.basket.w / 2, y: b.y + FH - 16 });
+const embersPt = (b) => ({ x: b.x + b.data.W / 2, y: b.y + FH - 8 });
+const basketPt = (b, S) => { const d = b.data; return { x: b.x + inBox(d.W, kidSide(d), placesAt(d.W, d.kids, d.back).basket, S.basket.w) + S.basket.w / 2, y: b.y + FH - 16 }; };
 
 // The cask on a card (data.f its frame; the jug beside the tap while it fills).
-function layCask(run, S, st, card, at) {
+function layCask(run, S, st, card, at, brolly) {
   const sp = S.cask;
   st.caskEl = card.el;
   st.cask = run.decorate({
-    id: "cask", zone: "centre-top", at, w: sp.w + 14, h: sp.h, inset: 6, sink: 2, data: { f: 0, jug: false },
+    id: "cask", zone: "centre-top", at, w: sp.w + 14, h: sp.h, inset: 6, sink: 2, data: { f: 0, jug: false, brolly },
     pick: onCardEl(card.el), grow: (b) => fadeIn(b, 800), leave: fadeOut,
     draw: (box) => {
       const d = box.data;
-      box.el.innerHTML = frameHtml(sp, d.f, 0, 0) + (d.jug ? frameHtml(S.jug, 0, sp.w / 2 + 4, sp.h - S.jug.h) : "");
+      box.el.innerHTML = frameHtml(sp, d.f, 0, 0) + (d.jug ? frameHtml(S.jug, 0, sp.w / 2 + 4, sp.h - S.jug.h) : "")
+        + (d.brolly ? frameHtml(S.brolly, 0, sp.w + 1, sp.h - S.brolly.h, { attrs: 'data-brolly=""' }) : "");
     },
   });
 }
@@ -370,20 +382,26 @@ function layCones(run, S, st) {
 const rank = (f) => (f === FIRE_AT.covered ? FIRE_AT.laid : isFlame(f) ? FIRE_AT.flames : f);
 function setup(run, S, ctx, P, st, side) {
   if (!st.fire || st.fire.dead) {
-    const all = DECOR.forDecor(run.owner), card = pickCard(all, 170, { room: 70, own: ownCard(run) });
+    const all = DECOR.forDecor(run.owner), o = { room: 70, own: ownCard(run) };
+    const card = pickCard(all, 200, o) || (all.standIn ? pickCard(all, 120, o) : null); // nobody stands at a fire on a stand-in: a narrow card will do
     if (!card) return;
     layFire(run, S, st, card, P, ctx, side < 0 ? 0.4 : 0.6);
-    if (card.width >= 300) layCask(run, S, st, card, side < 0 ? 0.88 : 0.12);
+    const brolly = brollyOf(ctx);
+    if (card.width >= boxW(card.width) + 72) layCask(run, S, st, card, side < 0 ? 0.88 : 0.12, brolly);
     else {
-      const c2 = byTop(all, (c) => c.el !== card.el && c.el !== ownCard(run) && c.width >= 110).sort((a, b) => Math.abs(a.top - card.top) - Math.abs(b.top - card.top))[0];
-      if (c2) layCask(run, S, st, c2, 0.5);
+      // a card a person can walk on, the nearest row (the vintner taps it on the way to the fire), never one stacked with the fire's card
+      const pass = DECOR.forPass(run.owner), far = (c) => Math.abs(c.top - card.top) + Math.abs(c.left - card.left) / 4;
+      const under = (c) => c.left < card.left + card.width && card.left < c.left + c.width && Math.abs(c.top - card.top) < 64;
+      const c2 = (pass.length ? pass : all).filter((c) => c.el !== card.el && c.el !== ownCard(run) && c.width >= 110 && !under(c)).sort((a, b) => far(a) - far(b))[0];
+      if (c2) layCask(run, S, st, c2, 0.5, brolly);
     }
   } else {
     const d = st.fire, cur = d.data.f;
-    if (d.data.scale !== P.scale || d.data.glow !== P.glow) { d.data.scale = P.scale; d.data.glow = P.glow; if (!d.leaving) DECOR.redraw(d); }
-    if (rank(P.fireF) > rank(cur) || (rank(P.fireF) === rank(cur) && !isFlame(cur) && P.fireF !== cur)) setFire(run, st, P.fireF);
+    if (d.data.scale !== P.scale || d.data.glow !== P.glow || d.data.back !== P.back) { Object.assign(d.data, { scale: P.scale, glow: P.glow, back: P.back }); if (!d.leaving) DECOR.redraw(d); }
+    // on, never back; the cloth may go on here, it comes off in a scene
+    if (rank(P.fireF) > rank(cur) || (rank(P.fireF) === rank(cur) && P.fireF === FIRE_AT.covered && cur !== P.fireF)) setFire(run, st, P.fireF);
   }
-  if (ctx.part === "after" && !st.cones && st.fire) layCones(run, S, st);
+  if (ctx.part === "after" && !st.conesLaid && st.fire) { st.conesLaid = true; layCones(run, S, st); } // once a window: a cone picked up stays picked up
 }
 
 // ---- the far rider (riderBeat) on a ridge on another card
@@ -401,10 +419,10 @@ function ridgeCard(run, st) {
 async function riderBeat(X) {
   const { run, S, st, C, M } = X, card = ridgeCard(run, st), fb = firstBox(st.fire);
   if (!card || !fb) return lookBeat(X);
-  const rs = S.rider, flip = card.left + card.width / 2 < fb.x + FW / 2; // he rides away from the fire
+  const rs = S.rider, flip = card.left + card.width / 2 < fb.x + fb.w / 2; // he rides away from the fire
   st.ridge = run.decorate({
     id: "ridge", zone: "centre-top", at: 0.5, w: RW, h: RH, inset: 6, sink: 0, data: { flip, sun: false },
-    pick: onCardEl(card.el), leave: fadeOut, grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1500 }),
+    pick: onCardEl(card.el), leave: fadeOut, grow: (b) => fadeIn(b, 1500),
     draw: (box) => {
       const d = box.data;
       box.el.innerHTML = `<div style="position:absolute;inset:0${d.flip ? ";transform:scaleX(-1)" : ""}"><div class="sm-sun" style="position:absolute;inset:0;opacity:${d.sun ? 1 : 0}">${glowHtml(70, CREST * 2, 30, SUN)}</div>`
@@ -414,6 +432,7 @@ async function riderBeat(X) {
   });
   const box = firstBox(st.ridge);
   if (!box) { DECOR.retire(st.ridge); st.ridge = null; return lookBeat(X); }
+  st.sinceRider = 0; // he rides now: the next in three sequences
   const el = box.el.querySelector("[data-far]"), img = el.querySelector("img"), rx = box.x + RW / 2;
   M.forEach((m) => C.pose(m.a, m.a.kid ? KD.point : AD.shade, Math.sign(rx - m.a.x) || 1));
   await $(C.wait(1500));
@@ -451,7 +470,8 @@ function member(X, spec) {
   const { C, S, run, look } = X, kid = spec.kind === "kid", k = look.hurry ? LOOKS.HURRY : 1;
   const a = C.actor(kid ? S[spec.pal || "kidA"] : S[spec.kind], NAMES[spec.kind].name, { speed: 62 * k, cycle: 480 / k, dress: (el) => {
     LOOKS.dress(run, el, look, { umbrella: kid ? KID_UMB : ADULT_UMB, strips: { snow: kid ? S.kidSnow : S.roasterSnow, shades: kid ? S.kidShades : S.roasterShades }, glow: 90, mouth: kid ? [6, 10] : [8, 12] });
-    if (spec.smudge) run.wear(el, kid ? S.kidSmudge : S.roasterSmudge, null, null, "smudge");
+    // the smudge: worn from the start, or ("later") pinned hidden and shown when the dab lands
+    if (spec.smudge) { const img = run.wear(el, kid ? S.kidSmudge : S.roasterSmudge, null, null, spec.smudge === "later" ? "" : "smudge"); if (spec.smudge === "later") { img.style.visibility = "hidden"; el.smudge = img; } }
   } });
   a.kid = kid;
   a.kind = spec.kind;
@@ -462,30 +482,37 @@ function member(X, spec) {
 // On along the route to x on leg k (m.pick on each leg; the one slip on ice).
 const walkOn = (X, m, k, x) => walkRoute(X.C, X.legs, m, k, x, { leg: m.pick, slip: () => X.P.slip === m.kind && !X.slipped && (X.slipped = true) });
 // The fire's route: through the fire card (and the cask's), cut at the fire.
-function fireRoute(run, st, side) {
+// When the vintner goes by the cask on another card, the cask must come
+// first: from the cask towards the fire, else a hop from one to the other.
+function fireRoute(run, st, side, viaCask) {
   if (!st.fireEl) return null;
-  const want = new Set([st.fireEl]);
-  if (st.caskEl) want.add(st.caskEl);
-  let legs = routeVia(run, { side, want, max: 3, room: 48 }), k = legOnCard(legs, st.fireEl);
+  const pass = DECOR.forPass(run.owner), cardOf = (el) => pass.find((q) => q.el === el), fc = cardOf(st.fireEl);
+  const cc = viaCask && st.caskEl !== st.fireEl ? cardOf(st.caskEl) : null;
+  if (cc && fc) side = Math.sign(fc.left - cc.left) || side;
+  const want = new Set([st.fireEl, ...(cc ? [cc.el] : [])]);
+  const upTo = (legs) => { const k = legOnCard(legs, st.fireEl); return k < 0 ? 0 : legs.slice(0, k + 1).filter((g) => want.has(g.c.el)).length; };
+  let legs = routeVia(run, { side, want, max: 3, room: 48, score: upTo, start: cc ? cc.el : null, tries: cc ? 12 : 8 }), k = legOnCard(legs, st.fireEl);
   if (k < 0) { legs = routeVia(run, { side, max: 3, room: 48, start: st.fireEl }); k = legOnCard(legs, st.fireEl); }
-  if (k < 0) { const c = DECOR.forPass(run.owner).find((q) => q.el === st.fireEl); if (!c) return null; legs = [cardLeg(c, side)]; k = 0; }
-  return { legs: legs.slice(0, k + 1), k };
+  if (k < 0) { if (!fc) return null; legs = [cardLeg(fc, side)]; k = 0; }
+  if (cc && legOnCard(legs.slice(0, k + 1), cc.el) < 0) { legs = [cardLeg(cc, side), cardLeg(fc, side)]; k = 1; }
+  return { legs: legs.slice(0, k + 1), k, side };
 }
 // A scene at the fire: the cast walks to its places (roaster near, children
 // across, vintner behind), act(X, M) plays, they leave. No cards: a stroll.
 async function atFire(X0, specs, act) {
-  const { run, ctx, P, st, side } = X0, r = fireRoute(run, st, side), look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1, air = new Set();
+  const { run, ctx, P, st } = X0, r = fireRoute(run, st, X0.side, specs.some((s) => s.toCask)), look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1, air = new Set();
   if (!r || !firstBox(st.fire)) return stroll(X0, look);
+  const side = r.side;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 62 * k0, cycle: 480 / k0, halt: () => { air.forEach((e) => e.remove()); air.clear(); } }, async (C, legs) => {
-    const X = { ...X0, C, legs, k: r.k, air, look };
-    const L = legs[r.k], d = legDir(L), fx = firstBox(st.fire).x + FW / 2, b = P.back;
-    stretchLeg(L, fx - d * (80 + b), fx + d * (70 + b));
+    const X = { ...X0, C, legs, k: r.k, air, look, side };
+    const L = legs[r.k], d = legDir(L), fd = st.fire.data, fx = firstBox(st.fire).x + fd.W / 2, ks = kidSide(fd), at = placesAt(fd.W, fd.kids, P.back);
+    stretchLeg(L, fx - d * (at.vintner + 16), fx + d * (at.vintner + 16));
     let kids = 0;
     const M = X.M = specs.map((s) => {
       const m = member(X, s), kid = s.kind === "kid";
-      m.x = onLeg(L, fx + (kid ? d * (30 + 24 * kids++ + b) : -d * ((s.kind === "vintner" ? 56 : 32) + b)));
-      m.face = kid ? -d : d;
-      m.out = kid ? d : -d;
+      m.x = onLeg(L, fx + (kid ? ks * at.kid(kids++) : -ks * at[s.kind === "vintner" ? "vintner" : "roaster"]));
+      m.face = kid ? -ks : ks;
+      m.out = kid ? ks : -ks;
       return m;
     });
     const go = (m, i) => C.wait(m.lag != null ? m.lag : i * 1200).then(async (ok) => {
@@ -548,6 +575,7 @@ async function wildAct(X, M) {
 }
 
 // ---- the scenes: [the cast at the fire, what they do there]
+const twoKids = (X) => !!X.st.fire && X.st.fire.data.kids > 1;
 const R = { kind: "roaster" }, K = { kind: "kid" }, KB = { kind: "kid", pal: "kidB" };
 const carry = (s, what, f, at) => ({ ...s, carry: [what, f, at] });
 const coned = (s, f = 1) => carry(s, "cone", f, KID_CONE);
@@ -572,7 +600,7 @@ const SCENES = {
   score: [(X) => [R, K, ...(X.P.vintner && X.st.caskEl ? [caskSpec(X.st, { lag: 600, atCaskAct: rapAt })] : [])], async (X, [r, kid]) => {
     const { C, st, S, P } = X;
     C.pose(kid.a, KD.kneel);
-    C.pose(r.a, AD.rake);
+    C.pose(r.a, AD.crouch);
     const knife = wearFrame(r.a.el, S.knife, KNIFE_AT[0], KNIFE_AT[1], "knife");
     for (let i = 0; i < P.count; i++) {
       const fb = firstBox(st.fire);
@@ -642,7 +670,7 @@ const SCENES = {
   }],
   // The day, afternoon, the roast: chestnuts raked into the cones (one hops
   // by itself), eaten; then the soot dab and the chase, or the rider.
-  roast: [(X) => { const c = DECOR.forPass(X.run.owner).find((q) => q.el === X.st.fireEl); return [R, coned(K), ...(kidsFor(c ? c.width : 0) > 1 ? [coned(KB)] : [])]; }, async (X, M) => {
+  roast: [(X) => [R, coned(K), ...(twoKids(X) ? [{ ...coned(KB), smudge: "later" }] : [])], async (X, M) => {
     const { C, st, S, run, P } = X, r = M[0], kids = kidsOf(M);
     kids.forEach((m) => C.pose(m.a, KD.hold, m.face));
     for (let i = 0; i < P.count * 2; i++) {
@@ -660,8 +688,8 @@ const SCENES = {
     const [A, B] = kids;
     await $(C.hold([[A.a, KD.reach, A.face]], 500));
     await $(C.hold([[A.a, KD.reach, -A.face]], 400));
-    run.wear(B.a.el, S.kidSmudge, null, null, "smudge");
-    B.a.strips = B.a.el.querySelectorAll("img.st");
+    const sm = B.a.el.smudge;
+    if (sm) { sm.dataset.look = "smudge"; sm.style.visibility = ""; }
     await $(C.hold([[B.a, KD.dabbed]], 700));
     const L = X.legs[X.k], off = (m, lag) => C.wait(lag).then(async (ok) => {
       m.gone = true;
@@ -673,9 +701,11 @@ const SCENES = {
   }],
   // The day, dusk: cones for everyone from the roaster's hand; one of the
   // four already has the smudge; the jug stands by the fire, nobody lifts it.
+  // On a card too narrow for two children: the roaster and one child.
   share: [(X) => {
-    const who = Math.floor(Math.random() * 4), list = [{ ...R, smudge: !who }, { ...K, smudge: who === 1 }, { ...KB, smudge: who === 2 }];
-    if (X.st.caskEl) list.splice(1, 0, { kind: "vintner", smudge: who === 3, lag: 600 });
+    const two = twoKids(X), who = Math.floor(Math.random() * (two ? 4 : 2)), list = [{ ...R, smudge: !who }, { ...K, smudge: who === 1 }];
+    if (two) list.push({ ...KB, smudge: who === 2 });
+    if (two && X.st.caskEl) list.splice(1, 0, { kind: "vintner", smudge: who === 3, lag: 600 });
     return list;
   }, async (X, M) => {
     const { C, S } = X, r = M[0];
@@ -790,15 +820,14 @@ async function pickCones(m, L) {
 // ---- one sequence
 async function play(run, ctx) {
   const S = sprites(), st = run.sm || (run.sm = { seq: 0, sinceRider: null, sinceStars: null });
-  const seq = st.seq++, wet = wetOf(ctx), P = plan(ctx, seq, wet), side = Math.random() < 0.5 ? 1 : -1;
+  const seq = st.seq++, P = plan(ctx, seq), side = Math.random() < 0.5 ? 1 : -1;
   if (st.sinceRider != null) st.sinceRider++;
   if (st.sinceStars != null) st.sinceStars++;
-  P.rider = riderDue(ctx, st, wet);
-  if (P.rider) st.sinceRider = 0;
-  P.short = P.rider && P.scene === "roast";
   P.starsNow = starsDue(ctx, st);
   if (!(await run.settle(1500))) return;
   setup(run, S, ctx, P, st, side);
+  P.rider = riderDue(ctx, st) && !!st.fire && !!ridgeCard(run, st); // no card for the ridge: the sky look, and the chase plays
+  P.short = P.rider && P.scene === "roast";
   let stars = null;
   if (P.starsNow) {
     st.sinceStars = 0;
@@ -829,7 +858,7 @@ defineSeason({
     decor: { name: "the chestnut fire", id: "magusto", min: 1 },
   },
   internals: {
-    LIT, FIRE_AT, ART, sprites, ADULT, KID, AD, KD, FIRE, RIDGE, RIDGE_TOP, CREST, TREES, RIDER,
-    sceneOf, laidAt, fireAt, afterAt, riderDue, starsDue, kidsFor, wetOf, plan, litF, isFlame, alongProfile, eyesOf,
+    LIT, FIRE_AT, ART, CONE, sprites, ADULT, KID, AD, KD, FIRE, RIDGE, RIDGE_TOP, CREST, TREES, RIDER,
+    sceneOf, laidAt, fireAt, afterAt, riderDue, brollyOf, starsDue, kidsFor, placesAt, boxW, plan, litF, isFlame, alongProfile, eyesOf,
   },
 });

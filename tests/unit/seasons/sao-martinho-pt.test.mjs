@@ -57,11 +57,25 @@ describe("the story: a scene for every part and phase", () => {
     assert.deepEqual(cells("lead", wx("rain")).map(I.laidAt), [0, 0, 1, 9, 9, 9], "under the sack cloth from the afternoon");
     assert.deepEqual(cells("day").map(I.fireAt), [2, 2, 3, 6, 6, 7]);
     assert.deepEqual(cells("day", wx("snow")).map(I.fireAt), [9, 2, 3, 6, 6, 7]);
-    assert.deepEqual(cells("day", wx("storm")).map(I.fireAt), [9, 7, 7, 7, 7, 7], "embers only");
+    assert.deepEqual(cells("day", wx("storm")).map(I.fireAt), [9, 9, 7, 7, 7, 7], "embers only; at dawn nobody has lit it yet");
+    assert.deepEqual(cells("day", wx("exceptional")).map(I.fireAt), [2, 2, 7, 7, 7, 7]);
     assert.deepEqual(cells("after").map(I.afterAt), [7, 7, 7, 8, 8, 8]);
   });
   test("the children: two from a 260 px card, else one", () => {
     assert.deepEqual([120, 259, 260, 900].map(I.kidsFor), [1, 1, 2, 2]);
+  });
+  test("round the fire nobody stands on a prop: the basket and the jug beyond the children, the cones beyond the roaster", () => {
+    const span = (c, w) => [c - w / 2, c + w / 2], clear = ([a, b], [c, d]) => b <= c || d <= a;
+    for (const card of [200, 240, 260, 300, 358, 900]) for (const back of [0, 10, 16]) {
+      const W = I.boxW(card), n = I.kidsFor(card), p = I.placesAt(W, n, back);
+      assert.ok(W <= card - 12, `${card}: the box fits its card`);
+      const kids = Array.from({ length: n }, (_, i) => span(p.kid(i), 28)), props = [[p.basket, p.basket + 24], [p.jug, p.jug + 16]];
+      const grown = [span(p.roaster, 32)], cones = [0, 1, 2].map((i) => [p.cone(i), p.cone(i) + 20]);
+      for (const q of [...props, ...cones]) assert.ok(q[0] >= 26 && q[1] <= W / 2 + 0.5, `${card} ${back}: inside the box, clear of the fire`);
+      if (back) continue; // further back in the heat: squeezed on a narrow card
+      for (const k of kids) for (const q of props) assert.ok(clear(k, q), `${card}: a child on a prop ${k} ${q}`);
+      if (W >= 196) for (const g of grown) for (const q of cones) assert.ok(clear(g, q), `${card}: the roaster on a cone ${g} ${q}`);
+    }
   });
   test("the special days of the phases rule: every cell has people and a fire frame; nothing waits", () => {
     for (const part of ["lead", "day", "after"]) for (const c of cells(part)) {
@@ -82,7 +96,7 @@ describe("the far rider and the Seven Stars", () => {
   test("riderDue's rhythm: first in the window, then every third sequence (every second just after rain)", () => {
     const c = ctx("day");
     assert.deepEqual([null, 0, 1, 2, 3, 4].map((n) => I.riderDue(c, { sinceRider: n })), [true, false, false, false, true, true]);
-    assert.deepEqual([1, 2, 3].map((n) => I.riderDue(c, { sinceRider: n }, 2)), [false, true, true]);
+    assert.deepEqual([1, 2, 3].map((n) => I.riderDue({ ...c, wet: 2 }, { sinceRider: n })), [false, true, true], "ctx.wet: the puddles say it has just rained");
   });
   test("starsDue: only at night in a fair sky, first and every third sequence", () => {
     for (const f of Object.keys(FAMILIES)) for (const [phase, rising] of CELLS) {
@@ -90,8 +104,11 @@ describe("the far rider and the Seven Stars", () => {
     }
     assert.deepEqual([null, 1, 2, 3].map((n) => I.starsDue(ctx("lead", { phase: "night" }), { sinceStars: n })), [true, false, false, true]);
   });
-  test("ctx.wet is read when the core gives it (0 to 4), else 0", () => {
-    assert.deepEqual([undefined, 0, 2, 9, -1, 1.5].map((w) => I.wetOf({ wet: w })), [0, 0, 2, 4, 0, 0]);
+  test("the closed umbrella by the cask: the day, a fair sky, the cards still wet (ctx.wet)", () => {
+    assert.equal(I.brollyOf(ctx("day", { wet: 2 })), true);
+    assert.equal(I.brollyOf(ctx("day", { wet: 0 })), false);
+    assert.equal(I.brollyOf(ctx("day", { wet: 2, ...wx("rain") })), false, "still raining");
+    assert.equal(I.brollyOf(ctx("lead", { wet: 2 })), false);
   });
 });
 
@@ -141,7 +158,7 @@ describe("weather and temperature", () => {
 describe("the art", () => {
   const A = I.ART, count = (rows, re) => rows.join("").split("").filter((c) => re.test(c)).length;
   test("sizes and frame counts", () => {
-    const want = { roaster: [14, 22, 13], vintner: [14, 22, 13], kidA: [12, 17, 13], kidB: [12, 17, 13], bundle: [10, 5, 1], chestnut: [4, 4, 4], cone: [8, 8, 5], basket: [10, 7, 3], jug: [6, 8, 1], halfCloak: [4, 3, 1], fire: [24, 14, 10], cask: [18, 17, 3], ridge: [60, 12, 1], rider: [12, 10, 8], pleiades: [9, 7, 1] };
+    const want = { roaster: [14, 22, 14], vintner: [14, 22, 14], kidA: [12, 17, 13], kidB: [12, 17, 13], bundle: [10, 5, 1], chestnut: [4, 4, 4], cone: [8, 8, 5], basket: [10, 7, 3], jug: [6, 8, 1], halfCloak: [4, 3, 1], brolly: [4, 13, 1], fire: [24, 14, 10], cask: [18, 17, 3], ridge: [60, 12, 1], rider: [12, 10, 8], pleiades: [9, 7, 1] };
     for (const [n, [w, h, k]] of Object.entries(want)) assert.deepEqual([A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length], [w, h, k], n);
   });
   test("the fire: rows 0-4 empty in every frame (low flames); no lit pixel in the sticks, the pile, the ash or under the cloth; LIT frames are litF", () => {
@@ -151,6 +168,10 @@ describe("the art", () => {
     });
     for (const i of [0, 1, 2, 8, 9]) assert.equal(I.LIT.test(I.FIRE[i].join("")), false, `frame ${i}`);
     assert.equal(count(I.FIRE[7], /[EF]/), 5, "the dying embers: five ember pixels");
+  });
+  test("the decorated cone has bands, not a face: no two lone dots of colour on one row", () => {
+    const lone = (r, x) => r[x] !== "f" && r[x] !== "." && r[x - 1] !== r[x] && r[x + 1] !== r[x];
+    for (const f of [1]) I.CONE[f].slice(3).forEach((r, y) => assert.ok([...r].filter((_, x) => lone(r, x)).length <= 1, `row ${y + 3}: ${r}`));
   });
   test("the cloak is the only red: r and d only in the rider and the half cloak", () => {
     for (const [n, d] of Object.entries(A)) {

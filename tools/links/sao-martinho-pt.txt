@@ -17,3 +17,4 @@ The day, fog: glows, a shrug at the sky | sao-martinho-pt:day,fog,morning,9
 The day after, morning: the embers go grey, cones picked up | sao-martinho-pt:after,sunny,morning,14
 The day after, wind: a cone slides away | sao-martinho-pt:after,windy,afternoon,13
 The day after, evening: ash, the basket carried home | sao-martinho-pt:after,clear-night,night,rising:0,9
+The day, just after rain, fair: the umbrella by the cask | sao-martinho-pt:day,sunny,morning,puddles:2,14
