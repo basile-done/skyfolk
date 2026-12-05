@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Christmas, New Year and Easter for five calendars, 14 new shows, each
+  with that country's own customs:
+  - **France:** Noël, Jour de l'An, Pâques.
+  - **Germany:** Weihnachten, Silvester, Ostern.
+  - **Netherlands:** Kerst, Oud en Nieuw, Pasen.
+  - **Serbia:** Nova godina, Vaskrs (on the Orthodox date).
+  - **United States:** Christmas, New Year, Easter.
+
+  Easter in France, Germany, the Netherlands and the United States follows
+  the Western date. Fireworks play only where the country's New Year has
+  them.
+- A new calendar, **Portugal** (`portugal`), with 16 shows. Six are
+  nationwide: Dia de Reis, 25 de Abril, As Maias, Dia da Espiga,
+  Pão-por-Deus, São Martinho. Ten are regional: Fogaceiras, Caretos,
+  Os Maios, Festa da Coca, Santo António, São João, Senhora d'Agonia,
+  Nicolinas, Madeiro, A Festa. Portugal's own Christmas, New Year and
+  Easter come in a later release.
+- A calendar now ticks only its nationwide holidays. Tick the regional
+  ones you keep in the editor's list. Romania's eight regional holidays
+  stay ticked, so no existing dashboard changes.
+- Manual installs: the release has new files, 30 show files
+  (`skyfolk-show-<id>.js`) and nine helper files (`skyfolk-helpers-church.js`,
+  `-doors.js`, `-eggs.js`, `-embers.js`, `-fireworks.js`, `-midnight.js`,
+  `-sea.js`, `-sleigh.js`, `-tree.js`). Copy every `.js` file of the
+  release.
 - A new card starts with the calendar of your home's country when Skyfolk
   has one (otherwise with no holidays ticked; pick a calendar in the editor).
 - The Sun integration and a weather entity are now listed as requirements.
