@@ -1,0 +1,13 @@
+Small hours: the first carnation into the jar | vinte-e-cinco-de-abril-pt:day,clear-night,night,rising,11
+Dawn: the child fills the jar | vinte-e-cinco-de-abril-pt:day,sunny,dawn,12
+Morning: a carnation for the buttonhole | vinte-e-cinco-de-abril-pt:day,sunny,morning,17
+Afternoon: down the avenue, a carnation in every hand | vinte-e-cinco-de-abril-pt:day,partlycloudy,afternoon,19
+Dusk: the child's flower joins the jar, the window lights | vinte-e-cinco-de-abril-pt:day,sunny,dusk,16
+Evening: the lit window, a late walker | vinte-e-cinco-de-abril-pt:day,clear-night,night,rising:0,13
+Rain: umbrellas, the flowers carried close | vinte-e-cinco-de-abril-pt:day,rainy,afternoon,14
+Storm: the jar behind the glass, nobody stops | vinte-e-cinco-de-abril-pt:day,lightning-rainy,afternoon,15
+Snow: the flowers brushed clean | vinte-e-cinco-de-abril-pt:day,snowy,morning,cold,2
+Wind: the jar's flowers lean, hands cupped | vinte-e-cinco-de-abril-pt:day,windy,afternoon,15
+Fog: lit windows by day | vinte-e-cinco-de-abril-pt:day,fog,morning,10
+Hot: the jar topped up | vinte-e-cinco-de-abril-pt:day,sunny,morning,hot,33
+Freezing: the jar taken in | vinte-e-cinco-de-abril-pt:day,sunny,morning,freezing,-3
