@@ -33,8 +33,8 @@
 // the umbrella over Mamie and the toss is low; cold: the pan steams.
 // The church side of the feast is the candle alone; the coin is a plain disc.
 // The santons are small still figurines, drawn as families set them out:
-// two of the crib's villagers (the shepherd and the miller, as the sources
-// name them) and the ox and the donkey. Only four are packed on screen, so
+// two of the crib's villagers (the shepherd and the miller, as the France
+// research names them among the santons) and the ox and the donkey. Only four are packed on screen, so
 // the Holy Family is not among them and no figure of the Child is drawn.
 // The feast's own story (the Presentation in the Temple) is not shown: it
 // is a rite, and the custom kept at home is the crêpes, the candle and the
@@ -372,6 +372,10 @@ const PLATE_X = 33, CHAIR_X = 39, SEAT_Y = 46; // px in their boxes
 // (px in its box, which starts PACK.at px from the card's left). Mamie
 // watches from past the row, so the card needs PACK.card px.
 const PACK = { at: 60, box: 20, work: 34, first: 52, step: 20, w: 132, card: 260 };
+// ms the child is held at the packing stop (groupPass's wait): the act runs
+// about 15 s (four santons wrapped and laid in, the lid, the walk to the
+// chair, the box put up), with room to spare
+const PACK_WAIT = 24000;
 // The cards nearest card element el first, those on its row before those
 // above or below (a route walks along a row: so one route can take them all).
 const nearTo = (cards, el) => {
@@ -892,8 +896,11 @@ async function visit(run, S, ctx, P, st) {
       kidPose(C, k, 1);
       return true;
     }
+    // the packing act (four santons wrapped and laid in, the lid, the walk
+    // to the chair, the box up) runs about 15 s: the child is held at the
+    // stop for all of it, not let go after the default 12 s
     return groupPass(C, legs, M, {
-      side, gap: P.gap, stops, stand: (m) => (m.carry ? 11 : 1),
+      side, gap: P.gap, stops, stand: (m) => (m.carry ? 11 : 1), wait: packing ? PACK_WAIT : undefined,
       slip: look.slip && { frame: 5 },
     });
   });
@@ -931,6 +938,6 @@ defineSeason({
   internals: {
     plan, omen, START, sceneOf, steamOf, FACE, FORCE, CH_PAL, ART, sprites,
     COOK, CHILD, CHILD_CARRY, CREPE, HELD, BOX, SPARKLE, SIGN, KITCHEN, ARMOIRE, CANDLE, liftOf,
-    PACKBOX, SANTON, SANTONS, WRAPPED, PACK, WRAP, PAT,
+    PACKBOX, SANTON, SANTONS, WRAPPED, PACK, PACK_WAIT, WRAP, PAT,
   },
 });

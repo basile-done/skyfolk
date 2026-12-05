@@ -239,6 +239,7 @@ describe("the sprites", () => {
     assert.equal(I.PACK.w, I.PACK.first + I.PACK.step * (I.SANTONS.length - 1) + S.santon);
     assert.ok(I.PACK.step >= S.santon, "the santons do not overlap");
     assert.ok(I.PACK.at + I.PACK.w + 22 + 18 + 26 <= I.PACK.card, "Mamie past the row, inside the card");
+    assert.ok(I.PACK_WAIT >= 20000, "the child is held at the stop for the whole packing act (about 15 s), past groupPass's default 12 s");
   });
   test("the sign's faces: a blue snowflake, a seedling on cream; the edge-on frame neither face's colour", () => {
     assert.ok(/u/.test(I.SIGN[0].join("")) && !/[gw]/.test(I.SIGN[0].join("")));

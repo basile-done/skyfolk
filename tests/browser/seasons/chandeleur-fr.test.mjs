@@ -139,7 +139,7 @@ describe("La Chandeleur", () => {
 
   h.test("the morning: the santons stand by the open box; the child wraps each, pats the last, lays them in; the closed box goes up; no figurine ever flies", async (p) => {
     await p.evaluate(() => {
-      window.__pk = { shown: 0, wrapped: 0, pat: false, inBox: 0, flying: [], bad: 0 };
+      window.__pk = { shown: 0, wrapped: 0, pat: false, inBox: 0, flying: [], bad: 0, ticks: 0, off: [], leap: 0, lastX: null };
       setInterval(() => {
         const b = T.decor("santons")[0], k = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
         if (b) {
@@ -147,6 +147,17 @@ describe("La Chandeleur", () => {
           __pk.shown = Math.max(__pk.shown, sant.length);
           __pk.wrapped = Math.max(__pk.wrapped, sant.filter((img) => __fr(img) >= 4).length);
           if (box) __pk.inBox = Math.max(__pk.inBox, __fr(box));
+        }
+        // during the packing (from the first wrap until the box is up on the
+        // wardrobe) the child stays on the wardrobe's card and never jumps
+        // across it between two ticks (a second walker would move it)
+        const d = sfTest.DECOR.list.find((x) => x.id === "armoire"), card = d && [...d.boxes.values()][0]?.card;
+        if (k && card && __pk.wrapped >= 1 && __boxes("armoire")[0] !== 1) {
+          const r = k.getBoundingClientRect(), x = r.left + r.width / 2;
+          __pk.ticks++;
+          if (x < card.left - 4 || x > card.left + card.width + 4) __pk.off.push(Math.round(x));
+          if (__pk.lastX != null) __pk.leap = Math.max(__pk.leap, Math.abs(x - __pk.lastX));
+          __pk.lastX = x;
         }
         if (k && [15, 16].includes(__af(k))) __pk.pat = true;
         if (k && __af(k) === 11 && !k.querySelector('[data-look="held"]')) __pk.bad++;
@@ -162,6 +173,9 @@ describe("La Chandeleur", () => {
     assert.equal(r.pat, true, "the last one gets a pat");
     assert.deepEqual([...new Set(r.flying)], [], "no figurine is ever an actor (nothing thrown or dropped; only the closed box is set up on the wardrobe)");
     assert.equal(r.bad, 0, "the carrying pose always holds something");
+    assert.ok(r.ticks > 100, `the packing watched while it ran (${r.ticks} ticks)`);
+    assert.deepEqual(r.off, [], "the child stays on the wardrobe's card all through the packing");
+    assert.ok(r.leap <= 24, `the child never jumps along the card between two ticks (${Math.round(r.leap)} px)`);
     assert.equal(await p.evaluate(() => T.decor("santons").every((b) => !b.querySelector(".sn, .pk"))), true, "the row is empty: all in the box, the box gone up");
   }, opts({ condition: "sunny", phase: "morning" }, { rnd: 0.9 }, { timeout: 150000, query: { cols: "1" } })); // full-width cards: room for the row
 
