@@ -217,9 +217,9 @@ describe("pasen-nl: sprites and content", () => {
     for (const c of ["r", "u", "y", "e"]) assert.ok(count(BRANCH, new RegExp(c, "g")) >= 4, c);
   });
   test("the table: four egg cups on Saturday; the loaf whole on its board, then sliced with the knife beside it", () => {
-    assert.equal(count(TABLE[CUPS], /w/g), CUPS_X.length * 10);
+    assert.equal(count(TABLE[CUPS], /y/g), CUPS_X.length * 10);
     assert.equal(count(TABLE[CUPS], /[cq]/g), 0, "no loaf on Saturday");
-    assert.ok(count(TABLE[LOAF_WHOLE], /c/g) >= 40 && count(TABLE[LOAF_WHOLE], /w/g) === 0, "the loaf, no cups");
+    assert.ok(count(TABLE[LOAF_WHOLE], /c/g) >= 40 && count(TABLE[LOAF_WHOLE], /y/g) === 0, "the loaf, no cups");
     assert.ok(count(TABLE[LOAF_SLICED], /q/g) > count(TABLE[LOAF_WHOLE], /q/g), "the crumb shows");
     assert.ok(count(TABLE[LOAF_SLICED], /i/g) >= 6 && count(TABLE[LOAF_WHOLE], /i/g) === 0, "the knife beside it once sliced");
   });

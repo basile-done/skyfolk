@@ -96,7 +96,7 @@ const BRANCH = dots(stamp(blank(14, 24), JUG, 2, 16), [
 // cups on its top (the eggs are the family's, drawn in them), 1 the Easter
 // loaf on a board, 2 the loaf sliced, three slices and the knife beside it.
 const CUPS_X = [10, 15, 20, 25];
-const CUP = ["wwww", ".ww.", "wwww"];
+const CUP = ["yyyy", ".yy.", "yyyy"];
 const STOOL = ["aaaaa", "a...a", "a...a"];
 const TABLE_BASE = dots(stamp(stamp(stamp(blank(36, 16), ["t".repeat(24), "b".repeat(24)], 6, 9), STOOL, 0, 13), STOOL, 31, 13), [7, 28].flatMap((x) => [11, 12, 13, 14, 15].map((y) => [x, y, "b"])));
 const LOAF = ["..cccccccccc..", ".ccqcccqcccqc.", "cccccccccccccc", "cccccccccccccc"];
@@ -165,7 +165,7 @@ function layout(cards) {
 // ---- the scenery
 const live = (d) => (d && !d.dead ? d : null);
 // The eggs in the cups: x on the table's painted grid (px), and y.
-const cupAt = (k) => [2 * CUPS_X[k], 4];
+const cupAt = (k) => [2 * CUPS_X[k], 2];
 function tableHtml(D) {
   const S = sprites(), T = S.table;
   let h = frameHtml(T, D.f, 0, 0, { foot: true, attrs: `data-ps="table" data-frame="${D.f}" data-painted="${D.painted}"` });
