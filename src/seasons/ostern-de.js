@@ -128,7 +128,7 @@ const FLAME_PAIR = { up: 0, wind: 2, low: 4 };
 const LAMB = ["..........cc....", "..wwwwww.cwcc...", ".wwwwwwwwccckc..", ".cwwwwwwwccccc..", ".cccccccccccc...", ".ccccccccccc....", "..cccccccccc....", "iiiiiiiiiiiiiiii", ".iiiiiiiiiiiiii."];
 const LAMBS = [LAMB, dots(LAMB, [1, 2, 3].flatMap((x) => [0, 1, 2, 3, 4, 5, 6].map((y) => [x, y, "."])).concat([1, 2, 3, 4, 5, 6].map((y) => [4, y, "q"])))];
 const WHOLE = 0, CUT = 1;
-const SPARK = ["z"], SMOKE = [".ii.", "iiii", ".ii."];
+const SPARK = ["z.", ".x"], SMOKE = [".ii.", "iiii", ".ii."];
 
 const OS = (frames, o = {}) => ({ frames, pal: OS_PAL, ...o });
 const snowOf = (frames) => OS(snowTop(frames, { rel: true }), { ring: false });
