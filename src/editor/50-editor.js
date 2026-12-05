@@ -260,9 +260,10 @@ class Editor {
     // what the card needs and Home Assistant does not have (only once hass is here)
     const miss = missing(cfg, h);
     $(".nw").hidden = !miss.weather;
-    $(".nw").textContent = miss.weather ? tr("noWeather") : "";
+    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
     $(".ns").hidden = !miss.sun;
-    $(".ns").textContent = miss.sun ? tr("noSun", { id: miss.sun }) : "";
+    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
   }
 }
 

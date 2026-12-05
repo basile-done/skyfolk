@@ -334,6 +334,18 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $list(0).querySelector('.chips button[aria-pressed="true"]').textContent), "All");
   }, { haform: true });
 
+  edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong", async (p) => {
+    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "unavailable", attributes: {} } } }; window.openEditor(); });
+    await ready(p);
+    const [nw, ns] = await warn();
+    assert.match(nw, /^The weather entity weather\.gone was not found.*"Weather unavailable"/);
+    assert.match(ns, /^The sun entity \(sun\.sun\) is unavailable right now.*home's location/);
+    assert.doesNotMatch(ns, /integration is missing/);
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.gone": { entity_id: "weather.gone", state: "sunny", attributes: {} }, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual(await warn(), [null, null]);
+  }, { haform: true, cfg: { type: "custom:skyfolk-card", entity: "weather.gone" } });
+
   edTest("no sun.sun and no weather entity: a warning for each, saying how to add it; gone once they are there", async (p) => {
     const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
     await p.evaluate(() => { window.hass = { ...window.hass, states: { "sensor.temperature": window.hass.states["sensor.temperature"] } }; window.openEditor(); });

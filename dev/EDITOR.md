@@ -150,6 +150,16 @@ card's own preview next to or under it). Top to bottom:
   entity the card follows then ("the first weather entity, now
   `weather.home`"), or says that there is none.
 - **Feels like** (`feels_like`): a switch, on by default.
+- **Two warnings** (`.warn`, hidden while all is well and before `hass`
+  arrives; they write nothing): the weather warning says "No weather entity
+  found" and that the card plays a clear sky with "No weather entity" when no
+  `weather.*` exists and none is set; when a set `entity` does not exist it
+  says so by name (the card shows "Weather unavailable" and a neutral sky;
+  pick another or remove the option), even when another `weather.*` exists.
+  The sun warning has three texts: the Sun integration is missing (the default
+  `sun.sun` is absent; how to add it), the configured sun entity is not found
+  (check the `sun` option), or it is unavailable or unknown (the card works
+  out the time of day from the home's location meanwhile).
 
 ### Shows
 

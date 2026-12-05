@@ -571,18 +571,30 @@ describe("the editor file", () => {
 
 describe("what the card needs and does not find", () => {
   const W = { state: "sunny", attributes: {} }, S = { state: "above_horizon", attributes: { elevation: 20, rising: true } };
+  const N = { weather: null, weatherId: null, sun: null, sunWhy: null };
   test("a warning for no weather.* entity and for a missing or unavailable sun entity; none before hass", () => {
-    assert.deepEqual(P.missing({}, null), { weather: false, sun: null }, "nothing known yet: no warning");
-    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": S } }), { weather: false, sun: null });
-    assert.deepEqual(P.missing({}, { states: {} }), { weather: true, sun: "sun.sun" });
-    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unavailable", attributes: {} } } }), { weather: false, sun: "sun.sun" });
-    assert.deepEqual(P.missing({ sun: "sun.other" }, { states: { "weather.home": W, "sun.sun": S } }), { weather: false, sun: "sun.other" }, "the sun entity the card is set to");
-    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "sensor.weather": W, "sun.sun": S } }), { weather: true, sun: null }, "only the weather domain counts");
+    assert.deepEqual(P.missing({}, null), N, "nothing known yet: no warning");
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": S } }), N);
+    assert.deepEqual(P.missing({}, { states: {} }), { ...N, weather: "none", sun: "sun.sun", sunWhy: "absent" });
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unavailable", attributes: {} } } }), { ...N, sun: "sun.sun", sunWhy: "unavailable" });
+    assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": { state: "unknown", attributes: {} } } }), { ...N, sun: "sun.sun", sunWhy: "unavailable" });
+    assert.deepEqual(P.missing({ sun: "sun.other" }, { states: { "weather.home": W, "sun.sun": S } }), { ...N, sun: "sun.other", sunWhy: "absent" }, "the sun entity the card is set to");
+    assert.deepEqual(P.missing({}, { states: { "sensor.weather": W, "sun.sun": S } }), { ...N, weather: "none" }, "only the weather domain counts");
   });
-  test("the warnings say what is missing and how to add it, in Home Assistant's menu names", () => {
+  test("a weather entity that is set but missing is its own warning, even when another weather.* exists", () => {
+    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "sensor.weather": W, "sun.sun": S } }), { ...N, weather: "entity", weatherId: "weather.x" });
+    assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "weather.home": W, "sun.sun": S } }), { ...N, weather: "entity", weatherId: "weather.x" }, "another weather entity does not hide it");
+    assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": W, "sun.sun": S } }), N, "present: no warning");
+    assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": { state: "unavailable", attributes: {} }, "sun.sun": S } }), N, "unavailable is not missing");
+  });
+  test("the warnings say what is wrong, and how to add it where that helps, in Home Assistant's menu names", () => {
     for (const k of ["noSun", "noWeather"]) assert.match(P.tr(k, { id: "sun.sun" }), /Settings, Devices & services, Add integration/);
     assert.match(P.tr("noSun", { id: "sun.sun" }), /sun\.sun.*Sun integration.*location/);
-    assert.match(P.tr("noWeather"), /clear sky/);
+    assert.match(P.tr("noWeather"), /clear sky.*No weather entity/);
+    assert.match(P.tr("sunOff", { id: "sun.sun" }), /sun\.sun.*unavailable.*home's location/);
+    assert.doesNotMatch(P.tr("sunOff", { id: "sun.sun" }), /integration is missing/);
+    assert.match(P.tr("noSunId", { id: "sun.x" }), /sun\.x.*not found.*sun option.*location/);
+    assert.match(P.tr("noWeatherId", { id: "weather.x" }), /weather\.x was not found.*"Weather unavailable".*neutral/);
   });
 });
 
