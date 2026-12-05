@@ -49,7 +49,7 @@ describe("Os Maios", () => {
     await until(p, () => __has("ha"), null, 60000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
 
-  h.test("the day, dawn: he passes the couple, turns back and laughs; then the plate of figs on the bench and she sits", async (p) => {
+  h.test("the day, dawn: he passes the couple, turns back and laughs; then the plate of figs on the bench's free end, clear of the dolls", async (p) => {
     await install(p);
     await until(p, () => __seen("walker").length === 1, null, 30000);
     const seen = await watch(p, 20000, () => { const w = __seen("walker")[0]; return [w ? (/scaleX\(-1\)/.test(w.fl.style.transform) ? -1 : 1) : 0, __has("ha")]; });
@@ -57,7 +57,7 @@ describe("Os Maios", () => {
     assert.ok(turns >= 2, `facing changed ${turns} times`);
     assert.ok(seen.some((s) => s[1]), "a laugh");
     await until(p, () => { const i = __boxes()[0] && __boxes()[0].querySelector(".mo-p img"); return i && __frame(i) >= 1; }, null, 60000);
-    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="maker"]')].some((a) => [10, 12].includes(__actorFrame(a)))), "she sits");
+    assert.ok(await p.evaluate(() => { const b = __boxes()[0], pl = b.querySelector(".mo-p"), w = b.querySelector('.mo-d[data-j="1"]'); return !w || __rect(pl).left >= __rect(w).right - 6; }), "the plate is not across the dolls");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }), timeout: 150000 });
 
   h.test("the day, small hours: the window opens with no card of verse; the last doll and every card go up", async (p) => {
@@ -97,6 +97,34 @@ describe("Os Maios", () => {
     await until(p, () => { const d = __boxes()[0].querySelector('.mo-d[data-j="0"]'); return d && d.dataset.pose === "1"; }, null, 10000);
   }, { mode: "window", cfg: cfg(`${ID}:after:1`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
 
+  h.test("3 May, afternoon: a scroll while the straw man is sat up leaves him slumped like the rest", async (p) => {
+    await install(p);
+    await until(p, () => __st() && __st().manUp === true, null, 60000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => __st().manUp === false && __boxes()[0].querySelector('.mo-d[data-j="0"]').dataset.pose === "1", null, 10000);
+  }, { mode: "window", cfg: cfg(`${ID}:after:1`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("3 May, the evening: the dolls go home, the rag doll stays, and the lad sits on the empty bench", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 1, null, 15000);
+    await until(p, () => __dolls().every((d) => d.dataset.kind === "rag") && [...document.querySelectorAll('#skyfolk-show [data-sf-actor="lad"]')].some((a) => __actorFrame(a) === 10), null, 150000);
+  }, { mode: "window", cfg: cfg(`${ID}:after:1`, { condition: "clear-night", phase: "night", rising: false }), timeout: 180000 });
+
+  h.test("2 May, afternoon: wisps of straw by the bench, then picked up", async (p) => {
+    await install(p);
+    await until(p, () => { const i = __boxes()[0] && __boxes()[0].querySelector(".mo-x img"); return i && __frame(i) === 3; }, null, 15000);
+    await until(p, () => !__boxes()[0].querySelector(".mo-x"), null, 60000);
+  }, { mode: "window", cfg: cfg(`${ID}:after:0`, { condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("the eve, the evening: doll after doll, but never every scene complete before the small hours", async (p) => {
+    await install(p);
+    await until(p, () => __boxes().length >= 1 && __st() && __st().units != null, null, 15000);
+    const n = await p.evaluate(() => __boxes().length), u0 = await p.evaluate(() => __st().units);
+    const r = await watch(p, 50000, () => __st().units);
+    assert.ok(r.every((u) => u <= 2 * Math.max(1, n - 1)), `${Math.max(...r)} units with ${n} scenes`);
+    if (u0 < 2 * Math.max(1, n - 1)) assert.ok(Math.max(...r) > u0, "a unit went up");
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
+
   h.test("3 May, dusk: a doll is carried home; the rag doll keeps her seat", async (p) => {
     await install(p);
     await until(p, () => __dolls().length >= 2, null, 15000);
@@ -130,6 +158,20 @@ describe("Os Maios", () => {
     await until(p, () => __st() && __st().hatOff === true, null, 70000);
     await until(p, () => __st().hatOff === false && !!__boxes()[0].querySelector('.mo-d[data-j="0"] .mo-h'), null, 30000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "windy", phase: "afternoon" }), timeout: 120000 });
+
+  h.test("a scroll while the hat is in the air: after the redraw the hat is on the doll", async (p) => {
+    await install(p);
+    await until(p, () => __st() && __st().hatOff === true, null, 70000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => __st().hatOff === false && !!__boxes()[0].querySelector('.mo-d[data-j="0"] .mo-h'), null, 10000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "windy", phase: "afternoon" }), timeout: 120000 });
+
+  h.test("the day in snow: snow on the dolls and the hats, the cards snowed", async (p) => {
+    await install(p);
+    await until(p, () => __dolls().length >= 1, null, 15000);
+    assert.ok(await p.evaluate(() => ["dollSnow", "hatSnow"].every((n) => [...document.querySelectorAll("#skyfolk-decor img")].some((i) => i.getAttribute("src") === __url(n)))));
+    assert.equal(await p.evaluate(() => __frame(document.querySelector("#skyfolk-decor .mo-v img"))), 2);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "snowy", phase: "morning", temperature: -2 }), timeout: 60000 });
 
   h.test("no cards: they stroll along the bottom of the screen; no seats", async (p) => {
     await install(p);

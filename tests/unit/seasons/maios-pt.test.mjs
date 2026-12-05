@@ -179,7 +179,7 @@ describe("the art", () => {
     const want = {
       maker: [12, 19, 13], lad: [12, 17, 13], walker: [12, 19, 11], makerSnow: [14, 21, 13], ladSnow: [14, 19, 13], walkerSnow: [14, 21, 11],
       makerShades: [14, 21, 13], ladShades: [14, 19, 13], walkerShades: [14, 21, 11],
-      doll: [10, 17, 12], dollWet: [10, 17, 12], dollAlt: [10, 17, 12], dollSnow: [12, 19, 12], hat: [9, 4, 4], hatSnow: [11, 6, 4],
+      doll: [10, 17, 12], dollWet: [10, 17, 12], dollAlt: [10, 17, 12], dollSnow: [12, 19, 12], hat: [11, 4, 4], hatSnow: [13, 6, 4],
       seat: [26, 12, 4], verse: [8, 9, 4], sheaf: [10, 6, 2], clothes: [8, 6, 2], heap: [12, 8, 4], carried: [14, 7, 3], plate: [9, 5, 3],
       fig: [3, 3, 1], lamp: [5, 8, 1], ha: [5, 5, 2], sack: [6, 6, 2],
     };
@@ -189,7 +189,7 @@ describe("the art", () => {
       for (const f of A[n].frames) { assert.equal(f.length, h, n); for (const r of f) assert.equal(r.length, w, n); }
     }
   });
-  test("the dolls: four kinds, nobody: no skin anywhere, two eyes and the same stitched mouth on every face", () => {
+  test("the dolls: four kinds, nobody: no skin anywhere, two eyes and the same broken stitch for a mouth, well under the eyes", () => {
     assert.deepEqual(I.KINDS, ["man", "woman", "fisher", "rag"]);
     for (const n of ["doll", "carried", "sack"]) A[n].frames.forEach((f, i) => assert.doesNotMatch(str(f), /s/, `${n} ${i}`));
     I.DOLL.forEach((f, i) => {
@@ -200,8 +200,10 @@ describe("the art", () => {
         return;
       }
       assert.equal((str(f).match(/k/g) || []).length, 2, `doll ${i}: two eyes`);
-      const o = pose === 1 ? 1 : 0;
-      assert.equal(f[4 + o].slice(3 + o, 6 + o), "aaa", `doll ${i}: the mouth`);
+      const o = pose === 1 ? 1 : 0, eyes = f.findIndex((r) => r.includes("k")), mouth = f.findIndex((r, y) => y < 7 && r.includes("a"));
+      assert.match(f[5 + o].slice(3 + o, 6 + o), /^a[^a]a$/, `doll ${i}: the mouth`);
+      assert.equal(mouth, 5 + o, `doll ${i}: one mouth row`);
+      assert.ok(mouth - eyes >= 2, `doll ${i}: the mouth is not right under the eyes (no moustache)`);
     });
     for (let kind = 0; kind < 3; kind++) { const f = I.DOLL[kind * 3]; assert.match(f[10].slice(1, 3), /Y/, `kind ${kind}: left cuff`); assert.match(f[10].slice(7, 9), /Y/, `kind ${kind}: right cuff`); }
     assert.doesNotMatch(str(I.DOLL[9]) + str(I.DOLL[10]), /[YJ]/, "the rag doll has no straw");
@@ -214,6 +216,11 @@ describe("the art", () => {
       assert.deepEqual(rows.map(([, k]) => k), [5, 4, 3]);
       for (let j = 1; j < 3; j++) assert.equal(rows[j][0] - rows[j - 1][0], 2, `verse ${i}: a blank row between`);
     });
+    // the drips of the wet card never touch a line, so nothing joins into a letter
+    I.VERSE.forEach((f, i) => f.forEach((r, y) => [...r].forEach((c, x) => {
+      if (c !== "v") return;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) assert.notEqual((f[y + dy] || "")[x + dx], "x", `verse ${i}: the drip at ${x},${y} touches a line`);
+    })));
   });
   test("the plate: the small glass is the same in every frame (and switchable, on by default)", () => {
     const glass = (f) => f.map((r) => r.slice(7)).join("|");
