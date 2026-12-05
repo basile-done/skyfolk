@@ -29,8 +29,10 @@ describe("every holiday draws something at every step of every simulated day", (
     const dates = await p.evaluate((id) => {
       const s = sfTest.season(id);
       if (s.kind !== "date") return [];
-      // Every calendar picked: every holiday is on, and the most shows meet.
-      wb.setConfig({ ...wb._config, shows: { cultures: Object.keys(sfTest.CULTURES) } });
+      // Every calendar picked and every holiday ticked (a calendar ticks only
+      // its nationwide ones): every holiday is on, and the most shows meet.
+      const holidays = Object.fromEntries(sfTest.SEASONS.filter((x) => x.kind === "date").map((x) => [x.id, true]));
+      wb.setConfig({ ...wb._config, shows: { cultures: Object.keys(sfTest.CULTURES), holidays } });
       const on = sfTest.SEASONS.filter((x) => sfTest.seasonOn(x, wb._config)), [o] = s.date.occ(2027), out = [];
       for (let n = o.start - s.parts.lead.days; n <= o.end + s.parts.after.days; n++) { const b = sfTest.resolveAll(n, on)[0]; out.push([sfTest.DAY.iso(n), b.id, b.phases]); }
       return out;

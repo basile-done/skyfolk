@@ -105,7 +105,8 @@ for (const haform of [true, false]) {
         assert.deepEqual(got.seasonal.schema, [{ name: "seasonal", selector: { boolean: {} } }]);
         const cultures = await p.evaluate(() => Object.entries(sfTest.CULTURES).map(([value, label]) => ({ value, label })));
         assert.deepEqual(cultures[0], { value: "romania", label: "Romania" }, "Romania first");
-        assert.deepEqual(got.cultures.schema, [{ name: "cultures", selector: { select: { multiple: true, mode: "list", options: cultures } } }]);
+        // A list while there are few calendars, a dropdown from seven (dev/EDITOR.md).
+        assert.deepEqual(got.cultures.schema, [{ name: "cultures", selector: { select: { multiple: true, mode: cultures.length >= 7 ? "dropdown" : "list", options: cultures } } }]);
         assert.deepEqual(got.cultures.data, { cultures: ["romania"] });
         assert.deepEqual(got.rhythm.schema[0].schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.mode]), [["seasonal_run", 0.25, 10, "box"], ["seasonal_pause", 0.5, 240, "box"]]);
         assert.deepEqual(got.rhythm.data, { seasonal_run: 0.8, seasonal_pause: 3 });
@@ -246,7 +247,9 @@ for (const haform of [true, false]) {
     }, { haform });
 
     edTest("the editor file is requested once, only after the shell is shown, from the card's folder; nothing else; no storage; nothing left behind", async (p) => {
-      const t0 = await p.evaluate(() => Date.now());
+      // The requests are timed by this process (p.reqs), so the start is too:
+      // the page's Date.now() runs on the browser's own clock, a few ms apart.
+      const t0 = Date.now();
       const before = p.reqs.filter((r) => /editor\.js/.test(r.url)).length;
       assert.equal(before, 0, "not requested while the shell is not on the page");
       assert.equal(await p.evaluate(() => !!customElements.get("skyfolk-card").getConfigElement()), true);
