@@ -87,15 +87,14 @@ code is 0 only when everything passed. The steps run in the workflow's
 order: when the build check or the unit tests fail, no shard runs. The unit
 step writes the test builds (`tests/.build/`); each shard's own build then
 changes no file, so shards running side by side never disturb each other.
-The browser is the workflow's, Playwright's Chromium (`npm run test:setup`
-once after `npm ci`; the run sets `SF_BROWSER=chromium`). Without it the run
-stops at once and says so. `SF_BROWSER=chrome` runs it in the system Chrome
-on purpose, which can fail the scroll-fade timing check of `scroll.test.mjs`
-(a system Chrome 158 delayed the fade by 300 to 1,000 ms); `summary.md` says
-which browser ran. Like GitHub Actions, the run sets `CI=true`: the
-frame-time checks of `screens.test.mjs` then only report (Chromium paints a
-4K page without a GPU at about 100 ms a frame) and fail only on a stalled
-page. The test server never takes a port the browser refuses
+The browser is Playwright's Chromium (`npm run test:setup` once after
+`npm ci`) drawing with the GPU, as users' browsers do (the run sets
+`SF_BROWSER=chromium-gpu`): the frame-time checks of `screens.test.mjs` then
+measure real drawing, 4K and 6K included. Without Chromium the run stops at
+once and says so. `SF_BROWSER=chromium npm run test:full` runs it as GitHub
+Actions does instead: the headless shell without a GPU, and `CI=true`, so
+those frame-time checks only report (a 4K page takes about 100 ms a frame
+there) and fail only on a stalled page. `summary.md` says which browser ran. The test server never takes a port the browser refuses
 (`net::ERR_UNSAFE_PORT`, such as 6665; `tests/browser/lib/server.mjs`).
 
 **It stays in step with the workflow.** The commands it runs are the
@@ -186,8 +185,16 @@ Browser choice (`SF_BROWSER`):
 - unset / `auto`: the system Google Chrome (`channel: "chrome"`) if it can be
   launched, else Playwright's bundled Chromium;
 - `chrome`: only the system Chrome;
-- `chromium`: only the bundled Chromium (install it once with
-  `npx playwright install chromium`; the CI workflow uses this one).
+- `chromium`: only the bundled Chromium's headless shell, which draws without
+  a GPU (install it once with `npm run test:setup`; the CI workflow uses this
+  one);
+- `chromium-gpu`: the bundled Chromium in its full headless mode, which draws
+  with the GPU (`npm run test:full` uses this one).
+
+Every test file first opens one throwaway mock page and fades its caps once
+(`warmPage` in `tests/browser/lib/browser.mjs`): with a GPU, the first fade
+in a new browser stays pending for about 200 ms (every later one starts at
+once), which made the first timed fade of a file late.
 
 The mock dashboard (`tests/browser/mock/index.html`; its options are listed
 at the top of the file) loads every show file of the card before the page is

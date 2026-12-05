@@ -25,15 +25,38 @@ const ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-n
 
 // o.scrollbars: keep classic scrollbars (Playwright hides them in headless
 // mode with --hide-scrollbars; the scrollbar=classic mock mode needs them).
+// SF_BROWSER=chromium-gpu: Playwright's Chromium in its full headless mode,
+// which draws with the GPU (the plain "chromium" is the headless shell, which
+// draws on the CPU, as on GitHub Actions).
 export async function launch(o = {}) {
   const want = (process.env.SF_BROWSER || "auto").toLowerCase();
   const base = { args: ARGS, ...(o.scrollbars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {}) };
   if (want === "chrome") return chromium.launch({ channel: "chrome", ...base });
   if (want === "chromium") return chromium.launch(base);
+  if (want === "chromium-gpu") return chromium.launch({ channel: "chromium", ...base });
   try {
     return await chromium.launch({ channel: "chrome", ...base });
   } catch {
     return chromium.launch(base);
+  }
+}
+
+// With a GPU, the first fade of the card's decorations in a new browser stays
+// pending for about 200 ms (every later one, in any page of that browser,
+// starts at once), which made the first timed fade of a file 200 ms late.
+// One throwaway mock page with the caps, faded once, takes that wait before
+// the tests. Without a GPU there is no such wait; the page is cheap anyway.
+async function warmPage(env) {
+  let p;
+  try {
+    p = await openMock(env, { cfg: { seasonal_preview: "christmas:day" } });
+    await p.waitForFunction(() => T.capOpacity() > 0.99, null, { timeout: 10000, polling: 50 });
+    await p.evaluate(() => Promise.race([
+      T.capsEl().animate([{ opacity: 1 }, { opacity: 0 }], { duration: 50 }).finished,
+      new Promise((r) => setTimeout(r, 5000)),
+    ]));
+  } catch { /* the tests then see the wait themselves */ } finally {
+    if (p) await p.context().close().catch(() => {});
   }
 }
 
@@ -92,6 +115,7 @@ export function harness(opts = {}) {
     env.server = await serve(opts.aliases);
     env.url = env.server.url;
     env.browser = await launch(opts);
+    await warmPage(env);
   });
   after(async () => {
     if (env.browser) await env.browser.close();

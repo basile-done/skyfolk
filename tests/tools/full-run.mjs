@@ -38,9 +38,9 @@
 // or a commit GitHub does not have yet: push it, then
 // node tests/tools/post-status.mjs test-results/full-run/<date>_<time>.
 //
-// Browser: the tests' own choice (tests/browser/lib/browser.mjs): the system
-// Chrome when it launches, else Playwright's Chromium; SF_BROWSER=chromium
-// forces Playwright's Chromium, as on GitHub Actions.
+// Browser: Playwright's Chromium drawing with the GPU (SF_BROWSER=chromium-gpu,
+// as real users' browsers draw), unless SF_BROWSER says otherwise;
+// SF_BROWSER=chromium is GitHub's way (the headless shell, no GPU, CI=true).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -191,20 +191,20 @@ async function main(argv) {
   const dir = path.join(ROOT, "test-results", "full-run", stamp(started));
   fs.mkdirSync(dir, { recursive: true });
   const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
-  // The workflow's browser: Playwright's Chromium (npm run test:setup, once).
-  // The run stops when it is missing, rather than test in another browser;
-  // SF_BROWSER=chrome runs in the system Chrome on purpose (some timing
-  // checks do not suit it).
-  if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium";
-  // GitHub Actions sets CI=true: the frame-time checks of screens.test.mjs
-  // then only report, since Chromium without a GPU paints a 4K page at about
-  // 100 ms a frame (docs/DECISIONS.md, "Timing adapts to the machine").
-  process.env.CI ??= "true";
-  if (process.env.SF_BROWSER === "chromium" && !fs.existsSync(chromium.executablePath())) {
+  // Playwright's Chromium (npm run test:setup, once), with the GPU by default:
+  // the frame-time checks then measure real drawing (docs/DECISIONS.md, "The
+  // full run is local"). The run stops when it is missing, rather than test
+  // in another browser. SF_BROWSER=chromium runs it as GitHub Actions does:
+  // the headless shell, no GPU, and CI=true, so the frame-time checks of
+  // screens.test.mjs only report (a 4K page takes ~100 ms a frame there).
+  if (!process.env.SF_BROWSER || process.env.SF_BROWSER === "auto") process.env.SF_BROWSER = "chromium-gpu";
+  if (process.env.SF_BROWSER === "chromium") process.env.CI ??= "true";
+  if (process.env.SF_BROWSER.startsWith("chromium") && !fs.existsSync(chromium.executablePath())) {
     console.error(`Playwright's Chromium is not installed (${chromium.executablePath()}).\nRun once: npm run test:setup   (or set SF_BROWSER=chrome to use the system Chrome)`);
     return 2;
   }
-  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}` : `SF_BROWSER=${process.env.SF_BROWSER}`;
+  const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}, no GPU (as on GitHub Actions), CI=true`
+    : process.env.SF_BROWSER === "chromium-gpu" ? `Playwright's Chromium ${await browserVersion()} with the GPU` : `SF_BROWSER=${process.env.SF_BROWSER}`;
   const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
   console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
 
