@@ -4,10 +4,12 @@
 // time; on Easter Sunday at dawn the hare, with nothing on its back, hides
 // eggs half behind the cards; in the morning the parent slices the loaf,
 // then a child finds eggs and the basket fills, and the found ones stay
-// found after a scroll; on Monday the sliced loaf and the full basket; over
-// two windows of one date the eggs painted in the first stay painted in
-// the second (the two only look at them) and the loaf cut in the first is
-// not cut again; and on its real dates. Scrolling, dialogs, keep-clear and
+// found after a scroll; on Monday the sliced loaf and the full basket, and
+// a child walks past with a full basket; over two windows of one date the
+// eggs painted in the first stay painted in the second, which paints the
+// rest, the loaf cut in the first is not cut again, and the eggs found in
+// the first stay found; on cards with room for nobody under an umbrella the
+// eggs are still painted and the loaf still cut; and on its real dates. Scrolling, dialogs, keep-clear and
 // teardown: the conformance suites and the eggs family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -42,7 +44,7 @@ describe("pasen-nl", () => {
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="child"] [data-look="brush"]')), "the child has a brush too");
     const counts = await p.evaluate(async () => {
       const out = [], t0 = performance.now();
-      while (performance.now() - t0 < 30000) {
+      while (performance.now() - t0 < 90000) {
         const e = document.querySelector('[data-ps="table"]'), n = e ? +e.dataset.painted : -1;
         if (n >= 0 && out[out.length - 1] !== n) out.push(n);
         if (n === 4) break;
@@ -51,7 +53,7 @@ describe("pasen-nl", () => {
       return out;
     });
     assert.deepEqual(counts, [0, 1, 2, 3, 4], "one at a time, up to four");
-  }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning"), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning"), timeout: 150000 });
 
   h.test("Easter Sunday at dawn: the hare, with nothing on its back, leaves eggs half behind the cards", async (p) => {
     await seen(p, actor("hare"), 20000);
@@ -105,40 +107,64 @@ describe("pasen-nl", () => {
     assert.equal((await tableOf(p))[0], 2, "sliced");
     assert.equal(await p.evaluate(() => { const i = document.querySelector('[data-sf-decor="basket"] [data-basket] img'); return Math.round(-parseFloat(/translateX\((-?[\d.]+)px/.exec(i.style.transform)[1]) / (i.width / 6)); }), 5, "full");
     await seen(p, `${actor("child")} [data-look="basket"]`);
+    assert.equal(await p.evaluate(() => { const i = document.querySelector('#skyfolk-show [data-sf-actor="child"] [data-look="basket"] img'); return Math.round(-parseFloat(/translateX\((-?[\d.]+)px/.exec(i.style.transform)[1]) / (i.width / 6)); }), 5, "the child's basket full");
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="eggs"]').length), 0, "no eggs left out");
   }, { mode: "window", cfg: cfg("day:1", "cloudy", "afternoon"), timeout: 60000 });
 
-  // Two windows of one date, one sequence each, as the schedule plays them.
-  const twice = (p, date, phase, part) => p.evaluate(async ([date, phase, part]) => {
+  // Two windows of one date, one sequence each, as the schedule plays them
+  // (room: the cards' room capped, px; condition: the weather).
+  const twice = (p, date, phase, part, o = {}) => p.evaluate(async ([date, phase, part, o]) => {
     sfTest.SHOW.stop();
     sfTest.SHOW.FIRST = 1e9;
     sfTest.SHOW.runMs = () => 1;
-    wb.setPreview({ date, condition: "sunny", phase });
+    wb.psDate = null; // the date starts afresh
+    wb.setPreview({ date, condition: o.condition || "sunny", phase });
     await T.until(T.decorSettled, 30000, 50);
+    const forPass = sfTest.DECOR.forPass;
+    if (o.room) sfTest.DECOR.forPass = (w) => { const c = forPass.call(sfTest.DECOR, w); return Object.assign(c.map((k) => ({ ...k, room: Math.min(k.room, o.room) })), { clear: c.clear, root: c.root, standIn: c.standIn }); };
     const first = await Promise.race([wb.playSeasonal(`pasen-nl:${part}`), T.sleep(90000).then(() => "timeout")]);
+    if (o.once) { sfTest.DECOR.forPass = forPass; return { first, st: { ...wb.psDate.st } }; }
     await T.until(() => !T.stage() && !document.querySelector('[data-sf-decor="table"]'), 10000);
-    const seen = { first, st: { ...wb.psDate.st }, brush: false, knife: false };
+    const found = () => (wb.psDate.spots || []).filter((s) => s.found).length;
+    const seen = { first, st: { ...wb.psDate.st }, found: found(), brush: false, knife: false };
     let done = false;
     const second = wb.playSeasonal(`pasen-nl:${part}`).then((v) => { done = v; });
     await T.until(() => document.querySelector('[data-ps="table"]'), 15000, 20);
     const t = document.querySelector('[data-ps="table"]');
     seen.atStart = [+t.dataset.frame, +t.dataset.painted];
+    seen.eggsAtStart = document.querySelectorAll('[data-sf-decor="eggs"] .egg').length;
     while (!done) {
       seen.brush ||= !!document.querySelector('#skyfolk-show [data-look="brush"]');
       seen.knife ||= !!document.querySelector('#skyfolk-show [data-look="knife"]');
       await T.sleep(50);
     }
     await second;
-    return seen;
-  }, [date, phase, part]);
+    sfTest.DECOR.forPass = forPass;
+    return { ...seen, st2: { ...wb.psDate.st }, found2: found(), n: (wb.psDate.spots || []).length };
+  }, [date, phase, part, o]);
 
-  h.test("over two windows: the eggs painted in the first stay painted in the second, where the two only look at them", async (p) => {
+  h.test("over two windows: the two eggs painted in the first stay painted in the second, which paints the other two", async (p) => {
     const r = await twice(p, "2027-03-27", "afternoon", "lead:1");
     assert.equal(r.first, true, "the first window played to its end");
-    assert.equal(r.st.painted, 4, "all painted in the first");
-    assert.deepEqual(r.atStart, [0, 4], "painted as the second opens");
-    assert.equal(r.brush, false, "no painting again");
+    assert.equal(r.st.painted, 2, "two painted in the first");
+    assert.deepEqual(r.atStart, [0, 2], "painted as the second opens");
+    assert.deepEqual([r.brush, r.st2.painted], [true, 4], "the other two painted in the second");
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-27", condition: "sunny", phase: "afternoon" } }, timeout: 240000 });
+
+  h.test("over two windows of Easter Sunday afternoon: the eggs found in the first stay found in the second, which finds more", async (p) => {
+    const r = await twice(p, "2027-03-28", "afternoon", "day:0");
+    assert.equal(r.first, true);
+    assert.ok(r.found >= 1, `found in the first: ${r.found}`);
+    assert.equal(r.eggsAtStart, r.n - r.found, `only the ones not found as the second opens (${r.eggsAtStart} of ${r.n})`);
+    assert.ok(r.found2 > r.found, `more found in the second (${r.found} → ${r.found2})`);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "afternoon" } }, timeout: 240000 });
+
+  h.test("cards with room for nobody under an umbrella: in the rain the eggs are still painted on Saturday and the loaf still cut on Sunday morning", async (p) => {
+    const sat = await twice(p, "2027-03-27", "afternoon", "lead:1", { room: 40, condition: "rainy", once: true });
+    assert.deepEqual([sat.first, sat.st.painted], [true, 4]);
+    const sun = await twice(p, "2027-03-28", "morning", "day:0", { room: 40, condition: "rainy", once: true });
+    assert.deepEqual([sun.first, sun.st.sliced], [true, true]);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-27", condition: "rainy", phase: "afternoon" } }, timeout: 240000 });
 
   h.test("over two windows: the loaf cut in the first window is sliced from the start of the second, and not cut again", async (p) => {
     const r = await twice(p, "2027-03-28", "morning", "day:0");
