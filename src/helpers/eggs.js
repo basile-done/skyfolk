@@ -378,7 +378,8 @@ function basketOn(run, o = {}) {
     data: { el: c.el, fill: Math.max(0, Math.min(BASKET_FULL, o.fill || 0)) },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = frameHtml(eggWindy(box.ctx) ? A.basketWind : A.basket, box.data.fill, 0, 0, { foot: true, attrs: "data-basket" }); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
+    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 600, easing: "ease-out" }),
   }));
 }
 // The basket's fill to n (a squash when it changes on view).
