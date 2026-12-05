@@ -239,7 +239,8 @@ const castOf = (C, run, look, list) => list.map(([who, what]) => C.actor(sprites
 // right, where the householder looks out). → the pass's { done, … }
 async function visit(run, ctx, who, at, beat, what) {
   if (!(await run.settle(1500))) return { done: false };
-  const look = LOOKS.of(ctx), stops = at ? { id: "visit", ms: 500 } : null;
+  // n: 0, the one stop the show places and no other (a beat at another card would open the door from afar)
+  const look = LOOKS.of(ctx), stops = at ? { id: "visit", ms: 500, n: 0 } : null;
   if (stops) bringerStops(run, stops, { at: [at], frame: 0 });
   return bringerPass(run, {
     sprite: sprites()[who], name: who, look, side: run.jlSide, speed: who === "caller" ? 58 : 54, frames: { walk: 4, jump: JUMP, slip: 5, stand: STAND, give: GIVE },

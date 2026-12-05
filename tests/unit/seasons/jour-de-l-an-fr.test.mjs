@@ -200,6 +200,7 @@ describe("jour-de-l-an-fr: sprites and content", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/jour-de-l-an-fr.js", import.meta.url), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
     assert.ok(!/\bfw[A-Z]\w*|\bconfetti\w*|\bpopperBurst\b/.test(src));
     assert.ok(/\bclockStrike\(run, [^;]*\{ sparks: false \}/.test(src), "the strike without sparks");
+    assert.ok(/stops = at \? \{ id: "visit", ms: \d+, n: 0 \}/.test(src), "a walk stops only where the show places its stop (no beat at the door from another card)");
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.JL_PAL, `${k}: ${ch}`);

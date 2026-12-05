@@ -93,6 +93,16 @@ describe("jour-de-l-an-fr", () => {
     assert.deepEqual(doors, [3, 4, 5], "shut, open with the envelope held out, open with the calendar taken");
     assert.ok(!(await holds(p, "caller", "calendar")), "the calendar handed over");
     await frameIs(p, "door", SPRIG, 5000);
+    const after = await p.evaluate(async (s) => {
+      const out = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 60000 && document.querySelector(s)) {
+        const e = document.querySelector('[data-jl="door"]');
+        if (e) out.add(+e.dataset.frame);
+        await T.sleep(100);
+      }
+      return [...out];
+    }, actor("caller"));
+    assert.deepEqual(after, [SPRIG], "one stop only: the door stays shut while he walks on");
     assert.equal(await noFire(p), 0);
   }, { mode: "window", cfg: cfg("day:1", "snowy", "morning"), timeout: 120000 });
 
