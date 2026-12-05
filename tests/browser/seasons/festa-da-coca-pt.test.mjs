@@ -8,7 +8,7 @@
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -26,10 +26,13 @@ const install = (p) => p.evaluate(() => {
   window.__frame = (img) => { const m = new DOMMatrixReadOnly(getComputedStyle(img).transform); return Math.round(-m.m41 / img.parentElement.offsetWidth); };
   window.__crowd = () => { const b = T.decor("crowd")[0], i = b && b.querySelector("img"); return i ? __frame(i) : null; };
   // a log of what happens, sampled every 100 ms
-  window.__log = { tongue: false, bare: false, grapes: false, knightGone: null, cocaAfter: false, umbrella: false, crowd: new Set(), seen: [] };
+  window.__log = { tongue: false, bare: false, grapes: false, knightGone: null, cocaAfter: false, umbrella: false, crowd: new Set(), seen: [], frames: { knight: new Set(), coca: new Set() }, both: null, end: null, tx: [] };
   setInterval(() => {
-    const L = __log, k = __seen("knight"), c = __seen("coca");
-    if (__tongue()) L.tongue = true;
+    const L = __log, k = __seen("knight"), c = __seen("coca"), t = __tongue();
+    if (t) { L.tongue = true; const r = __rect(t); L.tx.push(r.left + r.width / 2); }
+    for (const [n, as] of [["knight", k], ["coca", c]]) for (const a of as) L.frames[n].add(__frame(a.querySelector("img.st")));
+    if (k.length && c.length && L.both == null) L.both = performance.now();
+    if (L.both != null && L.end == null && !document.querySelector("#skyfolk-show [data-sf-actor]")) L.end = performance.now();
     if (c.some((a) => __sheet(a) === __url("cocaBare"))) L.bare = L.bare || (k.length ? "knight" : "after");
     if (document.querySelector("#skyfolk-decor .fc-grapes")) L.grapes = true;
     if (k.some((a) => a.querySelector('[data-look="umbrella"]'))) L.umbrella = true;
@@ -40,7 +43,14 @@ const install = (p) => p.evaluate(() => {
     if (L.knightGone != null && c.length && performance.now() - L.knightGone > 2000) L.cocaAfter = true;
   }, 100);
 });
-const log = (p) => p.evaluate(() => ({ ...__log, crowd: [...__log.crowd] }));
+const log = (p) => p.evaluate(() => ({ ...__log, crowd: [...__log.crowd], frames: { knight: [...__log.frames.knight], coca: [...__log.frames.coca] } }));
+// the fight from both on stage to the last actor gone: within the 25 s of a sequence
+const ends = async (p, ms = 25000) => {
+  await until(p, () => __log.end != null, null, 60000);
+  const L = await log(p);
+  assert.ok(L.end - L.both <= ms, `the fight took ${Math.round(L.end - L.both)} ms`);
+  return L;
+};
 const sameCard = (p) => until(p, () => {
   const [k] = __seen("knight"), [c] = __seen("coca");
   return k && c && Math.abs(__rect(k).bottom - __rect(c).bottom) < 4;
@@ -85,6 +95,56 @@ describe("Festa da Coca", () => {
     assert.equal(await p.evaluate(() => T.decor("souto").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", temperature: -2 }), timeout: 90000 });
 
+  h.test("heat: the face looks out from under the hem; the fight ends within 25 s", async (p) => {
+    await install(p);
+    await sameCard(p);
+    const L = await ends(p);
+    assert.ok(L.tongue, "the tongue fell");
+    assert.ok(L.frames.coca.includes(11), `coca frames ${L.frames.coca}`);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", temperature: 34 }), timeout: 90000 });
+
+  h.test("a dry frost: the slow approach, the fore hoof slides once, the tongue falls; within 25 s", async (p) => {
+    await install(p);
+    await sameCard(p);
+    const L = await ends(p);
+    assert.ok(L.tongue, "the tongue fell");
+    assert.ok(L.frames.knight.includes(5), `knight frames ${L.frames.knight}`);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", temperature: -4 }), timeout: 90000 });
+
+  h.test("wind: the paper tongue is carried downwind as it falls", async (p) => {
+    await install(p);
+    await until(p, () => __log.tx.length >= 12, null, 40000);
+    await p.waitForTimeout(800);
+    const { tx } = await log(p);
+    assert.ok(Math.abs(tx[tx.length - 1] - tx[0]) >= 20, `drift ${tx[0]} to ${tx[tx.length - 1]}`);
+  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("exceptional weather: one hurried shy, the tongue falls; within 25 s", async (p) => {
+    await install(p);
+    await sameCard(p);
+    assert.ok((await ends(p)).tongue);
+  }, { mode: "window", cfg: cfg({ condition: "exceptional", phase: "afternoon" }), timeout: 90000 });
+
+  for (const cond of ["sunny", "rainy"]) h.test(`a wide arena card, ${cond}: the fight keeps its length (within 25 s)`, async (p) => {
+    await install(p);
+    await sameCard(p);
+    await ends(p);
+  }, { mode: "window", cfg: cfg({ condition: cond, phase: "afternoon" }), query: { sections: "1", cols: "1" }, timeout: 90000 });
+
+  h.test("a halt while the tongue falls: no page error, everything away", async (p) => {
+    await install(p);
+    await until(p, () => !!__tongue(), null, 40000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => !__tongue(), null, 5000);
+    await p.waitForTimeout(1500);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("a phone with cards: the fight on one card, the tongue falls", async (p) => {
+    await install(p);
+    await sameCard(p);
+    await until(p, () => __log.tongue, null, 40000);
+  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
   h.test("the morning: the ox and the herb cart, no Coca, no knight", async (p) => {
     await install(p);
     await until(p, () => __log.seen.includes("ox") && __log.seen.includes("cart"), null, 30000);
@@ -92,11 +152,12 @@ describe("Festa da Coca", () => {
     assert.ok(!L.seen.includes("coca") && !L.seen.includes("knight"));
   }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "morning", rising: true }), timeout: 60000 });
 
-  h.test("dawn: the ox's sheet changes to the garlanded one", async (p) => {
+  h.test("dawn: the ox's sheet changes to the garlanded one; on a card with room the herb cart waits", async (p) => {
     await install(p);
     await until(p, () => __seen("ox").some((a) => __sheet(a) === __url("ox")), null, 20000);
     await until(p, () => __seen("ox").some((a) => __sheet(a) === __url("oxDressed")), null, 20000);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 60000 });
+    await until(p, () => __log.seen.includes("cart"), null, 20000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), query: { cols: "1" }, timeout: 60000 }); // tiles wide enough for both
 
   h.test("the small hours: the lantern man and the Coca, a glow, no knight", async (p) => {
     await install(p);

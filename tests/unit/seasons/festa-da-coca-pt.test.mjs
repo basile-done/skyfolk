@@ -46,6 +46,10 @@ describe("Festa da Coca on the calendar", () => {
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Festa da Coca");
   });
+  test("regional: off with the Portugal calendar alone, on when switched on", () => {
+    assert.equal(T.seasonOn(S, { shows: { cultures: ["portugal"] } }), false);
+    assert.equal(T.seasonOn(S, { shows: { cultures: ["portugal"], holidays: { [ID]: true } } }), true);
+  });
   test("seasonal_preview plays the day", () => {
     const b = T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } }));
     assert.deepEqual(b && [b.id, b.part], [ID, "day"]);
@@ -82,6 +86,27 @@ describe("the story", () => {
   });
 });
 
+describe("the fight's ring", () => {
+  const leg = (l, r, side) => ({ c: { l, r, top: 300 }, x0: side > 0 ? l + 26 : r - 26, x1: side > 0 ? r - 26 : l + 26, y: 300 });
+  test("at most FIGHT_W px round the card's middle, the way the leg goes, on any card", () => {
+    for (const [l, r] of [[0, 300], [0, 384], [100, 800], [0, 1200], [40, 2000]]) for (const side of [1, -1]) {
+      const L = leg(l, r, side), g = I.ring(L), m = (l + r) / 2;
+      assert.ok(Math.abs(g.x1 - g.x0) <= I.FIGHT_W + 1e-9, `${l}-${r}: ${g.x0}..${g.x1}`);
+      assert.ok(Math.abs(g.x1 - g.x0) >= Math.min(I.FIGHT_W, r - l - 52) - 1e-9);
+      assert.ok(Math.abs((g.x0 + g.x1) / 2 - m) < 1e-9);
+      assert.equal(Math.sign(g.x1 - g.x0), side);
+      assert.equal(g.c, L.c);
+    }
+  });
+  test("the crowd for the morning and the fight; the pole lamps for the fight only", () => {
+    for (const c of all) {
+      const s = I.sceneOf(c);
+      assert.equal(I.crowdOn(c), s === "procession" || s === "fight" || s === "fightHome", `${c.phase} ${c.rising}`);
+      assert.equal(I.poleLampsOn(c), I.lampsOn(c) && (s === "fight" || s === "fightHome"), `${c.phase} ${c.family}`);
+    }
+  });
+});
+
 describe("the art", () => {
   const A = I.ART, flat = (f) => f.join("");
   test("sizes and frame counts", () => {
@@ -91,13 +116,30 @@ describe("the art", () => {
       for (const f of A[n].frames) assert.ok(f.length === h && f.every((r) => r.length === w), `${n}: every frame the same size`);
     }
   });
-  test("the Coca: boots show under the hem in every frame; no flame colour, no wings; the bare sheet has no tongue", () => {
+  test("the Coca: boots (not wheels) show under the hem in every frame; no flame colour, no wings; the bare sheet has no tongue", () => {
+    const span = (f, x0, x1, y0, y1, re) => { let k = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (re.test(f[y][x])) k++; return k; };
     for (const [n, frames] of [["coca", I.COCA], ["cocaBare", I.COCA_BARE]]) frames.forEach((f, i) => {
-      const boots = (f[18] + f[19]).split("").filter((c) => c === "h").length;
+      // the boots (leather, PAL a) between the painted paws, never the wheels' colour
+      const boots = span(f, 11, 22, 18, 19, /a/);
       assert.ok(boots >= 4, `${n} ${i}: ${boots}`);
+      assert.equal(span(f, 13, 22, 0, 19, /h/), 0, `${n} ${i}: a wheel's colour among the boots`);
+      assert.equal(span(f, 0, 39, 0, 19, /a/), boots, `${n} ${i}: leather only on the boots`);
+      // no flame colour: the only red is the paper tongue at the jaws, no orange, no yellow but the painted eye
+      assert.equal(span(f, 0, 39, 0, 19, /[rdoly]/), 0, `${n} ${i}: a flame colour`);
+      assert.equal(span(f, 0, 32, 0, 19, /T/), 0, `${n} ${i}: red away from the jaws`);
+      assert.equal(span(f, 0, 29, 0, 19, /Y/), 0, `${n} ${i}: yellow away from the head`);
+      // no wings: nothing over the back but the low plates, nothing above the ears
+      assert.equal(span(f, 0, 28, 0, 1, /[^.]/), 0, `${n} ${i}: something above the back`);
     });
     for (const f of I.COCA_BARE) assert.ok(!flat(f).includes("T"));
     assert.ok(I.COCA.filter((f) => flat(f).includes("T")).length >= 10, "the tongue is out in most frames");
+  });
+  test("the ox's horns stand apart, an open U, never a ring", () => {
+    for (const f of I.OX) {
+      const row = f.find((r) => r.includes("i")), xs = [...row].map((c, x) => (c === "i" ? x : -1)).filter((x) => x >= 0);
+      assert.equal(xs.length, 2, row);
+      assert.ok(xs[1] - xs[0] >= 6, `tips ${xs}`);
+    }
   });
   test("the dressed ox differs from the ox only by the garland's colours", () => {
     I.OX.forEach((f, i) => {

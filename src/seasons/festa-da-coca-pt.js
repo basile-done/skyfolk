@@ -12,7 +12,7 @@ const FC_PAL = {
   T: "#e03a2e", t: "#a3231c", // the paper tongue, the cape, the saddle cloth
   Y: "#f2d23c", // the Coca's painted eye
   W: "#c9c4bc", // white-horse shade
-  h: "#6e6258", // hooves, wheels, boots
+  h: "#6e6258", // hooves, wheels (the Coca's boots are PAL a, leather)
   X: "#9aa3ad", x: "#d5dae0", // helmet and lance tip, their shine
   c: "#c98f4e", C: "#8f5f2c", i: "#efe6cf", // the ox, its shade, its horns
   m: "#5fae52", M: "#2f7a3a", // herbs and grass
@@ -39,12 +39,12 @@ function coca(o = {}) {
     for (let k = 0; k < 5; k++) p(x0 + k, hem + 3, k % 2 ? "G" : "n");
   }
   [14, 16, 19, 21].forEach((x, i) => {
-    if (lift) { p(x, 14, "u"); p(x + 1, 15, "u"); p(x + 1, 16, "u"); p(x, 17, "u"); p(x, 18, "h"); h(x, x + 1, 19, "h"); return; }
+    if (lift) { p(x, 14, "u"); p(x + 1, 15, "u"); p(x + 1, 16, "u"); p(x, 17, "u"); p(x, 18, "a"); h(x, x + 1, 19, "a"); return; }
     const up = (o.legs === 0 && i % 2 === 0) || (o.legs === 2 && i % 2 === 1);
     p(x, 17, "u");
-    if (up) h(x, x + 1, 18, "h"); else { p(x, 18, "u"); h(x, x + 1, 19, "h"); }
+    if (up) h(x, x + 1, 18, "a"); else { p(x, 18, "u"); h(x, x + 1, 19, "a"); }
   });
-  if (o.legs === "slip") { p(12, 18, "u"); h(11, 12, 19, "h"); }
+  if (o.legs === "slip") { p(12, 18, "u"); h(11, 12, 19, "a"); }
   // the tail, curled up
   for (const [x, y] of [[6, 10], [5, 10], [4, 10], [3, 9], [2, 8], [2, 7], [4, 11], [5, 11], [6, 11]]) P(x, y, "G");
   P(3, 6, "H");
@@ -52,6 +52,7 @@ function coca(o = {}) {
   const top = (x) => 3 + Math.round(6 * ((x - 17) / 11) ** 2);
   for (let x = 6; x <= 30; x++) for (let y = Math.min(top(x), 12); y <= hem; y++) P(x, y, y === hem ? (x % 3 === 1 ? "." : "H") : y >= hem - 3 && y <= hem - 2 && x >= 8 && x <= 28 ? "J" : "G");
   for (const x of [8, 12, 16, 20, 24]) { const t = top(x + 1); P(x, t + 1, "H"); P(x + 1, t + 2, "H"); P(x + 2, t + 1, "H"); }
+  for (const x of [11, 15, 19, 23]) P(x, top(x) - 1, "H"); // raised back plates: a dragon, not a tortoise
   for (let y = top(25) + 2; y < hem - 1; y += 2) P(25, y, "H");
   H(12, 15, 9, "J"); H(12, 15, 10, "J"); H(12, 15, 11, "J");
   for (const [x, y] of [[12, 9], [15, 9], [12, 11], [15, 11]]) P(x, y, "H");
@@ -153,8 +154,8 @@ function knight(o = {}) {
   else { const top = lance === "salute" ? 0 : 1; for (let y = top + 2; y <= 14; y++) R(14, y, "b"); R(14, top, "x"); R(14, top + 1, "x"); }
   return out(g);
 }
-const K_STAND = {}, KNIGHT = [
-  ...WALK.map((legs) => knight({ legs })), knight({ legMode: ["tuck", "tuck", "tuck", "tuck"] }), knight({ legs: [-1, -1, 3, -1], head: "high" }), knight(K_STAND),
+const KNIGHT = [
+  ...WALK.map((legs) => knight({ legs })), knight({ legMode: ["tuck", "tuck", "tuck", "tuck"] }), knight({ legs: [-1, -1, 3, -1], head: "high" }), knight(),
   knight({ legs: [-1, -1, 0, 0], legMode: [null, null, "lift", "lift"], head: "thrown", eye: "wide", rider: "lean" }),
   knight({ legs: [-1, -1, 0, 0], legMode: [null, null, "lift", "lift"], head: "thrown", eye: "wide", rider: "lean", lance: "tilt", rear: true }),
   knight({ legs: [2, 2, 2, 2], head: "away", tail: true }), knight({ rider: "urge" }), knight({ head: "stretch", eye: "shut", lance: "level" }),
@@ -196,7 +197,7 @@ function ox(o = {}) {
   for (const [a, b, y] of [[19, 22, 6], [19, 23, 7], [19, 23, 8], [20, 23, 9], [21, 23, 10]]) for (let x = a; x <= b; x++) Q(x, y, "c");
   Q(21, 10, "l"); Q(22, 10, "l"); Q(23, 10, "l"); Q(23, 9, "k"); Q(21, 7, "k"); Q(18, 6, "C");
   if (o.chew) { Q(21, 11, "l"); Q(22, 11, "l"); }
-  for (const [x, y] of [[19, 5], [18, 4], [18, 3], [19, 2], [22, 5], [23, 4], [23, 3], [22, 2]]) Q(x, y, "i");
+  for (const [x, y] of [[19, 5], [18, 4], [18, 3], [17, 2], [22, 5], [23, 4], [23, 3], [24, 2]]) Q(x, y, "i");
   if (o.dressed) {
     for (const [x, y, c] of [[17, 7, "e"], [18, 8, "p"], [18, 9, "e"], [19, 10, "y"], [19, 11, "e"], [20, 12, "n"], [21, 12, "e"], [18, 11, "r"]]) P(x + (y < 10 ? dx : 0), y + (y < 10 ? dn : 0), c);
     for (const [x, c] of [[20, "p"], [21, "y"], [22, "r"]]) Q(x, 4, c);
@@ -429,7 +430,7 @@ async function fightDry(X, co, kn) {
   const { C, P, L, d } = X, k = P.hurry ? 0.7 : 1;
   if (P.sure) await $(C.walk(kn, L, onLeg(L, co.x - d * TOUCH)));
   else {
-    if (!P.hurry) await $(C.walk(kn, L, onLeg(L, co.x - d * 130)));
+    await $(C.walk(kn, L, onLeg(L, co.x - d * 130)));
     for (let i = 0; i < P.shies; i++) {
       if (i) {
         for (let s = 0; s < 3; s++) { await $(C.walk(kn, L, onLeg(L, kn.x + d * 16))); kPose(X, kn, KN.stand); await $(C.wait(300 * k)); }
@@ -467,10 +468,11 @@ async function fightDry(X, co, kn) {
   C.swap(co, X.S.cocaBare);
   cPose(X, co, CO.flop);
   smoke(X, co);
-  const fall = flutterDown(X, co, L);
+  const fall = flutterDown(X, co, L).catch(() => null);
   await $(C.wait(300));
   cPose(X, co, CO.droop);
   X.tongue = await fall;
+  if (!X.tongue) return false;
   crowdF(X, 1);
   grapesUp(X, P.grapes);
   if (!P.sure) { kPose(X, kn, KN.salute); await $(C.wait(1200 * k)); }
@@ -517,7 +519,7 @@ async function fightWet(X, co, kn) {
 async function fight(X0) {
   const { run, st, side, P } = X0, arena = arenaCard(run, st), wet = P.winner === "coca";
   if (!arena) return fightEdge(X0);
-  const legs = [cardLeg(arena, side, 26)], air = new Set();
+  const legs = [ring(cardLeg(arena, side, 26))], air = new Set();
   return castPass(run, { side, legs, speed: 55, cycle: 560, halt: () => { air.forEach((e) => e.remove()); air.clear(); } }, async (C) => {
     const L = legs[0], d = legDir(L), X = { ...X0, C, L, d, mid: (L.x0 + L.x1) / 2, air };
     try {
@@ -527,7 +529,7 @@ async function fight(X0) {
       await $(C.walk(co, L, onLeg(L, L.x1 - d * 40)));
       cPose(X, co, CO.roar); smoke(X, co, wet ? 1 : 3); await $(C.wait(700));
       cPose(X, co, CO.stand);
-      await $(C.drop(kn, L, L.x0, d));
+      await $(C.drop(kn, L, wet && P.hurry ? onLeg(L, L.x0 + d * 50) : L.x0, d)); // in a storm he shies where he lands: room to back away
       kPose(X, kn, KN.stand);
       if (!(await (wet ? fightWet : fightDry)(X, co, kn))) return;
       if (P.scene === "fightHome") return home(X, co, wet);
@@ -544,11 +546,19 @@ async function fight(X0) {
     } catch (e) { if (e !== STOP) throw e; } finally { if (X.tongue) X.tongue.remove(); crowdF(X, 0); }
   });
 }
+// The ring: at most FIGHT_W px round the card's middle, so the fight's length
+// does not grow with the card.
+const FIGHT_W = 330;
+function ring(L) {
+  const d = legDir(L), m = (L.x0 + L.x1) / 2, half = Math.min(FIGHT_W / 2, Math.abs(L.x1 - L.x0) / 2);
+  return { ...L, x0: m - d * half, x1: m + d * half };
+}
 // The evening's tail: the lantern man comes for the Coca and leads it home.
 async function home(X, co, wet) {
   const { C, L, d } = X, m = makeMan(X);
   if (X.tongue) X.run.fx(X.tongue, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 1200, fill: "forwards" });
   await $(C.drop(m, L, L.x1, -d));
+  crowdF(X, 0);
   await $(C.hold([[m, 7, -d]], 1000));
   C.pose(m, 6, d);
   const lead = C.walk(m, L, L.x1).then((ok) => ok && C.exit(m, d));
@@ -604,14 +614,19 @@ async function rollout(X0) {
     await groupPass(C, lg, [{ a: m }, { a: co }], { side, gap: 34 + (m.w + co.w) / 2, stops, stand: 6, slip: X.look.slip && { frame: 5, who: (q) => q.a === m } });
   });
 }
+const CART_CARD = 170; // the first card's width for the ox and the waiting cart (a leg of 118 px: 36 px between them)
 const petals = (X, a) => { const p = onActor(posOf(a), [at2(19), 2 * 9]); for (const c of ["#e86aa0", "#f2c443"]) puff(X.run, p.x, p.y, { n: 2, spread: 8, colour: c, dy: -4, fixed: !X.C.tied }); };
 async function dress(X0) {
   const { run, side } = X0, legs = routeVia(run, { side, room: 48, max: 2 });
   if (!legs) return procession(X0, true);
+  // The cart waits behind the ox on the first card when it has room for both:
+  // the leg made long enough for them (the route caps its first leg).
+  const L = legs[0], d = legDir(L), withCart = !!L.c && L.c.r - L.c.l >= CART_CARD;
+  if (withCart) { stretchLeg(L, L.x0, L.x0 + d * 150); stretchLeg(L, L.x1 - d * 150, L.x1); }
+  const len = Math.abs(L.x1 - L.x0);
   return castPass(run, { side, legs, speed: 40, cycle: 640 }, async (C) => {
-    const X = { ...X0, C }, L = legs[0], d = legDir(L), len = Math.abs(L.x1 - L.x0), o = makeOx(X, X.S.ox);
+    const X = { ...X0, C }, o = makeOx(X, X.S.ox);
     let left = false;
-    const withCart = len >= 140;
     const cartGo = withCart && C.wait(2000).then(async (ok) => {
       if (!ok) return false;
       const c = makeCart(X);
@@ -621,7 +636,7 @@ async function dress(X0) {
     }).catch((e) => { if (e !== STOP) throw e; return false; });
     try {
       await $(C.drop(o, L, L.x0, d));
-      await $(C.walk(o, L, onLeg(L, L.x0 + d * Math.max(len / 2, withCart ? 110 : 0))));
+      await $(C.walk(o, L, onLeg(L, L.x0 + d * Math.max(len / 2, withCart ? 100 : 0))));
       C.pose(o, OXF.stand); await $(C.wait(1500));
       await $(C.hold([[o, OXF.garland]], 1200));
       C.swap(o, X.S.oxDressed); petals(X, o);
@@ -650,12 +665,12 @@ async function procession(X0, edgeOnly) {
     if (cb) { let done = false; follow(run, o.el, (pos) => { if (!done && Math.abs(pos.x - (cb.x + cb.w / 2)) < 30) { done = true; crowdF(X, 1); run.later(1500, () => crowdF(X, 0)); } }, 150); }
     const sniff = async () => {
       try {
-        const back = -o.d;
+        const front = o.d, back = P.cartLeads ? front : -front;
         C.pose(o, OXF.sniff, back);
         for (let i = 0; i < (P.warm ? 2 : 1) * 2; i++) { await $(C.wait(400)); C.pose(o, i % 2 ? OXF.sniff : OXF.chew, back); }
         leafPuff(X, c);
-        C.pose(o, OXF.garland, -back); await $(C.wait(600));
-        C.pose(o, OXF.stand, -back);
+        C.pose(o, OXF.garland, front); await $(C.wait(600));
+        C.pose(o, OXF.stand, front);
         return C.wait(300);
       } catch (e) { if (e === STOP) return false; throw e; }
     };
@@ -671,40 +686,45 @@ const ARENA_W = 280;
 function arenaCard(run, st) {
   const cards = DECOR.forPass(run.owner);
   let c = st.arenaEl && cards.find((q) => q.el === st.arenaEl);
-  if (!c && !st.arenaTried) {
-    st.arenaTried = true;
+  // none kept (or it is gone): look again whenever the cards measure differently
+  const key = cards.map((q) => `${Math.round(q.l)},${Math.round(q.top)},${Math.round(q.width)}`).join(";");
+  if (!c && st.arenaKey !== key) {
+    st.arenaKey = key;
     c = pickCard(cards.filter((q) => q.width >= ARENA_W), ARENA_W, { room: 64, own: ownCard(run) });
     st.arenaEl = c ? c.el : null;
   }
   return c || null;
 }
 const onEl = (get) => (cards) => cards.filter((c) => c.el === get());
+// The crowd watches the morning and the fight; the pole lamps light the fight.
+const CROWD_AT = ["procession", "fight", "fightHome"], LAMPS_AT = ["fight", "fightHome"];
+const crowdOn = (ctx) => CROWD_AT.includes(sceneOf(ctx)), poleLampsOn = (ctx) => lampsOn(ctx) && LAMPS_AT.includes(sceneOf(ctx));
 function setup(run, S, P, st) {
   const arena = arenaCard(run, st);
+  // what was retired (or whose card went) is made again when it is wanted
+  for (const k of ["souto", "crowd"]) if (st[k] && st[k].dead) st[k] = null;
+  if (st.lamps && st.lamps.every((d) => d.dead)) st.lamps = null;
   if (arena && P.grass && !st.souto) {
     st.souto = edgeStrip(run, SOUTO.id, { h: S.grass.h, sprite: () => S.grass, frames: (box) => (box.ctx && WET(box.ctx) ? 1 : 0), pick: onEl(() => st.arenaEl), inset: 8, sink: 3, keep: () => run.ctx().family !== "snow" });
   }
-  if (arena && P.lamps && !st.lamps) {
+  if (arena && P.lamps && LAMPS_AT.includes(P.scene) && !st.lamps) {
     const sp = S.pole;
     st.lamps = ["top-left", "top-right"].map((zone) => run.decorate({
-      id: "lamps", zone, w: 26, h: sp.h + 12, inset: 8, sink: 2, pick: onEl(() => st.arenaEl), keep: () => lampsOn(run.ctx()),
+      id: "lamps", zone, w: 26, h: sp.h + 12, inset: 8, sink: 2, pick: onEl(() => st.arenaEl), keep: () => poleLampsOn(run.ctx()),
       draw: (box) => {
         const x = zone === "top-left" ? 0 : 26 - sp.w;
         box.el.innerHTML = glowHtml(60, x + 7, 21) + imgHtml(sp, x, 12);
-        const g = box.el.firstChild;
-        g.animate([{ opacity: 0.75 }, { opacity: 1 }], { duration: 3000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
       },
     }));
   }
-  if (st.lamps && st.lamps.every((d) => d.dead)) st.lamps = null;
-  if (!st.crowd) {
+  if (!st.crowd && CROWD_AT.includes(P.scene)) {
     const own = ownCard(run), c = byTop(DECOR.forDecor(run.owner), (q) => q.el !== st.arenaEl && q.el !== own && q.width >= 110)[0];
     if (c) {
       const sp = S.crowd;
       st.crowdEl = c.el;
-      st.crowd = run.decorate({ id: "crowd", zone: "centre-top", w: sp.w, h: sp.h + 24, inset: 6, sink: 3, data: { f: P.crowd === "brollies" ? 3 : 0 }, pick: onEl(() => st.crowdEl), draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 24); } });
+      st.crowd = run.decorate({ id: "crowd", zone: "centre-top", w: sp.w, h: sp.h + 24, inset: 6, sink: 3, data: { f: P.crowd === "brollies" ? 3 : 0 }, pick: onEl(() => st.crowdEl), keep: () => crowdOn(run.ctx()), draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 24); } });
     }
-  } else setDecor(st.crowd, "f", P.crowd === "brollies" ? 3 : 0);
+  } else if (st.crowd) setDecor(st.crowd, "f", P.crowd === "brollies" ? 3 : 0);
 }
 
 // ---- one sequence
@@ -734,5 +754,5 @@ defineSeason({
     actor: { name: "the Coca", select: '[data-sf-actor="coca"]' },
     decor: { name: "the grass of the Souto", id: "souto", min: 1 },
   },
-  internals: { ART, sprites, COCA, COCA_BARE, KNIGHT, OX, OX_DRESSED, CART, MAN, CROWD, CAPE, CO, KN, OXF, EARS, sceneOf, winnerOf, lampsOn, plan },
+  internals: { ART, sprites, COCA, COCA_BARE, KNIGHT, OX, OX_DRESSED, CART, MAN, CROWD, CAPE, CO, KN, OXF, EARS, sceneOf, winnerOf, lampsOn, plan, ring, FIGHT_W, crowdOn, poleLampsOn },
 });
