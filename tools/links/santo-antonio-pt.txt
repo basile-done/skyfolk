@@ -1,0 +1,22 @@
+10 June, morning: coloured paper on the boxes | santo-antonio-pt:lead:0,sunny,morning,21
+10 June, afternoon: paper flowers and candle stubs | santo-antonio-pt:lead:0,partlycloudy,afternoon,24
+10 June, dusk: the saucer out, the first coin | santo-antonio-pt:lead:0,clear-night,dusk,21
+11 June, dawn: the grill is carried in | santo-antonio-pt:lead:1,sunny,dawn,17
+11 June, morning: the first garland | santo-antonio-pt:lead:1,sunny,morning,21
+11 June, afternoon: basket, jug and bowls on the table | santo-antonio-pt:lead:1,sunny,afternoon,25
+11 June, dusk: the coals lit, the basil out | santo-antonio-pt:lead:1,clear-night,dusk,22
+11 June, evening: a sardine on bread, a coin | santo-antonio-pt:lead:1,clear-night,night,rising:0,20
+12 June, morning: a couple on its way | santo-antonio-pt:day:0,sunny,morning,22
+12 June, afternoon: brides and grooms in a row | santo-antonio-pt:day:0,sunny,afternoon,26
+12 June, afternoon, rain: the row under umbrellas, a bare table | santo-antonio-pt:day:0,rainy,afternoon,16
+12 June, dusk: the basil given, or the lanterns lit | santo-antonio-pt:day:0,clear-night,dusk,22
+12 June, night: two by two under lit arches | santo-antonio-pt:day:0,clear-night,night,rising:0,20
+12 June, night, rain: no arches, the umbrella figure, the grill under an umbrella | santo-antonio-pt:day:0,rainy,night,rising:0,16
+12 June, night, wind: garlands streaming, candles out | santo-antonio-pt:day:0,windy,night,rising:0,18
+12 June, night, storm: a covered grill, one crossing | santo-antonio-pt:day:0,lightning-rainy,night,rising:0,17
+12 June, night, snow: arches in the snow, the grill steams | santo-antonio-pt:day:0,snowy,night,rising:0,freezing,-2
+12 June, night, fog: glows | santo-antonio-pt:day:0,fog,night,rising:0,15
+12 June, afternoon, heat: the griller fans himself | santo-antonio-pt:day:0,sunny,afternoon,hot,33
+13 June, small hours: the troupe walks home | santo-antonio-pt:day:1,clear-night,night,rising,18
+13 June, afternoon: sardines on bread | santo-antonio-pt:day:1,sunny,afternoon,26
+13 June, evening: the saucer carried home | santo-antonio-pt:day:1,clear-night,night,rising:0,19
