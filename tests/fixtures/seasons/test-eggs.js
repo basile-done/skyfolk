@@ -12,12 +12,14 @@
 //   day   (25 Sep): the eggs are hidden (already, when the window opens
 //                   on the day); a child with a basket hunts them, by sight
 //                   by day, by the glint at dawn, dusk and night, coming
-//                   upon them in fog; once all are found, painted eggs
-//                   fall onto the cards (as a bell would let them go) and
-//                   the hunt goes on
+//                   upon them in fog; once all are found, a flyer (a
+//                   plain stand-in for a bell) passes and painted eggs
+//                   fall onto the cards under it (eggsFall beside the
+//                   core's flyby), and the hunt goes on
 //   after (26 Sep): cracked eggs and shells on the card tops, the full
 //                   basket on a card, the hare hops past, sniffs at the
-//                   basket and rests
+//                   basket (a stop by x) and rests; then the flyer passes
+//                   and painted eggs fall onto the cards, standing
 
 // The child, 10 × 15 art, facing right: walk 0–3, jump 4, slip 5, stand 6, stoop 7 (reaching down).
 const TE_TOP = ["...aaaa...", "..aaaaaa..", "..asssss..", "..assssk..", "...ssss...", "..yyyyyy..", "..uuuuuu..", "..uuuuuus.", "..suuuu...", "...kkkk..."];
@@ -67,20 +69,28 @@ async function teHunt(run, ctx) {
   if (W.spots.every((s) => s.found || s.frame < 0)) W.st.found = true;
   return r;
 }
-// All found: painted eggs fall onto the cards, one after another, from above.
+// A flyer passes and painted eggs fall onto the cards under it, where it
+// is over each spot still to be filled (eggsFall beside flyby). hidden:
+// the eggs land half behind the cards (to be hunted), else standing.
+async function teFlyover(run, id, hidden) {
+  const W = run.te, cards = upperCards(DECOR.forDecor(run.owner), 80), key = `fall:${id}`;
+  if (!W[key]) {
+    const spots = eggSpots(cards, 4).map((s) => ({ ...s, frac: Math.min(0.9, s.frac + 0.08), egg: s.i % 4, frame: -1 }));
+    W[key] = { spots, d: eggsOn(run, spots, { id, sprite: eggArt(TE_FALLEN), hidden }) };
+  }
+  const F = W[key], flyer = basketArt(TE_BASKET).basket, dir = (W.flyDir = -(W.flyDir || -1)), ms = 4200;
+  eggsFall(run, F.d, { dir, w: flyer.w, h: flyer.h, ms, glint: true });
+  await flyby(run, { sprite: flyer, name: "flyer", dir, ms });
+  return F;
+}
+// All found: the flyer brings painted eggs to hunt.
 async function teFall(run) {
-  const W = run.te, cards = upperCards(DECOR.forDecor(run.owner), 80);
-  if (!W.fallen) {
-    W.fallSpots = eggSpots(cards, 4).map((s) => ({ ...s, frac: Math.min(0.9, s.frac + 0.08), frame: -1 }));
-    W.fallen = eggsOn(run, W.fallSpots, { id: "fallen-eggs", sprite: eggArt(TE_FALLEN), hidden: true });
+  const W = run.te, F = await teFlyover(run, "fallen-eggs", true);
+  if (F.spots.some((s) => s.frame >= 0)) {
+    W.eggs = F.d;
+    W.spots = F.spots;
+    W.st.found = false;
   }
-  for (const s of W.fallSpots.filter((x) => x.frame < 0)) {
-    eggSet(run, W.fallen, s, s.i % 4, { fall: 120, glint: true });
-    if (!(await run.sleep(700))) return;
-  }
-  W.eggs = W.fallen;
-  W.spots = W.fallSpots;
-  W.st.found = false;
   await run.sleep(800);
 }
 
@@ -91,9 +101,11 @@ async function testEggs(run, ctx) {
   if (p.scene === "shells") {
     const cards = upperCards(DECOR.forDecor(run.owner), 80), art = eggArt(TE_EGGS);
     W.shells = W.shells || eggsOn(run, eggSpots(cards, 4).map((s) => ({ ...s, frame: eggFrame(art, s.i, s.i % 2 ? "shells" : "cracked") })), { id: "shells", sprite: art });
-    const basket = basketOn(run, { ...TE_BASKET, fill: BASKET_FULL, avoid: [] });
+    const basket = basketOn(run, { ...TE_BASKET, fill: BASKET_FULL, avoid: [] }), box = basket && firstBox(basket);
     W.side = -(W.side || -1);
-    await harePass(run, ctx, { side: W.side, stops: basket ? [{ el: basket.data.el, frac: 0.35 }] : [], onStop: (st, a, C) => C.wait(900) });
+    await harePass(run, ctx, { side: W.side, stops: box ? [{ el: basket.data.el, x: box.x + box.w / 2 }] : [], onStop: (st, a, C) => C.wait(900) });
+    if (!(await run.sleep(600))) return;
+    await teFlyover(run, "standing-eggs", false);
   } else {
     teEggs(run, ctx, ctx.part === "day");
     if (p.scene === "hide" || p.scene === "sniff") {
