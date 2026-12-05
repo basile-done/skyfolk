@@ -5,11 +5,14 @@
 // heat, the door that stays shut with its garlic and scarecrow), nothing at
 // dusk or at night on the 1st, the eve (the oven, the table and the board
 // through the phases, the bags hung on the rack, the small hours'
-// kneading), a stroll without cards and the real dates. Scrolling, dialogs
-// and teardown: the conformance suites.
+// kneading), a stroll without cards and the real dates; a scroll halting
+// each eve scene while a second figure walks (no page error), the freezing
+// slip, the doors on a phone (children apart, the arm towards them), the
+// baking on a phone (she carries the board to the oven), and the shut door
+// staying shut. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -130,10 +133,68 @@ describe("Pão-por-Deus", () => {
 
   h.test("the door that stays shut: the garlic and the scarecrow rise, and no door is open then", async (p) => {
     await install(p);
-    const open = await (await until(p, () => (__rimas(2) > 0 ? { open: __doors().filter((f) => f >= 2).length } : false), null, 80000)).jsonValue();
+    const open = await (await until(p, () => {
+      if (!(__rimas(2) > 0)) return false;
+      const x = T.rect(__seen("menina")[0]).x, ds = T.decor("portas").map((b) => Math.abs(T.rect(b).x - x));
+      return { open: __doors().filter((f) => f >= 2).length, door: ds.indexOf(Math.min(...ds)) };
+    }, null, 80000)).jsonValue();
     assert.equal(open.open, 0);
     await until(p, () => __rimas(3) > 0, null, 3000);
+    // the visited door stays shut until the children have gone on
+    const frames = await p.evaluate(async (i) => {
+      const seen = new Set();
+      for (let t = 0; t < 5000; t += 100) { seen.add(__doors()[i]); await new Promise((r) => setTimeout(r, 100)); }
+      return [...seen];
+    }, open.door);
+    assert.deepEqual(frames, [0]);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "partlycloudy", phase: "morning" }), ...forced({ stingy: true, leader: "menina" }), timeout: 120000 });
+
+  // A scroll while the second line of the scene runs halts both lines: no
+  // unhandled rejection (the harness fails on any page error).
+  for (const [phase, rising, who, cond] of [["dawn", true, ["menina", "menino"], "sunny"], ["morning", true, ["pequeno"], "sunny"], ["dusk", false, ["menino"], "sunny"], ["night", false, ["pequeno"], "clear-night"]]) {
+    h.test(`the eve, ${phase}: a scroll while the second figure walks halts the scene quietly`, async (p) => {
+      await install(p);
+      await until(p, (w) => __seen("avo").length && w.some((n) => __seen(n).length), who, 40000);
+      await p.evaluate(() => T.scrollBy(120));
+      await p.waitForTimeout(2500);
+      assert.equal(await p.evaluate(() => __seen("avo").length), 0);
+    }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: cond, phase, rising }), timeout: 90000 });
+  }
+
+  h.test("the day, freezing and dry: the one slip shows the slip frame", async (p) => {
+    await install(p);
+    const got = await (await until(p, () => {
+      const a = [...__seen("menina"), ...__seen("menino")].find((q) => { const i = q.querySelector("img.st"); return i && __frame(i) === 5; });
+      return a ? { t: getComputedStyle(a.querySelector("img.st")).transform } : false;
+    }, null, 80000)).jsonValue();
+    assert.doesNotMatch(got.t, /NaN/);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", temperature: -4, band: "freezing" }), timeout: 120000 });
+
+  h.test("the day on a phone: doors only on cards 150 px wide or more; at an open door the children stand apart and her arm reaches their way", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("portas").length >= 1, null, 15000);
+    const widths = await p.evaluate(() => T.decor("portas").map((b) => { const c = T.cards().find((q) => { const r = __rect(b); return r.left >= q.l - 1 && r.right <= q.r + 1; }); return c ? c.w : 0; }));
+    assert.ok(widths.every((w) => w >= 150), `${widths}`);
+    const at = await (await until(p, () => {
+      const i = __doors().findIndex((f) => f === 3 || f === 6);
+      if (i < 0) return false;
+      const d = T.rect(T.decor("portas")[i]), xs = ["menina", "menino", "pequeno"].map((n) => __seen(n)[0]).filter(Boolean).map((a) => T.rect(a).x);
+      return xs.length === 3 ? { f: __doors()[i], door: d.x, xs } : false;
+    }, null, 80000)).jsonValue();
+    const xs = [...at.xs].sort((a, b) => a - b);
+    assert.ok(xs[1] - xs[0] >= 11 && xs[2] - xs[1] >= 11, `the children at ${at.xs}`);
+    const left = at.xs.filter((x) => x < at.door).length > 1;
+    assert.equal(at.f, left ? 6 : 3, `children ${left ? "left" : "right"} of the door at ${at.door}: ${at.xs}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning" }), ...forced({ stingy: false }), timeout: 120000 });
+
+  h.test("the eve, afternoon, on a phone: she carries the board to the oven, wherever it stands", async (p) => {
+    await install(p);
+    await until(p, () => __box("forno") && __box("mesa"), null, 15000);
+    await until(p, () => {
+      const o = T.rect(__box("forno"));
+      return __seen("avo").some((a) => { const r = T.rect(a); return a.querySelector('[data-look="tray"]') && Math.abs(r.x - o.x) < o.w + 40 && Math.abs(r.b - o.b) < 8; });
+    }, null, 60000);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "afternoon" }), timeout: 120000 });
 
   h.test("the eve, afternoon: the oven hot with its glow, the table; she bakes, the little one tastes; the board ends with five", async (p) => {
     await install(p);

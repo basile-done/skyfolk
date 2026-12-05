@@ -89,13 +89,13 @@ describe("weather and temperature", () => {
     }
     assert.equal(I.plan(ctx("day")).stops, 3);
   });
-  test("the cloth over the tray in rain, storm, snow and exceptional weather; doors ajar only when hot; steam only freezing and cold", () => {
+  test("the cloth over the tray in rain, storm, snow and exceptional weather; doors ajar only when hot; steam only freezing and cold; no dead fields", () => {
     for (const c of all) {
       const p = I.plan(c);
       assert.equal(p.cover, ["rain", "storm", "snow", "exceptional"].includes(c.family));
       assert.equal(p.ajar, c.band === "hot");
       assert.equal(p.steam, c.band === "freezing" || c.band === "cold");
-      assert.equal(p.lamp, c.family === "fog");
+      assert.equal("lamp" in p, false);
     }
   });
   test("the chant is shorter in rain; three wisps from the tray when cold, none in rain or storm; the brow wiped when warm or hot", () => {
@@ -122,7 +122,7 @@ describe("the art", () => {
     const want = {
       menina: [12, 16, 12], menino: [12, 16, 12], pequeno: [12, 16, 12], avo: [14, 20, 13], saco: [6, 8, 9], dadiva: [6, 6, 8],
       rimaPao: [7, 8, 1], rimaBroa: [7, 8, 1], rimaAlho: [7, 8, 1], rimaEspantalho: [7, 8, 1], tabuleiro: [14, 5, 6], pa: [12, 3, 1], vapor: [3, 5, 1],
-      portaAzul: [18, 20, 5], portaVerde: [18, 20, 5], portaCastanha: [18, 20, 5], forno: [20, 16, 3], mesa: [26, 12, 3], sacos: [16, 12, 1],
+      portaAzul: [18, 20, 8], portaVerde: [18, 20, 8], portaCastanha: [18, 20, 8], forno: [20, 16, 3], mesa: [26, 12, 3], sacos: [16, 12, 1],
     };
     for (const [n, w] of Object.entries(want)) assert.deepEqual(size(n), w, n);
     for (const n of ["menina", "menino", "pequeno", "avo"]) {
@@ -135,6 +135,16 @@ describe("the art", () => {
     assert.equal(A.portaAzul.frames, A.portaVerde.frames);
     assert.equal(A.portaAzul.frames, A.portaCastanha.frames);
     assert.deepEqual(new Set(I.DOORS.map((n) => A[n].pal.D)).size, 3);
+  });
+  test("the open doorway mirrored (5-7 as 2-4): her arm and the tray swap sides, the house around them stays", () => {
+    const F = I.PORTA, flip = (r) => r.slice(0, 3) + [...r.slice(3, 15)].reverse().join("") + r.slice(15);
+    for (const f of [2, 3, 4]) {
+      assert.notDeepEqual(F[f + 3], F[f], `${f}`);
+      F[f].forEach((r, y) => assert.equal(F[f + 3][y], y < 2 ? r : flip(r), `${f} row ${y}`));
+      F[f].forEach((r, y) => assert.equal(F[f + 3][y].slice(15), r.slice(15), `${f}: the shade and the wall keep their side`));
+    }
+    // frame 3: the hand (skin s) beyond the door frame on the right, and on the left when mirrored
+    assert.ok(F[3].some((r) => r[14] === "s") && F[6].some((r) => r[3] === "s"));
   });
   test("the ember colours (E, F) are in the oven only, on its low and hot frames", () => {
     for (const [n, a] of Object.entries(A)) {
@@ -155,9 +165,19 @@ describe("the art", () => {
     });
   });
   test("every gift is a round cake, a loaf, a fruit, a nut, a sweet or a coin", () => {
-    assert.equal(I.DADIVA.length, 8);
-    assert.match(I.DADIVA[0].join(""), /M/);
-    assert.match(I.DADIVA[2].join(""), /R/);
+    const D = I.DADIVA, has = (f, re) => re.test(D[f].join(""));
+    assert.equal(D.length, 8);
+    for (const f of D) assert.deepEqual([f[0].length, f.length], [6, 6]);
+    assert.ok(has(0, /M/) && has(0, /m/) && has(0, /f/), "the bolinho: a baked cake, a highlight, on a fig leaf");
+    assert.ok(has(1, /m/) && has(1, /M/) && !has(1, /f/), "the broa: a gold loaf, scored, no leaf");
+    assert.ok(has(2, /R/) && has(2, /p/), "the pomegranate and its highlight");
+    assert.ok(has(3, /l/) && has(3, /a/), "the walnut and its seam");
+    assert.ok(has(4, /b/) && has(4, /l/), "the chestnut and its pale base");
+    assert.ok(has(5, /a/) && has(5, /b/), "the fig");
+    assert.ok(has(6, /n/) && has(6, /v/), "the wrapped sweet");
+    assert.ok(has(7, /y/) && has(7, /w/), "the coin and its glint");
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) assert.notDeepEqual(D[i], D[j], `${i} ${j}`);
+    for (const f of D) assert.doesNotMatch(f.join(""), /[EFr]/, "no ember, no red other than the fruit");
   });
   test("the show's source never names the American custom", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/pao-por-deus-pt.js", import.meta.url), "utf8");

@@ -183,9 +183,12 @@ function tabuleiro(n, c) {
 const TABULEIRO = [tabuleiro(0, "f"), tabuleiro(3, "m"), tabuleiro(6, "m"), tabuleiro(6, "M"), tabuleiro(5, "M"), tabuleiro(0, "cloth")];
 
 // A house front, 18 × 20: 0 shut, 1 ajar, 2 open (the neighbour in an apron
-// with a tray of cakes), 3 her near arm out, the tray on the other, 4 a wave.
-const PORTA = [0, 1, 2, 3, 4].map((f) => houseFront(f, { shade: "W", bowl: "b", dress: (g) => { for (let y = 11; y <= 16; y++) hl(g, 8, 10, y, "c"); },
+// with a tray of cakes), 3 her near arm out, the tray on the other, 4 a wave;
+// 5-7 as 2-4 with the doorway mirrored (her arm towards the left).
+const doorway = (rows) => rows.map((r, y) => (y < 2 ? r : r.slice(0, 3) + [...r.slice(3, 15)].reverse().join("") + r.slice(15)));
+const PORTA0 = [0, 1, 2, 3, 4].map((f) => houseFront(f, { shade: "W", bowl: "b", dress: (g) => { for (let y = 11; y <= 16; y++) hl(g, 8, 10, y, "c"); },
   more: (g) => (f === 2 ? [10, 12] : [5, 7]).forEach((x) => px(g, x, 11, "M")) }));
+const PORTA = [...PORTA0, ...PORTA0.slice(2).map(doorway)];
 
 // The bread oven, 20 × 16: 0 cold, 1 low embers, 2 hot (the ember colours,
 // E and F, appear in this sprite only).
@@ -224,7 +227,7 @@ function mesa(f) {
 }
 const MESA = [0, 1, 2].map(mesa);
 // The peg rack for the bags, 16 × 12, standing on a card.
-const RACK = (() => { const g = grid(16, 12), [P, H] = pen(g); H(0, 15, 1, "b"); for (let y = 0; y < 12; y++) { P(0, y, "b"); P(15, y, "b"); } for (const x of [4, 8, 12]) P(x, 2, "a"); H(0, 1, 11, "a"); H(14, 15, 11, "a"); return out(g); })();
+const RACK = (() => { const g = grid(16, 12), [P, H] = pen(g); H(0, 15, 1, "b"); for (let y = 0; y < 12; y++) { P(0, y, "b"); P(15, y, "b"); } for (const x of [4, 8, 12]) { P(x, 2, "l"); P(x, 3, "l"); } H(0, 1, 11, "a"); H(14, 15, 11, "a"); return out(g); })();
 const PEGS = [4, 8, 12];
 
 const art = (frames, o) => ({ frames, pal: PPD_PAL, ...o }), over = (frames) => art(frames, { ring: false });
@@ -235,7 +238,7 @@ const ART = {
   saco: art(SACO), dadiva: art(DADIVA), vapor: art([VAPOR]), folha: art([FOLHA]), pa: art([PA]), tabuleiro: art(TABULEIRO),
   ...Object.fromEntries(RIMAS.map((n, i) => [n, art([RIMA[i]])])),
   ...Object.fromEntries(DOORS.map((n) => [n, art(PORTA, { pal: { ...PPD_PAL, ...DOOR_PAL[n] } })])),
-  portaSnow: over(snowTop([PORTA[0]], { maxRow: 1 })),
+  portaSnow: over(snowTop([PORTA[0]], { maxRow: 1, thick: 2 })),
   forno: art(FORNO), fornoSnow: over(snowTop([FORNO[0]], { maxRow: 3 })), mesa: art(MESA), sacos: art([RACK]),
 };
 const sprites = lazyArt(ART);
@@ -265,7 +268,7 @@ function plan(ctx) {
     hurry: wild, picture: !wild, chant: f === "rain" ? 800 : 1300,
     steam: ctx.band === "freezing" || ctx.band === "cold",
     cover: f === "rain" || f === "snow" || wild,
-    ajar: ctx.band === "hot", lamp: f === "fog",
+    ajar: ctx.band === "hot",
     bags: BAGS[scene] || [0, 0],
     wisps: f === "rain" || wild ? 0 : ctx.band === "cold" ? 3 : 2,
     brow: ctx.band === "hot" ? 2 : ctx.band === "warm" ? 1 : 0, back: ctx.band === "hot" ? 12 : 0,
@@ -278,7 +281,7 @@ const FORCE = { stingy: null, leader: null };
 // ---- small helpers
 // A point on an actor from a point in its unmirrored box (viewport px).
 const onCard = (el) => (cards) => cards.filter((c) => c.el === el);
-const BAG_AT = { menina: [14, 16], menino: [14, 16], pequeno: [14, 18] }, BAG_BACK = [-2, 16], STYLE = { menina: 1, menino: 0, pequeno: 2 };
+const BAG_AT = { menina: [14, 12], menino: [14, 12], pequeno: [14, 14] }, BAG_BACK = [-2, 16], STYLE = { menina: 1, menino: 0, pequeno: 2 };
 const KID_UMB = [4, -12], AVO_UMB = [6, -12];
 // A picture that floats up over an actor (the rhyme, steam), kept under the strip.
 function riseFrom(X, name, p, o = {}) {
@@ -312,7 +315,7 @@ function doorsFor(X) {
   const { run, S, st, P } = X, base = P.ajar ? 1 : 0;
   if (!st.doors || st.doors.dead) {
     st.doorEls = st.doorEls || new Set();
-    const list = keepChoice(upperCards(DECOR.forDecor(run.owner), 120), st.doorEls, innerWidth < 600 ? 2 : P.doors);
+    const list = keepChoice(upperCards(DECOR.forDecor(run.owner), 150), st.doorEls, innerWidth < 600 ? 2 : P.doors);
     if (!list.length) return null;
     const v0 = Math.floor(Math.random() * 3), sp = S.portaAzul;
     st.doors = cardSpots(run, DOOR_DECOR.id, list.map((c, i) => ({ el: c.el, frac: 0.72, frame: base, v: (v0 + i) % 3 })), {
@@ -348,8 +351,10 @@ async function giveTo(X, s, m, f, face, hand) {
 // A door that gives: the knock, the chant, the door opens, a gift for each, a wave.
 async function giving(X, s, o) {
   const { C, M, P, st } = X, d = st.doors, face = Math.sign(s.cx - M[0].a.x) || 1;
+  // her arm reaches towards the children: the mirrored doorway when they stand on the left
+  const frame = (f) => spotFrame(d, s, f >= 2 && face > 0 ? f + 3 : f);
   M.forEach((m) => { m.a.speed = X.speed; C.pose(m.a, KF.stand, face); });
-  const ok = await doorStop(C, (f) => spotFrame(d, s, f), {
+  const ok = await doorStop(C, frame, {
     hold: async () => {
       await $(C.wait(300));
       await knock(X, s);
@@ -358,7 +363,7 @@ async function giving(X, s, o) {
         if (P.picture) rhyme(X, M[0].a, 0);
         await $(C.hold(M.map((m) => [m.a, [KF.chant, KF.stand]]), P.chant, 400));
       }
-      for (const [f, ms] of P.hurry ? [[2, 300]] : [[1, 250], [2, 450]]) { spotFrame(d, s, f); await $(C.wait(ms)); }
+      for (const [f, ms] of P.hurry ? [[2, 300]] : [[1, 250], [2, 450]]) { frame(f); await $(C.wait(ms)); }
       return true;
     },
     gifts: M.length, gap: P.hurry ? 80 : 200,
@@ -445,7 +450,7 @@ async function dayScene(X) {
     if (!legs && doors) doorWaves(run, doors, (q, f) => spotFrame(doors, q, f), P.ajar ? 1 : 0);
     await groupPass(C, legs, M, {
       side, gap: P.gap, formation: "line", beat: "all", stops, stand: KF.stand,
-      slip: X.look.slip && { who: (m) => m.kind !== "pequeno", min: 90 },
+      slip: X.look.slip && { who: (m) => m.kind !== "pequeno", min: 90, frame: 5 },
       legStart: (m, g) => { if (g && P.steam && P.scene === "home" && m === M[0] && X.homeward) run.later(600, () => { const p = actorAt(m.a.el); if (p) riseFrom(X, "vapor", { x: p.x, y: p.y - 10 }, { up: 14 }); }); },
     });
   });
@@ -457,15 +462,14 @@ function homeGifts(X) {
   return {
     gift: () => 2, hand: (m) => m === peq,
     filled: (m, hand) => {
-      if (!hand) { setBag(X, m, 2); return; }
       setBag(X, m, 2);
+      if (!hand) return;
       m.bag.remove();
       m.bag = null;
       wearFrame(m.a.el, S.dadiva, 13, 10, "roma", 2);
       const girl = M.find((q) => q.kind === "menina");
       girl.bag2 = wearFrame(girl.a.el, S.saco, BAG_BACK[0], BAG_BACK[1], "saco", STYLE.pequeno * 3 + 2);
       X.homeward = true;
-      M.forEach((q) => { q.after = true; });
       C.wait(2200).then((ok) => ok && M.forEach((q) => { q.a.speed = 52 * (X.look.hurry ? LOOKS.HURRY : 1); }));
     },
   };
@@ -524,42 +528,28 @@ function leadDecor(X) {
   emberSet(run, st.forno, P.oven);
   return true;
 }
-// A member of the eve's cast.
+// A member of the eve's cast (m.g: its leg, null before it comes in).
 function member(X, kind, o = {}) {
   const { C, S, run, look } = X;
-  if (kind !== "avo") return { ...kidMember(X, kind, { bag: !!o.bag }), leg: -1 };
+  if (kind !== "avo") return kidMember(X, kind, { bag: !!o.bag });
   const a = C.actor(S.avo, "avo", { dress: (el) => LOOKS.dress(run, el, look, { umbrella: AVO_UMB, strips: { snow: S.avoSnow }, glow: 70, mouth: [8, 10] }) });
-  return { kind, a, leg: -1 };
+  return { kind, a };
 }
 async function enter(X, m, lag) {
   const { C, legs } = X;
   if (lag) await $(C.wait(lag));
   await $(C.drop(m.a, legs[0], legs[0].x0, legDir(legs[0])));
-  m.leg = 0;
+  m.g = 0;
   return true;
 }
-// Walk on along the route to x on card el (its leg; none on the route: where it is).
+// Walk on along the route to x on card el (its leg; none on the route: where
+// it is); the one slip of a freezing dry eve on a long walk.
 async function goTo(X, m, el, x) {
-  const { C, legs } = X, k = legOnCard(legs, el), to = k < 0 ? m.leg : Math.max(k, m.leg);
-  for (let g = m.leg; g <= to; g++) {
-    const L = legs[g];
-    if (g > m.leg) await $(legHop(C, m.a, L));
-    const end = g === to && k >= 0 ? onLeg(L, x) : g === to ? m.a.x : L.x1;
-    if (X.look.slip && !X.slipped && Math.abs(end - m.a.x) > 90) {
-      X.slipped = true;
-      const d = Math.sign(end - m.a.x);
-      await $(C.walk(m.a, L, m.a.x + d * 40));
-      C.pose(m.a, 5, d);
-      await $(C.move(m.a.el, [C.at(m.a, m.a.x, m.a.y), C.at(m.a, m.a.x + d * 30, m.a.y)], 650, "ease-out"));
-      m.a.x += d * 30;
-      await $(C.wait(200));
-    }
-    await $(C.walk(m.a, L, end));
-  }
-  m.leg = Math.max(m.leg, to);
-  return true;
+  const k = legOnCard(X.legs, el);
+  if (k < 0) return true;
+  return $(walkRoute(X.C, X.legs, m, k, x, { slip: () => X.look.slip && !X.slipped && (X.slipped = true) }));
 }
-const leave = (X, m) => X.C.exit(m.a, legDir(X.legs[Math.max(0, m.leg)]));
+const leave = (X, m) => X.C.exit(m.a, legDir(X.legs[m.g || 0]));
 // Where to stand at a decoration: beside it, on the side towards `from`, facing it.
 function beside(box, from, gap = 12) {
   const cx = box.x + box.w / 2, d = Math.sign(cx - from) || 1;
@@ -568,7 +558,9 @@ function beside(box, from, gap = 12) {
 const trayPt = (box) => ({ x: box.x + TRAY_AT[0] + 16, y: box.y + TRAY_AT[1] + 6 });
 const T = (X, ms) => (X.P.hurry ? ms / 2 : ms);
 
-// The eve's scenes: async (X) on the cast's route.
+// The eve's scenes: async (X) on the cast's route. A side line runs in
+// safe() (false once halted) and the main line checks it.
+const joined = async (p) => { if (!(await p)) throw STOP; return true; };
 const LEAD_SCENES = {
   // The small hours: the dough kneaded by lamplight; the oven still cold.
   async dough(X) {
@@ -585,9 +577,9 @@ const LEAD_SCENES = {
   // Dawn: kneading; a child lays the fig leaves on the board.
   async leaves(X) {
     const { C, st, S } = X, avo = member(X, "avo"), kid = member(X, Math.random() < 0.5 ? "menina" : "menino");
-    const kidGo = (async () => {
+    const kidGo = safe(async () => {
       await enter(X, kid, 1400);
-      await atFarSide(X, kid);
+      await byHer(X, kid);
       for (let i = 0; i < 3; i++) {
         const b = firstBox(st.mesa);
         C.pose(kid.a, KF.reach);
@@ -598,28 +590,21 @@ const LEAD_SCENES = {
       }
       await $(C.wait(600));
       return leave(X, kid);
-    })();
+    });
     await atTable(X, avo);
     await $(C.hold([[avo.a, [AF.kneadA, AF.kneadB]]], T(X, 3000), 380));
     C.pose(avo.a, AF.stand);
-    await kidGo;
+    await joined(kidGo);
     return leave(X, avo);
   },
   // Morning: the cakes shaped on the leaves; a small hand stopped.
   async shape(X) {
     const { C, st } = X, avo = member(X, "avo"), peq = member(X, "pequeno"), wagFirst = Math.random() < 0.5;
-    const peqGo = (async () => {
+    const peqGo = safe(async () => {
       await enter(X, peq, 1800);
-      await atFarSide(X, peq);
-      await $(C.wait(1200));
-      if (wagFirst) await $(C.hold([[avo.a, AF.wag]], 700));
-      await $(C.hold([[peq.a, KF.reach]], 800));
-      if (!wagFirst) await $(C.hold([[avo.a, AF.wag]], 900));
-      C.pose(peq.a, KF.stand);
-      C.pose(avo.a, AF.stand);
-      await $(C.wait(600));
-      return leave(X, peq);
-    })();
+      await byHer(X, peq);
+      return $(C.wait(1200));
+    });
     await atTable(X, avo);
     setDecor(st.mesa, "tray", 0);
     for (let i = 0; i < 3; i++) {
@@ -628,50 +613,67 @@ const LEAD_SCENES = {
       if (i !== 1) setDecor(st.mesa, "tray", i ? 2 : 1);
       await $(C.wait(T(X, 400)));
     }
+    await joined(peqGo);
+    // one after the other: her wag and his reach
+    if (wagFirst) await $(C.hold([[avo.a, AF.wag]], 700));
+    await $(C.hold([[peq.a, KF.reach]], 800));
+    if (!wagFirst) await $(C.hold([[avo.a, AF.wag]], 900));
+    C.pose(peq.a, KF.stand);
+    C.pose(avo.a, AF.stand);
     if (X.P.cover) setDecor(st.mesa, "tray", 5);
-    await peqGo;
-    return leave(X, avo);
+    await $(C.wait(600));
+    await Promise.all([leave(X, peq), C.wait(400).then((ok) => ok && leave(X, avo))]);
+    return true;
   },
-  // Afternoon: into the oven and out; one cake tasted.
+  // Afternoon: into the oven and out; one cake tasted. With the oven on
+  // another card on the route she carries the board there and the little
+  // one tastes at the oven.
   async bake(X) {
     const { C, st, S, P } = X, avo = member(X, "avo");
     await atTable(X, avo);
     setDecor(st.mesa, "tray", null);
     C.pose(avo.a, AF.carry);
-    const pins = [wearFrame(avo.a.el, S.pa, 10, 18, "pa"), wearFrame(avo.a.el, S.tabuleiro, 12, 8, "tray", 2)];
-    const ob = firstBox(st.forno), same = st.fornoEl === st.mesaEl && legOnCard(X.legs, st.mesaEl) >= 0;
+    let pins = [wearFrame(avo.a.el, S.pa, 10, 18, "pa"), wearFrame(avo.a.el, S.tabuleiro, 12, 8, "tray", 2)];
+    const ob = firstBox(st.forno), same = st.fornoEl === st.mesaEl, there = ob && legOnCard(X.legs, st.fornoEl) >= avo.g;
     let toTable = null;
-    if (ob && same) {
-      const tb = firstBox(st.mesa), o = beside(ob, tb ? tb.x + tb.w / 2 : avo.a.x, 12 + P.back);
-      toTable = avo.a.x;
-      await $(C.walk(avo.a, X.legs[avo.leg], onLeg(X.legs[avo.leg], o.x)));
+    if (there) {
+      const tb = firstBox(st.mesa), o = beside(ob, same && tb ? tb.x + tb.w / 2 : X.legs[legOnCard(X.legs, st.fornoEl)].x0, 12 + P.back);
+      if (same) toTable = avo.a.x;
+      await goTo(X, avo, st.fornoEl, o.x);
       C.pose(avo.a, AF.carry, o.face);
     }
-    await $(C.wait(500));
+    await $(C.wait(T(X, 500)));
     pins.forEach((p) => p.remove());
     const rest = P.brow ? AF.wipe : AF.hips;
-    await $(C.hold([[avo.a, [rest, AF.stand, ...(P.brow > 1 ? [AF.wipe, AF.stand] : [])]]], 2500, P.brow > 1 ? 625 : 1250));
-    const back = [wearFrame(avo.a.el, S.pa, 10, 18, "pa"), wearFrame(avo.a.el, S.tabuleiro, 12, 8, "tray", 3)];
+    await $(C.hold([[avo.a, [rest, AF.stand, ...(P.brow > 1 ? [AF.wipe, AF.stand] : [])]]], T(X, 2500), T(X, P.brow > 1 ? 625 : 1250)));
+    pins = [wearFrame(avo.a.el, S.pa, 10, 18, "pa"), wearFrame(avo.a.el, S.tabuleiro, 12, 8, "tray", 3)];
     C.pose(avo.a, AF.carry);
-    if (toTable != null) await $(C.walk(avo.a, X.legs[avo.leg], toTable));
+    const atOven = there && !same;
+    if (toTable != null) await $(C.walk(avo.a, X.legs[avo.g], toTable));
     const tb = firstBox(st.mesa);
-    if (tb) C.pose(avo.a, AF.stand, Math.sign(tb.x + tb.w / 2 - avo.a.x) || 1);
-    back.forEach((p) => p.remove());
-    setDecor(st.mesa, "tray", 3);
-    if (tb) for (let i = 0; i < P.wisps; i++) riseFrom(X, "vapor", { x: trayPt(tb).x - 8 + i * 8, y: trayPt(tb).y - 4 }, { delay: i * 300, up: 16, ms: 1600 });
+    let steamAt = null;
+    if (atOven) steamAt = onActor(avo.a, [28, 8]);
+    else {
+      if (tb) C.pose(avo.a, AF.stand, Math.sign(tb.x + tb.w / 2 - avo.a.x) || 1);
+      pins.forEach((p) => p.remove());
+      setDecor(st.mesa, "tray", 3);
+      if (tb) steamAt = { x: trayPt(tb).x, y: trayPt(tb).y - 4 };
+    }
+    if (steamAt) for (let i = 0; i < P.wisps; i++) riseFrom(X, "vapor", { x: steamAt.x - 8 + i * 8, y: steamAt.y }, { delay: i * 300, up: 16, ms: 1600 });
     const peq = member(X, "pequeno");
     await enter(X, peq, 300);
-    await atFarSide(X, peq);
-    await $(C.hold([[peq.a, KF.reach]], 700));
+    await byHer(X, peq, atOven ? { el: st.fornoEl, x: avo.a.x, face: avo.a.d } : herTable(X));
+    await $(C.hold([[peq.a, KF.reach]], T(X, 700)));
     const cake = wearFrame(peq.a.el, S.dadiva, 16, 6, "cake", 0);
-    setDecor(st.mesa, "tray", 4);
+    if (atOven) setFrame(pins[1], S.tabuleiro, 4);
+    else setDecor(st.mesa, "tray", 4);
     C.pose(peq.a, KF.stand);
-    await $(C.hold([[avo.a, AF.wag]], 700));
-    await $(C.hold([[avo.a, AF.hips]], 600));
+    await $(C.hold([[avo.a, AF.wag]], T(X, 700)));
+    await $(C.hold([[avo.a, AF.hips]], T(X, 600)));
     cake.remove();
-    await $(C.hold([[peq.a, KF.eat]], 800));
-    await $(C.hold([[peq.a, KF.cheer]], 500));
-    if (P.cover) setDecor(st.mesa, "tray", 5);
+    await $(C.hold([[peq.a, KF.eat]], T(X, 800)));
+    if (!P.hurry) await $(C.hold([[peq.a, KF.cheer]], 500));
+    if (P.cover && !atOven) setDecor(st.mesa, "tray", 5);
     await Promise.all([leave(X, peq), C.wait(400).then((ok) => ok && leave(X, avo))]);
     return true;
   },
@@ -679,23 +681,22 @@ const LEAD_SCENES = {
   async hang(X) {
     const { C, st, P } = X, avo = member(X, "avo");
     const kids = ["menina", "pequeno", "menino"].map((k) => member(X, k, { bag: true }));
-    const kidsGo = kids.map(async (m, i) => {
+    const kidsGo = kids.map((m, i) => safe(async () => {
       await enter(X, m, 900 + i * 700);
       const rb = firstBox(st.sacos);
       if (!rb) return leave(X, m);
       await goTo(X, m, st.railEl, rb.x + rb.w / 2 + (1 - i) * 16 * legDir(X.legs[Math.max(0, legOnCard(X.legs, st.railEl))]));
       C.pose(m.a, KF.stand, Math.sign(rb.x + rb.w / 2 - m.a.x) || m.a.d);
       return true;
-    });
-    const avoGo = (async () => {
+    }));
+    const avoGo = safe(async () => {
       await atTable(X, avo);
       await $(C.hold([[avo.a, AF.kneadB]], 600));
       setDecor(st.mesa, "tray", 5);
       C.pose(avo.a, AF.stand);
-      await $(C.wait(800));
-      return true;
-    })();
-    await Promise.all(kidsGo);
+      return $(C.wait(800));
+    });
+    for (const p of kidsGo) await joined(p);
     for (const m of kids) {
       await $(C.hold([[m.a, KF.reach]], P.hurry ? 300 : 600));
       if (m.bag) { m.bag.remove(); m.bag = null; }
@@ -703,14 +704,14 @@ const LEAD_SCENES = {
       C.pose(m.a, KF.stand);
       if (!P.hurry) await $(C.wait(300));
     }
-    await avoGo;
+    await joined(avoGo);
     await Promise.all([...kids.map((m, i) => C.wait(i * 250).then((ok) => ok && leave(X, m))), leave(X, avo)]);
     return true;
   },
   // Evening: all ready; she lifts the cloth, nods; the little one looks up at his bag.
   async ready(X) {
     const { C, st } = X, avo = member(X, "avo"), peq = member(X, "pequeno");
-    const peqGo = (async () => {
+    const peqGo = safe(async () => {
       await enter(X, peq, 2000);
       const rb = firstBox(st.sacos);
       if (rb) {
@@ -718,13 +719,13 @@ const LEAD_SCENES = {
         await $(C.hold([[peq.a, KF.reach]], 800));
       }
       return leave(X, peq);
-    })();
+    });
     await atTable(X, avo);
     setDecor(st.mesa, "tray", 4);
     await $(C.hold([[avo.a, AF.stand]], 1200));
     setDecor(st.mesa, "tray", 5);
     await $(C.hold([[avo.a, AF.hips]], 800));
-    await Promise.all([peqGo, leave(X, avo)]);
+    await Promise.all([joined(peqGo), leave(X, avo)]);
     return true;
   },
 };
@@ -732,15 +733,27 @@ const tableLeg = (X) => X.legs[Math.max(0, legOnCard(X.legs, X.st.mesaEl))];
 // The grandmother to her side of the table.
 async function atTable(X, avo) {
   await enter(X, avo, 0);
-  const b = firstBox(X.st.mesa);
-  if (!b) return true;
-  const o = beside(b, tableLeg(X).x0);
-  await goTo(X, avo, X.st.mesaEl, o.x);
-  X.C.pose(avo.a, AF.stand, Math.sign(b.x + b.w / 2 - avo.a.x) || o.face);
+  const o = herTable(X);
+  if (!o) return true;
+  await goTo(X, avo, o.el, o.x);
+  X.C.pose(avo.a, AF.stand, o.face);
   return true;
 }
-// A child to the far side of the table, facing it.
-async function atFarSide(X, m) {
+// Where the grandmother stands at the table: { el, x, face }.
+const herTable = (X) => { const b = firstBox(X.st.mesa); return b && { el: X.st.mesaEl, ...beside(b, tableLeg(X).x0) }; };
+// A child to the grandmother's side where she stands (her place at the
+// table by default): a step behind her, facing the way she faces, or with no
+// room there a step ahead of her, facing her; with no room either, to the
+// table's far side, facing it.
+async function byHer(X, m, at = herTable(X)) {
+  const k = at ? legOnCard(X.legs, at.el) : -1;
+  for (const d of k >= 0 ? [-1, 1] : []) {
+    const x = at.x + d * at.face * 26;
+    if (onLeg(X.legs[k], x) !== x) continue;
+    await goTo(X, m, at.el, x);
+    X.C.pose(m.a, KF.stand, d < 0 ? at.face : -at.face);
+    return true;
+  }
   const b = firstBox(X.st.mesa);
   if (!b) return true;
   const o = beside(b, tableLeg(X).x0);
@@ -750,10 +763,20 @@ async function atFarSide(X, m) {
 }
 async function leadScene(X) {
   const { run, st, P } = X;
-  const k = X.look.hurry ? LOOKS.HURRY : 1, air = new Set(), side = (st.side = -(st.side || 1));
-  let legs = null;
+  const k = X.look.hurry ? LOOKS.HURRY : 1, air = new Set();
+  let legs = null, side = (st.side = -(st.side || 1));
   if (leadDecor(X)) {
-    legs = routeVia(run, { side, want: new Set([st.mesaEl, st.railEl]), max: 3, room: 50 });
+    const via = (sd) => routeVia(run, { side: sd, want: new Set([st.mesaEl, st.railEl]), max: 3, room: 50 });
+    // the baking: the table before the oven on the route, so that she can carry the board on to it
+    const ovenFirst = (l) => { const o = legOnCard(l, st.fornoEl); return o >= 0 && o < legOnCard(l, st.mesaEl); };
+    legs = via(side);
+    if (P.scene === "bake" && ovenFirst(legs)) { const l2 = via(-side); if (legOnCard(l2, st.mesaEl) >= 0 && !ovenFirst(l2)) { legs = l2; side = st.side = -side; } }
+    // table and oven on one card: its leg long enough to stand at both
+    const t = legOnCard(legs, st.mesaEl), tb = firstBox(st.mesa), ob = firstBox(st.forno);
+    if (P.scene === "bake" && t >= 0 && st.fornoEl === st.mesaEl && tb && ob) {
+      const xs = [tb.x - 40, tb.x + tb.w + 40, ob.x - 40 - P.back, ob.x + ob.w + 40 + P.back], d = legDir(legs[t]);
+      stretchLeg(legs[t], d > 0 ? Math.min(...xs) : Math.max(...xs), d > 0 ? Math.max(...xs) : Math.min(...xs));
+    }
     if (legOnCard(legs, st.mesaEl) < 0) { const c = DECOR.forPass(run.owner).find((q) => q.el === st.mesaEl); legs = c ? [cardLeg(c, side)] : null; }
   }
   return castPass(run, { side, legs, speed: 58 * k, cycle: 480 / k, stand: 6, halt: () => air.forEach((e) => e.remove()) }, async (C, legs) => {

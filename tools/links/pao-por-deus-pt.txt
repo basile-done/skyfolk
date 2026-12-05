@@ -6,6 +6,7 @@ Dusk on the 1st: nothing plays | pao-por-deus-pt:day,sunny,dusk,mild,13
 Rain: two umbrellas and the little one between them, short stops | pao-por-deus-pt:day,rainy,morning,cool,10
 Storm: one door, a hurry | pao-por-deus-pt:day,lightning-rainy,morning,mild,13
 Snow: white roof edges, footprints, steam from the cakes | pao-por-deus-pt:day,snowy,morning,freezing,-2
+Frost, dry: the one slip on a long walk, breath, steam from the cakes | pao-por-deus-pt:day,sunny,morning,freezing,-4
 Fog: a glow at each door | pao-por-deus-pt:day,fog,morning,cool,8
 Heat: doors ajar, sweat, no sunglasses | pao-por-deus-pt:day,sunny,afternoon,hot,32
 Eve, small hours: the dough kneaded by lamplight, the oven cold | pao-por-deus-pt:lead,clear-night,night,rising:1,cool,8
