@@ -204,6 +204,8 @@ function corners(cards, want) {
 const wantOf = (ctx) => (ctx.part === "after" ? WANT.after : ctx.dayIndex ? WANT.newYear : WANT.eve);
 // A still glow (no breathing: the lamp is steady).
 const stillGlow = (size, x, y) => `<div class="glow" style="width:${size}px;height:${size}px;left:${x - size / 2}px;top:${y - size / 2}px;animation:none"></div>`;
+// The show's things in the corners (the sea flush with the card's edge).
+const THINGS = { stall: { id: "stall", inset: 14 }, plate: { id: "plate", inset: 14 }, sea: { id: "sea", inset: 0 }, heap: { id: "heap", inset: 14 } };
 // One of the show's things in its corner (made once per window).
 function prop(run, id) {
   const W = run.oen, at = W.at && W.at[id];
@@ -211,7 +213,7 @@ function prop(run, id) {
   if (!at) return null;
   const S = sprites(), sp = id === "sea" && at.zone === "top-left" ? S.seaLeft : S[id];
   return (W[id] = run.decorate({
-    id, zone: at.zone, w: sp.w, h: sp.h, inset: id === "sea" ? 0 : 14, sink: 2, data: { el: at.el, f: 0 },
+    ...THINGS[id], zone: at.zone, w: sp.w, h: sp.h, sink: 2, data: { el: at.el, f: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const f = id === "sea" ? (rough(box.ctx) ? 1 : 0) : box.data.f, lit = id === "stall" && lampsLit(box.ctx);
@@ -459,7 +461,6 @@ defineSeason({
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "morning" },
-    actor: { name: "the parent", select: '[data-sf-actor="parent"]' },
     decor: { name: "the oliebollen stall", id: "stall", min: 1 },
   },
   internals: {
