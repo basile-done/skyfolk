@@ -143,45 +143,49 @@ function door(col, s) {
   return out(g);
 }
 const DOOR = [0, 1, 2].flatMap((c) => [0, 1, 2].map((s) => door(c, s)));
-const SPRIG0 = ["...l...", "..YGJ..", ".JG.GY.", "YG.J.GJ", "JGYGYGY", "G.JGJ.G", "GY.G.YG", "Y.YGY.J", "..JGJ..", "...Y..."];
+// The sprig hangs from its knot on the latch: three thin sprays drooping
+// down the door's face, yellow clusters on them.
+const SPRIG0 = [".....l.", "....GGG", "...G.GG", ".YG..GY", "JYG.G.J", "YG.JGY.", "JY.YGJ.", "...YJY.", "....Y..", "......."];
 const SPRIG = [SPRIG0,
-  ["...l...", "...q...", "..YqY..", "..qqq..", "..YqY..", "..qqq..", "..YqY..", "...q...", "...Y...", "...v..."],
+  [".....l.", ".....q.", "....Yq.", ".....qY", "....Yq.", ".....qY", "....Yq.", ".....q.", ".....Y.", ".....v."],
   snowed(SPRIG0),
-  ["...l...", "...GJY.", "...YGGJ", "..J.GYG", "...YGJ.", "....GGY", "...JYG.", "....Y.J", ".......", "......."]];
-// The paper crown, 9 × 9: a ring of flowers with a clear middle, two ribbons.
+  [".....l.", "....GGJ", "...JGGY", "...YGJG", "....YGJ", "....JYG", ".....YJ", "......Y", ".......", "......."]];
+// The paper crown, 9 × 9: a ring of flowers one pixel thick, so its middle
+// stays clear inside the outline, and two ribbons.
+const RING = [[2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 1], [7, 2], [7, 3], [7, 4], [6, 5], [5, 5], [4, 5], [3, 5], [2, 5], [1, 4], [1, 3], [1, 2], [1, 1]];
 function crown(f) {
   const g = grid(9, 9), cols = ["P", "n", "p"];
-  for (let y = 0; y < 6; y++) for (let x = 0; x < 9; x++) {
-    const dx = x - 4, dy = (y - 2.5) * 1.35, r = Math.hypot(dx, dy);
-    if (r < 1.9 || r > 3.9 || (f === 4 && x > 4)) continue;
-    const s = Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 8) % 8;
-    px(g, x, f === 2 && y >= 4 ? y + 1 : y, f === 2 ? "p" : cols[Math.floor(s / 1) % 3]);
-  }
-  if (f !== 2 && f !== 4) { px(g, 2, 1, "Y"); px(g, 6, 4, "Y"); }
+  RING.forEach(([x, y], i) => { if (f !== 4 || x <= 4) px(g, x, f === 2 && y >= 4 ? y + 1 : y, f === 2 ? "p" : cols[i % 3]); });
+  if (f !== 2 && f !== 4) { px(g, 4, 0, "Y"); px(g, 1, 3, "Y"); }
   if (f !== 4) for (let i = 0; i < 3; i++) { const k = f === 1 ? i + 1 : 0; px(g, 3 + k, 6 + i, f === 2 ? "p" : "P"); px(g, 5 + k, 6 + i, f === 2 ? "p" : "n"); }
   return f === 3 ? snowed(out(g)) : out(g);
 }
 const CROWN = [0, 1, 2, 3, 4].map(crown);
 const BOWL_B = ["aKKKKKKa", ".KKKKKK.", "..KKKK.."];
 const BOWL = [["..cCc...", ".cCcCcC.", ...BOWL_B], ["........", "..cC.c..", ...BOWL_B], ["........", "........", ...BOWL_B]];
+// Cut broom lying on the card: stems one way, the flowering heads at the other end.
 function bundle(h) {
   const g = grid(14, 8);
-  for (let y = 8 - h; y < 8; y++) for (let x = 1 + (y === 8 - h ? 2 : 0); x < 13 - (y === 8 - h ? 2 : 0); x++) px(g, x, y, (x + 2 * y) % 5 ? "G" : x % 2 ? "Y" : "J");
+  for (let y = 8 - h; y < 8; y++) {
+    const top = y === 8 - h, s = 1 + ((y * 5) % 3) + (top ? 2 : 0), e = 8 + (y % 2);
+    for (let x = s; x <= e; x++) px(g, x, y, "G");
+    for (let x = e + 1; x <= e + 3 + (top ? 0 : 1) && x < 14; x++) px(g, x, y, hash(x, y) % 3 ? "Y" : "J");
+  }
   return out(g);
 }
-const BUNDLE = [bundle(8), bundle(6), bundle(4), ["..............", "..............", "..............", "..............", "..............", "...Y.J..Y.J...", "..GGGGGGGGGG..", "....J..Y......"]];
-// A broom shrub, 18 × 16: switches from one foot, flowers on the upper two thirds.
+const BUNDLE = [bundle(8), bundle(6), bundle(4), ["..............", "..............", "..............", "..............", "..........YJ..", "..GGGGGGGGJYJ.", "..........JY..", ".............."]];
+// A broom shrub, 18 × 16: a rounded mass, widest low, on a short foot; the
+// flowers on the upper part, green switches showing through.
 function bush(f) {
-  const g = grid(18, 16);
-  for (let i = -4; i <= 4; i++) {
-    const tx = 9 + i * 2, ty = 1 + Math.abs(i);
-    for (let y = 15; y >= ty; y--) {
-      const t = (15 - y) / (15 - ty), x = Math.round(9 + (tx - 9) * t + (f === 2 ? i * t * t * 1.5 : 0)), yy = f === 2 && y < 6 ? y + 1 : y;
-      if (f === 1 && x >= 12 && y < 10) continue;
-      px(g, x, yy, f === 2 ? "q" : "G");
-      if (y < 11) for (const dx of [-1, 1]) if (g[yy] && g[yy][x + dx] === ".") px(g, x + dx, yy, f === 2 ? ((x + y) % 2 ? "Y" : "q") : (x * 3 + y + dx) % 4 ? "Y" : "J");
-    }
+  const g = grid(18, 16), wet = f === 2;
+  for (let y = 1; y <= 13; y++) for (let x = 0; x < 18; x++) {
+    const u = (x - 8.5) / 8.5, v = (Math.min(y, 10) - 10) / 9.5;
+    if (u * u + v * v > 1 || (y > 10 && Math.abs(x - 8.5) > 8.5 - (y - 10) * 1.5)) continue;
+    if (f === 1 && x >= 12 && y < 9) continue;
+    const h = hash(x, y), stem = y > 10 || x % 4 === 1 || h === 0;
+    px(g, x, wet && y < 13 ? y + 1 : y, wet ? (!stem && h < 3 ? "Y" : "q") : stem ? "G" : h < 4 ? "Y" : "J");
   }
+  for (let y = 14; y < 16; y++) { px(g, 8, y, wet ? "q" : "G"); px(g, 9, y, wet ? "q" : "G"); }
   return out(g);
 }
 const BUSH0 = bush(0), BUSH = [BUSH0, bush(1), bush(2), snowed(BUSH0)];
@@ -199,7 +203,7 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-const DONKEY = true; // false: the wake-up plays without the donkey
+const DONKEY = { on: true }; // on: false: the wake-up plays without the donkey
 const FORCE = { r: null }; // tests: the sequence's chance
 const SMALL = (c) => c.phase === "night" && c.rising === true;
 const WILD = (f) => f === "storm" || f === "exceptional";
@@ -233,7 +237,7 @@ function sceneOf(ctx, s) {
     if (ph === "dusk") return s.crown === "hang" || !full ? "tie" : "check";
     return step % 2 === 0 && ok ? "steal" : full ? "check" : "tie";
   }
-  if (SMALL(ctx)) return step === 0 ? "last" : step % 2 && ok ? "steal" : "check";
+  if (SMALL(ctx)) return !full ? "last" : step % 2 && ok ? "steal" : "check";
   if (ph === "dawn") return step === 0 ? "wake" : "first";
   if (ph === "morning") return step === 0 && s.r < 1 / 3 ? "wake" : "round";
   if (ph === "afternoon") return ctx.band === "hot" || step % 2 ? "share" : "round";
@@ -242,22 +246,20 @@ function sceneOf(ctx, s) {
 const sprigF = (ctx) => (WET(ctx.family) ? 1 : ctx.family === "snow" ? 2 : windOf(ctx) >= 2 ? 3 : 0);
 const crownF = (ctx) => (WET(ctx.family) ? 2 : ctx.family === "snow" ? 3 : windOf(ctx) >= 2 ? 1 : 0);
 const bushF = (ctx, f = 0) => (WET(ctx.family) ? 2 : ctx.family === "snow" ? 3 : f);
+const lamps = (ctx) => ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog";
 function plan(ctx, s) {
   s = s && typeof s === "object" ? s : {};
-  const f = ctx.family, wild = WILD(f), w = windOf(ctx), hot = ctx.band === "hot";
+  const f = ctx.family, wild = WILD(f);
   return {
-    scene: sceneOf(ctx, s), sprigF: sprigF(ctx), crownF: crownF(ctx), bushF: bushF(ctx, ctx.phase === "morning" ? 1 : 0),
-    lamps: ctx.phase === "night" || ctx.phase === "dusk" || f === "fog",
-    steal: !wild, sing: !wild, shed: w >= 2,
-    stops: wild ? 0 : WET(f) || f === "snow" || hot || ctx.phase === "afternoon" ? 1 : 2,
+    scene: sceneOf(ctx, s), sing: !wild,
+    stops: wild ? 0 : WET(f) || f === "snow" || ctx.band === "hot" || ctx.phase === "afternoon" ? 1 : 2,
     sit: !(WET(f) || f === "snow" || f === "exceptional" || ctx.band === "freezing"),
-    retie: f === "storm" || (w === 2 && ((s.step | 0) >> 1) % 2 === 1),
   };
 }
 
 // ---- where things are (px)
-const BW = 82, BH = 58, DX = 24, DY = 14; // the doors' box; the door's top-left in it
-const SX = DX + 16, SY = DY + 20, CX = DX + 5, BX = DX + 36, BY = BH - 14, KX = DX - 22, KY = BH - 36;
+const BW = 82, BH = 62, DX = 24, DY = 18; // the doors' box; the door's top-left in it
+const SX = DX + 10, SY = DY + 20, CX = DX + 5, BX = DX + 36, BY = BH - 14, KX = DX - 22, KY = BH - 36;
 const LATCH = [DX + 24, DY + 22];
 const UMB = { girl: [3, -17], boy: [3, -17], maio: [5, -14] }, MOUTH = { girl: [6, 10], boy: [6, 10], maio: [5, 12], donkey: [18, 14] };
 const STAND = { girl: GF.stand, boy: BF.stand, maio: 6, donkey: DF.stand };
@@ -276,16 +278,15 @@ function doorDecor(run, S, st, k) {
     pick: (cards) => { const L = doorCards(run, st, cards); return L[k] ? [L[k]] : []; },
     grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }),
     draw: (box) => {
-      const ctx = box.ctx || run.ctx(), w = windOf(ctx), own = k === 0, loose = st.loose === k;
-      let h = ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog" ? glowHtml(44, DX + 16, DY + 4) : "";
+      const ctx = box.ctx || run.ctx(), w = windOf(ctx), own = k === 0, loose = st.loose === k || st.loose2 === k;
+      let h = lamps(ctx) ? glowHtml(44, DX + 16, DY + 4) : "";
       if (own && st.cone) h += frameHtml(S.cone, 0, KX, KY);
       h += frameHtml(S.door, (k % 3) * 3 + box.data.s, DX, DY);
       if (k < st.bloom) h += frameHtml(S.sprig, sprigF(ctx), SX, SY, { cls: "ma-s", style: loose ? `transform:${LOOSE}` : "" });
       if (own && st.crown === "up") h += frameHtml(S.crown, crownF(ctx), CX, 0, { cls: "ma-c", style: "transform-origin:50% 0" });
       if (own && st.bowl != null) h += frameHtml(S.bowl, st.bowl, BX, BY, { cls: "ma-b" });
       box.el.innerHTML = h;
-      const s = box.el.querySelector(".ma-s"), c = box.el.querySelector(".ma-c"), g = box.el.querySelector(".glow");
-      if (g) g.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 3000, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+      const s = box.el.querySelector(".ma-s"), c = box.el.querySelector(".ma-c");
       if (s && loose && st.slide === k) s.animate([{ transform: "none" }, { transform: LOOSE }], { duration: 800, easing: "ease-in" });
       if (s && !loose) {
         if (st.grow === k) s.animate([{ transform: "scaleY(0)", transformOrigin: "50% 0" }, { transform: "scaleY(1)", transformOrigin: "50% 0" }], { duration: 500, easing: "steps(5)" });
@@ -367,6 +368,7 @@ function member(X, C, spec) {
   const a = C.actor(S[kd], NAMES[kd].name, { speed: (spec.speed || 60) * hk, cycle: 480 / hk, dress: (el) => LOOKS.dress(run, el, look, {
     umbrella: UMB[kd], strips: { snow: S[kd + "Snow"], shades: S[kd + "Shades"] }, glow: kd === "donkey" ? 0 : 90, mouth: MOUTH[kd] }) });
   const m = { ...spec, a };
+  if (kd === "maio" && X.st.cone) { X.st.cone = false; redrawDoor(X.st, 0); } // he wears it again
   if (spec.arm != null) { a.wf = 8; m.arm = wearFrame(a.el, S.armful, ARM_AT[0], ARM_AT[1], "armful", spec.arm); }
   if (spec.basket != null) { a.wf = 8; m.basket = wearFrame(a.el, S.basket, BASKET_AT[0], BASKET_AT[1], "basket", (m.bf = spec.basket)); }
   if (spec.sprig) wearFrame(a.el, S.sprig, 14, 16, "sprig", 0);
@@ -394,13 +396,19 @@ async function outOf(X, k, kind, f, d, y) {
   await $(throughDoor(C, m.a, m.a.x, true, { step: 0, d }));
   return m;
 }
-async function into(X, m, k) {
-  const { C, st } = X;
+// L: the leg it stands on, to walk up to the door first.
+async function into(X, m, k, L) {
+  const { C, st } = X, b = doorBox(st, k);
+  if (L && b) await $(C.walk(m.a, L, onLeg(L, doorX(b))));
   setDoor(st, k, 1);
   await $(throughDoor(C, m.a, m.a.x, false, { step: 0, ms: 400 }));
   setDoor(st, k, 0);
-  m.in = true;
   return true;
+}
+// After a halt (a scroll): every door shut, the crown on its nail.
+function tidy(st) {
+  (st.doors || []).forEach((d, k) => setDoor(st, k, 0));
+  if (st.crown === "off") crownSet(st, "up");
 }
 // A tie at door k: hand up to the latch, the sprig grows from its knot, a step back.
 async function tie(X, m, k) {
@@ -422,7 +430,7 @@ async function walk(X, specs, stops, o = {}) {
   const want = new Set(stops.filter((s) => s.b).map((s) => s.b.card.el));
   const legs = routeVia(run, { side, max: 4, want, start: o.start });
   if (!legs) return stroll(X);
-  return castPass(run, { side, legs, halt: () => { X.air.forEach((e) => e.remove()); X.air.clear(); } }, async (C) => {
+  return castPass(run, { side, legs, halt: () => tidy(X.st) }, async (C) => {
     tweak(C);
     X.C = C;
     X.legs = legs;
@@ -437,7 +445,7 @@ async function walk(X, specs, stops, o = {}) {
       if (!s.x && !s.spots && g === 0 && (x - L.x0) * d < 30 * (specs.length - 1)) { x = onLeg(L, doorX(s.b) + d * 20); geo.back = true; }
       gs.push({ leg: g, x, who: s.who, s,
         spots: s.spots && s.spots(s.b, d).map((v) => ({ leg: g, x: onLeg(L, v) })),
-        action: () => { if (geo.back) C.pose(M[0].a, standOf(M[0]), -d); return safe(s.act(geo)); }, end: s.end && ((m) => safe(s.end(m, geo))) });
+        action: () => { if (geo.back) C.pose(M[0].a, standOf(M[0]), -d); return safe(s.act(geo)); }, end: s.end && ((m) => s.end === true || safe(s.end(m, geo))) });
     }
     if (o.max != null && gs.length > o.max) gs = gs.sort(() => Math.random() - 0.5).slice(0, o.max);
     gs.forEach((q) => q.s.chosen && q.s.chosen());
@@ -453,7 +461,7 @@ function stroll(X) {
   return castPass(run, { side, legs: null }, async (C) => {
     tweak(C);
     X.C = C;
-    const specs = !day ? [{ kind: "girl", arm: 0 }, { kind: "boy", arm: 0 }] : ph === "dawn" ? [{ kind: "girl" }, ...(DONKEY ? [{ kind: "donkey" }] : [])]
+    const specs = !day ? [{ kind: "girl", arm: 0 }, { kind: "boy", arm: 0 }] : ph === "dawn" ? [{ kind: "girl" }, ...(DONKEY.on ? [{ kind: "donkey" }] : [])]
       : ph === "night" ? [{ kind: "girl", sprig: 1 }] : [{ kind: "maio" }, { kind: "girl", basket: 0 }];
     const M = specs.map((s) => member(X, C, s));
     if (M[0].kind === "maio" && X.P.sing) M.forEach((m) => sing(X, m));
@@ -463,9 +471,9 @@ function stroll(X) {
 // Notes rise from a singer every 1.4 s while it walks.
 function sing(X, m) {
   let next = 0;
-  follow(X.run, m.a.el, () => {
+  follow(X.run, m.a.el, (pos) => {
     if (m.moving === false || performance.now() < next || !shown(m.a.el)) return;
-    if (m.a.el.getBoundingClientRect().top < KEEP.y + 22) return; // not while dropping in under the strip
+    if (pos.top < KEEP.y + 22) return; // not while dropping in under the strip
     next = performance.now() + 1400;
     rise(X.run, m.a.el, X.S.note, m.a.w / 2, 6, { up: 16, ms: 1600 });
     if (Math.random() < 0.5) setFrame(m.a.el.lastElementChild, X.S.note, 1);
@@ -516,7 +524,7 @@ SC.carry = (X) => {
     const g = X.M.find((m) => m.kind === "girl");
     if (g) { seated(X, g, GF.hips); g.crown = wearFrame(g.a.el, S.crown, LAP[0], LAP[1], "crown", 4); }
     return $(X.C.wait(400));
-  }, end: (m, geo) => (m.kind === "girl" ? X.C.wait(sitMs(X, 3000)).then((ok) => ok && into(X, m, 0)) : walkOff(X.C, X.legs, { a: m.a, g: geo.g })) }],
+  }, end: (m, geo) => (m.kind === "girl" ? X.C.wait(sitMs(X, 3000)).then((ok) => ok && into(X, m, 0, geo.L)) : walkOff(X.C, X.legs, { a: m.a, g: geo.g })) }],
   { side: later && (async () => {
     const g = await outOf(X, 0, "girl", GF.hips, 1, b0.card.top);
     if (!g) return;
@@ -595,6 +603,7 @@ SC.steal = (X) => {
       const g = await outOf(X, 0, "girl", GF.hips, -geo.d, geo.L.y);
       await $(C.hold([[a, BF.stand, geo.d]], 500));
       run2();
+      if (!g) return true;
       X.bg.push(safe((async () => { await $(C.wait(500)); await $(C.hold([[g.a, GF.reach]], 500)); await into(X, g, 0); })()));
       return true;
     }
@@ -606,6 +615,7 @@ SC.steal = (X) => {
     X.bg.push(safe((async () => {
       await $(C.wait(600));
       const g = await outOf(X, 0, "girl", GF.hips, -geo.d, geo.L.y);
+      if (!g) return crownSet(st, "up");
       await $(C.wait(600));
       const spare = wearFrame(g.a.el, S.crown, RAISED[0], RAISED[1], "crown", 0);
       await $(C.jump(g.a, g.a.x, g.a.y, 10, GF.reach, 500));
@@ -624,18 +634,19 @@ SC.last = (X) => {
     const [g, boy] = X.M;
     await tie(X, g, t);
     unload(boy);
-    await $(X.C.walk(boy.a, geo.L, doorX(bt)));
+    await $(X.C.walk(boy.a, geo.L, onLeg(geo.L, doorX(bt))));
     await $(X.C.hold([[boy.a, BF.yawn]], 800));
     await into(X, boy, t);
     return true;
-  }, miss: () => addSprig(st, t) }] : []);
+  }, end: (m, geo) => m === X.M[1] || walkOff(X.C, X.legs, { a: m.a, g: geo.g }), miss: () => addSprig(st, t) }] : []);
 };
 // The day, dawn: the donkey with its bell led to the sleeper's door.
 SC.wake = (X) => {
   const { st, S, run, ctx } = X, t = Math.max(0, (st.n || 1) - 1), bt = doorBox(st, t);
-  const specs = [{ kind: "girl" }, ...(DONKEY ? [{ kind: "donkey" }] : [])];
+  const specs = [{ kind: "girl" }, ...(DONKEY.on ? [{ kind: "donkey" }] : [])];
   if (bt) for (let i = 0; i < 2; i++) run.later(600 + i * 1600, () => { if (!run.dead && st.doors[t] && !st.doors[t].dead) rise(run, st.doors[t].g, S.zed, bt.x + DX + 22, bt.y + DY + 2, { up: 18, ms: 1600 }); });
-  return walk(X, specs, bt ? [{ b: bt, x: (b, d) => doorX(b) + d * (DONKEY ? 28 : -20), act: async (geo) => {
+  // with the donkey both stand past the door, so the doorway stays clear
+  return walk(X, specs, bt ? [{ b: bt, spots: DONKEY.on && ((b, d) => [doorX(b) + d * 66, doorX(b) + d * 36]), act: async (geo) => {
     const { C } = X, [g, dk] = X.M;
     if (dk) {
       if (WET(ctx.family)) await $(C.hold([[dk.a, DF.graze]], 600));
@@ -666,9 +677,11 @@ async function chestnuts(X, list, n) {
   return true;
 }
 const bowlDown = (st) => { st.bowl = Math.min(2, st.bowl + 1); redrawDoor(st, 0); };
+const bowlFull = (st) => { if (st.bowl) { st.bowl = 0; redrawDoor(st, 0); } };
 // The day, dawn after the wake-up: on the step with the bowl between them.
 SC.first = (X) => {
-  const { st } = X, b0 = doorBox(st, 0), specs = [{ kind: "girl" }, { kind: "boy" }, ...(DONKEY ? [{ kind: "donkey" }] : [])];
+  const { st } = X, b0 = doorBox(st, 0), specs = [{ kind: "girl" }, { kind: "boy" }, ...(DONKEY.on ? [{ kind: "donkey" }] : [])];
+  bowlFull(st);
   return walk(X, specs, b0 && st.bowl != null ? [{ b: b0, spots: (b, d) => { const c = bowlPt(b).x; return [c - 16, c + 18, c - 16 - d * 50]; }, act: async () => {
     const { C } = X, [g, boy, dk] = X.M;
     C.pose(g.a, X.P.sit ? GF.sit : GF.stand, 1);
@@ -701,14 +714,14 @@ SC.round = (X) => {
 SC.share = (X) => {
   const { st, S, P } = X, b0 = doorBox(st, 0);
   if (!b0 || st.bowl == null) return SC.round(X);
-  return walk(X, [{ kind: "maio" }, { kind: "girl" }], [{ b: b0, spots: (b, d) => { const c = bowlPt(b).x; return d > 0 ? [c + 18, c - 16] : [c + 18, c - 16]; }, act: async (geo) => {
+  bowlFull(st);
+  return walk(X, [{ kind: "maio" }, { kind: "girl" }], [{ b: b0, spots: (b) => { const c = bowlPt(b).x; return [c + 18, c - 16]; }, act: async (geo) => {
     const { C } = X, [mo, g] = X.M;
     const boy = member(X, C, { kind: "boy" });
     boy.a.el.style.opacity = "0";
     C.place(boy.a, mo.a.x, mo.a.y, -1);
     C.pose(boy.a, BF.stand, -1);
     await Promise.all([C.move(mo.a.el, [{ opacity: 1 }, { opacity: 0 }], 200), C.move(boy.a.el, [{ opacity: 0 }, { opacity: 1 }], 200)]);
-    mo.in = true;
     st.cone = true;
     if (!P.sit) setDoor(st, 0, 2);
     redrawDoor(st, 0);
@@ -719,48 +732,55 @@ SC.share = (X) => {
     setDoor(st, 0, 0);
     X.bg.push(walkOff(C, X.legs, { a: boy.a, g: geo.g }));
     return $(C.wait(300));
-  } }]);
+  }, end: (m, geo) => m.kind === "maio" || walkOff(X.C, X.legs, { a: m.a, g: geo.g }) }]);
 };
 // The day, dusk: the doors in the last light; each goes in at their own door.
 SC.stroll = (X) => {
-  const { st, r } = X, t = Math.max(0, (st.n || 1) - 1), stops = [];
+  const { st, r } = X, t = Math.max(0, (st.n || 1) - 1), b0 = doorBox(st, 0), bt = t > 0 ? doorBox(st, t) : null, stops = [];
   const k1 = doorsWhere(st, (k) => k > 0 && k < t)[0];
   if (k1 != null) stops.push({ b: doorBox(st, k1), act: async () => { await $(X.C.hold([[X.M[0].a, GF.reach]], 600)); nudge(st, k1); return true; } });
-  if (doorBox(st, 0)) stops.push({ b: doorBox(st, 0), x: (b, d) => doorX(b) - d * 12, act: async () => {
+  // he walks on to his own door when it is further on, else home off the cards
+  const home = async (m, geo) => {
+    const gt = bt ? legOnCard(X.legs, bt.card.el) : -1, L = X.legs[gt];
+    if (gt <= geo.g) return walkOff(X.C, X.legs, { a: m.a, g: geo.g });
+    await $(walkRoute(X.C, X.legs, { a: m.a, g: geo.g }, gt, doorX(bt) - legDir(L) * 20));
+    return into(X, m, t, L);
+  };
+  if (b0) stops.push({ b: b0, x: (b, d) => doorX(b) - d * 12, act: async (geo) => {
     const { C } = X, [g, boy] = X.M;
     await $(C.hold([[g.a, GF.reach]], 900));
     if (r < 1 / 3) { await $(C.jump(boy.a, boy.a.x, boy.a.y, 10, BF.reach, 500)); swingCrown(st); C.pose(boy.a, BF.stand); await $(C.hold([[g.a, GF.point, -g.a.d]], 700)); }
-    await into(X, g, 0);
+    await into(X, g, 0, geo.L);
     return true;
-  } });
-  if (t > 0 && doorBox(st, t)) stops.push({ b: doorBox(st, t), who: (m) => m.kind === "boy", act: async () => into(X, X.M[1], t) });
-  return walk(X, [{ kind: "girl" }, { kind: "boy" }], stops);
+  }, end: (m, geo) => m.kind === "girl" || home(m, geo) });
+  return walk(X, [{ kind: "girl" }, { kind: "boy" }], stops, { start: k1 != null ? doorBox(st, k1).card.el : null });
 };
 // The day, evening: one walk with her lantern; nothing is taken down.
 SC.left = (X) => {
   const { st } = X, k1 = doorsWhere(st, (k) => k > 0)[Math.floor(Math.random() * 3)], stops = [];
   if (k1 != null) stops.push({ b: doorBox(st, k1), act: () => $(X.C.hold([[X.M[0].a, GF.hips]], 1000)) });
-  if (doorBox(st, 0)) stops.push({ b: doorBox(st, 0), act: () => into(X, X.M[0], 0) });
-  return walk(X, [{ kind: "girl" }], stops);
+  if (doorBox(st, 0)) stops.push({ b: doorBox(st, 0), act: (geo) => into(X, X.M[0], 0, geo.L), end: true });
+  return walk(X, [{ kind: "girl" }], stops, { start: k1 != null ? doorBox(st, k1).card.el : null });
 };
 // Wind and storm: a sprig comes off its latch and is tied back (on the day,
 // in a storm, he does the same at another door).
 SC.retie = (X) => {
-  const { st, ctx } = X, day = ctx.part !== "lead", storm = ctx.family === "storm", ks = doorsWhere(st, (k) => k < st.bloom);
-  const fix = (who, i) => (k) => ({ b: doorBox(st, k), who: (m) => m.kind === who, x: (b, d) => doorX(b) - 21 - d * 14,
-    chosen: () => { if (st.loose == null) { st.loose = k; st.slide = k; redrawDoor(st, k); st.slide = null; } else st.loose2 = k; },
+  const { st, ctx } = X, two = ctx.part !== "lead" && ctx.family === "storm";
+  const ks = doorsWhere(st, (k) => k < st.bloom).sort(() => Math.random() - 0.5).slice(0, two ? 2 : 1);
+  const fix = (k, i) => ({ b: doorBox(st, k), who: (m) => m === X.M[i], x: (b, d) => doorX(b) - 21 - d * 14,
+    chosen: () => { st[i ? "loose2" : "loose"] = k; st.slide = k; redrawDoor(st, k); st.slide = null; },
     act: async () => {
       const m = X.M[i];
-      if (st.loose !== k && st.loose2 !== k) return true;
       await $(X.C.hold([[m.a, GF.stoop]], 600));
       await $(X.C.hold([[m.a, GF.reach]], 900));
-      if (st.loose === k) st.loose = null;
+      st[i ? "loose2" : "loose"] = null;
       addSprig(st, k);
-      return storm ? $(X.C.hold([[m.a, GF.reach]], 1000)) : true;
+      return two ? $(X.C.hold([[m.a, GF.reach]], 1000)) : true;
     } });
-  const specs = [{ kind: "girl" }, ...(day && storm ? [{ kind: "boy" }] : [])];
-  const stops = ks.map(fix("girl", 0));
-  return walk(X, specs, stops, { max: 1 }).then((r) => { if (st.loose != null) { const k = st.loose; st.loose = null; addSprig(st, k); } return r; });
+  return walk(X, [{ kind: "girl" }, ...(two ? [{ kind: "boy" }] : [])], ks.map(fix)).then((r) => {
+    for (const q of ["loose", "loose2"]) if (st[q] != null) { const k = st[q]; st[q] = null; addSprig(st, k); }
+    return r;
+  });
 };
 // Exceptional weather: one hurried pass, no stops.
 SC.pass = (X) => walk(X, X.ctx.part === "lead" ? [{ kind: "girl", arm: 0 }, { kind: "boy", arm: 0 }] : [{ kind: "maio" }, { kind: "girl", basket: 0 }], []);
@@ -771,10 +791,12 @@ async function play(run, ctx) {
   const step = st.step++, side = st.side, r = FORCE.r != null ? FORCE.r : Math.random();
   st.side = -side;
   if (!st.doors) setup(run, S, ctx, st);
+  tidy(st);
   if (!(await run.settle(1500))) return;
   const n = (st.n = st.doors.filter((d) => firstBox(d)).length), cap = bloomAt(ctx.part, ctx.phase, ctx.rising, n)[1];
   const P = plan(ctx, { step, bloom: st.bloom, n, r, crown: st.crown });
-  const X = { run, S, ctx, P, st, side, step, r, cap, look: LOOKS.of(ctx), air: new Set(), bg: [] };
+  const X = { run, S, ctx, P, st, side, step, r, cap, look: LOOKS.of(ctx), bg: [] };
+  if (P.scene !== "tie" && st.crown === "hang") crownSet(st, "up"); // a storm or a wild day at dusk
   if (DECOR.forPass(run.owner).length < 2) {
     // no platforms for people: the doors still fill, one sprig a sequence
     if (n && st.bloom < cap) addSprig(st, st.bloom);
@@ -801,5 +823,5 @@ defineSeason({
     actor: { name: "the girl with the basket", select: '[data-sf-actor="girl"]' },
     decor: { name: "the doors in bloom", id: "maias-doors", min: 1 },
   },
-  internals: { ART, sprites, MA_PAL, GIRL, BOY, MAIO, DONKEY_F, DOOR, SPRIG, CROWN, BUSH, GF, BF, DF, DONKEY, FORCE, bloomAt, crownAt, sceneOf, plan, sprigF, crownF, bushF, eyesOf },
+  internals: { ART, sprites, MA_PAL, GIRL, BOY, MAIO, DONKEY_F, DOOR, SPRIG, CROWN, BUSH, GF, BF, DF, DONKEY, FORCE, bloomAt, crownAt, sceneOf, plan, sprigF, crownF, bushF, lamps, eyesOf },
 });

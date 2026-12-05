@@ -48,9 +48,11 @@ describe("the story: a scene for every part and phase", () => {
   test("the 12 cells, first sequence and second", () => {
     assert.deepEqual(scenes("lead", { step: 0, bloom: 0, n: 5, crown: "hang" }), ["cut", "cut", "carry", "tie", "tie", "steal"]);
     assert.deepEqual(scenes("lead", { step: 1, bloom: 0, n: 5 }), ["cut", "cut", "carry", "tie", "tie", "tie"]);
-    assert.deepEqual(scenes("day", { step: 0, bloom: 5, n: 5 }), ["last", "wake", "round", "round", "stroll", "left"]);
+    assert.deepEqual(scenes("day", { step: 0, bloom: 4, n: 5 }), ["last", "wake", "round", "round", "stroll", "left"]);
     assert.deepEqual(scenes("day", { step: 1, bloom: 5, n: 5 }), ["steal", "first", "round", "share", "stroll", "left"]);
     assert.equal(I.sceneOf(ctx("day", { phase: "night", rising: true }), { step: 2, bloom: 5, n: 5 }), "check");
+    assert.equal(I.sceneOf(ctx("day", { phase: "night", rising: true }), { step: 0, bloom: 5, n: 5 }), "check", "the last door already tied");
+    assert.equal(I.sceneOf(ctx("day", { phase: "night", rising: true }), { step: 3, bloom: 4, n: 5 }), "last", "a first sequence cut short: the last door still bare");
     assert.equal(I.sceneOf(ctx("day", { phase: "night", rising: null }), { step: 0, bloom: 5, n: 5 }), "left", "an unknown rising is the evening");
   });
   test("at the cap: weave in the afternoon, check at dusk once the crown is up and in the evening", () => {
@@ -108,22 +110,22 @@ describe("doors in bloom and the crown", () => {
 describe("weather and temperature", () => {
   const all = [];
   for (const part of ["lead", "day"]) for (const f of Object.keys(FAMILIES)) for (const band of BANDS) for (const [phase, rising] of CELLS) all.push(ctx(part, { phase, rising, band, ...wx(f) }));
-  test("the sprig and the crown per weather: wet, snowed, blown, else fresh", () => {
+  test("the sprig and the crown per weather (the frames the doors draw): wet, snowed, blown, else fresh", () => {
     const sprig = { rain: 1, storm: 1, snow: 2 }, crown = { rain: 2, storm: 2, snow: 3 };
     for (const f of Object.keys(FAMILIES)) {
-      const p = I.plan(ctx("day", wx(f)));
-      assert.deepEqual([p.sprigF, p.crownF], [sprig[f] || 0, crown[f] || 0], f);
+      const c = ctx("day", wx(f));
+      assert.deepEqual([I.sprigF(c), I.crownF(c)], [sprig[f] || 0, crown[f] || 0], f);
     }
-    const windy = I.plan(ctx("day", { family: "partly", condition: "windy" }));
-    assert.deepEqual([windy.sprigF, windy.crownF, windy.shed], [3, 1, true]);
-    assert.equal(I.plan(ctx("day")).shed, false);
+    const windy = ctx("day", { family: "partly", condition: "windy" });
+    assert.deepEqual([I.sprigF(windy), I.crownF(windy)], [3, 1]);
   });
   test("storm and exceptional: no theft, no stops, no singing; the stops otherwise", () => {
     for (const c of all) {
       const p = I.plan(c), wild = c.family === "storm" || c.family === "exceptional";
-      if (wild) assert.deepEqual([p.steal, p.stops, p.sing], [false, 0, false], `${c.part} ${c.family}`);
+      if (wild) for (const step of [0, 1, 2]) assert.notEqual(I.sceneOf(c, { step, bloom: 0, n: 3, crown: "up" }), "steal", `${c.part} ${c.family} ${c.phase}`);
+      if (wild) assert.deepEqual([p.stops, p.sing], [0, false], `${c.part} ${c.family}`);
       else {
-        assert.deepEqual([p.steal, p.sing], [true, true]);
+        assert.equal(p.sing, true);
         const one = ["rain", "snow"].includes(c.family) || c.band === "hot" || c.phase === "afternoon";
         assert.equal(p.stops, one ? 1 : 2, `${c.family} ${c.band} ${c.phase}`);
       }
@@ -138,21 +140,18 @@ describe("weather and temperature", () => {
     }
   });
   test("a storm reties wherever a sprig is up; windy weather one sequence in two", () => {
-    for (const c of all.filter((q) => q.family === "storm")) for (const step of [0, 1, 2, 3]) {
-      assert.equal(I.plan(c, { step, bloom: 1, n: 3 }).retie, true);
-      assert.equal(I.sceneOf(c, { step, bloom: 1, n: 3 }), "retie");
-    }
+    for (const c of all.filter((q) => q.family === "storm")) for (const step of [0, 1, 2, 3]) assert.equal(I.sceneOf(c, { step, bloom: 1, n: 3 }), "retie");
     const w = ctx("day", { family: "partly", condition: "windy" });
     assert.deepEqual([0, 1, 2, 3, 4, 5].map((step) => I.sceneOf(w, { step, bloom: 3, n: 3 }) === "retie"), [false, false, true, true, false, false]);
     assert.notEqual(I.sceneOf(ctx("lead", { phase: "afternoon", ...wx("storm") }), { step: 0, bloom: 0, n: 3 }), "retie", "nothing to retie yet");
   });
   test("door glows at dusk, at night and in fog", () => {
-    for (const c of all) assert.equal(I.plan(c).lamps, c.phase === "night" || c.phase === "dusk" || c.family === "fog");
+    for (const c of all) assert.equal(I.lamps(c), c.phase === "night" || c.phase === "dusk" || c.family === "fog");
   });
-  test("the bush: wet, snowed, else whole in the small hours and at dawn, cut by the morning", () => {
-    assert.deepEqual(cells("lead").map((c) => I.plan(c).bushF), [0, 0, 1, 0, 0, 0]);
-    assert.equal(I.plan(ctx("lead", wx("rain"))).bushF, 2);
-    assert.equal(I.plan(ctx("lead", wx("snow"))).bushF, 3);
+  test("the bush: wet, snowed, else as the scene left it (whole, or cut)", () => {
+    for (const f of [0, 1]) assert.equal(I.bushF(ctx("lead"), f), f);
+    assert.equal(I.bushF(ctx("lead", wx("rain")), 1), 2);
+    assert.equal(I.bushF(ctx("lead", wx("snow")), 0), 3);
   });
 });
 
@@ -186,12 +185,20 @@ describe("the art", () => {
       assert.ok(b.length > 0 && Math.max(...xs) - Math.min(...xs) <= 2 && Math.max(...ys) - Math.min(...ys) <= 3, `frame ${i}: the bell`);
     });
   });
-  test("three door colours, closed, ajar and open; the latch on a closed door", () => {
+  test("three door colours, closed, ajar and open; the latch only on the closed leaf", () => {
     I.DOOR.forEach((f, i) => {
-      const s = i % 3, raw = f;
-      assert.equal(raw[10].slice(10, 12) === "kk", true, `door ${i}`);
-      if (s === 2) assert.match(raw[18], /^xxk+XX$/, `door ${i}: open`);
+      const s = i % 3, leaf = f[9][10];
+      if (s === 0) {
+        assert.equal(f[10].slice(10, 12), "kk", `door ${i}: the latch`);
+        assert.notEqual(leaf, "k", `door ${i}: the leaf round the latch`);
+        assert.equal(f.join("").split("k").length - 1, 2, `door ${i}: no other dark pixel`);
+      }
+      if (s === 1) for (let y = 3; y < 20; y++) assert.equal(f[y].slice(10, 12), "kk", `door ${i}: the gap on the latch side`);
+      if (s === 2) for (let y = 3; y < 19; y++) assert.match(f[y], /^xxk{10}XX$/, `door ${i}: open, row ${y}`);
     });
+  });
+  test("the crown's ring is one pixel thick round a clear middle; it hangs above the door", () => {
+    for (const f of [0, 1, 3]) for (let y = 1; y <= 4; y++) assert.equal(I.CROWN[f][y].slice(2, 7), ".....", `crown ${f} row ${y}`);
   });
   test("the children's shades sit on the eyes (none when stooping)", () => {
     for (const body of [I.GIRL, I.BOY]) body.forEach((f, i) => { if (i !== 11) assert.ok(I.eyesOf(f), `frame ${i}`); });
@@ -201,6 +208,6 @@ describe("the art", () => {
     for (const n of [...Object.keys(A), ...Object.keys(I), "maias-doors", "maias-bundle", "maias-bush"]) assert.doesNotMatch(n, bad, n);
   });
   test("the donkey can be switched off; on by default", () => {
-    assert.equal(I.DONKEY, true);
+    assert.equal(I.DONKEY.on, true);
   });
 });

@@ -4,8 +4,10 @@
 // evening), the day (the last door tied in the small hours, the donkey with
 // its bell at the sleeper's door at dawn, the round with a chestnut and a coin,
 // the cone off and the bowl by door 0, everything left in bloom at night), the
-// weather (wet, snowed, a storm that blows a sprig off), its real dates, and a
-// stroll without cards. Scrolling, dialogs and teardown: the conformance suites.
+// weather (wet, snowed, wind's specks, a storm that blows a sprig off), a
+// scroll in the middle of a scene (every door shut, the crown back), the
+// donkey switched off, its real dates, one row of stand-in cards and a stroll
+// without cards. Dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -16,8 +18,9 @@ const ID = "maias-pt";
 const cfg = (pv, wx) => ({ ...only(ID), seasonal_preview: pv, preview: { date: "2026-12-01", temperature: 14, ...wx } });
 // Page helpers: actors that can be seen, the frame a sprite window shows,
 // the doors (boxes, their sprigs and frames), the window's state.
-const install = (p, r) => p.evaluate((r) => {
+const install = (p, r, donkey = true) => p.evaluate(([r, donkey]) => {
   if (r != null) sfTest.season("maias-pt").internals.FORCE.r = r;
+  sfTest.season("maias-pt").internals.DONKEY.on = donkey;
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => {
     const b = __rect(a);
     return +getComputedStyle(a).opacity > 0.5 && b.left < innerWidth && b.right > 0 && b.top < innerHeight && b.bottom > 0;
@@ -33,7 +36,10 @@ const install = (p, r) => p.evaluate((r) => {
   window.__url = (name) => sfTest.season("maias-pt").internals.sprites()[name].url;
   window.__flying = (name) => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url(name) && !i.closest("[data-sf-actor]"));
   window.__door0 = () => __doors().find((b) => b.querySelector(".ma-c, .ma-b")) || null;
-}, r);
+  window.__doorF = (b) => __frame([...b.querySelectorAll("img")].find((i) => i.getAttribute("src") === __url("door")));
+  window.__shut = () => __doors().length > 0 && __doors().every((b) => __doorF(b) % 3 === 0);
+}, [r, donkey]);
+const STAND_INS = { sections: "4", tiles: "2", stack: "0" };
 const ctxOf = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part]; });
 const watch = (p, ms, fn) => p.evaluate(async ([ms, src]) => {
   const f = eval(src), out = [];
@@ -56,10 +62,18 @@ describe("As Maias", () => {
     await install(p);
     await until(p, () => __seen("donkey").length === 1, null, 30000);
     await until(p, () => __flying("ting") || [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url("ting")), null, 40000);
-    await until(p, () => { const d = __doors(), b = d[d.length - 1]; return b && __frame(b.querySelector("img")) % 3 === 2; }, null, 15000);
+    await until(p, () => { const d = __doors(), b = d[d.length - 1]; return b && __doorF(b) % 3 === 2; }, null, 15000);
     await until(p, () => __seen("boy").length === 1, null, 10000);
-    await until(p, () => { const d = __doors(), b = d[d.length - 1]; return b && __frame(b.querySelector("img")) % 3 === 0; }, null, 15000);
+    await until(p, () => { const d = __doors(), b = d[d.length - 1]; return b && __doorF(b) % 3 === 0; }, null, 15000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }), timeout: 120000 });
+
+  h.test("the donkey switched off: the wake-up plays without it; the door opens and the boy comes out", async (p) => {
+    await install(p, null, false);
+    await until(p, () => { const d = __doors(), b = d[d.length - 1]; return d.length >= 2 && __doorF(b) % 3 === 2; }, null, 40000);
+    await until(p, () => __seen("boy").length === 1, null, 10000);
+    const r = await watch(p, 4000, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="donkey"]').length);
+    assert.ok(r.every((k) => k === 0));
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "dawn", rising: true }), timeout: 90000 });
 
   h.test("the day, small hours: the window opens with one bare door and the first sequence ties it", async (p) => {
     await install(p);
@@ -120,6 +134,28 @@ describe("As Maias", () => {
     assert.ok(await p.evaluate(() => !!__doors()[0].querySelector(".ma-c")));
   }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
+  h.test("the eve, evening: he hops in vain; she comes out and he runs; the crown never leaves its nail", async (p) => {
+    await install(p, 0.1);
+    await until(p, () => __seen("boy").length === 1, null, 30000);
+    await until(p, () => __seen("girl").length === 1, null, 40000);
+    const r = await watch(p, 5000, () => __st().crown);
+    assert.ok(r.every((c) => c === "up"), r.join());
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("a scroll while he runs off with the crown: every door shut and the crown back over door 0", async (p) => {
+    await install(p, 0.9);
+    await until(p, () => __st() && __st().crown === "off", null, 50000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => __st().crown === "up" && __shut() && !!__doors()[0].querySelector(".ma-c"), null, 15000);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("a scroll while a door is ajar on the round: every door shut again", async (p) => {
+    await install(p);
+    await until(p, () => __doors().some((b) => __doorF(b) % 3 === 1), null, 60000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => __shut() && !!__door0() && !!__door0().querySelector(".ma-c"), null, 15000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
+
   h.test("the day in rain: wet sprigs, a sagging crown, umbrellas, nobody sitting", async (p) => {
     await install(p);
     await until(p, () => __doors().length >= 1 && __sprigs() >= 1, null, 15000);
@@ -138,16 +174,23 @@ describe("As Maias", () => {
     assert.ok(r.every((k) => k === 0));
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }), timeout: 90000 });
 
+  h.test("wind: yellow specks blow off the sprigs, never more than three at once", async (p) => {
+    await install(p);
+    await until(p, () => __sprigs() >= 1, null, 15000);
+    const r = await watch(p, 9000, () => [...document.querySelectorAll('[data-sf-decor="maias-doors"] *')].filter((e) => /242, 196, 15/.test(e.style.background)).length);
+    assert.ok(Math.max(...r) >= 1 && Math.max(...r) <= 3, r.join());
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "windy", phase: "morning", rising: true }), timeout: 60000 });
+
   h.test("the day in snow: snowed sprigs and the caps", async (p) => {
     await install(p);
     await until(p, () => __sprigs() >= 1 && T.caps().length >= 1, null, 20000);
     assert.equal(await p.evaluate(() => __frame(__doors()[0].querySelector(".ma-s img"))), 2);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "snowy", phase: "morning", rising: true, temperature: -2 }), timeout: 60000 });
 
-  h.test("on its real dates (this show alone): 30 April and 1 May 2027", async (p) => {
+  for (const [date, part] of [["2027-04-30", "lead"], ["2027-05-01", "day"]]) h.test(`on its real dates (this show alone): ${date}, the ${part}`, async (p) => {
     await until(p, () => T.stage(), null, 10000);
-    assert.deepEqual(await ctxOf(p), [ID, "day"]);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-01", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+    assert.deepEqual(await ctxOf(p), [ID, part]);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date, condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
 
   h.test("2 May 2027 plays nothing of it", async (p) => {
     const hit = await p.evaluate(async () => {
@@ -160,6 +203,13 @@ describe("As Maias", () => {
     });
     assert.equal(hit, false);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-02", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+
+  h.test("one row of stand-in cards: the doors still fill, one sprig a sequence", async (p) => {
+    await install(p);
+    await until(p, () => __doors().length >= 1 && sfTest.DECOR.cards.standIn, null, 15000);
+    assert.equal(await p.evaluate(() => __sprigs()), 0);
+    await until(p, () => __sprigs() >= 1, null, 40000);
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "sunny", phase: "afternoon" }), query: STAND_INS, timeout: 60000 });
 
   h.test("no cards: they stroll along the bottom of the screen; no doors", async (p) => {
     await install(p);
