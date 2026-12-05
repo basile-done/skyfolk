@@ -8,6 +8,7 @@
 // star; the fireworks' colours never white).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const ID = "nova-godina-rs";
@@ -17,7 +18,7 @@ const { ART, RS_PAL, KID, ADULT, MRAZ, MR_FRAMES, MR_GIVE, MR_STAND, PACKET, RS_
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const EVENING = [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }];
-// st: what the date has seen ({ star, gave, struck }).
+// st: what the date has seen ({ star, gave, came, struck }).
 const day = (dayIndex, phase, o = {}, st = {}) => plan({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex, daysToDay: 0, daysFromDay: 0, partDays: 3, ...o }, st);
 const PROPS = (p) => [p.scene, p.stage, p.clock];
 // What a scene leaves when it is seen to the end (as the show's scenes mark it).
@@ -75,6 +76,21 @@ describe("nova-godina-rs: the scene per day and phase", () => {
     }
     assert.equal(day(0, "morning", {}, {}).scene, "star");
     assert.equal(day(0, "morning", {}, { star: true }).again, true, "on already: a look");
+  });
+  test("Deda Mraz's evening visit counts once he has come by, stop or no stop: with no tree to hand a packet over by (one card, none), the midnight still comes next", () => {
+    for (const o of EVENING) {
+      assert.equal(day(0, o.phase, o, { came: true }).scene, "midnight", o.phase);
+      assert.equal(day(0, o.phase, o, { star: true, came: true }).clock, "almost");
+      assert.equal(day(0, o.phase, o, { came: true, struck: true }).scene, "late");
+    }
+    // the afternoon reads only the packet: he still hands one over there
+    assert.deepEqual([day(0, "afternoon", {}, { came: true }).scene, day(0, "afternoon", {}, { came: true }).again], ["mraz", false]);
+    assert.equal(day(0, "afternoon", {}, { gave: true }).again, true, "once one is given: the child waves with it");
+  });
+  test("source: the evening visit is marked when he comes on view (the walk's dress), not when the hand-over ends", () => {
+    const src = fs.readFileSync(new URL("../../../src/seasons/nova-godina-rs.js", import.meta.url), "utf8");
+    assert.match(src, /dress: \(el\) => \{ dress\(run, el, look, who\); if \(onSeen\) onSeen\(\); \}/);
+    assert.match(src, /p\.clock \? \(\) => see\(D, "came"\) : null/);
   });
   test("nothing goes back: the star stays on, the clock stays past twelve, the tree never loses a stage", () => {
     for (const phase of ["dawn", "morning"]) assert.equal(day(0, phase, {}, { star: true }).stage, TOPPED);

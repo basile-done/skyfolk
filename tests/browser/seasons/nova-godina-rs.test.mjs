@@ -3,7 +3,7 @@
 // walks to the tree and a child takes the paketić from his hand; at night
 // Deda Mraz comes first, then the family stands by the clock, the clock
 // strikes twelve and fireworks go up, never over the family, the tree or
-// the clock; in the small hours of the 1st the grandmother walks home, the
+// the clock; on one card (no tree) he walks past and the midnight still comes; in the small hours of the 1st the grandmother walks home, the
 // clock past twelve; on the 2nd by day in snow the grandmother and the
 // child walk past the tree. Scrolling, dialogs, keep-clear and teardown:
 // the conformance suites and the families' own tests.
@@ -55,8 +55,8 @@ describe("nova-godina-rs", () => {
     assert.deepEqual(out.steps.slice(-3), ["kid-empty", "mraz", "kid"], `the child comes, he holds the packet out, the child has it: ${out.steps.join(" > ")}`);
     assert.ok(out.near != null && out.near < 90, `given by the tree: ${out.near} px from it`);
     assert.deepEqual([await clockOf(p), await fire(p)], [-1, 0], "no clock and no fireworks by day");
-    // the child goes, he walks on
-    await until(p, (s) => !document.querySelector(s) || +getComputedStyle(document.querySelector(s)).opacity < 0.1, actor("kid"), 15000);
+    // the child runs off the card's edge and jumps off the screen; he walks on
+    await until(p, (s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return !e || r.right < 0 || r.left > innerWidth || r.top > innerHeight; }, actor("kid"), 20000);
   }, { mode: "window", cfg: cfg("day", "cloudy", "afternoon"), timeout: 120000 });
 
   h.test("31 Dec at night: Deda Mraz first; then the clock strikes twelve by the family and fireworks go up, never over them, the tree or the clock", async (p) => {
@@ -92,6 +92,17 @@ describe("nova-godina-rs", () => {
     assert.ok(out.cheers.some((t) => /\(-224px\)/.test(t)), `the grandmother cheers: ${out.cheers.join(" ")}`);
     assert.equal(await clockOf(p), 2, "the hands stay past twelve");
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 180000 });
+
+  h.test("31 Dec at night on one card (no tree, no stop): Deda Mraz walks past, and the midnight still comes: the strike and fireworks", async (p) => {
+    await seen(p, actor("deda-mraz"), 20000);
+    const st = () => p.evaluate(() => ({ ...sfTest.SHOW.run.owner.ngDate.st }));
+    assert.deepEqual(await st(), { came: true }, "marked as soon as he is on view; no packet without the tree");
+    assert.equal(await stage(p), -1, "no tree on one card");
+    // the next sequence is the midnight: fireworks go up and the date marks the strike
+    await until(p, () => document.querySelector('#skyfolk-show [data-fw="spark"], #skyfolk-show [data-fw="glow"]'), null, 90000);
+    await until(p, () => sfTest.SHOW.run.owner.ngDate.st.struck === true, null, 30000);
+    assert.deepEqual(await st(), { came: true, struck: true });
+  }, { mode: "window", query: { tiles: "1" }, cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 180000 });
 
   h.test("1 Jan in the small hours: the grandmother walks home past the tree, the clock past twelve, no fireworks", async (p) => {
     await until(p, () => document.querySelector("[data-clock]"), null, 15000);
