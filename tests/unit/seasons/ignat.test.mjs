@@ -116,7 +116,7 @@ describe("Ignat: sprites", () => {
       assert.doesNotMatch(s, /[gvzu]/, "no grey or blue-steel pixels");
     }
   });
-  test("the farmer in the dream is a soft light shape, not a dark silhouette (review: it read as ominous)", () => {
+  test("the farmer in the dream is a soft light shape, not a dark silhouette", () => {
     const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const pal = I.ART.dream.pal;
     for (const f of I.DREAM) {
