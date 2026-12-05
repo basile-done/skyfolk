@@ -92,15 +92,15 @@ const K_ARMS = [
 ];
 const KID = build(K_TOP, K_ARMS, K_LEGS, 10);
 const JUMP = 4, SLIP = 5, STAND = 6, HORN = 7, RATTLE = 8, RATTLE2 = 9, CHEER = 10;
-// The crowd: who, the figure and its colours.
+// The crowd: who (the actor's name), the figure and its colours.
 const PEOPLE = {
-  neighbour: [ADULT, { H: "a", W: "y", C: "c", L: "k", B: "k" }],
-  parent: [ADULT, { H: "l", W: "r", C: "m", L: "k", B: "a", s: "j" }],
-  kid: [KID, { H: "b", W: "y", C: "u", L: "k", B: "d", s: "j" }],
-  friend: [ADULT, { H: "k", W: "v", C: "f", L: "a", B: "k" }],
+  neighbour: { name: "neighbour", frames: ADULT, tint: { H: "a", W: "y", C: "c", L: "k", B: "k" } },
+  parent: { name: "parent", frames: ADULT, tint: { H: "l", W: "r", C: "m", L: "k", B: "a", s: "j" } },
+  kid: { name: "kid", frames: KID, tint: { H: "b", W: "y", C: "u", L: "k", B: "d", s: "j" } },
+  friend: { name: "friend", frames: ADULT, tint: { H: "k", W: "v", C: "f", L: "a", B: "k" } },
 };
-const CROWD = ["neighbour", "parent", "kid", "friend"];
-const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
+const CROWD = Object.keys(PEOPLE);
+const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint);
 
 // A paper hat, 5 × 3: a striped cone with a bobble, pinned on the head
 // (HAT_AT: px from the figure's frame) in its wearer's colours.
