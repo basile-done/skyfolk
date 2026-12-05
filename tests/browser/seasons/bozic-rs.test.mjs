@@ -102,7 +102,30 @@ describe("Božić", () => {
     assert.ok(r.piles.includes(0) && r.piles.includes(3), `the pile grows by a twig each: ${r.piles}`);
     assert.equal(r.first[1], 0, "the glow does not pulse");
     assert.deepEqual(r.bad, [], "the glow's opacity and the flames' size never change");
-  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "cloudy", phase: "dusk" }), timeout: 150000 });
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "cloudy", phase: "dusk" }), timeout: 150000, query: { cols: "1", gap: "72" } }); // wide cards with room above them
+
+  h.test("lead-up at dusk on narrow stacked cards: the churchyard never stands over another card's body; the straw hunt plays instead", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const over = [];
+      let hunt = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 30000) {
+        if (T.decor("bozic-straw").length) hunt = true;
+        for (const b of T.decor("bozic-churchyard")) {
+          const q = b.getBoundingClientRect();
+          for (const c of sfTest.DECOR.all || []) {
+            if (Math.abs(c.top - q.bottom) < 12) continue; // the card it stands on
+            if (c.top < q.bottom - 4 && c.top + c.height > q.top && c.left < q.right && c.left + c.width > q.left) over.push([Math.round(q.left), Math.round(q.top), Math.round(c.left), Math.round(c.top)]);
+          }
+        }
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      return { over: over.slice(0, 3), hunt };
+    });
+    assert.deepEqual(r.over, [], "no card's body under the churchyard");
+    assert.equal(r.hunt, true, "the straw hunt in its place");
+  }, { mode: "window", cfg: cfg(`${ID}:lead`, { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
 
   h.test("lead-up in the evening: the children hunt in the straw on the hearth card and cheeps rise", async (p) => {
     await install(p);

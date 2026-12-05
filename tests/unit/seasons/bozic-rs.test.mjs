@@ -180,6 +180,33 @@ describe("the churchyard: the church and the town's steady fire", () => {
     assert.ok(S.church.h <= I.YARD_H && S.pile.h <= I.YARD_H);
     assert.ok(S.church.w <= I.FIRE_X && I.FIRE_X + S.pile.w <= I.YARD_W);
   });
+  test("the church carries the plain cross (the shared one) on its dome, with no snow on it", () => {
+    const cross = [[10, 0], [9, 1], [10, 1], [11, 1], [10, 2]];
+    for (const [x, y] of cross) assert.equal(I.CHURCH[0][y][x], "k", `${x},${y}`);
+    assert.equal(I.CHURCH[0].slice(0, 3).join("").replace(/\./g, "").length, cross.length, "nothing else above the dome");
+    for (const [x, y] of cross) assert.equal(I.CHURCH[1][y][x], "k", "the cross stays bare in snow");
+  });
+  test("the churchyard's card has room above it: never the lower card of a stack, nor one whose measured room is short", () => {
+    const card = (top, left = 0, extra = {}) => ({ el: { top, left }, top, left, width: 300, height: 120, ...extra });
+    const upper = card(100), lower = card(230), beside = card(230, 400);
+    assert.equal(I.yardRoom(lower, [upper, lower]), false, "the card above is within the churchyard's height");
+    assert.equal(I.yardRoom(upper, [upper, lower]), true);
+    assert.equal(I.yardRoom(beside, [upper, lower, beside]), true, "a card above only to the side does not count");
+    assert.equal(I.yardRoom(card(300, 0, { room: 20 }), []), false, "its own room under the strip too short");
+    const hearth = card(100, 0, { width: 400 }), door = card(100, 420, { width: 150 }), stacked = card(200, 420);
+    const st = { hearthEl: hearth.el, doorEl: door.el, thirdEl: door.el };
+    I.chooseRoles([hearth, door, stacked], st, null);
+    assert.equal(st.churchEl, null, "the only other wide card is under another: no churchyard (the straw hunt instead)");
+    const free = card(100, 900), st2 = { hearthEl: hearth.el, doorEl: door.el, thirdEl: door.el };
+    I.chooseRoles([hearth, door, stacked, free], st2, null);
+    assert.equal(st2.churchEl, free.el, "a wide card with room above it");
+  });
+  test("the three townspeople stand by the churchyard's fire side by side without overlapping, inside the room right of it", () => {
+    const w = (k) => (I.ART[k].frames[0][0].length + 2) * 2;
+    const gap = (a, b) => (w(a) + w(b)) / 2 + 4;
+    const far = 12 + gap("dete", "gradjanka") + gap("gradjanka", "gradjanin") + w("gradjanin") / 2;
+    assert.ok(I.FIRE_X + (I.ART.pile.frames[0][0].length + 2) * 2 + far <= I.YARD_W + I.YARD_ROOM - 8, `the furthest stands ${far} px right of the fire`);
+  });
 });
 
 describe("weather", () => {

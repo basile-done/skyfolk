@@ -9,8 +9,10 @@
 // with the straw hunt, the churchyard: a small Serbian Orthodox church seen
 // from outside on another card (pale stone, brick bands, a lead dome with
 // a plain cross) and the town's badnjak fire before it, where three
-// townspeople (a man, a woman, a child) each lay an oak twig tied with straw
-// on the one fire and stand round it a while. In the evening the children
+// townspeople (a man, a woman, a child) each put an oak twig tied with
+// straw on the one fire, from close by in a small arc, and stand round it a
+// while. The churchyard needs a card about 224 px wide with room above it
+// for the church; without one, the straw hunt plays instead. In the evening the children
 // hunt in the straw, cheeping. Day 0: the first visitor (a neighbour in a
 // grey-green coat) steps in right foot first, stirs the fire (more embers,
 // never brighter), wishes luck, is given a towel; the round bread is broken
@@ -302,11 +304,12 @@ const TREE_SPOTS = [[1, 4], [5, 3], [12, 3], [16, 4], [3, 12]];
 // church of the Morava kind, pale stone with bands of brick, a lead-grey
 // dome on its drum with a plain cross, the nave's roof, the apse at the
 // right, an arched door. Seen from outside only; nothing inside is drawn.
-// 0 plain, 1 snow on the roofs, 2 frost, 3 wet.
-const CHURCH0 = [
-  "..........k...........",
-  ".........kkk..........",
-  "..........k...........",
+// 0 plain, 1 snow on the roofs, 2 frost, 3 wet. The cross is the plain
+// cross every church in the shows carries (plainCross, helper family church).
+const CHURCH0 = ((rows) => { const g = rows.map((r) => [...r]); plainCross(g, 10, 0, "k"); return out(g); })([
+  "......................",
+  "......................",
+  "......................",
   ".........GGG..........",
   "........GGGGG.........",
   ".......GGGGGGG........",
@@ -332,11 +335,10 @@ const CHURCH0 = [
   "..CCCCCkkkkkCCCCCCCCCC",
   "..CCCCCkkkkkCCCCCCCCCC",
   ".aaaaaaaaaaaaaaaaaaaaa",
-];
-// Snow lies on the dome and on every roof (the first roof pixel of each
-// column below the cross).
-const roofSnow = (rows) => { const g = rows.map((r) => [...r]); for (let x = 0; x < g[0].length; x++) { const y = g.findIndex((r, k) => k > 2 && r[x] === "G"); if (y >= 0 && (y === 0 || g[y - 1][x] === ".")) g[y][x] = "n"; } return g.map((r) => r.join("")); };
-const CHURCH = [CHURCH0, roofSnow(CHURCH0), edges(CHURCH0, "i", 15), CHURCH0.map((r) => r.replace(/C/g, "D"))];
+]);
+// Snow lies on the dome and on every roof (roofSnow, helper family church:
+// the top roof pixel of each column under the cross).
+const CHURCH = [CHURCH0, roofSnow(CHURCH0, "G", 3), edges(CHURCH0, "i", 15), CHURCH0.map((r) => r.replace(/C/g, "D"))];
 // The churchyard's badnjak fire (20 × 14, drawn like the hearth: the flames
 // go over its top rows): oak branches leaning together on a bed of logs,
 // dry leaves at their ends. 0 as it was lit; 1–4 with one, two, three, four
@@ -514,12 +516,22 @@ function chooseRoles(cards, st, pass) {
   const others = byTop(pool, (c) => c.el !== st.hearthEl && c.width >= 90).sort((a, b) => dist(a) - dist(b));
   if (!has(st.doorEl)) st.doorEl = others.length ? others[0].el : st.hearthEl;
   if (!has(st.thirdEl)) st.thirdEl = (others.find((c) => c.el !== st.doorEl) || others[0] || {}).el || st.hearthEl;
-  // the churchyard: another card, wide and with room enough for the church
-  // (none: the town's fire is not shown this window)
+  // the churchyard: another card, wide and with room enough above it for the
+  // church: no card over it within YARD_H, and the room the card measured
+  // under the keep-clear line when it knows it (none: the town's fire is
+  // not shown this window, and the straw hunt plays instead)
   if (!has(st.churchEl)) {
-    const wide = others.filter((c) => c.width >= YARD_W + YARD_ROOM && !(c.room < YARD_H + 4));
+    const around = DECOR.all && DECOR.all.length ? [...cards, ...DECOR.all] : cards; // every measured card, platform or not
+    const wide = others.filter((c) => c.width >= YARD_W + YARD_ROOM && yardRoom(c, around));
     st.churchEl = (wide.find((c) => c.el !== st.doorEl && c.el !== st.thirdEl) || wide.find((c) => c.el !== st.doorEl) || wide[0] || {}).el || null;
   }
+}
+// Is there room above card c for the churchyard (YARD_H and a little)? No
+// other card's body in the strip above it, and its own measured room (when
+// the card carries one) at least as tall.
+function yardRoom(c, cards, h = YARD_H + 4) {
+  if (c.room != null && c.room < h) return false;
+  return !cards.some((o) => o !== c && o.el !== c.el && o.top + (o.height || 0) > c.top - h && o.top < c.top - 2 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
 const onRole = (st, role) => (cards) => {
   if (!cards.some((c) => c.el === st[role])) chooseRoles(cards, st, null);
@@ -555,11 +567,10 @@ function hearthDecor(run, st, S, data) {
     draw: (box) => {
       const dt = box.data, hx = Math.round((box.w - S.hearth.w) / 2), hy = box.h - S.hearth.h;
       const f = (dt.lit ? 1 : 0) + (dt.cover === "snow" ? 2 : dt.cover === "frost" ? 4 : 0);
-      box.el.innerHTML = (dt.lit ? `<div class="lt" style="position:absolute;inset:0"><div class="hg" style="position:absolute;inset:0;opacity:${dt.breathe ? 0.62 : 0.25}">${glowHtml(46, box.w / 2, hy + 14)}</div></div>` : "")
+      box.el.innerHTML = (dt.lit ? `<div class="lt" style="position:absolute;inset:0"><div class="hg" style="position:absolute;inset:0;opacity:${dt.breathe ? 0.62 : 0.25}">${steadyGlowHtml(46, box.w / 2, hy + 14)}</div></div>` : "")
         + frameHtml(S.hearth, f, hx, hy, { cls: "hb" })
         + (dt.lit ? frameHtml(S.flame, dt.low ? 3 : 0, hx + 2, hy + 2, { cls: "hf" }) : "");
-      const g = box.el.querySelector(".glow"), hg = box.el.querySelector(".hg"), img = box.el.querySelector(".hf img");
-      if (g) g.style.animation = "none"; // steady: only the slow breath below
+      const hg = box.el.querySelector(".hg"), img = box.el.querySelector(".hf img"); // the glow steady: only the slow breath below
       if (hg && dt.breathe) hg.animate([{ opacity: 0.55 }, { opacity: 0.7 }], { duration: 2400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
       if (img) run.loop(img, S.flame.w, 1140, 3, dt.low ? 3 : 0);
       if (dt.fade && performance.now() - dt.fade < 300) for (const el of box.el.querySelectorAll(".lt, .hf")) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2000, easing: "ease-in" });
@@ -619,11 +630,10 @@ function yardDecor(run, st, S) {
     draw: (box) => {
       const c = box.ctx || st.ctx, F = yardFire(c), py = box.h - S.pile.h;
       box.el.innerHTML = frameHtml(S.church, churchFrame(c), 0, box.h - S.church.h, { cls: "ch" })
-        + `<div class="yg" style="position:absolute;left:0;top:0;opacity:${F.glow}">${glowHtml(40, FIRE_X + S.pile.w / 2, py + 16)}</div>`
+        + `<div class="yg" style="position:absolute;left:0;top:0;opacity:${F.glow}">${steadyGlowHtml(40, FIRE_X + S.pile.w / 2, py + 16)}</div>`
         + frameHtml(S.pile, Math.min(4, st.twigs || 0), FIRE_X, py, { cls: "yp" })
         + frameHtml(S.flame, F.low ? 3 : 0, FIRE_X + 2, py + 2, { cls: "yf" });
-      const g = box.el.querySelector(".glow"), img = box.el.querySelector(".yf img");
-      if (g) g.style.animation = "none"; // steady: the glow never pulses
+      const img = box.el.querySelector(".yf img");
       if (img) run.loop(img, S.flame.w, 1140, 3, F.low ? 3 : 0);
     },
     grow: fadeIn(1200),
@@ -975,7 +985,8 @@ async function strawHunt(run, st, S, ctx, side) {
 }
 // Lead-up, dusk (once the household's fire is lit): the churchyard. The
 // townspeople come one after another, each with a twig of oak tied with
-// straw, lay it by hand on the one fire beside the church (the pile grows,
+// straw, put it from close by on the one fire beside the church, a short
+// small arc from the hand (the pile grows,
 // one ember rises; the flames stay as they are) and step back to stand by
 // it, the child nearest, a while; then they go home the way they came.
 // They come from the right, the side away from the church, so nobody
@@ -989,8 +1000,10 @@ async function churchyard(run, st, S, ctx, side) {
   if (!c) return household(run, S, ctx, { side, cast: TOWN.map((kind) => [kind, { twig: true }]), slip: false, gap: 30 });
   const fire = { l: yard.l + FIRE_X, r: yard.l + FIRE_X + S.pile.w, x: yard.l + FIRE_X + S.pile.w / 2 };
   const L = cardLeg(c, -1, 26), d = -1, k = look.hurry ? LOOKS.HURRY : 1, at = (x) => onLeg(L, x);
-  // where each lays its twig (right of the fire) and then stands: the first further back
-  const near = at(fire.r + 12), ends = [at(fire.r + 60), at(fire.r + 36), near];
+  // where each lays its twig (right of the fire) and then stands: the first
+  // further back, side by side with a little gap, each by its own width
+  const gap = (i, j) => (S[TOWN[i]].w + S[TOWN[j]].w) / 2 + 4;
+  const near = at(fire.r + 12), mid = at(fire.r + 12 + gap(2, 1)), ends = [at(fire.r + 12 + gap(2, 1) + gap(1, 0)), mid, near];
   const topY = yard.y + yard.h - S.pile.h + 18; // the pile's top
   return castPass(run, { side: d, legs: [L], speed: 50 * k, cycle: 520 / k }, async (C) => {
     const M = TOWN.map((kind, i) => C.actor(S[kind], kind, { dress: dressAs(run, S, kind, look, { twig: true, lead: i === 0 }) }));
@@ -1330,7 +1343,7 @@ defineSeason({
     decor: { name: "the hearth", id: "bozic-hearth", min: 1 },
   },
   internals: {
-    BZ_PAL, NB_PAL, TOWN_PAL, TOWNW_PAL, TOWNK_PAL, CHURCH, PILE, TWIG, TOWN, YARD_W, YARD_H, FIRE_X, DEDA, POLO, BAKA, KOMSINICA, UNUK, UNUKA, D, PO, BK, KF, SAPLING, OAK, OAK_CARRIED, HEARTH, FLAME, EMBER, STRAW, SHEAF, TABLE, TREE, TREE_SPOTS, BUNDLE, ART, sprites,
+    BZ_PAL, NB_PAL, TOWN_PAL, TOWNW_PAL, TOWNK_PAL, CHURCH, PILE, TWIG, TOWN, YARD_W, YARD_H, FIRE_X, YARD_ROOM, yardRoom, chooseRoles, DEDA, POLO, BAKA, KOMSINICA, UNUK, UNUKA, D, PO, BK, KF, SAPLING, OAK, OAK_CARRIED, HEARTH, FLAME, EMBER, STRAW, SHEAF, TABLE, TREE, TREE_SPOTS, BUNDLE, ART, sprites,
     sceneOf, hearthFrame, emberGap, STIR, emberRise, slipFor, punchline, oakFrame, saplingFrame, strawFrame, sheafFrame, treeFrame, bundleFrame, tableFrame, bundlesAt, bundlesPer, strokes, memOf, churchFrame, yardFire,
   },
 });
