@@ -783,6 +783,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "dierendag-nl",
   name: "Dierendag",
+  since: "0.2.6",
   cultures: ["netherlands"],
   date: DATE.fixed(10, 4),
   region: "nationwide",

@@ -379,6 +379,7 @@ async function pasen(run, ctx) {
 defineSeason({
   id: "pasen-nl",
   name: "Pasen",
+  since: "0.2.7",
   cultures: ["netherlands"],
   date: DATE.westernEaster(0, 2),
   region: "nationwide",

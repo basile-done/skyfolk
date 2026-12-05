@@ -925,6 +925,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "maslenita",
   name: "Maslenița",
+  since: "0.2.2",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-49), // Forgiveness Sunday, the last day before Lent
   region: "Dobrogea",

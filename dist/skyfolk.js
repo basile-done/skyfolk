@@ -35,14 +35,16 @@
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
- *     cultures: [romania]             #   calendars that tick their holidays (default: romania)
- *     holidays: { rusalii: false }    #   changes to that preselection
+ *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
+ *     holidays: { rusalii: false }    #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
  *     christmas: true                 #   (the older form; shows: wins where both name one)
  *     snowman: false
- *   seasonal_run: 1                   # optional 0.25–10, minutes a show keeps looping
- *   seasonal_pause: 3                 # optional 0.5–240, minutes of rest between those
+ *   breaks: false                     # optional; true = rest between windows (default: continuous play)
+ *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
+ *   break_minutes: 3                  # optional 1–99 (whole), with breaks: minutes of rest between those
+ *   versions: { breaks: 2 }           # written by the editor for a setting above version 1
  *
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.
@@ -61,10 +63,11 @@
  * point, from the sun entity's next_midnight, or the computed sun's), not at the clock's midnight,
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
- * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen; while it rests, a show
- * that becomes due (a new date, snow for the snowman) or a new part, day or
- * time of day of the show due brings the next look forward (at most once a
+ * show plays, in windows of a minute one after another; with `breaks: true`
+ * it loops for `play_minutes`, then rests for `break_minutes`, and so on
+ * while the card stays on screen; while nothing plays, a show that becomes
+ * due (a new date, snow for the snowman) or a new part, day or time of day of
+ * the show due brings the next look forward (with breaks, at most once a
  * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one
@@ -2757,6 +2760,108 @@ function dropOnCards(run, o) {
 // adds them). Show files get theirs from kit() and the helper files.
 const TOOLKIT = { evening, smallHours, lampsLit, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
+// ==== core/75-settings.js ====
+// ---------------------------------------------------------------- settings
+// The card's options as settings (docs/DECISIONS.md, "Options and developer
+// switches"): each has a version in this table, all 1 today. A release that
+// changes what a setting means bumps its version here and gives it a
+// default; a value stored under another version then has no effect (the
+// default applies) until somebody saves in the editor, which drops it.
+// Nothing is converted and an old meaning is never read; other settings are
+// untouched. The three parts of `shows` are three settings.
+// The stored side: `versions: { <setting>: n }` in the card's YAML, only for
+// a setting whose version is above 1 (no entry means 1).
+const SETTINGS = Object.freeze({
+  entity: 1, sun: 1, intensity: 1, feels_like: 1, band_strength: 1, phase_strength: 1, bands: 1,
+  seasonal: 1, "shows.cultures": 1, "shows.holidays": 1, "shows.everyday": 1,
+  breaks: 1, play_minutes: 1, break_minutes: 1, puddles: 1, seasonal_preview: 1, preview: 1,
+});
+// The options' defaults (setConfig fills them in; the editor leaves them out).
+const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+// The three parts of `shows`, each a setting of its own ("shows.<part>").
+const SHOWS_PARTS = Object.freeze(["cultures", "holidays", "everyday"]);
+// The version a stored setting was chosen under: its `versions` entry, else
+// 1; NaN for an entry that is not a whole number of 1 or more (it matches
+// no version, so the value has no effect).
+function storedVersion(cfg, name) {
+  const v = hasOwn(cfg && cfg.versions, name) ? cfg.versions[name] : 1;
+  return Number.isInteger(v) && v >= 1 ? v : NaN;
+}
+// The setting an id of the old `seasons:` belongs to: shows.everyday for an
+// everyday show, else shows.holidays (also for an id this build does not
+// know). `seasons:` was written only under version 1 of both.
+const seasonsSetting = (id) => {
+  const s = SEASONS.find((x) => x.id === id);
+  return s && isEveryday(s) ? "shows.everyday" : "shows.holidays";
+};
+// The stored configuration with every value whose recorded version is not
+// the installed one taken out → { config (a copy; `versions` is kept as
+// it is), reset: the names of the settings taken out, sorted }. table: the
+// installed versions (the tests pass a bumped one). Never throws; anything
+// that is not a map reads as {}.
+function settingsGate(raw, table = SETTINGS) {
+  const cfg = isPlainMap(raw) ? raw : {}, out = { ...cfg }, reset = new Set();
+  const stale = (name) => hasOwn(table, name) && storedVersion(cfg, name) !== table[name];
+  for (const k of Object.keys(cfg)) if (k !== "shows" && k !== "seasons" && stale(k)) { delete out[k]; reset.add(k); }
+  if (isPlainMap(cfg.shows)) {
+    const sh = { ...cfg.shows };
+    for (const p of SHOWS_PARTS) if (hasOwn(sh, p) && stale(`shows.${p}`)) { delete sh[p]; reset.add(`shows.${p}`); }
+    out.shows = sh;
+  }
+  if (isPlainMap(cfg.seasons)) {
+    const keep = {};
+    for (const [id, v] of Object.entries(cfg.seasons)) {
+      const name = seasonsSetting(id);
+      if (hasOwn(table, name) && table[name] !== 1) reset.add(name);
+      else keep[id] = v;
+    }
+    out.seasons = keep;
+  }
+  return { config: out, reset: [...reset].sort() };
+}
+// The `versions` map to store with a configuration: an entry for each
+// setting it holds whose installed version is above 1, sorted; null when
+// there is none (the key is left out).
+function versionsFor(cfg, table = SETTINGS) {
+  const c = isPlainMap(cfg) ? cfg : {}, names = [];
+  for (const k of Object.keys(c)) if (k !== "shows" && k !== "versions" && hasOwn(table, k)) names.push(k);
+  if (isPlainMap(c.shows)) for (const p of SHOWS_PARTS) if (hasOwn(c.shows, p)) names.push(`shows.${p}`);
+  const m = {};
+  for (const n of names.sort()) if (table[n] > 1) m[n] = table[n];
+  return Object.keys(m).length ? m : null;
+}
+// A whole number from lo to hi: a number (or a numeric text) rounded, then
+// limited; anything else is def. Never throws (docs/DECISIONS.md, "Input
+// rules": every number field holds a whole number from 1 to 99).
+function wholeIn(v, def, lo = 1, hi = 99) {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : def;
+}
+// The temperature bands' upper bounds in °C: whole numbers, limited to
+// BAND_RANGE (a bound may be 0 or below, so not 1 to 99); a key that is not
+// a band, or a value that is not a number, is left out (its default applies).
+const BAND_KEYS = Object.freeze(["freezing", "cold", "cool", "mild", "warm"]);
+const BAND_RANGE = Object.freeze([-60, 60]);
+function bandsOf(v) {
+  if (!isPlainMap(v)) return undefined;
+  const out = {};
+  for (const k of BAND_KEYS) if (hasOwn(v, k)) { const n = wholeIn(v[k], null, ...BAND_RANGE); if (n !== null) out[k] = n; }
+  return out;
+}
+// The options a card plays by: the stored configuration gated by version
+// (settingsGate), the defaults filled in, and the numbers checked again
+// (whole minutes 1 to 99, whole-degree bands; the sky's three strengths keep
+// their ranges, limited where they are read). `breaks` is on only when it is
+// true. Never throws on a value; the shape of `shows` is checked by setConfig.
+function cardSettings(raw, table = SETTINGS) {
+  const c = { ...CONFIG_DEFAULTS, ...settingsGate(raw, table).config };
+  c.breaks = c.breaks === true;
+  c.play_minutes = wholeIn(c.play_minutes, CONFIG_DEFAULTS.play_minutes);
+  c.break_minutes = wholeIn(c.break_minutes, CONFIG_DEFAULTS.break_minutes);
+  if (c.bands !== undefined) { const b = bandsOf(c.bands); if (b) c.bands = b; else delete c.bands; }
+  return c;
+}
+
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
 // Every season file calls defineSeason({...}) once (dev/SEASONS.md has the
@@ -2777,17 +2882,25 @@ const TOOLKIT = { evening, smallHours, lampsLit, byTop, upperCards, keepChoice, 
 //               these phases of the day (e.g. ["dusk", "night"]); a phase
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
-//   cultures    a holiday's calendars, ["romania"]: a card with one of them
-//               in force (shows.cultures, else DEFAULT_CULTURES) switches it
-//               on unless it says otherwise; a key of CULTURES. Everyday
-//               shows have none
+//   cultures    a holiday's calendars, ["romania"]: a card that follows its
+//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
+//               the whole calendar, or its national or regional half)
+//               switches it on unless it says otherwise; a key of CULTURES.
+//               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
 //               names no culture) is on when the card says nothing of it; a
 //               holiday that names cultures may not set it false
 //   region      where a holiday is kept, for people (the editor's tags; it
 //               plays no part in the overlap rule): "nationwide", or the
 //               regions by name, broadest first ("Muntenia" or ["Muntenia",
-//               "Dobrogea"]); kept as a list. An everyday show has none.
+//               "Dobrogea"]); kept as a list. It also gives the holiday's
+//               kind (holidayKind): "nationwide" is national, a region is
+//               regional; a region itself is never selected or stored. An
+//               everyday show has none.
+//   since       the release the show first shipped in, "0.2.6" (a build
+//               fact: the build asks for it in every show file; the editor
+//               tags a show "New in <version>" while that release is
+//               installed, newIn)
 //   snowCaps    caps on every card while it snows; default true for every
 //               show. They follow the weather, never the calendar: a show
 //               may set false only when its own scene covers the card tops
@@ -2805,6 +2918,14 @@ const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
 const WHEN_DEFAULT = { phaseBy: "sun" };
 // The card's phases of the day (SF.PHASES; here too for the build's facts sandbox).
 const DAY_PHASES = ["dawn", "morning", "afternoon", "dusk", "night"];
+// A release as a show's `since` names it: "0.2.6" (no pre-release part).
+const RELEASE_RE = /^\d+\.\d+\.\d+$/;
+// The release of a version: "0.2.8-beta.1" → "0.2.8".
+const releaseOf = (v) => String(v).split(/[-+]/)[0];
+// "New in <release>": the show's `since` while that release is installed
+// (version: the installed one, VERSION; a pre-release counts as its
+// release), else null. Nothing is stored about what the user has seen.
+const newIn = (s, version = VERSION) => (s && s.since && s.since === releaseOf(version) ? s.since : null);
 // The season object with its defaults filled in (not registered).
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
@@ -2836,12 +2957,14 @@ function makeSeason(spec) {
     }
   }
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
+  if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
 }
 // The calendar facts of a season: what the core knows of a show without its
-// code (id, name, date rule as data, parts, default, snow caps, region).
+// code (id, name, date rule as data, parts, default, snow caps, region,
+// the release it first shipped in).
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
@@ -2854,7 +2977,7 @@ function factsOf(s) {
     id: s.id, name: s.name, ...(s.kind === "date" ? { date: [...s.date.how] } : { weather: JSON.parse(JSON.stringify(s.when)) }),
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
-    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}),
+    defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -2881,72 +3004,77 @@ function defineSeason(spec) {
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
-  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"]},
-  {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"]},
-  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"]},
-  {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
-  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"]},
-  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"]},
-  {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"]},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true},
-  {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"]},
-  {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
-  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"]},
+  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
+  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2"},
+  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
+  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
+  {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
+  {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2"},
+  {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.7"},
+  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
+// A switch on a group follows that group for good; a checkbox on a holiday
+// is that one holiday only. Groups, two per country and nothing smaller:
+// "<calendar>" (the whole country: its national and its regional holidays,
+// now and later), "<calendar>/national" and "<calendar>/regional". Regions
+// are not selected, stored or filtered by: `region` is a fact for people.
 // The calendars a show can name, with their names for people.
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", serbia: "Serbia", usa: "United States" });
-// In force without shows.cultures: the first calendar, for good, so no
+// Followed without shows.cultures: the whole first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
@@ -2967,17 +3095,53 @@ const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
 // An everyday show (a weather moment; season objects and calendar facts alike).
 const isEveryday = (s) => (s.kind ? s.kind === "weather" : !!s.weather);
-// The calendars in force for a card config.
+// The two halves of a calendar.
+const HALVES = Object.freeze(["national", "regional"]);
+// National or regional: one fact per holiday, the same in every calendar it
+// belongs to. Today it is read from `region`: "nationwide" (or none) is
+// national, any region regional. null for an everyday show.
+const holidayKind = (s) => (isEveryday(s) ? null : !s.region || [].concat(s.region).includes("nationwide") ? "national" : "regional");
+// One entry of shows.cultures → { calendar, halves }, or null for anything
+// that is not a group (ignored by the card, kept by the editor).
+function parseGroup(g) {
+  const m = typeof g === "string" ? /^([a-z][a-z0-9-]*)(?:\/(national|regional))?$/.exec(g) : null;
+  return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
+}
+// The followed entries as they are stored: shows.cultures when it is a list
+// (an empty list: none), else the default.
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : DEFAULT_CULTURES;
 }
-// A show the card names nowhere: a holiday with cultures follows them; any
-// other show its defaultOn.
-const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
-// Is a show switched on for this card? shows.holidays / shows.everyday
-// first, then the old seasons: (anything but false is on), then the
-// preselection. (seasonal: false is the scheduler's.)
+// The groups followed by a list of entries, per calendar: { romania: {
+// national: true, regional: true } } (a calendar this build does not know
+// is kept; it contains no holiday).
+function groupsOf(list) {
+  const out = {};
+  for (const g of list || []) {
+    const p = parseGroup(g);
+    if (!p) continue;
+    const c = (out[p.calendar] = out[p.calendar] || { national: false, regional: false });
+    for (const h of p.halves) c[h] = true;
+  }
+  return out;
+}
+// The groups a card follows (groupsOf its culturesOf).
+const followedGroups = (cfg) => groupsOf(culturesOf(cfg));
+// Does a followed group contain holiday s? (groups: as groupsOf gives them)
+// A holiday in two calendars is in a group of either.
+const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.some((c) => !!groups[c] && groups[c][holidayKind(s)]);
+// Is a show on when the card names it nowhere? A holiday with calendars:
+// when a followed group contains it (cultures: the followed entries, as
+// culturesOf gives them); an everyday show (always followed) or a holiday
+// that names no calendar: its defaultOn.
+const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? groupHas(groupsOf(cultures), s) : s.defaultOn !== false);
+// Is a show switched on for this card? The one rule, in this order:
+// shows.holidays (shows.everyday for an everyday show) names it: that
+// value; the old seasons: names it: anything but false is on; a followed
+// group contains it (an everyday show: its default): on; else off.
+// (seasonal: false is the scheduler's.) cfg: the configuration as the card
+// plays it, gated by settings version (settingsGate: card._config is).
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
   if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
@@ -2996,6 +3160,119 @@ function showsProblem(cfg) {
   }
   return null;
 }
+// Can the shows part be read (and so rewritten): shows well formed, seasons
+// a map or absent.
+const showsReadable = (cfg) => isPlainMap(cfg) && !showsProblem(cfg) && (cfg.seasons == null || isPlainMap(cfg.seasons));
+
+// ---- writing the choices (the editor's Save; dev/EDITOR.md, "The stored YAML")
+// The calendars in a fixed order: CULTURES' order, then any other
+// alphabetically.
+const calendarRank = (c) => { const ids = Object.keys(CULTURES); return ids.includes(c) ? ids.indexOf(c) : ids.length; };
+const byCalendar = (a, b) => calendarRank(a) - calendarRank(b) || (a < b ? -1 : a > b ? 1 : 0);
+// Followed entries in their smallest stable form: one per calendar ("<c>"
+// for both halves, "<c>/<half>" for one, none when neither), calendars in
+// CULTURES' order then the others alphabetically; entries that are not
+// groups are kept, once each, sorted, after them.
+function groupsText(list) {
+  const g = groupsOf(list), out = [];
+  for (const c of Object.keys(g).sort(byCalendar)) {
+    const x = g[c];
+    if (x.national && x.regional) out.push(c);
+    else if (x.national || x.regional) out.push(`${c}/${x.national ? "national" : "regional"}`);
+  }
+  const other = [...new Set((list || []).filter((e) => !parseGroup(e)))].sort((a, b) => (String(a) < String(b) ? -1 : 1));
+  return [...out, ...other];
+}
+const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const showById = (id) => SEASONS.find((s) => s.id === id) || null;
+// The shows part in its smallest stable form → { shows, seasons } (null: no
+// key). cfg: as the card plays it (gated by version). Rules:
+//   - cultures in groupsText's form, left out when it is the default;
+//   - holidays: false only for a holiday a followed group contains, true
+//     only for one no followed group contains; everyday: only what differs
+//     from the default; both sorted, left out when empty;
+//   - the old seasons: is moved in (where both name a show, shows wins);
+//   - ids the build does not know, or a known id in the other map, stay
+//     where they were, and so does any other key of shows (a newer release's).
+// A cfg whose shows part cannot be read gives its parts back as they are.
+function showsCanonical(cfg) {
+  if (!showsReadable(cfg)) return { shows: cfg && cfg.shows != null ? cfg.shows : null, seasons: cfg && cfg.seasons != null ? cfg.seasons : null };
+  const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
+  const cultures = groupsText(culturesOf(cfg)), holidays = {}, everyday = {};
+  for (const s of SEASONS) {
+    const on = seasonOn(s, cfg);
+    if (on !== preselected(s, cultures)) (isEveryday(s) ? everyday : holidays)[s.id] = on;
+  }
+  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) {
+    const s = showById(id);
+    if (!s || isEveryday(s) !== (k === "everyday")) m[id] = sh[k][id];
+  }
+  const rest = {};
+  for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
+  const shows = {};
+  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
+  if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
+  for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
+  return { shows: Object.keys(shows).length ? shows : null, seasons: Object.keys(rest).length ? rest : null };
+}
+// cfg with its shows part in canonical form (the shows and seasons keys set
+// or removed; every other key as it was, in its place).
+function withShows(cfg, w = showsCanonical(cfg)) {
+  const out = { ...cfg };
+  if (w.shows) out.shows = w.shows; else delete out.shows;
+  if (w.seasons) out.seasons = w.seasons; else delete out.seasons;
+  return out;
+}
+// The hand-made changes of cfg, by id: each holiday whose switch differs
+// from what its followed groups say (an untick in a followed group, a tick
+// outside them), with its value.
+const handChanges = (cfg) => Object.fromEntries(SEASONS.filter((s) => !isEveryday(s)).map((s) => [s.id, seasonOn(s, cfg)]).filter(([id, on]) => on !== preselected(showById(id), culturesOf(cfg))));
+// A config with these followed entries and these hand-made holiday changes;
+// the old seasons: keeps only what is not a known holiday (those are in the
+// changes already).
+function rebuilt(cfg, cultures, changes) {
+  const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}), cultures: [...cultures] }, holidays = {};
+  for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) { const s = showById(id); if (!s || isEveryday(s)) holidays[id] = v; }
+  Object.assign(holidays, changes);
+  sh.holidays = holidays;
+  const c = { ...cfg, shows: sh };
+  if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(([id]) => !showById(id) || isEveryday(showById(id))));
+  return withShows(c);
+}
+// Follow a group, or stop following it: calendar (a key of CULTURES),
+// half ("national", "regional", or null for the whole country), on. The
+// hand-made changes stay while they still differ from what the new groups
+// say, so an untick in a country no longer followed is dropped (following
+// it again starts clean), and a hand tick whose group is switched on is
+// absorbed: it is a grey tick like the rest and goes off with the group.
+// → the new config in canonical form (cfg unchanged when its shows part
+// cannot be read or the call names no calendar).
+function showsFollow(cfg, calendar, half, on) {
+  if (!showsReadable(cfg) || typeof calendar !== "string" || !/^[a-z][a-z0-9-]*$/.test(calendar)) return cfg;
+  const g = groupsOf(culturesOf(cfg)), x = (g[calendar] = g[calendar] || { national: false, regional: false });
+  for (const h of half === "national" || half === "regional" ? [half] : HALVES) x[h] = !!on;
+  const kept = culturesOf(cfg).filter((e) => !parseGroup(e));
+  const cultures = groupsText([...Object.entries(g).flatMap(([c, v]) => HALVES.filter((h) => v[h]).map((h) => `${c}/${h}`)), ...kept]);
+  return rebuilt(cfg, cultures, handChanges(cfg));
+}
+// Switch shows by id, { rusalii: false, snowman: true } (ids this build
+// does not know are ignored): a holiday unticked or ticked by hand, an
+// everyday show switched. A switch back to what the groups say leaves no
+// entry. → the new config in canonical form.
+function showsSet(cfg, set) {
+  if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
+  const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
+  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on; }
+  return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
+}
+// "Clear my changes": every holiday as its followed groups say (the
+// everyday switches stay). → the new config in canonical form.
+function showsClear(cfg) {
+  if (!showsReadable(cfg)) return cfg;
+  return rebuilt(cfg, culturesOf(cfg), {});
+}
 
 // The beats due for a card on its effective date, by id, among the seasons
 // switched on: what the calendar resolves (several when they take turns),
@@ -3010,21 +3287,23 @@ function dueBeats(o) {
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? [forcedBeat(s, n)] : [];
 }
-// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
-// page-wide and in memory only (nothing stored): the first id at or after
-// TURN.at, round to the start. Null (a page just opened): the turn of the
-// run window the clock is in (a run and a pause long), so short visits at
-// different times see each show. The scheduler moves it on after each
-// window that played one of them.
-const TURN = { at: null };
-const firstTurn = (list, cfg) => list[Math.floor(Date.now() / (SHOW.runMs(cfg) + SHOW.pauseMs(cfg))) % list.length].id;
+// Holidays that take turns (docs/DECISIONS.md, "Calendar"): whose turn it
+// is, page-wide and in memory only (nothing stored): the first id at or
+// after TURN.at, round to the start. Null (a page just opened): a random one
+// of them (TURN.rng, Math.random; the tests give their own), kept in
+// TURN.at, so short visits see each show and then they go round in a fixed
+// order. The scheduler moves it on after each window that played one of
+// them. Everyday shows never take turns (one at a time, by the weather).
+const TURN = { at: null, rng: Math.random };
+const firstTurn = (list) => list[Math.min(list.length - 1, Math.floor(Math.max(0, Number(TURN.rng()) || 0) * list.length))].id;
 // The beat whose turn it is among `list` (dueBeats), for card o: from
 // TURN.at on, the first that may play now (its phase gate open; ok(season):
 // the scheduler's "its file is here"), else the first whose file is here,
 // else the turn itself. With several, the beat carries `turns`: their ids.
 function takeTurn(list, o, ok = () => true) {
   if (list.length < 2) return list[0] || null;
-  const first = list.indexOf(turnOf(list, TURN.at == null ? firstTurn(list, o._config || {}) : TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  if (TURN.at == null) TURN.at = firstTurn(list);
+  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
   const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
   b.turns = list.map((x) => x.id);
   return b;
@@ -3291,21 +3570,26 @@ const LOADER = {
 
 // ==== core/90-schedule.js ====
 // ---------------------------------------------------------------- scheduler
-// Page-wide scheduler, one active window at a time for all card instances:
-// sequences loop for seasonal_run minutes (the one in progress finishes),
-// then a pause of seasonal_pause minutes, and again. When the card appears or
-// the tab comes back, a fresh window starts ~1.8 s later, but at most once a
-// minute after the last window ended (quick tab flicks do not replay it).
-// While idle (no window, a look pending), a change of what is due (another
-// show, another part or day of its story, its phase gate opening, a new
-// phase of the day for the show due), seen on the card's state updates,
-// brings the next look forward the same way (nudge), so a newly due show
-// starts within seconds, not after the pause; a weather change that leaves
-// the same show due keeps the rhythm. A window that ends with something
-// else due than what it played is followed by a fresh look the same way.
+// Page-wide scheduler, one active window at a time for all card instances
+// (docs/DECISIONS.md, "Schedule"). Without breaks (`breaks`, the default
+// false) the shows play continuously: a window of one minute, and the next
+// window about 1.8 s after it ends. With breaks, sequences loop for
+// play_minutes (the one in progress finishes), then a rest of
+// break_minutes, and again. When nothing is due the scheduler looks again
+// after the rest, or after 3 minutes without breaks. When the card appears
+// or the tab comes back, a fresh window starts ~1.8 s later; with breaks at
+// most once a minute after the last window ended (quick tab flicks do not
+// replay it). While idle (no window, a look pending), a change of what is
+// due (another show, another part or day of its story, its phase gate
+// opening, a new phase of the day for the show due), seen on the card's
+// state updates, brings the next look forward the same way (nudge), so a
+// newly due show starts within seconds, not after the rest; a weather
+// change that leaves the same show due keeps the rhythm. A window that ends
+// with something else due than what it played is followed by a fresh look
+// the same way.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
-  COOL: 60000, // no fresh window within a minute of the last one ending
+  COOL: 60000, // with breaks: no fresh window within a minute of the last one ending
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
   seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
@@ -3332,16 +3616,29 @@ const SHOW = {
     this.force = false;
     try { return this.reduced(); } finally { this.force = true; }
   },
-  minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
-  runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
-  pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },
+  // One minute of play_minutes and break_minutes, in ms (the browser tests
+  // shorten it through the test hook; nothing else changes it).
+  MINUTE: 60000,
+  // With breaks: whole minutes from 1 to 99 (wholeIn), whatever was stored.
+  breaks: (cfg) => !!cfg && cfg.breaks === true,
+  // How long one window lasts: play_minutes with breaks, else one minute.
+  runMs(cfg) { return this.breaks(cfg) ? wholeIn(cfg.play_minutes, CONFIG_DEFAULTS.play_minutes) * this.MINUTE : this.MINUTE; },
+  // The rest after a window: break_minutes with breaks, else none (the
+  // next window comes at the usual start delay).
+  pauseMs(cfg) { return this.breaks(cfg) ? wholeIn(cfg.break_minutes, CONFIG_DEFAULTS.break_minutes) * this.MINUTE : this.FIRST; },
+  // When nothing could start: the next look after the rest, or after three
+  // minutes without breaks (a change of what is due still nudges it).
+  idleMs(cfg) { return this.breaks(cfg) ? this.pauseMs(cfg) : 3 * this.MINUTE; },
+  // The cool-down after a window: COOL with breaks, none without.
+  coolMs(cfg) { return this.breaks(cfg) ? this.COOL : 0; },
   // Schedule the next window (default: a fresh one soon, see COOL). No-op
   // while one is pending or playing, unless a delay is given.
   arm(delay) {
-    if (this.run || document.hidden || !this.owner()) return;
+    const o = this.owner();
+    if (this.run || document.hidden || !o) return;
     if (delay == null) {
       if (this.timer) return;
-      delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
+      delay = this.soon(o._config);
     }
     clearTimeout(this.timer);
     this.at = Date.now() + delay;
@@ -3359,8 +3656,8 @@ const SHOW = {
     return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
   },
   playable: (key) => !!key && key.split("|")[3] === "on",
-  // The fresh-look delay: soon, but not within COOL of the last window.
-  soon() { return Math.max(this.FIRST, this.last + this.COOL - Date.now()); },
+  // The fresh-look delay: soon, but with breaks not within COOL of the last window.
+  soon(cfg) { return Math.max(this.FIRST, this.last + this.coolMs(cfg) - Date.now()); },
   // The card's state was updated (set hass). If, while idle (no window
   // running, a look pending), a show that may play now is due and what is
   // due changed since the last look, the next look comes at the usual start
@@ -3371,7 +3668,7 @@ const SHOW = {
     const now = this.due(o);
     if (now === this.seen || !this.playable(now)) return;
     this.seen = now;
-    const delay = this.soon();
+    const delay = this.soon(o._config);
     if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
@@ -3389,10 +3686,10 @@ const SHOW = {
     const ticket = ++this.ticket, fresh = () => ticket === this.ticket;
     let owner = given || this.owner();
     if (!owner || !owner._config) return false;
-    // Not started: an automatic look comes back after a pause (the date, the
+    // Not started: an automatic look comes back later (idleMs: the date, the
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
-    const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
+    const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited
@@ -3436,14 +3733,14 @@ const SHOW = {
     this.last = Date.now();
     // Something else due now than what the window played (the date rolled
     // into a holiday, a phase began): a fresh look after the cool-down, not
-    // after the whole pause. The turn passing on is not such a change: the
-    // next show of a shared day comes after the pause, like any next window.
+    // after the whole rest. The turn passing on is not such a change: the
+    // next show of a shared day comes after the rest, like any next window.
     const now = this.due(owner), changed = now !== this.seen && this.playable(now);
     if (turn) {
       TURN.at = turn;
       if (!changed) this.seen = this.due(owner);
     }
-    this.arm(changed ? this.soon() : this.pauseMs(cfg));
+    this.arm(changed ? Math.min(this.soon(cfg), this.pauseMs(cfg)) : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },
@@ -3612,9 +3909,6 @@ function rivalOnView(card, names = NAMES.rivals) {
   return false;
 }
 
-// The options' defaults (setConfig; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
-
 class SkyfolkCard extends HTMLElement {
   // The card picker's starting config: no entity needed (see weatherEntity());
   // the calendar of the home's country (stubShows).
@@ -3630,9 +3924,13 @@ class SkyfolkCard extends HTMLElement {
   setConfig(config) {
     config = config || {};
     if (config.entity != null && typeof config.entity !== "string") throw new Error(`${NAMES.log}: 'entity' must be a weather.* entity id`);
-    const bad = showsProblem(config);
+    // The settings as the card plays them (core/75-settings.js): a value
+    // stored under another version of its setting has no effect, the
+    // defaults are filled in and the numbers checked again.
+    const played = cardSettings(config);
+    const bad = showsProblem(played);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
-    this._config = { ...CONFIG_DEFAULTS, ...config };
+    this._config = played;
     this._key = null;
     this._band = null;
     if (!this.shadowRoot) {
@@ -3659,7 +3957,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview, c.puddles]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();
@@ -4021,7 +4319,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, DEFAULT_CULTURES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, shown, showsProblem, weatherEntity });
+const editorKit = () => ({ CONFIG_DEFAULTS, CULTURES, DAY, DAY_PHASES, EDITOR, NAMES, SEASONS, SHOW_FACTS, SkyfolkCard, agenda, blank, culturesOf, editorPreview, follow, followedGroups, fr, grid, isEveryday, isPlainMap, out, preselected, px, resolveAll, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, weatherEntity, withShows });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -4110,7 +4408,7 @@ if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag,
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
 // has played, for at most two minutes from the pick, or until a cancel
 // (null). Once a window has started nothing is looked at or expires until it
-// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// ends (a long play_minutes, a dialog closed late): motion stays forced for
 // the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {
@@ -4163,7 +4461,7 @@ const TODAY = {
 function todaySource(cfg, hass) {
   for (const c of SkyfolkCard._live) if (c._config && c._sc) return c;
   const o = Object.create(SkyfolkCard.prototype);
-  o._config = { ...CONFIG_DEFAULTS, ...cfg };
+  o._config = cardSettings(cfg); // gated by version, defaults filled in, as the Skyfolk card's
   o._hass = hass || { states: {} };
   o._sc = o._scene(o._hass);
   return o;
@@ -4176,7 +4474,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   setConfig(config) {
     config = config || {};
-    const bad = showsProblem(config);
+    const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
@@ -4236,6 +4534,8 @@ export const __test = Object.freeze({
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, sunOf, culturesOf, preselected, showsProblem, isEveryday,
+  SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings,
+  HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, ownDialog,
 });

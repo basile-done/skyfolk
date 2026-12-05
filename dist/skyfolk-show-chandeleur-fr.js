@@ -929,6 +929,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "chandeleur-fr",
   name: "La Chandeleur",
+  since: "0.2.6",
   cultures: ["france"],
   date: DATE.fixed(2, 2), // Candlemas, forty days after Christmas
   region: "nationwide",

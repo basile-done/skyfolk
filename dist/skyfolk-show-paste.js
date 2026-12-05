@@ -1144,6 +1144,7 @@ async function paste(run, ctx) {
 defineSeason({
   id: "paste",
   name: "Paște",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",

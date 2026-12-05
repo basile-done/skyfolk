@@ -806,6 +806,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "fete-de-la-musique-fr",
   name: "Fête de la musique",
+  since: "0.2.6",
   cultures: ["france"],
   date: DATE.fixed(6, 21),
   region: "nationwide",

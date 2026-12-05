@@ -599,6 +599,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "dauwtrappen-nl",
   name: "Dauwtrappen",
+  since: "0.2.6",
   cultures: ["netherlands"],
   date: DATE.westernEaster(39),
   region: "nationwide",

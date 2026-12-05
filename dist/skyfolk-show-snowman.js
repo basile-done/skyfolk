@@ -100,6 +100,7 @@ async function snowman(run, ctx) {
 defineSeason({
   id: "snowman",
   name: "Snowman",
+  since: "0.1.0",
   weather: { family: "snow" }, // whenever it snows (and no holiday is on)
   snowCaps: true,
   play: snowman,

@@ -612,6 +612,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(3, 8),
   region: "nationwide",

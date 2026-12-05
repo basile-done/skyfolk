@@ -315,6 +315,7 @@ async function noelFr(run, ctx) {
 defineSeason({
   id: "noel-fr",
   name: "Noël",
+  since: "0.2.7",
   cultures: ["france"],
   date: DATE.fixed(12, 24, 12, 25),
   region: "nationwide",

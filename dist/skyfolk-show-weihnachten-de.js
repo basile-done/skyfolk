@@ -426,6 +426,7 @@ async function weihnachtenDe(run, ctx) {
 defineSeason({
   id: "weihnachten-de",
   name: "Weihnachten",
+  since: "0.2.7",
   cultures: ["germany"],
   date: DATE.fixed(12, 24, 12, 26),
   region: "nationwide",

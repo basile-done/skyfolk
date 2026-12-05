@@ -850,6 +850,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "koningsdag-nl",
   name: "Koningsdag",
+  since: "0.2.6",
   cultures: ["netherlands"],
   date: DATE.fixedMoved(4, 27, 0, -1), // 27 April; the 26th when the 27th is a Sunday
   region: "nationwide",

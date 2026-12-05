@@ -608,6 +608,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "rusalii",
   name: "Rusalii",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   region: "nationwide",

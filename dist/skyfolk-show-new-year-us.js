@@ -364,6 +364,7 @@ async function newYearUs(run, ctx) {
 defineSeason({
   id: "new-year-us",
   name: "New Year",
+  since: "0.2.7",
   cultures: ["usa"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

@@ -748,6 +748,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "caloianul",
   name: "Caloianul",
+  since: "0.2.2",
   cultures: ["romania"],
   // The third Tuesday after Orthodox Easter (day 16), the Wednesday, and the
   // Thursday the doll goes down the water. Paparuda's day is the same

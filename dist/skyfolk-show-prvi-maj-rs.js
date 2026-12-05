@@ -1036,6 +1036,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "prvi-maj-rs",
   name: "Prvi maj",
+  since: "0.2.6",
   cultures: ["serbia"],
   date: DATE.fixed(5, 1, 5, 2),
   region: "nationwide",

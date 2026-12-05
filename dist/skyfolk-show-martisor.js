@@ -983,6 +983,7 @@ async function martisor(run, ctx) {
 defineSeason({
   id: "martisor",
   name: "Mărțișor",
+  since: "0.1.0",
   cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),
   region: "nationwide",

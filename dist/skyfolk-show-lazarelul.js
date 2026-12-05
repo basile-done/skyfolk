@@ -806,6 +806,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "lazarelul",
   name: "Lăzărelul",
+  since: "0.2.2",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",

@@ -727,6 +727,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "armindeni",
   name: "Armindeni",
+  since: "0.2.2",
   cultures: ["romania"],
   date: DATE.fixed(5, 1),
   region: "nationwide",

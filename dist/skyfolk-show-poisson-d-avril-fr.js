@@ -810,6 +810,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "poisson-d-avril-fr",
   name: "Poisson d'avril",
+  since: "0.2.6",
   cultures: ["france"],
   date: DATE.fixed(4, 1),
   region: "nationwide",

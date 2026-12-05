@@ -444,6 +444,7 @@ async function vaskrs(run, ctx) {
 defineSeason({
   id: "vaskrs-rs",
   name: "Vaskrs",
+  since: "0.2.7",
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(0, 3),
   region: "nationwide",

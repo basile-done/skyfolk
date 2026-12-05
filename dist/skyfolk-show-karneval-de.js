@@ -982,6 +982,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "karneval-de",
   name: "Karneval",
+  since: "0.2.6",
   cultures: ["germany"],
   date: DATE.westernEaster(-52, 6), // Weiberfastnacht (Thursday) to Shrove Tuesday
   region: "nationwide",

@@ -922,6 +922,7 @@ function peek(run, st, S) {
 defineSeason({
   id: "tanjaua",
   name: "Tânjaua de pe Mara",
+  since: "0.2.2",
   cultures: ["romania"],
   // The second Sunday of May, as the organisers at Hoteni state it (the older
   // rules, Easter Monday and Sânjorz, would sit on Paște and on a saint's day).
