@@ -1,4 +1,4 @@
-// noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with his basket and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
+// noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with the hotte on his back and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
 //
 // The cards are the rooms of one home. Only what the sources record (their
 // ids in the show's research notes): the Advent calendar, a window a day
@@ -8,9 +8,16 @@
 // in and around the shoes in the morning (s54), presents for the wider
 // family in the days after (s54, s1). Père Noël is the show's own figure: a
 // long hooded robe in wine red tied with a cord, white fur round the hood
-// only, a long beard, a wicker basket on his back; not the card's other
-// Santas, not any company's. No sleigh (none in the sources), no crib, no
-// clergy, no foie gras, no wine: plain glasses and a plain jug.
+// only, a long beard, and the hotte: a tall basket on his back on two
+// shoulder straps, wider at the top, toys over its rim (s89, s90, s91, s92);
+// not the card's other Santas, not any company's. A gold star on the tree's
+// top, already in place (s95, s96, s97). The crib at the foot of the tree, a
+// little stable with clay santons, villagers at their trades (s51, s54): the
+// shepherd and the miller, with the stable's ox and donkey; the manger empty
+// until the night of the 24th and the infant in it after midnight (s51),
+// drawn small and still. It stays on every day of the window (it is kept
+// until Candlemas: s51, s53, s7). No sleigh (none in the sources), no
+// clergy, no mass, no foie gras, no wine: plain glasses and a plain jug.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
 //   lead, 22–23 Dec: the calendar (the child walks to it and opens the day's
@@ -28,8 +35,8 @@
 // fog, a hurry in storms, one slip on ice, breath in a frost, sweat in the
 // heat; the bûche under a glass cover in rain, storm and snow; the tree's
 // lights lit at dusk, at night and in fog, steady. The tree has the tree
-// family's generic lights and balls and no topper; the table no candles
-// (neither is recorded for France).
+// family's generic lights and balls and its gold star; the table no candles
+// (none is recorded for France).
 
 // ---- art
 const NF_PAL = {
@@ -69,9 +76,10 @@ const people = (who) => tint(PEOPLE[who][0], PEOPLE[who][1]);
 const STAND = 6, REACH = 7, KNEEL = 8, GIVE = 7;
 
 // Père Noël, 16 × 22, facing right: the hood with its fur edge, a long white
-// beard, the wine-red robe to the ankles tied with a gold cord, the wicker
-// basket on his back with presents at its top, brown boots. Frames: walk
-// 0–3, jump 4, slip 5, give 6 (bending to the shoes).
+// beard, the wine-red robe to the ankles tied with a gold cord, the hotte on
+// his back (a tall basket, wider at the top, toys over the rim, two shoulder
+// straps across the robe), brown boots. Frames: walk 0–3, jump 4, slip 5,
+// give 6 (bending to the shoes).
 const PN_TOP = [
   "......xxxx......", ".....xxxxxxx....", ".ry.xxnnnnnnn...", "qyuqxxnsssssn...", "qhqqxxnssskss...", "qqhqxxnnsssss...",
   "qhqqxxxnnnnnnn..", "qqhqxxxnnnnnnn..", "qhqqxxxxnnnnnxs.", "qqhqxxxxxnnnxx..", ".qqqxxxxxxnnxx..", "....xyyyyyyyyx..",
@@ -86,7 +94,14 @@ const PN_ARMS = [
   { 6: "qhqqxxxnnnnnnnxs", 8: "qhqqxxxxnnnnnx.." }, { 8: "qhqqxxxxnnnnnxxs", 9: "qqhqxxxxxnnnxx.." },
   { 8: "qhqqxxxxnnnnnxx.", 9: "qqhqxxxxxnnnxxx.", 10: ".qqqxxxxxxnnxxxs" },
 ];
-const PERE_NOEL = PN_FEET.map((feet, i) => [...fr(PN_TOP, PN_ARMS[i]), ...feet]);
+// The hotte, columns 0–3 of rows 0–10 (q h the basket's weave, its rim h);
+// its two straps (a) over the shoulder and round the waist.
+const HOTTE = [".y..", "ry.u", "rruu", "hhhh", "qhqq", "qqhq", "qhqq", "qqhq", ".hqq", ".qhq", "..qq"];
+const HOTTE_STRAPS = [[4, 6, "a"], [5, 7, "a"], [6, 8, "a"], [4, 9, "a"], [5, 10, "a"]];
+const PERE_NOEL = PN_FEET.map((feet, i) => {
+  const top = fr(PN_TOP, PN_ARMS[i]).map((r, y) => (y < HOTTE.length ? "...." + r.slice(4) : r));
+  return [...dots(stamp(top, HOTTE), HOTTE_STRAPS), ...feet];
+});
 const PN_FRAMES = { walk: 4, jump: 4, slip: 5, give: 6 };
 
 // The Advent calendar, 19 × 17: a little roof, a dark red board, 24 small
@@ -124,20 +139,40 @@ const SHOES = [blank(9, 6), [...blank(9, 3), ...SHOE], [".........", "r....y..."
 const SHOE_INK = ["a", "r", "v"]; // a grown-up's, a child's, the little one's
 const SHOES_CARRY = ["rr.aa.", "rrraaa", "kkkkkk"]; // in the child's arms
 const NOT_YET = 0, EMPTY = 1, FILLED = 2;
+// The crib, 20 × 12: a little stable (a roof, o its dark inside, y straw), the
+// clay santons: the shepherd with his crook outside on the left, the miller
+// in white, a belt, a sack of flour on his shoulder, on the right, the ox and the donkey
+// inside, the manger between them. Frames: 0 the manger empty, 1 the infant
+// in it (after midnight on the 24th).
+const CRIB_STABLE = [
+  "........aaaa........", "......aaaaaaaa......", "....aaaaaaaaaaaa....", "...aaaaaaaaaaaaaa...",
+  ...Array.from({ length: 7 }, () => "....b" + "o".repeat(10) + "b...."), "...yyyyyyyyyyyyyy...",
+];
+const SANTONS = [
+  [1, 3, "q"], [0, 4, "q"], ...[5, 6, 7, 8, 9, 10, 11].map((y) => [0, y, "q"]), [1, 5, "a"], [2, 5, "a"], [1, 6, "s"], [2, 6, "s"], // the shepherd
+  ...[7, 8, 9, 10].flatMap((y) => [[1, y, "h"], [2, y, "h"]]), [1, 11, "a"], [2, 11, "a"],
+  [17, 4, "n"], [18, 4, "n"], [17, 5, "s"], [18, 5, "s"], [18, 3, "l"], [19, 3, "l"], [19, 4, "l"], [19, 5, "l"], // the miller, his sack
+  ...[6, 7, 8, 9, 10].flatMap((y) => [[17, y, "w"], [18, y, "w"]]), [17, 7, "a"], [18, 7, "a"], [17, 11, "a"], [18, 11, "a"],
+  [6, 6, "c"], [8, 6, "c"], [7, 7, "l"], [8, 7, "l"], [5, 8, "l"], [6, 8, "l"], [7, 8, "l"], [5, 9, "l"], [6, 9, "l"], [7, 9, "l"], [5, 10, "l"], [7, 10, "l"], // the ox
+  [13, 5, "G"], [13, 6, "G"], [11, 7, "G"], [12, 7, "G"], [13, 7, "G"], [12, 8, "G"], [13, 8, "G"], [14, 8, "G"], [12, 9, "G"], [13, 9, "G"], [14, 9, "G"], [12, 10, "G"], [14, 10, "G"], // the donkey
+  [8, 9, "b"], [9, 9, "y"], [10, 9, "y"], [11, 9, "b"], [8, 10, "b"], [9, 10, "b"], [10, 10, "b"], [11, 10, "b"], // the manger
+];
+const CRIB = [dots(CRIB_STABLE, SANTONS), dots(CRIB_STABLE, [...SANTONS, [9, 8, "n"], [10, 8, "s"]])];
+const CRIB_EMPTY = 0, CRIB_FILLED = 1;
 
 const NF = (frames, o = {}) => ({ frames, pal: NF_PAL, ...o });
 const snowOf = (frames) => NF(snowTop(frames, { rel: true }), { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, NF(people(who))], [`${who}Snow`, snowOf(people(who))]])),
   pereNoel: NF(PERE_NOEL), pereNoelSnow: snowOf(PERE_NOEL),
-  calendar: NF(CALENDAR), table: NF(TABLE), buche: NF([BUCHE_CARRY[0]]), bucheCovered: NF([BUCHE_CARRY[1]]),
+  calendar: NF(CALENDAR), table: NF(TABLE), crib: NF(CRIB), buche: NF([BUCHE_CARRY[0]]), bucheCovered: NF([BUCHE_CARRY[1]]),
   ...Object.fromEntries(SHOE_INK.map((ink, i) => [`shoes${i}`, NF(tint(SHOES, { S: ink }))])), shoesCarry: NF([SHOES_CARRY]),
 };
 const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
-// The family's generic lights and balls; no topper (none is recorded for France). i: the family's light green, never its fir green.
-const NF_TREE = { stage: 3, topper: "none", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "n"] };
+// The family's generic lights and balls and its gold star on top, already in place. i: the family's light green, never its fir green.
+const NF_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "n"] };
 const GIFTS = [["y", "r"], ["u", "n"], ["e", "y"]];
 function weatherOf(ctx) {
   const f = ctx.family;
@@ -145,11 +180,12 @@ function weatherOf(ctx) {
 }
 // n: the sequence of the window (0, 1, …). The scene, and what the scenery
 // shows as it starts: cal (the calendar's frame, or null), table (its frame,
-// or null), shoes (their frame, or null: put away), gifts (boxes by the
+// or null), crib (its frame: the manger filled from the small hours of the
+// 25th on), shoes (their frame, or null: put away), gifts (boxes by the
 // tree), wraps (the wrappings on the cards).
 function plan(ctx, n = 0) {
-  const eve = evening(ctx), small = smallHours(ctx);
-  const base = { cal: null, table: null, shoes: NOT_YET, gifts: 0, wraps: false };
+  const eve = evening(ctx), small = smallHours(ctx), born = ctx.part === "after" || (ctx.part === "day" && ctx.dayIndex >= 1);
+  const base = { cal: null, table: null, crib: born ? CRIB_FILLED : CRIB_EMPTY, shoes: NOT_YET, gifts: 0, wraps: false };
   if (ctx.part === "lead") return { ...base, scene: small ? "quiet" : "calendar", cal: Math.max(0, Math.min(1, 2 - (ctx.daysToDay || 2))) };
   if (ctx.part === "after") return { ...base, scene: "visit", shoes: null, gifts: 2, wraps: true };
   if (!ctx.dayIndex) {
@@ -160,15 +196,17 @@ function plan(ctx, n = 0) {
   if (small) return { ...base, scene: "pereNoel", table: BUCHE, shoes: EMPTY };
   return { ...base, scene: "presents", shoes: FILLED, gifts: 2, wraps: true };
 }
-// What stands at the foot of the tree: the three pairs of shoes (frame s,
-// or none when s is null) and k boxes.
-const row = (S, s, k) => [...(s == null ? [] : SHOE_INK.map((_, i) => ({ sprite: S[`shoes${i}`], frame: s }))), ...GIFTS.slice(0, k).map((g) => giftArt(...g))];
+// What stands at the foot of the tree: the crib (frame p.crib), the three
+// pairs of shoes (frame s, or none when s is null) and k boxes.
+const row = (S, p, s, k) => [{ sprite: S.crib, frame: p.crib }, ...(s == null ? [] : SHOE_INK.map((_, i) => ({ sprite: S[`shoes${i}`], frame: s }))), ...GIFTS.slice(0, k).map((g) => giftArt(...g))];
 
 // ---- the scenery: the tree, the row at its foot, the table, the calendar, the wrappings
 function scenery(run, ctx, p) {
   const S = sprites(), tree = treeOn(run, NF_TREE);
-  const under = tree ? giftsUnder(run, tree, row(S, p.shoes, p.gifts), { room: row(S, FILLED, 2) }) : null;
+  const under = tree ? giftsUnder(run, tree, row(S, p, p.shoes, p.gifts), { room: row(S, p, FILLED, 2) }) : null;
   run.nfUnder = under && !under.dead ? under : null;
+  if (run.nfUnder && run.nfCrib != null && run.nfCrib !== p.crib && run.nfUnder.g && run.nfUnder.boxes.size) run.fx(run.nfUnder.g, [{ opacity: 0.3, offset: 0 }], { duration: 600, easing: "ease-out" }); // the manger filled: a soft dip, not a pop
+  run.nfCrib = p.crib;
   const keep = [tree, run.nfUnder].filter(Boolean).map((d) => d.data.el);
   if (p.wraps && tree) wrapsOn(run, { tree, cards: run.nfUnder && run.nfUnder.data.el !== tree.data.el ? 1 : 2 });
   if (p.table != null) keep.push(...onceStop(run, { sprite: S.table, id: "table", from: LAID, avoid: keep.slice() }, p.table, S.parent.h));
@@ -225,7 +263,7 @@ async function supper(run, ctx, p, tree) {
   if (run.dead || !r.done || !(await run.sleep(900)) || !tree) return;
   await walker(run, ctx, "kid", {
     name: "kid", speed: 56, frames: FRAMES(KNEEL), prop: S.shoesCarry, stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); giftsUnder(run, tree, row(S, EMPTY, 0)); },
+    onStop: (spot, a) => { drop(a); giftsUnder(run, tree, row(S, p, EMPTY, 0)); },
   });
   await run.sleep(1400);
 }
@@ -233,7 +271,7 @@ async function pereNoel(run, ctx, p, tree) {
   const S = sprites();
   await walker(run, ctx, "pereNoel", {
     name: "pere-noel", speed: 52, frames: PN_FRAMES, stops: rowStop(run),
-    onStop: () => { if (tree) giftsUnder(run, tree, row(S, FILLED, 2)); },
+    onStop: () => { if (tree) giftsUnder(run, tree, row(S, p, FILLED, 2)); },
   });
   await run.sleep(1500);
 }
@@ -241,7 +279,7 @@ async function presents(run, ctx, p, tree) {
   const S = sprites();
   await walker(run, ctx, "kid", {
     name: "kid", speed: 58, frames: FRAMES(KNEEL), stops: rowStop(run),
-    onStop: (spot, a) => { if (tree) giftsUnder(run, tree, row(S, FILLED, 1)); run.wear(a.el, giftArt(...GIFTS[1]), ...HOLD.kid, "prop"); },
+    onStop: (spot, a) => { if (tree) giftsUnder(run, tree, row(S, p, FILLED, 1)); run.wear(a.el, giftArt(...GIFTS[1]), ...HOLD.kid, "prop"); },
   });
   await run.sleep(1400);
 }
@@ -249,7 +287,7 @@ async function visit(run, ctx, p, tree) {
   const S = sprites();
   await walker(run, ctx, "granny", {
     name: "granny", speed: 46, frames: FRAMES(GIVE), prop: giftArt(...GIFTS[2]), stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); if (tree) giftsUnder(run, tree, row(S, null, 3)); },
+    onStop: (spot, a) => { drop(a); if (tree) giftsUnder(run, tree, row(S, p, null, 3)); },
   });
   await run.sleep(1500);
 }
@@ -283,7 +321,7 @@ defineSeason({
     decor: { name: "the tree", id: "tree", min: 1 },
   },
   internals: {
-    ART, NF_PAL, PEOPLE, KID, ADULT, PERE_NOEL, PN_FRAMES, CALENDAR, TABLE, BUCHE_CARRY, SHOES, SHOE_INK, SHOES_CARRY,
+    ART, NF_PAL, PEOPLE, KID, ADULT, PERE_NOEL, PN_FRAMES, HOTTE, CRIB, CRIB_EMPTY, CRIB_FILLED, CALENDAR, TABLE, BUCHE_CARRY, SHOES, SHOE_INK, SHOES_CARRY,
     NF_TREE, GIFTS, LAID, BUCHE, NOT_YET, EMPTY, FILLED, STAND, REACH, KNEEL, GIVE, plan, weatherOf, people, sprites,
   },
 });
