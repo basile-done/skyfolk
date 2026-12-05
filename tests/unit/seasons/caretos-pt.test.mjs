@@ -89,13 +89,20 @@ describe("the story: a scene for every cell", () => {
 });
 
 describe("weather and temperature", () => {
-  test("no leap stops in storm and exceptional weather; the storm's visit is shelter; no reading in a storm", () => {
+  test("no leap stops in storm and exceptional weather; the storm's visit is shelter; no reading in either", () => {
     for (const c of all) {
       const p = I.plan(c), wild = c.family === "storm" || c.family === "exceptional";
-      if (wild) assert.equal(p.leaps, 0, at(c));
-      if (c.family === "storm") { assert.ok(p.visit === "shelter" || p.visit === null, at(c)); assert.equal(p.noRead, true); assert.equal(p.band, 2); }
-      else if (c.family !== "exceptional" || c.phase !== "night") assert.notEqual(p.visit, "shelter", at(c));
+      if (wild) { assert.equal(p.leaps, 0, at(c)); assert.equal(p.noRead, true, at(c)); }
+      else assert.equal(p.noRead, false, at(c));
+      if (c.family === "storm") { assert.ok(p.visit === "shelter" || p.visit === null, at(c)); assert.equal(p.band, 2); }
+      else if (c.family !== "exceptional" || (c.phase !== "night" && p.scene !== "unmask")) assert.notEqual(p.visit, "shelter", at(c));
     }
+  });
+  test("exceptional weather: Monday's gathering reads nothing; Tuesday's masks come off inside the door", () => {
+    const ex = (d, i) => I.plan({ ...cells(d)[i], ...wx("exceptional") });
+    assert.equal(ex(1, 4).noRead, true);
+    assert.equal(ex(2, 4).visit, "shelter");
+    assert.equal(ex(0, 2).visit, "pass");
   });
   test("wet in rain and storm, half the bell marks in rain; the shake only in snow; the slip only freezing without snow", () => {
     for (const c of all) {
@@ -175,9 +182,11 @@ describe("the art", () => {
     I.RAPAZ.forEach((f, i) => face(f, 5, 7, 2, 4, "sk", `rapaz ${i}`));
     for (const f of I.CARETO.slice(0, 10)) for (let y = 2; y <= 7; y++) assert.match(f[y].slice(9, 14), /^[Ttk]+$/);
   });
-  test("three cowbells on the belt of a Careto, one on a child", () => {
-    for (const f of I.CARETO.slice(0, 10)) assert.equal(f.join("").split("y").length - 1, 3);
-    for (const f of I.FACANITO) assert.equal(f.join("").split("G").length - 1, 4);
+  test("three cowbells on the belt of a Careto, one on a child, each with a glint and a dark rim", () => {
+    const n = (f, c) => f.join("").split(c).length - 1;
+    for (const f of I.CARETO.slice(0, 10)) { assert.equal(n(f, "n"), 3); assert.equal(n(f, "G"), 9); }
+    for (const f of I.FACANITO) { assert.equal(n(f, "n"), 1); assert.equal(n(f, "G"), 3); }
+    for (const f of [...I.CARETO, ...I.FACANITO]) f.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === "G" && (r[x - 1] === "G" || r[x + 1] === "G")) { const side = r[x - 1] === "G" ? r[x + 1] : r[x - 1]; assert.ok(side === "k" || side === "n" || side === "G", `rim ${y} ${x}`); } });
   });
   test("the scroll holds only paper and grey dashes", () => {
     for (const f of I.ROLO) for (const r of f) assert.match(r, /^[.pc]+$/);
@@ -189,6 +198,9 @@ describe("the art", () => {
   });
   test("nothing of a devil, of death or of a burning among the names", () => {
     for (const n of Object.keys(A)) assert.doesNotMatch(n, /diabo|devil|morte|death|horn|corno|skull|fogo|fire|flame|ember|queima|entrudo|effigy|flag/i);
-    for (const [n, a] of Object.entries(A)) assert.ok(!("E" in a.pal) || a.pal.E !== "#ff7a2a", n);
+  });
+  test("every palette holds only the declared colours: the shared ones, the show's own and the wet wool", () => {
+    const ok = new Set([...Object.values(I.CT_PAL), ...Object.values(I.WOOL_WET)]);
+    for (const [n, a] of Object.entries(A)) for (const v of Object.values(a.pal)) assert.ok(ok.has(v), `${n} ${v}`);
   });
 });
