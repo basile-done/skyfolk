@@ -213,7 +213,7 @@ describe("season context", () => {
   test("from the card's scene", () => {
     const d = new Date(2026, 11, 24);
     const ctx = T.seasonCtx({ _sc: { condition: "pouring", band: "cold", phase: "dusk", tempC: 4, feelsC: 1, dark: 1 }, _date: () => d });
-    assert.deepEqual(ctx, { date: d, condition: "pouring", family: "rain", band: "cold", phase: "dusk", phaseBy: "sun", rising: null, temperature: 4, feelsLike: 1, dark: true });
+    assert.deepEqual(ctx, { date: d, condition: "pouring", family: "rain", band: "cold", phase: "dusk", phaseBy: "sun", rising: null, noon: null, wet: 0, temperature: 4, feelsLike: 1, dark: true });
     assert.equal(T.seasonCtx({ _sc: { phase: "night", phaseBy: "weather" }, _date: () => d }).phaseBy, "weather", "no sun entity: the phase is a guess from the weather");
   });
   test("play() gets the weather context plus the beat", () => {
@@ -221,6 +221,35 @@ describe("season context", () => {
     const ctx = T.beatCtx(o, T.seasonFor(o));
     assert.deepEqual({ season: ctx.season, kind: ctx.kind, part: ctx.part, dayIndex: ctx.dayIndex, partDays: ctx.partDays, daysToDay: ctx.daysToDay, daysFromDay: ctx.daysFromDay, family: ctx.family, phase: ctx.phase },
       { season: "christmas", kind: "date", part: "lead", dayIndex: 2, partDays: 4, daysToDay: 2, daysFromDay: 0, family: "snow", phase: "night" });
+  });
+  test("afterNoon: the hour after solar noon from next_noon, else next_midnight − 12 h; stale values roll on; null without a usable value", () => {
+    const H = 36e5, noon = Date.UTC(2027, 5, 10, 12, 20), iso = (t) => new Date(t).toISOString();
+    // just before noon the entity names today's noon; after it, tomorrow's
+    assert.equal(T.afterNoon(iso(noon), null, noon - 60000), false, "a minute before");
+    for (const [dt, want] of [[0, true], [30 * 60000, true], [H - 1, true], [H, false], [5 * H, false]]) {
+      assert.equal(T.afterNoon(iso(noon + 864e5), null, noon + dt), want, `${dt / 60000} min after, next_noon tomorrow`);
+      assert.equal(T.afterNoon(iso(noon), null, noon + dt), want, `${dt / 60000} min after, a next_noon not yet updated`);
+      assert.equal(T.afterNoon(undefined, iso(noon + 12 * H), noon + dt), want, `${dt / 60000} min after, from next_midnight`);
+    }
+    assert.equal(T.afterNoon(iso(noon + 864e5), iso(noon), noon + 10 * 60000), true, "next_noon wins over next_midnight");
+    for (const bad of [undefined, null, "", "soon", 7, iso(noon + 5 * 864e5)]) assert.equal(T.afterNoon(bad, bad, noon), null, String(bad));
+    assert.equal(T.afterNoon(iso(noon), null, NaN), null);
+  });
+  test("noon and wet reach the context from the card: the sun entity, a forced noon, a forced phase; the puddles' level", () => {
+    const now = Date.now(), sun = (dt) => ({ state: "above_horizon", attributes: { elevation: 50, rising: false, next_noon: new Date(now - dt + 864e5).toISOString(), next_midnight: new Date(now - dt + 12 * 36e5).toISOString() } });
+    const at = (dt, pv, cfg = {}) => { const el = card({ sun: "sun.sun", ...cfg }, hass("sunny", { temperature: 20 }, sun(dt))); if (pv) { el.setPreview(pv); el.hass = el._hass; } return T.seasonCtx(el); };
+    assert.equal(at(10 * 60000).noon, true, "ten minutes after solar noon");
+    assert.equal(at(3 * 36e5).noon, false, "three hours after");
+    assert.equal(at(3 * 36e5, { noon: true }).noon, true, "forced");
+    assert.equal(at(10 * 60000, { noon: false }).noon, false, "forced off");
+    assert.equal(at(10 * 60000, { phase: "afternoon" }).noon, null, "a forced phase without noon: unknown");
+    assert.equal(at(10 * 60000, { elevation: 3 }).noon, null, "a forced elevation without noon: unknown");
+    assert.equal(T.seasonCtx(card({ sun: "sun.none" }, hass("sunny", { temperature: 20 }))).noon, null, "no sun entity");
+    assert.equal(at(0).wet, 0, "dry");
+    assert.equal(at(0, { puddles: 3 }).wet, 3, "the puddles' level, here forced");
+    assert.equal(at(0, { condition: "pouring" }).wet, 4, "a forced rain fills them");
+    assert.equal(at(0, { puddles: 3 }, { puddles: false }).wet, 0, "puddles: false");
+    assert.equal(T.seasonCtx({ _sc: {}, _date: () => new Date(), _overrides: () => { throw new Error("x"); } }).wet, 0, "never throws");
   });
   test("before any state: cloudy family, not dark", () => {
     const ctx = T.seasonCtx({ _date: () => new Date() });

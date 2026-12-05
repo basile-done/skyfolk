@@ -95,6 +95,33 @@ describe("parseUrlPreview", () => {
     assert.deepEqual(P("?sf_rising=yes").unknown, ["sf_rising=yes"]);
   });
 
+  test("noon: the token, its 0 and 1 forms, sf_noon, bad values", () => {
+    assert.deepEqual(P("?sf_preview=afternoon,noon").overrides, { phase: "afternoon", noon: true });
+    assert.equal(P("?sf_preview=noon:1").overrides.noon, true);
+    assert.equal(P("?sf_preview=NOON:0").overrides.noon, false);
+    assert.equal(P("?sf_preview=noon:0").label, "noon 0");
+    assert.equal(P("?sf_preview=afternoon,noon").label, "afternoon · noon");
+    assert.equal(P("?sf_noon=1").overrides.noon, true);
+    assert.equal(P("", "#sf_noon=0").overrides.noon, false);
+    assert.equal(P("?sf_preview=noon&sf_noon=0").overrides.noon, true, "sf_preview wins");
+    for (const bad of ["noon:2", "noon:", "noon:true", "noons"]) assert.deepEqual(P(`?sf_preview=${bad}`).unknown, [bad], bad);
+    assert.deepEqual(P("?sf_noon=yes").unknown, ["sf_noon=yes"]);
+  });
+
+  test("noon reaches the card and the shows' context", () => {
+    const el = card({}, hass("sunny", { temperature: 20 }));
+    at("?sf_preview=afternoon,noon");
+    el.hass = el._hass;
+    assert.deepEqual([el._sc.phase, el._sc.noon, T.seasonCtx(el).noon], ["afternoon", true, true]);
+    at("?sf_preview=afternoon,noon:0");
+    el.hass = el._hass;
+    assert.equal(T.seasonCtx(el).noon, false);
+    at("?sf_preview=afternoon");
+    el.hass = el._hass;
+    assert.equal(T.seasonCtx(el).noon, null, "a forced phase alone: unknown");
+    reset();
+  });
+
   test("rising reaches the card: night + rising is the small hours", () => {
     const el = card({}, hass("clear-night", { temperature: 10 }));
     at("?sf_preview=night,rising");

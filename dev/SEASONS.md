@@ -343,11 +343,13 @@ any moment, e.g. between steps):
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
+| `noon` | the hour after the sun's highest point (solar noon): `true` for that hour, else `false`; read from the sun entity (its `next_noon`, else 12 hours before its `next_midnight`), never from the clock; `null` when unknown (no sun entity, or a preview that forces the phase or elevation without `noon`). The preview token `noon` forces it |
+| `wet` | how wet the cards are: the puddles' level the core keeps from the weather entity, `0` (dry) to `4` (full); it rises while it rains and drops about a level an hour after, so `wet > 0` with a dry `family` is rain that has just stopped. `0` with `puddles: false`; a preview's `puddles` forces it |
 | `temperature`, `feelsLike` | °C |
 | `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
 
-**The time of day comes from the sun, never the clock.** Use `phase` and
-`rising` for anything that depends on the time of day ("from dusk", "the
+**The time of day comes from the sun, never the clock.** Use `phase`,
+`rising` and `noon` for anything that depends on the time of day ("from dusk", "the
 evening, not the small hours"); `date` is for the calendar day. A unit test
 (`tests/unit/clock.test.mjs`) fails on `getHours()` and the like anywhere in
 `src/`.

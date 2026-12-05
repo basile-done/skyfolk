@@ -131,8 +131,12 @@ class SkyfolkCard extends HTMLElement {
     const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
+    // The hour after solar noon (afterNoon): forced (preview noon), else
+    // unknown with a forced phase or elevation, else from the sun entity.
+    const sa = sun && sun.attributes;
+    const noon = o.noon != null ? !!o.noon : SF.PHASE[o.phase] || o.elevation != null || !sa ? null : afterNoon(sa.next_noon, sa.next_midnight);
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

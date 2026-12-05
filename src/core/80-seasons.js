@@ -239,8 +239,18 @@ function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
-    rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, noon: typeof sc.noon === "boolean" ? sc.noon : null, wet: wetOf(o), temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
+}
+// How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
+// forced by a preview's puddles); 0 with puddles: false, before any state,
+// or on any error.
+function wetOf(o) {
+  try {
+    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+  } catch (e) {
+    return 0;
+  }
 }
 // What play() and decorations get: the weather context plus the beat.
 function beatCtx(o, b) {
