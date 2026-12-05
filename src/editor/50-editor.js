@@ -9,7 +9,10 @@
 // (20-config.js); opening the editor and closing it without a change writes
 // nothing.
 
-// The forms' schemas (Home Assistant's selector language).
+// The forms' schemas (Home Assistant's selector language). The whole-number
+// fields (the rhythm's minutes, the temperature bands) are the editor's own
+// (docs/DECISIONS.md, "Input rules": two digits, anything else dropped as it
+// arrives), and so are the countries and the lists.
 const NUM = (min, max, step, mode, unit) => ({ number: { min, max, step, mode, ...(unit ? { unit_of_measurement: unit } : {}) } });
 const SCHEMA = {
   weather: [
@@ -17,24 +20,11 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
-  // the calendars: a list while there are few, a dropdown from seven
-  cultures: (extra = []) => {
-    const options = [...Object.entries(CULTURES).map(([value, label]) => ({ value, label })), ...extra.filter((c) => !CULTURES[c]).map((c) => ({ value: c, label: c }))];
-    return [{ name: "cultures", selector: { select: { multiple: true, mode: options.length >= 7 ? "dropdown" : "list", options } } }];
-  },
-  // the rhythm (#10): continuous play, or breaks with two whole-minute fields
-  rhythm: [
-    { name: "breaks", selector: { boolean: {} } },
-    { type: "grid", name: "", column_min_width: "160px", schema: [
-      { name: "play_minutes", selector: NUM(...NUMBERS.play_minutes, "box", "min") },
-      { name: "break_minutes", selector: NUM(...NUMBERS.break_minutes, "box", "min") },
-    ] },
-  ],
   sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.
-const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], cultures: ["cultures"], rhythm: ["breaks", "play_minutes", "break_minutes"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
+const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
 
 // Which form draws the plain options: Home Assistant's when it is defined
 // (now, or within 2 seconds), else the editor's own. One console line says
@@ -66,57 +56,141 @@ h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
 .agenda li{padding:2px 0}
 .agenda b{font-weight:500;margin-right:8px}
 .warn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warning-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--secondary-background-color,Canvas)}
-.lbl,.also,.note,.bad,.pend,.upn{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
+.info{border-left-color:var(--primary-color,Highlight)}
+.lbl,.also,.note,.bad,.pend,.upn,.hint,.h{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
+.h{font-size:var(--ha-font-size-s,12px);margin:2px 0 8px}
+.lbl{color:var(--primary-text-color,CanvasText);font-weight:500}
 .pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
-.pend button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
+button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.cal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-md,8px)}
+.cal b{font-weight:500;min-width:7em}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;height:18px;margin:0}
+select,input.n{font:inherit;color:inherit;background:var(--card-background-color,Canvas);border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-sm,6px);padding:4px 6px}
+input.n{width:4em}
+.add{display:flex;gap:8px;align-items:center;margin:6px 0}
+.flds{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 0}
+.flds label{display:flex;flex-direction:column;gap:2px}
+fieldset{border:0;margin:8px 0 0;padding:0}
+legend{font-weight:500;padding:0;margin:0 0 4px}
+.unk ul{margin:0 0 8px;padding-left:18px}
+.unk li{display:flex;gap:8px;align-items:center;margin:2px 0}
+.ask{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+pre{margin:0 0 8px;padding:8px 12px;overflow:auto;background:var(--secondary-background-color,Canvas);border-radius:var(--ha-border-radius-sm,4px);font-family:var(--ha-font-family-code,monospace);font-size:var(--ha-font-size-s,12px);user-select:all}
 details>summary{cursor:pointer;font-weight:500;padding:6px 0}
 [hidden]{display:none!important}
 `;
 
+// A whole-number field of the editor's own (the rhythm's minutes, a band):
+// <label>text <input inputmode=numeric></label>, keeping only what digits()
+// keeps as it arrives (typed or pasted); a usable number is written at
+// once (as a number), anything else writes nothing, and on leaving the
+// field it shows the last good value again (render).
+function wholeField(key, text, neg, onText) {
+  const l = document.createElement("label"), i = document.createElement("input");
+  i.className = "n";
+  i.type = "text";
+  i.inputMode = "numeric";
+  i.maxLength = neg ? 3 : 2;
+  i.autocomplete = "off";
+  i.dataset.k = key;
+  i.addEventListener("input", () => {
+    const d = digits(i.value, neg);
+    if (d !== i.value) i.value = d;
+    onText(d);
+  });
+  l.append(text, i);
+  return l;
+}
+
 class Editor {
   constructor(shell) {
     this.shell = shell;
+    this.today = shell._today ? {} : null; // the "what's on today" card's own config (its editor), else null
+    this.token = this.today ? dashId() : null; // this editor's transient key (core/77-dashboard.js)
+    this.target = null; // the Skyfolk card it edits (the today card's editor)
+    this.ro = null; // why it cannot save: "yaml", "generated", "strategy", "none"
     this.cfg = {};
     this.h = null;
     this.forms = {};
+    this.f = {}; // the holiday list's filters, as it reports them
     this.pending = null; // { name, part } of a preview picked here
     this.status = "";
     this.key = null;
+    this.asking = false; // "Reset all" waits for its confirm
+    this.started = false;
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
+      <section class="target" hidden><p class="warn info tg" role="status"></p><p class="warn tp" role="status" hidden></p><p class="yl" hidden></p><pre class="yaml" hidden></pre></section>
+      <p class="warn rs" role="status" hidden></p>
       <section class="weather"><h3></h3><p class="warn nw" role="status" hidden></p><p class="warn ns" role="status" hidden></p><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
-        <p class="lbl" aria-live="polite"></p><p class="bad" hidden></p>
-        <div class="lists"><div data-slot="cultures"></div><h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
+        <p class="lbl" aria-live="polite"></p><p class="hint" hidden></p><p class="bad" hidden></p>
+        <div class="lists"><h4 class="tc"></h4><div class="cals"></div>
+          <label class="add"><span></span><select class="addsel"></select></label>
+          <div class="unk" hidden><h4></h4><p class="h"></p><ul></ul></div>
+          <h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
           <details class="up"><summary></summary><ul class="agenda"></ul><p class="upn"></p></details></div>
-        <details class="rh"><summary></summary><div data-slot="rhythm"></div></details>
+        <details class="rh"><summary></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       </section>
       <details class="sky"><summary></summary><div data-slot="sky"></div></details>
-      <details class="adv"><summary></summary><div data-slot="advanced"></div><p class="also" hidden></p></details>
+      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p></fieldset><p class="also" hidden></p></details>
+      <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div>
       <p class="note" hidden></p></div>`;
     const $ = (s) => r.querySelector(s);
     $(".weather h3").textContent = tr("weather");
     $(".shows .t").textContent = tr("shows");
     this.editing = new Set(); // the forms being typed into: not handed their data back meanwhile
+    $(".tc").textContent = tr("calendars");
+    $(".add span").textContent = tr("addCountryLabel");
+    $(".addsel").setAttribute("aria-label", tr("addCountryLabel"));
+    $(".unk h4").textContent = tr("notHere");
+    $(".unk .h").textContent = tr("notHereHint");
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
     $(".rh summary").textContent = tr("rhythm");
+    $(".rh .sw span").textContent = tr("label.breaks");
+    $(".hb").textContent = tr("help.breaks");
+    $(".hm").textContent = tr("help.whole", { lo: 1, hi: 99 });
     $(".up summary").textContent = tr("comingUp", { n: UPCOMING });
     $(".sky summary").textContent = tr("sky");
     $(".adv summary").textContent = tr("advanced");
+    $(".bands legend").textContent = tr("label.bands");
+    $(".bands .h").textContent = tr("help.bands");
     $(".bad").textContent = tr("unreadable");
+    $(".hint").textContent = tr("noCountryHint");
     $(".note").textContent = tr("reducedNote");
+    $(".yl").textContent = tr("yamlFor");
+    $(".ra").textContent = tr("resetAll");
+    $(".rst .ask > span").textContent = tr("resetAsk");
+    $(".rst .yes").textContent = tr("resetYes");
+    $(".rst .no").textContent = tr("keep");
     $(".pend button").textContent = tr("cancel");
     $(".pend button").addEventListener("click", () => { editorPreview(null); this.pending = null; this.status = ""; this.render(); });
+    // the countries: "Add a country" (a native dropdown: typing a name finds it)
+    const add = $(".addsel");
+    add.addEventListener("change", () => { const c = add.value; add.value = ""; if (c) this.commit(CHANGE.follow(this.cfg, c, null, true)); });
+    // the rhythm: the switch, and the two fields while it is on
+    $(".brk").addEventListener("change", (e) => this.commit(CHANGE.option(this.cfg, "breaks", e.target.checked)));
+    for (const k of Object.keys(WHOLE)) $(".mins").append(wholeField(k, tr(`label.${k}`), false, (d) => this.commit(CHANGE.whole(this.cfg, k, d))));
+    for (const k of BAND_KEYS) $(".bands .flds").append(wholeField(k, tr(`band.${k}`), true, (d) => this.commit(CHANGE.band(this.cfg, k, d))));
+    r.addEventListener("focusout", (e) => { if (e.target && e.target.classList && e.target.classList.contains("n")) setTimeout(() => this.render(), 0); });
+    // Reset all, with an inline confirm; stored only on Save
+    $(".ra").addEventListener("click", () => { this.asking = true; this.render(); $(".rst .no").focus(); });
+    $(".rst .no").addEventListener("click", () => { this.asking = false; this.render(); $(".ra").focus(); });
+    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg)); });
     this.hol = document.createElement(NAMES.editorList);
     this.hol.dated = true;
     this.evd = document.createElement(NAMES.editorList);
     $(".th").after(this.hol);
     $(".te").after(this.evd);
+    this.hol.addEventListener("sf-toggle", (e) => this.commit(CHANGE.toggle(this.cfg, e.detail.id)));
+    this.evd.addEventListener("sf-toggle", (e) => this.commit(CHANGE.shows(this.cfg, { [e.detail.id]: !!e.detail.on })));
+    this.hol.addEventListener("sf-filter", (e) => { this.f = e.detail.f; this.render(); });
+    this.hol.addEventListener("sf-follow", () => { const g = filterGroup(this.cfg, this.f); if (g) this.commit(CHANGE.follow(this.cfg, g.calendar, g.half, !g.on)); });
+    this.hol.addEventListener("sf-clear", () => this.commit(CHANGE.clear(this.cfg)));
     for (const l of [this.hol, this.evd]) {
-      l.addEventListener("sf-toggle", (e) => this.commit(CHANGE.shows(this.cfg, { [e.detail.id]: e.detail.on })));
-      l.addEventListener("sf-all", (e) => this.commit(CHANGE.shows(this.cfg, Object.fromEntries(e.detail.ids.map((id) => [id, e.detail.on])))));
-      l.addEventListener("sf-back", () => this.commit(CHANGE.back(this.cfg)));
       l.addEventListener("sf-preview", (e) => this.preview(e.detail.id, e.detail.part));
       l.addEventListener("sf-copy", (e) => this.copy(e.detail.id, e.detail.part));
     }
@@ -124,8 +198,46 @@ class Editor {
   }
 
   setConfig(cfg) {
-    this.cfg = isPlainMap(cfg) ? cfg : {};
+    cfg = isPlainMap(cfg) ? cfg : {};
+    if (this.today) return this.setToday(cfg);
+    this.cfg = cfg;
     this.render();
+    this.start();
+  }
+
+  // The "what's on today" card's editor: its own config is the today card's;
+  // the settings it edits are the Skyfolk card's (dashTarget), or those
+  // waiting in the today card's transient key from an earlier Save.
+  setToday(cfg) {
+    this.today = cfg;
+    const p = pendingOf(cfg);
+    if (p && p.id === this.token) { this.cfg = p.config; return this.render(); } // its own config handed back
+    this.locate();
+    this.carried = !!p && !this.ro;
+    this.cfg = p ? p.config : this.target && this.target.state === "ok" ? this.target.config : {};
+    this.render();
+    if (this.carried) this.send(); // a fresh key: Save writes what was waiting
+    this.start();
+  }
+
+  // Where the settings are: the dashboard of the page (Home Assistant's
+  // Lovelace object, found from a card on it) or the configuration the
+  // dialog hands the editor; the view shown now; the Skyfolk card drawing.
+  locate() {
+    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll;
+    const view = found && found.view != null ? found.view : viewFromUrl(dash);
+    const drawing = [...SkyfolkCard._live].find((c) => c._sc && c._raw);
+    this.target = dashTarget(dash, view, drawing ? drawing._raw : null);
+    this.ro = dashReadOnly(found && found.lovelace) || (this.target.state === "ok" ? null : this.target.state);
+  }
+
+  // Settings an update reset: shown at their new default with a note, and
+  // dropped from the stored text at once, so that Save drops them.
+  start() {
+    if (this.started) return;
+    this.started = true;
+    this.wasReset = resetBy(this.cfg);
+    if (this.wasReset.length && !this.ro) this.commit(canonical(this.cfg, Object.keys(this.cfg)));
   }
 
   set hass(h) {
@@ -174,7 +286,7 @@ class Editor {
     let cfg = this.cfg;
     for (const k of SLOTS[slot]) {
       if (JSON.stringify(value[k]) === JSON.stringify(was[k])) continue;
-      cfg = k === "cultures" ? CHANGE.cultures(cfg, Array.isArray(value[k]) ? value[k] : []) : CHANGE.option(cfg, k, value[k]);
+      cfg = CHANGE.option(cfg, k, value[k]);
     }
     this.commit(cfg);
   }
@@ -184,16 +296,32 @@ class Editor {
     return Object.fromEntries(SLOTS[slot].map((k) => [k, eff[k]]));
   }
 
+  // A new configuration: kept, and handed to Home Assistant. A field being
+  // typed into is not redrawn (render leaves the focused field alone).
   commit(next) {
     if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
     this.cfg = next;
-    this.shell.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: next } }));
+    this.send();
     this.render();
+  }
+
+  // One config-changed: the Skyfolk card's config, or, from the today
+  // card's editor, the today card's config with the transient key. Nothing
+  // where the dashboard cannot be saved.
+  send() {
+    let out = this.cfg;
+    if (this.today) {
+      if (this.ro) return;
+      out = todayConfig(this.today, this.token, this.target, this.cfg);
+      if (pendingOf(out)) DASH.ids.add(this.token);
+      this.today = out;
+    }
+    this.shell.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: out } }));
   }
 
   // Why previews are off on this device or card, or null.
   previewOff() {
-    if (this.cfg.seasonal === false) return tr("showsOff");
+    if (gated(this.cfg).seasonal === false) return tr("showsOff");
     return null;
   }
 
@@ -219,27 +347,62 @@ class Editor {
   }
 
   render() {
-    const r = this.root, $ = (s) => r.querySelector(s), cfg = this.cfg, h = this.h;
+    const r = this.root, $ = (s) => r.querySelector(s), cfg = this.cfg, h = this.h, g = gated(cfg);
     this.key = [localeOf(h), today(), Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join()].join("|");
-    const sum = summary(cfg), off = cfg.seasonal === false;
+    // the today card's editor: where the settings go
+    const tgt = $(".target"), ro = this.ro, none = this.today && (!this.target || ro === "none" || ro === "strategy" || ro === "generated");
+    tgt.hidden = !this.today;
+    if (this.today) {
+      const t = this.target || { state: "none" };
+      $(".tg").textContent = ro ? tr(`target.${ro}`) : t.state !== "ok" ? tr("target.none") : t.count > 1 ? tr("target.many", { n: t.count }) : !t.here ? tr("target.other", { view: t.view.title }) : tr("target.ok");
+      $(".tp").hidden = !this.carried;
+      $(".tp").textContent = tr("target.pending");
+      $(".yaml").hidden = $(".yl").hidden = ro !== "yaml";
+      if (ro === "yaml") $(".yaml").textContent = yamlText(canonical(cfg, Object.keys(cfg)));
+    }
+    for (const s of [".weather", ".shows", ".sky", ".adv", ".rst"]) $(s).hidden = !!none;
+    if (none) return;
+    // settings an update reset
+    // (named from the first configuration: the note stays after they are dropped)
+    const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
+    $(".rs").hidden = !reset.length;
+    $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
+    const sum = summary(cfg), off = g.seasonal === false;
     for (const [slot, el] of Object.entries(this.forms)) {
-      if (slot === "cultures") {
-        const extra = readable(cfg) ? followedCalendars(cfg) : [];
-        const key = JSON.stringify(extra.filter((c) => !CULTURES[c]));
-        if (el.sfKey !== key) { el.sfKey = key; el.schema = SCHEMA.cultures(extra); }
-        el.disabled = off;
-      } else if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
+      if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
     }
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
+    $(".hint").hidden = !(sum && sum.none);
     $(".bad").hidden = !!sum;
     $(".lists").hidden = !sum;
     if (sum) {
-      const n = today(), cult = culturesOf(cfg), pvOff = this.previewOff();
-      this.hol.rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.regions = regionsOf(cult); // the chips of the calendars ticked
-      this.hol.back = sum.changed ? (cult.length === 1 ? tr("backTo", { name: CULTURES[cult[0]] || cult[0] }) : tr("backToNone")) : null;
+      const n = today(), pvOff = this.previewOff();
+      // the country blocks
+      $(".cals").replaceChildren(...calendarBlocks(cfg).map((b) => this.block(b, off)));
+      const add = $(".addsel"), opts = addable(cfg);
+      add.replaceChildren(new Option(tr("addCountry"), ""), ...opts.map((o) => new Option(o.label, o.value)));
+      add.disabled = off || !opts.length;
+      $(".add").hidden = !opts.length;
+      // what this version does not know
+      const unk = unknowns(cfg);
+      $(".unk").hidden = !unk.length;
+      $(".unk ul").replaceChildren(...unk.map((u) => {
+        const li = document.createElement("li"), b = document.createElement("button");
+        b.type = "button";
+        b.textContent = tr("remove");
+        b.setAttribute("aria-label", `${tr("remove")} ${tr(`unknown.${u.kind}`, { key: u.key })}`);
+        b.addEventListener("click", () => this.commit(CHANGE.drop(this.cfg, u.kind, u.key)));
+        li.append(tr(`unknown.${u.kind}`, { key: String(u.key) }), b);
+        return li;
+      }));
+      // the lists
+      const rows = holidayRows(cfg, n, localeOf(h), phaseNow());
+      this.hol.countries = Object.keys(CULTURES).map((value) => ({ value, label: CULTURES[value] }));
+      this.hol.rows = rows;
+      this.hol.group = filterGroup(cfg, this.f);
+      this.hol.changes = sum.changed;
       this.evd.rows = everydayRows(cfg);
       for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
       // "Coming up": read-only, recomputed on every change
@@ -252,6 +415,17 @@ class Editor {
       }));
       $(".upn").textContent = off ? tr("showsOff") : up.length ? tr("upHint") : tr("upNone", { n: UPCOMING });
     }
+    // the rhythm: the switch, and its two fields only while it is on
+    const eff = effective(cfg), focused = r.activeElement;
+    $(".brk").checked = eff.breaks;
+    $(".mins").hidden = $(".hm").hidden = !eff.breaks;
+    for (const i of r.querySelectorAll("input.n")) {
+      const v = i.closest(".bands") ? eff.bands[i.dataset.k] : eff[i.dataset.k];
+      if (i !== focused) i.value = String(v);
+    }
+    // Reset all
+    $(".ra").hidden = this.asking;
+    $(".rst .ask").hidden = !this.asking;
     const pend = $(".pend"), text = this.status || (this.pending ? tr("pending", { name: this.pending.name, part: tr(`partWord.${this.pending.part}`) }) : "");
     pend.hidden = !text;
     pend.querySelector("span").textContent = text;
@@ -268,6 +442,34 @@ class Editor {
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
     $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
   }
+
+  // One country block: its name, the two switches, "Show in list".
+  block(b, off) {
+    const d = document.createElement("div"), name = document.createElement("b"), show = document.createElement("button");
+    d.className = "cal";
+    d.dataset.calendar = b.calendar;
+    name.textContent = b.name;
+    d.append(name);
+    for (const half of HALVES) {
+      const l = document.createElement("label"), c = document.createElement("input");
+      l.className = "sw";
+      c.type = "checkbox";
+      c.setAttribute("role", "switch");
+      c.dataset.half = half;
+      c.checked = b[half].on;
+      c.disabled = off;
+      c.setAttribute("aria-label", `${b.name}: ${tr(`half.${half}`, { n: b[half].n })}`);
+      c.addEventListener("change", () => this.commit(CHANGE.follow(this.cfg, b.calendar, half, c.checked)));
+      l.append(c, tr(`half.${half}`, { n: b[half].n }));
+      d.append(l);
+    }
+    show.type = "button";
+    show.textContent = tr("showInList");
+    show.setAttribute("aria-label", `${tr("showInList")}: ${b.name}`);
+    show.addEventListener("click", () => this.hol.showCountry(b.calendar));
+    d.append(show);
+    return d;
+  }
 }
 
 // The editor's elements, once per page (the dev build has its own names).
@@ -278,8 +480,8 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, NUMBERS, SCHEMA, SLOTS, FORM_WAIT,
-    readable, canonical, CHANGE, fit, effective, summary, alsoYaml, UNCONTROLLED,
-    missing, fold, regionOf, regionName, regionsOf, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED,
+    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
+    missing, fold, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

@@ -22,14 +22,24 @@ planned.
 2. **Add the card:** open a dashboard, select the pencil (**Edit
    dashboard**), then **Add card**, search for **Skyfolk** and pick it. Put
    it at the top of a view; it takes the full width by itself.
-3. **Open its visual editor:** while the dashboard is in edit mode, click
-   the card's box, or its **⋮** menu and then **Edit**. If YAML appears
+3. **Add the "what's on today" card** (optional, and the easy way to set
+   things up): **Add card**, search for **Skyfolk: what's on today**. It
+   says which show plays today, and tapped, what each one is about.
+4. **Open the visual editor:** while the dashboard is in edit mode, select
+   **Edit** on the "what's on today" card, or on the Skyfolk card's own
+   box (it draws the sky behind the view, so its box is easy to miss: use
+   its **⋮** menu, then **Edit**). Both open the same editor. If YAML appears
    instead of the form, select **Show visual editor**. There you pick the
-   weather entity, the calendars and the holidays, and preview a show with
-   its ▶ button (it plays on the dashboard once you close the dialog).
+   weather entity, add a country (with its national and regional
+   holidays), tick or untick single holidays, and preview a show with its
+   ▶ button (it plays on the dashboard once you close the dialog). **Save**
+   writes the settings into the Skyfolk card; the "what's on today" card
+   keeps nothing of its own. On a dashboard kept in YAML, the editor shows
+   the YAML to paste into the Skyfolk card instead.
 
 A new card starts with the calendar of your home's country when Skyfolk has
-one (otherwise no holidays are ticked; pick a calendar in the editor).
+one (otherwise no holidays are ticked, and the "what's on today" card asks
+you to pick a country in the editor).
 Everything else is optional; the options are under
 [Configuration](#configuration).
 
@@ -176,11 +186,18 @@ differs from the defaults; options it has no control for (`bands`,
   it explains what plays on the dashboard today, phase by phase (dawn,
   morning, afternoon, dusk, night): the show or the shows taking turns,
   whether it is the day itself, a lead-up or an afterglow, the everyday
-  shows on a day without a holiday, and the weather now. It reads the
+  shows on a day without a holiday, the weather now, and a few words on
+  what each show is about. It reads the
   Skyfolk card on the same page (its shows, its date, its weather); on a
   page without one it takes the same keys from its own configuration
   (`entity`, `sun`, `shows`, `seasonal`). It needs no options:
-  `type: custom:skyfolk-today-card`.
+  `type: custom:skyfolk-today-card`. Its visual editor edits the Skyfolk
+  card's options and, on Save, writes them into the Skyfolk card's entry
+  (two saves of the dashboard: Home Assistant's own, then the move); the
+  editor names the Skyfolk card it edits (the first one drawing, on this
+  view or another) and says why when it cannot save (no Skyfolk card yet,
+  a dashboard made by a strategy or by Home Assistant, or kept in YAML,
+  where it shows the YAML to paste instead).
 
 **About the Calendars.** Holidays are grouped into Calendars, and into
 national and regional ones, only to make picking easier. The grouping says

@@ -16,6 +16,21 @@
                         Assistant's (see below); window.haForm(slotName) is the
                         form of a slot, .fire(value) fires value-changed
     later=1             do not open the editor; window.openEditor() does
+    today=1             the "what's on today" card's editor, on a mock
+                        dashboard: a ha-panel-lovelace element holding a
+                        Lovelace object ({ config: dash, mode, saveConfig },
+                        every save kept in window.saves), a hui-view (index 0)
+                        with the today card and the Skyfolk cards of the
+                        first view; window.save() does what Home Assistant's
+                        edit dialog does on Save (the today card's entry set
+                        to the last config-changed, saveConfig, the cards
+                        handed their new config, the dialog closed),
+                        window.cancel() closes it without saving
+    dash={...}          the dashboard's config (default: one view, the
+                        today card then the Skyfolk card)
+    mode=yaml           the dashboard's mode (default storage; also generated)
+    strategy=1          the dashboard is made by a strategy (rawConfig holds it)
+    fail=1              saveConfig fails on the second save
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -140,6 +155,60 @@ window.openEditor = (cfg = CFG) => {
   window.ed = el;
   return el;
 };
+if (Q.get("today") === "1") {
+  const tag = TAG.replace("skyfolk-card", "skyfolk-today-card"), TODAY_TYPE = `custom:${tag}`;
+  const dash0 = JSON.parse(Q.get("dash") || JSON.stringify({ views: [{ title: "Home", cards: [{ type: TODAY_TYPE }, { type: `custom:${TAG}`, intensity: 0.8 }] }] }));
+  window.saves = [];
+  const lovelace = {
+    config: dash0, mode: Q.get("mode") || "storage",
+    saveConfig: async (c) => {
+      window.saves.push(JSON.parse(JSON.stringify(c)));
+      if (Q.get("fail") === "1" && window.saves.length === 2) throw new Error("Unable to save: unauthorized");
+      lovelace.config = c;
+      window.place();
+    },
+  };
+  if (Q.get("strategy") === "1") lovelace.rawConfig = { strategy: { type: "original-states" } };
+  const panel = document.createElement("ha-panel-lovelace"), view = document.createElement("hui-view");
+  panel.lovelace = lovelace;
+  view.index = 0;
+  panel.appendChild(view);
+  document.body.appendChild(panel);
+  window.lovelace = lovelace;
+  // The cards of the first view, as Home Assistant renders them (setConfig, then hass; a card whose
+  // config changed is handed it again).
+  const els = new Map();
+  window.place = () => {
+    lovelace.config.views[0].cards.forEach((c, i) => {
+      if (!/^custom:skyfolk/.test(c.type)) return;
+      let el = els.get(i);
+      if (!el || el.localName !== c.type.slice(7)) { if (el) el.remove(); el = document.createElement(c.type.slice(7)); els.set(i, el); el._sfMockCfg = c; el.setConfig(c); el.hass = window.hass; view.appendChild(el); }
+      if (JSON.stringify(el._sfMockCfg) !== JSON.stringify(c)) { el._sfMockCfg = c; el.setConfig(c); }
+    });
+  };
+  window.place();
+  window.todayCard = () => els.get(lovelace.config.views[0].cards.findIndex((c) => c.type === TODAY_TYPE));
+  const at = () => lovelace.config.views[0].cards.findIndex((c) => c.type === TODAY_TYPE);
+  window.openEditor = () => {
+    const el = customElements.get(tag).getConfigElement();
+    el.hass = window.hass;
+    el.lovelace = lovelace.config;
+    el.setConfig(lovelace.config.views[0].cards[at()]);
+    host.shadowRoot.appendChild(el);
+    window.ed = el;
+    return el;
+  };
+  // The edit dialog's Save: hui-view's saveCardConfig (setAtPath on the
+  // dashboard's config at call time, then saveConfig), then the dialog closes.
+  window.save = async () => {
+    const last = window.changes[window.changes.length - 1].config, views = [...lovelace.config.views], cards = [...views[0].cards];
+    cards[at()] = last;
+    views[0] = { ...views[0], cards };
+    await lovelace.saveConfig({ ...lovelace.config, views });
+    window.ed.remove();
+  };
+  window.cancel = () => window.ed.remove();
+}
 if (Q.get("later") !== "1") window.openEditor();
 window.mockReady = true;
 </script>

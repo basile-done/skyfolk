@@ -27,14 +27,17 @@
 const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
-const UNCONTROLLED = ["bands", "preview", "seasonal_preview"];
-// The number fields: [lowest, highest, step], the card's own ranges.
-const NUMBERS = {
-  intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05],
-  play_minutes: [1, 99, 1], break_minutes: [1, 99, 1],
-};
-// The number fields that take whole numbers only (docs/DECISIONS.md, "Input rules").
-const WHOLE = ["play_minutes", "break_minutes"];
+const UNCONTROLLED = ["preview", "seasonal_preview"];
+// Options no longer read (docs/DECISIONS.md, "Schedule"): dropped on Save.
+const DROPPED = ["seasonal_run", "seasonal_pause"];
+// The sliders: [lowest, highest, step], the card's own ranges.
+const NUMBERS = { intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05] };
+// The whole-number fields (docs/DECISIONS.md, "Input rules"): [lowest,
+// highest]; two digits, a minus sign only where the range goes below 0.
+const WHOLE = { play_minutes: [1, 99], break_minutes: [1, 99] };
+const BAND_FIELD = BAND_RANGE;
+// The search is the only free text: never stored, at most this long.
+const SEARCH_MAX = 64;
 
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
@@ -46,14 +49,16 @@ function sortCultures(list) {
   const ids = Object.keys(CULTURES), rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
   return [...new Set(list)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
-// The calendars a card follows at least half of.
-const followedCalendars = (cfg) => sortCultures(Object.entries(followedGroups(cfg)).filter(([, g]) => g.national || g.regional).map(([c]) => c));
+// The configuration as the card plays it (a value stored under another
+// version of its setting taken out): what every row, count and switch reads.
+const gated = (cfg) => settingsGate(isPlainMap(cfg) ? cfg : {}).config;
+// The settings an update reset (their stored value has no effect; dropped on Save).
+const resetBy = (cfg) => settingsGate(isPlainMap(cfg) ? cfg : {}).reset;
+// The calendars this version knows that a card follows at least half of.
+const followedCalendars = (cfg) => sortCultures(Object.entries(followedGroups(gated(cfg))).filter(([c, g]) => CULTURES[c] && (g.national || g.regional)).map(([c]) => c));
 
 // Can the editor read the shows part (shows and the old seasons)?
-const readable = showsReadable;
-
-// The shows part in its canonical form → { shows, seasons } (null: no key).
-const writeShows = showsCanonical;
+const readable = (cfg) => showsReadable(gated(cfg));
 
 // The keys in their places: those of `had` keep their order; each new one
 // goes before the first known key that the README's table puts after it.
@@ -68,17 +73,20 @@ function ordered(out, had) {
 }
 
 // The canonical form of a configuration. had: the keys of the configuration
-// before the change (their order is kept).
+// before the change (their order is kept). A value stored under another
+// version of its setting, and the options no longer read, are dropped.
 function canonical(cfg, had) {
-  const src = settingsGate(isPlainMap(cfg) ? cfg : {}).config;
+  const src = gated(cfg);
   const out = {};
   for (const [k, v] of Object.entries(src)) {
+    if (DROPPED.includes(k)) continue;
     if (Object.prototype.hasOwnProperty.call(CONFIG_DEFAULTS, k) && v === CONFIG_DEFAULTS[k]) continue;
     if (k === "entity" && (v == null || v === "")) continue;
+    if (k === "bands" && isPlainMap(v) && !Object.keys(v).length) continue;
     out[k] = v;
   }
-  if (readable(src)) {
-    const w = writeShows(src);
+  if (showsReadable(src)) {
+    const w = showsCanonical(src);
     delete out.shows;
     delete out.seasons;
     if (w.shows) out.shows = w.shows;
@@ -90,16 +98,39 @@ function canonical(cfg, had) {
   return ordered(out, had || Object.keys(src));
 }
 
-// A number field's value as typed, when it is a number in its range; else
-// null: the field is being typed into (empty, "0." on the way to "0.5", out
-// of range) and the configuration does not change. Nothing is clamped or
-// snapped (the card clamps what it reads), so a field is never rewritten
-// under the typist's fingers.
+// ---- the whole-number fields (docs/DECISIONS.md, "Input rules")
+// What a field keeps of what was typed or pasted: digits only, two at most,
+// and a leading minus sign where the field allows one (neg). Anything else
+// is dropped as it arrives.
+function digits(text, neg = false) {
+  const s = String(text == null ? "" : text);
+  return (neg && /^\s*-/.test(s) ? "-" : "") + s.replace(/\D/g, "").slice(0, 2);
+}
+// The number a field's text gives, when it is a whole number in [lo, hi];
+// else null (empty, "-", out of range): nothing is written, and the field
+// shows the last good value again when it is left.
+function wholeOf(text, lo, hi) {
+  const s = digits(text, lo < 0);
+  if (!/^-?\d+$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
+}
+// A slider's value, when it is a number in its range; else null.
 function fit(key, v) {
   const r = NUMBERS[key];
   if (!r) return v;
   const n = typeof v === "number" ? v : v === "" || v == null ? NaN : Number(v);
-  return Number.isFinite(n) && n >= r[0] && n <= r[1] && (!WHOLE.includes(key) || Number.isInteger(n)) ? n : null;
+  return Number.isFinite(n) && n >= r[0] && n <= r[1] ? n : null;
+}
+
+// A holiday's state in the list (the four checkbox states of the plan):
+// "inherited" (on because a followed group contains it: a grey tick),
+// "excluded" (a followed group contains it, unticked by hand: empty, "switched
+// off by you"), "added" (ticked by hand, no followed group contains it: a
+// coloured tick), "off" (empty).
+function rowState(s, cfg) {
+  const g = gated(cfg), on = seasonOn(s, g), pre = preselected(s, culturesOf(g));
+  return on ? (pre ? "inherited" : "added") : pre ? "excluded" : "off";
 }
 
 // The changes the editor makes: each takes the configuration and returns
@@ -113,51 +144,121 @@ const CHANGE = {
     else c[key] = v;
     return canonical(c, Object.keys(cfg));
   },
+  // A whole-number field's text (play_minutes, break_minutes): written as a
+  // number when it is one in range, else nothing changes.
+  whole(cfg, key, text) {
+    const r = WHOLE[key], n = r ? wholeOf(text, r[0], r[1]) : null;
+    return n === null ? cfg : CHANGE.option(cfg, key, n);
+  },
+  // A temperature band's upper bound (whole degrees in BAND_RANGE): written
+  // only where it differs from the default; other keys of bands are kept.
+  band(cfg, key, text) {
+    const n = BAND_KEYS.includes(key) ? wholeOf(text, ...BAND_FIELD) : null;
+    if (n === null) return cfg;
+    const b = { ...(isPlainMap(cfg.bands) ? cfg.bands : {}) };
+    if (n === SF.BANDS_DEFAULT[key]) delete b[key];
+    else b[key] = n;
+    const c = { ...cfg, bands: b };
+    if (!Object.keys(b).length) delete c.bands;
+    return canonical(c, Object.keys(cfg));
+  },
   // Switches by id: { rusalii: false, snowman: true }. Unknown ids are ignored.
   shows(cfg, set) {
     if (!readable(cfg)) return cfg;
-    return canonical(showsSet(cfg, set), Object.keys(cfg));
+    return canonical(showsSet(gated(cfg), set), Object.keys(cfg));
   },
-  // The calendars followed, as a list of calendar ids: a calendar added is
-  // followed whole (its national and its regional holidays), one left out
-  // is no longer followed; one that stays keeps its halves. Hand-made
-  // changes follow the core's rules (showsFollow).
-  cultures(cfg, list) {
+  // A click on a holiday's checkbox: the plan's table (a grey tick unticks
+  // it, "switched off by you" goes back to the grey tick, a coloured tick
+  // unticks it, an empty box ticks it, coloured).
+  toggle(cfg, id) {
+    const s = byId(id);
+    if (!s || !readable(cfg)) return cfg;
+    return CHANGE.shows(cfg, { [id]: !seasonOn(s, gated(cfg)) });
+  },
+  // Follow a group or stop following it: calendar, half ("national",
+  // "regional", or null for the whole country), on (core: showsFollow).
+  follow(cfg, calendar, half, on) {
+    if (!readable(cfg) || !CULTURES[calendar]) return cfg;
+    return canonical(showsFollow(gated(cfg), calendar, half, on), Object.keys(cfg));
+  },
+  // "Clear my changes": every holiday as the followed groups say.
+  clear(cfg) {
     if (!readable(cfg)) return cfg;
-    const want = list.map(String), had = followedCalendars(cfg);
-    let c = cfg;
-    for (const x of had) if (!want.includes(x)) c = showsFollow(c, x, null, false);
-    for (const x of want) if (!had.includes(x)) c = showsFollow(c, x, null, true);
-    if (c === cfg) c = withShows(cfg);
+    return canonical(showsClear(gated(cfg)), Object.keys(cfg));
+  },
+  // "Reset all": every setting back to its default; only `type` and Home
+  // Assistant's own keys (where the card sits, when it shows) stay.
+  reset(cfg) {
+    return resetSettings(cfg);
+  },
+  // Remove an entry this version does not know ("not in this version"):
+  // kind "cultures" (an entry), "holidays", "everyday" or "seasons" (an id).
+  drop(cfg, kind, key) {
+    const c = { ...cfg };
+    if (kind === "seasons" && isPlainMap(c.seasons)) {
+      const { [key]: gone, ...rest } = c.seasons;
+      if (Object.keys(rest).length) c.seasons = rest;
+      else delete c.seasons;
+    } else if (isPlainMap(c.shows)) {
+      const sh = { ...c.shows };
+      if (kind === "cultures" && Array.isArray(sh.cultures)) sh.cultures = sh.cultures.filter((e) => e !== key);
+      else if (isPlainMap(sh[kind])) { const { [key]: gone, ...rest } = sh[kind]; sh[kind] = rest; }
+      c.shows = sh;
+    }
     return canonical(c, Object.keys(cfg));
-  },
-  // "Back to <calendar>": every holiday as the followed groups say.
-  back(cfg) {
-    if (!readable(cfg)) return cfg;
-    return canonical(showsClear(cfg), Object.keys(cfg));
   },
 };
 
-// The values the forms show: every option with its default filled in.
+// The values the forms show: every option as the card plays it, with its
+// default filled in (gated by version, whole numbers checked).
 function effective(cfg) {
-  const d = { ...CONFIG_DEFAULTS, ...cfg };
-  return { ...d, entity: typeof cfg.entity === "string" ? cfg.entity : "", cultures: readable(cfg) ? followedCalendars(cfg) : [] };
+  const d = cardSettings(isPlainMap(cfg) ? cfg : {});
+  return { ...d, entity: typeof d.entity === "string" ? d.entity : "", bands: { ...SF.BANDS_DEFAULT, ...(isPlainMap(d.bands) ? d.bands : {}) } };
 }
 
-// The label line under "Shows": "Romania", "Romania (custom)" or "custom",
-// and the counts. null when the shows part cannot be read.
+// The number of holidays of a calendar's half ("national", "regional").
+const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
+// The country blocks: one per calendar followed (this version's), in order,
+// with its two switches and their counts.
+function calendarBlocks(cfg) {
+  const g = followedGroups(gated(cfg));
+  return followedCalendars(cfg).map((c) => ({
+    calendar: c, name: CULTURES[c],
+    national: { on: !!g[c].national, n: halfCount(c, "national") },
+    regional: { on: !!g[c].regional, n: halfCount(c, "regional") },
+  }));
+}
+// The countries that can be added: this version's calendars not followed.
+const addable = (cfg) => Object.keys(CULTURES).filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
+// The entries this version does not know, kept and listed "not in this
+// version" with a remove button: [{ kind, key }].
+function unknowns(cfg) {
+  const c = isPlainMap(cfg) ? cfg : {}, sh = isPlainMap(c.shows) ? c.shows : {}, out = [];
+  for (const e of Array.isArray(sh.cultures) ? sh.cultures : []) { const p = parseGroup(e); if (!p || !CULTURES[p.calendar]) out.push({ kind: "cultures", key: e }); }
+  for (const k of ["holidays", "everyday"]) for (const id of Object.keys(isPlainMap(sh[k]) ? sh[k] : {})) if (!byId(id)) out.push({ kind: k, key: id });
+  for (const id of Object.keys(isPlainMap(c.seasons) ? c.seasons : {})) if (!byId(id)) out.push({ kind: "seasons", key: id });
+  return out;
+}
+
+// The summary line: "Romania · Serbia regional · 2 added · 1 off · 27
+// holidays on"; with no country followed it invites the user to add one.
+// null when the shows part cannot be read.
 function summary(cfg) {
   if (!readable(cfg)) return null;
-  const cult = culturesOf(cfg), hol = holidaysOf(), ev = everydayOf();
-  const changed = hol.filter((s) => seasonOn(s, cfg) !== preselected(s, cult)).length;
-  const name = cult.length === 1 ? CULTURES[cult[0]] || cult[0] : null;
-  const label = name == null ? tr("custom") : changed ? tr("customOf", { name }) : name;
-  const on = hol.filter((s) => seasonOn(s, cfg)).length, evOn = ev.filter((s) => seasonOn(s, cfg)).length;
-  const counts = [tr("countHolidays", { on, all: hol.length })];
-  if (ev.length) counts.push(evOn === 1 ? tr("countEveryday1") : tr("countEveryday", { n: evOn }));
-  return { label, changed, on, all: hol.length, everyday: evOn, text: [label, ...counts].join(" · ") };
+  const g = gated(cfg), groups = followedGroups(g), hol = holidaysOf();
+  const cals = sortCultures(Object.keys(groups)).filter((c) => CULTURES[c] && (groups[c].national || groups[c].regional)).map((c) => {
+    const name = CULTURES[c] || c, x = groups[c];
+    return x.national && x.regional ? name : tr(x.national ? "calNational" : "calRegional", { name });
+  });
+  const states = hol.map((s) => rowState(s, g));
+  const added = states.filter((x) => x === "added").length, off = states.filter((x) => x === "excluded").length;
+  const on = g.seasonal === false ? 0 : states.filter((x) => x === "inherited" || x === "added").length;
+  const parts = cals.length ? [...cals] : [tr("noCountry")];
+  if (added) parts.push(tr("added", { n: added }));
+  if (off) parts.push(tr("offByYou", { n: off }));
+  parts.push(on === 1 ? tr("holidaysOn1") : tr("holidaysOn", { n: on }));
+  return { text: parts.join(" · "), calendars: cals, added, off, on, none: !cals.length, changed: added + off };
 }
-
 // The options present in the YAML that the editor has no control for.
 const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k));
 
@@ -167,8 +268,8 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // "Weather unavailable"; weatherId names it), else null; sun: the sun
 // entity's id when that is absent or unavailable (sunWhy: "absent" or
 // "unavailable"), else null }. Nothing before hass arrives.
-function missing(cfg, h) {
-  const st = h && h.states;
+function missing(raw, h) {
+  const st = h && h.states, cfg = gated(raw);
   if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
   const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
@@ -181,22 +282,18 @@ function missing(cfg, h) {
 // Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // A holiday's regions (the calendar fact `region`: "nationwide", or the
-// regions by name; a name or a list), or [] for a show without one.
+// regions by name; a name or a list), or [] for a show without one. Plain
+// text for people: a region is never selected, filtered by or stored.
 const NATIONWIDE = "nationwide";
 const regionOf = (id) => {
   const f = SHOW_FACTS.find((x) => x.id === id);
   return f ? [].concat(f.region || []).filter((r) => typeof r === "string" && r) : [];
 };
-// A region for people: "nationwide" in the editor's words, else its name.
-const regionName = (r) => (r === NATIONWIDE ? tr("regionNationwide") : r);
-// The regions named by the holidays of the given calendars (every holiday of
-// this build when none is given or none is ticked): "nationwide" first, the
-// others sorted; [] hides the chips.
-const regionsOf = (cultures = []) => {
-  const pick = holidaysOf().filter((s) => !cultures.length || (s.cultures || []).some((c) => cultures.includes(c)));
-  const all = new Set(pick.flatMap((s) => regionOf(s.id)));
-  return [...(all.has(NATIONWIDE) ? [NATIONWIDE] : []), ...[...all].filter((r) => r !== NATIONWIDE).sort((a, b) => a.localeCompare(b))];
-};
+// "National", or "Regional · Maramureș" (the regions as plain text).
+function kindText(s) {
+  const k = holidayKind(s), r = regionOf(s.id).filter((x) => x !== NATIONWIDE);
+  return k === "regional" ? (r.length ? tr("kindRegionalOf", { regions: r.join(", ") }) : tr("kindRegional")) : tr("kindNational");
+}
 // The occurrence of a holiday whose main day(s) end on day n or later, the nearest.
 function nextOcc(s, n) {
   const y = DAY.ymd(n)[0];
@@ -235,7 +332,8 @@ const partsOf = (s) => (isEveryday(s) ? ["day"] : ["lead", "day", "after"].filte
 // The holidays that play on day n for this card: the core's resolver over
 // the holidays switched on (none with seasonal: false); several when they
 // take turns that day.
-function playingOn(cfg, n) {
+function playingOn(raw, n) {
+  const cfg = gated(raw);
   if (cfg.seasonal === false) return [];
   return resolveAll(n, holidaysOf().filter((s) => seasonOn(s, cfg))).map((b) => b.id);
 }
@@ -246,7 +344,7 @@ const partOff = (s, p, phase) => (phase && s.parts[p] && s.parts[p].phases && !s
 const andList = (xs) => (xs.length < 2 ? xs.join("") : tr("and", { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
 const nameOf = (id) => (byId(id) && byId(id).name) || id;
 // The holidays switched on for this card (none with seasonal: false).
-const onHolidays = (cfg) => (cfg.seasonal === false ? [] : holidaysOf().filter((s) => seasonOn(s, cfg)));
+const onHolidays = (raw) => { const cfg = gated(raw); return cfg.seasonal === false ? [] : holidaysOf().filter((s) => seasonOn(s, cfg)); };
 // The ids of the shows switched on that take turns with s on the main
 // day(s) of occurrence o (as if s were on too).
 function turnMates(s, o, on) {
@@ -257,24 +355,46 @@ function turnMates(s, o, on) {
   }
   return [...mates];
 }
-// What a holiday's row shows on day n.
-function holidayRow(s, cfg, n, locale, cultures, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg)) {
-  const on = seasonOn(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id), turns = turnMates(s, o, onList);
+// What a holiday's row shows on day n: its state (rowState), its countries
+// and kind as plain text, the next date with lead-up and afterglow, ON NOW,
+// "New in <release>", the preview's parts; hay: what the search looks in
+// (the name, the countries, the region names), folded.
+function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg)) {
+  const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
   const bits = [];
   if (o) bits.push(dateText(o, locale, fmt));
   if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
   for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
   if (turns.length) bits.push(tr("turns", { names: andList(turns.map(nameOf)) }));
-  const tags = [...(s.cultures || []).map((c) => CULTURES[c] || c), ...regions.filter((r) => r !== NATIONWIDE)];
+  const countries = (s.cultures || []).filter((c) => CULTURES[c]);
+  const tags = countries.map((c) => CULTURES[c]);
   return {
-    id: s.id, name: s.name || s.id, tags, regions, on, changed: on !== preselected(s, cultures), now: playing.includes(s.id), turns,
-    next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s), off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags, ...regions.map(regionName)].join(" ")),
+    id: s.id, name: s.name || s.id, state, on: state === "inherited" || state === "added", countries, tags, kind: holidayKind(s), kindText: kindText(s),
+    now: playing.includes(s.id), turns, fresh: newIn(s), next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s),
+    off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
+    hay: fold([s.name, s.id, ...tags, ...regions].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
-  const fmt = dateFormat(locale), playing = playingOn(cfg, n), cult = culturesOf(cfg), on = onHolidays(cfg);
-  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, cult, fmt, playing, phase, on));
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), on = onHolidays(cfg);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, fmt, playing, phase, on));
+}
+// The rows the search and the dropdowns leave: f = { q, country, kind,
+// state } (q: at most SEARCH_MAX characters, case and accents ignored;
+// country: a calendar; kind: "national" or "regional"; state: "on" or
+// "off"; empty: all).
+function filterRows(rows, f = {}) {
+  const q = fold(String(f.q || "").slice(0, SEARCH_MAX).trim());
+  return rows.filter((x) => (!q || x.hay.includes(q)) && (!f.country || x.countries.includes(f.country)) && (!f.kind || x.kind === f.kind) && (!f.state || (f.state === "on") === x.on));
+}
+// The group the filters name, when they name exactly one: a country (the
+// whole country) or a country and a kind (its half) → { calendar, half,
+// on, text }; else null.
+function filterGroup(cfg, f = {}) {
+  if (!f.country || !CULTURES[f.country]) return null;
+  const half = f.kind === "national" || f.kind === "regional" ? f.kind : null, g = followedGroups(gated(cfg))[f.country] || {};
+  const on = half ? !!g[half] : !!(g.national && g.regional), name = CULTURES[f.country];
+  return { calendar: f.country, half, on, text: tr(half ? `follow.${half}` : "follow.all", { name, n: half ? halfCount(f.country, half) : halfCount(f.country, "national") + halfCount(f.country, "regional") }) };
 }
 // "Coming up": the next `days` days from day n for this card, from the
 // core's agenda: runs of days with the same shows, [{ start, end, when,
@@ -310,9 +430,35 @@ function conditionWords(when) {
   return tr("everydayWhen", { when: out.length ? out.join(", ") : tr("whenever") });
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
-  const on = seasonOn(s, cfg);
-  return { id: s.id, name: s.name || s.id, tags: [], regions: [], on, changed: on !== preselected(s, []), now: false, next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
+  const on = seasonOn(s, gated(cfg));
+  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", now: false, fresh: newIn(s), next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
+
+// ---- the "what's on today" card's editor
+// The today card's config the editor hands Home Assistant's dialog: the
+// today card's own keys (without any transient key) and, while the options
+// differ from what the Skyfolk card has (target, dashTarget), the transient
+// key carrying them (core/77-dashboard.js). The dialog's Save is enabled
+// only while it differs from what was stored, so that is exactly when the
+// key is there; Cancel discards it with the rest.
+function todayConfig(today, id, target, cfg) {
+  const { [PENDING_KEY]: gone, ...own } = isPlainMap(today) ? today : {};
+  if (!target || target.state !== "ok" || JSON.stringify(cfg) === JSON.stringify(target.config)) return own;
+  return { ...own, [PENDING_KEY]: { id, path: target.path, config: cfg } };
+}
+// A configuration as YAML, to copy by hand where the editor cannot save
+// (a YAML-mode dashboard): maps in block style, lists in flow style.
+const Y_PLAIN = /^[A-Za-z_][\w.\-/:]*$/, Y_WORD = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
+const yScalar = (v) => (typeof v === "string" ? (Y_PLAIN.test(v) && !Y_WORD.test(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
+const yFlow = (v) => (isPlainMap(v) || Array.isArray(v) ? JSON.stringify(v) : yScalar(v));
+function yamlText(m, ind = "") {
+  return Object.entries(isPlainMap(m) ? m : {}).map(([k, v]) => {
+    const key = `${ind}${Y_PLAIN.test(k) ? k : JSON.stringify(k)}:`;
+    if (isPlainMap(v)) return Object.keys(v).length ? `${key}\n${yamlText(v, `${ind}  `)}` : `${key} {}`;
+    if (Array.isArray(v)) return `${key} [${v.map(yFlow).join(", ")}]`;
+    return `${key} ${yScalar(v)}`;
+  }).join("\n");
+}
 
 // Today's day number: the effective date of a Skyfolk card on the page
 // (solar midnight, a preview date), else the clock's date.

@@ -134,6 +134,16 @@ describe("the today card as the front of Skyfolk", () => {
     assert.equal(new T.SkyfolkEditorShell()._today, undefined, "the Skyfolk card's own editor keeps working as before");
     assert.doesNotThrow(() => new T.SkyfolkTodayCard().setConfig({ type: `custom:${T.names.todayTag}`, [T.PENDING_KEY]: { id: "x", path: [], config: { intensity: 0.5 } } }));
   });
+  test("the editor's config for the dialog: the transient key only while the options differ from the Skyfolk card's", async () => {
+    const P = (await T.EDITOR.load()).pure, target = { state: "ok", path: ["views", 0, "cards", 1], config: { type: "custom:skyfolk-card" } };
+    const own = { type: `custom:${T.names.todayTag}`, grid_options: { columns: 6 } };
+    assert.deepEqual(P.todayConfig(own, "k", target, { type: "custom:skyfolk-card" }), own, "nothing changed: the dialog's Save stays off");
+    assert.deepEqual(P.todayConfig(own, "k", target, { type: "custom:skyfolk-card", intensity: 0.5 }), { ...own, [T.PENDING_KEY]: { id: "k", path: target.path, config: { type: "custom:skyfolk-card", intensity: 0.5 } } });
+    assert.deepEqual(P.todayConfig({ ...own, [T.PENDING_KEY]: { id: "old" } }, "k", target, target.config), own, "an old key goes");
+    assert.deepEqual(P.todayConfig(own, "k", { state: "none" }, { intensity: 0.5 }), own, "nowhere to write: nothing");
+    assert.equal(P.yamlText({ type: "custom:skyfolk-card", intensity: 0.5, shows: { cultures: ["romania", "serbia/regional"], holidays: { "paques-fr": true } }, entity: "on", x: {} }),
+      'type: custom:skyfolk-card\nintensity: 0.5\nshows:\n  cultures: [romania, serbia/regional]\n  holidays:\n    paques-fr: true\nentity: "on"\nx: {}');
+  });
 });
 
 // The save path with a mock of Home Assistant's dashboard object (Lovelace:

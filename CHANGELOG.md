@@ -28,6 +28,20 @@ from 1 to 99).
   plays a clear sky and the strip says "No weather entity". The visual editor
   warns about each: no weather entity, a weather entity you set that does not
   exist, a missing sun entity, an unavailable one.
+- The visual editor, as decided: add a country from a dropdown, then a
+  National and a Regional switch for it; one list of every holiday with a
+  search and Country, Kind and State filters (no "Check all", no region
+  chips); "Clear my changes" and "Reset all", each asking first; "New in"
+  tags; a summary line; the minutes of the rhythm shown only while "Take
+  breaks" is on; the temperature bands as five fields under Advanced; a
+  note for a setting an update reset; anything this version does not know
+  listed with a Remove button. Saving moves the old `seasons:` into `shows`
+  and drops `seasonal_run` and `seasonal_pause`.
+- The "what's on today" card: tap it to read what each of today's shows is
+  about; with no country chosen it asks you to pick one. Its editor is now
+  the whole Skyfolk editor: Save writes the settings into the Skyfolk card
+  (the background card, which has no box of its own in edit mode). On a
+  dashboard kept in YAML it gives you the YAML to paste instead.
 - README: a quick start comes first.
 - A scroll no longer stops a flying sleigh or bird.
 - Ignat: a softer dream. 1 Iunie: chalk under snow.

@@ -74,7 +74,7 @@ export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 export const EDITOR_SRC = path.join(SRC, "editor");
 export const HELPERS_SRC = path.join(SRC, "helpers");
 export const TODAY_SRC = path.join(SRC, "today");
-export const EDITOR_WARN_KB = 60; // a warning above this, not a failure
+export const EDITOR_WARN_KB = 100; // a warning above this, not a failure
 export const TODAY_WARN_KB = 20; // the same for the today file
 export const HELPER_WARN_KB = 40; // the same for each helper file
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
