@@ -82,18 +82,16 @@ describe("Paște: the beat per part", () => {
     assert.equal(c("lead", 1, "afternoon", { family: "rain" }).hen, false);
     for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(c("lead", 1, phase).scene, "paint", phase);
   });
-  test("Easter night: Holy Saturday's evening and Sunday's small hours carry the light home; the small hours after Good Friday stay quiet", () => {
-    for (const rising of [false, null, undefined]) {
+  test("Easter night: the light is carried home in Sunday's small hours, after the midnight service; Saturday evening and the small hours after Good Friday stay quiet", () => {
+    for (const rising of [false, null, undefined, true]) {
       const p = c("lead", 1, "night", { rising });
-      assert.deepEqual([p.scene, p.characters, p.eve], ["candles", true, true], `Saturday evening, rising ${rising}`);
+      assert.deepEqual([p.scene, p.characters, p.hen], ["paint", false, false], `Holy Saturday's night, rising ${rising}: before the light is given`);
     }
-    const sat = c("lead", 1, "night", { rising: true });
-    assert.deepEqual([sat.scene, sat.characters, sat.hen], ["paint", false, false], "Saturday's small hours follow Good Friday");
     const sun = c("day", 0, "night", { rising: true });
-    assert.deepEqual([sun.scene, sun.characters, sun.eve], ["candles", true, false], "Sunday's small hours: the walk home");
-    for (const rising of [false, null]) assert.deepEqual([c("day", 0, "night", { rising }).scene, c("day", 0, "night", { rising }).characters], ["knock", false], "Sunday evening: the lamb asleep");
-    for (const [part, i] of [["lead", 0], ["day", 1], ["day", 2], ["after", 0], ["after", 1]]) for (const rising of [true, false]) assert.notEqual(c(part, i, "night", { rising }).scene, "candles", `${part} ${i}`);
-    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(easterNight({ part: "lead", dayIndex: 1, phase, rising: false }), false, phase);
+    assert.deepEqual([sun.scene, sun.characters], ["candles", true], "Sunday's small hours: the walk home");
+    for (const rising of [false, null, undefined]) assert.deepEqual([c("day", 0, "night", { rising }).scene, c("day", 0, "night", { rising }).characters], ["knock", false], `Sunday evening or unknown (rising ${rising}): the lamb asleep, no candles`);
+    for (const [part, i] of [["lead", 0], ["lead", 1], ["day", 1], ["day", 2], ["after", 0], ["after", 1]]) for (const rising of [true, false, null]) assert.notEqual(c(part, i, "night", { rising }).scene, "candles", `${part} ${i}`);
+    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.equal(easterNight({ part: "day", dayIndex: 0, phase, rising: true }), false, phase);
   });
   test("the candles in the weather: shielded in the rain (hands cupped, the child's in a jam jar); in wind or a storm one goes out and is lit again", () => {
     const k = (family, condition, band = "mild") => candlePlan({ family, condition, band, phase: "night" });

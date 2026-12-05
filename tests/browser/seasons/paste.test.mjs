@@ -52,9 +52,10 @@ describe("paste", () => {
     assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-tied"), actor("hen")), true);
   }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning"), timeout: 90000 });
 
-  h.test("Easter night (Holy Saturday evening): the church far off with a lit window, the houses; three walk home with candles, one is lit from another; a window warms", async (p) => {
-    await until(p, () => T.decor("church").length === 1 && T.decor("houses").length >= 1 && T.decor("cozonac").length === 1, null, 15000);
-    assert.equal(await p.evaluate(() => sfTest.DECOR.list.find((x) => x.id === "houses").data.spots.filter((s) => s.lit).length), 0, "dark at first");
+  h.test("Easter night (Sunday's small hours, after the midnight service): the church far off with a lit window, the houses; three walk home with candles, one is lit from another; a window warms", async (p) => {
+    await until(p, () => T.decor("church").length === 1 && T.decor("houses").length >= 1 && T.decor("table").length === 1, null, 15000);
+    const lit0 = await p.evaluate(() => sfTest.DECOR.list.find((x) => x.id === "houses").data.spots.filter((s) => s.lit).length);
+    assert.ok(lit0 <= 1, `one house at most lit at first: ${lit0}`);
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-look="candle"]').length === 3, null, 20000);
     assert.deepEqual((await candles(p)).map(([w]) => w).sort(), ["child", "villager", "villager"]);
     assert.ok((await candles(p)).some(([, f]) => f === 2), "one candle not lit yet");
@@ -62,9 +63,9 @@ describe("paste", () => {
     const glows = await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-look="candle-light"]')].map((g) => [getComputedStyle(g).animationName, parseFloat(g.style.width)]));
     assert.equal(glows.length, 3);
     for (const [anim, w] of glows) assert.ok(anim === "none" && w <= 30, `a small steady glow: ${anim} ${w}`);
-    await p.waitForFunction(() => sfTest.DECOR.list.find((x) => x.id === "houses")?.data.spots.some((s) => s.lit), null, { timeout: 40000, polling: 100 });
+    await p.waitForFunction((n) => sfTest.DECOR.list.find((x) => x.id === "houses")?.data.spots.filter((s) => s.lit).length > n, lit0, { timeout: 40000, polling: 100 });
     assert.ok(await p.evaluate(() => T.decor("houses").some((b) => [...b.querySelectorAll(".warm")].some((w) => w.getAnimations().length || w.style.opacity === "1"))));
-  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", 6), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", 6, true), timeout: 90000 });
 
   h.test("Easter night in the rain: umbrellas, the flames shielded by a cupped hand, the child's in a jam jar", async (p) => {
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-look="candle"]').length === 3, null, 20000);
@@ -72,16 +73,22 @@ describe("paste", () => {
     const c = await candles(p);
     assert.ok(c.filter(([w]) => w === "child").every(([, f]) => f === 5 || f === 6), `the jar: ${JSON.stringify(c)}`);
     assert.ok(c.filter(([w]) => w === "villager").every(([, f]) => f === 2 || f === 3 || f === 4), `cupped (or not lit yet): ${JSON.stringify(c)}`);
-  }, { mode: "window", cfg: cfg("lead:1", "rainy", "night", 8), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day", "rainy", "night", 8, true), timeout: 60000 });
 
   h.test("Easter night in the wind: once all are lit, the child's flame goes out on the way and the man lights it again", async (p) => {
     const lit = () => p.waitForFunction(() => { const b = [...document.querySelectorAll('#skyfolk-show [data-look="candle"] img')]; return b.length === 3 && b.every((img) => Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / parseFloat(img.parentNode.parentNode.style.width)) < 2); }, null, { timeout: 30000, polling: 50 });
     await lit();
     await p.waitForFunction(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"] [data-look="candle"] img')].some((img) => Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / parseFloat(img.parentNode.parentNode.style.width)) === 2), null, { timeout: 20000, polling: 50 });
     await lit();
-  }, { mode: "window", cfg: cfg("lead:1", "windy", "night", 6), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day", "windy", "night", 6, true), timeout: 90000 });
 
-  h.test("Easter Sunday's small hours: the light still carried home, the table laid; Sunday evening: no candles, the lamb asleep", async (p) => {
+  h.test("Holy Saturday's evening, before the light is given: no candles, no church, a quiet night", async (p) => {
+    await until(p, () => T.decor("cozonac").length === 1, null, 15000);
+    await p.waitForTimeout(6000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="candle"]').length + T.decor("church").length + T.decor("houses").length), 0, "nothing carries a light before midnight");
+  }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", 6, false), timeout: 60000 });
+
+  h.test("Easter Sunday's small hours: the light carried home, the table laid; Sunday evening: no candles, the lamb asleep", async (p) => {
     await until(p, () => T.decor("church").length === 1 && T.decor("table").length === 1, null, 15000);
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-look="candle"]').length === 3, null, 20000);
     await p.evaluate(() => { wb.setPreview({ condition: "clear-night", phase: "night", temperature: 6, rising: false }); wb.playSeasonal("paste:day"); });
