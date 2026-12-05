@@ -319,8 +319,8 @@ describe("beats and the resolver", () => {
     assert.equal(iso(e30 + 7), "2030-05-05", "an ordinary year can meet Junii too");
     assert.equal(resolveAll(e30 + 7, [sambra, junii]).map((b) => `${b.id}:${b.part}`).join("+"), "junii-brasovului:day+sambra-oilor:day");
   });
-  // Date.now() in the k-th run window of the default rhythm (1 min run + 3 min pause)
-  const inSlot = (k, fn) => { const now0 = Date.now; Date.now = () => k * 240000 + 5000; try { return fn(); } finally { Date.now = now0; } };
+  // TURN.rng returning r while fn runs (the random start of a page just opened)
+  const withRng = (r, fn) => { const rng0 = T.TURN.rng; T.TURN.rng = () => r; try { return fn(); } finally { T.TURN.rng = rng0; } };
   test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate", () => {
     const at0 = T.TURN.at;
     try {
@@ -342,21 +342,28 @@ describe("beats and the resolver", () => {
       T.TURN.at = at0;
     }
   });
-  test("a page just opened (no turn yet): the turn of the run window the clock is in, so visits at different times see each show", () => {
+  test("a page just opened (no turn yet): a random one of the shows starts, kept for the page; then they go round in a fixed order", () => {
     const at0 = T.TURN.at;
     try {
-      T.TURN.at = null;
       const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
       el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
-      assert.deepEqual([0, 1, 2, 3].map((k) => inSlot(k, () => T.seasonFor(el).id)), ["martisor", "opt-martie", "martisor", "opt-martie"]);
-      const slow = card({ ...only("martisor", "opt-martie"), seasonal_run: 2, seasonal_pause: 6, preview: { date: "2027-03-08" } });
-      slow._sc = el._sc;
-      assert.deepEqual([0, 1, 2].map((k) => inSlot(k, () => T.seasonFor(slow).id)), ["martisor", "martisor", "opt-martie"], "a window of the card's own rhythm (8 min)");
+      const start = (r, c = el) => { T.TURN.at = null; return withRng(r, () => T.seasonFor(c).id); };
+      assert.deepEqual([0, 0.49, 0.5, 0.99].map((r) => start(r)), ["martisor", "martisor", "opt-martie", "opt-martie"]);
       const three = card({ ...only("armindeni", "caloianul", "paparuda"), preview: { date: "2031-05-01" } });
       three._sc = el._sc;
-      assert.deepEqual([0, 1, 2, 3].map((k) => inSlot(k, () => T.seasonFor(three).id)), ["armindeni", "caloianul", "paparuda", "armindeni"]);
-      T.TURN.at = "paparuda";
-      assert.equal(inSlot(0, () => T.seasonFor(three).id), "paparuda", "once a window played, the turn goes on from there");
+      assert.deepEqual([0, 0.4, 0.7, 1, -1, NaN].map((r) => start(r, three)), ["armindeni", "caloianul", "paparuda", "paparuda", "armindeni", "armindeni"], "any value of the source gives one of them");
+      T.TURN.at = null;
+      withRng(0.7, () => T.seasonFor(three));
+      assert.equal(T.TURN.at, "paparuda", "the start is kept in memory");
+      assert.equal(withRng(0, () => T.seasonFor(three).id), "paparuda", "the source is asked once per page, not at every look");
+      T.TURN.at = T.CALENDAR.nextTurn(["armindeni", "caloianul", "paparuda"], "paparuda");
+      assert.equal(T.seasonFor(three).id, "armindeni", "once a window played, the turn goes on in a fixed order");
+      T.TURN.at = null;
+      const one = card({ ...only("christmas"), preview: { date: "2026-12-25" } });
+      one._sc = el._sc;
+      assert.equal(withRng(0.9, () => T.seasonFor(one).id), "christmas");
+      assert.equal(T.TURN.at, null, "a show alone takes no turn");
+      assert.equal(typeof T.TURN.rng, "function");
     } finally {
       T.TURN.at = at0;
     }

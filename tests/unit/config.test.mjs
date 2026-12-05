@@ -16,7 +16,7 @@ describe("setConfig", () => {
   });
   test("defaults, and given keys win", () => {
     const el = card();
-    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3, entity: "weather.test" });
+    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
     assert.equal(card({ sun: "sun.other", seasonal: false })._config.sun, "sun.other");
     assert.equal(card({ seasonal: false })._config.seasonal, false);
   });
@@ -117,20 +117,52 @@ describe("clamps", () => {
     paint({}, "sunny|afternoon|false|cool");
     assert.equal(s.getPropertyValue("--app-header-text-color"), "", "removed by day");
   });
-  test("seasonal_run 0.25–10 min, seasonal_pause 0.5–240 min", () => {
-    const run = (v) => SHOW.runMs({ seasonal_run: v }), pause = (v) => SHOW.pauseMs({ seasonal_pause: v });
+  test("breaks: off by default (continuous play, a window of one minute, the next at the start delay)", () => {
+    const el = card();
+    assert.equal(el._config.breaks, false);
+    assert.equal(SHOW.runMs(el._config), 60000);
+    assert.equal(SHOW.pauseMs(el._config), SHOW.FIRST, "no rest: the next window at the usual start delay");
+    assert.equal(SHOW.idleMs(el._config), 180000, "nothing due: the next look after 3 minutes (a change nudges it)");
+    assert.equal(SHOW.coolMs(el._config), 0, "no cool-down without breaks");
+    assert.equal(SHOW.runMs(card({ play_minutes: 5 })._config), 60000, "play_minutes applies only with breaks");
+    assert.equal(SHOW.runMs(card({ breaks: "yes" })._config), 60000, "only true switches breaks on");
+  });
+  test("with breaks: play_minutes and break_minutes, whole minutes 1–99", () => {
+    const run = (v) => SHOW.runMs(card({ breaks: true, play_minutes: v })._config), pause = (v) => SHOW.pauseMs(card({ breaks: true, break_minutes: v })._config);
     assert.equal(run(undefined), 60000);
-    assert.equal(run(1), 60000);
-    assert.equal(run(0.1), 15000);
-    assert.equal(run(0.25), 15000);
-    assert.equal(run(100), 600000);
-    assert.equal(run("2"), 120000);
-    assert.equal(run("x"), 60000);
-    assert.equal(run(0), 60000, "0 is falsy: the default");
+    assert.equal(run(2), 120000);
+    assert.equal(run(2.4), 120000, "rounded");
+    assert.equal(run(2.5), 180000, "rounded");
+    assert.equal(run(0), 60000, "limited to 1");
+    assert.equal(run(0.25), 60000, "limited to 1");
+    assert.equal(run(-5), 60000);
+    assert.equal(run(1000), 99 * 60000, "limited to 99");
+    assert.equal(run("7"), 7 * 60000, "a number as text");
+    for (const v of ["x", "", null, NaN, Infinity, true, [], {}]) assert.equal(run(v), 60000, `${String(v)}: the default`);
     assert.equal(pause(undefined), 180000);
-    assert.equal(pause(0.1), 30000);
-    assert.equal(pause(1000), 240 * 60000);
-    assert.equal(pause(-5), 30000);
+    assert.equal(pause(10), 600000);
+    assert.equal(pause(0), 60000);
+    assert.equal(pause(240), 99 * 60000);
+    assert.equal(pause("abc"), 180000);
+    const c = card({ breaks: true, play_minutes: 2 })._config;
+    assert.equal(SHOW.idleMs(c), 180000, "nothing due: the next look after the rest");
+    assert.equal(SHOW.coolMs(c), SHOW.COOL);
+    assert.deepEqual([c.play_minutes, card({ play_minutes: 3.7 })._config.play_minutes, card({ break_minutes: "x" })._config.break_minutes], [2, 4, 3], "the card keeps the checked numbers");
+  });
+  test("seasonal_run and seasonal_pause are no longer read", () => {
+    const c = card({ seasonal_run: 10, seasonal_pause: 30 })._config;
+    assert.equal(SHOW.runMs(c), 60000);
+    assert.equal(SHOW.pauseMs(c), SHOW.FIRST);
+  });
+  test("bands: whole degrees, limited to -60…60; junk keys and values are left out", () => {
+    const b = (v) => card({ bands: v })._config.bands;
+    assert.deepEqual(b({ cold: 7.6, mild: "20" }), { cold: 8, mild: 20 });
+    assert.deepEqual(b({ freezing: -100, warm: 200 }), { freezing: -60, warm: 60 });
+    assert.deepEqual(b({ freezing: -3 }), { freezing: -3 }, "a bound below 0 is kept");
+    assert.deepEqual(b({ hot: 40, cold: "x", cool: null }), {}, "not a band, not a number: left out (the default applies)");
+    assert.equal(b("warm"), undefined, "not a map: no bands (the defaults)");
+    assert.equal(b(undefined), undefined);
+    assert.equal(card({ feels_like: false, bands: { cold: 2.4 } }, hass("sunny", { temperature: 2.2 }))._sc.band, "cool", "2.4 reads as 2, so 2.2 is above it");
   });
   test("scheduler constants: first window 1.8 s after appearing, 60 s cool-down", () => {
     assert.equal(SHOW.FIRST, 1800);
@@ -161,6 +193,11 @@ describe("scene from the states", () => {
     const el = card({}, { states: {} });
     assert.equal(el._sc.condition, "unavailable");
     assert.equal(el._sc.band, "cool");
+  });
+  test("a configured weather entity that does not exist keeps the neutral sky (decided 5 December 2026), unlike no weather entity at all", () => {
+    const el = card({ entity: "weather.gone" }, { states: { "weather.other": { state: "sunny", attributes: { temperature: 20 } } }, themes: { darkMode: false } });
+    assert.deepEqual([el._sc.condition, el._sc.band, el._sc.noWeather, T.SF.FAMILY[el._sc.condition] || "cloudy"], ["unavailable", "cool", false, "cloudy"], "not the first weather entity, not a clear sky");
+    assert.equal(el.shadowRoot.querySelector(".t").textContent, "Weather unavailable");
   });
   test("custom bands through the card", () => {
     assert.equal(card({ feels_like: false, bands: { mild: 18, warm: 20 } }, hass("sunny", { temperature: 22 }))._sc.band, "hot");

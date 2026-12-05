@@ -160,15 +160,18 @@ preview:                      # force any subset of the inputs
   card's own log of the real weather (docs/DECISIONS.md, "Puddles after
   rain"). The option `puddles: false` switches them off. A second Skyfolk card on
   the view is never a card for puddles, caps or characters (its strip stays clear).
-- For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
-  looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
+- For quick tests with breaks, the smallest values are `play_minutes: 1`
+  and `break_minutes: 1` (whole minutes only). The browser suites shorten
+  the minute itself (`SHOW.MINUTE` through the test hook; `rhythm()` in
+  `tests/browser/lib/helpers.mjs`); a dashboard has no such option.
 
 ## Schedule
 
 - About 1.8 s after the card appears, an **active window** starts for the
   season the calendar resolves (dev/SEASONS.md: `day` > `lead` > `after`,
   then the nearer main day; else a weather moment whose weather holds). Within it,
-  the season's sequence loops for `seasonal_run` minutes (default 1), with a
+  the season's sequence loops for one minute (with `breaks: true`, for
+  `play_minutes`, default 1, a whole number from 1 to 99), with a
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
   still finishes, so a window can run over by one sequence; then the
@@ -206,26 +209,35 @@ preview:                      # force any subset of the inputs
 - **Shows that take turns.** When several shows are due on a date (main
   days on the same date, or lead-ups or afterglows as near to their main
   days), each window plays one of them, in turn by id: in the first window
-  after the page opens the one the clock gives (the run window, a run and
-  a pause long, that the time falls in), then the next after the one the
+  after the page opens one chosen at random (`TURN.rng`, `Math.random`; the
+  tests give their own), kept in `TURN.at`, then the next after the one the
   last window played (`TURN.at` in core/80-seasons.js; in memory, never
-  stored; a window cut short passes the turn on too). A show whose phase
+  stored; a window cut short passes the turn on too). Only holidays take
+  turns: everyday shows are never in the rotation. A show whose phase
   gate is closed, or whose file is not here, is passed over for that
   window; a running window goes on while its show is among those due
   (`dueOwn`), whoever's turn it is. The turn passing on is not a change of
-  what is due: the next show comes after the pause. All their files are
-  loaded; a look waits only for the file of the show it picks.
-- Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
-  decoration stays on screen during the pause (the snow caps). Then the next
-  window starts, and so on while the card stays on screen. When nothing is
-  due, the scheduler looks again after the pause too.
+  what is due: the next show comes after the rest (at once without
+  breaks). All their files are loaded; a look waits only for the file of
+  the show it picks.
+- **Without breaks** (`breaks: false`, the default) the next window starts
+  at the usual start delay (about 1.8 s, `SHOW.pauseMs`) after one ends,
+  with no cool-down. **With breaks** (`breaks: true`) a **rest** of
+  `break_minutes` (default 3, a whole number from 1 to 99) follows each
+  window. Only weather-tied decoration stays on screen between windows (the
+  snow caps). When nothing is due, the scheduler looks again after the rest,
+  or after 3 minutes without breaks (`SHOW.idleMs`). `seasonal_run` and
+  `seasonal_pause` are no longer read. `SHOW.MINUTE` (60000) is the length
+  of a minute of `play_minutes` and `break_minutes`; only the browser
+  suites change it.
 - **An idle card reacts at once.** While no window runs and a look is
   pending, the card's state updates (`set hass`, which also follows a
   preview change) are compared with what was due at the last look
   (`SHOW.due()`): the show resolved now, its part and day, whether its phase
   gate lets it play, and the phase of the day. When that changed and a show
   may play now, the next look comes forward to the usual start delay (about
-  1.8 s), still not within 60 s of the last window's end (`SHOW.nudge()`).
+  1.8 s), with breaks still not within 60 s of the last window's end
+  (`SHOW.nudge()`).
   So snow brings the snowman within seconds, a date that rolls into a
   holiday (sun.sun moving `next_midnight` on at solar midnight) starts its
   show, the next day of a story starts at once, and a part limited to some
@@ -236,13 +248,13 @@ preview:                      # force any subset of the inputs
   window (the window's own checks between sequences handle it), and when the
   window ends with something else due than what it played (the date moved
   into a holiday while the snowman played), the next look comes after the
-  60 s cool-down instead of the pause.
+  60 s cool-down (with breaks; at once without) instead of the rest.
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.
 - A hidden tab stops everything at once. When the tab comes back, a fresh
-  window starts about 1.8 s later, but at most once a minute after the last
-  window ended (so quick tab flicks don't replay it). The same rule applies
+  window starts about 1.8 s later; with breaks, at most once a minute after
+  the last window ended (so quick tab flicks don't replay it). The same rule applies
   when the card reappears after you navigate away and back.
 - Santa passes alternate the side he enters from and start on a random one of
   the three top platforms on that side (see "The keep-clear zone"), so the

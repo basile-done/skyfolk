@@ -9,7 +9,7 @@ import { XMAS, SOON, until, frames, capsSettled, santaOnCard } from "./lib/helpe
 const h = harness();
 // Christmas for ten minutes: tests that wait for Santa's passes must not
 // meet the end of the one-minute window on a slow machine.
-const LONG_XMAS = { ...XMAS, seasonal_run: 10 };
+const LONG_XMAS = { ...XMAS, breaks: true, play_minutes: 10 };
 
 describe("dialogs", () => {
   h.test("show-dialog hides the caps until dialog-closed; then back at the right tops", async (p) => {

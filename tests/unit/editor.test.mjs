@@ -151,10 +151,11 @@ describe("the card's editor and the picker", () => {
       console.warn = warn;
     }
   });
-  test("the picker entry links the README; no weather suggestion (not decided)", () => {
+  test("the picker entry links the README; no weather pre-fill (decided 5 December 2026)", () => {
     const entry = window.customCards.find((c) => c.type === "skyfolk-card");
     assert.equal(entry.documentationURL, "https://github.com/basile-done/skyfolk#configuration");
     assert.equal("getEntitySuggestion" in entry, false);
+    assert.equal("getEntitySuggestion" in T.SkyfolkCard, false);
   });
 });
 
@@ -255,8 +256,8 @@ describe("the editor preview (core)", () => {
 const CASES = [
   {},
   { type: "custom:skyfolk-card" },
-  { type: "custom:skyfolk-card", entity: "weather.x", sun: "sun.other", intensity: 0.8, feels_like: false, band_strength: 1.2, phase_strength: 0.5, seasonal: false, seasonal_run: 2, seasonal_pause: 10 },
-  { type: "custom:skyfolk-card", sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3, entity: "" },
+  { type: "custom:skyfolk-card", entity: "weather.x", sun: "sun.other", intensity: 0.8, feels_like: false, band_strength: 1.2, phase_strength: 0.5, seasonal: false, breaks: true, play_minutes: 2, break_minutes: 10 },
+  { type: "custom:skyfolk-card", sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "" },
   { shows: {} },
   { shows: { cultures: [] } },
   { shows: { cultures: ["romania"] } },
@@ -320,8 +321,8 @@ describe("the canonical form", () => {
     assert.equal(text(canonical({ shows: { everyday: { snowman: false }, holidays: { rusalii: false }, cultures: [] } })),
       `{"shows":{"cultures":[],"everyday":{"snowman":false}}}`);
     // the old seasons: moves into shows, in the README's place
-    assert.equal(text(canonical({ type: "custom:skyfolk-card", entity: "weather.home", seasons: { snowman: false, rusalii: false }, seasonal_run: 2 })),
-      '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"holidays":{"rusalii":false},"everyday":{"snowman":false}},"seasonal_run":2}');
+    assert.equal(text(canonical({ type: "custom:skyfolk-card", entity: "weather.home", seasons: { snowman: false, rusalii: false }, play_minutes: 2 })),
+      '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"holidays":{"rusalii":false},"everyday":{"snowman":false}},"play_minutes":2}');
     assert.equal(text(canonical(CASES[14])), '{"type":"custom:skyfolk-card","foo":1,"shows":{"holidays":{"ignat":false,"zz-future":true},"extra":1},"seasons":{"zz-old":false}}');
     assert.equal(text(canonical(CASES[15])), text(CASES[15]), "Home Assistant's keys and the options without a control are kept as they are");
   });
@@ -386,11 +387,11 @@ describe("the changes", () => {
     assert.equal(text(CHANGE.option(start, "entity", undefined)), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(CHANGE.option(start, "intensity", 1)), text(start));
     assert.equal(CHANGE.option(start, "intensity", 0.83).intensity, 0.83, "taken as typed: the card clamps what it reads");
-    assert.equal(CHANGE.option(start, "seasonal_pause", "7.3").seasonal_pause, 7.3);
-    for (const v of [11, 0, "0.", "", undefined, null, "abc", NaN]) assert.equal(CHANGE.option(start, "seasonal_run", v), start, `${v}: being typed, nothing changes`);
+    assert.equal(CHANGE.option(start, "break_minutes", "7").break_minutes, 7);
+    for (const v of [100, 0, 7.3, "7.3", "0.", "", undefined, null, "abc", NaN]) assert.equal(CHANGE.option(start, "play_minutes", v), start, `${v}: not a whole number from 1 to 99, nothing changes`);
     assert.equal(text(CHANGE.option(start, "sun", "")), text(start), "the sun cleared: sun.sun, not written");
     assert.equal(text(CHANGE.option(start, "seasonal", false)), '{"type":"custom:skyfolk-card","entity":"weather.home","seasonal":false}');
-    assert.equal(text(CHANGE.option({ type: "custom:skyfolk-card", seasonal_pause: 5 }, "intensity", 0.5)), '{"type":"custom:skyfolk-card","intensity":0.5,"seasonal_pause":5}', "a new key goes where the README puts it");
+    assert.equal(text(CHANGE.option({ type: "custom:skyfolk-card", break_minutes: 5 }, "intensity", 0.5)), '{"type":"custom:skyfolk-card","intensity":0.5,"break_minutes":5}', "a new key goes where the README puts it");
   });
   test("the old seasons: moves on the first change, and is untouched without one", () => {
     const old = { type: "custom:skyfolk-card", seasons: { snowman: false, christmas: false, ignat: true } };
@@ -565,7 +566,7 @@ describe("the editor file", () => {
   });
   test("the toolkit handed to the editor has every core name it uses", () => {
     const kit = T.editorKit();
-    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsProblem", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard"]) assert.ok(n in kit, n);
+    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsReadable", "showsCanonical", "showsFollow", "showsSet", "showsClear", "settingsGate", "versionsFor", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard"]) assert.ok(n in kit, n);
   });
 });
 

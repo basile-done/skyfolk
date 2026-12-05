@@ -92,7 +92,7 @@ if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag,
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
 // has played, for at most two minutes from the pick, or until a cancel
 // (null). Once a window has started nothing is looked at or expires until it
-// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// ends (a long play_minutes, a dialog closed late): motion stays forced for
 // the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {

@@ -22,16 +22,19 @@ const SCHEMA = {
     const options = [...Object.entries(CULTURES).map(([value, label]) => ({ value, label })), ...extra.filter((c) => !CULTURES[c]).map((c) => ({ value: c, label: c }))];
     return [{ name: "cultures", selector: { select: { multiple: true, mode: options.length >= 7 ? "dropdown" : "list", options } } }];
   },
-  // until the rhythm option (#10) is built: today's two timers
-  rhythm: [{ type: "grid", name: "", column_min_width: "160px", schema: [
-    { name: "seasonal_run", selector: NUM(...NUMBERS.seasonal_run, "box", "min") },
-    { name: "seasonal_pause", selector: NUM(...NUMBERS.seasonal_pause, "box", "min") },
-  ] }],
+  // the rhythm (#10): continuous play, or breaks with two whole-minute fields
+  rhythm: [
+    { name: "breaks", selector: { boolean: {} } },
+    { type: "grid", name: "", column_min_width: "160px", schema: [
+      { name: "play_minutes", selector: NUM(...NUMBERS.play_minutes, "box", "min") },
+      { name: "break_minutes", selector: NUM(...NUMBERS.break_minutes, "box", "min") },
+    ] },
+  ],
   sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.
-const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], cultures: ["cultures"], rhythm: ["seasonal_run", "seasonal_pause"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
+const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], cultures: ["cultures"], rhythm: ["breaks", "play_minutes", "break_minutes"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
 
 // Which form draws the plain options: Home Assistant's when it is defined
 // (now, or within 2 seconds), else the editor's own. One console line says
@@ -221,7 +224,7 @@ class Editor {
     const sum = summary(cfg), off = cfg.seasonal === false;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (slot === "cultures") {
-        const extra = readable(cfg) ? culturesOf(cfg) : [];
+        const extra = readable(cfg) ? followedCalendars(cfg) : [];
         const key = JSON.stringify(extra.filter((c) => !CULTURES[c]));
         if (el.sfKey !== key) { el.sfKey = key; el.schema = SCHEMA.cultures(extra); }
         el.disabled = off;

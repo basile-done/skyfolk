@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
-import { until, SOON, LATER, only } from "./lib/helpers.mjs";
+import { until, SOON, LATER, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "lib", "instrument.js");
@@ -107,8 +107,9 @@ for (const haform of [true, false]) {
         assert.deepEqual(cultures[0], { value: "romania", label: "Romania" }, "Romania first");
         assert.deepEqual(got.cultures.schema, [{ name: "cultures", selector: { select: { multiple: true, mode: "list", options: cultures } } }]);
         assert.deepEqual(got.cultures.data, { cultures: ["romania"] });
-        assert.deepEqual(got.rhythm.schema[0].schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.mode]), [["seasonal_run", 0.25, 10, "box"], ["seasonal_pause", 0.5, 240, "box"]]);
-        assert.deepEqual(got.rhythm.data, { seasonal_run: 0.8, seasonal_pause: 3 });
+        assert.deepEqual(got.rhythm.schema[0], { name: "breaks", selector: { boolean: {} } });
+        assert.deepEqual(got.rhythm.schema[1].schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.mode]), [["play_minutes", 1, 99, "box"], ["break_minutes", 1, 99, "box"]]);
+        assert.deepEqual(got.rhythm.data, { breaks: false, play_minutes: 2, break_minutes: 3 });
         assert.deepEqual(got.sky.schema.map((f) => [f.name, f.selector.number.min, f.selector.number.max, f.selector.number.step, f.selector.number.mode]), [["intensity", 0.3, 1.5, 0.05, "slider"], ["band_strength", 0.5, 1.6, 0.05, "slider"], ["phase_strength", 0.3, 1.5, 0.05, "slider"]]);
         assert.deepEqual(got.sky.data, { intensity: 0.8, band_strength: 1, phase_strength: 1 });
         assert.deepEqual(got.advanced.schema, [{ name: "sun", selector: { entity: { domain: "sun" } } }]);
@@ -120,7 +121,7 @@ for (const haform of [true, false]) {
         await p.evaluate(() => haForm("sky").fire({ intensity: 0.5, band_strength: 1, phase_strength: 1 }));
         const c = await p.evaluate(() => ({ changes: window.changes, leaks: window.leaks }));
         assert.equal(c.changes.length, 1);
-        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 0.5, seasonal_run: 0.8 }, bubbles: true, composed: true });
+        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 0.5, play_minutes: 2 }, bubbles: true, composed: true });
         assert.deepEqual(c.leaks, [], "the form's own value-changed stays inside the editor");
         // the editor takes the config Home Assistant hands back, and the forms follow
         await p.evaluate(() => window.ed.setConfig(window.changes[0].config));
@@ -128,16 +129,16 @@ for (const haform of [true, false]) {
         // the entity cleared, the default written back: keys removed
         await p.evaluate(() => haForm("weather").fire({ entity: "weather.home", feels_like: true }));
         await p.evaluate(() => haForm("weather").fire({ entity: undefined, feels_like: true }));
-        await p.evaluate(() => haForm("rhythm").fire({ seasonal_run: 1, seasonal_pause: 3 }));
+        await p.evaluate(() => haForm("rhythm").fire({ breaks: false, play_minutes: 1, break_minutes: 3 }));
         const last = await p.evaluate(() => window.changes.map((x) => x.config));
-        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.5, seasonal_run: 0.8 });
-        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 0.5, seasonal_run: 0.8 });
+        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 0.5, play_minutes: 2 });
+        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 0.5, play_minutes: 2 });
         assert.deepEqual(last[3], { type: "custom:skyfolk-card", intensity: 0.5 });
         // calendars: none
         await p.evaluate(() => haForm("cultures").fire({ cultures: [] }));
         await helpers(p);
         assert.deepEqual(await p.evaluate(() => [$last().config.shows, $ed(".lbl").textContent]), [{ cultures: [] }, `custom · 0 of ${(await counts(p)).all} holidays · 2 everyday shows`]);
-      }, { haform, cfg: { type: "custom:skyfolk-card", seasonal_run: 0.8, intensity: 0.8 } });
+      }, { haform, cfg: { type: "custom:skyfolk-card", play_minutes: 2, intensity: 0.8 } });
     } else {
       edTest("the editor's own form: entity list, switch, slider and calendars work and write the canonical config", async (p) => {
         await ready(p);
@@ -158,7 +159,7 @@ for (const haform of [true, false]) {
         assert.deepEqual(read.labels, ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
         assert.equal(read.helper, "Empty: follows the first weather entity (now weather.backyard)");
         assert.deepEqual(read.range, [["intensity", "0.3", "1.5", "0.05", "1"], ["band_strength", "0.5", "1.6", "0.05", "1"], ["phase_strength", "0.3", "1.5", "0.05", "1"]]);
-        assert.deepEqual(read.boxes, [["seasonal_run", "1"], ["seasonal_pause", "3"]]);
+        assert.deepEqual(read.boxes, [["play_minutes", "1"], ["break_minutes", "3"]]);
         assert.deepEqual(read.cultures, await p.evaluate(() => Object.keys(sfTest.CULTURES).map((c) => [c, c === "romania"])), "every calendar, Romania alone ticked");
         const weather = p.locator("sf-form").first();
         await weather.locator("select").selectOption("weather.home");
@@ -272,14 +273,14 @@ for (const haform of [true, false]) {
       await ready(p);
       await helpers(p);
       await p.getByText("Rhythm", { exact: true }).click();
-      const run = p.locator('[data-slot="rhythm"] ha-form input[data-name="seasonal_run"]');
-      const pause = p.locator('[data-slot="rhythm"] ha-form input[data-name="seasonal_pause"]');
+      const run = p.locator('[data-slot="rhythm"] ha-form input[data-name="play_minutes"]');
+      const pause = p.locator('[data-slot="rhythm"] ha-form input[data-name="break_minutes"]');
       assert.equal(await run.inputValue(), "1");
       await run.click();
       await run.press("Control+a");
-      await run.pressSequentially("0.5");
-      assert.equal(await run.inputValue(), "0.5", "the field reads what was typed");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5 });
+      await run.pressSequentially("5");
+      assert.equal(await run.inputValue(), "5", "the field reads what was typed");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", play_minutes: 5 });
       // emptied to type a new number: it stays empty while the user types
       await pause.click();
       await pause.press("End");
@@ -287,7 +288,7 @@ for (const haform of [true, false]) {
       assert.equal(await pause.inputValue(), "", "not refilled with the default");
       await pause.pressSequentially("10");
       assert.equal(await pause.inputValue(), "10");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", play_minutes: 5, break_minutes: 10 });
       // something out of range changes nothing; on leaving the field it shows the configuration again
       await run.click();
       await run.press("Control+a");
@@ -295,8 +296,8 @@ for (const haform of [true, false]) {
       assert.equal(await run.inputValue(), "0");
       await p.keyboard.press("Tab");
       await p.getByRole("searchbox", { name: "Search holidays" }).click();
-      await until(p, () => window.ed.shadowRoot.querySelector('[data-slot="rhythm"] ha-form').shadowRoot.querySelector('[data-name="seasonal_run"]').value === "0.5");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", seasonal_run: 0.5, seasonal_pause: 10 });
+      await until(p, () => window.ed.shadowRoot.querySelector('[data-slot="rhythm"] ha-form').shadowRoot.querySelector('[data-name="play_minutes"]').value === "5");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", play_minutes: 5, break_minutes: 10 });
     }, { haform });
 
     edTest("reduced motion: the note says so and the preview buttons stay on (the preview forces motion)", async (p) => {
@@ -460,7 +461,7 @@ describe("a preview picked in the editor", () => {
     await p.evaluate(() => mock.closeDialog());
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
-  }, { cfg: { ...only(), seasonal_run: 0.25 } });
+  }, { cfg: { ...only(), ...rhythm(0.25) } });
 
   h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {
     await p.evaluate(() => {
@@ -483,7 +484,7 @@ describe("a preview picked in the editor", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), false, "forced while the preview runs");
     await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
     assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), true, "reduced motion rules again once it has played");
-  }, { cfg: { ...only(), seasonal_run: 0.25 }, reduced: true });
+  }, { cfg: { ...only(), ...rhythm(0.25) }, reduced: true });
 
   h.test("Cancel forgets the pick", async (p) => {
     await p.evaluate(() => {

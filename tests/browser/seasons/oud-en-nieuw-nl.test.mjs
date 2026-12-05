@@ -19,7 +19,7 @@ import { until, only } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "oud-en-nieuw-nl";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, seasonal_run: 3, preview: { condition, phase, ...o } });
+const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
 // The frame one of the show's things shows now (-1: not drawn).
 const frameOf = (p, id) => p.evaluate((id) => { const e = document.querySelector(`[data-on="${id}"]`); return e ? +e.dataset.frame : -1; }, id);

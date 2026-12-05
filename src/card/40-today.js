@@ -20,7 +20,7 @@ const TODAY = {
 function todaySource(cfg, hass) {
   for (const c of SkyfolkCard._live) if (c._config && c._sc) return c;
   const o = Object.create(SkyfolkCard.prototype);
-  o._config = { ...CONFIG_DEFAULTS, ...cfg };
+  o._config = cardSettings(cfg); // gated by version, defaults filled in, as the Skyfolk card's
   o._hass = hass || { states: {} };
   o._sc = o._scene(o._hass);
   return o;
@@ -33,7 +33,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   setConfig(config) {
     config = config || {};
-    const bad = showsProblem(config);
+    const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();

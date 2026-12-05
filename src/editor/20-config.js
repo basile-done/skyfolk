@@ -16,26 +16,29 @@
 //     text;
 //   - everything the editor has no control for is kept as it is, and so is a
 //     shows part it cannot read (the card refuses it; the editor says so).
-// Which shows are on comes from the core (seasonOn, preselected), so the
-// card and the editor cannot disagree.
+// Which shows are on, and the smallest form of the shows part, come from the
+// core (seasonOn, preselected, showsCanonical, showsFollow, showsSet,
+// showsClear), so the card and the editor cannot disagree. A value stored
+// under another version of its setting is dropped on the first write
+// (settingsGate), and `versions` is written for settings above version 1
+// (versionsFor).
 
 // The README's order of the options.
-const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "seasonal_run", "seasonal_pause", "seasonal_preview", "preview"];
+const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
 const UNCONTROLLED = ["bands", "preview", "seasonal_preview"];
 // The number fields: [lowest, highest, step], the card's own ranges.
 const NUMBERS = {
   intensity: [0.3, 1.5, 0.05], band_strength: [0.5, 1.6, 0.05], phase_strength: [0.3, 1.5, 0.05],
-  seasonal_run: [0.25, 10, 0.25], seasonal_pause: [0.5, 240, 0.5],
+  play_minutes: [1, 99, 1], break_minutes: [1, 99, 1],
 };
+// The number fields that take whole numbers only (docs/DECISIONS.md, "Input rules").
+const WHOLE = ["play_minutes", "break_minutes"];
 
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
 const byId = (id) => SEASONS.find((s) => s.id === id) || null;
-// Is id a show this map switches (holidays: a known holiday; everyday: a known everyday show)?
-const inMap = (id, map) => { const s = byId(id); return !!s && isEveryday(s) === (map === "everyday"); };
-const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
 // calendar of a newer release, kept), alphabetically; each once.
@@ -43,30 +46,14 @@ function sortCultures(list) {
   const ids = Object.keys(CULTURES), rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
   return [...new Set(list)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
+// The calendars a card follows at least half of.
+const followedCalendars = (cfg) => sortCultures(Object.entries(followedGroups(cfg)).filter(([, g]) => g.national || g.regional).map(([c]) => c));
 
 // Can the editor read the shows part (shows and the old seasons)?
-const readable = (cfg) => !showsProblem(cfg) && (cfg.seasons == null || isPlainMap(cfg.seasons));
+const readable = showsReadable;
 
 // The shows part in its canonical form → { shows, seasons } (null: no key).
-function writeShows(cfg) {
-  const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
-  const cultures = sortCultures(culturesOf(cfg));
-  const holidays = {}, everyday = {};
-  for (const s of SEASONS) {
-    const on = seasonOn(s, cfg);
-    if (on !== preselected(s, cultures)) (isEveryday(s) ? everyday : holidays)[s.id] = on;
-  }
-  // ids the build does not know, or a known id in the other map: kept where they were
-  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) if (!inMap(id, k)) m[id] = sh[k][id];
-  const rest = {};
-  for (const id of Object.keys(old)) if (!byId(id)) rest[id] = old[id];
-  const shows = {};
-  if (!sameSet(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
-  if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
-  if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
-  for (const k of Object.keys(sh)) if (!["cultures", "holidays", "everyday"].includes(k)) shows[k] = sh[k]; // a key of a newer release
-  return { shows: Object.keys(shows).length ? shows : null, seasons: Object.keys(rest).length ? rest : null };
-}
+const writeShows = showsCanonical;
 
 // The keys in their places: those of `had` keep their order; each new one
 // goes before the first known key that the README's table puts after it.
@@ -83,7 +70,7 @@ function ordered(out, had) {
 // The canonical form of a configuration. had: the keys of the configuration
 // before the change (their order is kept).
 function canonical(cfg, had) {
-  const src = isPlainMap(cfg) ? cfg : {};
+  const src = settingsGate(isPlainMap(cfg) ? cfg : {}).config;
   const out = {};
   for (const [k, v] of Object.entries(src)) {
     if (Object.prototype.hasOwnProperty.call(CONFIG_DEFAULTS, k) && v === CONFIG_DEFAULTS[k]) continue;
@@ -97,6 +84,9 @@ function canonical(cfg, had) {
     if (w.shows) out.shows = w.shows;
     if (w.seasons) out.seasons = w.seasons;
   }
+  const v = versionsFor(out);
+  if (v) out.versions = v;
+  else delete out.versions;
   return ordered(out, had || Object.keys(src));
 }
 
@@ -109,7 +99,7 @@ function fit(key, v) {
   const r = NUMBERS[key];
   if (!r) return v;
   const n = typeof v === "number" ? v : v === "" || v == null ? NaN : Number(v);
-  return Number.isFinite(n) && n >= r[0] && n <= r[1] ? n : null;
+  return Number.isFinite(n) && n >= r[0] && n <= r[1] && (!WHOLE.includes(key) || Number.isInteger(n)) ? n : null;
 }
 
 // The changes the editor makes: each takes the configuration and returns
@@ -126,47 +116,32 @@ const CHANGE = {
   // Switches by id: { rusalii: false, snowman: true }. Unknown ids are ignored.
   shows(cfg, set) {
     if (!readable(cfg)) return cfg;
-    const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(sh.holidays || {}) }, everyday = { ...(sh.everyday || {}) };
-    for (const [id, on] of Object.entries(set)) {
-      const s = byId(id);
-      if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on;
-    }
-    sh.holidays = holidays;
-    sh.everyday = everyday;
-    return canonical({ ...cfg, shows: sh }, Object.keys(cfg));
+    return canonical(showsSet(cfg, set), Object.keys(cfg));
   },
-  // The calendars in force. Changes made by hand that still differ from the
-  // new preselection stay; those that no longer differ go.
+  // The calendars followed, as a list of calendar ids: a calendar added is
+  // followed whole (its national and its regional holidays), one left out
+  // is no longer followed; one that stays keeps its halves. Hand-made
+  // changes follow the core's rules (showsFollow).
   cultures(cfg, list) {
     if (!readable(cfg)) return cfg;
-    const before = Object.fromEntries(holidaysOf().map((s) => [s.id, seasonOn(s, cfg)]));
-    const pre = Object.fromEntries(holidaysOf().map((s) => [s.id, preselected(s, culturesOf(cfg))]));
-    // a holiday the user had not changed follows the new calendars
-    const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}), cultures: sortCultures(list.map(String)) };
-    const holidays = {};
-    for (const s of holidaysOf()) if (before[s.id] !== pre[s.id]) holidays[s.id] = before[s.id];
-    for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) if (!inMap(id, "holidays")) holidays[id] = v;
-    sh.holidays = holidays;
-    const c = { ...cfg, shows: sh };
-    if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(([id]) => !byId(id) || isEveryday(byId(id))));
+    const want = list.map(String), had = followedCalendars(cfg);
+    let c = cfg;
+    for (const x of had) if (!want.includes(x)) c = showsFollow(c, x, null, false);
+    for (const x of want) if (!had.includes(x)) c = showsFollow(c, x, null, true);
+    if (c === cfg) c = withShows(cfg);
     return canonical(c, Object.keys(cfg));
   },
-  // "Back to <calendar>": every holiday as the calendars preselect it.
+  // "Back to <calendar>": every holiday as the followed groups say.
   back(cfg) {
     if (!readable(cfg)) return cfg;
-    const keep = ([id]) => !inMap(id, "holidays");
-    const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) };
-    if (isPlainMap(sh.holidays)) sh.holidays = Object.fromEntries(Object.entries(sh.holidays).filter(keep));
-    const c = { ...cfg, shows: sh };
-    if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(keep));
-    return canonical(c, Object.keys(cfg));
+    return canonical(showsClear(cfg), Object.keys(cfg));
   },
 };
 
 // The values the forms show: every option with its default filled in.
 function effective(cfg) {
   const d = { ...CONFIG_DEFAULTS, ...cfg };
-  return { ...d, entity: typeof cfg.entity === "string" ? cfg.entity : "", cultures: readable(cfg) ? sortCultures(culturesOf(cfg)) : [] };
+  return { ...d, entity: typeof cfg.entity === "string" ? cfg.entity : "", cultures: readable(cfg) ? followedCalendars(cfg) : [] };
 }
 
 // The label line under "Shows": "Romania", "Romania (custom)" or "custom",

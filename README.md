@@ -209,15 +209,20 @@ All options:
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
 | `band_strength` | `1` | How far the temperature pushes the colours, 0.5–1.6. |
 | `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
-| `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
+| `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`; for example `[romania]` or `[france, germany]`; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
-| `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
-| `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
+| `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
+| `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
+| `break_minutes` | `3` | With breaks: minutes of rest between two runs, a whole number from 1 to 99. |
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
 | `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
+| `versions` | none | Written by the visual editor, never by hand: the version of a setting chosen under a version above 1, e.g. `{ breaks: 2 }`. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. |
+
+`seasonal_run` and `seasonal_pause` (the old rhythm) are no longer read:
+the shows play without a pause unless you set `breaks: true`.
 
 While a preview is active the strip shows a small PREVIEW tag. The developer
 options and the card's methods are described in

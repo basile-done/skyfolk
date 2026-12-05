@@ -27,9 +27,10 @@ src/
   core/60-show.js           ShowRun: one window's overlay, animations, timers, listeners
   core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following,
                             picking cards, drawing pictures, puff, LOOKS
-  core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS
+  core/75-settings.js       the settings: their versions (SETTINGS), the defaults, whole numbers
+  core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS, which shows are on
   core/85-loader.js         LOADER: loads show files when they are due, and the helper files they name
-  core/90-schedule.js       SHOW: the run / pause rhythm
+  core/90-schedule.js       SHOW: the windows, continuous or with breaks
   seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted),
                             built into dist/skyfolk-show-<id>.js
   seasons/_template.js      the commented template (not shipped)
@@ -159,11 +160,11 @@ decides, in this order:
 4. Shows still level **take turns**: two or more main days on one date
    (whatever the number of main days each has: Mărțișor's nine and
    8 Martie's one), or two lead-ups or two afterglows as near to their main
-   days. They alternate run windows, round and round by id. The first
-   window after the page opens plays the one whose turn the clock gives
-   (which run window, a run and a pause long, the time falls in), so short
-   visits at different times see each show; then the next one (the
-   scheduler keeps whose turn it is in memory; nothing is stored). A window
+   days. They alternate windows, round and round by id. The first
+   window after the page opens plays one of them chosen at random, so
+   short visits see each show; then the next one (the scheduler keeps
+   whose turn it is in memory; nothing is stored). Only holidays take
+   turns; everyday shows never do. A window
    of one of them stays due while its show is among those due, whoever's
    turn it is.
    A show whose part may not play in the phase of the day now (its
@@ -237,8 +238,9 @@ condition holds; nothing is remembered.
   things. Taps always pass through. Reduced motion: nothing. Hidden tab:
   everything stops. **The toolkit does all of this for you** if you use
   `cardPass`, `castPass`, `dropOnCards`, `run.decorate` and `flyby`.
-- **Rhythm.** The scheduler plays your sequence again and again for
-  `seasonal_run` minutes, then pauses for `seasonal_pause` minutes; the first
+- **Rhythm.** The scheduler plays your sequence again and again for a
+  window of one minute, and the next window follows at once (with
+  `breaks: true`: `play_minutes`, then a rest of `break_minutes`); the first
   window starts ~1.8 s after the card appears. Your `play()` is one sequence
   (about 10–25 s).
 - **Keep the weather strip clear.** Nothing of a show covers the strip
@@ -289,9 +291,9 @@ condition holds; nothing is remembered.
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `since` | yes (the build asks for it) | the release the show first ships in, `"0.2.8"`: three numbers, no pre-release part. Write the release the show is built for (the next release, not the version in `core/00-version.js`) and never change it afterwards. A build fact, kept in the calendar facts: the visual editor tags the show "New in 0.2.8" while that release is installed (`newIn` in `core/80-seasons.js`; a pre-release such as 0.2.8-beta.1 counts as its release). The shows that existed when the field came (0.2.8) took theirs from the release tags: the first tag whose tree holds the show's file (`v0.1.0`; `v0.2.1-beta.1` → `"0.2.1"`; `v0.2.2-beta.1` → `"0.2.2"`; `v0.2.6`), and `"0.2.7"` for the fourteen Christmas, New Year and Easter shows not yet in a release |
-| `region` | dated (the conformance suite asks for it) | where the holiday is kept, for people: the visual editor's tags and region chips ("nationwide" is a chip, Nationwide, not a tag), nothing else (it plays no part in the overlap rule). `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
+| `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
-| `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card with one of them in force switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
+| `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card that follows the holiday's half (national or regional, from `region`) of one of them switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
 | `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead, and may not set it `false` (it would be ignored: the build fails) |
 | `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |

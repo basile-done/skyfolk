@@ -15,7 +15,7 @@ import { until, only } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "nova-godina-rs";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, seasonal_run: 3, preview: { condition, phase, ...o } });
+const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
 // The tree's stage (-1: no tree); the clock's frame (-1: no clock; 0 near twelve, 1 twelve, 2 past).
 const stage = (p) => p.evaluate(() => { const d = sfTest.SHOW.run && sfTest.SHOW.run["sfTree:tree"]; return d && !d.dead ? d.data.stage : -1; });

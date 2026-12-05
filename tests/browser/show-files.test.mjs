@@ -151,7 +151,7 @@ describe("show files: an open page", () => {
 });
 
 describe("show files: shows that take turns", () => {
-  const MARCH8 = { clock: "2027-03-08T12:00:00", cfg: { ...only("martisor", "opt-martie"), seasonal_run: 1 } };
+  const MARCH8 = { clock: "2027-03-08T12:00:00", cfg: { ...only("martisor", "opt-martie"), breaks: true, play_minutes: 1 } };
   h.test("8 March: both files requested once before the first window; it plays one of them", async (p) => {
     assert.deepEqual(ids(p), [], "nothing before the first look");
     await p.clock.runFor(2500);
@@ -184,7 +184,7 @@ describe("show files: shows that take turns", () => {
     const lines = cardLines(p);
     assert.equal(lines.length, 1, `one console line: ${JSON.stringify(p.cons)}`);
     assert.match(lines[0].text, /could not load skyfolk-show-martisor\.js/);
-  }, { ...base({ ...MARCH8, cfg: { ...MARCH8.cfg, seasonal_run: 5 }, query: { src: "/__nomartisor/skyfolk.js?v=test" } }), allowErrors: true, timeout: 180000 });
+  }, { ...base({ ...MARCH8, cfg: { ...MARCH8.cfg, breaks: true, play_minutes: 5 }, query: { src: "/__nomartisor/skyfolk.js?v=test" } }), allowErrors: true, timeout: 180000 });
 });
 
 describe("helper files", () => {

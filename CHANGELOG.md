@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+**Shows now play without a pause.** `seasonal_run` and `seasonal_pause` are
+no longer read; to keep a rest between shows, set `breaks: true` (then
+`play_minutes`, default 1, and `break_minutes`, default 3, whole minutes
+from 1 to 99).
+
+- Picking shows: a calendar is followed as two halves, its national and its
+  regional holidays (`shows: cultures: [romania]` is both, as before;
+  `romania/national` or `romania/regional` is one). A followed half also
+  takes in holidays a later release adds to it. Any holiday of any country
+  can still be ticked or unticked on its own under `shows: holidays:`.
+- Shows that share a day take turns starting from a random one when the
+  page opens, then in a fixed order.
+- Each setting now has a version. When a later update changes what a
+  setting means, a value chosen before has no effect until you save in the
+  editor; nothing else changes.
+- Number options are whole numbers: `play_minutes` and `break_minutes` from
+  1 to 99, the temperature `bands` in whole degrees from −60 to 60. Other
+  values are rounded and limited instead of refused.
 - A new card starts with the calendar of your home's country when Skyfolk
   has one (otherwise with no holidays ticked; pick a calendar in the editor).
 - The Sun integration and a weather entity are now listed as requirements.

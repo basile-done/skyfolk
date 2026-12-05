@@ -38,7 +38,7 @@ describe("every holiday draws something at every step of every simulated day", (
     if (!dates.length) return; // an everyday show has no dates
     for (const [date, due, phases] of dates) for (const [name, steps] of Object.entries(DAYS)) for (const st of steps) {
       if (phases && !phases.includes(st.phase)) continue; // a part tied to some phases: tested below
-      await p.evaluate((d) => { sfTest.TURN.at = d; }, due); // shows taking turns: start from the first (else the clock picks)
+      await p.evaluate((d) => { sfTest.TURN.at = d; }, due); // shows taking turns: start from the first (else a random one)
       const got = await look(p, date, st, false);
       assert.deepEqual(got, { id: due, part: got.part, phase: st.phase, rising: st.rising, drawn: true, played: true }, `${date}, day ${name}, at ${at(st)}`);
     }

@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, DESKTOP, PHONE } from "./lib/browser.mjs";
-import { XMAS, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
+import { XMAS, until, capsSettled, santaOnCard, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 
@@ -117,7 +117,7 @@ describe("scrolling rule", () => {
       assert.ok(r.sleigh, "sleigh after the hop-off");
       assert.ok(r.back, "Santa back for another pass");
       await santaOnCard(p, 15000);
-    }, { mode, viewport, cfg: { ...XMAS, seasonal_run: 1 }, timeout: 90000 });
+    }, { mode, viewport, cfg: { ...XMAS, breaks: true, play_minutes: 1 }, timeout: 90000 });
   }
 
   h.test("continuous scrolling: no Santa pass starts, the sleigh still flies", async (p) => {
@@ -137,7 +137,7 @@ describe("scrolling rule", () => {
     });
     assert.equal(r.santa, 0);
     assert.ok(r.sleighs >= 1);
-  }, { mode: "inner", cfg: { ...XMAS, seasonal_run: 0.5 }, timeout: 60000 });
+  }, { mode: "inner", cfg: { ...XMAS, ...rhythm(0.5) }, timeout: 60000 });
 
   h.test("a side-panel scroller (not an ancestor of the card) is ignored", async (p) => {
     await capsSettled(p);

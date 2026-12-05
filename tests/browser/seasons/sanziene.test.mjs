@@ -5,7 +5,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "sanziene";
@@ -118,7 +118,7 @@ describe("sanziene", () => {
     }, actors("firefly"));
     assert.equal(r.most, 10, "capped at 10");
     assert.ok(r.last.length >= 10 && r.last.every((o) => o <= 0.1), `never removed lit: ${r.last.map((o) => o.toFixed(2))}`);
-  }, { mode: "window", cfg: { ...cfg("day", "clear-night", "night"), seasonal_run: 0.25 }, timeout: 90000 });
+  }, { mode: "window", cfg: { ...cfg("day", "clear-night", "night"), ...rhythm(0.25) }, timeout: 90000 });
 
   h.test("a phone: at most 6 fireflies", async (p) => {
     await until(p, (s) => document.querySelectorAll(s).length === 6, actors("firefly"), 15000);

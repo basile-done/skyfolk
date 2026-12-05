@@ -36,9 +36,6 @@ function rivalOnView(card, names = NAMES.rivals) {
   return false;
 }
 
-// The options' defaults (setConfig; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3 });
-
 class SkyfolkCard extends HTMLElement {
   // The card picker's starting config: no entity needed (see weatherEntity());
   // the calendar of the home's country (stubShows).
@@ -54,9 +51,13 @@ class SkyfolkCard extends HTMLElement {
   setConfig(config) {
     config = config || {};
     if (config.entity != null && typeof config.entity !== "string") throw new Error(`${NAMES.log}: 'entity' must be a weather.* entity id`);
-    const bad = showsProblem(config);
+    // The settings as the card plays them (core/75-settings.js): a value
+    // stored under another version of its setting has no effect, the
+    // defaults are filled in and the numbers checked again.
+    const played = cardSettings(config);
+    const bad = showsProblem(played);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
-    this._config = { ...CONFIG_DEFAULTS, ...config };
+    this._config = played;
     this._key = null;
     this._band = null;
     if (!this.shadowRoot) {
@@ -83,7 +84,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.seasonal_run, c.seasonal_pause, c.seasonal_preview, c.preview, c.puddles]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();

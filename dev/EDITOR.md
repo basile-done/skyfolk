@@ -234,32 +234,45 @@ affected. The README's line about hidden tabs needs no note in the editor.
 
 ## The stored YAML
 
-The shape is decided (`docs/DECISIONS.md`, "Choosing shows") and the editor
-follows it exactly:
+The shape and its rules are decided (`docs/DECISIONS.md`, "Choosing shows"
+and "Options and developer switches"); the core holds them, and the editor
+calls the core:
 
 ```yaml
 type: custom:skyfolk-card
 shows:
-  cultures: [romania]          # none, one or several; preselects their holidays
-  holidays: { rusalii: false }  # only the changes to that preselection
-  everyday: { snowman: false }  # only the changes to the defaults
+  cultures: [romania, serbia/national]          # groups followed: <calendar>, <calendar>/national, <calendar>/regional
+  holidays: { paste: false, paques-fr: true }   # single holidays, off or on by hand
+  everyday: { snowman: false }                  # only the changes to the defaults
+breaks: true
+versions: { breaks: 2 }                         # only for a setting above version 1
 ```
 
 ### How the card reads it
 
-One function in the core, used by the scheduler, the loader and the editor
-alike, so they cannot drift apart:
+One function in the core (`seasonOn(show, config)`), used by the scheduler,
+the loader, the editor and the "what's on today" card alike, so they cannot
+drift apart:
 
 1. **A holiday** is on when `shows.holidays` names it → that value; else
-   when the old `seasons:` names it → that value; else when it belongs to
-   one of the cultures in force.
-2. **The cultures in force** are `shows.cultures` when the key is there (an
-   empty list means none), else the default calendars (see open question 2;
-   today that is the set every card already plays).
+   when the old `seasons:` names it → anything but `false` is on; else when
+   a followed group contains it; else it is off.
+2. **The followed groups** are `shows.cultures` when the key is a list (an
+   empty list means none), else `[romania]`, the whole of Romania. An entry
+   `<calendar>` contains every national and regional holiday of that
+   calendar, `<calendar>/national` only its national ones,
+   `<calendar>/regional` only its regional ones (`holidayKind`: from
+   `region`, "nationwide" is national). Any other entry contains nothing.
 3. **An everyday show** is on when `shows.everyday` names it → that value;
    else when `seasons:` names it → that value; else its own default
-   (`defaultOn`).
-4. `seasonal: false` switches every show off, as today.
+   (`defaultOn`): everyday shows are always followed.
+4. `seasonal: false` switches every show off, as before.
+
+Before that, a stored value counts only when its recorded version
+(`versions`, 1 when absent) equals the installed version of its setting
+(`settingsGate`, `cardSettings`; `SETTINGS` in `core/75-settings.js`, all 1
+today). The card plays by the gated configuration (`card._config`); the
+editor must gate what Home Assistant hands it before it asks `seasonOn`.
 
 An id the build does not know (a typo, a show from a newer release) is
 ignored by the card and kept by the editor.
@@ -272,16 +285,22 @@ in its **canonical form**:
 
 - A key whose value equals its default is removed: `sun: sun.sun`,
   `intensity: 1`, `feels_like: true`, `band_strength: 1`,
-  `phase_strength: 1`, `seasonal: true`. The defaults come from the one
-  table `setConfig` uses.
+  `phase_strength: 1`, `seasonal: true`, `breaks: false`,
+  `play_minutes: 1`, `break_minutes: 3`. The defaults come from the one
+  table `setConfig` uses (`CONFIG_DEFAULTS`).
 - `entity` is removed when the picker is cleared.
-- `shows.holidays` holds only the holidays whose switch differs from what
-  the cultures in force preselect; `shows.everyday` only those that differ
-  from the show's default. An entry that no longer differs is removed (tick
-  off, tick on again: the YAML is as before).
-- `shows.cultures` is removed when it equals the default calendars; an
-  empty list is written as `cultures: []`.
-- An empty `holidays`, `everyday` or `shows` is removed.
+- **The shows part** comes from the core (`showsCanonical(cfg)` →
+  `{ shows, seasons }`, or `withShows(cfg)`): `cultures` one entry per
+  calendar (both halves as `<calendar>`), calendars in the core's order,
+  left out when it is `[romania]`, `[]` written; `holidays` holds `false`
+  only for a holiday a followed group contains and `true` only for one no
+  followed group contains; `everyday` only what differs from the default;
+  entries sorted; empty maps removed; ids, entries and keys this version
+  does not know are kept where they were.
+- **A value stored under another version of its setting** is dropped
+  (`settingsGate(cfg)` → `{ config, reset }`: `reset` names the settings an
+  update reset, for the "reset by an update" line), and `versions` is
+  written by `versionsFor(cfg)`: only settings above version 1, or no key.
 - **The old `seasons:` is moved** into `shows.holidays` and
   `shows.everyday` the first time the editor writes, dropping entries that
   change nothing; where both name a show, `shows` wins. Opening the editor
@@ -292,17 +311,30 @@ in its **canonical form**:
   text.
 - **Everything the editor has no control for is kept as it is:** `bands`,
   `preview`, `seasonal_preview`, Home Assistant's own keys (`grid_options`,
-  `visibility`, `view_layout`), unknown keys, unknown show ids.
-- Slider values are rounded to the slider's step.
+  `visibility`, `view_layout`), unknown keys, unknown show ids. The old
+  `seasonal_run` and `seasonal_pause` are not read by the card any more;
+  the editor may drop them on save.
+- Slider values are rounded to the slider's step; the number fields take
+  whole numbers from 1 to 99 only.
 
-**Changing calendars keeps hand-made changes.** Ticking or unticking a
-calendar changes the preselection; a hand-made change that still differs
-from the new preselection stays, one that no longer differs is dropped.
-"Back to <calendar>" is the way to drop them all.
+**The changes, in the core** (each returns the new configuration with its
+shows part in canonical form; other keys as they were):
 
-**"Check all" is a list of today's holidays.** It writes `true` for every
-visible holiday outside the preselection. A holiday that a later release
-adds to a calendar the user did not tick stays off (see open question 5).
+- `showsFollow(cfg, calendar, half, on)`: follow a group or stop following
+  it (`half`: `"national"`, `"regional"`, or `null` for the whole country).
+  Hand-made changes stay while they still differ from what the new groups
+  say: an untick in a country no longer followed is dropped (following it
+  again starts clean), and a hand tick is absorbed when its group is
+  switched on (it goes off with the group).
+- `showsSet(cfg, { id: true | false })`: tick or untick single shows (an
+  everyday show by its switch); a switch back to what the groups say
+  leaves no entry.
+- `showsClear(cfg)`: "Clear my changes": every holiday as its groups say;
+  everyday switches and unknown ids stay.
+- `followedGroups(cfg)` → `{ romania: { national, regional } }`,
+  `holidayKind(show)` → `"national"`, `"regional"` or `null`,
+  `groupHas(groups, show)`, `newIn(show)` → the release for a "New in"
+  tag or `null`.
 
 **A value the editor cannot read** (`shows` that is not a map, a culture
 that is not text, a switch that is neither `true` nor `false`) is left
@@ -321,35 +353,25 @@ Derived by one pure function, shared with anything else that shows it:
 | exactly one | some | "Romania (custom)" |
 | none, or more than one | any | "custom" |
 
-### Show rhythm (#10). Proposal
+### Show rhythm (#10)
 
-Decided in `docs/DECISIONS.md`: the loop runs continuously by default; a
-toggle turns pauses on, and then two timers apply. Open there: the option's
-name, the timers' defaults, how the editor shows them. Proposed:
+Decided (5 December 2026, `docs/DECISIONS.md`, "Schedule"): the shows play
+without a pause by default; a switch turns breaks on, and then two
+whole-minute fields apply.
 
 ```yaml
 breaks: true        # default false: shows play without a pause
-play_minutes: 1     # with breaks: minutes of show, 0.25–10 (default 1)
-break_minutes: 3    # with breaks: minutes of rest, 0.5–240 (default 3)
+play_minutes: 1     # with breaks: minutes of show, a whole number 1–99 (default 1)
+break_minutes: 3    # with breaks: minutes of rest, a whole number 1–99 (default 3)
 ```
 
-- **Names:** "breaks" is the plain word for what the user sees (the show
-  takes a break), and none of the three keys carries the code's word
-  `seasonal`. In the editor: a switch "Take breaks between runs" and, only
-  while it is on, two number fields "Play for (min)" and "Rest for (min)".
-- **Defaults:** today's 1 and 3 minutes, which the tests and the README
-  already describe. A calmer pair (2 and 10) is the alternative.
-- **Old keys:** `seasonal_run` and `seasonal_pause` keep working. A card
-  that sets either one keeps its breaks (it is read as `breaks: true` with
-  those minutes); the editor rewrites them to the new keys on its first
-  write. A card that sets neither becomes continuous when #10 ships; that
-  is the decided default and goes into the release notes.
-- **In the form:** the two number fields are added to the schema only while
-  the switch is on (the schema is built from the state), so the editor does
-  not depend on `visible`, which is new in 2026.11.
-
-Until #10 is built the editor shows today's two options under "Rhythm" as
-two number fields (`seasonal_run`, `seasonal_pause`) and no switch.
+- **In the editor:** a switch "Take breaks" and, while it is on, two number
+  fields "Play for (minutes)" and "Rest for (minutes)". The two fields are
+  added to the schema only while the switch is on (the schema is built
+  from the state), so the editor does not depend on `visible`, which is
+  new in 2026.11. (Built so far: the switch and both fields always shown.)
+- **Old keys:** `seasonal_run` and `seasonal_pause` are no longer read; a
+  card that set them plays without pauses, which the release notes say.
 
 ## Controls and elements
 
@@ -375,12 +397,12 @@ two number fields (`seasonal_run`, `seasonal_pause`) and no switch.
 // Shows: calendars (options from the core's list of cultures)
 [{ name: "cultures", selector: { select: { multiple: true, mode: "list",   // "dropdown" from 7
     options: [{ value: "romania", label: "Romania" }] } } }]
-// Rhythm (proposal; the last two only while breaks is on)
+// Rhythm (the last two only while breaks is on)
 [
   { name: "breaks", selector: { boolean: {} } },
   { type: "grid", name: "", column_min_width: "160px", schema: [
-    { name: "play_minutes", selector: { number: { min: 0.25, max: 10, step: 0.25, mode: "box", unit_of_measurement: "min" } } },
-    { name: "break_minutes", selector: { number: { min: 0.5, max: 240, step: 0.5, mode: "box", unit_of_measurement: "min" } } },
+    { name: "play_minutes", selector: { number: { min: 1, max: 99, step: 1, mode: "box", unit_of_measurement: "min" } } },
+    { name: "break_minutes", selector: { number: { min: 1, max: 99, step: 1, mode: "box", unit_of_measurement: "min" } } },
   ] },
 ]
 // Sky
@@ -575,7 +597,10 @@ Small, and each with a reason to be in the core:
 
 | Change | Why in the core |
 | --- | --- |
-| `seasonOn(show, config)`: is a show on (`shows`, the old `seasons`, cultures, defaults) | The card needs it at runtime; the editor uses the same one. (Built as `seasonOn`; there is no `showsOn` in the core.) |
+| `seasonOn(show, config)`: is a show on (`shows`, the old `seasons`, the followed groups, defaults) | The card needs it at runtime; the editor uses the same one. (Built as `seasonOn`; there is no `showsOn` in the core.) |
+| The groups and the writing of `shows` (`holidayKind`, `followedGroups`, `showsCanonical`, `withShows`, `showsFollow`, `showsSet`, `showsClear`) | The rules of "Choosing shows" live in one place; the editor's canonical form cannot drift from what the card reads. |
+| The settings' versions (`SETTINGS`, `settingsGate`, `versionsFor`, `cardSettings`) and the whole-number check (`wholeIn`) | The card must ignore a value stored under another version and check numbers again; the editor drops the same values and writes the same map. |
+| `since` and `newIn(show)` | A build fact of every show; "New in" needs nothing stored. |
 | The cultures: id, name, member holidays | The card must know a culture's holidays to play them. **Proposal:** each show states its cultures in its own file (`cultures: ["romania"]`, a calendar fact like `region`), and the core keeps only the names (`{ romania: "Romania" }`). |
 | `region` in the calendar facts | Already planned (`docs/BACKLOG.md`). |
 | One defaults table (`CONFIG_DEFAULTS`) used by `setConfig` | The editor removes defaults from the same table. |
@@ -723,10 +748,10 @@ the build order.
    calendar fact, so a show stays exactly three files and a holiday shared
    by several cultures exists once. The alternative is one hand-written
    list per culture in the core.
-5. **Should "check all" mean "every holiday, also future ones"?** The
-   decided shape has no word for that; today it is a list of what exists.
-   *Recommendation:* keep it as a list, and say so under the button ("ticks
-   the holidays of this release").
+5. **Should "check all" mean "every holiday, also future ones"?**
+   *Decided (5 December 2026):* there is no "Check all"; the group switches
+   (a country, its national or its regional half) follow a group for good
+   (`docs/DECISIONS.md`, "Choosing shows").
 6. **Changing calendars: keep the hand-made changes or start clean?**
    *Recommendation:* keep them, with "Back to <calendar>" one click away.
    Starting clean is simpler to explain but throws work away silently.
@@ -735,7 +760,8 @@ the build order.
    show are harder to read than one. It keeps working for dashboards nobody
    edits.
 8. **Rhythm (#10): the names `breaks`, `play_minutes`, `break_minutes` and
-   the defaults 1 and 3.** *Recommendation:* as proposed above.
+   the defaults 1 and 3.** *Decided (5 December 2026):* as proposed, with
+   breaks off by default and whole minutes from 1 to 99.
 9. **Preview after closing the dialog, or a stage inside the editor?**
    *Recommendation:* after closing, as designed; revisit a stage only if
    the show engine ever learns to play in a box for another reason.
@@ -745,13 +771,16 @@ the build order.
     that the build puts into the editor file only, never the core.
 11. **`bands` in the editor?** Five temperature limits are a rare need.
     *Recommendation:* YAML only for now; the Advanced part lists it when
-    set.
+    set. *Agreed (5 December 2026):* the five bands move into Advanced as
+    whole-number fields; the card reads them as whole degrees from −60 to
+    60 (`docs/DECISIONS.md`, "Numbers are whole").
 12. **Offer the card in the picker's suggestions for weather entities**
     (`getEntitySuggestion`, 2026.6)? *Recommendation:* yes, one suggestion
     for a `weather.*` entity (`{ type: "custom:skyfolk-card", entity }`); it
     is a few lines in the core and reads nothing new. It changes the
     decided card-picker entry (`docs/DECISIONS.md`, "Names, files and
-    release"), so it needs a yes.
+    release"), so it needs a yes. *Decided (5 December 2026):* no; there is
+    no weather pre-fill in the card picker.
 13. **The "what's on today" card (#29) in the editor?** *Recommendation:*
     nothing now beyond sharing `agenda()`; that card gets its own design,
     and "Coming up" shows whether the function is right.

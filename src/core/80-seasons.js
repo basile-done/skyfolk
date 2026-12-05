@@ -17,17 +17,21 @@
 //               these phases of the day (e.g. ["dusk", "night"]); a phase
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
-//   cultures    a holiday's calendars, ["romania"]: a card with one of them
-//               in force (shows.cultures, else DEFAULT_CULTURES) switches it
-//               on unless it says otherwise; a key of CULTURES. Everyday
-//               shows have none
+//   cultures    a holiday's calendars, ["romania"]: a card that follows its
+//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
+//               the whole calendar, or its national or regional half)
+//               switches it on unless it says otherwise; a key of CULTURES.
+//               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
 //               names no culture) is on when the card says nothing of it; a
 //               holiday that names cultures may not set it false
 //   region      where a holiday is kept, for people (the editor's tags; it
 //               plays no part in the overlap rule): "nationwide", or the
 //               regions by name, broadest first ("Muntenia" or ["Muntenia",
-//               "Dobrogea"]); kept as a list. An everyday show has none.
+//               "Dobrogea"]); kept as a list. It also gives the holiday's
+//               kind (holidayKind): "nationwide" is national, a region is
+//               regional; a region itself is never selected or stored. An
+//               everyday show has none.
 //   since       the release the show first shipped in, "0.2.6" (a build
 //               fact: the build asks for it in every show file; the editor
 //               tags a show "New in <version>" while that release is
@@ -137,9 +141,14 @@ function defineSeason(spec) {
 const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
+// A switch on a group follows that group for good; a checkbox on a holiday
+// is that one holiday only. Groups, two per country and nothing smaller:
+// "<calendar>" (the whole country: its national and its regional holidays,
+// now and later), "<calendar>/national" and "<calendar>/regional". Regions
+// are not selected, stored or filtered by: `region` is a fact for people.
 // The calendars a show can name, with their names for people.
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", serbia: "Serbia", usa: "United States" });
-// In force without shows.cultures: the first calendar, for good, so no
+// Followed without shows.cultures: the whole first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
@@ -160,17 +169,53 @@ const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
 // An everyday show (a weather moment; season objects and calendar facts alike).
 const isEveryday = (s) => (s.kind ? s.kind === "weather" : !!s.weather);
-// The calendars in force for a card config.
+// The two halves of a calendar.
+const HALVES = Object.freeze(["national", "regional"]);
+// National or regional: one fact per holiday, the same in every calendar it
+// belongs to. Today it is read from `region`: "nationwide" (or none) is
+// national, any region regional. null for an everyday show.
+const holidayKind = (s) => (isEveryday(s) ? null : !s.region || [].concat(s.region).includes("nationwide") ? "national" : "regional");
+// One entry of shows.cultures → { calendar, halves }, or null for anything
+// that is not a group (ignored by the card, kept by the editor).
+function parseGroup(g) {
+  const m = typeof g === "string" ? /^([a-z][a-z0-9-]*)(?:\/(national|regional))?$/.exec(g) : null;
+  return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
+}
+// The followed entries as they are stored: shows.cultures when it is a list
+// (an empty list: none), else the default.
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : DEFAULT_CULTURES;
 }
-// A show the card names nowhere: a holiday with cultures follows them; any
-// other show its defaultOn.
-const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? s.cultures.some((c) => cultures.includes(c)) : s.defaultOn !== false);
-// Is a show switched on for this card? shows.holidays / shows.everyday
-// first, then the old seasons: (anything but false is on), then the
-// preselection. (seasonal: false is the scheduler's.)
+// The groups followed by a list of entries, per calendar: { romania: {
+// national: true, regional: true } } (a calendar this build does not know
+// is kept; it contains no holiday).
+function groupsOf(list) {
+  const out = {};
+  for (const g of list || []) {
+    const p = parseGroup(g);
+    if (!p) continue;
+    const c = (out[p.calendar] = out[p.calendar] || { national: false, regional: false });
+    for (const h of p.halves) c[h] = true;
+  }
+  return out;
+}
+// The groups a card follows (groupsOf its culturesOf).
+const followedGroups = (cfg) => groupsOf(culturesOf(cfg));
+// Does a followed group contain holiday s? (groups: as groupsOf gives them)
+// A holiday in two calendars is in a group of either.
+const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.some((c) => !!groups[c] && groups[c][holidayKind(s)]);
+// Is a show on when the card names it nowhere? A holiday with calendars:
+// when a followed group contains it (cultures: the followed entries, as
+// culturesOf gives them); an everyday show (always followed) or a holiday
+// that names no calendar: its defaultOn.
+const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? groupHas(groupsOf(cultures), s) : s.defaultOn !== false);
+// Is a show switched on for this card? The one rule, in this order:
+// shows.holidays (shows.everyday for an everyday show) names it: that
+// value; the old seasons: names it: anything but false is on; a followed
+// group contains it (an everyday show: its default): on; else off.
+// (seasonal: false is the scheduler's.) cfg: the configuration as the card
+// plays it, gated by settings version (settingsGate: card._config is).
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
   if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
@@ -189,6 +234,119 @@ function showsProblem(cfg) {
   }
   return null;
 }
+// Can the shows part be read (and so rewritten): shows well formed, seasons
+// a map or absent.
+const showsReadable = (cfg) => isPlainMap(cfg) && !showsProblem(cfg) && (cfg.seasons == null || isPlainMap(cfg.seasons));
+
+// ---- writing the choices (the editor's Save; dev/EDITOR.md, "The stored YAML")
+// The calendars in a fixed order: CULTURES' order, then any other
+// alphabetically.
+const calendarRank = (c) => { const ids = Object.keys(CULTURES); return ids.includes(c) ? ids.indexOf(c) : ids.length; };
+const byCalendar = (a, b) => calendarRank(a) - calendarRank(b) || (a < b ? -1 : a > b ? 1 : 0);
+// Followed entries in their smallest stable form: one per calendar ("<c>"
+// for both halves, "<c>/<half>" for one, none when neither), calendars in
+// CULTURES' order then the others alphabetically; entries that are not
+// groups are kept, once each, sorted, after them.
+function groupsText(list) {
+  const g = groupsOf(list), out = [];
+  for (const c of Object.keys(g).sort(byCalendar)) {
+    const x = g[c];
+    if (x.national && x.regional) out.push(c);
+    else if (x.national || x.regional) out.push(`${c}/${x.national ? "national" : "regional"}`);
+  }
+  const other = [...new Set((list || []).filter((e) => !parseGroup(e)))].sort((a, b) => (String(a) < String(b) ? -1 : 1));
+  return [...out, ...other];
+}
+const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const showById = (id) => SEASONS.find((s) => s.id === id) || null;
+// The shows part in its smallest stable form → { shows, seasons } (null: no
+// key). cfg: as the card plays it (gated by version). Rules:
+//   - cultures in groupsText's form, left out when it is the default;
+//   - holidays: false only for a holiday a followed group contains, true
+//     only for one no followed group contains; everyday: only what differs
+//     from the default; both sorted, left out when empty;
+//   - the old seasons: is moved in (where both name a show, shows wins);
+//   - ids the build does not know, or a known id in the other map, stay
+//     where they were, and so does any other key of shows (a newer release's).
+// A cfg whose shows part cannot be read gives its parts back as they are.
+function showsCanonical(cfg) {
+  if (!showsReadable(cfg)) return { shows: cfg && cfg.shows != null ? cfg.shows : null, seasons: cfg && cfg.seasons != null ? cfg.seasons : null };
+  const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
+  const cultures = groupsText(culturesOf(cfg)), holidays = {}, everyday = {};
+  for (const s of SEASONS) {
+    const on = seasonOn(s, cfg);
+    if (on !== preselected(s, cultures)) (isEveryday(s) ? everyday : holidays)[s.id] = on;
+  }
+  for (const [k, m] of [["holidays", holidays], ["everyday", everyday]]) if (isPlainMap(sh[k])) for (const id of Object.keys(sh[k])) {
+    const s = showById(id);
+    if (!s || isEveryday(s) !== (k === "everyday")) m[id] = sh[k][id];
+  }
+  const rest = {};
+  for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
+  const shows = {};
+  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
+  if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
+  for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
+  return { shows: Object.keys(shows).length ? shows : null, seasons: Object.keys(rest).length ? rest : null };
+}
+// cfg with its shows part in canonical form (the shows and seasons keys set
+// or removed; every other key as it was, in its place).
+function withShows(cfg, w = showsCanonical(cfg)) {
+  const out = { ...cfg };
+  if (w.shows) out.shows = w.shows; else delete out.shows;
+  if (w.seasons) out.seasons = w.seasons; else delete out.seasons;
+  return out;
+}
+// The hand-made changes of cfg, by id: each holiday whose switch differs
+// from what its followed groups say (an untick in a followed group, a tick
+// outside them), with its value.
+const handChanges = (cfg) => Object.fromEntries(SEASONS.filter((s) => !isEveryday(s)).map((s) => [s.id, seasonOn(s, cfg)]).filter(([id, on]) => on !== preselected(showById(id), culturesOf(cfg))));
+// A config with these followed entries and these hand-made holiday changes;
+// the old seasons: keeps only what is not a known holiday (those are in the
+// changes already).
+function rebuilt(cfg, cultures, changes) {
+  const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}), cultures: [...cultures] }, holidays = {};
+  for (const [id, v] of Object.entries(isPlainMap(sh.holidays) ? sh.holidays : {})) { const s = showById(id); if (!s || isEveryday(s)) holidays[id] = v; }
+  Object.assign(holidays, changes);
+  sh.holidays = holidays;
+  const c = { ...cfg, shows: sh };
+  if (isPlainMap(cfg.seasons)) c.seasons = Object.fromEntries(Object.entries(cfg.seasons).filter(([id]) => !showById(id) || isEveryday(showById(id))));
+  return withShows(c);
+}
+// Follow a group, or stop following it: calendar (a key of CULTURES),
+// half ("national", "regional", or null for the whole country), on. The
+// hand-made changes stay while they still differ from what the new groups
+// say, so an untick in a country no longer followed is dropped (following
+// it again starts clean), and a hand tick whose group is switched on is
+// absorbed: it is a grey tick like the rest and goes off with the group.
+// → the new config in canonical form (cfg unchanged when its shows part
+// cannot be read or the call names no calendar).
+function showsFollow(cfg, calendar, half, on) {
+  if (!showsReadable(cfg) || typeof calendar !== "string" || !/^[a-z][a-z0-9-]*$/.test(calendar)) return cfg;
+  const g = groupsOf(culturesOf(cfg)), x = (g[calendar] = g[calendar] || { national: false, regional: false });
+  for (const h of half === "national" || half === "regional" ? [half] : HALVES) x[h] = !!on;
+  const kept = culturesOf(cfg).filter((e) => !parseGroup(e));
+  const cultures = groupsText([...Object.entries(g).flatMap(([c, v]) => HALVES.filter((h) => v[h]).map((h) => `${c}/${h}`)), ...kept]);
+  return rebuilt(cfg, cultures, handChanges(cfg));
+}
+// Switch shows by id, { rusalii: false, snowman: true } (ids this build
+// does not know are ignored): a holiday unticked or ticked by hand, an
+// everyday show switched. A switch back to what the groups say leaves no
+// entry. → the new config in canonical form.
+function showsSet(cfg, set) {
+  if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
+  const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
+  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on; }
+  return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
+}
+// "Clear my changes": every holiday as its followed groups say (the
+// everyday switches stay). → the new config in canonical form.
+function showsClear(cfg) {
+  if (!showsReadable(cfg)) return cfg;
+  return rebuilt(cfg, culturesOf(cfg), {});
+}
 
 // The beats due for a card on its effective date, by id, among the seasons
 // switched on: what the calendar resolves (several when they take turns),
@@ -203,21 +361,23 @@ function dueBeats(o) {
   const ctx = seasonCtx(o), s = moments.find((m) => safely(() => m.weather(ctx)));
   return s ? [forcedBeat(s, n)] : [];
 }
-// Shows that take turns (docs/DECISIONS.md, "Calendar"): whose turn it is,
-// page-wide and in memory only (nothing stored): the first id at or after
-// TURN.at, round to the start. Null (a page just opened): the turn of the
-// run window the clock is in (a run and a pause long), so short visits at
-// different times see each show. The scheduler moves it on after each
-// window that played one of them.
-const TURN = { at: null };
-const firstTurn = (list, cfg) => list[Math.floor(Date.now() / (SHOW.runMs(cfg) + SHOW.pauseMs(cfg))) % list.length].id;
+// Holidays that take turns (docs/DECISIONS.md, "Calendar"): whose turn it
+// is, page-wide and in memory only (nothing stored): the first id at or
+// after TURN.at, round to the start. Null (a page just opened): a random one
+// of them (TURN.rng, Math.random; the tests give their own), kept in
+// TURN.at, so short visits see each show and then they go round in a fixed
+// order. The scheduler moves it on after each window that played one of
+// them. Everyday shows never take turns (one at a time, by the weather).
+const TURN = { at: null, rng: Math.random };
+const firstTurn = (list) => list[Math.min(list.length - 1, Math.floor(Math.max(0, Number(TURN.rng()) || 0) * list.length))].id;
 // The beat whose turn it is among `list` (dueBeats), for card o: from
 // TURN.at on, the first that may play now (its phase gate open; ok(season):
 // the scheduler's "its file is here"), else the first whose file is here,
 // else the turn itself. With several, the beat carries `turns`: their ids.
 function takeTurn(list, o, ok = () => true) {
   if (list.length < 2) return list[0] || null;
-  const first = list.indexOf(turnOf(list, TURN.at == null ? firstTurn(list, o._config || {}) : TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
+  if (TURN.at == null) TURN.at = firstTurn(list);
+  const first = list.indexOf(turnOf(list, TURN.at)), order = [...list.slice(first), ...list.slice(0, first)], ctx = seasonCtx(o);
   const b = order.find((x) => ok(x.season) && phaseOk(x, ctx)) || order.find((x) => ok(x.season)) || order[0];
   b.turns = list.map((x) => x.id);
   return b;

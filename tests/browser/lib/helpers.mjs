@@ -6,6 +6,16 @@ export const XMAS = { seasonal_preview: "christmas:day" }; // the day part (Sant
 // a test of one season's dates does not depend on which other holidays exist
 // (merge it into cfg: { ...only("christmas"), preview: {...} }).
 export const only = (...ids) => ({ seasons: Object.fromEntries(seasonFiles().map((s) => [s.id, ids.includes(s.id)])) });
+// The card's rhythm with breaks, for a test: windows of `run` minutes and
+// rests of `pause` minutes (default 3). The card takes whole minutes from 1
+// to 99 only; a shorter window shortens the test page's minute instead
+// (test_minute, ms, which the mock page sets on SHOW.MINUTE and never hands
+// to the card), the rest scaled with it. Merge it into cfg.
+export function rhythm(run, pause = 3) {
+  const whole = (v) => Number.isInteger(v) && v >= 1 && v <= 99;
+  if (whole(run) && whole(pause)) return { breaks: true, play_minutes: run, break_minutes: pause };
+  return { breaks: true, play_minutes: 1, break_minutes: Math.min(99, Math.max(1, Math.round(pause / run))), test_minute: Math.round(run * 60000) };
+}
 // Deadlines. A wait is for a condition, never for a time: the deadline only
 // ends a wait that will never succeed, so it is generous enough for a loaded
 // machine (several browsers at once, CPU throttling: SF_CPU_THROTTLE).

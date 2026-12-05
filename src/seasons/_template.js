@@ -54,7 +54,7 @@ const ART = { hero: { frames: MY_CHARACTER, pal: MY_PAL } };
 const sprites = lazyArt(ART); // painted once, the first time the season plays
 
 // ---- the story: one sequence per call; the scheduler repeats it for the
-// window (seasonal_run minutes). ctx: the weather (family, band, phase,
+// window (a minute, or play_minutes with breaks). ctx: the weather (family, band, phase,
 // temperature, feelsLike, dark, condition, date) and the beat (part:
 // "lead" | "day" | "after", dayIndex, partDays, daysToDay, daysFromDay).
 async function play(run, ctx) {

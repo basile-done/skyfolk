@@ -232,7 +232,16 @@ const root = shadow("hui-root", `:host{display:block}
 panel.appendChild(root);
 const makeCard = (cfg, tag = TAG) => {
   const c = document.createElement(tag);
-  c.setConfig({ ...(AUTO_ENTITY ? {} : { entity: "weather.home" }), ...cfg });
+  // test_minute (ms): a shorter minute for play_minutes and break_minutes
+  // (rhythm() in lib/helpers.mjs); a test-only key, never handed to the card.
+  // A card whose config does not say `breaks` gets breaks: true here (the
+  // card's own default is false: continuous play), so the suites keep the
+  // rhythm they were written for, a window and then a rest of 3 minutes;
+  // tests of continuous play say breaks: false.
+  const { test_minute: minute, ...own } = cfg || {};
+  if (minute) for (const t of [window.sfTest, window.sfDevTest].filter(Boolean)) t.SHOW.MINUTE = minute;
+  if (!("breaks" in own)) own.breaks = true;
+  c.setConfig({ ...(AUTO_ENTITY ? {} : { entity: "weather.home" }), ...own });
   c.hass = hass;
   return c;
 };

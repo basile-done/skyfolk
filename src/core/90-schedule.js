@@ -1,19 +1,24 @@
 // ---------------------------------------------------------------- scheduler
-// Page-wide scheduler, one active window at a time for all card instances:
-// sequences loop for seasonal_run minutes (the one in progress finishes),
-// then a pause of seasonal_pause minutes, and again. When the card appears or
-// the tab comes back, a fresh window starts ~1.8 s later, but at most once a
-// minute after the last window ended (quick tab flicks do not replay it).
-// While idle (no window, a look pending), a change of what is due (another
-// show, another part or day of its story, its phase gate opening, a new
-// phase of the day for the show due), seen on the card's state updates,
-// brings the next look forward the same way (nudge), so a newly due show
-// starts within seconds, not after the pause; a weather change that leaves
-// the same show due keeps the rhythm. A window that ends with something
-// else due than what it played is followed by a fresh look the same way.
+// Page-wide scheduler, one active window at a time for all card instances
+// (docs/DECISIONS.md, "Schedule"). Without breaks (`breaks`, the default
+// false) the shows play continuously: a window of one minute, and the next
+// window about 1.8 s after it ends. With breaks, sequences loop for
+// play_minutes (the one in progress finishes), then a rest of
+// break_minutes, and again. When nothing is due the scheduler looks again
+// after the rest, or after 3 minutes without breaks. When the card appears
+// or the tab comes back, a fresh window starts ~1.8 s later; with breaks at
+// most once a minute after the last window ended (quick tab flicks do not
+// replay it). While idle (no window, a look pending), a change of what is
+// due (another show, another part or day of its story, its phase gate
+// opening, a new phase of the day for the show due), seen on the card's
+// state updates, brings the next look forward the same way (nudge), so a
+// newly due show starts within seconds, not after the rest; a weather
+// change that leaves the same show due keeps the rhythm. A window that ends
+// with something else due than what it played is followed by a fresh look
+// the same way.
 const SHOW = {
   FIRST: 1800, // ms after the card appears
-  COOL: 60000, // no fresh window within a minute of the last one ending
+  COOL: 60000, // with breaks: no fresh window within a minute of the last one ending
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
   seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
@@ -40,16 +45,29 @@ const SHOW = {
     this.force = false;
     try { return this.reduced(); } finally { this.force = true; }
   },
-  minutes: (v, def, lo, hi) => Math.min(hi, Math.max(lo, Number(v) || def)) * 60000,
-  runMs(cfg) { return this.minutes(cfg.seasonal_run, 1, 0.25, 10); },
-  pauseMs(cfg) { return this.minutes(cfg.seasonal_pause, 3, 0.5, 240); },
+  // One minute of play_minutes and break_minutes, in ms (the browser tests
+  // shorten it through the test hook; nothing else changes it).
+  MINUTE: 60000,
+  // With breaks: whole minutes from 1 to 99 (wholeIn), whatever was stored.
+  breaks: (cfg) => !!cfg && cfg.breaks === true,
+  // How long one window lasts: play_minutes with breaks, else one minute.
+  runMs(cfg) { return this.breaks(cfg) ? wholeIn(cfg.play_minutes, CONFIG_DEFAULTS.play_minutes) * this.MINUTE : this.MINUTE; },
+  // The rest after a window: break_minutes with breaks, else none (the
+  // next window comes at the usual start delay).
+  pauseMs(cfg) { return this.breaks(cfg) ? wholeIn(cfg.break_minutes, CONFIG_DEFAULTS.break_minutes) * this.MINUTE : this.FIRST; },
+  // When nothing could start: the next look after the rest, or after three
+  // minutes without breaks (a change of what is due still nudges it).
+  idleMs(cfg) { return this.breaks(cfg) ? this.pauseMs(cfg) : 3 * this.MINUTE; },
+  // The cool-down after a window: COOL with breaks, none without.
+  coolMs(cfg) { return this.breaks(cfg) ? this.COOL : 0; },
   // Schedule the next window (default: a fresh one soon, see COOL). No-op
   // while one is pending or playing, unless a delay is given.
   arm(delay) {
-    if (this.run || document.hidden || !this.owner()) return;
+    const o = this.owner();
+    if (this.run || document.hidden || !o) return;
     if (delay == null) {
       if (this.timer) return;
-      delay = Math.max(this.FIRST, this.last + this.COOL - Date.now());
+      delay = this.soon(o._config);
     }
     clearTimeout(this.timer);
     this.at = Date.now() + delay;
@@ -67,8 +85,8 @@ const SHOW = {
     return [b.id, b.part, b.dayIndex, phaseOk(b, ctx) ? "on" : "off", ctx.phase].join("|");
   },
   playable: (key) => !!key && key.split("|")[3] === "on",
-  // The fresh-look delay: soon, but not within COOL of the last window.
-  soon() { return Math.max(this.FIRST, this.last + this.COOL - Date.now()); },
+  // The fresh-look delay: soon, but with breaks not within COOL of the last window.
+  soon(cfg) { return Math.max(this.FIRST, this.last + this.coolMs(cfg) - Date.now()); },
   // The card's state was updated (set hass). If, while idle (no window
   // running, a look pending), a show that may play now is due and what is
   // due changed since the last look, the next look comes at the usual start
@@ -79,7 +97,7 @@ const SHOW = {
     const now = this.due(o);
     if (now === this.seen || !this.playable(now)) return;
     this.seen = now;
-    const delay = this.soon();
+    const delay = this.soon(o._config);
     if (Date.now() + delay < this.at) this.arm(delay);
   },
   rearm() {
@@ -97,10 +115,10 @@ const SHOW = {
     const ticket = ++this.ticket, fresh = () => ticket === this.ticket;
     let owner = given || this.owner();
     if (!owner || !owner._config) return false;
-    // Not started: an automatic look comes back after a pause (the date, the
+    // Not started: an automatic look comes back later (idleMs: the date, the
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
-    const later = () => { if (fresh()) this.arm(id ? undefined : this.pauseMs(owner._config)); return false; };
+    const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
     if (!id) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited
@@ -144,14 +162,14 @@ const SHOW = {
     this.last = Date.now();
     // Something else due now than what the window played (the date rolled
     // into a holiday, a phase began): a fresh look after the cool-down, not
-    // after the whole pause. The turn passing on is not such a change: the
-    // next show of a shared day comes after the pause, like any next window.
+    // after the whole rest. The turn passing on is not such a change: the
+    // next show of a shared day comes after the rest, like any next window.
     const now = this.due(owner), changed = now !== this.seen && this.playable(now);
     if (turn) {
       TURN.at = turn;
       if (!changed) this.seen = this.due(owner);
     }
-    this.arm(changed ? this.soon() : this.pauseMs(cfg));
+    this.arm(changed ? Math.min(this.soon(cfg), this.pauseMs(cfg)) : this.pauseMs(cfg));
     LOADER.ahead(owner); // preload the next shows, release the others' art
     return true;
   },

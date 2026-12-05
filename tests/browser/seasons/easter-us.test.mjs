@@ -21,7 +21,7 @@ import { until, only } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "easter-us";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
-const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, seasonal_run: 3, preview: { condition, phase, ...o } });
+const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
 const nests = (p) => p.evaluate(() => [...document.querySelectorAll('[data-eu="nest"]')].map((e) => [+e.dataset.made, +e.dataset.filled]));
 

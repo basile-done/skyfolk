@@ -151,5 +151,5 @@ describe("christmas: the beat follows the clock", () => {
     await p.clock.fastForward(25000);
     await until(p, () => T.run.pick.part === "day", null, 60000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run === T.run && T.run.ctx().part), "day", "the same window, a new beat");
-  }, { mode: "window", clock: "2026-12-24T23:59:35", cfg: { ...ALONE, seasonal_run: 2 }, timeout: 120000 });
+  }, { mode: "window", clock: "2026-12-24T23:59:35", cfg: { ...ALONE, breaks: true, play_minutes: 2 }, timeout: 120000 });
 });

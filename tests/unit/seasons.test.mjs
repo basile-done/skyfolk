@@ -226,7 +226,7 @@ describe("season context", () => {
 });
 
 describe("playSeasonal() exits early when nothing may play", () => {
-  const owner = (cfg, d = new Date(2026, 10, 28)) => ({ _config: { seasonal_run: 1, seasonal_pause: 3, seasons: X, ...cfg }, _date: () => d });
+  const owner = (cfg, d = new Date(2026, 10, 28)) => ({ _config: { breaks: true, play_minutes: 1, break_minutes: 3, seasons: X, ...cfg }, _date: () => d });
   test("no season, unknown id, no owner", async () => {
     assert.equal(await T.SHOW.play(undefined, owner({})), false);
     assert.equal(await T.SHOW.play("no-such-season", owner({})), false);
@@ -269,16 +269,16 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
   // pause; the clock and the timers are fake (nothing fires here).
   const sun = (elevation, rising) => ({ state: elevation < 0 ? "below_horizon" : "above_horizon", attributes: { elevation, rising } });
   const states = (cond, temp, s, date) => hass(cond, { temperature: temp }, s);
-  function setup(t0 = new Date(2026, 10, 28, 12).getTime(), preview) {
+  function setup(t0 = new Date(2026, 10, 28, 12).getTime(), preview, rhythm = { breaks: true, break_minutes: 30 }) {
     mock.timers.enable({ apis: ["Date", "setTimeout"], now: t0 });
     T.DECOR.sync = () => {}; // no decorations here (snow would put caps up)
-    const el = card({ ...only("snowman", "christmas"), seasonal_pause: 30, ...(preview ? { preview } : {}) }, states("cloudy", 3, sun(30, false)));
+    const el = card({ ...only("snowman", "christmas"), ...rhythm, ...(preview ? { preview } : {}) }, states("cloudy", 3, sun(30, false)));
     el._connected = true;
     T.SHOW.owner = () => el; // it owns the schedule (not in the live set; no snow: no decorations here)
     T.SHOW.stop();
     T.SHOW.seen = T.SHOW.due(el); // what the last look saw
     T.SHOW.last = 0;
-    T.SHOW.arm(T.SHOW.pauseMs(el._config)); // idle: the next look after the pause
+    T.SHOW.arm(T.SHOW.idleMs(el._config)); // idle: the next look after the rest
     return el;
   }
   function done(el) {
@@ -304,6 +304,25 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
       } finally {
         done(el);
       }
+    }
+  });
+  test("without breaks: an idle look after 3 minutes, brought forward by a change of what is due; no cool-down", () => {
+    let el = setup(undefined, null, {});
+    try {
+      assert.equal(due(), 3 * 60000, "nothing due: the next look after 3 minutes");
+      el.hass = states("rainy", 3, sun(28, false));
+      assert.equal(due(), 3 * 60000, "a weather change that leaves what is due");
+      T.SHOW.last = Date.now() - 20000; // a window ended 20 s ago
+      el.hass = states("snowy", -2, sun(28, false));
+      assert.equal(due(), T.SHOW.FIRST, "the snowman: at the start delay, no cool-down");
+    } finally {
+      done(el);
+    }
+    el = setup(undefined, null, { seasonal_run: 0.25, seasonal_pause: 30 });
+    try {
+      assert.equal(due(), 3 * 60000, "seasonal_run and seasonal_pause are not read");
+    } finally {
+      done(el);
     }
   });
   test("a weather change that leaves what is due, a window running, or within a minute of the last window: no earlier look than the rules allow", () => {
@@ -341,7 +360,7 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
     try {
       el.hass = states("cloudy", 3, { ...sun(-30, false), attributes: { elevation: -30, rising: false, next_midnight: next(21) } });
       T.SHOW.seen = T.SHOW.due(el); // 20 Dec: nothing due
-      T.SHOW.arm(T.SHOW.pauseMs(el._config));
+      T.SHOW.arm(T.SHOW.idleMs(el._config));
       mock.timers.tick(16 * 60000); // 00:06, past solar midnight
       assert.ok(due() > 60000);
       el.hass = states("cloudy", 3, { ...sun(-30, true), attributes: { elevation: -30, rising: true, next_midnight: next(22) } });
