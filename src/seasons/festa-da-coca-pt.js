@@ -18,7 +18,6 @@ const FC_PAL = {
   m: "#5fae52", M: "#2f7a3a", // herbs and grass
   p: "#e86aa0", // garland pink
 };
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (a, b, y, c) => hl(g, a, b, y, c)];
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
@@ -343,17 +342,15 @@ const CAPE_PIN = [2 * SHOULDER[0] + 2 - 16, 2 * SHOULDER[1] + 2 - 2]; // the cap
 const KNIGHT_TIP = 30, KNIGHT_TIP_Y = 15, TOUCH = 65; // the levelled lance tip; the knight's centre this far from the Coca's at the touch
 const K_MOUTH = [13, 22], K_BROW = [-6, 9], OX_MOUTHS = [[11, 20], [24, 9]], MAN_UMB = [1, -16], OX_UMB = [45, -12], CART_UMB = [35, -14];
 // A point on an actor (its centre now, facing) from a point in its unmirrored box.
-const onA = (pos, a, dx, dy) => ({ x: pos.x + pos.d * (dx - a.w / 2), y: pos.top + dy });
-const posOf = (a) => actorAt(a.el) || { x: a.x, top: a.y - a.h + 2, d: a.d };
+const posOf = (a) => actorAt(a.el) || a;
 
 // ---- small acts
 // data-sf-actor names and decoration ids, written out for the self-test's conformance check
 const N = { coca: { name: "coca" }, knight: { name: "knight" }, ox: { name: "ox" }, cart: { name: "cart" }, man: { name: "man" } }, SOUTO = { id: "souto" };
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 function smoke(X, a, n = 3) {
   const pos = posOf(a), dy = a.hy || 0;
   for (const ex of EARS) {
-    const p = onA(pos, a, at2(ex), 6 + dy);
+    const p = onActor(pos, [at2(ex), 6 + dy]);
     puff(X.run, p.x, p.y, { n, spread: 5, colour: "#b9bcc0", dy: X.P.freezing ? -4 : -10, fixed: !X.C.tied });
   }
 }
@@ -363,7 +360,7 @@ function cPose(X, a, f, dir) { X.C.pose(a, f, dir); a.hy = f === CO.lunge || f =
 async function cocaWait(X, a, ms) {
   if (!X.P.hot) { cPose(X, a, CO.stand); return $(X.C.wait(ms)); }
   cPose(X, a, CO.peek);
-  const p = onA(posOf(a), a, at2(20), 2 * 15);
+  const p = onActor(posOf(a), [at2(20), 2 * 15]);
   sweat(X.run, p.x, p.y, { fixed: !X.C.tied });
   return $(X.C.wait(ms));
 }
@@ -411,7 +408,7 @@ async function backOff(X, a, L, dist, ms) {
 }
 // The paper tongue flutters down from the jaws to the card top (Promote: flutterDown).
 async function flutterDown(X, co, L) {
-  const { run, S, P, air } = X, sp = S.tongue, pos = posOf(co), p = onA(pos, co, at2(TONGUE[0]), 2 * TONGUE[1]);
+  const { run, S, P, air } = X, sp = S.tongue, pos = posOf(co), p = onActor(pos, [at2(TONGUE[0]), 2 * TONGUE[1]]);
   const el = frameEl(sp, 0, 0, 0, { attrs: 'data-fc="tongue"' }), drift = P.wind >= 2 ? 30 : 0, y1 = L.y - sp.h + 4;
   const T = (x, y, r) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h / 2)}px) rotate(${r}deg)` });
   el.style.transform = T(p.x, p.y, 0).transform;
@@ -607,7 +604,7 @@ async function rollout(X0) {
     await groupPass(C, lg, [{ a: m }, { a: co }], { side, gap: 34 + (m.w + co.w) / 2, stops, stand: 6, slip: X.look.slip && { frame: 5, who: (q) => q.a === m } });
   });
 }
-const petals = (X, a) => { const p = onA(posOf(a), a, at2(19), 2 * 9); for (const c of ["#e86aa0", "#f2c443"]) puff(X.run, p.x, p.y, { n: 2, spread: 8, colour: c, dy: -4, fixed: !X.C.tied }); };
+const petals = (X, a) => { const p = onActor(posOf(a), [at2(19), 2 * 9]); for (const c of ["#e86aa0", "#f2c443"]) puff(X.run, p.x, p.y, { n: 2, spread: 8, colour: c, dy: -4, fixed: !X.C.tied }); };
 async function walkOn(C, a, legs, from) {
   for (let g = from; g < legs.length; g++) {
     const L = legs[g];
@@ -654,7 +651,7 @@ async function procession(X0, edgeOnly) {
     const X = { ...X0, C }, o = makeOx(X, X.S.oxDressed), c = makeCart(X), mo = { a: o }, mc = { a: c }, M = P.cartLeads ? [mc, mo] : [mo, mc];
     if (P.leaves) follow(run, c.el, (pos, el) => {
       if (!shown(el) || !mc.moving) return;
-      const p = onA(pos, c, 6, 2 * 4), w = P.wind >= 2;
+      const p = onActor(pos, [6, 2 * 4]), w = P.wind >= 2;
       puff(run, p.x, p.y, { n: P.leaves, spread: 4, colour: "#5fae52", dy: 8, dx: w ? -pos.d * 10 : 0, fixed: !C.tied });
     }, 900);
     const cb = firstBox(st.crowd);
@@ -674,7 +671,7 @@ async function procession(X0, edgeOnly) {
     await groupPass(C, lg, M, { side, gap: 46 + (o.w + c.w) / 2, stops, stand: 6, slip: X.look.slip && { frame: 5 } });
   });
 }
-const leafPuff = (X, c) => { const p = onA(posOf(c), c, at2(10), 2 * 2); puff(X.run, p.x, p.y, { n: 1, spread: 4, colour: "#5fae52", dy: 6, fixed: !X.C.tied }); };
+const leafPuff = (X, c) => { const p = onActor(posOf(c), [at2(10), 2 * 2]); puff(X.run, p.x, p.y, { n: 1, spread: 4, colour: "#5fae52", dy: 6, fixed: !X.C.tied }); };
 
 // ---- the Souto: the arena card's grass, the pole lamps, the crowd on another card
 // The arena: two pads, the Coca, the knight and room between them (a little under the 300 px first planned, so a 288 px card qualifies).

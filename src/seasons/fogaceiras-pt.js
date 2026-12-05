@@ -18,7 +18,6 @@ const FG_PAL = {
   J: "#3f7a3a", // hill shade
   M: "#9a4a32", // oven brick
 };
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (x0, x1, y, c) => hl(g, x0, x1, y, c), (x, y0, y1, c) => { for (let y = y0; y <= y1; y++) px(g, x, y, c); }];
 const paste = (g, rows, dx, dy) => rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") px(g, dx + x, dy + y, c); }));
 
 // The fogaça from the side, 8 × 5: four peaks (the middle two higher), a
@@ -283,10 +282,6 @@ const BW = 92; // the bakery's box: the oven's mouth at 17, the baker at 42, the
 const BAKER_AT = 42, GLOW_AT = [17, 30], SLOT = (i) => 52 + 10 * i, SLOT_Y = 14;
 const GIRL_UMB = [2, -20], BAKER_UMB = [6, -14], FLAGS_AT = [0, -4], GLINT_AT = [2, -3], GIRL_TRAY = [19, 24];
 const PEEL_UP = [22, 8], PEEL_IN = 26, PEEL_BACK = 18, PEEL_LOAF = [44, 8], HANDS = [28, 22], HANDS_PIN = [20, 10];
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1800, fill: "forwards" }).finished;
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const live = (d) => !!d && !d.dead && !d.leaving;
 const bx = (flip, x, w = 0) => (flip ? BW - x - w : x);
 // Viewport points on the bakery's box: a shelf slot (bottom centre).
@@ -302,7 +297,7 @@ function dressCards(run, S, P, st) {
   if (!live(D.castle)) {
     D.castle = run.decorate({
       id: "castle", zone: "centre-top", at: second ? 0.6 : 0.78, w: S.castle.w, h: S.castle.h, inset: 6, sink: 2, data: { f: P.lit ? 1 : 0 },
-      pick: (cs) => cs.filter((c) => c.el === cc.el), grow: fadeIn, leave: fadeOut,
+      pick: (cs) => cs.filter((c) => c.el === cc.el), grow: fadeIn, leave: (g) => fadeOut(g, 1800),
       draw: (box) => { box.el.innerHTML = (box.data.f ? glowHtml(44, 32, 22) : "") + frameHtml(S.castle, box.data.f, 0, 0); },
     });
   } else setDecor(D.castle, "f", P.lit ? 1 : 0);
@@ -311,7 +306,7 @@ function dressCards(run, S, P, st) {
   if (P.set.includes("church") && !live(D.church)) {
     D.church = run.decorate({
       id: "church", zone: "centre-top", at, w: S.church.w, h: S.church.h, inset: 6, sink: 2, data: { f: 0 },
-      pick: (cs) => cs.filter((c) => c.el === oc.el), grow: fadeIn, leave: fadeOut,
+      pick: (cs) => cs.filter((c) => c.el === oc.el), grow: fadeIn, leave: (g) => fadeOut(g, 1800),
       draw: (box) => { box.el.innerHTML = frameHtml(S.church, box.data.f, 0, 0); },
     });
   }
@@ -320,7 +315,7 @@ function dressCards(run, S, P, st) {
     const flip = Math.random() < 0.5;
     D.bakery = emberFire(run, oc, {
       id: "bakery", sprite: flip ? S.bakeryL : S.bakery, frames: OVEN, lit: flip ? BAKERY_L : BAKERY, state: P.oven, glow: P.glow,
-      glowAt: [bx(flip, GLOW_AT[0]), GLOW_AT[1]], smoke: false, at, inset: 6, sink: 2, grow: fadeIn, leave: fadeOut,
+      glowAt: [bx(flip, GLOW_AT[0]), GLOW_AT[1]], smoke: false, at, inset: 6, sink: 2, grow: fadeIn, leave: (g) => fadeOut(g, 1800),
       data: { stock: P.stock, flip },
       more: (box) => { let h = ""; for (let i = 0; i < box.data.stock; i++) h += frameHtml(S.loaf, 0, bx(flip, SLOT(i), S.loaf.w), SLOT_Y, { attrs: "data-loaf" }); return h; },
     });

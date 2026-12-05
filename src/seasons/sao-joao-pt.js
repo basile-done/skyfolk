@@ -25,7 +25,6 @@ const PALS = {
   kidA: fig(PAL.b, PAL.y, PAL.u, PAL.s, PAL.k), kidB: fig(PAL.k, PAL.v, PAL.b, PAL.s, PAL.a),
 };
 
-const pen = (g) => [(a, b, c) => px(g, a, b, c), (a, b, y, c) => hl(g, a, b, y, c)];
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
@@ -263,8 +262,6 @@ const lightPath = (u0, y0, wind, dir, top, drift) => (t) => ({
 });
 
 // ---- small pieces
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1500, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const between = ([a, b]) => a + Math.random() * (b - a);
 
@@ -275,7 +272,7 @@ function layHill(run, S, st, card, P) {
   st.hillEl = card.el;
   st.hill = run.decorate({
     id: "cascata", zone: "centre-top", at: card.width >= 300 ? 0.3 : 0.5, w: sp.w, h: sp.h, inset: 6, sink: 2,
-    data: { stage: P.stage0, lamp: P.lamp }, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
+    data: { stage: P.stage0, lamp: P.lamp }, pick: onCardEl(card.el), grow: (b) => fadeIn(b, 1500), leave: fadeOut,
     draw: (box) => {
       const d = box.data;
       let h = `<div class="sj-glow" style="position:absolute;inset:0;opacity:${d.lamp ? 1 : 0}">${glowHtml(34, LX + 5, LY + 3)}</div>${frameHtml(sp, 0, 0, 0, { attrs: "data-hill" })}`;
@@ -315,7 +312,7 @@ function layFire(run, S, st, card, P) {
   st.fireEl = card.el;
   st.fire = emberFire(run, card, {
     id: "fogueira", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
-    at: 0.55, w: FW, h: FH, inset: 6, sink: 2, grow: fadeIn, leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    at: 0.55, w: FW, h: FH, inset: 6, sink: 2, grow: (b) => fadeIn(b, 1500), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
     data: { pot: false, flip: Math.random() < 0.5 },
     more: (box) => (box.data.pot ? frameHtml(S.pot, 1, box.data.flip ? 0 : FW - S.pot.w, FH - S.pot.h) : ""),
   });

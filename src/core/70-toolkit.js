@@ -138,6 +138,11 @@ function pickCard(cards, need, o = {}) {
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
+// A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
+const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
+const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
+const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -197,6 +202,9 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// A point on an actor (a, or where actorAt says it is) from p = [x, y] in
+// its unmirrored box (viewport px).
+const onActor = (a, p) => ({ x: a.x + (a.d > 0 ? 1 : -1) * (p[0] - a.w / 2), y: a.y - a.h + 2 + p[1] });
 // Is el on the page and shown (opacity 0.5 or more, as it is now)?
 const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
 // The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
@@ -342,7 +350,7 @@ async function cardPass(run, o) {
 // on cardPass's rules (a halt hops them all out at once); its calls resolve
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
-  const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
+  const live = new Set(), air = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
@@ -424,6 +432,26 @@ function cast(run, tied, o = {}) {
     a.y = y1;
     return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
   };
+  // A picture (frame f of sp) thrown on the stage along arcFrames from `from`
+  // to `to` (its bottom centre; o.mid: its centre), lift px, in ms: o.wait ms
+  // shown at `from` first (frame o.f0), o.spin degrees turned in flight,
+  // o.attrs. Removed when it lands (o.keep: left there) and on a halt.
+  // → true (o.keep: the element) once landed, false if halted.
+  C.toss = async (sp, f, from, to, lift, ms = 700, o = {}) => {
+    const dy = o.mid ? sp.h / 2 : sp.h, at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - dy)}px)` });
+    const el = frameEl(sp, o.f0 != null ? o.f0 : f, 0, 0, { attrs: o.attrs });
+    let ok = false;
+    Object.assign(el.style, at(from.x, from.y));
+    run.stage.appendChild(el);
+    air.add(el);
+    try {
+      if (o.wait && !(await C.wait(o.wait))) return false;
+      setFrame(el, sp, f);
+      if (o.spin) run.fx(el.firstChild, [{ transform: "rotate(0deg)" }, { transform: `rotate(${o.spin}deg)` }], { duration: ms });
+      ok = await C.move(el, arcFrames(from, to, lift, at), ms);
+      return ok && (o.keep ? el : true);
+    } finally { if (!ok || !o.keep) { el.remove(); air.delete(el); } }
+  };
   // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
   C.hold = async (list, ms, every = 420) => {
     const t0 = performance.now();
@@ -465,6 +493,8 @@ function cast(run, tied, o = {}) {
     for (const an of live) stop(an);
     live.clear();
     for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    for (const el of air) el.remove();
+    air.clear();
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
@@ -613,4 +643,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

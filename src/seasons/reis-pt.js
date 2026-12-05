@@ -41,7 +41,6 @@ const DOOR_PAL = {
   portaCastanha: { D: "#7a4a2a", G: "#9a6a44", B: "#8b9099", Q: "#4f6a8a", q: "#2a2a2a" },
 };
 const DOORS = Object.keys(DOOR_PAL);
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (x0, x1, y, c) => hl(g, x0, x1, y, c)];
 
 // Every singer, facing right: 0-3 walk, 4 jump, 5 slip, then FR.
 const FR = { stand: 6, playA: 7, playB: 8, cheer: 9, reach: 10, mouth: 11, shrug: 12 };
@@ -291,11 +290,9 @@ const FORCE = { stingy: null, finder: null, charm: null };
 
 // ---- small helpers
 // A point on an actor from a point in its unmirrored box (viewport px).
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
 const onCard = (el) => (cards) => cards.filter((c) => c.el === el);
 const dist = (a, b) => Math.abs(a.left + a.width / 2 - b.left - b.width / 2) + 2 * Math.abs(a.top - b.top);
 const faceTo = (a, x) => Math.sign(x - a.x) || a.d;
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 // the decoration and actor names, written out for the self-test's conformance check
 const DOOR_DECOR = { id: "portas" }, LEADER = { name: "violeiro" };
 // A small picture of frame f that floats up from (x, y) and fades, kept under the strip.

@@ -257,8 +257,7 @@ function plan(ctx, seq = 0, narrow = false) {
   };
 }
 
-const IN = { duration: 1500, easing: "ease-out" }, fadeIn = (box) => box.el.animate(fade(0, 1), IN);
-const SLOW = { duration: 2000, fill: "forwards" }, fadeOut = (g) => g.animate(fade(1, 0), SLOW).finished;
+const IN = { duration: 1500, easing: "ease-out" }, SLOW = { duration: 2000, fill: "forwards" };
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 const live = (d) => d && !d.dead;
 const fade = (a, b) => [{ opacity: a }, { opacity: b }];
@@ -272,7 +271,7 @@ const CANDLE_AT = CANDLES.map(([x, y]) => [TX + 2 + x * 2 + 1, 2 + (y - 1) * 2 +
 function layAltar(run, S, st, card, P) {
   st.tronoEl = card.el;
   st.trono = run.decorate({
-    id: "trono", zone: "centre-top", at: 0.3, w: BW, h: BH, inset: 6, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
+    id: "trono", zone: "centre-top", at: 0.3, w: BW, h: BH, inset: 6, sink: 2, pick: onCardEl(card.el), grow: (b) => fadeIn(b, 1500), leave: fadeOut,
     data: { stage: P.stage0, coins: P.coins, extra: 0, held: false, pot: P.pot0At, candles: P.candles0, saucer: P.saucer },
     draw: (box) => {
       const d = box.data;
@@ -320,7 +319,7 @@ function layGrill(run, S, st, P, f) {
   if (!card) return;
   st.grill = emberFire(run, card, {
     id: "grelha", sprite: S.grelha, frames: GRILL_STATES, lit: GRELHA, state: f, glow: P.glow, at: 0.55, w: GW, h: GH, inset: 6, sink: 2,
-    grow: fadeIn, leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    grow: (b) => fadeIn(b, 1500), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
   });
 }
 function grillSpot(run, st, P) {
@@ -334,7 +333,7 @@ function layTable(run, S, st, P) {
   if (!card) return;
   st.mesaEl = card.el;
   st.mesa = run.decorate({ id: "mesa", zone: "centre-top", at: gc ? (Math.random() < 0.5 ? 0.14 : 0.86) : 0.5, w: S.mesa.w, h: S.mesa.h, inset: 6, sink: 2,
-    data: { f: P.table0 }, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, draw: (box) => { box.el.innerHTML = frameHtml(S.mesa, box.data.f, 0, 0, { attrs: "data-mesa" }); } });
+    data: { f: P.table0 }, pick: onCardEl(card.el), grow: (b) => fadeIn(b, 1500), leave: fadeOut, draw: (box) => { box.el.innerHTML = frameHtml(S.mesa, box.data.f, 0, 0, { attrs: "data-mesa" }); } });
 }
 function setTable(st, f) { if (live(st.mesa) && st.mesa.data.f !== f) { st.mesa.data.f = f; DECOR.redraw(st.mesa); } }
 const gFrames = (w) => (w === 0 ? 0 : w === 1 ? [1, 2] : [3, 2]);
@@ -474,19 +473,15 @@ const kidCoin = async (X, k, key) => k && coin(X, k, await giverIn(X, key));
 const waveBy = async (X, ms) => hold(X, [[await giverIn(X, "vizA"), F.wave, -1]], ms);
 // The coin: hand to saucer, beside the altar, below its top step.
 async function coin(X, kid, giver, own) {
-  const { C, run, S, st } = X, w = S.moeda.w;
+  const { C, run, S, st } = X;
   if (!own) setAltar(run, st, "held", true);
   give(kid, "pires", own ? 0 : coinsNow(st));
   await hold(X, [[kid, F.fwd, faceTo(kid, giver)]], 400);
   give(giver, "moeda");
   await hold(X, [[giver, F.fwd, faceTo(giver, kid)]], 300);
-  const r0 = giver.held.el.getBoundingClientRect(), r1 = kid.held.el.getBoundingClientRect(), el = frameEl(S.moeda, 0, 0, 0, { attrs: "data-moeda" });
+  const r0 = giver.held.el.getBoundingClientRect(), r1 = kid.held.el.getBoundingClientRect();
   drop(giver);
-  run.stage.appendChild(el);
-  const ok = await C.move(el, arcFrames({ x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 }, { x: r1.left + r1.width / 2, y: r1.top + 3 }, 10,
-    (x, y) => ({ transform: `translate(${Math.round(x - w / 2)}px,${Math.round(y - w / 2)}px)` })), 400);
-  el.remove();
-  if (!ok) throw STOP;
+  await $(C.toss(S.moeda, 0, { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 }, { x: r1.left + r1.width / 2, y: r1.top + 3 }, 10, 400, { mid: true, attrs: "data-moeda" }));
   if (!own && live(st.trono)) st.trono.data.extra++;
   setHeld(kid, own ? 1 : coinsNow(st));
   if (X.seq % 2) { nod(X, kid); await one(X, giver, F.stand, 600); } else await hold(X, [[kid, F.arms], [giver, F.stand]], 500);

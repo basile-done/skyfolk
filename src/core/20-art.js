@@ -39,6 +39,8 @@ const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const out = (g) => g.map((r) => r.join(""));
 const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
 const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// The three pens of grid g: [P(x, y, ch) a pixel, H(x0, x1, y, ch) a row, V(x, y0, y1, ch) a column].
+const pen = (g) => [(x, y, ch) => px(g, x, y, ch), (x0, x1, y, ch) => hl(g, x0, x1, y, ch), (x, y0, y1, ch) => { for (let y = y0; y <= y1; y++) px(g, x, y, ch); }];
 // Dark glasses on a character (the hot look): per frame an overlay on its
 // outlined grid (paint it with ring: false), a dark line on row y from x0 to
 // x1 of the frame; at(f, i) → [y, x0, x1], or null: none on that frame.

@@ -434,6 +434,7 @@ of a season file, where the build reads its art):
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
 | `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
+| `pen(g)` | the three pens of grid `g`: `const [P, H, V] = pen(g)`, `P(x, y, ch)` one pixel, `H(x0, x1, y, ch)` a row, `V(x, y0, y1, ch)` a column |
 | `shadesOn(frames, at)` | dark glasses (the hot look) on a character: per frame an overlay on its outlined grid (paint it with `ring: false`), a dark line on row `y` from `x0` to `x1` of the frame, `at(f, i)` → `[y, x0, x1]` (find the eyes in the frame), or `null`: none on that frame |
 | `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
 
@@ -525,6 +526,7 @@ the air), then each one hops out.
 | `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
 | `C.lob(a, x1, y1, lift, { up, down, at, top })` | a thing thrown up and caught (a pancake, a mace): from where `a` is, `lift` px up to the top (`at` its x; halfway) in `up` ms easing out, `top()` there (a pose, a pause, a step; `false` stops), down to (x1, y1) in `down` ms (`up`) easing in; a spin or a fade is yours |
+| `C.toss(sp, f, from, to, lift, ms, { mid, wait, f0, spin, keep, attrs })` | a little picture thrown on the stage (a coin, a chestnut, a gift): frame `f` of `sp` from `from` to `to` (`{ x, y }`: its bottom centre; `mid`: its centre) on `arcFrames`, `lift` px up, in `ms` (700); `wait` ms shown at `from` first (frame `f0`), `spin` degrees turned in flight. Removed when it lands (`keep`: left there, and it resolves to the element: remove it yourself) and at once on a halt; `false` once halted |
 | `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
 
@@ -591,6 +593,7 @@ flower pinned where it stops, a prop that sparkles):
 | Helper | Does |
 | --- | --- |
 | `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `onActor(a, [x, y])` | the viewport point of (x, y) in the actor's unmirrored box (its top left 0, 0), mirrored with it: where a hand or a mouth is; `a` an actor of `C.actor` or an `actorAt` position |
 | `shown(el)` | on the page and shown now (opacity 0.5 or more): read it in a timer before putting something out from an actor |
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
@@ -671,6 +674,11 @@ retire it sooner: the snowman melts as soon as the snow stops). A decoration
 already leaving when the window ends finishes its `leave` first. Every picture in the
 decoration layer is drawn pixelated, nested ones too (frame windows inside a
 box): draw at whole pixels (the toolkit's `frameHtml` rounds).
+
+| Helper | Does |
+| --- | --- |
+| `setDecor(d, k, v)` | `d.data[k] = v` and `DECOR.redraw(d)`, only when it changes; nothing once `d` is gone |
+| `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
 
 ### The keep-clear zone
 

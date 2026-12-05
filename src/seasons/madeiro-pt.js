@@ -9,7 +9,6 @@ const VELHO_P = pal({ N: PAL.k, P: PAL.a, p: "#45301b", J: EMBER.A });
 const MULHER_P = pal({ N: "#f0e4c8", P: PAL.u, p: "#1f4580", J: PAL.u });
 const KID_P = pal({ N: PAL.y, P: "#2f7038", p: "#245a2c", J: "#2f7038" });
 
-const pen = (g) => [(a, b, c) => px(g, a, b, c), (a, b, y, c) => hl(g, a, b, y, c)];
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
@@ -285,9 +284,6 @@ const POSE = { moco: { bend: 7, palm: 10, sky: 11 }, velho: { bend: 7, palm: 7, 
 const pz = (m, k) => (m.kind === "crianca" && m.st >= 8 ? (m.st === 10 ? 10 : 9) : (POSE[m.kind] || {})[k] || m.st);
 const hold = (C, m, ms, f, d) => $(C.hold([[m.a, f, d]], ms));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1, away = (X, m) => Math.sign(m.x - X.cx) || 1;
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 
 // ---- the pile and the church
 const FW = 104, FH = 66;

@@ -339,6 +339,14 @@ describe("toolkit: drawing on a grid, dark glasses", () => {
     K.hl(g, 1, 5, 1, "b");
     assert.deepEqual(K.out(g), ["a...", ".bbb"]);
   });
+  test("pen: a pixel, a row and a column on one grid", () => {
+    const g = K.grid(4, 3), [P, H, V] = K.pen(g);
+    P(0, 0, "a");
+    H(1, 3, 1, "b");
+    V(3, 0, 2, "c");
+    P(9, 9, "z");
+    assert.deepEqual(K.out(g), ["a..c", ".bbc", "...c"]);
+  });
   test("shadesOn: a dark line per frame on the outlined grid; null: none on that frame", () => {
     const F = ["....", "...."];
     const [a, b] = K.shadesOn([F, F], (f, i) => (i ? null : [1, 1, 2]));
@@ -371,6 +379,38 @@ describe("toolkit: arcs, throws and holds", () => {
     assert.equal(await s2.C.lob(s2.a, 100, 200, 20, { up: 100, at: 90, top: async () => false }), false);
     assert.deepEqual(s2.moves.map((m) => [m.kf[1], m.ms]), [["translate(85px,172px)", 100]], "o.at: the top's x; no fall after a false top");
   });
+  // frameEl on a stand-in document: each picture { html, style, img, isConnected }
+  const tossOf = () => {
+    const c = castOf(), added = [], keep = document.createElement;
+    document.createElement = () => ({ set innerHTML(html) { const img = { style: {} }; this.content = { firstChild: { html, style: {}, img, firstChild: {}, querySelector: () => img } }; } });
+    c.C.run.stage = { appendChild: (el) => { added.push(el); el.isConnected = true; el.remove = () => { el.isConnected = false; }; } };
+    return { ...c, added, done: () => { document.createElement = keep; } };
+  };
+  const SP = { url: "data:x", w: 8, h: 6, n: 3 };
+  test("C.toss: a picture on the stage along arcFrames (its bottom centre, or o.mid), removed when it lands; o.keep leaves it there", async () => {
+    const { C, moves, added, done } = tossOf();
+    try {
+      assert.equal(await C.toss(SP, 2, { x: 100, y: 200 }, { x: 140, y: 200 }, 10, 400), true);
+      assert.deepEqual([moves.length, moves[0].ms, moves[0].easing, moves[0].kf.length], [1, 400, "linear", 9]);
+      assert.deepEqual([moves[0].kf[0], moves[0].kf[4]], ["translate(96px,194px)", "translate(116px,184px)"], "its bottom centre on the arc, lift px up at the middle");
+      assert.deepEqual([added[0].img.style.transform, added[0].isConnected], ["translateX(-16px)", false], "frame f; removed once landed");
+      const el = await C.toss(SP, 0, { x: 0, y: 0 }, { x: 40, y: 0 }, 0, 300, { mid: true, keep: true, attrs: "data-k" });
+      assert.equal(el, added[1]);
+      assert.deepEqual([moves[1].kf[0], el.isConnected], ["translate(-4px,-3px)", true], "o.mid: its centre; kept");
+      assert.match(el.html, /data-k/);
+    } finally { done(); }
+  });
+  test("C.toss: o.wait shows frame o.f0 first; o.spin turns it; a halt removes it", async () => {
+    const { C, moves, added, done } = tossOf();
+    try {
+      assert.equal(await C.toss(SP, 2, { x: 0, y: 0 }, { x: 40, y: 0 }, 10, 400, { spin: 540 }), true);
+      assert.deepEqual(moves[0].kf, ["rotate(0deg)", "rotate(540deg)"], "the turn, over the flight");
+      C.halted = true;
+      assert.equal(await C.toss(SP, 2, { x: 0, y: 0 }, { x: 40, y: 0 }, 10, 400, { wait: 300, f0: 1 }), false);
+      assert.match(added[1].html, /translateX\(-8px\)/, "frame o.f0 while it waits");
+      assert.equal(added[1].isConnected, false);
+    } finally { done(); }
+  });
   test("C.hold: poses (frames stepped, a facing each), true when the time is up, false once halted", async () => {
     const { C, a } = castOf(), b = { ...castOf().a, d: -1 };
     assert.equal(await C.hold([[a, [3, 4], -1], [b, 5]], 0), true);
@@ -384,6 +424,35 @@ describe("toolkit: arcs, throws and holds", () => {
     try {
       assert.deepEqual([{ isConnected: true, op: "0.5" }, { isConnected: true, op: "0.4" }, { isConnected: false, op: "1" }, null].map(K.shown), [true, false, false, false]);
     } finally { globalThis.getComputedStyle = keep; }
+  });
+});
+
+describe("toolkit: a point on an actor, a decoration's data and fades", () => {
+  test("onActor: from the unmirrored box, mirrored with the actor; an actorAt position does as well", () => {
+    const a = { x: 100, y: 200, w: 20, h: 30, d: 1 };
+    assert.deepEqual(K.onActor(a, [15, 4]), { x: 105, y: 176 });
+    assert.deepEqual(K.onActor({ ...a, d: -1 }, [15, 4]), { x: 95, y: 176 });
+    assert.deepEqual(K.onActor({ x: 100, y: 200, left: 90, top: 172, w: 20, h: 30, d: -1 }, [0, 0]), { x: 110, y: 172 }, "the top left of a mirrored actor is its right");
+  });
+  test("setDecor: a value set and redrawn only when it changes; nothing once the decoration is gone", () => {
+    const keep = T.DECOR.redraw, drawn = [];
+    T.DECOR.redraw = (d) => drawn.push(d.data.f);
+    try {
+      const d = { dead: false, data: { f: 0 } };
+      K.setDecor(d, "f", 0);
+      K.setDecor(d, "f", 2);
+      K.setDecor({ dead: true, data: {} }, "f", 3);
+      K.setDecor(null, "f", 4);
+      assert.deepEqual([drawn, d.data.f], [[2], 2]);
+    } finally { T.DECOR.redraw = keep; }
+  });
+  test("fadeIn, fadeOut: a decoration's grow and leave, opacity only (900 and 2000 ms by default)", async () => {
+    const got = [], el = { animate: (kf, o) => { got.push([kf.map((k) => k.opacity), o.duration, o.fill || o.easing]); return { finished: Promise.resolve("done") }; } };
+    K.fadeIn({ el });
+    K.fadeIn({ el }, 800);
+    assert.equal(await K.fadeOut(el), "done", "leave: its finished promise");
+    K.fadeOut(el, 1500);
+    assert.deepEqual(got, [[[0, 1], 900, "ease-out"], [[0, 1], 800, "ease-out"], [[1, 0], 2000, "forwards"], [[1, 0], 1500, "forwards"]]);
   });
 });
 

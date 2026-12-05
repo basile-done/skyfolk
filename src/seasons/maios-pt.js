@@ -14,7 +14,6 @@ const MO_PAL = {
 };
 const MO_WET = { ...MO_PAL, Y: "#a5843f", J: "#d8b25a", f: "#c9bb98", r: dim(PAL.r), u: dim(PAL.u), N: dim(MO_PAL.N), n: dim(PAL.n, 0.88) };
 const MO_ALT = { ...MO_PAL, r: "#3f7a6a", u: "#7a4a6a" };
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (a, b, y, c) => hl(g, a, b, y, c)];
 
 // The people, facing right: K 0 the maker (a woman of about fifty), 1 the lad
 // (a boy of about ten), 2 the walker (an old man in a flat cap).
@@ -272,7 +271,6 @@ const SCN = [[[0, -2], [1, 15]], [[2, 2]], [[1, 2]], [[3, 16]]];
 const HATF = [0, null, 1, 2];
 const UMB = { maker: [3, -15], lad: [3, -17], walker: [3, -15] }, MOUTH = { maker: [6, 10], lad: [6, 10], walker: [6, 12] };
 const PIN = { arms: [8, 12], hand: [16, 8], head: [3, -3], lap: [6, 12], card: [14, 10], fig: [22, 18] };
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
 
 // ---- the scenes on the cards: one decoration per scene, the seat with its
 // dolls, their hats and the card of verse; the lamp, the heap, the plate and
@@ -383,19 +381,6 @@ function tweak(C) {
 }
 const unload = (m) => { if (m.held) { m.held.remove(); m.held = null; } m.a.wf = 0; };
 const standOf = (m) => (m.a.wk != null ? m.a.wk : m.a.wf ? 8 : STAND[m.kind]);
-// A small picture thrown in a low arc on the stage (card-tied: X.air).
-async function lobFrom(X, sp, f, from, to, lift, ms = 700, keep = false) {
-  const el = frameEl(sp, f, 0, 0), at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
-  Object.assign(el.style, at(from.x, from.y));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  let ok = false;
-  try {
-    const an = X.run.fx(el, arcFrames(from, to, lift, at), { duration: ms, easing: "linear", fill: "forwards" });
-    ok = await an.finished.then(() => !X.C.halted && !X.run.dead, () => false);
-    return ok && (keep ? el : true);
-  } finally { if (!keep || !ok) { el.remove(); X.air.delete(el); } }
-}
 // One pass over the route with stops at scenes. stops: [{ b (a box), x(b, d),
 // act(geo), who(m), spots(b, d), miss() }]; o: max (stops kept, at random).
 async function walk(X, specs, stops, o = {}) {
@@ -597,13 +582,13 @@ SC.figs = (X) => {
     C.pose(mk.a, P.sit ? MF.sit : MF.stand, -1);
     await $(C.wait(500));
     const p0 = plateAt();
-    if (p0) await $(lobFrom(X, S.fig, 0, p0, onActor(mk.a, PIN.fig), 8, 500));
+    if (p0) await $(X.C.toss(S.fig, 0, p0, onActor(mk.a, PIN.fig), 8, 500));
     touch(st, 0, { plate: 1 });
     await $(C.hold([[mk.a, P.sit ? MF.offer : MF.reach]], 900));
     await $(C.wait(600));
     await $(C.hold([[mk.a, P.sit ? MF.sit : MF.stand]], 600));
     const p1 = plateAt();
-    if (p1) await $(lobFrom(X, S.fig, 0, p1, onActor(ld.a, PIN.fig), 10, 600));
+    if (p1) await $(X.C.toss(S.fig, 0, p1, onActor(ld.a, PIN.fig), 10, 600));
     touch(st, 0, { plate: 2 });
     await $(C.hold([[ld.a, LF.wave]], 500));
     C.pose(mk.a, MF.stand); C.pose(ld.a, LF.stand);
@@ -741,12 +726,12 @@ SC.blow = (X) => {
     const { C } = X, [ld, w] = X.M, L = geo.L, b = box(st, 0) || b0, from = { x: b.x + SX + 10, y: b.y + BH - S.doll.h };
     touch(st, 0, { hatOff: true });
     const to = { x: onLeg(L, from.x + 44 * geo.d), y: L.y };
-    const el = await lobFrom(X, S.hat, 0, from, to, 14, 900, true);
+    const el = await X.C.toss(S.hat, 0, from, to, 14, 900, { keep: true });
     if (!el) return false;
     ld.a.speed *= 1.5;
     await $(C.walk(ld.a, L, to.x - geo.d * 6));
     await $(C.hold([[ld.a, LF.stoop]], 500));
-    el.remove(); X.air.delete(el);
+    el.remove();
     const hh = wearFrame(ld.a.el, S.hat, PIN.hand[0], PIN.hand[1] + 6, "hat", 0);
     await $(C.walk(ld.a, L, onLeg(L, stopX(b, -geo.d) - geo.d * 60)));
     ld.a.speed /= 1.5;

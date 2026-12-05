@@ -13,7 +13,6 @@ const MULHER_A = pal({ N: PAL.a, P: PAL.u, R: PAL.u, J: "#f4f1e8", L: PAL.k });
 const MULHER_B = pal({ N: "#9a968e", P: PAL.k, R: PAL.k, J: "#6fae3a", L: PAL.k });
 const KID_P = pal({ N: PAL.k, P: PAL.y, R: PAL.y, J: PAL.y, L: PAL.u });
 
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (a, b, y, c) => hl(g, a, b, y, c)];
 // Arms: a path from the near shoulder, sleeve pixels then the hand (last).
 const ARMS = {
   side: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]], kside: [[1, 0], [1, 1], [1, 2], [1, 3]],
@@ -269,8 +268,6 @@ function plan(ctx, seq = 0) {
 }
 
 // ---- decorations: frames change by a 2 s cross-fade of two stacked layers, never a cut
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
 const layer = (sp, f, glows, cls, op) => `<div class="${cls}" style="position:absolute;inset:0;opacity:${op}">${frameHtml(sp, f, 0, 0)}${glows(f)}</div>`;
 function deco(run, st, key, el, sp, f, o = {}) {
   const glows = o.glows || (() => "");

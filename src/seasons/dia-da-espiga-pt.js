@@ -24,7 +24,6 @@ const ES_PAL = {
   T: "#8a6a4a", t: "#dccaa8", // a bird's back; its breast
   C: "#c96f3b", c: "#8e4a26", // the clay basin; its shade
 };
-const pen = (g) => [(a, b, c) => px(g, a, b, c), (a, b, y, c) => hl(g, a, b, y, c)];
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
@@ -299,15 +298,13 @@ function rolesOf(cards) {
 }
 
 // ---- the decorations (once per window; redrawn from data)
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" });
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
-const setD = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const FIELD_AT = { a: 0.22, b: 0.52, olive: 0.86 };
 const fieldLeft = (box, sp, k) => Math.round(FIELD_AT[k] * Math.max(0, box.w - sp.w));
 function layField(run, S, st, el, P) {
   const H = S.olive.h;
   st.field = run.decorate({
-    id: "espiga-field", zone: "top", h: H, inset: 6, sink: 2, pick: onCardEl(el), grow: fadeIn,
+    id: "espiga-field", zone: "top", h: H, inset: 6, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
     data: { a: 0, b: 0, olive: 0, none: false, bow: false, wind: 1 },
     draw: (box) => {
       const d = box.data, b = d.bow ? 2 : 0;
@@ -323,7 +320,7 @@ function layField(run, S, st, el, P) {
 function layBunch(run, S, st, el, P) {
   const sp = S.bunch;
   st.bunch = run.decorate({
-    id: "espiga-bunch", zone: "top-right", w: sp.w, h: sp.h, inset: 14, sink: sp.h + 2, pick: onCardEl(el), grow: fadeIn,
+    id: "espiga-bunch", zone: "top-right", w: sp.w, h: sp.h, inset: 14, sink: sp.h + 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
     data: { f: 1, glow: false },
     draw: (box) => {
       const d = box.data;
@@ -335,13 +332,13 @@ function layBunch(run, S, st, el, P) {
 async function bunchTo(run, st, S, f) {
   const d = st.bunch, box = firstBox(d), w = box && box.el.querySelector(".es-b");
   if (!d || d.dead || d.data.f === f) return true;
-  if (!w || DECOR.state !== "shown") { setD(d, "f", f); return true; }
+  if (!w || DECOR.state !== "shown") { setDecor(d, "f", f); return true; }
   const old = w.firstElementChild;
   w.insertAdjacentHTML("beforeend", frameHtml(S.bunch, f, 0, 0, { style: "opacity:0" }));
   const o = { duration: 400, easing: "ease-in-out", fill: "forwards" };
   run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o);
   await run.fx(w.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], o).finished.catch(() => {});
-  setD(d, "f", f);
+  setDecor(d, "f", f);
   return !run.dead;
 }
 const settleBunch = (run, st) => { const b = firstBox(st.bunch), w = b && b.el.querySelector(".es-b"); if (w) run.fx(w, [{ transform: "rotate(-6deg)" }, { transform: "rotate(0deg)" }], { duration: 500, easing: "ease-out" }); };
@@ -352,7 +349,7 @@ function laySaucer(run, S, st) {
   if (!c) return;
   st.saucer = emberFire(run, c, {
     id: "espiga-saucer", sprite: S.saucer, frames: { smoulder: 0 }, lit: [SAUCER], state: "smoulder", glow: 12, glowAt: [S.saucer.w * 0.65, S.saucer.h * 0.4],
-    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at: 0.7, inset: 6, sink: 2, w: S.saucer.w + 8, grow: fadeIn, lean: (cx) => EMBER_LEAN[windOf(cx)],
+    smokeAt: [S.saucer.w * 0.65, S.saucer.h * 0.3], zone: "centre-top", at: 0.7, inset: 6, sink: 2, w: S.saucer.w + 8, grow: (b) => fadeIn(b, 800), lean: (cx) => EMBER_LEAN[windOf(cx)],
   });
 }
 function setup(run, S, ctx, P, st) {
@@ -523,18 +520,6 @@ async function bell(X) {
   if (box && s.x0 != null) rise(run, box.el, S.ding, s.cx - box.x, s.y0 - box.y + 4, { up: 30, ms: 1800, dx: 0 });
   return true;
 }
-// A picture thrown in a low arc on the stage (a bunch, a coin).
-async function toss(X, sp, f, from, to, lift, ms, spin) {
-  const el = frameEl(sp, f, 0, 0), at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
-  Object.assign(el.style, at(from.x, from.y));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  try {
-    if (spin) X.run.fx(el.firstChild, [{ transform: "rotate(0deg)" }, { transform: "rotate(540deg)" }], { duration: ms });
-    const an = X.run.fx(el, arcFrames(from, to, lift, at), { duration: ms, easing: "linear", fill: "forwards" });
-    return await an.finished.then(() => !X.C.halted && !X.run.dead, () => false);
-  } finally { el.remove(); X.air.delete(el); }
-}
 const handPt = (m) => { const a = m.a, [hx, hy] = px2(m.hands[m.f] || m.carry); return { x: a.d > 0 ? a.x - a.w / 2 + hx : a.x + a.w / 2 - hx, y: a.y - a.h + 2 + hy + 4 }; };
 // The ribbon's tail flutters (posy 4 and 5) while she holds it.
 const flutter = (X, m) => { const p = m.pins.hand; return p ? X.run.loop(p.querySelector("img"), X.S.posy.w, X.P.sway >= 2 ? 600 : 1800, 2, 4) : null; };
@@ -588,7 +573,7 @@ const SCENES = {
           if (!m.pins.hand) hold(X, m, S.posy, f, "hand"); else posyF(m, f);
         }
         puff(run, x, L.y - 10, { n: 2, spread: 6, colour: ES_PAL.W, parent: st.field.g });
-        setD(st.field, k, 1);
+        setDecor(st.field, k, 1);
         pose(X, m, G.stand);
       };
       await pick(order[0], [0], 700);
@@ -600,7 +585,7 @@ const SCENES = {
         const ob = firstBox(st.field), oe = ob && ob.el.querySelector('[data-k="olive"]');
         if (oe) run.fx(oe.firstChild, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: 300 });
         await $(C.wait(700));
-        setD(st.field, "olive", 1);
+        setDecor(st.field, "olive", 1);
         posyF(m, 3);
       }
     }
@@ -684,11 +669,11 @@ const SCENES = {
     const from = handPt(s);
     hold(X, s, null);
     pose(X, s, SL.stand);
-    await $(toss(X, S.posy, 4, from, handPt(g), 14, 800));
+    await $(X.C.toss(S.posy, 4, from, handPt(g), 14, 800));
     hold(X, g, S.posy, 4);
     await holdFor(X, g, G.hold, 800);
     pose(X, g, G.stand);
-    await $(toss(X, S.coin, 0, handPt(g), { x: b.x, y: L.y - 6 }, 12, 700, true));
+    await $(X.C.toss(S.coin, 0, handPt(g), { x: b.x, y: L.y - 6 }, 12, 700, { spin: 540 }));
     await $(C.wait(400));
     b.el.remove();
     hold(X, s, S.basin, 0);

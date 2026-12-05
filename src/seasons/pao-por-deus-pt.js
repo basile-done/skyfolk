@@ -38,7 +38,6 @@ const DOOR_PAL = {
   portaCastanha: { D: "#7a4a2a", G: "#9a6a44", B: "#8b9099", Q: "#4f6a8a", q: "#2a2a2a" },
 };
 const DOORS = Object.keys(DOOR_PAL);
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (x0, x1, y, c) => hl(g, x0, x1, y, c)];
 
 // The children, 12 × 16, facing right: 0-3 walk, 4 jump, 5 slip, then KF.
 const KF = { stand: 6, chant: 7, fist: 8, cheer: 9, reach: 10, eat: 11 };
@@ -306,8 +305,6 @@ const FORCE = { stingy: null, leader: null };
 
 // ---- small helpers
 // A point on an actor from a point in its unmirrored box (viewport px).
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const onCard = (el) => (cards) => cards.filter((c) => c.el === el);
 const BAG_AT = { menina: [14, 16], menino: [14, 16], pequeno: [14, 18] }, BAG_BACK = [-2, 16], STYLE = { menina: 1, menino: 0, pequeno: 2 };
 const KID_UMB = [4, -12], AVO_UMB = [6, -12];
@@ -317,15 +314,6 @@ function riseFrom(X, name, p, o = {}) {
   rise(X.run, X.run.stage, sp, p.x, y, { up, ms: o.ms || 1700, delay: o.delay || 0, dx: o.dx != null ? o.dx : 0, cls: o.cls });
 }
 const rhyme = (X, a, k, delay) => riseFrom(X, RIMAS[k], { x: a.x, y: a.y - a.h - 2 }, { cls: `ppd-rima r${k}`, delay, up: 22 });
-// A picture thrown in a low arc on the stage.
-async function toss(X, sp, f, from, to, lift, ms) {
-  const at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h / 2)}px)` });
-  const el = frameEl(sp, f, 0, 0);
-  Object.assign(el.style, at(from.x, from.y));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  try { return await X.C.move(el, arcFrames(from, to, lift, at), ms, "linear"); } finally { el.remove(); X.air.delete(el); }
-}
 
 // ---- the children
 function kidMember(X, kind, o = {}) {
@@ -633,7 +621,7 @@ const LEAD_SCENES = {
       for (let i = 0; i < 3; i++) {
         const b = firstBox(st.mesa);
         C.pose(kid.a, KF.reach);
-        if (b) await $(toss(X, S.folha, 0, onActor(kid.a, [24, 12]), trayPt(b), 10, 420));
+        if (b) await $(X.C.toss(S.folha, 0, onActor(kid.a, [24, 12]), trayPt(b), 10, 420, { mid: true }));
         if (i === 0) setDecor(st.mesa, "tray", 0);
         C.pose(kid.a, KF.stand);
         await $(C.wait(300));

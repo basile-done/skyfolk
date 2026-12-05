@@ -28,7 +28,6 @@ const PEOPLE_PAL = {
   drummer: who({ N: PAL.k, P: PAL.n, J: PAL.k, W: PAL.k, K: PAL.r }),
 };
 
-const pen = (g) => [(x, y, ch) => px(g, x, y, ch), (a, b, y, ch) => hl(g, a, b, y, ch)];
 function line(g, x0, y0, x1, y1, f) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), typeof f === "function" ? f(i) : f);

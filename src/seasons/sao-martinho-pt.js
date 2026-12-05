@@ -31,7 +31,6 @@ const VINTNER_PAL = { ...SM_PAL, P: PAL.u, p: "#2f4a78", J: PAL.l, M: SM_PAL.f }
 const KIDA_PAL = { ...SM_PAL, N: PAL.a, P: PAL.e, J: PAL.y };
 const KIDB_PAL = { ...SM_PAL, N: PAL.k, P: PAL.u, J: SM_PAL.f };
 
-const pen = (g) => [(a, b, c) => px(g, a, b, c), (a, b, y, c) => hl(g, a, b, y, c)];
 function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
@@ -310,11 +309,7 @@ const ADULT_UMB = [4, -12], KID_UMB = [3, -17];
 const CARRY = [12, 12], JUG_AT = [20, 14], HAND_LOW = [26, 32], KNIFE_AT = [24, 30];
 const KID_CONE = [16, 12], KID_HAND = [24, 14], KID_BASKET = [8, 16];
 // A point on an actor from a point in its unmirrored box (viewport px).
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
 const nod = (run, m, ms) => run.fx(m.a.el.sq, [0, 2, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: ms });
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished;
-const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 
 // ---- the ember fire on a card (layFire, setFire: the embers family)
@@ -330,7 +325,7 @@ function layFire(run, S, st, card, P, ctx, at) {
   st.fireEl = card.el;
   st.fire = emberFire(run, card, {
     id: "magusto", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: P.fireF, scale: P.scale, glow: P.glow,
-    at, w: FW, h: FH, inset: 6, sink: 3, grow: fadeIn, leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
+    at, w: FW, h: FH, inset: 6, sink: 3, grow: (b) => fadeIn(b, 800), leave: fadeOut, lean: (c) => EMBER_LEAN[windOf(c)],
     data: { basket: basketOf(ctx), jug: ctx.part === "day" && cell(ctx) >= 3, cones: 0, flip: at < 0.5 },
     more: (box) => {
       const d = box.data, at = fireSpots(d.flip, S);
@@ -354,7 +349,7 @@ function layCask(run, S, st, card, at) {
   st.caskEl = card.el;
   st.cask = run.decorate({
     id: "cask", zone: "centre-top", at, w: sp.w + 14, h: sp.h, inset: 6, sink: 2, data: { f: 0, jug: false },
-    pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
+    pick: onCardEl(card.el), grow: (b) => fadeIn(b, 800), leave: fadeOut,
     draw: (box) => {
       const d = box.data;
       box.el.innerHTML = frameHtml(sp, d.f, 0, 0) + (d.jug ? frameHtml(S.jug, 0, sp.w / 2 + 4, sp.h - S.jug.h) : "");
@@ -539,19 +534,6 @@ function stroll(X0, look) {
 }
 
 // ---- small acts
-// A picture in a low arc on the stage (frame f0 held `hold` ms first).
-async function toss(X, sp, f, from, to, lift, ms, hold = 0, f0 = f) {
-  const el = frameEl(sp, f0, 0, 0), at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
-  Object.assign(el.style, at(from.x, from.y));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  try {
-    if (hold && !(await X.C.wait(hold))) return false;
-    setFrame(el, sp, f);
-    const an = X.run.fx(el, arcFrames(from, to, lift, at), { duration: ms, easing: "linear", fill: "forwards" });
-    return await an.finished.then(() => !X.C.halted && !X.run.dead, () => false);
-  } finally { el.remove(); X.air.delete(el); }
-}
 const grownUps = (M) => M.filter((m) => !m.a.kid);
 const kidsOf = (M) => M.filter((m) => m.a.kid);
 // The sky look of the grown-ups (it reads the real sky).
@@ -567,7 +549,7 @@ const skyOrRider = (X) => (X.P.rider ? riderBeat(X) : lookBeat(X));
 async function toCone(X, kid, lift = 14) {
   const fb = firstBox(X.st.fire);
   X.C.pose(kid.a, KD.hold, kid.face);
-  return !fb || toss(X, X.S.chestnut, 2, embersPt(fb), onActor(kid.a, [KID_HAND[0], KID_HAND[1] - 2]), lift, 500);
+  return !fb || X.C.toss(X.S.chestnut, 2, embersPt(fb), onActor(kid.a, [KID_HAND[0], KID_HAND[1] - 2]), lift, 500);
 }
 const giveCone = (X, m, f) => { if (!m.cone) m.cone = wearFrame(m.a.el, X.S.cone, m.a.kid ? KID_CONE[0] : JUG_AT[0], m.a.kid ? KID_CONE[1] : JUG_AT[1], "cone", f); };
 async function eat(X, kids) {
@@ -612,7 +594,7 @@ const SCENES = {
     const knife = wearFrame(r.a.el, S.knife, KNIFE_AT[0], KNIFE_AT[1], "knife");
     for (let i = 0; i < P.count; i++) {
       const fb = firstBox(st.fire);
-      if (fb) await $(toss(X, S.chestnut, 1, onActor(r.a, HAND_LOW), basketPt(fb, S), 12, 600, 350, 0));
+      if (fb) await $(X.C.toss(S.chestnut, 1, onActor(r.a, HAND_LOW), basketPt(fb, S), 12, 600, { wait: 350, f0: 0 }));
       await $(C.wait(300));
     }
     knife.remove();
@@ -667,7 +649,7 @@ const SCENES = {
       const fb = firstBox(st.fire);
       if (!fb) break;
       C.pose(kid.a, KD.reach, kid.face);
-      await $(toss(X, S.chestnut, 1, basketPt(fb, S), embersPt(fb), 16, 450));
+      await $(X.C.toss(S.chestnut, 1, basketPt(fb, S), embersPt(fb), 16, 450));
       if (i === 1) setDecor(st.fire, "basket", 1);
       await $(C.wait(350));
     }
@@ -685,7 +667,7 @@ const SCENES = {
       await $(C.hold([[r.a, i % 2 ? AD.rakeBack : AD.rake]], 420));
       if (i === 1) {
         const fb = firstBox(st.fire), k0 = kids[0].a;
-        if (fb) { const e = embersPt(fb); puff(run, e.x, e.y - 6, { n: 2, spread: 6, colour: EMBER.H, dy: -6, parent: st.fire.g }); toss(X, S.chestnut, 2, e, e, 10, 400); }
+        if (fb) { const e = embersPt(fb); puff(run, e.x, e.y - 6, { n: 2, spread: 6, colour: EMBER.H, dy: -6, parent: st.fire.g }); X.C.toss(S.chestnut, 2, e, e, 10, 400); }
         C.move(k0.el, [C.at(k0, k0.x, k0.y), C.at(k0, k0.x - kids[0].face * 6, k0.y), C.at(k0, k0.x, k0.y)], 900, "ease-in-out");
       } else if (i % 2) await $(toCone(X, kids[(i >> 1) % kids.length]));
     }
@@ -718,7 +700,7 @@ const SCENES = {
     for (const m of M.slice(1)) {
       const kid = m.a.kid;
       C.pose(r.a, AD.bend);
-      await $(toss(X, S.cone, kid ? 1 : 0, onActor(r.a, HAND_LOW), onActor(m.a, kid ? KID_HAND : [JUG_AT[0] + 8, JUG_AT[1] + 6]), 10, 450));
+      await $(X.C.toss(S.cone, kid ? 1 : 0, onActor(r.a, HAND_LOW), onActor(m.a, kid ? KID_HAND : [JUG_AT[0] + 8, JUG_AT[1] + 6]), 10, 450));
       giveCone(X, m, kid ? 1 : 0);
       C.pose(m.a, (m.st = kid ? KD.hold : AD.carry), m.face);
       C.pose(r.a, 6);
@@ -748,7 +730,7 @@ const SCENES = {
     if (Math.random() < 1 / 3 && k.cone) {
       const p = onActor(k.a, KID_HAND);
       C.pose(k.a, KD.hold);
-      await $(toss(X, S.chestnut, 2, p, p, 10, 600));
+      await $(X.C.toss(S.chestnut, 2, p, p, 10, 600));
       await $(eat(X, [k]));
     }
     const grey = ctx.phase === "morning" && st.fire.data.f === FIRE_AT.dying ? setFire(run, st, FIRE_AT.ash, 2500) : null;

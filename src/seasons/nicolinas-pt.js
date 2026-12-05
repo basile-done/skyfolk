@@ -15,7 +15,6 @@ const NIC_PAL = {
   B: PAL.b, D: PAL.d, R: PAL.r, W: PAL.w, // the girl: hair, dress, its light, shawl
 };
 const MAE_PAL = { ...NIC_PAL, B: "#8f8a82", D: PAL.u, R: "#5a7bb5", W: PAL.n };
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (a, b, y, c) => hl(g, a, b, y, c)];
 const rows = (s) => s.split(" ");
 
 // The head, facing right: the green cap with its red band, its soft tip
@@ -262,8 +261,6 @@ const snowOf = (k) => (k.startsWith("bombo") ? "bomboSnow" : isDrum(k) ? "caixaS
 const dressOf = (k, busy) => (isDrum(k) || busy ? { mouth: [6, 10] } : { umbrella: k === "nicolino" ? [4, -14] : [2, -16], glow: 80, mouth: [6, 10] });
 
 // ---- small helpers
-const fadeIn = (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
-const fadeOut = (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" }).finished;
 const BX = (d) => (d && !d.dead ? firstBox(d) : null);
 const q = (d, sel) => { const b = BX(d); return b && b.el.querySelector(sel); };
 const PW = 84, PH0 = 70, FOOT = 16; // the pine's box; its foot, px in from the box's left
@@ -275,7 +272,7 @@ function deco(X, key, el, at, w, h, draw, data, sink = 3) {
   const { run, st } = X;
   let d = st[key];
   if (!el) return null;
-  if (!d || d.dead) d = st[key] = run.decorate({ id: key, zone: "centre-top", at, w, h, inset: 4, sink, data, draw, pick: (cs) => cs.filter((c) => c.el === el), grow: fadeIn, leave: fadeOut });
+  if (!d || d.dead) d = st[key] = run.decorate({ id: key, zone: "centre-top", at, w, h, inset: 4, sink, data, draw, pick: (cs) => cs.filter((c) => c.el === el), grow: fadeIn, leave: (g) => fadeOut(g, 1500) });
   else if (Object.keys(data).some((k) => d.data[k] !== data[k])) { Object.assign(d.data, data); DECOR.redraw(d); }
   return d;
 }
@@ -338,7 +335,7 @@ function setup(X) {
   if (day === 5 && P.cell >= 3 && (!st.brasa || st.brasa.dead)) {
     const card = all.find((c) => c.el === st.pEl);
     if (card) st.brasa = emberFire(run, card, {
-      id: "brasa", sprite: S.brasa, frames: { embers: 0 }, lit: BRASA, state: "embers", at: sh ? 0.48 : 0.7, w: 72, h: 40, glow: 70, grow: fadeIn, leave: fadeOut,
+      id: "brasa", sprite: S.brasa, frames: { embers: 0 }, lit: BRASA, state: "embers", at: sh ? 0.48 : 0.7, w: 72, h: 40, glow: 70, grow: fadeIn, leave: (g) => fadeOut(g, 1500),
       lean: (c) => EMBER_LEAN[windOf(c)], more: () => imgHtml(S.jarro, 2, 40 - S.jarro.h) + [0, 1, 2].map((k) => imgHtml(S.cone, 56 + k * 5, 40 - S.cone.h)).join(""),
     });
   }

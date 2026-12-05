@@ -12,7 +12,6 @@ const MA_PAL = {
 // The children: N hair, A its shade, W top, V its shade, L skirt or trousers, F boots.
 const GIRL_PAL = { ...MA_PAL, N: PAL.k, A: PAL.a, W: PAL.n, V: PAL.w, L: PAL.u, F: PAL.b };
 const BOY_PAL = { ...MA_PAL, N: PAL.b, A: PAL.a, W: PAL.r, V: PAL.d, L: MA_PAL.X, F: PAL.k };
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (a, b, y, c) => hl(g, a, b, y, c)];
 const hash = (x, y) => (x * 7 + y * 13 + ((x * y) % 5)) % 6;
 // White on the top pixel of every column (snow on a sprig, a crown, a bush).
 const snowed = (rows) => {
@@ -263,7 +262,6 @@ const LATCH = [DX + 24, DY + 22];
 const UMB = { girl: [3, -17], boy: [3, -17], maio: [5, -14] }, MOUTH = { girl: [6, 10], boy: [6, 10], maio: [5, 12], donkey: [18, 14] };
 const STAND = { girl: GF.stand, boy: BF.stand, maio: 6, donkey: DF.stand };
 const ARM_AT = [6, 12], BASKET_AT = [12, 16], HAND = [22, 22], LAP = [12, 22], RAISED = [12, -14], BELL = [34, 22];
-const onActor = (a, p) => ({ x: a.d > 0 ? a.x - a.w / 2 + p[0] : a.x + a.w / 2 - p[0], y: a.y - a.h + 2 + p[1] });
 
 // ---- the decorations: a door on each chosen card (door 0 the girl's, the
 // last the boy's), the bundle of cut broom by door 0, the bush.
@@ -382,17 +380,6 @@ function tweak(C) {
 }
 const unload = (m) => { if (m.arm) { m.arm.remove(); m.arm = null; } m.a.wf = 0; };
 const standOf = (m) => (m.a.wf === 12 ? BF.tip : m.a.wf ? 8 : STAND[m.kind]);
-// A small picture thrown in a low arc on the stage (card-tied: X.air).
-async function lobFrom(X, sp, f, from, to, lift, ms = 700) {
-  const el = frameEl(sp, f, 0, 0), at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - sp.h)}px)` });
-  Object.assign(el.style, at(from.x, from.y));
-  X.run.stage.appendChild(el);
-  X.air.add(el);
-  try {
-    const an = X.run.fx(el, arcFrames(from, to, lift, at), { duration: ms, easing: "linear", fill: "forwards" });
-    return await an.finished.then(() => !X.C.halted && !X.run.dead, () => false);
-  } finally { el.remove(); X.air.delete(el); }
-}
 // Out of a door (it opens; the figure fades in in the doorway), into one.
 async function outOf(X, k, kind, f, d, y) {
   const { C, st } = X, b = doorBox(st, k);
@@ -509,7 +496,7 @@ SC.cut = (X) => {
     const [c, k] = X.M;
     for (let i = 0; i < 2; i++) {
       await $(X.C.hold([[c.a, GF.stoop]], 800));
-      await $(lobFrom(X, S.sprig, 0, { x: bb.x + bb.w / 2, y: bb.y + 14 }, onActor(k.a, HAND), 12, 600));
+      await $(X.C.toss(S.sprig, 0, { x: bb.x + bb.w / 2, y: bb.y + 14 }, onActor(k.a, HAND), 12, 600));
       if (!k.arm) k.arm = wearFrame(k.a.el, S.armful, ARM_AT[0], ARM_AT[1], "armful", 2);
       else setFrame(k.arm, S.armful, 1);
       k.a.wf = 8;
@@ -682,7 +669,7 @@ async function chestnuts(X, list, n) {
   for (let r = 0; r < n; r++) for (const m of list) {
     const b = doorBox(st, 0);
     if (!b || st.bowl >= 2) return true;
-    await $(lobFrom(X, S.gift, 0, bowlPt(b), onActor(m.a, X.P.sit ? LAP : HAND), 10, 500));
+    await $(X.C.toss(S.gift, 0, bowlPt(b), onActor(m.a, X.P.sit ? LAP : HAND), 10, 500));
     await $(X.C.wait(300));
   }
   return true;
@@ -713,7 +700,7 @@ SC.round = (X) => {
     await $(C.hold([[mo.a, [7, 6, 7, 6]]], 1680));
     setDoor(st, k, 1);
     await $(C.wait(400));
-    if (b) await $(lobFrom(X, S.gift, (first + n++) % 2, { x: b.x + DX + 22, y: b.y + LATCH[1] }, onActor(g.a, [BASKET_AT[0] + 10, BASKET_AT[1] + 4]), 14));
+    if (b) await $(X.C.toss(S.gift, (first + n++) % 2, { x: b.x + DX + 22, y: b.y + LATCH[1] }, onActor(g.a, [BASKET_AT[0] + 10, BASKET_AT[1] + 4]), 14));
     setFrame(g.basket, S.basket, (g.bf = Math.min(2, g.bf + 1)));
     setDoor(st, k, 0);
     return $(C.wait(300));

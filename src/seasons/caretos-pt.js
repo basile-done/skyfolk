@@ -27,7 +27,6 @@ function suitPal(v, wet) {
   ["R", "O", "V"].forEach((k, i) => { const to = TURN[v][i]; p[k] = src[to]; p[DARK[k]] = src[DARK[to]]; });
   return p;
 }
-const pen = (g) => [(x, y, c) => px(g, x, y, c), (x0, x1, y, c) => hl(g, x0, x1, y, c)];
 // The wool: every "W" cell becomes a fringe row; deep 2: rows two pixels
 // deep from row `top`, the lower one ragged (every other pixel dark).
 function wool(g, top, deep, lift, shift) {
