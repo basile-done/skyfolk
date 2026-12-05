@@ -131,10 +131,10 @@ describe("weather and temperature", () => {
     assert.equal(I.plan(ctx("day", 0, { phase: "night", ...wx("rain") })).feed, false);
   });
   test("the hammer lands on the umbrella exactly in rain and storm", () => {
-    for (const c of all) assert.equal(I.plan(c).tapOn, c.family === "rain" || c.family === "storm" ? "umbrella" : "head", c.family);
+    for (const c of all) assert.equal(I.plan(c).tapAt, c.family === "rain" || c.family === "storm" ? "umbrella" : "head", c.family);
   });
   test("the room a scene's card needs: a raised leek (24 px above the frame), 10 px more on an umbrella", () => {
-    for (const c of all) assert.equal(I.plan(c).room, I.plan(c).tapOn === "umbrella" ? 82 : 72, c.family);
+    for (const c of all) assert.equal(I.plan(c).room, I.plan(c).tapAt === "umbrella" ? 82 : 72, c.family);
     // the frame stands 46 px above the card top; the leek raised reaches 24 px above it
     assert.ok(46 + I.REACH.leek + 10 < 82 && 46 + I.REACH.leek < 72);
     assert.ok(Object.values(I.REACH).every((r) => r <= I.REACH.leek));

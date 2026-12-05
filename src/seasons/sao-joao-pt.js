@@ -221,14 +221,14 @@ function balloonsOf(ctx, narrow) {
 }
 // The water of the night at dawn on the 24th.
 const dawnWater = (ctx) => (["clear", "partly", "cloudy", "fog"].includes(ctx.family) ? "dew" : ctx.family === "rain" || ctx.family === "storm" ? "rain" : ctx.family === "snow" ? "snow" : null);
-const tapOn = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "umbrella" : "head");
+const tapAt = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "umbrella" : "head");
 function plan(ctx, seq = 0, narrow = false) {
   const f = ctx.family, hot = ctx.band === "hot", fireF = fireAt(ctx), b = balloonsOf(ctx, narrow), dark = ctx.phase === "dusk" || ctx.phase === "night";
   const glow = fireF == null ? 0 : Math.round((hot ? 40 : fireF === FIRE_STATES.dying || !dark ? 30 : 44) * (f === "snow" ? 0.8 : f === "fog" ? 1.3 : 1));
   return {
     scene: sceneOf(ctx), stage: stageAt(ctx), stage0: stage0At(ctx), pots: potsAt(ctx), fireF, scale: hot ? 0.7 : 1, glow,
-    back: hot ? 14 : ctx.band === "warm" ? 8 : 0, room: tapOn(ctx) === "umbrella" ? 82 : 72, far: b.far, launch: b.launch, wind: windOf(ctx),
-    light: !WET(f), feed: !WET(f), jump: !WILD(f) && !isFlame(fireF), wild: WILD(f), tapOn: tapOn(ctx), water: dawnWater(ctx),
+    back: hot ? 14 : ctx.band === "warm" ? 8 : 0, room: tapAt(ctx) === "umbrella" ? 82 : 72, far: b.far, launch: b.launch, wind: windOf(ctx),
+    light: !WET(f), feed: !WET(f), jump: !WILD(f) && !isFlame(fireF), wild: WILD(f), tapAt: tapAt(ctx), water: dawnWater(ctx),
     sunrise: dayOf(ctx) === 1 && ctx.phase === "dawn" && (f === "clear" || f === "partly"),
     lamp: ctx.phase === "night" || (ctx.phase === "dusk" && dayOf(ctx) >= 0) || f === "fog", warm: ctx.band === "freezing" || ctx.band === "cold", snow: f === "snow",
   };
@@ -353,7 +353,7 @@ function give(m, what, f = 0) {
   drop(m);
   m.a.el.fl.insertAdjacentHTML("beforeend", frameHtml(sp, f, 0, 0, { attrs: `data-look="${what}"` }));
   m.held = { el: m.a.el.fl.lastElementChild, sp, what, f, dy: 0 };
-  const r = (REACH[what] || 0) + (m.X.P.tapOn === "umbrella" ? 10 : 0), ds = m.a.el.dataset;
+  const r = (REACH[what] || 0) + (m.X.P.tapAt === "umbrella" ? 10 : 0), ds = m.a.el.dataset;
   if (r > (+ds.sfReach || 0)) ds.sfReach = String(r);
   place(m);
   return m.held;
@@ -410,7 +410,7 @@ async function tap(X, a, b, slow) {
   const { C, P } = X, d = Math.sign(b.a.x - a.a.x) || a.a.d, h = a.held, ham = h && h.what === "hammer";
   const up = a.a.kid && !b.a.kid, low = !a.a.kid && b.a.kid, f0 = h ? h.f : 0;
   await hold(X, [[a, F.up, d]], slow ? 500 : 300);
-  const umb = P.tapOn === "umbrella" ? -10 : 0;
+  const umb = P.tapAt === "umbrella" ? -10 : 0;
   if (h) setHeld(a, ham ? f0 + 1 : 1, umb);
   po(X, a, up ? F.up : low ? F.bend : F.fwd, d);
   po(X, b, F.tapped);
@@ -864,6 +864,6 @@ defineSeason({
   },
   internals: {
     LIT, ART, sprites, REACH, FIRE, FIRE_STATES, HILL, HOUSES, FOLK, WATER, HAND_A, HAND_K, F, isFlame, eyesOf,
-    sceneOf, stageAt, stage0At, potsAt, fireAt, balloonsOf, dawnWater, tapOn, plan, lightPath,
+    sceneOf, stageAt, stage0At, potsAt, fireAt, balloonsOf, dawnWater, tapAt, plan, lightPath,
   },
 });
