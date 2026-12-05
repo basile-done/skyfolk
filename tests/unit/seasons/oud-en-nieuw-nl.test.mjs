@@ -14,7 +14,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "oud-en-nieuw-nl";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, KID, ADULT, SWIM, PLATE, HEAP, SEA, DRAG, WANT, EVE, STAND, REACH, TOAST, CHEER, WADE, SPLASH, TOWEL, plan, marked, corners, rough } = I;
+const { ART, KID, ADULT, SWIM, PLATE, HEAP, SEA, DRAG, WANT, EVE, STAND, REACH, TOAST, CHEER, WADE, SPLASH, TOWEL, TALL, plan, marks, marked, corners, rough } = I;
 const SRC = fs.readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
@@ -58,13 +58,15 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
     for (const phase of ["dawn", "morning"]) assert.deepEqual([day(0, phase).scene, ...PROPS(day(0, phase))], ["stall", 0, null, null, null, null]);
     assert.deepEqual([day(0, "afternoon").scene, day(0, "afternoon").again, ...PROPS(day(0, "afternoon"))], ["plate", false, 0, 0, null, null, null], "the empty plate waits");
   });
+  // A scene seen to the end: its change's mark, then the round.
+  const played = (st, sc) => marked(marks(st, sc), sc);
   // Windows of n evening sequences each, the round kept on the card across them → the scenes, window by window.
   const windows = (o, n, count, st0 = {}) => {
     let st = st0;
-    return Array.from({ length: count }, () => Array.from({ length: n }, (_, k) => { const p = day(0, o.phase, o, { ...st, k }); st = marked(st, p.scene); return p.scene; }));
+    return Array.from({ length: count }, () => Array.from({ length: n }, () => { const p = day(0, o.phase, o, st); st = played(st, p.scene); return p.scene; }));
   };
   test("31 Dec in the evening (the midnight family's \"before\"): at dusk the oliebol first, at night the midnight first; each once a round", () => {
-    assert.deepEqual(windows({ phase: "dusk" }, 4, 1)[0], ["oliebollen", "midnight", "midnight", "oliebollen"], "a new round inside a window: the midnight at once");
+    assert.deepEqual(windows({ phase: "dusk" }, 4, 1)[0], ["oliebollen", "midnight", "oliebollen", "midnight"]);
     for (const o of EVENING.slice(1)) assert.deepEqual(windows(o, 4, 1)[0], ["midnight", "oliebollen", "midnight", "oliebollen"]);
     for (const o of EVENING) {
       assert.deepEqual(PROPS(day(0, o.phase, o)), [null, 1, "almost", null, null], "the stall gone, the plate on the table, the clock near twelve");
@@ -72,36 +74,50 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
       assert.equal(day(0, o.phase, o, { eaten: true }).plate, 2, "four left once one is taken");
     }
   });
-  test("later windows: the midnight, while the round has not had it, first or second in every window; both scenes within two short windows", () => {
+  test("later windows: the order follows what the date has seen, not how many sequences a window has played: the scenes alternate, the midnight never more than one scene away", () => {
     for (const o of EVENING) for (const n of [1, 2, 3]) {
-      const ws = windows(o, n, 6), flat = ws.flat();
-      assert.deepEqual([...new Set(flat.slice(0, 2))].sort(), ["midnight", "oliebollen"], `${o.phase} ${n}: ${JSON.stringify(ws)}`);
-      let round = [];
-      for (const w of ws) w.forEach((sc, k) => {
-        if (k === 1 && !round.includes("midnight")) assert.equal(sc, "midnight", `${o.phase} ${n}: ${JSON.stringify(ws)}`);
-        round = [...round, sc];
-        if (round.length >= 2) round = [];
-      });
+      const flat = windows(o, n, 6).flat();
+      assert.deepEqual([...new Set(flat.slice(0, 2))].sort(), ["midnight", "oliebollen"], `${o.phase} ${n}: ${flat}`);
+      flat.forEach((sc, i) => { if (i) assert.notEqual(sc, flat[i - 1], `${o.phase} ${n}: ${flat}`); });
     }
+    assert.doesNotMatch(SRC, /\bk\b: W\.k|st\.k\b/, "no counter of sequences");
+  });
+  test("a mark is set the moment the change is seen: the plate filled, an oliebol taken, the clock struck, a tree on the heap; the round only when a scene played to the end", () => {
+    assert.deepEqual(marks({}, "plate"), { served: true });
+    assert.deepEqual(marks({}, "oliebollen"), { served: true, eaten: true });
+    assert.deepEqual(marks({}, "midnight"), { struck: true });
+    assert.deepEqual([marks({}, "trees").heap, marks({ heap: 3 }, "trees").heap], [1, 3]);
+    for (const sc of ["plate", "oliebollen", "midnight", "trees"]) assert.ok(!("round" in marks({}, sc)), sc);
+    assert.deepEqual(marked({ eaten: true }, "oliebollen"), { eaten: true, round: ["oliebollen"] }, "marked: the round alone");
+    assert.deepEqual(marked({}, "plate"), {});
+    // a scroll just after the plate is filled: the next sequence finds it full
+    assert.deepEqual([day(0, "afternoon", {}, marks({}, "plate")).again, day(0, "afternoon", {}, marks({}, "plate")).plate], [true, 1]);
+    // the window ends during the toast: the clock stays past twelve, the next midnight is a quiet toast
+    const st = marks({}, "midnight");
+    for (const o of EVENING.slice(1)) assert.deepEqual([day(0, o.phase, o, st).scene, day(0, o.phase, o, st).again, day(0, o.phase, o, st).clock], ["midnight", true, "past"]);
+    const code = SRC.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+    for (const [what, re] of [["the plate", /setProp\(run, d, 1\); see\(D, "plate"\)/], ["the oliebol", /setProp\(run, d, 2\); see\(D, "oliebollen"\)/], ["the heap", /setProp\(run, d, n\); see\(D, "trees"\)/], ["the strike", /if \(rang !== false && !run\.dead\) see\(D, "midnight"\)/]])
+      assert.match(code, re, what);
+    assert.match(code, /clockHands\(run, live\(clock\), "past"\)/, "the hands past twelve after the toast");
   });
   test("a scene seen again is a quiet look, and nothing is undone: the state only grows", () => {
-    const st = ["stall", "plate", "oliebollen", "midnight"].reduce(marked, {});
+    const st = ["stall", "plate", "oliebollen", "midnight"].reduce(played, {});
     assert.deepEqual(st, { served: true, eaten: true, struck: true, round: [] });
     assert.deepEqual([day(0, "afternoon", {}, st).again, day(0, "afternoon", {}, st).plate], [true, 2]);
     assert.equal(day(0, "morning", {}, st).plate, 2, "the plate stays where it was");
-    for (const o of EVENING) for (let k = 0; k < 3; k++) {
-      const p = day(0, o.phase, o, { ...st, k });
+    for (const o of EVENING) for (const round of [[], ["midnight"], ["oliebollen"]]) {
+      const p = day(0, o.phase, o, { ...st, round });
       assert.deepEqual([p.again, p.plate, p.clock], [true, 2, "past"], p.scene);
     }
-    assert.equal(marked({}, "oliebollen").served, true, "the plate stood full before one was taken");
+    assert.equal(played({}, "oliebollen").served, true, "the plate stood full before one was taken");
     let s = {};
     for (let i = 0; i < 5; i++) {
       const p = after("afternoon", {}, s);
       assert.deepEqual([p.scene, p.heap, p.again], ["trees", Math.min(3, i), i >= 3]);
-      s = marked(s, p.scene);
+      s = played(s, p.scene);
     }
     assert.equal(s.heap, 3, "the heap stops at three trees");
-    for (const sc of ["quiet", "home", "dive", "stroll", "stall"]) assert.deepEqual(Object.keys(marked({}, sc)), [], sc);
+    for (const sc of ["quiet", "home", "dive", "stroll", "stall"]) assert.deepEqual(Object.keys(played({}, sc)), [], sc);
   });
   test("1 Jan: the guest walks home in the small hours past the clock, the dive by day, a walk home in the evening", () => {
     assert.deepEqual([day(1, "night", { rising: true }).scene, ...PROPS(day(1, "night", { rising: true }))], ["home", null, null, "past", null, null]);
@@ -125,7 +141,7 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
   test("every part plays something in every phase, by the sun alone (polar day and night included)", () => {
     const scenes = ["quiet", "stall", "plate", "oliebollen", "midnight", "home", "dive", "stroll", "trees"];
     for (const [part, d] of [["day", 0], ["day", 1], ["after", 0]]) for (const phase of PHASES) for (const rising of [null, true, false])
-      for (const st of [{}, { served: true, eaten: true, struck: true, heap: 3, round: ["midnight"], k: 2 }]) {
+      for (const st of [{}, { served: true, eaten: true, struck: true, heap: 3, round: ["midnight"] }]) {
         const p = plan(ctxOf(part, d, phase, { rising }), st);
         assert.ok(scenes.includes(p.scene), `${part} ${d} ${phase} ${rising}: ${p.scene}`);
       }
@@ -145,13 +161,15 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
     }
     assert.deepEqual([rough({ family: "storm", condition: "lightning-rainy" }), rough({ family: "partly", condition: "windy-variant" }), rough({ family: "rain", condition: "rainy" }), rough({ family: "clear", condition: "sunny" })], [true, true, false, false]);
   });
-  test("the corners: the stall, then the plate, then the clock on the 31st; the sea on the 1st; the heap on the 2nd", () => {
+  test("the corners: the stall, then the plate, then the clock on the 31st; the sea on the 1st; the heap on the 2nd; the tall stall and the clock top-right (a tile's right half is usually empty)", () => {
     assert.deepEqual(WANT, { eve: ["stall", "plate", "clock"], newYear: ["sea", "clock"], after: ["heap"] });
+    assert.deepEqual(TALL, ["stall", "clock"]);
     const at = corners([{ el: "a", width: 300 }, { el: "b", width: 150 }], WANT.eve);
-    assert.deepEqual(at, { stall: { el: "a", zone: "top-left" }, plate: { el: "a", zone: "top-right" }, clock: { el: "b", zone: "top-left" } });
-    assert.deepEqual(corners([{ el: "one", width: 150 }], WANT.eve), { stall: { el: "one", zone: "top-left" }, plate: null, clock: null }, "one corner: the stall only");
+    assert.deepEqual(at, { stall: { el: "a", zone: "top-right" }, plate: { el: "a", zone: "top-left" }, clock: { el: "b", zone: "top-right" } });
+    assert.deepEqual(corners([{ el: "one", width: 150 }], WANT.eve), { stall: { el: "one", zone: "top-right" }, plate: null, clock: null }, "one corner: the stall only, on the right");
     assert.deepEqual(corners([{ el: "a", width: 150 }, { el: "b", width: 290 }, { el: "c", width: 150 }], WANT.newYear),
-      { sea: { el: "b", zone: "top-left" }, clock: { el: "a", zone: "top-left" } }, "the sea on the widest card, for the swimmers' run");
+      { sea: { el: "b", zone: "top-left" }, clock: { el: "a", zone: "top-right" } }, "the sea on the widest card, for the swimmers' run");
+    assert.deepEqual(corners([{ el: "a", width: 150 }, { el: "b", width: 150 }], WANT.after), { heap: { el: "a", zone: "top-left" } });
     assert.deepEqual(Object.keys(EVE), ["dusk", "night"]);
   });
 });
