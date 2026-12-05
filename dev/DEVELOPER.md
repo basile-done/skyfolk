@@ -327,7 +327,7 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   `skyfolk-dev-helpers-<family>.js`) next to the core, with its query
   string, as a show file.
 - **The families today:** `route`, `fireflies`, `tiles`, `wind`, `spots`,
-  `trail`, `tree`, `sleigh`, `midnight` and `fireworks` (`dev/SEASONS.md`,
+  `trail`, `tree`, `sleigh`, `midnight`, `fireworks` and `eggs` (`dev/SEASONS.md`,
   "The toolkit"). `tree` and
   `sleigh` are named by `christmas-us`, and the test-only show
   `tests/fixtures/seasons/test-tree-sleigh.js` proves what no shipped show
@@ -337,7 +337,9 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   `silvester-de`, and `tests/fixtures/seasons/test-midnight-fireworks.js`
   proves the rest (the clock and its strike, falling confetti, the popper,
   every burst shape, the show's rocket picture, a near-white colour
-  swapped) the same way. They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
+  swapped) the same way. `eggs` is named by `ostern-de`, and
+  `tests/fixtures/seasons/test-eggs.js` proves the rest (pastel and
+  painted eggs, eggs falling in as from a bell, cracked eggs and shells). They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
   (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is

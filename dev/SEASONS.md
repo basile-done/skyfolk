@@ -415,8 +415,11 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
 the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
 `clockStrike`, `confettiOn`, `confettiSweep`, `confettiFall`,
-`popperBurst`: "Midnight") and **fireworks** (`fwVolley`, `fwRocket`,
-`fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks"). You use them the same way: the build sees the names and your
+`popperBurst`: "Midnight"), **fireworks** (`fwVolley`, `fwRocket`,
+`fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks") and **eggs**
+(`eggArt`, `eggSpots`, `eggsOn`, `eggSet`, `eggHunt`, `eggSense`,
+`basketArt`, `basketOn`, `basketFill`, `hareArt`, `harePass`: "Eggs and
+the hare"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -1070,6 +1073,70 @@ The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
 
 ```js
 await fwVolley(run, ctx, { colours: [["#e8423f", "#ffc94a"]], finale: { n: 2 }, avoid: () => fwRects([...people, myDecoration], { pad: 12, up: 30 }) });
+```
+
+### Eggs and the hare
+
+(Helper family `eggs`.)
+
+Eggs on and half behind the cards, the hare that hides them, the hunt with
+a basket, the basket itself. Nothing in it is a country's Easter: the
+show gives the eggs' colours and patterns, the seeker (a child, the
+hare), who brings the eggs (a hare that hides them, bells that drop them,
+a family that dyes them) and when. A colour is `"#rrggbb"`; any other
+value throws when the call is made, before anything is drawn. The family
+paints its pictures itself, the first time you ask inside `play`, and
+keeps a few in a small cache. The product rules are the family's,
+whatever you pass:
+- the eggs are a decoration (under the keep-clear line, faded while
+  scrolling, gone with the window); the hare's pass and the hunt are cast
+  passes (card-tied: a scroll, resize or dialog hops them out; taps pass
+  through); an egg flying into the basket is card-tied and removed on a
+  halt;
+- the glint is a small soft fade (5 × 5 art, at most 0.9, every ramp
+  `EGG_RAMP`, 400 ms, or longer; never a flash, nothing full-screen);
+- an egg falling onto a card falls inside its decoration, from no higher
+  than the keep-clear line;
+- what happens to an egg is written into its spot the moment it happens
+  (`s.frame` when it is hidden or set, `s.found` when it is taken), so a
+  scroll or the window's end never undoes it. Keep the spots on the owner
+  for the date (as other shows keep their marks) and hand them to
+  `eggsOn` again in the next window.
+
+The family's names are prefixed `egg…`, `EGG_…`, `basket…`, `BASKET_…` and
+`hare…`, `HARE_…` (Paște keeps its own `EGG`, `HARE`, `hareFrames` and the
+rest: a show's own top-level name shadows the family's, and Paște does
+not load the family). As with `midnight`, any of these words on a code line of a show
+loads the family.
+
+**How an egg is found** (`eggSense(ctx)`): `"sight"` by daylight (the
+seeker goes straight to it), `"glint"` at dawn, at dusk and at night (the
+eggs glint; the seeker stops to look before each), `"near"` in fog by day
+(it comes upon one and starts). Hidden eggs glint only when the sense is
+`"glint"`.
+
+| Helper | Contract |
+| --- | --- |
+| `eggArt(o)` | the eggs painted → a sprite (6 × 7 art, 16 × 18 px a frame) with `k`, its colourways. `o`: `style` (`"dyed"` (default: red and five colours), `"red"`, `"pastel"`, `"painted"` (a base and a pattern colour), `"foil"`), `colours` (each `"#rrggbb"` or `[base, pattern colour]`; up to 8), `pattern` (`"plain"`, `"band"`, `"dots"`, `"zigzag"`, `"foil"`, or a list, one per colourway). Frames: the `k` whole eggs, the same `k` cracked, then `k` heaps of shells. `eggFrames(o)` is the same unpainted |
+| `eggFrame(sp, i, state)` | the frame of colourway `i` (taken round) in `"whole"`, `"cracked"` or `"shells"` |
+| `eggSpots(cards, n, avoid)` | up to `n` spots on these cards (`{ el, width }`), the same every time: one per card, every other card first, then a second on cards 200 px wide or more; none on a card in `avoid` while another is free. → `[{ el, frac, i }]`. Pure |
+| `eggsOn(run, spots, o)` | the window's eggs (once per window and `o.id`, `"eggs"`) at your spots (`{ el, frac, frame, found }`; `frame` -1: not there yet; `found`: taken, not drawn). `o.hidden`: half behind the card, a sliver over its edge (8 px, 11 in snow), glinting by `eggSense`; else standing on it. `o.sprite` (default `eggArt()`), `o.keep`. → the decoration (`data: { spots, hidden, sprite }`); each spot drawn gets `cx`, `cy` (viewport px) and `top` |
+| `eggSet(run, d, s, frame, o)` | the egg at spot `s` to `frame` (-1: gone): it appears with a soft pop, changes with a squash (a crack, a dye), goes with a fade. `o.fall`: it falls in from that many px above (a bell let it go), never from above the line; `o.glint`: one glint as it changes. → the spot |
+| `eggHunt(run, ctx, o)` | a seeker walks to the eggs of `o.eggs` (`eggsOn`'s decoration) still to be found, nearest first, at most `o.finds` a pass (3 by sight, else 2); each one it reaches pops out and flies into its basket; `s.found` and `o.onFind(s, n)` the moment it is taken. `o`: `sprite`, `name` (`"seeker"`), `side`, `look`, `dress(el)` (default `LOOKS.dress` with `o.wear`), `speed` (60), `cycle`, `frames` (`{ walk, jump, stand, stoop, slip }`), `hop`, `basket` (a sprite from `basketArt`, worn at `o.basketAt` `[x, y]` px from frame `o.fill`, one fuller for each egg). With nothing to find it walks past with its basket. → `{ dir, done, found }` |
+| `basketArt(o)` | the basket painted → `{ basket, basketWind }` (11 × 8 art, frames 0 empty to `BASKET_FULL`, 5, heaped; in the wind the ribbon streams). `o`: `wicker` (`[light, dark]`), `ribbon` (a colour, or `null`: none), `eggs` (the colours heaped in it). `basketFrames(o)` is the same unpainted |
+| `basketOn(run, o)` | a basket standing on a card (once per window and `o.id`, `"basket"`): `o.card` (default the first upper card 90 px wide not in `o.avoid`), `o.at` (0–1 along its top), `o.fill`, the art options, `o.keep`. → the decoration (`data: { el, fill }`) or `null` |
+| `basketFill(run, d, n)` | the standing basket's fill to `n`, with a squash on view |
+| `hareArt(o)` | the plain brown hare painted → `{ hare, hareWind, hareSnow, hareWindSnow }` (16 × 16 art; frames `HARE_F`: the hop 0–3, jump 4, slip 5, sniff 6, rest 7, asleep 8; `hareWind` with its ears streaming; the snow ones an overlay to wear). No clothes, nothing in its paws. `o`: `fur`, `shade`, `belly`, `ear`. `hareFrames(o)` is the same unpainted |
+| `harePass(run, ctx, o)` | the hare hops over the cards to each egg of `o.hide` still to be hidden (a spot with `frame` -1; it leaves `s.egg`, or its colourway's whole egg), at most `o.n` (3) a pass, sniffing at each (`o.onHide(s, n)` the moment it is there), and to each of `o.stops` (`[{ el, frac }]`), where `o.onStop(stop, a, C)` is awaited (leave a basket, look round); with neither it sniffs at `o.sniffs` (1) places and rests. `o.pannier` (a sprite from `basketArt`) is worn on its back from frame `o.fill` (5), one egg fewer for each hidden. The weather is the family's: a rest after each place in the heat, ears in the wind, snow on its back, breath in a frost, a hurry in a storm. `o`: `art`, `name` (`"hare"`), `side`, `speed` (70). → `{ dir, done, hidden }`; without cards a hop along the bottom |
+
+`ostern-de` uses the hidden eggs with `harePass` (`hide`, a pannier), the
+hunt with a basket, a basket left standing and the hare's pass with a stop
+at it; the test-only show `tests/fixtures/seasons/test-eggs.js` proves the
+rest (pastel and painted eggs, eggs falling in as from a bell, cracked eggs
+and shells). A one-line hunt:
+
+```js
+await eggHunt(run, ctx, { eggs: myEggs, sprite: S.child, name: "child", side, frames: { walk: 4, jump: 4, stand: 6, stoop: 7 }, basket: basketArt({ ribbon: "#d63a33" }).basket, basketAt: [12, 10] });
 ```
 
 ### Particles: `puff(run, x, y, { n, spread, colour, parent, fixed, dx, dy })`
