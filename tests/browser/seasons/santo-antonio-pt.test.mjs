@@ -3,13 +3,15 @@
 // umbrellas, a bare table) and a storm (a covered grill, no stop, no child),
 // the afternoon's brides and grooms, the lead-up (the altar dressed stage by
 // stage, the saucer and the first coin, the grill carried in and lit by
-// cross-fades), the 13th (the saucer carried home), a stroll without cards,
-// and the real dates with the show switched on. In every test: the altar and
-// its saint never move, no actor stands over its top and no arch reaches it.
+// cross-fades), the 13th (the saucer carried home), the troupe gathering in
+// fog at dusk (already lit: no lamp goes out), a stroll without cards, a
+// phone's width (one pair, two couples, two garlands, nobody on one spot), and
+// the real dates with the show switched on. In every test: the altar and its
+// saint never move, no actor stands or jumps over its top and no arch reaches it.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -36,7 +38,7 @@ const install = (p) => p.evaluate(() => {
   window.__held = (what) => [...document.querySelectorAll(`#skyfolk-show [data-look="${what}"]`)].filter((e) => +getComputedStyle(e.closest(".a")).opacity > 0.5);
   window.__saucer = () => { const b = __box("trono"), s = b && b.querySelector("[data-pires] img"); return s ? __frame(s) : null; };
   // the altar's watch, every 50 ms: the picture unmoved in its box, no actor
-  // over its top 28 px (a jump's frame aside), no arch in its box
+  // over its top 28 px (walking, standing or jumping), no arch in its box
   window.__altar = { bad: [], seen: 0 };
   const tick = () => {
     const b = __box("trono"), pic = b && b.querySelector("[data-trono]");
@@ -46,7 +48,7 @@ const install = (p) => p.evaluate(() => {
       if (Math.abs(q.top - r.top) > 1 || Math.abs(q.left - r.left - 22) > 1) __altar.bad.push("the altar moved");
       if (+getComputedStyle(b).opacity > 0.5) {
         for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
-          if ("sfFixed" in a.dataset || +getComputedStyle(a).opacity <= 0.5 || __actorFrame(a) === 4) continue;
+          if ("sfFixed" in a.dataset || +getComputedStyle(a).opacity <= 0.5) continue;
           const s = __rect(a);
           if (s.right > r.left + 1 && s.left < r.right - 1 && s.bottom > r.top + 1 && s.top < r.top + 28) __altar.bad.push(`${a.dataset.sfActor} over the altar`);
         }
@@ -60,6 +62,21 @@ const install = (p) => p.evaluate(() => {
   };
   tick();
 });
+// Two people on one spot: centres within 6 px on one row for 3 samples running
+// (on the screen: everyone who has jumped off lands on the same point).
+const crowd = (p, ms) => p.evaluate(async (ms) => {
+  const run = new Map(), bad = new Set();
+  for (let t = 0; t < ms; t += 150) {
+    const xs = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5).map((a) => { const r = __rect(a); return [a, (r.left + r.right) / 2, r.bottom, r]; })
+      .filter(([, , , r]) => r.right > 0 && r.left < innerWidth && r.top < innerHeight && r.bottom > 0);
+    const now = new Set();
+    xs.forEach(([a, x, y], i) => xs.slice(i + 1).forEach(([b, x2, y2]) => { if (Math.abs(x - x2) < 6 && Math.abs(y - y2) < 4) { const k = [a, b]; now.add(k); } }));
+    for (const k of [...run.keys()]) if (![...now].some(([a, b]) => a === k[0] && b === k[1])) run.delete(k);
+    for (const [a, b] of now) { const k = [...run.keys()].find((q) => q[0] === a && q[1] === b) || [a, b]; run.set(k, (run.get(k) || 0) + 1); if (run.get(k) >= 3) bad.add(`${a.dataset.sfActor}+${b.dataset.sfActor}`); }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return [...bad];
+}, ms);
 const altarOk = async (p) => assert.deepEqual(await p.evaluate(() => [...new Set(__altar.bad)]), []);
 // Sample fn() every 150 ms for ms; → the list of values.
 const sample = (p, fn, ms) => p.evaluate(async ({ fn, ms }) => {
@@ -149,6 +166,46 @@ describe("Santo António", () => {
     await until(p, () => !!__box("trono") && __saucer() === null, null, 10000);
     await altarOk(p);
   }, { mode: "window", cfg: cfg(`${ID}:day:1`, night({ temperature: 19 })), timeout: 90000 });
+
+  h.test("dusk in fog, the troupe gathering: the arches come already lit and never go dark", async (p) => {
+    await install(p);
+    await until(p, () => __held("arco").some((e) => +getComputedStyle(e.closest(".a")).opacity > 0.5), null, 60000);
+    const op = await sample(p, () => __held("arco").map((e) => { const l = e.querySelector(".sa-lit"); return l ? +getComputedStyle(l).opacity : -1; }), 15000);
+    assert.ok(op.flat().length > 0 && op.flat().every((o) => o > 0.9), `${op.flat()}`);
+    await altarOk(p);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "dusk", rising: false, temperature: 15 }), timeout: 120000 });
+
+  h.test("a phone at night: one pair under the arches, at most two garlands, nobody on one spot", async (p) => {
+    await install(p);
+    await until(p, () => __seen("marcher").length >= 2, null, 40000);
+    const r = await sample(p, () => [__seen("marcher").length, T.decor("festoes").length], 12000);
+    assert.ok(r.every(([n, g]) => n <= 2 && g <= 2), `${r}`);
+    assert.deepEqual(await crowd(p, 9000), []);
+    await altarOk(p);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day`, night()), timeout: 120000 });
+
+  h.test("a phone in the afternoon of the 12th: two couples at most, nobody on one spot", async (p) => {
+    await install(p);
+    await until(p, () => __seen("bride").length >= 1, null, 40000);
+    const r = await sample(p, () => __seen("bride").length + __seen("groom").length, 12000);
+    assert.ok(Math.max(...r) <= 4 && Math.max(...r) >= 2, `${r}`);
+    assert.deepEqual(await crowd(p, 9000), []);
+    await altarOk(p);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day`, { condition: "sunny", phase: "afternoon", temperature: 26 }), timeout: 120000 });
+
+  h.test("a phone, the table set on the 11th: nobody on one spot", async (p) => {
+    await install(p);
+    await until(p, () => __seen("neighbour").length >= 1, null, 40000);
+    assert.deepEqual(await crowd(p, 30000), []);
+    await altarOk(p);
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:lead:1`, { condition: "sunny", phase: "afternoon", temperature: 25 }), timeout: 120000 });
+
+  h.test("no cards in the lead-up's morning: the child and a neighbour stroll, a coin into the saucer in hand", async (p) => {
+    await install(p);
+    await until(p, () => __seen("kid").length >= 1 && __seen("neighbour").length >= 1, null, 30000);
+    await until(p, () => __held("pires").length >= 1, null, 30000);
+    assert.equal(await p.evaluate(() => !!__box("grelha")), false);
+  }, { mode: "window", cfg: cfg(`${ID}:lead:0`, { condition: "sunny", phase: "morning", temperature: 21 }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
 
   h.test("no cards: they stroll along the bottom; no grill", async (p) => {
     await install(p);

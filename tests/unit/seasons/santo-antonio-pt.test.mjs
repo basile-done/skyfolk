@@ -1,4 +1,4 @@
-// Santo António (Lisbon's June night): its four days on the calendar (the
+// Santo António (Lisboa's June night): its four days on the calendar (the
 // altar dressed on 10 June, the street on the 11th, the 12th and the 13th),
 // the scene of every day and phase, the altar's stages, the coins, the grill,
 // the table, the garlands and the pots per cell, the plan in every weather
@@ -38,12 +38,12 @@ describe("Santo António on the calendar", () => {
       assert.equal(beat(y, 6, 14), null, `${y}`);
     }
   });
-  test("the facts: fixed 12-13 Jun, two lead-up days, no afterglow, Portugal, Lisbon, snow caps, its name", () => {
+  test("the facts: fixed 12-13 Jun, two lead-up days, no afterglow, Portugal, Lisboa, snow caps, its name", () => {
     assert.deepEqual(S.date.how.slice(0, 5), ["fixed", 6, 12, 6, 13]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [2, 0]);
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
     assert.deepEqual(S.cultures, ["portugal"]);
-    assert.deepEqual(S.region, ["Lisbon"]);
+    assert.deepEqual(S.region, ["Lisboa"]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Santo António");
   });
@@ -108,7 +108,17 @@ describe("weather and temperature", () => {
       if (p.lit || p.light) assert.ok(["dusk", "night"].includes(c.phase), c.phase);
     }
     assert.equal(I.plan(ctx("day", 0, { phase: "night" })).lit, true);
-    assert.deepEqual([I.plan(ctx("day", 0, { phase: "dusk" }), 1).lit, I.plan(ctx("day", 0, { phase: "dusk" }), 1).light], [false, true], "lit at the gathering");
+    const dusk = (extra) => I.plan(ctx("day", 0, { phase: "dusk", ...extra }), 1);
+    assert.deepEqual([dusk().lit, dusk().light], [false, true], "lit at the gathering: the lights come up");
+    assert.deepEqual([dusk(wx("fog")).lit, dusk(wx("fog")).light], [true, false], "in fog already lit: no fade from dark");
+  });
+  test("wet cards after the rain (ctx.wet): the table still bare, the candles out", () => {
+    const p = I.plan(ctx("day", 0, { phase: "night", wet: 2 }));
+    assert.deepEqual([p.table, p.candles, p.arches], [0, false, true]);
+    assert.equal(I.plan(ctx("day", 0, { phase: "night", wet: 0 })).table, 2);
+  });
+  test("the warm touch: hands to the coals in cold and freezing weather only", () => {
+    assert.deepEqual(BANDS.map((band) => I.plan(ctx("day", 0, { band })).warm), [true, true, false, false, false, false]);
   });
   test("candles: from the saucer's stage, at dusk, night and in fog; never in rain, storm, exceptional weather or wind", () => {
     for (const c of all) {
@@ -153,12 +163,28 @@ describe("weather and temperature", () => {
   });
 });
 
+describe("routes beside the altar", () => {
+  const box = { x: 400, y: 300, w: 88, h: 48 }, leg = (x0, x1, y) => ({ c: {}, x0, x1, y });
+  test("a jump that passes over the altar's box is caught, between legs or off the screen; one clear of it is not", () => {
+    assert.equal(I.overJump([leg(100, 330, 346), leg(560, 800, 346)], box), true, "across it on its row");
+    assert.equal(I.overJump([leg(100, 330, 290), leg(560, 800, 290)], box), true, "just above its top");
+    assert.equal(I.overJump([leg(100, 330, 150), leg(560, 800, 150)], box), false, "well above it");
+    assert.equal(I.overJump([leg(100, 380, 346), leg(380, 100, 600)], box), false, "beside it, down to the next row");
+    assert.equal(I.overJump([leg(100, 330, 700), leg(560, 800, 700)], box), false, "far below it");
+    assert.equal(I.overJump([leg(100, 330, 346)], box), false, "one leg, no jump");
+    assert.equal(I.overJump([leg(100, 330, 346), leg(560, 800, 346)], null), false, "no altar");
+    assert.equal(I.overJump([leg(100, 330, 346)], box, { W: 1280 }), true, "the jump off the screen, on the way it walks");
+    assert.equal(I.overJump([leg(330, 100, 346)], box, { W: 1280 }), false, "off the other side");
+    assert.equal(I.overJump([{ x1: 330, y: 346 }], box, { W: 1280, dir: -1 }), false, "an exit the way given");
+  });
+});
+
 describe("the art", () => {
   const A = I.ART, rows = (n, i = 0) => A[n].frames[i], at = (f, x, y) => (f[y] || "")[x] || ".";
   test("sizes and frame counts", () => {
     const want = { grelhador: [14, 22, 17], vizB: [14, 22, 17], noivo: [14, 22, 17], marM: [14, 22, 17], vizA: [14, 22, 17], noiva: [14, 22, 17], marF: [14, 22, 17], mulherArco: [14, 22, 17],
-      miuA: [12, 17, 17], miuB: [12, 17, 17], veu: [16, 24, 17], pot: [9, 14, 3], pires: [9, 3, 3], moeda: [2, 2, 1], sardinha: [9, 4, 3], abano: [5, 6, 1], ramo: [4, 4, 1], flor: [3, 3, 1],
-      papel: [8, 3, 1], arco: [18, 14, 2], lanterna: [5, 12, 2], jarro: [6, 8, 1], cesto: [8, 5, 1], trono: [20, 22, 1], papeis: [20, 22, 1], enfeites: [20, 22, 1], chamas: [20, 22, 1],
+      miuA: [12, 17, 17], miuB: [12, 17, 17], veu: [16, 24, 17], pot: [9, 14, 3], pires: [9, 3, 4], moeda: [2, 2, 1], sardinha: [9, 4, 3], abano: [5, 6, 1], ramo: [4, 4, 1], flor: [3, 3, 1],
+      papel: [8, 3, 1], arco: [24, 16, 2], homemLant: [14, 22, 17], lanterna: [5, 12, 2], jarro: [6, 8, 1], cesto: [8, 5, 1], trono: [20, 22, 1], papeis: [20, 22, 1], enfeites: [20, 22, 1], chamas: [20, 22, 1],
       grelha: [14, 10, 7], mesa: [26, 13, 3], festao: [16, 7, 5] };
     for (const [n, [w, h, k]] of Object.entries(want)) assert.deepEqual([rows(n)[0].length, rows(n).length, A[n].frames.length], [w, h, k], n);
   });
@@ -176,6 +202,8 @@ describe("the art", () => {
     assert.equal(at(t, 9, 3), "f");
     assert.equal(at(t, 10, 5), "w");
     for (let y = 0; y <= 2; y++) for (let x = 7; x <= 13; x++) if (!(x >= 9 && x <= 11 && y >= 1)) assert.equal(at(t, x, y), ".", `${x},${y}`);
+    // no candle glow centred within 14 px of his head (x 10, rows 1-2 of the sprite, drawn with its ring at TX)
+    for (const [x, y] of I.CANDLE_AT) assert.ok(Math.hypot(x - (I.TX + 23), y - 6) >= 14, `${x},${y}`);
     for (const [n, f] of [["papeis", I.PAPEIS], ["enfeites", I.ENFEITES], ["chamas", I.CHAMAS]]) {
       for (let y = 0; y <= 6; y++) assert.match(f[y], /^\.+$/, `${n} row ${y}`);
       assert.match(f[7].slice(8, 13), /^\.+$/, `${n} row 7 under the saint`);
