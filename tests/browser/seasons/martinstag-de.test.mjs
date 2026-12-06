@@ -116,8 +116,9 @@ describe("Martinstag", () => {
     assert.equal(await p.evaluate(() => __frame(__box("traveller").querySelector("img")) + 1), 1, "the man sits in his own coat");
     // what the cloak beat shows, watched from now on (it is short)
     await p.evaluate(() => {
-      window.__mt = { sword: false, given: false, half: false, givenFirst: false };
+      window.__mt = { sword: false, given: false, half: false, givenFirst: false, buns: new Set() };
       setInterval(() => {
+        for (const k of __seen("kid")) if (k.querySelector('[data-look="bun"]')) __mt.buns.add(k);
         const m = __seen("martin")[0], b = __box("traveller");
         if (m && [8, 9, 10].includes(__aframe(m))) {
           __mt.sword = true;
@@ -129,7 +130,16 @@ describe("Martinstag", () => {
         if (b && __frame(b.querySelector("img")) === 2) { if (!__mt.sword) __mt.givenFirst = true; __mt.given = true; }
       }, 100);
     });
-    await until(p, () => __seen("martin").length === 1 && __seen("kid").length >= 3, null, 40000);
+    // the line: as many children as the route before the fire holds (the show
+    // puts the number on St Martin, data-mt-kids: four on a wide page, fewer
+    // on a short route), all of them in it
+    await until(p, () => { const m = __seen("martin"); return m.length === 1 && !!m[0].dataset.mtEnd; }, null, 40000);
+    const { line, end } = await p.evaluate(() => { const m = __seen("martin")[0]; return { line: +m.dataset.mtKids, end: m.dataset.mtEnd }; });
+    assert.ok(line >= 2 && line <= 4, `two to four children in a line that stops (${line})`);
+    // one tile a section: a route to the fire that holds the line is found
+    assert.equal(end, "fire", "the walk ends at the fire");
+    // the line has come down onto the fire's card: St Martin on its row
+    await until(p, (n) => { const f = __rect(__box("bonfire").querySelector(".mt-fw")), m = __seen("martin")[0]; return !!m && Math.abs(__rect(m).bottom - f.bottom) < 12 && __seen("kid").length >= n; }, line, 40000);
     assert.equal(await p.evaluate(() => __seen("horse").length), 0, "no led horse in the walk");
     assert.ok(await p.evaluate(() => __sheet(__seen("martin")[0], "martin")), "the whole cloak as he comes");
     // the man sits between the fire and the walk
@@ -148,21 +158,26 @@ describe("Martinstag", () => {
       const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, h = __seen("martin")[0], d = Math.sign(fx - __cx(h)) || 1;
       const g = __seen("goose")[0], t = __rect(__box("traveller"));
       const kids = __seen("kid").map((k) => ({ x: __cx(k), y: Math.round(__rect(k).bottom) }));
+      // the line stands on the fire's row, every child of it: none on a card above
+      const onTop = kids.every((k) => Math.abs(k.y - Math.round(f.bottom)) < 12);
       const piled = kids.some((a, i) => kids.some((b, j) => j > i && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8));
       return {
-        gap: (f.left + (d < 0 ? f.width : 0) - (__cx(h) + d * __rect(h).width / 2)) * d, piled, behind: kids.every((k) => (fx - k.x) * d > 0),
+        gap: (f.left + (d < 0 ? f.width : 0) - (__cx(h) + d * __rect(h).width / 2)) * d, piled, behind: kids.every((k) => (fx - k.x) * d > 0), count: kids.length, onTop, ys: kids.map((k) => k.y), fb: Math.round(f.bottom),
         gooseAhead: !!g && (__cx(g) - __cx(h)) * d > 0, short: !!g && ((d > 0 ? t.left : t.right) - (__cx(g) + d * __rect(g).width / 2)) * d > -6,
       };
     });
     assert.ok(at.gap >= 20, `St Martin stops short of the fire (${at.gap} px)`);
     assert.deepEqual([at.piled, at.behind], [false, true], "the children stand apart, all on the near side of the fire");
+    assert.equal(at.count, line, "every child of the line has come to the fire, and no other");
+    assert.equal(at.onTop, true, `every child stands on the fire's row: ${JSON.stringify(at)}`);
     assert.deepEqual([at.gooseAhead, at.short], [true, true], "the goose ahead of him, short of the man");
     // the cloak: the sword laid low along it, the cut; the half round the man; St Martin keeps the other half
     await until(p, () => __mt.sword && __mt.given && __mt.half, null, 40000);
     assert.equal(await p.evaluate(() => __mt.givenFirst), false, "the half reaches the man only after the cut");
     const cut = await p.evaluate(() => __mt.at);
     assert.ok(cut.sameCard && cut.dist <= cut.half + 4, `St Martin stands on the man's card, beside him, for the cut: ${JSON.stringify(cut)}`);
-    await until(p, () => __seen("kid").some((k) => k.querySelector('[data-look="bun"]')), null, 20000);
+    // a bread man for each child of the line
+    await until(p, (n) => __mt.buns.size >= n, line, 20000);
     // then they leave the way they came: nobody on the fire's card passes it
     const crossed = await p.evaluate(async () => {
       const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, d = Math.sign(fx - __cx(__seen("martin")[0])) || 1;

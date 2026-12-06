@@ -5,7 +5,7 @@ export const id = "martinstag-de";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, bob, breath, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeLeg, evening, fadeIn, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, pickCard, puff, px, rise, route, routeVia, setDecor, shadesOn, shown, smallHours, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, bob, breath, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeLeg, evening, fadeIn, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, pickCard, puff, px, rise, route, routeVia, rule, setDecor, shadesOn, shown, smallHours, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // martinstag-de: Martinstag, St Martin's Day (11 Nov; eve 10 Nov: lanterns made by day, a goose-led lantern walk to a front door to sing at dusk and night; the day: the bread men baked in the small hours and one escapes the goose, the white horse groomed at dawn, then St Martin in his red cloak rides at the head of the lantern walk to a bonfire and shares his cloak with a man sitting by it, bread men for every child, singing at doors)
 //
@@ -728,18 +728,28 @@ const flipOf = (box) => !!(box && box.data.flip);
 // A card that can take the bonfire (its glow above it), the man by it and
 // the goose and the rider before them.
 const fireFits = (c) => !!c && c.width >= 140 && c.top > 0 && c.top < innerHeight * 0.85 && (c.room != null ? c.room : c.top - KEEP.y) >= 70;
+// Where on card c (0 to 1) layFire puts the fire, the walk coming d: far
+// enough along for the man, the goose, St Martin and LINE_MIN children
+// before it on that card.
+function fireAt(S, c, d) {
+  const at = Math.min(1, Math.max(0.68, (PAD + S.martin.w + S.goose.w + LINE_MIN * S.kid0.w + S.traveller.w + MAN_GAP + 12 + S.bonfire.w / 2) / c.width));
+  return d > 0 ? at : 1 - at;
+}
+// The centre of a decoration w px wide laid at `at` on card c, as DECOR
+// places a centre-top one (inset 6 px, kept on the card).
+const atX = (c, at, w) => Math.min(c.left + c.width - 6 - w / 2, Math.max(c.left + 6 + w / 2, c.left + c.width * at));
 // The bonfire, the man sitting by it and the basket on card c, kept for the
 // window: the fire far along the way the walk comes (d), with room before it
-// for the man (on the walk's side of the fire, facing the walk), the goose
-// and St Martin (on a narrow card at its far end), the basket on the
-// children's side of it.
+// for the man (on the walk's side of the fire, facing the walk), the goose,
+// St Martin and the first children (fireAt; on a narrow card at its far
+// end), the basket on the children's side of it.
 // Lit: the logs cross-fade into the flame cycle over 2 s and its glow fades
 // in; sparks rise slowly (opacity only).
 function layFire(run, S, P, st, c, d) {
   const sp = S.bonfire, tv = S.traveller, extra = 30, h = sp.h + extra;
-  const at = Math.min(1, Math.max(0.68, (PAD + S.martin.w + S.goose.w + tv.w + MAN_GAP + 12 + sp.w / 2) / c.width));
+  const at = fireAt(S, c, d);
   st.fire = onCard(run, c, {
-    id: "bonfire", at: d > 0 ? at : 1 - at, w: sp.w, h, sink: 3,
+    id: "bonfire", at, w: sp.w, h, sink: 3,
     data: { lit: false, scale: P.fireScale, glow: P.fireGlow, d },
     draw: (box) => {
       const dt = box.data, gy = Math.round(sp.h * 0.5);
@@ -752,7 +762,7 @@ function layFire(run, S, P, st, c, d) {
     leave: (g) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished,
   });
   // the man: his centre MAN_GAP px from the fire's edge, towards the walk
-  const fb = firstBox(st.fire), fx = fb ? centre(fb) : c.left + c.width * (d > 0 ? at : 1 - at);
+  const fb = firstBox(st.fire), fx = fb ? centre(fb) : atX(c, at, sp.w);
   const tx = fx - d * (sp.w / 2 + MAN_GAP + tv.w / 2);
   st.traveller = onCard(run, c, {
     id: "traveller", at: (tx - c.left) / c.width, w: tv.w, h: tv.h,
@@ -770,36 +780,51 @@ function straight(ls, i) {
   const L = ls[i], g = ls[i - 1], d = legDir(L), near = (v) => (L.x1 - v) * d > 0;
   return i + (legDir(g) === d && near(g.x0) && near(g.x1) ? 10 : 0);
 }
+const dropFire = (st) => { for (const q of ["fire", "basket", "traveller"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; } };
 // The walk's route, with the bonfire on its last card: laid there the first
 // time (the last card that can take it, at least the second), the same card
-// walked the same way later in the window. → { legs, k (the fire's leg) } or null.
-function fireRoute(run, S, P, st, side) {
+// walked the same way later in the window; only a route whose stretch
+// before the fire holds the line with `need` children (fireStop), so a fire
+// is never laid where the walk cannot reach it.
+// → { legs, k (the fire's leg) } or null (no fire laid).
+function fireRoute(run, S, P, st, side, need) {
+  const holds = (ls, i) => i > 0 && fireStop(S, P, st, ls, i, true).n >= need;
+  const score = (ls, i) => straight(ls, i) + (holds(ls, i) ? 100 : 0);
   const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null;
   if (fe) {
     const fd = st.fire.data.d, at = (ls) => { const i = legOnCard(ls, fe); return i > 0 && legDir(ls[i]) === fd ? i : -1; };
-    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, at(ls)) });
-    if (legs) { const k = at(legs); return { legs: legs.slice(0, k + 1), k }; }
-    for (const q of ["fire", "basket", "traveller"]) { if (st[q] && !st[q].dead) DECOR.retire(st[q]); st[q] = null; }
+    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 113, score: (ls) => score(ls, at(ls)) });
+    if (legs) { const k = at(legs); return holds(legs, k) ? { legs: legs.slice(0, k + 1), k } : null; }
+    dropFire(st);
   }
-  const last = (ls) => { for (let i = ls.length - 1; i > 0; i--) if (fireFits(ls[i].c)) return i; return -1; };
-  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 13, score: (ls) => straight(ls, last(ls)) });
-  if (!legs) return null;
-  let k = last(legs);
-  if (k > 1 && fireFits(legs[k - 1].c) && legs[k - 1].c.width > legs[k].c.width) k--; // the wider of the last two
+  const pick = (ls) => {
+    let i = ls.length - 1;
+    while (i > 0 && !fireFits(ls[i].c)) i--;
+    if (i > 1 && fireFits(ls[i - 1].c) && ls[i - 1].c.width > ls[i].c.width && holds(ls, i - 1)) i--; // the wider of the last two
+    return i > 0 ? i : -1;
+  };
+  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 113, score: (ls) => score(ls, pick(ls)) });
+  const k = legs ? pick(legs) : -1;
+  if (!holds(legs, k)) return null;
   layFire(run, S, P, st, legs[k].c, legDir(legs[k]));
   return { legs: legs.slice(0, k + 1), k };
 }
-// How many children (at most n) fit in a line behind the goose (it leads)
-// and St Martin in `room` px of route from the goose's stop; w: the widths
-// of goose, martin and kid. At least one.
+// The length of a line, centre to centre: the goose (it leads), St Martin
+// and q children; w: their widths.
+function lineLen(q, w) {
+  const list = [w.goose, w.martin, ...Array(q).fill(w.kid)];
+  return list.reduce((t, x, i) => (i ? t + (list[i - 1] + x) / 2 - 4 : 0), 0);
+}
+// How many children (at most n) fit in a line behind the goose and St
+// Martin in `room` px of route from the goose's stop; none when not even one
+// fits (a child never waits off the line, on another card: walk() then takes
+// another route or another ending).
 function kidsFor(room, n, w) {
-  const len = (q) => {
-    const list = [w.goose, w.martin, ...Array(q).fill(w.kid)];
-    return list.reduce((t, x, i) => (i ? t + (list[i - 1] + x) / 2 - 4 : 0), 0);
-  };
-  while (n > 1 && len(n) > room) n--;
+  while (n > 0 && lineLen(n, w) > room) n--;
   return n;
 }
+// The fewest children a line that stops (at the fire or a door) has.
+const LINE_MIN = 2;
 function lightFire(run, st) {
   const d = st.fire;
   if (!d || d.dead || d.data.lit) return;
@@ -1009,48 +1034,89 @@ async function doorAct(X, box0) {
   if (goose) C.pose(goose.a, 0, goose.a.d);
   return C.wait(300);
 }
+// The goose's stop on leg k (near gx), St Martin behind it, and how many
+// children the route before it holds in a line. The stop's leg is
+// stretched back on its card to hold the whole line where the card allows
+// (dry: on a copy, to weigh a route before choosing it). The line counts
+// only the legs before the stop that run the same way at the same height
+// (cards side by side, ROW px) and, with a fire or a door at fx, lie wholly
+// on the children's side of it: a child on a card above, or past a turn,
+// would look left behind, not in the line.
+// → { x, n }
+const ROW = 4;
+function lineStop(S, P, legs, k, gx, fx, dry) {
+  const w = { goose: S.goose.w, martin: S.martin.w, kid: S.kid0.w };
+  const d = legDir(legs[k]), L = dry ? { ...legs[k] } : legs[k];
+  stretchLeg(L, gx - d * Math.max(60, lineLen(P.kids, w) + 8), gx + d * 4);
+  const x = onLeg(L, gx), near = (v) => fx == null || (fx - v) * d > 0, row = (g) => Math.abs(g.y - L.y) <= ROW;
+  let room = Math.abs(x - L.x0);
+  for (let i = k - 1; i >= 0 && legDir(legs[i]) === d && row(legs[i]) && near(legs[i].x0) && near(legs[i].x1); i--) room += Math.abs(legs[i].x1 - legs[i].x0);
+  return { x, n: kidsFor(room, P.kids, w) };
+}
+// The line's stop short of the man by a fire on leg k: the fire laid, or
+// where layFire would lay it on that leg's card. → { x, n }
+function fireStop(S, P, st, legs, k, dry) {
+  const L = legs[k], d = legDir(L), fb = firstBox(st.fire), tb = firstBox(st.traveller), tv = S.traveller;
+  const fx = fb ? centre(fb) : atX(L.c, fireAt(S, L.c, d), S.bonfire.w);
+  const tx = fb && tb ? centre(tb) : fx - d * (S.bonfire.w / 2 + MAN_GAP + tv.w / 2);
+  return lineStop(S, P, legs, k, tx - d * (tv.w / 2 + 4 + S.goose.w / 2 + P.back), fx, dry);
+}
+// Where the walk's door goes on the last leg j: far along the card the way
+// it walks. → 0 to 1
+const doorAt = (L) => (legDir(L) > 0 ? 0.75 : 0.25);
+// The line's stop short of a door (box, or where doorDecor would lay it) at
+// the end of leg j. → { x, n }
+function doorStop(S, P, legs, j, box, dry) {
+  const L = legs[j], d = legDir(L), dx = box ? centre(box) : atX(L.c, doorAt(L), S.door.w);
+  return lineStop(S, P, legs, j, dx - d * (S.door.w / 2 + 8 + S.goose.w / 2 + P.back), dx, dry);
+}
+// No fire, no door: the line stops along the way, at the end of the leg
+// whose stretch holds the most children (the first such). → { leg, x, n }
+function wayStop(S, P, legs) {
+  let best = null;
+  legs.forEach((L, i) => {
+    const s = lineStop(S, P, legs, i, L.x1 - legDir(L) * (S.goose.w / 2 + 12), null, true);
+    if (!best || s.n > best.n) best = { leg: i, ...s };
+  });
+  const L = legs[best.leg];
+  return { leg: best.leg, ...lineStop(S, P, legs, best.leg, L.x1 - legDir(L) * (S.goose.w / 2 + 12), null, false) };
+}
 // The walk: St Martin on the white horse heads the lantern line to the
 // bonfire (afternoon: the small kindergarten walk with faint lanterns), the
 // goose still waddling ahead of him as if it led; the fire is lit, they
 // sing, he shares his cloak with the man sitting by the fire, and a bread
 // man (or a pretzel) arcs from the basket to each child. In a storm or
 // exceptional weather it ends at a front door, the bread men handed out
-// from the doorway (no fire, so no man by it and no cloak shared).
+// from the doorway (no fire, so no man by it and no cloak shared); so it
+// does when no route to the fire holds the line (LINE_MIN children).
 async function walk(run, S, ctx, P, st, side) {
-  let legs = null, k = -1, box = null, door = false, x = 0, n = P.kids;
-  if (P.fire) {
-    const fr = fireRoute(run, S, P, st, side);
-    if (fr) {
-      ({ legs, k } = fr);
-      st.fire.data.scale = P.fireScale; st.fire.data.glow = P.fireGlow; DECOR.redraw(st.fire);
-      box = firstBox(st.fire);
-      setDecor(st.traveller, "f", 0); // a new walk: he sits waiting, his own coat only
-    } else legs = routeVia(run, { side, max: 3 });
-  } else {
-    legs = routeVia(run, { side, max: 3 });
-    if (legs) {
-      k = legs.length - 1;
-      const d = legDir(legs[k]);
-      if (legs[k].c.width >= 120) { st.door = doorDecor(run, S, legs[k].c, d > 0 ? 0.75 : 0.25, d > 0); box = firstBox(st.door); door = !!box; }
-      if (!box) k = -1;
-    }
+  let legs = null, k = -1, box = null, door = false, x = 0, n = P.kids, way = null;
+  const need = Math.min(LINE_MIN, P.kids);
+  // to the fire: a route whose stretch before it holds St Martin, the goose
+  // and at least LINE_MIN children
+  const fr = P.fire && fireRoute(run, S, P, st, side, need), fb = fr && firstBox(st.fire);
+  const fs = fb && fireStop(S, P, st, fr.legs, fr.k, false);
+  if (fs && fs.n >= need) {
+    ({ legs, k } = fr); box = fb; x = fs.x; n = fs.n;
+    st.fire.data.scale = P.fireScale; st.fire.data.glow = P.fireGlow; DECOR.redraw(st.fire);
+    setDecor(st.traveller, "f", 0); // a new walk: he sits waiting, his own coat only
   }
-  if (box && k >= 0) {
-    // the goose's stop (it leads), short of the man by the fire (or of the
-    // door); St Martin behind it; as many children as the route before it
-    // can hold in a line
-    const L = legs[k], d = legDir(L), tb = !door && firstBox(st.traveller);
-    x = tb ? centre(tb) - d * (tb.w / 2 + 4 + S.goose.w / 2 + P.back)
-      : centre(box) - d * ((door ? box.w / 2 + 8 : (box.w * P.fireScale) / 2 + 36) + S.goose.w / 2 + P.back);
-    stretchLeg(L, x - d * 60, x + d * 4);
-    x = onLeg(L, x);
-    // the line counts only the legs before the stop that run the same way
-    // and lie wholly on the children's side of the fire: a line that went
-    // back past the turn would stand beyond the fire
-    const fx = centre(box), near = (v) => (fx - v) * d > 0;
-    let room = Math.abs(x - L.x0);
-    for (let i = k - 1; i >= 0 && legDir(legs[i]) === d && near(legs[i].x0) && near(legs[i].x1); i--) room += Math.abs(legs[i].x1 - legs[i].x0);
-    n = kidsFor(room, n, { goose: S.goose.w, martin: S.martin.w, kid: S.kid0.w });
+  // else to a front door (never on the fire's card), the same rule for the
+  // line; else the line walks through and stops along the way, as many
+  // children as the stretch there holds
+  if (!box) {
+    const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null, off = (ls) => !ls.some((L) => L.c && L.c.el === fe);
+    const fits = (ls) => { const j = ls.length - 1, c = ls[j].c; return !!c && c.width >= 120 && off(ls) && doorStop(S, P, ls, j, null, true).n >= need; };
+    legs = routeVia(run, { side, max: 3, tries: 8, enough: 2, score: (ls) => (fits(ls) ? 2 : off(ls) ? 1 : 0) });
+    if (legs && fits(legs)) {
+      const j = legs.length - 1;
+      st.door = doorDecor(run, S, legs[j].c, doorAt(legs[j]), legDir(legs[j]) > 0);
+      box = firstBox(st.door);
+      const s = box && doorStop(S, P, legs, j, box, false);
+      if (s && s.n >= need) { k = j; x = s.x; n = s.n; door = true; }
+      else { DECOR.retire(st.door); st.door = null; box = null; }
+    }
+    if (!box && legs) { way = wayStop(S, P, legs); n = way.n; }
   }
   const ds = designs(n), kids = ds.map((design) => ["kid", { pal: rndPal(), design }]);
   const members = [["goose", {}], ["martin", {}], ...kids];
@@ -1058,7 +1124,12 @@ async function walk(run, S, ctx, P, st, side) {
     // the line waits at the fire through the whole act: the lighting, the
     // song, the cloak shared and the bread men
     await group(run, S, ctx, P, { side, legs, st, members, pace: 55, wait: 24000, stops: (X, M, route) => {
-      if (!box || k < 0) return [midStop(route, () => bareAct(X))];
+      // for the tests, on St Martin: the line's size (as many children as
+      // the route before the stop holds) and where it ends
+      const rider = M.find((m) => m.kind === "martin");
+      if (rider && rider.a.el) Object.assign(rider.a.el.dataset, { mtKids: String(n), mtEnd: !box || k < 0 ? "way" : door ? "door" : "fire" });
+      if (way) return [{ leg: way.leg, x: way.x, action: () => bareAct(X) }];
+      if (!box || k < 0) return [midStop(route, () => bareAct(X))]; // along the bottom edge, no cards
       if (door) return [{ leg: k, x, ends: true, action: () => doorBuns(X, box) }];
       // after the bread men everyone turns round and leaves the way they came, away from the fire
       return [{ leg: k, x, action: () => fireAct(X, box), end: (m) => turnBack(X.C, route, k, x, m) }];
@@ -1359,7 +1430,7 @@ defineSeason({
   internals: {
     MT_PAL, KID_PALS, HORSE, BACK, KID, GOOSE, WECKMANN, LANTERN, LANTERN_HANG, BUN, TRAY, OVEN, BONFIRE, LIT, BASKET, DOOR, MAKING, ART, sprites,
     MARTIN, MARTIN_HALF, MARTIN_FR, MT, CUT_ROW, TRAVELLER, CLOAK_HALF,
-    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, KEEPS, CLOAK_FROM, CLOAK_SHORT, CLOAK_REACH, cloakSpot,
+    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, lineLen, LINE_MIN, lineStop, doorStop, wayStop, KEEPS, CLOAK_FROM, CLOAK_SHORT, CLOAK_REACH, cloakSpot,
   },
 });
 } // end of the show's own code

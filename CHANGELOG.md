@@ -95,6 +95,10 @@ from 1 to 99).
 - README: a quick start comes first.
 - A scroll no longer stops a flying sleigh or bird.
 - Ignat: a softer dream. 1 Iunie: chalk under snow.
+- Martinstag: at dusk the children stay in the line behind St Martin; none
+  is left waiting apart from it. The bonfire is laid only where the line
+  fits before it; otherwise the walk ends at a front door (never on the
+  bonfire's card).
 
 ## 0.2.6
 

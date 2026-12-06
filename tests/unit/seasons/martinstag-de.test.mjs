@@ -80,14 +80,40 @@ describe("the story: a scene for every phase", () => {
     assert.equal(I.plan(ctx("day", { phase: "afternoon" }), 0, 1280).kids, 2);
     assert.equal(I.plan(ctx("day", wx("exceptional")), 0, 1280).kids, 2);
   });
-  test("the walk's line fits the route before the fire: the goose ahead, St Martin, then fewer children on a short one, never fewer than one", () => {
+  test("the walk's line fits the route before the fire: the goose ahead, St Martin, then fewer children on a short one, none when not even one fits", () => {
     const w = { goose: 34, martin: 50, kid: 28 };
     // goose to St Martin 38 px, St Martin to the first child 35, child to child 24
     assert.equal(I.kidsFor(1000, 4, w), 4);
     assert.equal(I.kidsFor(38 + 35 + 72, 4, w), 4);
     assert.equal(I.kidsFor(38 + 35 + 71, 4, w), 3);
     assert.equal(I.kidsFor(38 + 35 + 24, 4, w), 2);
-    assert.equal(I.kidsFor(20, 3, w), 1);
+    assert.equal(I.kidsFor(38 + 35, 3, w), 1);
+    assert.equal(I.kidsFor(38 + 34, 3, w), 0, "not even one: none, never a child off the line");
+    assert.equal(I.kidsFor(20, 3, w), 0);
+    assert.equal(I.lineLen(2, w), 38 + 35 + 24);
+    assert.equal(I.LINE_MIN, 2, "a line that stops at the fire or a door has at least two children");
+  });
+  test("the line's stop counts only the route before it that runs the same way at the same height, on the children's side of the fire or door", () => {
+    // the line of four is 38 + 35 + 3 × 24 = 145 px; one child needs 73, two 97
+    const Sp = { goose: { w: 34 }, martin: { w: 50 }, kid0: { w: 28 }, door: { w: 40 } }, P = { kids: 4, back: 0 };
+    const leg = (x0, x1, c = null) => ({ c, x0, x1, y: 0 });
+    assert.deepEqual(I.lineStop(Sp, P, [leg(0, 600)], 0, 500, 550, true), { x: 500, n: 4 }, "one long leg");
+    // the leg before runs the other way (a turn on the card above): not counted
+    assert.equal(I.lineStop(Sp, P, [leg(0, 600), leg(500, 100)], 1, 300, 250, true).n, 4);
+    assert.equal(I.lineStop(Sp, P, [leg(0, 600), leg(500, 100)], 1, 420, 380, true).n, 1);
+    // the leg before runs the same way: counted while wholly short of the fire
+    assert.equal(I.lineStop(Sp, P, [leg(0, 100), leg(150, 600)], 1, 200, 300, true).n, 4);
+    assert.equal(I.lineStop(Sp, P, [leg(0, 500), leg(100, 300)], 1, 180, 280, true).n, 1, "the leg before reaches past the fire");
+    assert.equal(I.lineStop(Sp, P, [{ ...leg(0, 100), y: -64 }, leg(150, 600)], 1, 200, 300, true).n, 0, "the leg before is on a card above: not counted");
+    // a dry run leaves the legs as they were
+    const c = { l: 0, r: 400, left: 0, width: 400 }, ls = [leg(0, 100), leg(374, 300, c)];
+    I.lineStop(Sp, P, ls, 1, 320, 280, true);
+    assert.deepEqual([ls[1].x0, ls[1].x1], [374, 300]);
+    // the door at three quarters of its card, the goose short of it
+    assert.deepEqual(I.doorStop(Sp, P, [leg(600, 500), leg(26, 374, c)], 1, null, true), { x: 255, n: 4 });
+    // no fire, no door: the end of the leg whose stretch holds the most children
+    assert.deepEqual(I.wayStop(Sp, P, [leg(0, 100), leg(600, 200)]), { leg: 1, x: 229, n: 4 });
+    assert.equal(I.wayStop(Sp, P, [leg(0, 90), leg(300, 200)]).n, 0, "too short for even one child: none walks");
   });
   test("the special days of the phases rule: every phase has a scene; the day has the horse with lanterns and a fire (or a door) and the goose", () => {
     const WALKERS = { walk: ["horse", "lanterns", "goose"], doors: ["lanterns", "goose"], groom: ["horse", "goose"], chase: ["goose"], oven: ["goose"], making: ["goose"], quiet: ["goose"] };
