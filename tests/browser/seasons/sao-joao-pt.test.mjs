@@ -290,6 +290,9 @@ describe("São João", () => {
 
   // On a phone: the cast stands where it has room; nobody on another's spot;
   // a leek's tap at the hill's card lands 40 px or more from the hill's box.
+  // A figure wholly off the screen is not counted: those who have walked out
+  // wait there, side by side, until the scene ends (a kid at 404..432 and a
+  // reveller at 406..438 on a 390 px page were once taken for a stack).
   const crowd = (p, ms) => p.evaluate(async (ms) => {
     const out = { stack: [], near: Infinity, still: 0 }, last = new Map();
     for (let t = 0; t < ms; t += 200) {
@@ -297,6 +300,7 @@ describe("São João", () => {
       for (const a of document.querySelectorAll('#skyfolk-show [data-sf-actor="reveller"], #skyfolk-show [data-sf-actor="kid"]')) {
         if (+getComputedStyle(a).opacity <= 0.5) continue;
         const r = __rect(a);
+        if (r.right <= 0 || r.left >= innerWidth) continue;
         now.set(a, [(r.left + r.right) / 2, r.bottom]);
       }
       const still = [...now].filter(([a, [x, y]]) => last.has(a) && Math.abs(last.get(a)[0] - x) < 0.5 && Math.abs(last.get(a)[1] - y) < 0.5);
