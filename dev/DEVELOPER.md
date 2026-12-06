@@ -35,7 +35,7 @@ deterministic) writes the shipped files into `dist/`:
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
-  another). The build warns above 60 KB; the core's budget does not move.
+  another). The build warns above 500 KB; the core's budget does not move.
 - `dist/skyfolk-today.js`, the "what's on today" card (`docs/DECISIONS.md`):
   `src/today/*.js`, built the same way (its code defines `TODAY_API`,
   `{ mount, pure }`). The core keeps only the card's shell element
@@ -105,7 +105,7 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
 at most 900 KB raw (no gzipped limit), a failing test; a show file above
-70 KB is a warning in the test output, not a failure.
+100 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
 
@@ -122,6 +122,7 @@ preview:                      # force any subset of the inputs
   phase: dusk                 # night | dawn | morning | afternoon | dusk
   # elevation: 3              # or a raw sun elevation in degrees ...
   # rising: false             # ... plus rising (dawn/morning vs dusk/afternoon)
+  # noon: true                # the hour after solar noon (the shows' ctx.noon)
   temperature: -4             # in the weather entity's units
   humidity: 80                # %
   wind_speed: 20              # in the weather entity's units (km/h by default)
@@ -140,7 +141,8 @@ preview:                      # force any subset of the inputs
 - `phase` and `band` win over `elevation`/`rising` and over the temperature.
   A forced `phase: night` with `rising` tells the shows which night it is
   (`rising: false` the evening, `true` the small hours); without it a forced
-  night leaves the shows' `ctx.rising` unknown (`null`).
+  night leaves the shows' `ctx.rising` unknown (`null`). A forced phase or
+  elevation also leaves `ctx.noon` unknown unless `noon` is forced too.
   Without `band`, the band comes from the (forced) temperature, humidity and
   wind through the normal feels-like calculation, so that path can be tested.
 - Forced values are merged into the entity states and then go through the
@@ -410,11 +412,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
+| `noon`, `noon:<0\|1>` | force the hour after solar noon (`noon` alone: yes; the shows' `ctx.noon`), or any other time (`noon:0`); combine with `afternoon` for a whole scene |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a

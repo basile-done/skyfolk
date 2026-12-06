@@ -721,7 +721,7 @@ show files and the self-test.
 - **Names:** `NAMES.editorTag`, `NAMES.editorFile` for both channels, so
   the release and the dev build never share an element or a file.
 - **Size:** the core's budget does not move (200 KB, 65 KB gzipped). A
-  warning for an editor file above 60 KB.
+  warning for an editor file above 500 KB (60 KB, then 100 KB, until December 2026).
 - **Install:** nothing new. The Marketplace takes every `.js` file of
   `dist/`; a manual install already copies every file of the release.
 - **README:** "All options" says how to configure without YAML, and the

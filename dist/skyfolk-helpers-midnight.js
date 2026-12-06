@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "midnight";
 export default function (K) {
 "use strict";
-const { DECOR, KEEP, PAL, SEASONS, evening, firstBox, fr, frameHtml, out, paint, puff, px, smallHours, upperCards } = K;
+const { $, DECOR, KEEP, PAL, SEASONS, evening, firstBox, fr, frameHtml, line, out, paint, puff, px, smallHours, upperCards } = K;
 { // the helpers' own code
 // midnight: the clock near twelve and its strike, confetti or paper lying on the cards and the part swept away, confetti falling, the paper popper, the beat around midnight (clockOn, clockHands, clockStrike, confettiOn, confettiSweep, confettiFall, popperBurst, midnightBeat)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Midnight".

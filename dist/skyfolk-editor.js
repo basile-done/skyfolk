@@ -3,7 +3,7 @@
 export const version = "0.2.6";
 export default function (K) {
 "use strict";
-const { BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { $, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into

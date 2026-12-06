@@ -5,7 +5,7 @@ export const id = "noel-fr";
 export const helpers = ["sleigh","tree"];
 export default function (K) {
 "use strict";
-const { CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lazyArt, out, shown, smallHours, snowTop, stamp, sweat, treeOn, wrapsOn } = K;
+const { $, CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lazyArt, out, shown, smallHours, snowTop, stamp, sweat, treeOn, wrapsOn } = K;
 { // the show's own code
 // noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with the hotte on his back and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
 //

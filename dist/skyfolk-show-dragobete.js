@@ -5,7 +5,7 @@ export const id = "dragobete";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //

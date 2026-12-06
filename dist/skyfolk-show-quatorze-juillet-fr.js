@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "quatorze-juillet-fr";
-export const helpers = ["route","spots","tiles","wind"];
+export const helpers = ["route","spots","tiles"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // quatorze-juillet-fr: Le 14 juillet, 13–14 July (eve: firefighters hang blue-white-red bunting and paper lanterns on the cards and hold their ball, couples waltzing to an accordion; the day: a village band strolls the cards, a long table is set, a torchlit walk at dusk, slow soft fireworks after dark)
 //

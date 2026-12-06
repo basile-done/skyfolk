@@ -12,7 +12,7 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { T } from "./env.mjs";
-import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
 
 const KB = 1024;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
@@ -23,9 +23,9 @@ describe("size budget", () => {
   test(`the core is at most 900 KB (now ${(raw / KB).toFixed(1)} KB, ${(gz / KB).toFixed(1)} KB gzipped, not limited)`, () => {
     assert.ok(raw <= 900 * KB, `core ${raw} bytes`);
   });
-  test("a show file above 70 KB is reported (a warning, not a failure)", (t) => {
-    const big = shows.filter((f) => Buffer.byteLength(f.text) > 70 * KB);
-    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / KB).toFixed(1)} KB (budget: 70 KB)`);
+  test(`a show file above ${SHOW_WARN_KB} KB is reported (a warning, not a failure)`, (t) => {
+    const big = shows.filter((f) => Buffer.byteLength(f.text) > SHOW_WARN_KB * KB);
+    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / KB).toFixed(1)} KB (budget: ${SHOW_WARN_KB} KB)`);
     assert.ok(shows.length > 0);
   });
   test(`a helper file above ${HELPER_WARN_KB} KB is reported (a warning, not a failure)`, (t) => {

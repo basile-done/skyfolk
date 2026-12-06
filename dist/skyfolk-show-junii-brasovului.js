@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "junii-brasovului";
-export const helpers = ["church","route","tiles","wind"];
+export const helpers = ["church","route","tiles"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, bob, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, line, nod, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
 { // the show's own code
 // junii-brasovului: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: at dawn the riders gather under a church tower, then one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
 //

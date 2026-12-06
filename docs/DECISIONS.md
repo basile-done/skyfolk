@@ -16,7 +16,7 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
 - **Palette model.** Sky = base colour of the condition family, mixed with a temperature band, mixed with the time of day (RGB mixing). The same rain looks different at 1 °C, 10 °C and 30 °C.
 - **Condition families:** clear, partly cloudy, cloudy, rain, storm (lightning), snow, fog, exceptional. Sleet (`snowy-rainy`) and hail count as rain.
 - **Temperature bands** on the feels-like temperature (Steadman apparent temperature, the Australian Bureau of Meteorology form, from temperature, humidity and wind; falls back to the plain temperature): freezing ≤ 0, cold 0–8, cool 8–16, mild 16–24, warm 24–30, hot > 30 °C, with a small hysteresis.
-- **Time of day** comes from the sun entity (elevation and rising), or from the sun computed from the home's location when there is no sun entity (below), not from the clock. This holds for the shows too: a show gets the phase and `rising` (evening or small hours of a night) from the sun. **The date** comes from the clock together with the sun entity's next solar midnight (`next_midnight`; see "Calendar"); otherwise the clock only times animations. **No show or core code reads the clock's hour**: the time of day comes only from the sun's elevation and rising. Christmas Eve's Santa ("24 Dec from dusk") is dusk or a night whose sun is not on its way up (`rising` false, or unknown, which counts as the evening). A unit test scans `src/` for clock reads of the hour; its allow-list is empty.
+- **Time of day** comes from the sun entity (elevation and rising), or from the sun computed from the home's location when there is no sun entity (below), not from the clock. This holds for the shows too: a show gets the phase, `rising` (evening or small hours of a night) and `noon` (the hour after the sun's highest point, from the sun entity's `next_noon`, else 12 hours before its `next_midnight`) from the sun. **The date** comes from the clock together with the sun entity's next solar midnight (`next_midnight`; see "Calendar"); otherwise the clock only times animations. **No show or core code reads the clock's hour**: the time of day comes only from the sun's elevation and rising. Christmas Eve's Santa ("24 Dec from dusk") is dusk or a night whose sun is not on its way up (`rising` false, or unknown, which counts as the evening). A unit test scans `src/` for clock reads of the hour; its allow-list is empty.
 - **Technique:** CSS only, transform and opacity animations, no images, no video. On dark skies the card switches headings and the top bar to light text through theme variables, and restores them when the view is left. At dusk the heading colours are light or dark, whichever reads better over the whole sky in that weather (headings sit all down the page, so the worst contrast over every stop of the gradient counts), and only when it reaches 4.5 everywhere; where neither does (the storm's dusk, rain and exceptional weather in the hot band) the theme's own colours stay.
 - **Lightning is weather.** The storm sky's own flash stays. The rule "nothing flashes" (below) applies to what the shows add.
 - **The Sun integration and a weather entity are requirements, with a fallback for each** (decided 5 December 2026: the maintainer asked for this fallback; README "Requirements"). When `sun.sun` is missing, or while it is unavailable or unknown, the card computes the sun in the browser from Home Assistant's location (`hass.config.latitude` and `longitude`, which the frontend already holds) and the current time: `SF.sunAt` in the core gives the elevation (the sun's centre, without refraction; within about 0.1° of NOAA's calculator, unit-tested against it), `rising` (solar midnight to solar noon, as `sun.sun` says it) and the next solar midnight for the date. The phase rules (`SF.phase`, `SF.rising`) read it exactly as they read the entity, so polar day and night need nothing of their own. This is the one place the clock's instant feeds the time of day, and only through the sun's position; show logic still never reads the clock's hour. A card that follows the computed sun looks again once a minute in the browser (no request) so the phase moves on without state updates. Without a location as well, the sky stays in the afternoon as before. Without any weather entity (none set and none found) a clear sky plays (`sunny`, or `clear-night` at night, for the sky and the shows) and the strip says "No weather entity"; a set entity that is missing or unavailable keeps the neutral sky, since that is a fault to notice rather than a home without weather. The visual editor warns, in the Weather section, when there is no `weather.*` entity (and none is set), when a set weather entity does not exist, or when the sun entity is missing or unavailable, saying what is wrong, what the card does meanwhile and, where it helps, how to add it (Settings, Devices & services, Add integration). No new request to Home Assistant: everything comes from the `hass` object the card is handed. The Marketplace's manifest (`hacs.json`) has no field for requirements; the Marketplace shows the README, which lists them.
@@ -78,15 +78,19 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   hidden tab; on such a card `playSeasonal(id)` plays only a show whose
   file is already loaded.
 - **Size budget:** core at most 900 KB raw, with no gzipped limit (a unit
-  test); a warning for a show file above 70 KB, and for the editor file
-  above 100 KB (60 KB until December 2026, when the editor took the
-  countries, the one list with its filters and the today card's saving:
-  about 85 KB). Raised from 150 KB and 50 KB when the helpers the shows
-  had copied moved into the core, then to 220 KB and 75 KB when puddles,
-  the shared firefly and the editor's shell came together (about 211 KB
-  and 71 KB), then to 900 KB with the gzipped limit dropped (December 2026, the
-  maintainer's choice): a bigger core costs the browser a
-  little, never the host.
+  test); a warning for a show file above 100 KB (70 KB until 6 December
+  2026, when Božić and Martinstag passed it: the maintainer's choice), and
+  for the editor file above 500 KB. The editor's budget is its own: the
+  file is fetched only when somebody opens the card's editor by hand,
+  which is rare, so it can be much bigger than the core (the maintainer, 6
+  December 2026; it was 60 KB, then 100 KB when the editor took the
+  countries, the one list with its filters and the today card's saving,
+  about 85 KB). The core's budget does not move with it. The core's was
+  raised from 150 KB and 50 KB when the helpers the shows had copied moved
+  into the core, then to 220 KB and 75 KB when puddles, the shared firefly
+  and the editor's shell came together (about 211 KB and 71 KB), then to
+  900 KB with the gzipped limit dropped (December 2026, the maintainer's
+  choice): a bigger core costs the browser a little, never the host.
 
 ### Helper files
 
@@ -103,6 +107,41 @@ split, the harder it gets.
   along a card edge (about 3 KB, 5), wind and sway (about 1.6 KB, 8),
   little pictures on cards (`cardSpots`, about 1.4 KB, 5) and followers on
   a trail (`followTrail`, about 2.8 KB, 3). The core is now 211 KB.
+- **Families added since:** `embers` (December 2026): the ember fire on a
+  card (`emberFire`, `emberSet`, the colours `EMBER` and `LIT`), first São
+  Martinho's magusto, written so that São João's herb fires, Santo
+  António's charcoal grill (no flame frames), the Madeiro's log pile (more
+  named states, the glow low in a tall box) and the Nicolinas' chestnut
+  embers use it instead of a copy. The smoke leans with the wind
+  (`windOf`), which moved into the core for it (a family uses no other
+  family's names, and most shows read the wind); a show with a wind
+  direction of its own passes a signed `lean`. Martinstag's bonfire keeps its own
+  `layFire` and `lightFire`: a tall bonfire of flames, not embers on a
+  card, written before the family.
+  `sea` (December 2026): the waves along the bottom of the screen
+  (`seaOn`) and things riding them (`cruise`), Sf. Maria's brig and the
+  Senhora d'Agonia's boats, which had each a copy.
+- **What the Portuguese shows shared, promoted before release (December
+  2026):** each name was in two or more of the sixteen shows, as a copy.
+  Into the core, as most shows can use them and they are small: `line`,
+  `eyesOf`, `shadesAt` and `pinOn` (drawing, `core/20-art.js`), the basil
+  pot `basilPot` and the clay jug `CLAY_JUG` (a few hundred bytes of rows
+  the show's art needs at once, in the show's palette, like the firefly),
+  `cell`, `WILD`, `skyLook`, `onCardEl`, `bob` and `nod`, `fadeFrame`, the
+  options `frame`, `op` and `clear` of `rise`, `C.wear` and the laden walk
+  (`a.carry`, `a.still`) of the stage manager. Into the families:
+  `setTile` (tiles), a `flip` per spot (spots). Where two copies differed
+  the better was kept: `eyesOf` finds a face in profile too (Os Maios),
+  `cruise` keeps Sf. Maria's bob and span and gains the Senhora d'Agonia's
+  moored boat. Left in their shows: the door bunch's cross-fade of the
+  Dia da Espiga (only the frame fades, its glow and swing stay), A Festa's
+  `riseFrom` (a prop's place on an actor, then `rise`), the Reis's
+  mirrored doorways (only the doorway turns, the house front's shade
+  stays), and the route walks with stops of As Maias and Os Maios, which
+  grew apart in review (their stops, halts and fallbacks differ).
+  The eye finders of Dia da Espiga, the Caretos and the Senhora d'Agonia
+  stay too: a bird's single eye, a masked face, a table of poses, not a
+  row of `sksks`.
 - **One file per family, not per helper.** The helpers of a family call
   each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
   `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file
@@ -173,7 +212,7 @@ split, the harder it gets.
 - **Scrolling rule:** anything tied to card positions fades when scrolling starts and comes back, re-measured, when it stops; nothing is measured while scrolling. Things fixed to the screen (flybys) ignore scrolling.
 - **Dialogs:** card-tied things hide while a Home Assistant dialog is open and return when it closes.
 - **Keep clear of the weather strip.** The strip's rectangle and everything above it are a keep-clear zone. Only cards with enough room under it carry characters and decorations, so shows play from the second row down; jumps are flattened under the line; flybys are lowered. Snow caps are exempt. Puddles are not: a card with no room for one under the line has none. Everything a show draws counts: characters and what they carry, particles, the visible part of glows, decorations. Conformance tests and the live self-test check it.
-- **A weather card lower on the dashboard.** The zone is measured where the strip is on the screen now, whether it sits in the flow of the page and scrolls or is fixed or sticky: it is re-measured when scrolling stops and at the start of every pass and flyby. The strip divides the screen, and the shows play on the larger side of it. While there is more screen under the strip than between the top bar and the strip (the usual case, the strip at the top), the zone is the strip and everything above it. Otherwise (the weather card lower down, cards above it) the shows play on the cards above it: the zone is the top bar plus the strip and everything below it, and flybys pass between the top bar and the strip. A strip scrolled out of view leaves only the top bar. Playing on both sides at once was rejected: a show's own particles and moves know one line, and a character crossing from one side to the other would pass through the strip.
+- **A weather card lower on the dashboard.** The zone is measured where the strip is on the screen now, whether it sits in the flow of the page and scrolls or is fixed or sticky: it is re-measured when scrolling stops and at the start of every pass and flyby. The strip divides the screen, and the shows play on the larger side of it. While there is more screen under the strip than between the top bar and the strip (the usual case, the strip at the top), the zone is the strip and everything above it. Otherwise (the weather card lower down, cards above it) the shows play on the cards above it: the zone is the top bar plus the strip and everything below it, and flybys pass between the top bar and the strip. A strip scrolled out of view leaves only the top bar. Playing on both sides at once was rejected: a show's own particles and moves know one line, and a character crossing from one side to the other would pass through the strip. A flyby whose path climbs or falls more than that band holds (São João's paper balloons rising from low on the screen) is squashed upright into it, the same ends along the screen's width and its heights scaled, so it keeps clear of the top bar and the strip alike; a path that fits is flown as given, and only where the sprite itself is taller than the band does the strip win (`clearPath`, December 2026).
 - **Turning rigs declare their reach.** Something an actor carries that swings or turns (a kite on its string) can reach higher than its resting place. The core works out that reach whenever a show turns it through the run (`data-sf-reach`), so routes and the safety net allow for it; the checks report an actor with a turning rig and no declared reach.
 - **Fallback:** when fewer than two usable cards are found, characters walk along the bottom of the screen instead.
 - **One row of cards right under the strip** (no room for characters anywhere): the cards stand in for decorations, which are lowered onto the card where they would reach above the line, so they overlap the card's top edge instead of the zone. Characters keep off them and walk along the bottom of the screen; dropped gifts fall off the screen. The bottom edge of the screen was considered as the stand-in, but shows choose cards in the upper part of the screen for their scenes.
@@ -227,6 +266,7 @@ split, the harder it gets.
 - **Going global is the direction:** pick-and-choose holidays for many cultures, with templates that pre-select a set for a culture or region.
 - **The United States calendar** (`usa`, "United States" in `CULTURES`), on a card only when it picks that calendar; a card without `shows.cultures` still plays Romania's holidays only. First four shows, chosen and ordered as a local would (December 2026, awaiting the maintainer's confirmation): Thanksgiving (the fourth Thursday of November; lead-up 2, the journey home and the pies; afterglow 1, the leftovers), Halloween (31 October; lead-up 2, carving and decorating; afterglow 1, counting the sweets), Independence Day (4 July; lead-up 1, the bunting; no afterglow) and Groundhog Day (2 February; the day only). Their limits: food and family only at Thanksgiving (no Pilgrims, no Native imagery, the live turkey never next to the dinner, parade balloons plain shapes); children clearly in costume at Halloween (no devil, gore, graves or film characters); at Independence Day the country's own flag drawn plainly and upright, as 1 Decembrie draws Romania's, no founders, no military, fireworks as one burst at a time; an unnamed groundhog whose shadow comes from the real sky (clear or partly cloudy: a shadow and six more weeks of winter; anything else: an early spring). Next, in this order: its own Christmas, New Year and Easter (`christmas-us`, `new-year-us`, `easter-us`; see "Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia"), Valentine's Day, St. Patrick's Day, then the regional ones (Mardi Gras, Lei Day, Three Kings Day, Dyngus Day, Fastnacht Day, Farolitos), then Hanukkah and Lunar New Year once their date rules exist.
 - **National or regional, nothing more** (the maintainer, 3 December 2026): every holiday of every country is national or regional; a regional show carries its `region` and follows the regional rules. No smaller regional templates and no further split.
+- **The Portugal calendar** (`portugal`, December 2026). National shows, in this order: São Martinho (11 November; lead 1, after 1: the chestnuts, the cask and the expected sun, with a small far rider sharing his cloak only when the real sky clears), Pão-por-Deus (1 November; lead 1; ends at dusk), the Maias (1 May; lead 1: broom on the doors in the night of 30 April), Dia da Espiga (Ascension Thursday), 25 de Abril (one day, carnations only), Dia de Reis (6 January; lead 2). Regional shows (on for a card that follows Portugal, like every regional holiday; "Choosing shows"): São João (Norte and Porto, 23–24 June), Santo António (Lisboa, 12–13 June), the Caretos (Trás-os-Montes, carnival Sunday to Tuesday), the Festa da Coca (Alto Minho, Corpus Christi), the Madeiro (Beira Interior, 24–25 December), the Maios (Algarve, 1 May), the Senhora d'Agonia (Viana do Castelo, 20 August), the Fogaceiras (Aveiro and Santa Maria da Feira, 20 January), the Nicolinas (Guimarães, 29 November to 7 December) and A Festa (Madeira, 24–26 December). The rules for the set: a figure is left out only where showing it would offend; so the household saints on the Lisbon altar and the São João hill, the Child on the Madeiran nativity, the pageant knight of the Coca, the far rider of São Martinho and the flower litter of Viana are drawn, each small, still or distant and never the joke; clergy, rites and close-up portraits of sacred figures stay out. Where a show draws a village church, the church keeps its cross. No real people: nobody recognisable, the Maios dolls included. 25 de Abril is carnations only (no soldier, weapon, vehicle, flag, slogan or party colour). The Maias carry no legend. The Careto is a mask, not a devil (no horns). Every fire is embers and a steady glow, and no Portuguese show has fireworks. Wine is a cask, a jug or a plain glass, and nobody drinks on screen. The soot rule applies (a smudge on a cheek, never a darkened face). Not yet: Portugal's New Year, Christmas and Easter on the Western date come with the shared country shows planned for 0.2.7 (BACKLOG, "0.2.7"); the Portuguese details are recorded for them (the twelve raisins at midnight, the godparent's Easter loaf, salt cod on Christmas Eve). Later: the Azorean Holy Spirit feasts, after an Azorean reader.
 
 ## Everyday shows
 
@@ -325,7 +365,7 @@ shows:
 
 - Card options are listed in `README.md`, "Configuration"; developer options and preview tokens in `dev/DEVELOPER.md`.
 - **No user-facing replay gesture.** Testing uses developer options (the `preview:` block, `setPreview()` / `clearPreview()` / `playSeasonal()` on the element, the address switch `?sf_preview=`). Precedence: address > `setPreview()` > YAML. The strip shows a PREVIEW tag with what is forced.
-- **The small hours can be previewed from the address:** the token `rising` (or `rising:1`) forces the sun rising, `rising:0` setting, and `sf_rising=1|0` does the same; with `night` it gives the small hours (without it the evening), and the beats that tell the two apart play. The visual editor's preview link only carries a season and beat, so it needs nothing.
+- **The small hours can be previewed from the address:** the token `rising` (or `rising:1`) forces the sun rising, `rising:0` setting, and `sf_rising=1|0` does the same; with `night` it gives the small hours (without it the evening), and the beats that tell the two apart play. The visual editor's preview link only carries a season and beat, so it needs nothing. The hour after solar noon is forced the same way: `noon` (or `noon:1`), `noon:0`, `sf_noon=1|0`.
 - **Puddles can be forced** for testing: `puddles: 0…4` in `preview:` / `setPreview()`, the address token `puddles` or `puddles:<n>`, `sf_puddles=<n>`.
 - **Default weather entity:** `entity` is optional. Without it the card follows the first `weather.*` entity in `hass.states` in alphabetical order (stable whatever order the states arrive in). With none, the strip says "No weather entity", a clear sky plays (see "The sky"), nothing is thrown, and tapping the strip opens nothing. `sun` keeps its default `sun.sun`. Examples use the neutral id `weather.home`.
 - **A configured weather entity that does not exist keeps the neutral sky** (the cloudy family, the cool band, the time of day from the sun) and the strip says "Weather unavailable": a fault to notice, not a home without weather. Decided on 5 December 2026 by the maintainer (it was built so and awaited confirmation).

@@ -5,7 +5,7 @@ export const id = "jour-de-l-an-fr";
 export const helpers = ["midnight","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { CALENDAR, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, grid, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, stamp, sweat, upperCards } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, grid, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, stamp, sweat, upperCards } = K;
 { // the show's own code
 // jour-de-l-an-fr: Jour de l'An, New Year in France, 31 Dec–1 Jan, afterglow 2 Jan (31 Dec: a sprig of mistletoe hung over the door in the morning, the table laid in the afternoon; in the evening the long supper at the table, then the clock strikes twelve and the two grown-ups kiss under the mistletoe while the child cheers; 1 Jan: the postal worker brings a calendar and is handed the envelope of étrennes at the door, then neighbours wish each other a good year, a quiet walk in the evening; 2 Jan: the good wishes go on, a greeting card handed over)
 //

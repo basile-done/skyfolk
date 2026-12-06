@@ -5,7 +5,7 @@ export const id = "silvester-de";
 export const helpers = ["fireworks","midnight","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, upperCards } = K;
 { // the show's own code
 // silvester-de: Silvester, New Year in Germany, 31 Dec–1 Jan (31 Dec: a child sets out the lucky charms in the morning, the host carries in the plate of doughnuts in the afternoon; in the evening tin is melted in a spoon over a candle and poured into water, glasses are raised and fireworks go up above the cards, and a guest bites the doughnut filled with mustard; 1 Jan: the firework paper lies on the cards, the guest walks home in the small hours, the host sweeps by day, a quiet stroll in the evening)
 //

@@ -164,7 +164,6 @@ test("the timing tables: their shape; entries for files and shows not here are i
   for (const id of shows) assert.equal(SEASON_SECONDS[id]?.length, 3, `${id} measured`);
   for (const [f, t] of Object.entries(SHOW_SECONDS)) { assert.ok(SPLIT[f], f); for (const id of Object.keys(t)) assert.ok(/^[a-z0-9-]+$/.test(id), `${f}: ${id}`); }
   for (const f of Object.keys(SHARED_SECONDS)) assert.ok(SPLIT[f], f);
-  assert.ok(Object.keys(FILE_SECONDS).some((f) => !files.includes(f)), "this branch lacks some measured files");
   const more = { "no-such.test.mjs": 999, "seasons/no-such.test.mjs": 999 }, moreSeasons = { "no-such": [999, 9, 9] };
   assert.deepEqual(plan({ fileSec: { ...FILE_SECONDS, ...more }, seasonSec: { ...SEASON_SECONDS, ...moreSeasons } }), plan(), "extra entries change nothing");
 });

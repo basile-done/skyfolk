@@ -47,6 +47,17 @@ describe("which shows are on (seasonOn)", () => {
     assert.equal(on("snowman", { shows: { holidays: { snowman: false } } }), true, "an everyday show is not a holiday");
     assert.equal(on("rusalii", { shows: { everyday: { rusalii: false } } }), true, "a holiday is not an everyday show");
   });
+  test("Portugal: following the country plays its regional holidays too; its national half alone does not", () => {
+    const reg = T.season("sao-joao-pt"), nat = T.season("reis-pt");
+    assert.equal(T.holidayKind(reg), "regional");
+    assert.equal(T.holidayKind(nat), "national");
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"] } }), true, "the whole country");
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal/national"] } }), false, "its national half");
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal/regional"] } }), true, "its regional half");
+    assert.equal(T.seasonOn(nat, { shows: { cultures: ["portugal/regional"] } }), false);
+    assert.equal(T.seasonOn(reg, { shows: { cultures: ["portugal"], holidays: { "sao-joao-pt": false } } }), false, "unticked by hand");
+    assert.equal(T.seasonOn(reg, {}), false, "not followed: a card without shows follows Romania");
+  });
   test("a holiday that names no culture follows its defaultOn", () => {
     const s = T.makeSeason({ id: "zz-nocult", date: T.DATE.fixed(9, 9), defaultOn: false });
     assert.equal(T.seasonOn(s, {}), false);

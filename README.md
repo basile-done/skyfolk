@@ -3,13 +3,14 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 46 small pixel-art shows
+temperature and the time of day. Around holidays, 62 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
-from card to card and leave things behind. Today there are six calendars: 26
+from card to card and leave things behind. Today there are seven calendars: 26
 Romanian holidays (eight of them regional customs, such as the Cucii of
-Muntenia or the Tânjaua of Maramureș), five French, four American, three
-Serbian, three German and three Dutch (the lantern walk of 11 November is in
-both the German and the Dutch calendar), plus a snowman for snowy days and
+Muntenia or the Tânjaua of Maramureș), 16 Portuguese (ten of them regional,
+such as São João in Porto or the Caretos of Trás-os-Montes), five French,
+four American, three Serbian, three German and three Dutch (the lantern walk
+of 11 November is in both the German and the Dutch calendar), plus a snowman for snowy days and
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
 
@@ -239,14 +240,14 @@ All options:
 | `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
 | `break_minutes` | `3` | With breaks: minutes of rest between two runs, a whole number from 1 to 99. |
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
-| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4), `noon` (the hour after solar noon). |
 | `versions` | none | The version of each setting chosen under a version above 1, written by the visual editor. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. The sky's three strengths are at version 2 since 0.2.8 (whole percents; they were decimals before): when you set one by hand, give its entry too, e.g. `versions: { intensity: 2, phase_strength: 2 }`; nothing else needs one by hand. |
 
 `seasonal_run` and `seasonal_pause` (the old rhythm) are no longer read:
@@ -262,9 +263,10 @@ Dates are the window in which a show plays: lead-up, the day, afterglow.
 When two windows meet, the day itself beats a lead-up, which beats an
 afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Caloianul and Paparuda share
-a Thursday every year). A regional custom names its region. Every show of
-the calendars you pick is on by default (Romania's when you pick none), so
-switch off any you do not want; any show of any calendar can be turned on. In the YAML a holiday's id
+a Thursday every year). A regional custom names its region. Every nationwide show of
+the calendars you pick is on by default (Romania's when you pick none), and
+so are Romania's eight regional ones; tick any other regional show you want,
+and switch off any you do not want; any show of any calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
 
@@ -323,6 +325,27 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
 | `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
 | `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+
+**Portugal** (`portugal`; the regional shows, which name their region, are off until ticked):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `reis-pt` | Dia de Reis: neighbours sing the Janeiras door to door, then the ring cake and its dry bean | 4–6 Jan (day 6 Jan) |
+| `fogaceiras-pt` | Festa das Fogaceiras (Aveiro, Santa Maria da Feira): girls in white carry the peaked sweet loaves on their heads to the church door | 20 Jan |
+| `caretos-pt` | Caretos de Podence (Trás-os-Montes): masked bands in fringed wool with cowbells run and leap along the cards | Carnival Sunday to Shrove Tuesday (Western Easter − 49 to − 47) |
+| `vinte-e-cinco-de-abril-pt` | 25 de Abril: red carnations and nothing else | 25 Apr |
+| `maias-pt` | As Maias: yellow broom on every door | 30 Apr – 1 May (day 1 May) |
+| `maios-pt` | Os Maios (Algarve): life-size straw dolls on a bench, each with a card of verse | 30 Apr – 3 May (day 1 May) |
+| `dia-da-espiga-pt` | Dia da Espiga: the bunch of wheat, olive, poppies and daisies gathered and hung behind the door | Ascension Thursday (Western Easter + 39) |
+| `festa-da-coca-pt` | Festa da Coca (Alto Minho): a pageant knight on a frightened white horse against the canvas dragon | Corpus Christi (Western Easter + 60) |
+| `santo-antonio-pt` | Santo António (Lisboa): a doorstep altar, the sardine grill, basil pots and the troupe under lantern arches | 10–13 Jun (days 12–13 Jun) |
+| `sao-joao-pt` | São João (Norte, Porto): the table-top hill village, basil pots, toy hammers and a jump over the embers | 22–24 Jun (days 23–24 Jun) |
+| `senhora-da-agonia-pt` | Romaria da Senhora d'Agonia (Viana do Castelo): giants and big-heads, the salt carpet along the card tops, the decorated boats | 18–20 Aug (day 20 Aug) |
+| `pao-por-deus-pt` | Pão-por-Deus: honey cakes baked on the eve, then children door to door with cloth bags | 31 Oct – 1 Nov (day 1 Nov, dawn to afternoon) |
+| `sao-martinho-pt` | São Martinho: the chestnut roast, the cask, the far rider with his red cloak when the sky is fair | 10–12 Nov (day 11 Nov) |
+| `nicolinas-pt` | Nicolinas (Guimarães): the students' pine hauled to the drums, pranks, gifts and the long satirical scroll | 29 Nov – 7 Dec |
+| `madeiro-pt` | Madeiro de Natal (Beira Interior): the great log pile hauled in and lit, the village round the embers | 22–26 Dec (days 24–25 Dec) |
+| `a-festa-pt` | A Festa (Madeira): music on the church steps before dawn, the market stall, the stepped nativity, visits with a covered dish | 22–28 Dec (days 24–26 Dec) |
 
 **Serbia** (`serbia`):
 
@@ -437,11 +460,11 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Six calendars** so far (Romania, France, Germany, the Netherlands,
-  Serbia, the United States). A card added from the card picker starts with
-  the calendar of the home's country (Settings, System, General), or none
-  for a country without one yet; a card without `shows:` in its YAML plays
-  the Romanian calendar; pick others in the editor. The new calendars do not yet have
+- **Seven calendars** so far (Romania, France, Germany, the Netherlands,
+  Portugal, Serbia, the United States). A card added from the card picker
+  starts with the calendar of the home's country (Settings, System, General),
+  or none for a country without one yet; a card without `shows:` in its YAML
+  plays the Romanian calendar; pick others in the editor. The new calendars do not yet have
   their own Christmas, New Year or Easter; more holidays and calendars are
   planned.
 - **Layout:** shows play from the second row of cards down (with the weather

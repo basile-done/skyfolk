@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.2.6";
 export const id = "chandeleur-fr";
-export const helpers = ["route","wind"];
+export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, boxesOf, breath, byTop, castPass, defineSeason, dots, edgeLeg, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, stretchLeg, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, boxesOf, breath, byTop, castPass, defineSeason, dots, edgeLeg, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, stretchLeg, wearFrame, windOf } = K;
 { // the show's own code
 // chandeleur-fr: La Chandeleur (France, 2 February, the day only): Mamie tosses the first crêpe with a gold coin raised in her other hand while her grandchild holds their breath, the first one goes on top of the wardrobe, candles burn on the cards, and the two of them read the real sky: a sign spins up and settles on a snowflake (winter stays) or a bud (winter is ending)
 //

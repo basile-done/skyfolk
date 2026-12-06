@@ -5,7 +5,7 @@ export const id = "paste";
 export const helpers = ["church","route"];
 export default function (K) {
 "use strict";
-const { CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, evening, firstBox, follow, fr, frameEl, frameHtml, grid, groupPass, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
+const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, blank, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, evening, firstBox, follow, fr, frameEl, frameHtml, grid, groupPass, imgHtml, lazyArt, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
 { // the show's own code
 // paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //

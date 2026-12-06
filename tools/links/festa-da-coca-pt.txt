@@ -1,0 +1,13 @@
+The fight on a fine afternoon: the horse shies, the lance at the ear, the paper tongue falls | festa-da-coca-pt:day,sunny,afternoon,warm,26
+Rain: the horse will not go near, the Coca holds the field | festa-da-coca-pt:day,rainy,afternoon,mild,17
+A storm at dusk: the horse turns at once, lamps lit | festa-da-coca-pt:day,lightning-rainy,dusk,mild,18
+Fog: the horse walks straight up, lamps by day | festa-da-coca-pt:day,fog,afternoon,cool,12
+Snow: no grass, the tongue on the caps | festa-da-coca-pt:day,snowy,afternoon,freezing,-2
+Dry frost: breath, the slow approach, one sliding hoof | festa-da-coca-pt:day,sunny,afternoon,freezing,-4
+Heat: the rider sweats, the face under the hem | festa-da-coca-pt:day,sunny,afternoon,hot,34
+Wind: the cape streams, the tongue is carried off | festa-da-coca-pt:day,windy,afternoon,mild,18
+Dusk, fair: the fight by the pole lamps | festa-da-coca-pt:day,sunny,dusk,mild,19
+The small hours: the Coca rolled out by lamplight | festa-da-coca-pt:day,clear-night,night,rising:1,cool,12
+Dawn: the garland goes on | festa-da-coca-pt:day,sunny,dawn,cool,13
+Morning: the ox and the herb cart | festa-da-coca-pt:day,partlycloudy,morning,mild,19
+The evening: the fight by lamplight and the walk home | festa-da-coca-pt:day,clear-night,night,rising:0,mild,17

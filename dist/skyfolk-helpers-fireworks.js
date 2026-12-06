@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "fireworks";
 export default function (K) {
 "use strict";
-const { SEASONS, dots, imgHtml, keepClear, out, puff, px, rule } = K;
+const { $, SEASONS, dots, imgHtml, keepClear, line, out, puff, px, rule } = K;
 { // the helpers' own code
 // fireworks: rockets, bursts and fog glows with one weather rule and one sequencer (fwRocket, fwBurst, fwGlow, fwSky, fwVolley, fwRects)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Fireworks".

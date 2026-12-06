@@ -1,0 +1,15 @@
+Morning: the gathering, the ribbon, the look at the sun, the hush | dia-da-espiga-pt:day,sunny,morning,mild,19
+The Hour: the bunch held up to the sun, the halo, nothing stirs | dia-da-espiga-pt:day,sunny,afternoon,mild,22,noon
+Afternoon: the bell, the birds wake, the new bunch replaces the dry one | dia-da-espiga-pt:day,sunny,afternoon,warm,24
+Dawn: the seller's basin, the sale, the birds waking | dia-da-espiga-pt:day,partlycloudy,dawn,cool,12
+Dusk: the new bunch straightened, the seller going home, the birds settle | dia-da-espiga-pt:day,sunny,dusk,mild,17
+The evening: the new bunch by a lit doorway, the birds asleep | dia-da-espiga-pt:day,clear-night,night,rising:0,mild,14
+The small hours: last year's bunch, the seller setting out by lamp | dia-da-espiga-pt:day,clear-night,night,rising:1,cool,10
+Thunderstorm: the olive leaf in the saucer | dia-da-espiga-pt:day,lightning-rainy,afternoon,mild,17
+Rain in the afternoon: umbrellas, bowed heads, the hand held out | dia-da-espiga-pt:day,rainy,afternoon,cool,13
+Windy at the hinge: the wheat moves, the birds do not | dia-da-espiga-pt:day,windy,morning,mild,18
+Snow: no field, the plants from the basket, hunched birds | dia-da-espiga-pt:day,snowy,morning,freezing,-2
+Heat: panting birds, then perfectly still | dia-da-espiga-pt:day,sunny,morning,hot,33
+Cloud: the shrug at the sky, the bunch held up all the same | dia-da-espiga-pt:day,cloudy,morning,mild,15
+Fog: lamps by day, the lit doorway | dia-da-espiga-pt:day,fog,afternoon,cool,11
+Exceptional weather: no picking, the finished bunch carried to the door | dia-da-espiga-pt:day,exceptional,morning,mild,16

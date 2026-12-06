@@ -5,7 +5,7 @@ export const id = "bozic-rs";
 export const helpers = ["church","route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KF, LOOKS, PAL, blank, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, evening, firstBox, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, plainCross, puff, px, rise, roofSnow, route, routeVia, setFrame, shadesOn, shown, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, upperCards, windOf } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, blank, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, evening, fadeIn, firstBox, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, onLeg, out, plainCross, puff, px, rise, roofSnow, route, routeVia, setFrame, shadesOn, shown, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, upperCards, windOf } = K;
 { // the show's own code
 // bozic-rs: Božić, the Serbian Christmas (7–9 January, lead-up Badnji dan): the oak badnjak, the straw, the fire, the townspeople's churchyard fire and the first visitor
 //

@@ -1,6 +1,7 @@
 // The season toolkit's pure helpers (core/20-art.js, core/70-toolkit.js, the helper families of src/helpers/):
 // building frames, snow on a sprite, dark glasses, card picking, wind, tiled strips, routes, arcs, a
-// directed puff, the shared firefly, a steady glow, the church outline and its cross. dev/SEASONS.md ("The toolkit") documents each contract.
+// directed puff, a scene's stop, the shared firefly, an ember fire, doors, a steady glow, the church outline and its cross.
+// dev/SEASONS.md ("The toolkit") documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, seeded } from "./env.mjs";
@@ -351,6 +352,38 @@ describe("toolkit: a group on a route", () => {
     assert.equal(r, false, "the leader stopped");
     assert.deepEqual(s1.of("b").slice(-2), ["walk 420", "exit 1"], "b walked on and left");
   });
+  test("walkRoute: dropped in at the start without a leg, to the end of each leg and a hop to the next, to x on leg k; m.g follows", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0);
+    assert.equal(await K.walkRoute(C, legs, m, 1, 380), true);
+    assert.deepEqual(of("a"), ["drop 100", "walk 240", "jump 300", "walk 380"]);
+    assert.deepEqual([m.g, m.moving], [1, false]);
+    assert.equal(await K.walkRoute(C, legs, m, 2, 900), true, "on from where it is; x kept on the leg");
+    assert.deepEqual(of("a").slice(4), ["walk 420", "jump 600", "walk 600"]);
+    assert.equal(await K.walkRoute(C, legs, m, 0, 550), true, "past leg k: to x on its own leg");
+    assert.deepEqual([of("a").pop(), m.g], ["walk 550", 2]);
+  });
+  test("walkRoute: o.leg before each leg's walk, o.walk, o.slip (once, on a long walk), o.frame; false once halted", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0), seen = [], frames = [];
+    C.jump = async (a, x, y, lift, f) => { frames.push([Math.round(lift), f]); Object.assign(a, { x, y }); return !C.halted; };
+    let slips = 0;
+    const o = { leg: (q, L, g, end) => { seen.push([g, end]); return true; }, walk: (q, L, x) => C.walk(q.a, L, x), slip: (q, g) => g === 0 && !slips++, frame: (q) => q.a.name === "a" ? 7 : 4 };
+    m.g = 0;
+    m.a.x = 100;
+    assert.equal(await K.walkRoute(C, legs, m, 1, 400, o), true);
+    assert.deepEqual(seen, [[0, 240], [1, 400]]);
+    assert.deepEqual(of("a"), ["walk 140", "walk 240", "walk 400"], "40 px, the slide (30 px), on");
+    assert.deepEqual(frames, [[39, 7]], "lift 30 + 0.15 × the gap; the jump frame");
+    C.halted = true;
+    assert.equal(await K.walkRoute(C, legs, m, 2, 500), false);
+    assert.equal(await K.legHop(C, m.a, legs[2]), false);
+  });
+  test("walkOff: to the end of the route, then off the way the last leg goes", async () => {
+    const { C, actor, of } = stage(), m = actor("a", 0);
+    m.g = 1;
+    m.a.x = 300;
+    await K.walkOff(C, legs, m);
+    assert.deepEqual(of("a"), ["walk 420", "jump 600", "walk 480", "exit -1"]);
+  });
   test("no cards: along the bottom edge, placed (no drop) and gone off the far side (no exit); a halt ends it", async () => {
     const s1 = stage({ tied: false }), M = [s1.actor("a", 0)];
     assert.equal(await K.groupPass(s1.C, null, M, { side: -1 }), true);
@@ -369,6 +402,14 @@ describe("toolkit: drawing on a grid, dark glasses", () => {
     K.px(g, 0, 5, "z");
     K.hl(g, 1, 5, 1, "b");
     assert.deepEqual(K.out(g), ["a...", ".bbb"]);
+  });
+  test("pen: a pixel, a row and a column on one grid", () => {
+    const g = K.grid(4, 3), [P, H, V] = K.pen(g);
+    P(0, 0, "a");
+    H(1, 3, 1, "b");
+    V(3, 0, 2, "c");
+    P(9, 9, "z");
+    assert.deepEqual(K.out(g), ["a..c", ".bbc", "...c"]);
   });
   test("shadesOn: a dark line per frame on the outlined grid; null: none on that frame", () => {
     const F = ["....", "...."];
@@ -402,6 +443,38 @@ describe("toolkit: arcs, throws and holds", () => {
     assert.equal(await s2.C.lob(s2.a, 100, 200, 20, { up: 100, at: 90, top: async () => false }), false);
     assert.deepEqual(s2.moves.map((m) => [m.kf[1], m.ms]), [["translate(85px,172px)", 100]], "o.at: the top's x; no fall after a false top");
   });
+  // frameEl on a stand-in document: each picture { html, style, img, isConnected }
+  const tossOf = () => {
+    const c = castOf(), added = [], keep = document.createElement;
+    document.createElement = () => ({ set innerHTML(html) { const img = { style: {} }; this.content = { firstChild: { html, style: {}, img, firstChild: {}, querySelector: () => img } }; } });
+    c.C.run.stage = { appendChild: (el) => { added.push(el); el.isConnected = true; el.remove = () => { el.isConnected = false; }; } };
+    return { ...c, added, done: () => { document.createElement = keep; } };
+  };
+  const SP = { url: "data:x", w: 8, h: 6, n: 3 };
+  test("C.toss: a picture on the stage along arcFrames (its bottom centre, or o.mid), removed when it lands; o.keep leaves it there", async () => {
+    const { C, moves, added, done } = tossOf();
+    try {
+      assert.equal(await C.toss(SP, 2, { x: 100, y: 200 }, { x: 140, y: 200 }, 10, 400), true);
+      assert.deepEqual([moves.length, moves[0].ms, moves[0].easing, moves[0].kf.length], [1, 400, "linear", 9]);
+      assert.deepEqual([moves[0].kf[0], moves[0].kf[4]], ["translate(96px,194px)", "translate(116px,184px)"], "its bottom centre on the arc, lift px up at the middle");
+      assert.deepEqual([added[0].img.style.transform, added[0].isConnected], ["translateX(-16px)", false], "frame f; removed once landed");
+      const el = await C.toss(SP, 0, { x: 0, y: 0 }, { x: 40, y: 0 }, 0, 300, { mid: true, keep: true, attrs: "data-k" });
+      assert.equal(el, added[1]);
+      assert.deepEqual([moves[1].kf[0], el.isConnected], ["translate(-4px,-3px)", true], "o.mid: its centre; kept");
+      assert.match(el.html, /data-k/);
+    } finally { done(); }
+  });
+  test("C.toss: o.wait shows frame o.f0 first; o.spin turns it; a halt removes it", async () => {
+    const { C, moves, added, done } = tossOf();
+    try {
+      assert.equal(await C.toss(SP, 2, { x: 0, y: 0 }, { x: 40, y: 0 }, 10, 400, { spin: 540 }), true);
+      assert.deepEqual(moves[0].kf, ["rotate(0deg)", "rotate(540deg)"], "the turn, over the flight");
+      C.halted = true;
+      assert.equal(await C.toss(SP, 2, { x: 0, y: 0 }, { x: 40, y: 0 }, 10, 400, { wait: 300, f0: 1 }), false);
+      assert.match(added[1].html, /translateX\(-8px\)/, "frame o.f0 while it waits");
+      assert.equal(added[1].isConnected, false);
+    } finally { done(); }
+  });
   test("C.hold: poses (frames stepped, a facing each), true when the time is up, false once halted", async () => {
     const { C, a } = castOf(), b = { ...castOf().a, d: -1 };
     assert.equal(await C.hold([[a, [3, 4], -1], [b, 5]], 0), true);
@@ -415,6 +488,56 @@ describe("toolkit: arcs, throws and holds", () => {
     try {
       assert.deepEqual([{ isConnected: true, op: "0.5" }, { isConnected: true, op: "0.4" }, { isConnected: false, op: "1" }, null].map(K.shown), [true, false, false, false]);
     } finally { globalThis.getComputedStyle = keep; }
+  });
+});
+
+describe("toolkit: a point on an actor, a decoration's data and fades", () => {
+  test("onActor: from the unmirrored box, mirrored with the actor; an actorAt position does as well", () => {
+    const a = { x: 100, y: 200, w: 20, h: 30, d: 1 };
+    assert.deepEqual(K.onActor(a, [15, 4]), { x: 105, y: 176 });
+    assert.deepEqual(K.onActor({ ...a, d: -1 }, [15, 4]), { x: 95, y: 176 });
+    assert.deepEqual(K.onActor({ x: 100, y: 200, left: 90, top: 172, w: 20, h: 30, d: -1 }, [0, 0]), { x: 110, y: 172 }, "the top left of a mirrored actor is its right");
+  });
+  test("setDecor: a value set and redrawn only when it changes; nothing once the decoration is gone", () => {
+    const keep = T.DECOR.redraw, drawn = [];
+    T.DECOR.redraw = (d) => drawn.push(d.data.f);
+    try {
+      const d = { dead: false, data: { f: 0 } };
+      K.setDecor(d, "f", 0);
+      K.setDecor(d, "f", 2);
+      K.setDecor({ dead: true, data: {} }, "f", 3);
+      K.setDecor(null, "f", 4);
+      assert.deepEqual([drawn, d.data.f], [[2], 2]);
+    } finally { T.DECOR.redraw = keep; }
+  });
+  test("fadeIn, fadeOut: a decoration's grow and leave, opacity only (900 and 2000 ms by default)", async () => {
+    const got = [], el = { animate: (kf, o) => { got.push([kf.map((k) => k.opacity), o.duration, o.fill || o.easing]); return { finished: Promise.resolve("done") }; } };
+    K.fadeIn({ el });
+    K.fadeIn({ el }, 800);
+    assert.equal(await K.fadeOut(el), "done", "leave: its finished promise");
+    K.fadeOut(el, 1500);
+    assert.deepEqual(got, [[[0, 1], 900, "ease-out"], [[0, 1], 800, "ease-out"], [[1, 0], 2000, "forwards"], [[1, 0], 1500, "forwards"]]);
+  });
+});
+
+describe("toolkit: a scene's stop (STOP, $, safe)", () => {
+  test("$: true for a step that went on; a step that resolved false throws STOP", async () => {
+    assert.equal(await K.$(Promise.resolve(true)), true);
+    assert.equal(await K.$(1), true, "a plain truthy value");
+    await assert.rejects(K.$(Promise.resolve(false)), (e) => e === K.STOP);
+    await assert.rejects(K.$(null), (e) => e === K.STOP);
+  });
+  test("safe: a function or a promise; STOP becomes false, any other error goes on", async () => {
+    assert.equal(await K.safe(async () => 5), 5);
+    assert.equal(await K.safe(K.$(false)), false, "a promise");
+    assert.equal(await K.safe(async () => { await K.$(false); return 1; }), false);
+    assert.equal(await K.safe(() => { throw K.STOP; }), false, "thrown at once");
+    await assert.rejects(K.safe(async () => { throw new Error("broken"); }), /broken/);
+  });
+  test("castPass: a script that throws STOP ends quietly; another error is thrown", async () => {
+    const run = () => ({ dead: false, halted: false, sleep: async () => true });
+    assert.equal(await K.castPass(run(), { cards: [], legs: null }, async () => { await K.$(false); }), true);
+    await assert.rejects(K.castPass(run(), { cards: [], legs: null }, async () => { throw new Error("broken"); }), /broken/);
   });
 });
 
@@ -552,6 +675,507 @@ describe("toolkit: the shared firefly", () => {
       const span = (k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
       assert.ok(span(0) <= 18 && span(1) <= 14, "around one home");
     }
+  });
+});
+
+describe("toolkit: an ember fire (family embers)", () => {
+  const FRAMES = { laid: 0, flames: [1, 3], embers: 4, dying: 5, ash: 6 };
+  const ROWS = [["ab"], ["EF"], ["Fa"], [".E"], ["EE"], ["aE"], ["AH"]];
+  test("EMBER and LIT: the shared ember colours; a frame is lit when it holds E or F", () => {
+    assert.deepEqual(Object.keys(K.EMBER).sort(), ["A", "E", "F", "H"]);
+    for (const v of Object.values(K.EMBER)) assert.match(v, /^#[0-9a-f]{6}$/i);
+    assert.ok(K.LIT.test("..E..") && K.LIT.test("F") && !K.LIT.test("AaHh.") && !K.LIT.test("e"));
+    assert.deepEqual(K.EMBER_LEAN, [0, 4, 14, 20], "a lean per wind level, wet to storm");
+  });
+  test("emberLit: from the frames' rows, or a function; none: every frame", () => {
+    const lit = K.emberLit(ROWS);
+    assert.deepEqual(ROWS.map((_, i) => lit(i)), [false, true, true, true, true, true, false]);
+    assert.equal(lit(9), false, "no such frame");
+    assert.equal(K.emberLit((f) => f === 2)(2), true);
+    assert.equal(K.emberLit()(0), true);
+  });
+  test("emberFrame and emberSteps: a name or a frame; a stepped state is its first frame; no such state: null", () => {
+    assert.deepEqual(["laid", "flames", "dying", 3, "lid"].map((s) => K.emberFrame(FRAMES, s)), [0, 1, 5, 3, null]);
+    assert.deepEqual([0, 1, 2, 3, 4].map((f) => K.emberSteps(FRAMES, f)), [null, [1, 3], [1, 3], [1, 3], null]);
+    assert.equal(K.emberSteps({ glow: [4, 1] }, 4), null, "one frame does not step");
+    assert.equal(K.emberSteps({ laid: 0, embers: 1, dying: 4, ash: 5 }, 1), null, "a sprite with no flame frames");
+  });
+  const fake = () => {
+    const loops = [], later = [], spec = {};
+    const run = { dead: false, decorate: (s) => Object.assign(spec, s, { boxes: new Map(), dead: false }), loop: (...a) => loops.push(a), later: (ms, fn) => later.push([ms, fn]), ctx: () => ({ family: "clear" }) };
+    return { run, spec, loops, later };
+  };
+  const SP = { url: "data:f", w: 48, h: 28, n: 7 };
+  const boxOf = (d) => { const img = {}; return { data: d.data, img, el: { set innerHTML(v) { this.html = v; }, querySelector: (q) => (q === ".ember-f img" ? img : null) } }; };
+  test("emberFire: one decoration on the card; the sprite at the box's bottom centre scaled about its foot; the glow only on lit frames; a stepped state steps", () => {
+    const { run, spec, loops, later } = fake(), card = { el: "c" };
+    const d = K.emberFire(run, card, { id: "pit", sprite: SP, frames: FRAMES, lit: ROWS, state: "flames", w: 100, h: 50, scale: 0.8, glow: 60, at: 0.4, data: { flip: true }, more: (box) => `<i data-more="${box.data.flip}"></i>` });
+    assert.equal(d, spec);
+    assert.deepEqual([d.id, d.zone, d.at, d.w, d.h, d.inset, d.sink], ["pit", "centre-top", 0.4, 100, 50, 6, 3]);
+    assert.deepEqual(d.data, { flip: true, f: 1, scale: 0.8, glow: 60 });
+    assert.deepEqual(d.pick([{ el: "a" }, { el: "c" }]).map((c) => c.el), ["c"], "default: the card given");
+    const box = boxOf(d);
+    d.draw(box);
+    assert.match(box.el.html, /^<div class="ember-w" style="position:absolute;left:26px;top:22px;width:48px;height:28px;transform-origin:50% 100%;transform:scale\(0\.8\)">/);
+    assert.match(box.el.html, /<div class="ember-g" style="position:absolute;inset:0;opacity:1"><div class="glow" style="width:60px;height:60px;left:-6px;top:-13px">/, "the glow at (w/2, 0.6 h) of the sprite");
+    assert.match(box.el.html, /class="ember-f"/);
+    assert.match(box.el.html, /<i data-more="true"><\/i>$/, "the show's props after the fire");
+    assert.deepEqual(loops, [[box.img, 48, 1800, 3, 1]], "the flames step at 600 ms a frame");
+    d.data.f = 6;
+    d.draw(box);
+    assert.match(box.el.html, /class="ember-g" style="position:absolute;inset:0;opacity:0"/, "no glow on an unlit frame");
+    assert.equal(loops.length, 1, "nothing steps");
+    const o2 = fake();
+    K.emberFire(o2.run, card, { sprite: SP, frames: FRAMES, lit: ROWS, glowAt: [10, 20], step: 400 });
+    const b2 = boxOf(o2.spec);
+    o2.spec.data.f = 2;
+    o2.spec.draw(b2);
+    assert.match(b2.el.html, /left:0px;top:0px;width:48px;height:28px;.*scale\(1\)/, "the sprite's own size by default");
+    assert.match(b2.el.html, /width:0px;height:0px;left:10px;top:20px/, "glowAt; no glow size: 0");
+    assert.deepEqual(o2.loops[0].slice(1), [48, 1200, 3, 1], "step");
+    assert.deepEqual(later.map((l) => l[0]), [1500], "its smoke tick starts");
+  });
+  test("emberFire: an unknown first state shows frame 0; the box is raised to hold the glow (o.glowMax or o.glow, scaled about the foot)", () => {
+    const { run, spec } = fake();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "lid", smoke: false });
+    assert.equal(spec.data.f, 0, "frame 0, never null");
+    const o2 = fake();
+    K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 60, glowAt: [24, 18], smoke: false });
+    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.35 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
+    const o3 = fake();
+    K.emberFire(o3.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 20, glowMax: 80, glowAt: [24, 18], scale: 2, h: 30, smoke: false });
+    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.35 * 1.06), "the largest glow, the sprite scaled");
+    assert.equal(K.emberHeight(SP, 90, 40, 18), 90, "a box tall enough is kept");
+  });
+  // A shown box of the fake: 100 × 50 at (200, 300); puffs and fades recorded.
+  const shownRun = (o = {}) => {
+    const t = fake(), puffs = [], fx = [];
+    Object.assign(t.run, {
+      stage: { appendChild() {} }, sleep: () => Promise.resolve(true), ctx: () => ({ family: o.family || "clear", condition: o.condition || "sunny" }),
+      fx: (el, kf, opt) => { const a = { el, kf, opt }; a.finished = new Promise((ok, no) => { a.end = ok; a.cancel = no; }); fx.push(a); if (el && el.made) puffs.push(a); return a; },
+    });
+    return { ...t, puffs, fx };
+  };
+  const showBox = (spec) => { const g = { appendChild: (p) => { p.made = true; } }; spec.g = g; spec.boxes.set("c", { x: 200, y: 300, w: 100, h: 50, data: spec.data, el: {} }); };
+  const withDecor = async (f) => {
+    const keep = [T.DECOR.state, T.DECOR.redraw], drawn = [];
+    T.DECOR.state = "shown";
+    T.DECOR.redraw = (d) => drawn.push(d.data.f);
+    const doc = globalThis.document.createElement;
+    globalThis.document.createElement = (t) => Object.assign(doc(t), { made: true });
+    try { await f(drawn); } finally { [T.DECOR.state, T.DECOR.redraw] = keep; globalThis.document.createElement = doc; }
+  };
+  test("emberFire's smoke: two pale ash puffs every 3 s from smokeAt while a lit frame shows, leaning o.lean (the wind's by default); steam in rain; none unlit, hidden, with smoke: false or once gone", () => withDecor(() => {
+    const { run, spec, later, puffs } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers", w: 100, h: 50, smokeAt: [34, 8], lean: () => -14 });
+    showBox(spec);
+    later.shift()[1]();
+    assert.equal(puffs.length, 2, "two puffs");
+    for (const p of puffs) {
+      const m = /translate\(([-\d.]+)px,([-\d.]+)px\) translate\(0,0\)/.exec(p.kf[0].transform).slice(1).map(Number);
+      assert.deepEqual(m, [200 + 50 + 10 - 1, 300 + 50 - 20 - 2], "from smokeAt in the box");
+      const end = /translate\(([-\d.]+)px,([-\d.]+)px\) scale\(\.5\)/.exec(p.kf[1].transform).slice(1).map(Number);
+      assert.ok(end[0] >= -18 && end[0] <= -10, `leans ${end[0]}`);
+    }
+    assert.deepEqual(later.map((l) => l[0]), [3000]);
+    spec.data.f = 6;
+    later.shift()[1]();
+    assert.equal(puffs.length, 2, "none on an unlit frame");
+    spec.data.f = 4;
+    T.DECOR.state = "faded";
+    later.shift()[1]();
+    assert.equal(puffs.length, 2, "none while the decorations are faded");
+    T.DECOR.state = "shown";
+    spec.dead = true;
+    later.shift()[1]();
+    assert.equal(later.length, 0, "a gone fire stops ticking");
+    const wet = shownRun({ family: "rain", condition: "rainy" });
+    K.emberFire(wet.run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers" });
+    showBox(wet.spec);
+    wet.later.shift()[1]();
+    assert.equal(wet.puffs.length, 5, "three of steam more in rain");
+    const windy = shownRun({ family: "partly", condition: "windy" });
+    K.emberFire(windy.run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "embers" });
+    showBox(windy.spec);
+    windy.later.shift()[1]();
+    const dx = /translate\(([-\d.]+)px,[-\d.]+px\) scale\(\.5\)/.exec(windy.puffs[0].kf[1].transform)[1];
+    assert.ok(+dx >= 10 && +dx <= 18, `the default lean: EMBER_LEAN[windOf(ctx)], ${dx}`);
+    const o2 = fake();
+    K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, smoke: false });
+    assert.equal(o2.later.length, 0);
+  }));
+  test("emberSmoke: one puff now from smokeAt, o.at or o.up above the foot; o.dx over the lean; null with no box shown", () => withDecor(() => {
+    const { run, spec, puffs } = shownRun();
+    const d = K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, w: 100, h: 50, smoke: false });
+    assert.equal(K.emberSmoke(run, d), null, "no box yet");
+    showBox(spec);
+    assert.deepEqual(K.emberSmoke(run, d, { up: 30, n: 3, dx: 0 }), { x: 250, y: 320 });
+    assert.equal(puffs.length, 3);
+    assert.deepEqual(K.emberSmoke(run, d, { at: [24, 28] }), { x: 250, y: 350 }, "at the sprite's foot");
+    assert.equal(K.emberSmoke(run, null), null);
+  }));
+  test("emberSet: a name or a frame; nothing to do for the same frame, an unknown state or no fire; at once while nothing is shown", async () => {
+    const { run, spec } = fake();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    assert.equal(await K.emberSet(run, spec, "laid"), true);
+    assert.equal(await K.emberSet(run, spec, "lid"), true);
+    assert.equal(spec.data.f, 0);
+    assert.equal(await K.emberSet(run, null, "ash"), true);
+    assert.equal(await K.emberSet(run, spec, "flames", 1200), true);
+    assert.equal(spec.data.f, 1, "no box shown: set at once (the next draw shows it)");
+    assert.equal(await K.emberSet(run, spec, 5), true);
+    assert.equal(spec.data.f, 5);
+    run.dead = true;
+    assert.equal(await K.emberSet(run, spec, "ash"), false, "false once the run is dead");
+  });
+  // A shown fire whose box holds a real-looking wrapper: frames stacked in it.
+  const fireBox = (spec) => {
+    const kids = [], el = (cls) => ({ cls, isConnected: true, querySelector: () => ({}) });
+    const w = {
+      kids, glow: el("ember-g"),
+      querySelector: (q) => (q === ".ember-g" ? w.glow : kids.find((k) => k.cls === "ember-f") || null),
+      insertAdjacentHTML: (_, html) => { const k = el(/class="ember-f"/.test(html) ? "ember-f" : ""); k.html = html; kids.push(k); },
+      get lastElementChild() { return kids[kids.length - 1]; },
+    };
+    kids.push(el("ember-f"));
+    spec.boxes.set("c", { x: 0, y: 0, w: 48, h: 28, data: spec.data, el: { querySelector: (q) => (q === ".ember-w" ? w : null) } });
+    return w;
+  };
+  const tick = () => new Promise((ok) => setImmediate(ok));
+  test("emberSet's cross-fade: the new frame in over the old, the glow from the old frame's to the new one's (glowMs), opacity only; data.f set at once, redrawn at the end", () => withDecor(async (drawn) => {
+    const { run, spec, fx } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    const w = fireBox(spec);
+    const p = K.emberSet(run, spec, "flames", 1200, 3000);
+    assert.equal(spec.data.f, 1, "a redraw during the fade shows the new frame");
+    assert.equal(fx.length, 3, "old out, glow, new in");
+    const [out, glow, inn] = fx;
+    assert.equal(out.el, w.kids[0]);
+    assert.deepEqual(out.kf, [{ opacity: 1 }, { opacity: 0 }]);
+    assert.deepEqual(glow.kf, [{ opacity: 0 }, { opacity: 1 }], "laid is unlit, the flames lit");
+    assert.deepEqual([out.opt.duration, glow.opt.duration, inn.opt.duration], [1200, 3000, 1200]);
+    assert.equal(inn.el, w.kids[1]);
+    assert.match(inn.el.html, /class="ember-f"/);
+    assert.deepEqual(inn.kf, [{ opacity: 0 }, { opacity: 1 }]);
+    for (const a of fx) for (const k of a.kf) assert.deepEqual(Object.keys(k), ["opacity"], "opacity only");
+    inn.end();
+    assert.equal(await p, true);
+    assert.deepEqual(drawn, [1], "redrawn once at the end");
+  }));
+  test("emberSet: a call during a fade waits for it, then fades on from there (never back to full); the same state twice is one fade; a redraw mid-fade is no cut", () => withDecor(async (drawn) => {
+    const { run, spec, fx } = shownRun();
+    K.emberFire(run, { el: "c" }, { sprite: SP, frames: FRAMES, lit: ROWS, state: "laid", smoke: false });
+    let w = fireBox(spec);
+    const red = T.DECOR.redraw;
+    T.DECOR.redraw = (d) => { red(d); w = fireBox(spec); }; // a redraw: the new frame alone
+    const p1 = K.emberSet(run, spec, "embers"), p2 = K.emberSet(run, spec, "embers"), p3 = K.emberSet(run, spec, "ash");
+    await tick();
+    assert.equal(fx.length, 3, "one fade running; the others wait");
+    fx[2].end();
+    assert.equal(await p1, true);
+    assert.equal(await p2, true, "the same state: nothing more to do");
+    assert.deepEqual(drawn, [4]);
+    await tick();
+    assert.equal(fx.length, 6, "one more fade, from the frame the first one ended on");
+    assert.deepEqual(fx[4].kf, [{ opacity: 1 }, { opacity: 0 }], "the glow from lit embers to unlit ash");
+    assert.equal(fx[3].el, w.kids[0]);
+    assert.equal(spec.data.f, 6);
+    fx[5].el.isConnected = false; // a scroll redrew the box mid-fade: it already shows ash
+    fx[5].cancel();
+    assert.equal(await p3, true);
+    assert.deepEqual(drawn, [4], "no second redraw: no jump");
+  }));
+});
+
+describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and sky, small moves)", () => {
+  test("line: both ends included, rounded; outside the grid ignored", () => {
+    const g = K.grid(5, 3);
+    K.line(g, 0, 0, 4, 2, "x");
+    assert.deepEqual(K.out(g), ["x....", ".xx..", "...xx"]);
+    const h = K.grid(3, 3);
+    K.line(h, 1, -2, 1, 5, "y");
+    assert.deepEqual(K.out(h), [".y.", ".y.", ".y."]);
+    const one = K.grid(2, 1);
+    K.line(one, 1, 0, 1, 0, "z");
+    assert.deepEqual(K.out(one), [".z"], "a single point");
+  });
+  test("eyesOf: the lowest row with sksks → [y, first eye, last eye]; one: a profile's sks counts; none: null", () => {
+    const face = ["..sksks..", ".sksksk..", "..sss...."];
+    assert.deepEqual(K.eyesOf(face), [1, 2, 4], "the lowest such row");
+    assert.equal(K.eyesOf(["..sks..", "..sss.."]), null, "one eye does not count by default");
+    assert.deepEqual(K.eyesOf(["..sks..", "..sss.."], true), [0, 3, 3]);
+    assert.deepEqual(K.eyesOf([".sksks.", "..sks.."], true), [1, 3, 3], "the lowest row wins");
+  });
+  test("shadesAt: shadesOn's at, one pixel past each outer eye; none on the frames in skip", () => {
+    const F = ["......", ".sksks", ".sssss"], at = K.shadesAt([1]);
+    assert.deepEqual(at(F, 0), [1, 1, 5]);
+    assert.equal(at(F, 1), null, "skipped");
+    assert.equal(at(["....", "...."], 0), null, "no face");
+    assert.deepEqual(K.shadesAt([], true)(["..sks"], 0), [0, 2, 4], "a profile");
+    assert.deepEqual(K.shadesOn([F], K.shadesAt())[0][2], "..kkkkk.", "on the outlined grid");
+  });
+  test("pinOn: the mark down rows under the collar, its right edge one pixel inside the coat's front; o.out, o.row; no coat: none", () => {
+    const F = ["..ss..", ".cccc.", ".cccc.", ".cccc.", ".cccc."], M = ["ab", "cd"];
+    const [g] = K.pinOn([F], "c", M);
+    assert.deepEqual([g.length, g[0].length], [7, 8], "the outlined grid");
+    assert.deepEqual(g.slice(4, 6), ["...ab...", "...cd..."], "rows 3-4 of the frame, right edge at column 3");
+    assert.deepEqual(K.pinOn([F], "c", M, { out: 1, down: 1 })[0].slice(3, 5), ["....ab..", "....cd.."]);
+    assert.deepEqual(K.pinOn([F], "c", M, { row: (r) => r.includes("s") && r.includes("c") })[0], K.blank(8, 7), "no such collar row: none");
+    assert.deepEqual(K.pinOn([["....", "...."]], "c", M)[0], K.blank(6, 4));
+  });
+  test("basilPot and CLAY_JUG: shared rows in the show's palette; the pot's three frames, more on the flagged ones", () => {
+    const pot = K.basilPot();
+    assert.equal(pot.length, 3);
+    for (const f of pot) assert.deepEqual([f.length, f[0].length], [14, 9]);
+    assert.ok(!/[fH]/.test(pot[0].join("")) && /f/.test(pot[1].join("")), "the flag only on frames 1 and 2");
+    assert.notDeepEqual(pot[1], pot[2], "2: the dome stroked");
+    assert.deepEqual(pot[1].slice(3), pot[0].slice(3), "the same pot under the flag");
+    const more = K.basilPot((P, H) => { P(0, 0, "K"); H(1, 2, 1, "K"); });
+    assert.equal(more[0][0][0], ".", "not on the bare pot");
+    assert.deepEqual([more[1][0][0], more[2][1].slice(1, 3)], ["K", "KK"]);
+    assert.deepEqual([K.CLAY_JUG.length, K.CLAY_JUG[0].length], [8, 6]);
+    assert.ok(K.CLAY_JUG.every((r) => /^[.Ttf]+$/.test(r)));
+  });
+  test("cell: 0 the small hours, 1 dawn … 5 night, 3 without a phase; WILD: a storm or the exceptional", () => {
+    assert.deepEqual(["dawn", "morning", "afternoon", "dusk", "night"].map((phase) => K.cell({ phase })), [1, 2, 3, 4, 5]);
+    assert.equal(K.cell({ phase: "night", rising: true }), 0);
+    assert.equal(K.cell({ phase: "night", rising: false }), 5);
+    assert.equal(K.cell({}), 3);
+    assert.deepEqual(["clear", "partly", "cloudy", "fog", "rain", "storm", "snow", "exceptional"].filter(K.WILD), ["storm", "exceptional"]);
+  });
+  test("skyLook: palm under rain, a storm, snow or the exceptional, else nod; o.warm in the cold, o.grey under a grey sky", () => {
+    const fams = ["clear", "partly", "cloudy", "fog", "rain", "storm", "snow", "exceptional"];
+    assert.deepEqual(fams.map((family) => K.skyLook({ family, band: "cold" })), ["nod", "nod", "nod", "nod", "palm", "palm", "palm", "palm"]);
+    assert.deepEqual(fams.map((family) => K.skyLook({ family, band: "freezing" }, { warm: true })), ["warm", "warm", "warm", "warm", "palm", "palm", "palm", "palm"]);
+    assert.equal(K.skyLook({ family: "clear", band: "mild" }, { warm: true }), "nod");
+    assert.deepEqual(fams.map((family) => K.skyLook({ family }, { grey: true })), ["nod", "nod", "shrug", "shrug", "palm", "palm", "palm", "palm"]);
+  });
+  test("onCardEl: a pick of the one card", () => {
+    assert.deepEqual(K.onCardEl("b")([{ el: "a" }, { el: "b" }, { el: "c" }]).map((c) => c.el), ["b"]);
+  });
+  const fxRun = () => { const fx = []; return { fx, run: { fx: (el, kf, o) => { fx.push({ el, kf, o }); return { el }; } } }; };
+  test("bob, nod: translate through ys on a cast actor's body or an element; ms or options; none without one", () => {
+    const { run, fx } = fxRun(), sq = {}, a = { el: { sq } }, el = {};
+    K.bob(run, a, [0, -3, 0], 380);
+    K.bob(run, el, [0, 2], { duration: 900, easing: "ease-in-out" }, "X");
+    K.nod(run, a);
+    assert.equal(K.nod(run, null), null);
+    assert.deepEqual(fx.map((f) => [f.el, f.kf.map((k) => k.transform), f.o]), [
+      [sq, ["translateY(0px)", "translateY(-3px)", "translateY(0px)"], { duration: 380 }],
+      [el, ["translateX(0px)", "translateX(2px)"], { duration: 900, easing: "ease-in-out" }],
+      [sq, ["translateY(0px)", "translateY(2px)", "translateY(0px)"], { duration: 450 }],
+    ]);
+  });
+  test("rise: o.frame, o.op at the fullest, o.clear held under the keep-clear line", () => {
+    const keep = document.createElement, made = [], fx = [];
+    document.createElement = () => ({ set innerHTML(html) { this.content = { firstChild: { html } }; } });
+    const run = { fx: (el, kf, o) => { fx.push({ kf, o }); return { finished: new Promise(() => {}) }; } }, parent = { appendChild: (e) => made.push(e) };
+    const sp = { url: "data:x", w: 8, h: 6, n: 3 };
+    try {
+      K.rise(run, parent, sp, 100, 500, { frame: 2, op: 0.7, dx: 0, up: 20 });
+      assert.match(made[0].html, /left:96px;top:494px;/);
+      assert.match(made[0].html, /translateX\(-16px\)/, "frame 2");
+      assert.equal(fx[0].kf[1].opacity, 0.7);
+      K.rise(run, parent, sp, 100, T.KEEP.y, { clear: true, up: 20 });
+      assert.match(made[1].html, new RegExp(`top:${Math.round(T.KEEP.y + 6 + 20 + 4 - 6)}px;`), "held so it never rises into the zone");
+      K.rise(run, parent, sp, 100, T.KEEP.y);
+      assert.match(made[2].html, new RegExp(`top:${Math.round(T.KEEP.y - 6)}px;`), "without clear: where asked");
+      assert.match(made[2].html, /translateX\(-0px\)|translateX\(0px\)/, "frame 0 by default");
+    } finally { document.createElement = keep; }
+  });
+  test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
+    const keep = [T.DECOR.redraw, T.DECOR.state];
+    const fx = [], run = { dead: false, fx: (el, kf, o) => { const a = { el, kf, o }; a.finished = new Promise((ok) => { a.end = ok; }); fx.push(a); return a; } };
+    const mk = (tag) => ({ tag, removed: false, remove() { this.removed = true; } });
+    const g = { kids: [], insertBefore(e, b) { this.kids.splice(this.kids.indexOf(b), 0, e); } };
+    const d = { dead: false, data: { f: 0 }, g, boxes: new Map([["c", { el: mk("old0") }]]) };
+    let n = 0;
+    T.DECOR.redraw = (x) => { const el = mk(`new${++n}`); x.boxes = new Map([["c", { el }]]); g.kids = [el]; };
+    T.DECOR.state = "shown";
+    try {
+      const p1 = K.fadeFrame(run, d, 2, 1200), p2 = K.fadeFrame(run, d, 3);
+      assert.equal(d.data.f, 2, "the new value from the start");
+      assert.deepEqual(g.kids.map((e) => e.tag), ["old0", "new1"], "the old box under the new one, both shown");
+      assert.deepEqual(fx.map((a) => [a.el.tag, a.kf, a.o.duration]), [["old0", [{ opacity: 1 }, { opacity: 0 }], 1200], ["new1", [{ opacity: 0 }, { opacity: 1 }], 1200]]);
+      fx.forEach((a) => a.end());
+      assert.equal(await p1, true);
+      assert.equal(fx[0].el.removed, true, "the old box removed");
+      assert.equal(await Promise.race([p2, new Promise((ok) => setTimeout(() => ok("waiting"), 20))]), "waiting", "the second waits, then fades");
+      assert.equal(d.data.f, 3);
+      fx.slice(2).forEach((a) => a.end());
+      assert.equal(await p2, true);
+      assert.equal(await K.fadeFrame(run, d, 3), true, "nothing to do");
+      T.DECOR.state = "faded";
+      assert.equal(await K.fadeFrame(run, d, 4), true);
+      assert.deepEqual([d.data.f, fx.length], [4, 4], "not shown: at once, no fade");
+      assert.equal(await K.fadeFrame(run, null, 1), true);
+    } finally { [T.DECOR.redraw, T.DECOR.state] = keep; }
+  });
+  const castWith = () => {
+    const loops = [], run = { dead: false, fx: (el, kf, o) => { loops.push({ el, kf, o }); return { cancel() {} }; },
+      wear: (el, sp, x, y, look) => { const img = { style: {}, dataset: { look } }; el.imgs.push(img); return img; },
+      actor: () => { const el = { imgs: [{ style: {} }], dataset: {}, style: {}, fl: { style: {} }, querySelectorAll: () => el.imgs }; return el; } };
+    return { C: K.cast(run, true), loops };
+  };
+  test("C.pose: the walk cycle; a.carry two frames from it at half the cycle; a.still a frame held", () => {
+    const { C, loops } = castWith(), a = C.actor({ w: 10, h: 10 }, "x", { cycle: 400 });
+    const kf = () => loops[loops.length - 1].kf.map((k) => k.transform);
+    C.pose(a, -1);
+    assert.deepEqual([kf(), loops[0].o.duration], [["translateX(0px)", "translateX(-40px)"], 400]);
+    a.carry = 8;
+    C.pose(a, -1);
+    assert.deepEqual([kf(), loops[1].o.duration], [["translateX(-80px)", "translateX(-100px)"], 200]);
+    a.still = 6;
+    C.pose(a, -1);
+    assert.deepEqual([loops.length, a.strips[0].style.transform], [2, "translateX(-60px)"], "held, no cycle");
+    C.pose(a, 3);
+    assert.equal(a.strips[0].style.transform, "translateX(-30px)", "a frame is a frame");
+  });
+  test("C.wear: one more strip on the body, on the body's frame now, stepping with it from the next pose", () => {
+    const { C } = castWith(), a = C.actor({ w: 10, h: 10 }, "x");
+    C.pose(a, 5);
+    const img = C.wear(a, { url: "u" }, "smudge");
+    assert.deepEqual([img.dataset.look, img.style.transform, a.strips.length], ["smudge", "translateX(-50px)", 2]);
+    C.pose(a, 2);
+    assert.equal(img.style.transform, "translateX(-20px)");
+  });
+});
+
+describe("toolkit: one tile, a mirrored spot, the sea (families tiles, spots, sea)", () => {
+  test("setTile: one tile to a frame; f < 0 hides it; true when it shows and did not before", () => {
+    const t = { dataset: {}, style: {}, firstChild: { style: {} } }, sp = { w: 32 };
+    assert.equal(K.setTile(t, sp, 2), true, "never set");
+    assert.deepEqual([t.style.opacity, t.firstChild.style.transform], [1, "translateX(-64px)"]);
+    assert.equal(K.setTile(t, sp, 3), false, "already shown");
+    assert.equal(K.setTile(t, sp, -1), false);
+    assert.equal(t.style.opacity, 0);
+    assert.equal(K.setTile(t, sp, 0), true, "shown again");
+  });
+  test("cardSpots, spotFrame: a spot with flip is mirrored; spotFrame turns it either way", () => {
+    let spec;
+    const run = { decorate: (s) => (spec = Object.assign(s, { boxes: new Map(), dead: false })), fx: () => {} };
+    const sp = { url: "data:x", w: 10, h: 8, n: 3 }, s1 = { el: "c", frac: 0, frame: 1, flip: true };
+    const d = K.cardSpots(run, "pots", [s1], { h: 8, sprite: () => sp });
+    const el = { set innerHTML(v) { this.html = v; } }, box = { el, card: { el: "c", top: 50 }, x: 0, y: 0, w: 100, h: 8, data: spec.data };
+    spec.draw(box);
+    assert.match(el.html, /transform:scaleX\(-1\)/);
+    const inner = { style: {} }, spot = { style: { width: "10px" }, firstChild: inner, querySelector: () => ({ style: {} }) };
+    d.boxes.set("c", { el: { querySelector: () => spot } });
+    assert.equal(K.spotFrame(d, s1, 2, false), spot);
+    assert.deepEqual([s1.frame, s1.flip, inner.style.transform], [2, false, ""]);
+    K.spotFrame(d, s1, 0, true);
+    assert.equal(inner.style.transform, "scaleX(-1)");
+    K.spotFrame(d, s1, 1);
+    assert.equal(inner.style.transform, "scaleX(-1)", "kept when not given");
+  });
+  test("seaOn: the show's tile by the time and the weather, rolling, fixed, fading in; remove fades it out", async () => {
+    const S = { waves: { url: "w", w: 16, h: 10 }, wavesNight: { url: "n", w: 16, h: 12 }, wavesFog: { url: "f", w: 16, h: 9 } }, fx = [];
+    const run = { dead: false, stage: { appendChild() {} }, fx: (el, kf, o) => { fx.push({ el, kf, o }); return { finished: Promise.resolve() }; } };
+    const keep = document.createElement;
+    document.createElement = () => ({ dataset: {}, style: {}, remove() { this.gone = true; }, set innerHTML(v) { this.html = v; this.firstChild = { tag: "row" }; } });
+    try {
+      const sea = K.seaOn(run, { phase: "dusk", family: "clear" }, S, { ms: 700, cls: "my-sea" });
+      assert.deepEqual([sea.H, sea.el.className, "sfFixed" in sea.el.dataset], [12, "my-sea", true]);
+      assert.match(sea.el.html, /url\(n\)/);
+      assert.deepEqual([fx[0].kf[1].transform, fx[0].o.duration, fx[0].o.iterations], ["translateX(-16px)", 700, Infinity]);
+      assert.deepEqual(fx[1].kf, [{ opacity: 0 }, { opacity: 1 }]);
+      assert.equal(K.seaOn(run, { phase: "morning", family: "fog" }, S).H, 9);
+      assert.equal(K.seaOn(run, { phase: "morning", family: "rain" }, S).H, 10);
+      assert.equal(fx[fx.length - 2].o.duration, 1600, "1600 ms a tile by default");
+      await sea.remove();
+      assert.equal(sea.el.gone, true);
+    } finally { document.createElement = keep; }
+  });
+  test("cruise: across the way dir goes in ms, lift px up; dx, span, bob; still: in place", async () => {
+    const fx = [], run = { fx: (el, kf, o) => { fx.push({ kf: kf.map((k) => k.transform), o }); return { finished: Promise.resolve() }; } };
+    assert.equal(await K.cruise(run, {}, 20, 10, 1, 5000, { lift: 6 }), true);
+    assert.deepEqual([fx[0].kf[0], fx[0].kf[8], fx[0].o.duration, fx[0].o.easing], ["translate(calc(0.00vw + -20px),calc(100vh - 16px))", "translate(calc(100.00vw + 0px),calc(100vh - 16px))", 5000, "linear"]);
+    await K.cruise(run, {}, 20, 10, -1, 5000, { dx: 4, span: 40 });
+    assert.deepEqual([fx[1].kf[0], fx[1].kf[8]], ["translate(calc(100.00vw + 4px),calc(100vh - 10px))", "translate(calc(0.00vw + -36px),calc(100vh - 10px))"]);
+    await K.cruise(run, {}, 20, 10, 1, 5000, { still: 0.5 });
+    assert.ok(fx[2].kf.every((k) => k === "translate(calc(50.00vw + -10px),calc(100vh - 10px))"), "moored");
+    await K.cruise(run, {}, 20, 10, 1, 5000, { bob: 6 });
+    assert.notEqual(fx[3].kf[1].split(",")[1], fx[3].kf[0].split(",")[1], "bobs");
+    const cut = { fx: () => ({ finished: Promise.reject(new Error("cancelled")) }) };
+    assert.equal(await K.cruise(cut, {}, 20, 10, 1, 100), false);
+  });
+});
+
+describe("toolkit: doors (family doors)", () => {
+  test("DOOR_PAL: three paints of the door, its frame, the band and the host", () => {
+    assert.deepEqual(Object.keys(K.DOOR_PAL), ["portaAzul", "portaVerde", "portaCastanha"]);
+    for (const p of Object.values(K.DOOR_PAL)) assert.deepEqual(Object.keys(p).sort(), ["B", "D", "G", "Q", "q"]);
+  });
+  test("houseFront: 18 × 20; shut with its knob, ajar, open on the host with a bowl, the arm out, a wave", () => {
+    const F = [0, 1, 2, 3, 4].map((f) => K.houseFront(f));
+    for (const f of F) assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [20, 18]);
+    assert.equal(F[0][11][11], "y", "the knob");
+    assert.equal(F[0][6].slice(8, 10), "vv", "the pane");
+    assert.equal(F[1][10].slice(8, 13), "DDDDD", "ajar: the door on the right half");
+    for (const f of F.slice(2)) assert.equal(f[7].slice(8, 11), "sss", "the host's face");
+    assert.deepEqual([F[2][12].slice(9, 14), F[3][12].slice(4, 8)], ["lllll", "llll"], "the bowl near, then on the other side");
+    assert.deepEqual([F[3][12][14], F[4][7][12]], ["s", "s"], "the hand out; up in a wave");
+    assert.deepEqual([F[0][5][17], F[0][18][0], F[0][19].slice(4, 14)], ["H", "B", "tttttttttt"]);
+  });
+  test("houseFront: o.shade, o.bowl, o.dress after the body and o.more after the bowl, on the open frames only", () => {
+    const calls = [];
+    const o = { shade: "W", bowl: "b", dress: (g, f) => { calls.push(["dress", f]); K.hl(g, 8, 10, 12, "c"); }, more: (g, f) => { calls.push(["more", f]); K.px(g, 10, 11, "M"); } };
+    const F = [0, 2].map((f) => K.houseFront(f, o));
+    assert.equal(F[0][5][17], "W");
+    assert.deepEqual([F[1][12].slice(8, 14), F[1][13].slice(10, 13), F[1][11][10]], ["clllll", "bbb", "M"], "the bowl over the apron; the cake on the bowl");
+    assert.deepEqual(calls, [["dress", 2], ["more", 2]]);
+  });
+  test("lineAt: the leader off px before the thing, the others behind; past it facing back without room; closer only if neither side has room", () => {
+    const legs = [{ x0: 100, x1: 400, y: 300 }, { x0: 600, x1: 300, y: 260 }];
+    assert.deepEqual(K.lineAt(legs, 0, 300, 30, 3, 24), { leg: 0, x: 270, spots: [{ leg: 0, x: 270 }, { leg: 0, x: 246 }, { leg: 0, x: 222 }] });
+    assert.deepEqual(K.lineAt(legs, 0, 140, 30, 3, 24).spots.map((p) => p.x), [218, 194, 170], "no room behind: past it, the leader furthest");
+    assert.deepEqual(K.lineAt(legs, 1, 560, 30, 2, 24).spots.map((p) => p.x), [506, 530], "a leg walked left: no room behind (to the right), so past it, the leader furthest");
+    assert.deepEqual(K.lineAt([{ x0: 100, x1: 200, y: 300 }], 0, 150, 30, 4, 24).spots.map((p) => p.x), [120, 108, 100, 100], "12 px apart at the least, kept on the leg");
+    assert.deepEqual(K.lineAt(legs, 0, 300, 30, 1, 24).spots, [{ leg: 0, x: 270 }], "one member");
+  });
+  const doorC = () => {
+    const later = [], C = { halted: false, run: { dead: false, later: (ms, fn) => later.push([ms, fn]) }, wait: async () => !C.halted };
+    return { C, later };
+  };
+  test("doorStop: the beat, open, a gift each on frame 3, a wave; shut later to its rest", async () => {
+    const { C, later } = doorC(), frames = [], log = [];
+    const ok = await K.doorStop(C, (f) => frames.push(f), { at: { ajar: 200, open: 600 }, hold: async () => { log.push("hold"); return true; }, gifts: 2, gap: 100, give: async (C2, i) => { log.push(`give ${i}`); return true; }, after: async () => { log.push("after"); return true; }, rest: 1 });
+    assert.equal(ok, true);
+    assert.deepEqual([frames, log], [[2, 3, 3, 4], ["hold", "give 0", "give 1", "after"]]);
+    assert.deepEqual(later.map(([ms]) => ms), [200, 600, 1200, 1800], "ajar and open while it holds; ajar, then its rest");
+    later.forEach(([, fn]) => fn());
+    assert.deepEqual(frames.slice(4), [1, 2, 1, 1]);
+  });
+  test("doorStop: a step that says false or throws STOP stops it, and the door goes back to its rest at once", async () => {
+    for (const give of [async () => false, async () => { throw K.STOP; }]) {
+      const { C } = doorC(), frames = [];
+      assert.equal(await K.doorStop(C, (f) => frames.push(f), { gifts: 2, give, rest: 1 }), false);
+      assert.deepEqual(frames, [2, 3, 1]);
+    }
+    const { C, later } = doorC(), frames = [];
+    assert.equal(await K.doorStop(C, (f) => frames.push(f), { at: { ajar: 100 }, hold: async () => { C.halted = true; return false; } }), false);
+    later.forEach(([, fn]) => fn());
+    assert.deepEqual(frames, [0], "shut; a timer after the halt sets nothing");
+  });
+  test("throughDoor: in, a step on through the door fading out (on its leg first); out, from inside to the door fading in, facing back", async () => {
+    const moves = [], run = { dead: false, sleep: async () => true, later: () => {}, fx: (el, kf, o) => { moves.push(kf.map((k) => [k.transform, k.opacity])); return { finished: Promise.resolve(), effect: { getKeyframes: () => kf }, cancel() {} }; } };
+    const C = K.cast(run, true), a = { el: { style: {}, fl: { style: {} } }, walk: [], strips: [], w: 10, h: 10, x: 100, y: 200, d: 1, speed: 70, cycle: 480, n: 4 };
+    assert.equal(await K.throughDoor(C, a, 160, false, { L: { x0: 50, x1: 150, y: 200 }, stand: 6 }), true);
+    assert.deepEqual([a.x, a.d], [158, 1], "walked to 150 (the leg's end), then 8 px on");
+    assert.deepEqual(moves.pop(), [["translate(145px,192px)", 1], ["translate(153px,192px)", 0]]);
+    assert.equal(await K.throughDoor(C, a, 160, true, { stand: 6 }), true);
+    assert.deepEqual([a.x, a.d, moves.pop()], [160, -1, [["translate(163px,192px)", 0], ["translate(155px,192px)", 1]]]);
+    assert.equal(await K.throughDoor(C, a, 160, false, { step: 0, ms: 400 }), true);
+    assert.deepEqual([a.x, moves.pop()], [160, [["translate(155px,192px)", 1], ["translate(155px,192px)", 0]]], "step 0: a fade in place");
+    C.halted = true;
+    assert.equal(await K.throughDoor(C, a, 160, true), false);
+  });
+  test("doorWaves: each door in turn waves and goes back to its rest; none once the decoration is gone", async () => {
+    const got = [], spots = [{ k: "a" }, { k: "b" }], d = { dead: false, data: { spots } };
+    await K.doorWaves({ sleep: async () => true }, d, (s, f) => got.push(`${s.k}${f}`), 1);
+    assert.deepEqual(got, ["a4", "a1", "b4", "b1"]);
+    await K.doorWaves({ sleep: async () => true }, { dead: true, data: { spots } }, (s, f) => got.push(f));
+    assert.equal(got.length, 4);
   });
 });
 

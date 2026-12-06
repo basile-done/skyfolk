@@ -255,7 +255,9 @@ for (const haform of [true, false]) {
     }, { haform });
 
     edTest("the editor file is requested once, only after the shell is shown, from the card's folder; nothing else; no storage; nothing left behind", async (p) => {
-      const t0 = await p.evaluate(() => Date.now());
+      // The requests are timed by this process (p.reqs), so the start is too:
+      // the page's Date.now() runs on the browser's own clock, a few ms apart.
+      const t0 = Date.now();
       const before = p.reqs.filter((r) => /editor\.js/.test(r.url)).length;
       assert.equal(before, 0, "not requested while the shell is not on the page");
       assert.equal(await p.evaluate(() => !!customElements.get("skyfolk-card").getConfigElement()), true);

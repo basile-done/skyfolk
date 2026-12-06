@@ -74,7 +74,8 @@ export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 export const EDITOR_SRC = path.join(SRC, "editor");
 export const HELPERS_SRC = path.join(SRC, "helpers");
 export const TODAY_SRC = path.join(SRC, "today");
-export const EDITOR_WARN_KB = 100; // a warning above this, not a failure
+export const SHOW_WARN_KB = 100; // a warning for a show file above this (the unit tests report it)
+export const EDITOR_WARN_KB = 500; // a warning above this, not a failure; loaded only when the editor is opened (docs/DECISIONS.md, "Size budget")
 export const TODAY_WARN_KB = 20; // the same for the today file
 export const HELPER_WARN_KB = 40; // the same for each helper file
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
@@ -196,7 +197,7 @@ export const todayBody = (src, names) => `"use strict";\nconst { ${names.join(",
 // defineSeason records the spec instead of registering it. A season file
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
-const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
 // A season's region (docs/DECISIONS.md, "A region for every holiday"),
 // checked here so the core need not: "nationwide" alone, or 1 to 6 names of
 // 1 to 40 characters, none twice; none for an everyday show. → the list

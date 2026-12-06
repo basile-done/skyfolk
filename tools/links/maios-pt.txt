@@ -1,0 +1,21 @@
+30 April, morning: straw and old clothes brought to the bench | maios-pt:lead:0,sunny,morning,16
+30 April, afternoon: the sack face sewn on the bench | maios-pt:lead:0,partlycloudy,afternoon,20
+30 April, dusk: the lamp lit, the straw couple stuffed | maios-pt:lead:0,sunny,dusk,15
+30 April, evening: doll after doll by lamplight | maios-pt:lead:0,clear-night,night,rising:0,12
+30 April, rain: stuffed under umbrellas, sagging already | maios-pt:lead:0,rainy,dusk,12
+1 May, small hours: the last doll, the cards of verse | maios-pt:day:0,clear-night,night,rising:1,10
+1 May, dawn: the cap tipped to the straw couple, then the figs | maios-pt:day:0,sunny,dawn,11
+1 May, morning: read and laugh; the boy among the dolls | maios-pt:day:0,sunny,morning,17
+1 May, afternoon: a hat set straight | maios-pt:day:0,sunny,afternoon,warm,24
+1 May, dusk: along the row in the last light | maios-pt:day:0,partlycloudy,dusk,16
+1 May, evening: the row in the lamp's glow | maios-pt:day:0,clear-night,night,rising:0,12
+1 May, rain: soaked straw, her umbrella left on the bench | maios-pt:day:0,rainy,afternoon,13
+1 May, wind: the straw hat goes | maios-pt:day:0,windy,afternoon,15
+1 May, storm: holding the dolls up (no flash) | maios-pt:day:0,lightning-rainy,afternoon,12
+1 May, snow: snow on hats and laps | maios-pt:day:0,snowy,morning,freezing,-2
+1 May, heat: shades, the cap as a fan | maios-pt:day:0,sunny,afternoon,hot,33
+1 May, fog: the lamp by day | maios-pt:day:0,fog,morning,10
+2 May: wisps picked up and tucked back | maios-pt:after:0,sunny,afternoon,20
+3 May, afternoon: the man who will not sit up | maios-pt:after:1,sunny,afternoon,20
+3 May, dusk: carried home, the rag doll stays | maios-pt:after:1,sunny,dusk,16
+3 May, evening: the empty bench | maios-pt:after:1,clear-night,night,rising:0,12

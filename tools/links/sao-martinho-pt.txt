@@ -1,0 +1,20 @@
+The eve, morning: brushwood and the basket | sao-martinho-pt:lead,sunny,morning,15
+The eve, afternoon: the chestnuts scored | sao-martinho-pt:lead,partlycloudy,afternoon,16
+The eve, rain: the pile under its cloth, a palm out | sao-martinho-pt:lead,rainy,afternoon,12
+The eve, dusk: a cone decorated | sao-martinho-pt:lead,clear-night,dusk,13
+The eve, evening: the pile waits, the Seven Stars | sao-martinho-pt:lead,clear-night,night,rising:0,10
+The day, dawn: the fire is lit | sao-martinho-pt:day,sunny,dawn,11
+The day, morning: the first jug, chestnuts tipped in | sao-martinho-pt:day,sunny,morning,15
+The day, afternoon, fair: the roast, the soot, the far rider | sao-martinho-pt:day,sunny,afternoon,18
+The day, afternoon, rain: umbrellas, steam, no rider | sao-martinho-pt:day,rainy,afternoon,12
+The day, afternoon, cloud: waiting for the sun | sao-martinho-pt:day,cloudy,afternoon,14
+The day, dusk, fair: cones for everyone, the rider | sao-martinho-pt:day,sunny,dusk,15
+The day, evening: embers and the Seven Stars | sao-martinho-pt:day,clear-night,night,rising:0,10
+The day, storm: embers only, the cask bunged | sao-martinho-pt:day,lightning-rainy,afternoon,12
+The day, snow: the fire steams | sao-martinho-pt:day,snowy,afternoon,freezing,-2
+The day, heat: a small fire, everyone further back | sao-martinho-pt:day,sunny,afternoon,hot,32
+The day, fog: glows, a shrug at the sky | sao-martinho-pt:day,fog,morning,9
+The day after, morning: the embers go grey, cones picked up | sao-martinho-pt:after,sunny,morning,14
+The day after, wind: a cone slides away | sao-martinho-pt:after,windy,afternoon,13
+The day after, evening: ash, the basket carried home | sao-martinho-pt:after,clear-night,night,rising:0,9
+The day, just after rain, fair: the umbrella by the cask | sao-martinho-pt:day,sunny,morning,puddles:2,14

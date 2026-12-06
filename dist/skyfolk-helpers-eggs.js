@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "eggs";
 export default function (K) {
 "use strict";
-const { ARC, ARC_SLOPE, DECOR, KEEP, LOOKS, PAL, SEASONS, blank, breath, breather, byTop, cardPass, cast, castPass, clearPath, dots, firstBox, flyby, follow, frameHtml, grid, headroom, imgHtml, out, paint, puff, px, setFrame, snowTop, stamp, upperCards, wearFrame } = K;
+const { $, ARC, ARC_SLOPE, DECOR, KEEP, LOOKS, PAL, SEASONS, blank, breath, breather, byTop, cardPass, cast, castPass, clearPath, dots, firstBox, flyby, follow, frameHtml, grid, headroom, imgHtml, line, out, paint, puff, px, setFrame, snowTop, stamp, upperCards, wearFrame } = K;
 { // the helpers' own code
 // eggs: eggs on and behind the cards, hiding, the hunt, the basket and the hare (eggArt, eggSpots, eggSpotsKept, eggsOn, eggSet, eggsFall, eggVisit, eggHunt, eggSense, basketArt, basketOn, basketFill, hareArt, hareDress, harePass)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Eggs and the hare".

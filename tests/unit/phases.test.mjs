@@ -56,7 +56,7 @@ describe("every holiday plays something in every phase of every simulated day", 
   // one, gives a scene.
   const dated = T.SEASONS.filter((s) => s.kind === "date");
   for (const [name, steps] of Object.entries(DAYS)) test(`day ${name}: ${steps.map((s) => s.phase).join(" -> ")}`, (t) => {
-    const every = { shows: { cultures: Object.keys(T.CULTURES) } }; // every calendar picked
+    const every = { shows: { cultures: Object.keys(T.CULTURES), holidays: Object.fromEntries(T.SEASONS.filter((x) => !T.isEveryday(x)).map((x) => [x.id, true])) } }; // every calendar picked, every holiday on
     const all = T.SEASONS.filter((s) => T.seasonOn(s, every)), at0 = T.TURN.at;
     t.after(() => { T.TURN.at = at0; });
     let checked = 0;
@@ -69,8 +69,14 @@ describe("every holiday plays something in every phase of every simulated day", 
           T.TURN.at = due.id; // the turn starts from the first of the shows due (else a random one)
           const el = cardAt(n, st, every), b = T.beatNow(el), where = `${s.id} ${iso(n)} (${due.id}:${due.part}) at ${st.phase}/${st.rising}`;
           // A part tied to some phases (dauwtrappen's day: dawn and morning)
-          // plays nothing in the others, and nothing else plays in its place.
-          if (due.phases && !due.phases.includes(st.phase)) { assert.equal(b, null, `${where}: outside the part's phases nothing plays`); checked++; continue; }
+          // plays nothing in the others; a show it takes turns with (the
+          // same rank, the same day) whose phases are open plays in its place.
+          if (due.phases && !due.phases.includes(st.phase)) {
+            const mates = T.resolveAll(n, all).filter((x) => x.id !== due.id && (!x.phases || x.phases.includes(st.phase)));
+            if (mates.length) assert.ok(b && mates.some((x) => x.id === b.id && x.part === b.part), `${where}: outside the part's phases a show it takes turns with plays, not ${b ? b.id : "nothing"}`);
+            else assert.equal(b, null, `${where}: outside the part's phases nothing plays`);
+            checked++; continue;
+          }
           assert.ok(b, `${where}: nothing may play`);
           assert.deepEqual([b.id, b.part, b.dayIndex], [due.id, due.part, due.dayIndex], where);
           assert.equal(T.SHOW.still({ owner: el, pick: b }), true, `${where}: a window would go on`);

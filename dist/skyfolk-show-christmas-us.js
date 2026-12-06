@@ -5,7 +5,7 @@ export const id = "christmas-us";
 export const helpers = ["sleigh","tiles","trail","tree"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, defineSeason, dots, edgeStrip, evening, firstBox, follow, followTrail, fr, frameHtml, giftArt, giftsUnder, lampsLit, lazyArt, out, px, rise, sleighPass, smallHours, snowTop, stamp, sweat, treeOn, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, defineSeason, dots, edgeStrip, evening, firstBox, follow, followTrail, fr, frameHtml, giftArt, giftsUnder, lampsLit, lazyArt, out, px, rise, sleighPass, smallHours, snowTop, stamp, sweat, treeOn, upperCards } = K;
 { // the show's own code
 // christmas-us: Christmas in the United States, 25 Dec (lead-up 23 Dec: cakes cool and the lights along the houses come on at dusk while a family walks round to see them; 24 Dec: a child hangs the stockings at each fireplace and cookies and milk wait by the tree, then from dusk Santa walks the roofs, fills the stockings, eats a cookie and flies off in his sleigh dropping gifts; the day: full stockings, a tricycle and a toy wagon by the tree, a child riding or pulling one over the cards; the lights again in the evening)
 //

@@ -5,7 +5,7 @@ export const id = "fireflies";
 export const helpers = ["fireflies"];
 export default function (K) {
 "use strict";
-const { DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, out, ownCard, pickCard, px, rise, setFrame } = K;
+const { $, DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, out, ownCard, pickCard, px, rise, setFrame } = K;
 { // the show's own code
 // fireflies: weather moment, on a clear or partly cloudy night that feels warmer than 16 °C and has no holiday: fireflies drift over the dashboard, their lamps coming up and dying away slowly, and a ginger cat on a card top watches them, swipes at one and misses, and gets it on its nose
 //

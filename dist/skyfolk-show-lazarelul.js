@@ -5,7 +5,7 @@ export const id = "lazarelul";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, bob, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, line, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
 { // the show's own code
 // lazarelul: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //

@@ -151,13 +151,17 @@ class SkyfolkCard extends HTMLElement {
     const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
+    // The hour after solar noon (afterNoon): forced (preview noon), else
+    // unknown with a forced phase or elevation, else from the sun entity.
+    const sa = sun && sun.attributes;
+    const noon = o.noon != null ? !!o.noon : SF.PHASE[o.phase] || o.elevation != null || !sa ? null : afterNoon(sa.next_noon, sa.next_midnight);
     // No weather entity at all (none set, none found): a clear sky plays, and
     // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
     // entity that is missing or unavailable keeps the neutral sky.
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

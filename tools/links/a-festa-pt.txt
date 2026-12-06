@@ -1,0 +1,21 @@
+22 Dec, small hours: the walk to the steps with the pot | a-festa-pt:lead,clear-night,night,rising,12
+22 Dec, dawn: cocoa on the church steps, the first light | a-festa-pt:lead,sunny,dawn,mild,14
+22 Dec, morning: the walk home, the guitar still playing | a-festa-pt:lead,sunny,morning,16
+22 Dec, afternoon: the stall goes up, the lights are hung | a-festa-pt:lead,sunny,afternoon,20
+22 Dec, dusk: the lights come on as a trial | a-festa-pt:lead,clear-night,dusk,15
+23 Dec, evening: the night market, the singers | a-festa-pt:lead:1,clear-night,night,rising:0,16
+23 Dec, evening, rain: the seller under the awning without an umbrella, the singers at its end, one shopper, castanets only | a-festa-pt:lead:1,rainy,night,rising:0,14
+23 Dec, afternoon: the market by day, the lights unlit | a-festa-pt:lead:1,partlycloudy,afternoon,20
+24 Dec, small hours: the late market | a-festa-pt:day,clear-night,night,rising,12
+24 Dec, dawn, snow: the last cocoa, five on the steps | a-festa-pt:day,snowy,dawn,freezing,-2
+24 Dec, morning: the flowers go on the arch | a-festa-pt:day,sunny,morning,16
+24 Dec, dusk: the lamps are lit | a-festa-pt:day,sunny,dusk,14
+24 Dec, evening: by the lit nativity, the plate passed | a-festa-pt:day,clear-night,night,rising:0,12
+25 Dec, dusk, rain: the lamps lit, umbrellas well clear of the Child | a-festa-pt:day:1,rainy,dusk,14
+25 Dec, dawn: the child looks | a-festa-pt:day:1,sunny,dawn,12
+25 Dec, afternoon, hot: music at home, sunglasses | a-festa-pt:day:1,sunny,afternoon,hot,32
+25 Dec, evening, fog: the lit nativity | a-festa-pt:day:1,fog,night,rising:0,12
+26 Dec, afternoon: visits with the covered dish, two nativities | a-festa-pt:day:2,partlycloudy,afternoon,18
+27 Dec, morning: the last visits, two people | a-festa-pt:after,cloudy,morning,16
+28 Dec, morning: the family carries the dish from house to house | a-festa-pt:after:1,sunny,morning,17
+28 Dec, evening, storm: the visit in a hurry | a-festa-pt:after:1,lightning-rainy,night,rising:0,14

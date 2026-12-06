@@ -5,7 +5,7 @@ export const id = "koningsdag-nl";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, cardLeg, cast, castPass, defineSeason, dots, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, cardLeg, cast, castPass, defineSeason, dots, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, sway, wearFrame, windOf } = K;
 { // the show's own code
 // koningsdag-nl: Koningsdag (King's Day), 27 April (the 26th when the 27th is a Sunday): spots claimed with tape and chalk on the eve and a blanket guarded by lamplight; on the day children in orange sell old toys from blankets on the card tops, a flag with its orange pennant on a house, tompouces and koekhappen; at dusk the blankets go home
 //

@@ -5,7 +5,7 @@ export const id = "unu-iunie";
 export const helpers = ["fireflies"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameHtml, grid, lazyArt, out, padTo, puff, px, rise, rule, setFrame, shown, stamp, upperCards } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, blank, bob, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameHtml, grid, lazyArt, line, out, padTo, puff, px, rise, rule, setFrame, shown, stamp, upperCards } = K;
 { // the show's own code
 // unu-iunie: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //

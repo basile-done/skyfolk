@@ -5,7 +5,7 @@ export const id = "easter-us";
 export const helpers = ["eggs"];
 export default function (K) {
 "use strict";
-const { BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, harePass, lazyArt, mirror, out, px, smallHours, snowTop, sweat, upperCards, wearFrame, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, harePass, lazyArt, line, mirror, out, px, smallHours, snowTop, sweat, upperCards, wearFrame, westernEaster } = K;
 { // the show's own code
 // easter-us: Easter in the United States, Holy Saturday to Easter Monday (Saturday: a child turns a straw hat and a bonnet into nests of grass for the hare; Easter Sunday: before it is light the brown hare hides pastel eggs half behind the cards, leaves small eggs in each nest and sets its basket down full, then a child with a basket hunts the eggs; Easter Monday: two children race eggs along a strip of lawn, each pushing one with a long-handled spoon to the finish stake)
 //

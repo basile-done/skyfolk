@@ -9,7 +9,7 @@
 // (PENDING_KEY: { id, path, config }); once the dialog has saved it, this
 // page moves the config into the Skyfolk card's entry and takes the key
 // away again, in one more save of the dashboard (the ordinary save Home
-// Assistant's own editors make, started by the user's Save). Nothing else
+// Assistant's own editors make, started by a click on Save). Nothing else
 // is ever written, and nothing is requested.
 //
 // A path is a list of keys from the dashboard's config down to a card:

@@ -5,7 +5,7 @@ export const id = "prvi-maj-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardLeg, castPass, defineSeason, dots, evening, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, cardLeg, castPass, defineSeason, dots, evening, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, line, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, wetOf, windOf } = K;
 { // the show's own code
 // prvi-maj-rs: Prvi maj, the May Day outing (Serbia, 1–2 May; lead-up 30 April: friends carry a tent onto a card and pitch it to hold their spot, at dusk they crawl in; 1 May: at first light the grill master crawls out, lights the grill and wakes the camp, then skewers on the coals, a checked blanket with a basket, a flask and two cups, everyone sitting down, by the embers at dusk; 2 May: a slower second day, and at dusk the grill goes out, the blanket is rolled, the tent comes down and they walk home)
 //

@@ -158,58 +158,57 @@ const SF = { walk: 4, jump: 4, slip: 5, wave: 6, climb: 8, pull: 10, hold: 12 };
 // Frame 1: the flags flutter.
 const SHIP_W = 46, SHIP_H = 30, MASTS = [16, 30];
 const SHIP_FLAGS = ["r", "y", "u", "n", "r", "y", "k", "n", "u", "y"];
-function grid(w, h) { return Array.from({ length: h }, () => Array(w).fill(".")); }
-const put = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
-function line(x0, y0, x1, y1, every = 1) {
+// The points of a line, every `every` steps (the flags along a stay).
+function stepsOf(x0, y0, x1, y1, every) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), out = [];
   for (let i = 0; i <= n; i += every) out.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)]);
   return out;
 }
 function brig(sails, f) {
   const g = grid(SHIP_W, SHIP_H);
-  for (const m of MASTS) for (let y = 1; y <= 21; y++) put(g, m, y, "b");
-  for (const [x, y] of line(38, 21, 45, 17)) put(g, x, y, "b"); // bowsprit
+  for (const m of MASTS) for (let y = 1; y <= 21; y++) px(g, m, y, "b");
+  line(g, 38, 21, 45, 17, "b"); // bowsprit
   // the spanker, aft of the main mast (not in a storm)
   if (sails !== "reef") for (let y = 9; y <= 20; y++) {
     const a = 9 - Math.floor((y - 9) / 4) + (sails === "slack" ? Math.floor((y - 9) / 3) : 0);
-    for (let x = a; x < MASTS[0]; x++) put(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a ? "C" : "c");
+    for (let x = a; x < MASTS[0]; x++) px(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a ? "C" : "c");
   }
   // the jib: a triangle from the fore masthead to the bowsprit
   const jib = sails === "reef" ? [[33, 14], [42, 18], [34, 20]] : sails === "slack" ? [[31, 5], [40, 19], [33, 20]] : [[31, 3], [44, 18], [33, 20]];
   const [[ax, ay], [bx, by], [cx, cy]] = jib, side = (px, py, x1, y1, x2, y2) => (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
   for (let y = 0; y < 22; y++) for (let x = 30; x < SHIP_W; x++) {
     const d1 = side(x, y, ax, ay, bx, by), d2 = side(x, y, bx, by, cx, cy), d3 = side(x, y, cx, cy, ax, ay);
-    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) put(g, x, y, sails === "slack" && (x + y) % 3 === 0 ? "C" : "c");
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) px(g, x, y, sails === "slack" && (x + y) % 3 === 0 ? "C" : "c");
   }
   // square sails: [from row, to row, half width] for each mast
   for (const m of MASTS) [[4, 7, 4], [10, 14, 5], [16, 20, 6]].forEach(([y0, y1, hw], k) => {
-    for (let x = m - hw - 1; x <= m + hw + 1; x++) put(g, x, y0 - 1, "b"); // the yard
-    if (sails === "reef" && k < 2) { for (let x = m - hw; x <= m + hw; x++) put(g, x, y0, "C"); return; } // furled
+    for (let x = m - hw - 1; x <= m + hw + 1; x++) px(g, x, y0 - 1, "b"); // the yard
+    if (sails === "reef" && k < 2) { for (let x = m - hw; x <= m + hw; x++) px(g, x, y0, "C"); return; } // furled
     const low = sails === "reef" ? y0 + 2 : y1;
     for (let y = y0; y <= low; y++) {
       const t = (y - y0) / Math.max(1, low - y0);
       let a = m - hw, b = m + hw;
       if (sails === "full") b += Math.round(1.6 * Math.sin(t * Math.PI)); // the belly, forward
       if (sails === "slack") { a += Math.round(t * 1.5); b -= Math.round(t * 1.5); }
-      for (let x = a; x <= b; x++) put(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a || y === low ? "C" : "c");
+      for (let x = a; x <= b; x++) px(g, x, y, sails === "slack" ? ((x - a) % 3 === 1 ? "C" : "c") : x === a || y === low ? "C" : "c");
     }
   });
   // the hull: [from, to, colour] per row from the deck down; portholes in the white band
   [[2, 40, "a"], [2, 41, "h"], [3, 41, "n"], [3, 40, "h"], [4, 39, "h"], [5, 37, "H"], [7, 35, "H"], [9, 32, "H"]].forEach(([a, b, ch], i) => {
-    for (let x = a; x <= b; x++) put(g, x, 22 + i, ch);
+    for (let x = a; x <= b; x++) px(g, x, 22 + i, ch);
   });
-  for (let x = 7; x <= 37; x += 4) put(g, x, 24, "j");
-  for (let x = 2; x <= 6; x++) put(g, x, 21, "a"); // the raised stern
-  put(g, 2, 20, "j"); // the stern lamp
+  for (let x = 7; x <= 37; x += 4) px(g, x, 24, "j");
+  for (let x = 2; x <= 6; x++) px(g, x, 21, "a"); // the raised stern
+  px(g, 2, 20, "j"); // the stern lamp
   // dressed overall: flags along bowsprit → fore masthead → main masthead → stern
   let k = 0;
-  for (const [x0, y0, x1, y1] of [[45, 17, 30, 0], [30, 0, 16, 0], [16, 0, 2, 19]]) for (const [x, y] of line(x0, y0, x1, y1, 2)) {
+  for (const [x0, y0, x1, y1] of [[45, 17, 30, 0], [30, 0, 16, 0], [16, 0, 2, 19]]) for (const [x, y] of stepsOf(x0, y0, x1, y1, 2)) {
     const ch = SHIP_FLAGS[k++ % SHIP_FLAGS.length];
-    put(g, x, y + 1, ch);
-    if (f === 0) put(g, x, y + 2, ch);
-    else put(g, x - 1, y + 1, ch);
+    px(g, x, y + 1, ch);
+    if (f === 0) px(g, x, y + 2, ch);
+    else px(g, x - 1, y + 1, ch);
   }
-  return g.map((r) => r.join(""));
+  return out(g);
 }
 const SHIP = { full: [brig("full", 0), brig("full", 1)], normal: [brig("normal", 0), brig("normal", 1)], slack: [brig("slack", 0), brig("slack", 0)], reef: [brig("reef", 0), brig("reef", 1)] };
 
@@ -217,15 +216,15 @@ const SHIP = { full: [brig("full", 0), brig("full", 1)], normal: [brig("normal",
 // the tow rope at the back, two rowers in striped shirts; frame 1: the oars back.
 function rowboat(f) {
   const g = grid(26, 9);
-  for (const [x, y] of line(0, 3, 6, 5)) put(g, x, y, "b");
-  for (const [x, y] of line(6, 5, 12, 5)) put(g, x, y, "b");
+  line(g, 0, 3, 6, 5, "b");
+  line(g, 6, 5, 12, 5, "b");
   for (const x of [16, 21]) {
-    put(g, x, 0, "c"); put(g, x + 1, 0, "c"); put(g, x, 1, "s"); put(g, x + 1, 1, "s");
-    put(g, x, 2, "m"); put(g, x + 1, 2, "m"); put(g, x, 3, "x"); put(g, x + 1, 3, "x");
+    px(g, x, 0, "c"); px(g, x + 1, 0, "c"); px(g, x, 1, "s"); px(g, x + 1, 1, "s");
+    px(g, x, 2, "m"); px(g, x + 1, 2, "m"); px(g, x, 3, "x"); px(g, x + 1, 3, "x");
   }
-  [[12, 25, "h"], [13, 24, "h"], [15, 22, "H"]].forEach(([a, b, ch], i) => { for (let x = a; x <= b; x++) put(g, x, 4 + i, ch); });
-  for (const x of [16, 21]) for (const [ox, oy] of f ? [[-1, 3], [-2, 4], [-3, 5], [-4, 6], [-5, 7]] : [[2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]) put(g, x + ox, oy, "b");
-  return g.map((r) => r.join(""));
+  [[12, 25, "h"], [13, 24, "h"], [15, 22, "H"]].forEach(([a, b, ch], i) => { for (let x = a; x <= b; x++) px(g, x, 4 + i, ch); });
+  for (const x of [16, 21]) for (const [ox, oy] of f ? [[-1, 3], [-2, 4], [-3, 5], [-4, 6], [-5, 7]] : [[2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]) px(g, x + ox, oy, "b");
+  return out(g);
 }
 const ROWBOAT = [rowboat(0), rowboat(1)];
 // Waves: a 16 × 8 tile repeated along the bottom of the screen (no outline).
@@ -267,7 +266,7 @@ const SIGNAL_KEYS = Object.keys(SIGNALS);
 const MON_W = 35, MON_H = 29, MON_GATE = 15, MON_TRAY = 5; // the gate's and the tray's middle (art px)
 const MON_TOP = 3; // the rows of the cross above the tower's cap
 function monastery(snow) {
-  const g = grid(MON_W, MON_H - MON_TOP), row = (y, a, b, ch) => { for (let x = a; x <= b; x++) put(g, x, y, typeof ch === "function" ? ch(x) : ch); };
+  const g = grid(MON_W, MON_H - MON_TOP), row = (y, a, b, ch) => { for (let x = a; x <= b; x++) px(g, x, y, typeof ch === "function" ? ch(x) : ch); };
   const shingle = (y) => (x) => ((x + 2 * y) % 4 === 0 ? "F" : "f");
   // the roof, narrowing upwards, its eave darker
   [[7, 15, 30], [8, 14, 31], [9, 13, 32], [10, 12, 33], [11, 11, 34]].forEach(([y, a, b]) => row(y, a, b, shingle(y)));
@@ -282,10 +281,10 @@ function monastery(snow) {
   // the gate: an eave on two posts, the open gateway dark
   row(15, 12, 18, "F"); row(16, 12, 18, "f");
   row(17, 14, 16, "k");
-  for (let y = 18; y <= 25; y++) { row(y, 13, 17, "k"); put(g, 12, y, "b"); put(g, 18, y, "b"); }
+  for (let y = 18; y <= 25; y++) { row(y, 13, 17, "k"); px(g, 12, y, "b"); px(g, 18, y, "b"); }
   // the sand tray on its legs
   row(20, 1, 9, "Y"); row(21, 0, 10, "a");
-  for (let y = 22; y <= 25; y++) { put(g, 1, y, "a"); put(g, 9, y, "a"); }
+  for (let y = 22; y <= 25; y++) { px(g, 1, y, "a"); px(g, 9, y, "a"); }
   g.unshift(...grid(MON_W, MON_TOP));
   plainCross(g, 30, 0, "F");
   const rows = out(g);
@@ -674,47 +673,14 @@ function swallowsFly(run, d) {
   });
 }
 
-// ---- the sea (the day): fixed to the bottom of the screen
-// A ribbon of waves along the bottom of the viewport: scenery for the ship,
-// fixed to the screen (data-sf-fixed: it ignores scrolling, goes with the
-// ship, and stays at the bottom when the weather card sits lower down).
-function seaOn(run, ctx) {
-  const S = sprites(), sp = ctx.phase === "night" || ctx.phase === "dusk" ? S.wavesNight : ctx.family === "fog" ? S.wavesFog : S.waves, H = sp.h;
-  const el = document.createElement("div");
-  el.className = "sm-sea";
-  el.dataset.sfFixed = "";
-  el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
-  el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
-  run.stage.appendChild(el);
-  run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-sp.w}px)` }], { duration: windOf(ctx) >= 2 ? 700 : 1600, iterations: Infinity });
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, fill: "forwards" });
-  return {
-    el, H,
-    async remove() {
-      if (!run.dead) await run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, fill: "forwards" }).finished.catch(() => {});
-      el.remove();
-    },
-  };
-}
-// Something cruising along the sea, fixed to the screen: x by u (0 just off
-// the left … 1 just off the right) with an offset in px, its bottom `sink` px
-// into the waves. Uses run.fx, never run.move (a card pass may be running).
-// o.span: the width it travels by (default w), so a smaller thing keeps its
-// place next to a bigger one all the way across.
-function cruise(run, el, w, h, dir, ms, o = {}) {
-  const dx = o.dx || 0, lift = o.lift || 0, span = o.span || w, kf = Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8, u = dir > 0 ? t : 1 - t, bob = o.bob ? o.bob * Math.sin(t * Math.PI * 6 + (o.phase || 0)) : 0;
-    return { transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round((u - 1) * span + dx)}px),calc(100vh - ${Math.round(h + lift + bob)}px))` };
-  });
-  return run.fx(el, kf, { duration: ms, easing: "linear", fill: "forwards" }).finished.then(() => true, () => false);
-}
+// ---- the sea (the day): fixed to the bottom of the screen (the sea family: seaOn, cruise)
 // The ship's pass: the brig on the waves (faint in fog, with ripples), gulls
 // following by day, a rowing boat towing it in calm heat, far off and small
 // with lit portholes at night. Resolves when it has crossed.
 async function sailShip(run, ctx, dir) {
   const S = sprites(), far = quiet(ctx), fog = ctx.family === "fog", sails = sailsOf(ctx);
   const sp = far ? S.shipFar : S[`ship${sails[0].toUpperCase()}${sails.slice(1)}`], ms = SHIP_MS[far ? "far" : sails];
-  const sea = seaOn(run, ctx), sink = far ? 6 : 12, lift = sea.H - sink;
+  const sea = seaOn(run, ctx, S, { ms: windOf(ctx) >= 2 ? 700 : 1600, cls: "sm-sea" }), sink = far ? 6 : 12, lift = sea.H - sink;
   if (!(await run.sleep(500))) return void sea.el.remove();
   const el = run.actor(sp, ACT.brig.name);
   el.dataset.sfFixed = "";

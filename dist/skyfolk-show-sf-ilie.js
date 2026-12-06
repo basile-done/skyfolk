@@ -5,7 +5,7 @@ export const id = "sf-ilie";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, out, paint, particle, puff, px, setFrame, shown, skyFlash, snowTop, stamp, sway, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, actorNamed, byTop, cardPass, clearPath, defineSeason, dots, firefly, flyby, follow, fr, frameHtml, grid, lazyArt, line, out, paint, particle, puff, px, safe, setFrame, shown, skyFlash, snowTop, stamp, sway, sweat, wearFrame } = K;
 { // the show's own code
 // sf-ilie: Sfântul Ilie, 18–22 Jul (lead-up 18–19: midsummer heat, bees between flowers and hives on the cards, the beekeeper checks them with his smoker, a small dark cloud on the eve; 20 Jul: Elijah drives the fire chariot across the sky, a small dark silhouette, often, big and with spark showers in a real storm (his whip arm rising just before the sky's lightning), high and small in fair weather (shading his eyes, looking for clouds), while the beekeeper shares the first honey with a child; afterglow 21–22: honey jars on the cards, a scorched spark trail fading the first day, the beekeeper carries the hives away, the child eats an apple)
 //

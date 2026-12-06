@@ -36,8 +36,10 @@ src/
   seasons/_template.js      the commented template (not shipped)
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
                             into dist/skyfolk-helpers-<family>.js: route (groupPass and its
-                            legs), fireflies, tiles (edgeStrip), wind (windOf, sway),
-                            spots (cardSpots), trail (followTrail), tree (the fir, the
+                            legs), fireflies, tiles (edgeStrip), wind (sway),
+                            spots (cardSpots), trail (followTrail), embers (emberFire,
+                            emberSet, emberSmoke, EMBER, LIT), doors (houseFront,
+                            doorStop), sea (seaOn, cruise), tree (the fir, the
                             gifts, the wrappings), sleigh (bringerPass, bringerStops,
                             the sleigh), midnight (the beat around midnight, the clock,
                             confetti and the sweep, the popper), fireworks (rockets,
@@ -363,11 +365,13 @@ any moment, e.g. between steps):
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
 | `phase` | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | `rising` | the sun is on its way up (solar midnight to noon): `true` at dawn and in the morning, `false` in the afternoon and at dusk; at night `false` for the evening and `true` for the small hours; `null` when unknown |
+| `noon` | the hour after the sun's highest point (solar noon): `true` for that hour, else `false`; read from the sun entity (its `next_noon`, else 12 hours before its `next_midnight`), never from the clock; `null` when unknown (no sun entity, or a preview that forces the phase or elevation without `noon`). The preview token `noon` forces it |
+| `wet` | how wet the cards are: the puddles' level the core keeps from the weather entity, `0` (dry) to `4` (full); it rises while it rains and drops about a level an hour after, so `wet > 0` with a dry `family` is rain that has just stopped. `0` with `puddles: false`; a preview's `puddles` forces it |
 | `temperature`, `feelsLike` | °C |
 | `dark`, `date` | dark theme; the effective local date, which changes at solar midnight (its calendar day only: never read the hour from it) |
 
-**The time of day comes from the sun, never the clock.** Use `phase` and
-`rising` for anything that depends on the time of day ("from dusk", "the
+**The time of day comes from the sun, never the clock.** Use `phase`,
+`rising` and `noon` for anything that depends on the time of day ("from dusk", "the
 evening, not the small hours"); `date` is for the calendar day. A unit test
 (`tests/unit/clock.test.mjs`) fails on `getHours()` and the like anywhere in
 `src/`. Three core checks say it the same way in every show and family:
@@ -414,11 +418,13 @@ Everything a season needs is in scope in its file. The Promises resolve
 Most of it is in the core. The helpers only some shows use are in helper
 families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
-`legOnCard`, `routeVia`, `routeStops`), **fireflies** (`firefly`,
+`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
-**tiles** (`tilesHtml`, `setTiles`, `cycleTiles`, `edgeStrip`), **wind**
-(`windOf`, `WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
-**trail** (`followTrail`), **church** (`churchRows`, `plainCross`,
+**tiles** (`tilesHtml`, `setTiles`, `setTile`, `cycleTiles`, `edgeStrip`), **wind**
+(`WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
+**trail** (`followTrail`), **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
+`emberLit`, `emberFrame`, `emberSteps`, `emberHeight`, `emberFire`, `emberSet`, `emberSmoke`), **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
+`throughDoor`, `doorWaves`), **sea** (`seaOn`, `cruise`), **church** (`churchRows`, `plainCross`,
 `roofSnow`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
@@ -457,6 +463,13 @@ const sprites = lazyArt(ART);                       // sprites().hero → { url,
   frame (4) and a slip frame (5); other layouts with `frames: { walk, jump, slip }`.
 - `UMBRELLA` (17 × 17, shaft in column 8) is shared: `LOOKS.dress` puts it in
   any character's hand.
+- Shared pictures of things (rows; colours from your palette, so name them
+  in it): `basilPot(more)` the June saints' basil pot, 9 × 14, three frames
+  (0 bare, 1 with its folded paper flag on a stick, 2 the flag and the dome
+  stroked flat; `B` basil, `m` its dapple, `T` clay, `t` its shade, `f` the
+  paper, `H` the verse, `a` the stick; `more(P, H)` adds pixels to the
+  flagged frames: Santo António's paper carnation), and `CLAY_JUG`, a clay
+  jug 6 × 8 (`T`, `t`, `f` the glaze's light). Draw them, never a copy.
 
 Building frames (pure, rows in and rows out; they also run at the top level
 of a season file, where the build reads its art):
@@ -468,6 +481,11 @@ of a season file, where the build reads its art):
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
 | `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
+| `pen(g)` | the three pens of grid `g`: `const [P, H, V] = pen(g)`, `P(x, y, ch)` one pixel, `H(x0, x1, y, ch)` a row, `V(x, y0, y1, ch)` a column |
+| `line(g, x0, y0, x1, y1, ch)` | a straight line of pixels on grid `g`, both ends included (a stick, a pole, a rope) |
+| `eyesOf(f, one)` | a face's eyes on a frame: the lowest row holding `sksks` (skin, eye, skin, eye, skin) → `[y, first eye x, last eye x]`; `one`: a row holding `sks` (a face in profile) counts too, `[y, x, x]`; none: `null` |
+| `shadesAt(skip, one)` | `shadesOn`'s `at` for faces `eyesOf` finds: the dark line one pixel past each outer eye, none on the frames in `skip` (a bow, the face hidden): `shadesOn(KID, shadesAt([11]))` |
+| `pinOn(frames, coat, mark, o)` | a small mark pinned on a figure's coat (a buttonhole flower, a badge): per frame an overlay on its outlined grid (paint it with `ring: false`), the rows of `mark` `o.down` (2) rows under the collar (the first row `o.row(r)` says, default the first holding the colour `coat`), its right edge one pixel inside the coat's front (right) edge (`o.out`: that many further out); no coat on a frame: none |
 | `shadesOn(frames, at)` | dark glasses (the hot look) on a character: per frame an overlay on its outlined grid (paint it with `ring: false`), a dark line on row `y` from `x0` to `x1` of the frame, `at(f, i)` → `[y, x0, x1]` (find the eyes in the frame), or `null`: none on that frame |
 | `snowTop(frames, o)` | snow resting on a character: per frame an overlay on its outlined grid (one pixel more each side; paint it with `ring: false`), white on the top pixel of every column whose top is in rows 0…`o.maxRow` (3). `thick: 2` whitens the outline pixel above it too; `rel: true` counts `maxRow` from the figure's own top row; `skip: "b"` leaves columns bare whose top pixel is that colour (a stick); `on: "f"` instead puts snow on the top two rows drawn in those colours (a hat) |
 
@@ -556,12 +574,22 @@ the air), then each one hops out.
 | `C.actor(sp, name, { speed, cycle, n, jumpK, who, dress(el, a) })` | an actor `a` = `{ el, sp, w, h, x, y, d, … }` (`y` its feet), card-tied or fixed like the scene |
 | `C.pose(a, frame, dir)`, `C.cycle(a, from, n, ms, dir)` | `-1` the walk cycle, a frame, or a loop over `n` frames from `from` |
 | `C.place(a, x, y, d)`, `C.swap(a, sp)` | put it there now; another sheet of the same size for its body |
+| `C.wear(a, sp, name)` | pin one more strip on the body mid-scene (an overlay on its frame grid, `data-look=name`: a soot smudge when the dab lands); it shows the body's frame now and steps with it from the next pose; → the img |
+| `a.carry`, `a.still` | how an actor walks laden (the walk cycle of `C.pose(a, -1)` and `C.walk`): `a.carry` a frame, two frames from it at half the cycle (an armful); `a.still` a frame held (an apron held up); unset, the walk cycle |
 | `C.drop(a, g, x, d)` | drop in onto leg `g` at `x` (from under the strip, fading in) |
 | `C.walk(a, g, x1)`, `C.jump(a, x1, y1, lift, frame, ms)`, `C.land(a, g)` | walk (footprints in caps), jump on an arc, the squash and puff of a landing |
 | `C.exit(a, d)`, `C.stroll(a, d, ms)` | jump off the screen; walk along the bottom edge (no cards) |
 | `C.lob(a, x1, y1, lift, { up, down, at, top })` | a thing thrown up and caught (a pancake, a mace): from where `a` is, `lift` px up to the top (`at` its x; halfway) in `up` ms easing out, `top()` there (a pose, a pause, a step; `false` stops), down to (x1, y1) in `down` ms (`up`) easing in; a spin or a fade is yours |
+| `C.toss(sp, f, from, to, lift, ms, { mid, wait, f0, spin, keep, attrs })` | a little picture thrown on the stage (a coin, a chestnut, a gift): frame `f` of `sp` from `from` to `to` (`{ x, y }`: its bottom centre; `mid`: its centre) on `arcFrames`, `lift` px up, in `ms` (700); `wait` ms shown at `from` first (frame `f0`), `spin` degrees turned in flight. Removed when it lands (`keep`: left there, and it resolves to the element: remove it yourself) and at once on a halt; `false` once halted |
 | `C.hold([[a, frame, dir], …], ms, every)` | hold poses for `ms`: a frame, or `[f, g, …]` stepped every `every` ms (420); `dir` the facing (its own) |
 | `C.move(el, kf, ms, easing, delay)`, `C.wait(ms)` | any animation of the scene; a pause a halt cuts short |
+
+A long script stops at the first step that resolves `false` by throwing
+the core's `STOP` value: `await $(C.walk(a, g, x))` (`$(p)` → `true`, or
+throws `STOP`). A `STOP` that reaches `castPass` ends the scene quietly;
+`safe(f)` runs `f()` (or awaits a promise) and turns `STOP` into `false`
+(a stop's action, a beat run beside the script); any other error goes on.
+Catch it yourself only for a clean-up: `catch (e) { if (e !== STOP) throw e; }`.
 
 ### A group on a route: `groupPass(C, legs, list, o)`
 
@@ -608,6 +636,9 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `cardLeg(c, side, pad)`, `edgeLeg(side, pad)` | one leg across card `c` from `side`; the bottom edge of the screen from `pad` px past one side to `pad` px past the other |
 | `routeStops(legs, stops)` | the stops in route order, none off the route, none on a leg after the stop that ends it |
 | `legOnCard(legs, el)` | the index of the leg on card element `el` (-1: none, or no legs) |
+| `legHop(C, a, L, frame)` | (not pure) actor `a` jumps to the start of leg `L` (`lift` 30 + 0.15 × the gap, as `groupPass` jumps; `frame` the jump frame) and lands (`C.land`); → `false` once halted |
+| `walkRoute(C, legs, m, k, x, o)` | (not pure) one member `m` (`{ a, g }`) on along the route on its own, outside a `groupPass`: from leg `m.g` (none: dropped in at the first leg's start, facing its way) to the end of each leg and `legHop` the next, to `x` (kept on the leg) on leg `k` (already past `k`: to `x` on its own leg). `m.g` follows it; `m.moving` is true while it walks a leg. `o`: `speed`; `walk(m, L, x)` (a step of your own: a carry pose, a prop); `leg(m, L, g, end)` before each leg's walk (things to do on the way; `false` stops); `slip(m, g)` asked before a walk of more than 90 px (`true`: the slip: 40 px on, frame 5, a 30 px slide in 650 ms, a 200 ms rest; keep your own "once"); `frame` (the jump's, or `(m) → frame`). → `true`, `false` once halted |
+| `walkOff(C, legs, m, o)` | (not pure) on to the end of the last leg (`walkRoute`, `o` as there), then `C.exit` the way it goes |
 | `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
 | `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
@@ -619,6 +650,7 @@ flower pinned where it stops, a prop that sparkles):
 | Helper | Does |
 | --- | --- |
 | `actorAt(el)` | where an actor is now, read from its running transform (no layout read): `{ x, y, left, top, w, h, d }` (`x` its centre, `y` its feet, `d` 1 facing right, -1 mirrored); `null` when it is not on the stage |
+| `onActor(a, [x, y])` | the viewport point of (x, y) in the actor's unmirrored box (its top left 0, 0), mirrored with it: where a hand or a mouth is; `a` an actor of `C.actor` or an `actorAt` position |
 | `shown(el)` | on the page and shown now (opacity 0.5 or more): read it in a timer before putting something out from an actor |
 | `actorNamed(run, name)` | the newest actor of that name (the one a `cardPass` just made: call it right after starting the pass) |
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
@@ -704,6 +736,13 @@ already leaving when the window ends finishes its `leave` first. Every picture i
 decoration layer is drawn pixelated, nested ones too (frame windows inside a
 box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 
+| Helper | Does |
+| --- | --- |
+| `setDecor(d, k, v)` | `d.data[k] = v` and `DECOR.redraw(d)`, only when it changes; nothing once `d` is gone |
+| `fadeFrame(run, d, v, ms = 2000, k = "f")` | `d.data[k]` to `v` by a cross-fade, never a cut: the boxes as they are fade out over the boxes drawn anew (`data[k]` is `v` from the start, so a redraw meanwhile shows it); at once while the decorations are not shown; a call while a fade runs waits for it. → Promise (`false` once the decoration or the run went in it). A fire of embers has `emberSet` |
+| `onCardEl(el)` | a `pick` for one card: `pick: onCardEl(card.el)` |
+| `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
+
 ### The keep-clear zone
 
 The **zone** is the weather strip's rectangle (measured from the real strip
@@ -778,7 +817,10 @@ does with it, for every season:
 - **Flybys.** `flyby()` lowers its path as a whole (the shape kept) just
   enough that the sprite, and the visible part of its glow, passes under
   the strip; the default arc and your
-  own `path` alike. `high: true` flies the path as given: only for a pass
+  own `path` alike. Above a lower strip, a path that climbs or falls more
+  than the band between the top bar and the strip is squashed upright into
+  it (`p.squashed`, the scale), so a long rise stays clear of both.
+  `high: true` flies the path as given: only for a pass
   that keeps clear of the strip by itself (e.g. above it). Anything you draw
   along the same path yourself (a smoke trail) must use the same lowered
   path: `const p = clearPath(run, path, sprite.h, false, { w: sprite.w })`
@@ -815,11 +857,13 @@ All of them draw at whole pixels, pixelated.
 | `churchRows(w, h, o)` | (helper family `church`) rows of a small village church seen from the side, facing right (`h` at least 20): the bell tower at the west end with its pointed roof and the plain cross on top, the nave, the lower apse. `U` wall, `V` roof, `K` an opening, `L` a lit window, `C` the cross (give them in the palette). `o`: `nave` (the nave wall's height, 6), `bell` (an open belfry), `lit` (the index of the nave window that is lit), `slit` (a slit window lower down a tall tower) |
 | `plainCross(g, cx, y, ch)` | (helper family `church`) the plain cross every church carries (docs/DECISIONS.md, "Content rules"), on a `grid` changed in place: a stem of three pixels from (cx, y) down, the bar across the middle one, in `ch` (`C`). A church drawn by hand puts it on top with this |
 | `roofSnow(rows, roof, from)` | (helper family `church`) snow on a building's roofs: in every column the top pixel at row `from` (0) or below turns white (`n`) when it is one of the characters in `roof`; `from` under a cross leaves the cross bare |
-| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls` |
-| `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
-| `spotFrame(d, spot, f)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws); → its box or `null` |
+| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls`, `frame` (the sprite's frame, 0), `op` (its opacity at the fullest, 1), `clear` (held low enough that it never rises into the keep-clear zone: for a picture on the stage) |
+| `bob(run, a, ys, o, ax)`, `nod(run, a, o)` | a little up-and-down of a cast actor's body (its `.sq` layer) or of an element: `translateY` (`ax` `"X"`: sideways) through `ys` px, e.g. `[0, -3, 0]`; `o` the ms (450) or the animation's options; → the Animation. `nod`: 2 px down and back |
+| `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame, flip (mirrored) }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
+| `spotFrame(d, spot, f, flip)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws), mirrored or not when `flip` is given; → its box or `null` |
 | `tilesHtml(sp, f, w, x, y, o)` | (helper family `tiles`) HTML of a strip `w` px wide and `sp.h` tall at (x, y): frame `f` of `sp` repeated side by side from the left (each tile its own clipped window, pixelated), the last tile cut at the strip's end; `o`: `cls`, `attrs`, `style` |
 | `setTiles(el, sp, f)` | (helper family `tiles`) show frame `f` on every tile of a `tilesHtml` strip |
+| `setTile(t, sp, f)` | (helper family `tiles`) one tile of a strip (one of `strip.children`) to frame `f`; `f` < 0 hides it; → `true` when it shows now and did not before (fade it in if you like) |
 | `cycleTiles(el, sp, from, n, ms)` | (helper family `tiles`) step every tile of a strip through frames `from` … `from + n - 1` together (in step), `ms` a round, for as long as it is on the page; → the Animations (none for `n` < 2) |
 | `edgeStrip(run, id, o)` | (helper family `tiles`) one decoration: a `tilesHtml` strip along the top edge of chosen cards (water along a card, a furrow), as wide as the card less `o.inset` (0) on each side, sunk `o.sink` (3) px into it. `o`: `h` (the strip's height: the tallest look's; a lower look sits on the box's floor), `sprite(box)` (the sprite for this box: a look per weather from `box.ctx`), `frames(box)` (a frame, or `[from, n]` stepped through every `o.ms` (900) ms a round), `edge: "bottom"` (along the bottom edge instead), `pick` (as `run.decorate`'s; default the first `o.max` (1) cards by top at least `o.minW` (0) px wide, kept across redraws), `data`, `grow` (default a fade), `keep`, `leave`, `drawn(box, strip)` (after each draw: things on the water as the strip's siblings in `box.el`). → the decoration |
 
@@ -842,6 +886,14 @@ is called on every redraw.
 | `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
 | `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
 | `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
+
+### The time of day and the sky in a show's plan
+
+| Helper | Does |
+| --- | --- |
+| `cell(ctx)` | the time of day as one of six cells (a part × phase table's column): `0` the small hours (night before sunrise, `ctx.rising`), `1` dawn … `5` night (`DAY_PHASES`); `3` without a phase |
+| `WILD(family)` | a family of wild weather: `storm`, `exceptional` |
+| `skyLook(ctx, o)` | how a figure answers the sky: `"palm"` (a hand out) under rain, a storm, snow or the exceptional, else `"nod"`; `o.warm`: `"warm"` (hands rubbed) in the cold and freezing bands; `o.grey`: `"shrug"` under a grey sky (cloudy, fog) |
 
 ### Weather looks: `LOOKS`
 
@@ -872,7 +924,8 @@ nothing may assume the weather from the calendar.
 
 ### Wind: `windOf(ctx)`, `sway(el, wind, o)`
 
-(Helper family `wind`.)
+(`windOf` is the core's: the shows, the embers' smoke and the wind family
+all read it; `WIND_SWAY` and `sway` are the helper family `wind`.)
 
 The wind is a shared look too, for whatever cloth, ribbons, leaves, banners
 or poles a show has. `windOf(ctx)` → `0` wet and limp (the rain family), `1`
@@ -912,6 +965,70 @@ for every show"). Never draw a firefly of your own.
 | `lampGlow(run, el, o)` | one slow glow of a firefly's lamp, from where it is: up (`o.up`, 2000 ms), held (`o.hold`, 1000), down to dark (`o.down`, 2400); shorter ramps are raised to `FIREFLY_RAMP`. A running cycle is held for it (no jump) and starts again from dark after it → Promise (`true` when it glowed) |
 | `fireflySwarm(run, n, o)` | brings the window's swarm to `n` fireflies (at most 10, 6 on a screen narrower than 600 px) fixed to the screen, each wandering at an even pace (20–32 s a round on a loop of 12 points, never resting) around a home inside the band clear of the strip: new ones fade in one after another (700 ms apart, 2 s each), surplus ones fade out (2 s) and are removed → the elements. `o.band`: `[26, 94]` vh (`swarmBand`: under the strip by the halo's reach and a gap; above a lower strip, from the top bar down to it; less than 8 vh: no swarm); `o.name`: `"firefly"` (write it in your file, `{ name: "firefly" }`, for the self-test descriptor). Kept on the run (`run.swarm`), so every sequence can call it with its own count. While it is up it looks again every 1.5 s when nothing scrolls: fireflies whose band no longer fits the strip where it is now (a resize, a strip that moved) fade out and new ones come |
 | `fireflySwarmOut(run, ms = 2000)` | fades the whole swarm out and removes it, and waits for fireflies already fading → Promise (resolved at once when there is none). The end of a window calls it for you (`ShowRun.finish`), so no firefly is removed lit; call it yourself when your scene ends the lights early |
+
+### An ember fire
+
+(Helper family `embers`.)
+
+Every fire of embers (a magusto, a herb fire, a charcoal grill, a log
+pile) shares the ember colours and one fire on a card. Spread `EMBER`
+into your palette: `E` ember orange, a low flame; `F` the ember's core, a
+flame's tip; `A` ash (also iron); `H` pale ash, smoke. A frame is **lit**
+when it holds `E` or `F` (`LIT = /[EF]/`): its glow and smoke show only
+then, so keep every other colour of the fire's sprite off `E` and `F`. Draw
+the states of the fire as frames of one sprite and name them:
+`frames: { laid: 2, flames: [3, 3], embers: 6, dying: 7, ash: 8, covered: 9 }`;
+a state is a frame or `[from, n]`, frames stepped in turn (low flames).
+Any names, any number: a grill with no flame frame is
+`{ laid: 0, embers: 1, dying: 4, ash: 5 }`, a pile built up in steps adds
+`build0`, `build1`, …. Nothing flashes: a change of state is a cross-fade,
+the glow is the core's steady `.glow`, and only opacity and transform move.
+
+| Helper | Does |
+| --- | --- |
+| `EMBER`, `LIT` | the ember colours `{ E, F, A, H }`; the lit test |
+| `EMBER_LEAN` | `[0, 4, 14, 20]`: how far (px) the smoke leans at each wind level (`windOf`), to the right; the default `lean` is `(ctx) => EMBER_LEAN[windOf(ctx)]`. A lean is signed: a show with a wind direction of its own multiplies by it (`lean: (ctx) => dir * EMBER_LEAN[windOf(ctx)]`, São João) |
+| `emberLit(lit)` | (pure) → `(f) => boolean`: is frame `f` lit, from the sprite's frames (rows: a `LIT` pixel) or a function of the frame; none: every frame |
+| `emberFrame(frames, s)` | (pure) a state's frame: a name of `frames` (a stepped state: its first frame) or a frame number as it is; → `null` for no such state |
+| `emberSteps(frames, f)` | (pure) the stepped state `[from, n]` (n ≥ 2) frame `f` is part of, or `null` (`!!emberSteps(…)`: "is a flame frame") |
+| `emberHeight(sp, h, glow, gy, scale = 1)` | (pure) the box height a fire needs: `h`, raised so that the visible part of a glow `glow` px wide (pulse included), centred `gy` sprite px down, the sprite scaled about its foot, stays inside the box |
+| `emberFire(run, card, o)` | one decoration on `card`: a box `o.w` × `o.h` (the sprite's size by default, raised by `emberHeight` to hold the glow: give `o.glowMax` when `data.glow` grows later; give headroom for the smoke yourself) with the fire at its bottom centre, scaled by `data.scale` about its foot, a steady glow (`data.glow` px, at `o.glowAt` = `[x, y]` sprite px, default `[w / 2, 0.6 h]`) shown only on lit frames, a stepped state's frames every `o.step` (600) ms, and, while a lit frame shows, two pale ash puffs every 3 s from `o.smokeAt` (default `[w / 2, 0.4 h]`), leaning `o.lean(ctx)` px (signed; the wind's by default) (steam too in rain and snow). `o`: `sprite` (painted), `frames`, `lit` (the sprite's rows, or a function), `state` (the first: a name or a frame; an unknown one shows frame 0, with a warning in the dev build), `id` (`"fire"`), `zone` (`"centre-top"`), `at`, `inset` (6), `sink` (3), `pick` (default: the card), `grow`, `leave`, `data` (more of the box's data), `scale` (1), `glow` (0), `glowMax`, `smoke: false` (none), `more(box)` (HTML after the fire: props standing in the box, from `box.data`), `drawn(box)`. → the decoration (`data.f` the frame now) |
+| `emberSet(run, d, state, ms = 2000, glowMs = ms)` | the fire `d` to a state (a name or a frame): the new frame fades in over the old in `ms`, the glow to the new frame's in `glowMs`, never a cut. `data.f` is the new frame from the start, so a redraw during the fade (a scroll, a resize) shows it; the fire is redrawn when the fade ends, only if its box was not redrawn meanwhile. A call while a fade runs waits for it and goes on from there (no need to await one before the next; the same state twice is one fade). At once while the decorations are not shown. → Promise (`false` once the run is dead; `true` with nothing to do) |
+| `emberSmoke(run, d, o)` | one puff of the fire's pale ash smoke now, as its tick makes: from its `smokeAt` (`o.at`: `[x, y]` sprite px instead; `o.up`: px above the box's foot instead of its y), leaning its `lean` (`o.dx` instead); `o`: `n` (2), `spread` (8), `dy` (−8), `ms` (1600). Nothing while the decorations are not shown → the point `{ x, y }` or `null`. Madeiro's breath on the pile is the example |
+
+The box keeps the class names `ember-w` (the scaled wrapper), `ember-g`
+(the glow) and `ember-f` (the frame) for your browser test. São Martinho's
+magusto is the example: the cones, the basket and the jug are its `more`.
+
+### Doors
+
+(Helper family `doors`.)
+
+A house front whose door opens on a host, a group's beat in front of it,
+and figures going in and out of a door. Pão-por-Deus's and the Reis's house
+fronts are the example (`cardSpots`, one sprite per paint).
+
+| Helper | Does |
+| --- | --- |
+| `DOOR_PAL` | three paints of the house front, `{ portaAzul, portaVerde, portaCastanha }`: `D` the door, `G` its frame, `B` the wall band, `Q` the host's clothes, `q` the host's hair; spread one into your palette (override `Q` for a host of your own) |
+| `houseFront(f, o)` | (pure) frame `f` of the house front, 18 × 20 rows: 0 shut, 1 ajar, 2 open (the host holds a bowl), 3 the host's near arm out (the bowl on the other side), 4 a wave. Your palette needs `X`, `x` (a clay roof), `h` (whitewash), `o.shade` (`H`; its shade), `B`, `G`, `D`, `q`, `Q`, `k`, `y` (the knob), `v` (the pane), `s`, `l` (the bowl; `o.bowl` its lower row) and `t` (the step). `o.dress(g, f)` draws on the grid after the host's body (an apron), `o.more(g, f)` after the bowl and the arms (cakes in the bowl) |
+| `doorStop(C, frame, o)` | a stop at such a door: `frame(f)` sets its frame (`(f) => spotFrame(d, s, f)`). `o.at` `{ ajar, open }` ms after the start; `o.hold(C)` the group's beat in front of it (knocks, a song); then it opens, `o.gifts` things are handed out, `o.give(C, i)` each on frame 3, `o.gap` ms apart; a wave (frame 4), `o.after(C)`; it shuts `o.close` ms later (1200; ajar for 600 ms first) to `o.rest` (0). A step that returns `false` or throws `STOP` stops it; the door then goes back to `o.rest` at once. → `false` once halted |
+| `lineAt(legs, g, cx, off, n, gap)` | (pure) where `n` members stand at a thing at `cx` on leg `g`: the leader `off` px before it, the others `gap` px apart behind; with no room behind, past it facing back (the leader furthest); closer together (never under 12 px) only if neither side has room. → a `groupPass` stop's `{ leg, x, spots }` (`formation: "line"`): spread it into the stop with its `action` |
+| `throughDoor(C, a, x, out, o)` | actor `a` through a door at `x` while fading, a step of `o.step` px (8; 0: in place) in `o.ms` (300). In (`out` false): first on leg `o.L` to `x` (when given), facing the door; out: from `o.step` px inside to `x`, facing `o.d` (default back the way it went in). `o.stand`: the frame it stands in. → `false` once halted |
+| `doorWaves(run, d, frame, rest)` | the cards under the strip stand in for the route (no route): each door of the `cardSpots` decoration `d` in turn waves (frame 4) for 2 s, 1.5 s apart, and goes back to `rest`; `frame(s, f)` sets one |
+
+### The sea
+
+(Helper family `sea`.)
+
+A ribbon of waves along the bottom of the screen and things riding it,
+fixed to the screen (scrolling changes nothing). Sf. Maria's brig and the
+Senhora d'Agonia's boats are the example.
+
+| Helper | Does |
+| --- | --- |
+| `seaOn(run, ctx, S, o)` | the waves, fading in over 800 ms: your tile `S.wavesNight` at dusk and night, `S.wavesFog` in fog, else `S.waves`, rolling one tile every `o.ms` (1600); `o.cls` its class. → `{ el, H (its height), remove() }` (`remove` fades it out, then removes it) |
+| `cruise(run, el, w, h, dir, ms, o)` | `el` (`w` × `h`, an actor made fixed) riding the sea from off one side to off the other in `ms`, the way `dir` goes, its bottom `o.lift` px above the screen's (put it `sea.H - n`: sunk n px in the waves); `o.dx` an offset, `o.span` the width it travels by (`w`: a smaller thing keeps its place by a bigger one), `o.bob` px up and down (three times across, `o.phase`), `o.still` the place (0 … 1) where it stays (a moored boat). Uses `run.fx`, never `run.move`. → Promise (`true` across) |
 
 ### Trees and gifts
 

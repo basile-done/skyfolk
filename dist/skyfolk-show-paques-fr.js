@@ -5,7 +5,7 @@ export const id = "paques-fr";
 export const helpers = ["eggs","route"];
 export default function (K) {
 "use strict";
-const { BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cardPass, castPass, defineSeason, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsFall, eggsOn, evening, firstBox, flyby, follow, fr, frameHtml, grid, groupPass, lazyArt, out, px, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cardPass, castPass, defineSeason, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsFall, eggsOn, evening, firstBox, flyby, follow, fr, frameHtml, grid, groupPass, lazyArt, line, out, px, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
 { // the show's own code
 // paques-fr: Pâques, Easter in France, Good Friday to Easter Monday (Good Friday: the belfry with its two bronze bells, calm; at dusk the bells grow small wings and fly away, the belfry empty; Holy Saturday: the silent, empty belfry, a child walks to it and looks; Easter Sunday: the bells fly back over the cards dropping chocolate eggs that land half behind them, then swing home in the belfry; children with baskets hunt the eggs, a pass each; Easter Monday, the day off: the full basket on a card, a parent and a child walk over the cards together)
 //

@@ -5,7 +5,7 @@ export const id = "opt-martie";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, bob, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //

@@ -5,7 +5,7 @@ export const id = "christmas";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, breath, cardPass, castPass, defineSeason, dots, dropOnCards, evening, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, rise, route, seasonFor, stamp, sweat, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, bob, breath, cardPass, castPass, defineSeason, dots, dropOnCards, evening, flyby, follow, fr, frameHtml, grid, lazyArt, line, out, puff, px, rise, route, seasonFor, stamp, sweat, upperCards } = K;
 { // the show's own code
 // christmas: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //

@@ -1,0 +1,18 @@
+Morning: three children, the doors, cakes and nuts into the cloth bags | pao-por-deus-pt:day,sunny,morning,mild,15
+Morning again: watch for the door that stays shut, the garlic and the scarecrow | pao-por-deus-pt:day,partlycloudy,morning,cool,11
+Dawn: setting out with empty bags, one door, a cake each | pao-por-deus-pt:day,sunny,dawn,cool,9
+Afternoon: pomegranates, full bags, the little one's bag carried for him | pao-por-deus-pt:day,cloudy,afternoon,mild,14
+Dusk on the 1st: nothing plays | pao-por-deus-pt:day,sunny,dusk,mild,13
+Rain: two umbrellas and the little one between them, short stops | pao-por-deus-pt:day,rainy,morning,cool,10
+Storm: one door, a hurry | pao-por-deus-pt:day,lightning-rainy,morning,mild,13
+Snow: white roof edges, footprints, steam from the cakes | pao-por-deus-pt:day,snowy,morning,freezing,-2
+Frost, dry: the one slip on a long walk, breath, steam from the cakes | pao-por-deus-pt:day,sunny,morning,freezing,-4
+Fog: a glow at each door | pao-por-deus-pt:day,fog,morning,cool,8
+Heat: doors ajar, sweat, no sunglasses | pao-por-deus-pt:day,sunny,afternoon,hot,32
+Eve, small hours: the dough kneaded by lamplight, the oven cold | pao-por-deus-pt:lead,clear-night,night,rising:1,cool,8
+Eve, dawn: kneading, the fig leaves laid on the board | pao-por-deus-pt:lead,sunny,dawn,cool,9
+Eve, morning: the cakes shaped on fig leaves, a small hand stopped | pao-por-deus-pt:lead,sunny,morning,mild,15
+Eve, afternoon: into the oven and out, one cake tasted | pao-por-deus-pt:lead,sunny,afternoon,mild,16
+Eve, dusk: the cloth over the cakes, the bags hung | pao-por-deus-pt:lead,sunny,dusk,cool,11
+Eve, night: all ready, the last embers | pao-por-deus-pt:lead,clear-night,night,rising:0,cool,8
+Eve in rain: the tray covered, the bags limp | pao-por-deus-pt:lead,rainy,afternoon,cool,10

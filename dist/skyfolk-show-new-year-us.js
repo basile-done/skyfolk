@@ -5,7 +5,7 @@ export const id = "new-year-us";
 export const helpers = ["fireworks","midnight","trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, midnightBeat, out, perches, px, rule, smallHours, snowTop, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, midnightBeat, out, perches, px, rule, smallHours, snowTop, sweat } = K;
 { // the show's own code
 // new-year-us: New Year in the United States, 31 Dec–1 Jan (31 Dec: a plain ball at the top of its pole on a card; a passer-by looks up at it in the morning and a crowd in winter coats gathers by it in the afternoon; in the evening the ball is lit and the crowd puts on paper hats, then the lit ball slides down the pole, confetti falls, horns and rattles sound and fireworks go up above the cards; 1 Jan: confetti lies on the cards, two of the crowd walk home in their hats in the small hours, a quiet walk by day and in the evening)
 //

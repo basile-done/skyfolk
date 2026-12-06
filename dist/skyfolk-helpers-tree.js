@@ -4,7 +4,7 @@ export const version = "0.2.6";
 export const family = "tree";
 export default function (K) {
 "use strict";
-const { DECOR, PAL, SEASONS, blank, dots, firstBox, frameHtml, lampsLit, out, paint, puff, px, stamp, upperCards } = K;
+const { $, DECOR, PAL, SEASONS, blank, dots, firstBox, frameHtml, lampsLit, line, out, paint, puff, px, stamp, upperCards } = K;
 { // the helpers' own code
 // tree: a fir dressed by stages, what stands under it and the wrappings after (treeArt, treeOn, treeDress, giftArt, giftsUnder, wrapsOn)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Trees and gifts".

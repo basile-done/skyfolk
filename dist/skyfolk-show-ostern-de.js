@@ -5,7 +5,7 @@ export const id = "ostern-de";
 export const helpers = ["eggs"];
 export default function (K) {
 "use strict";
-const { BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, harePass, lazyArt, mirror, out, puff, px, rise, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, puff, px, rise, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
 { // the show's own code
 // ostern-de: Ostern, Easter in Germany, Good Friday to Easter Monday (Good Friday: calm, only the twigs in a vase hung with blown, painted eggs; Holy Saturday: neighbours carry brushwood to a pile by day and light the Easter fire at dusk, then stand round it with bread on sticks; Easter Sunday: the brown hare with its pannier hides dyed eggs half behind the cards before it is light, a child with a basket hunts them from the morning, the lamb cake on a card; Easter Monday: the full basket and the cut cake, a child walks past with the basket, the hare hops by)
 //

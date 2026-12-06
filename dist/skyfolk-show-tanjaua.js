@@ -5,7 +5,7 @@ export const id = "tanjaua";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, line, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // tanjaua: Tânjaua de pe Mara, the ploughman's day (Maramureș, the Mara valley; the second Sunday of May; lead-up Friday: the plough team cuts the first furrow and the ploughman walks his cards; Saturday: the young men dress the yoke poles with birch, ribbons, a towel and a bell by a carved gate; Sunday: pairs of lads pull the ploughman on the plough's little cart to the stream, a pail splashes him for a rich year, a fiddler plays and the village dances; afterglow Monday: the poles carried home, green shoots in the furrow; in real rain the sky does the splashing)
 //

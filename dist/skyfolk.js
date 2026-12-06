@@ -73,18 +73,21 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   anul-nou, armindeni, boboteaza, bozic-rs, caloianul, chandeleur-fr,
- *   christmas, christmas-us, cucii, dauwtrappen-nl, dierendag-nl, dragobete,
- *   easter-us, fete-de-la-musique-fr, fireflies, florii, groundhog-day-us,
+ *   a-festa-pt, anul-nou, armindeni, boboteaza, bozic-rs, caloianul,
+ *   caretos-pt, chandeleur-fr, christmas, christmas-us, cucii, dauwtrappen-nl,
+ *   dia-da-espiga-pt, dierendag-nl, dragobete, easter-us, festa-da-coca-pt,
+ *   fete-de-la-musique-fr, fireflies, florii, fogaceiras-pt, groundhog-day-us,
  *   halloween-us, ignat, independence-day-us, jour-de-l-an-fr,
  *   junii-brasovului, karneval-de, kerst-nl, koningsdag-nl, lazarelul,
- *   martinstag-de, martisor, maslenita, mos-nicolae, new-year-us, noel-fr,
- *   nova-godina-rs, opt-martie, ostern-de, oud-en-nieuw-nl, paparuda,
+ *   madeiro-pt, maias-pt, maios-pt, martinstag-de, martisor, maslenita,
+ *   mos-nicolae, new-year-us, nicolinas-pt, noel-fr, nova-godina-rs,
+ *   opt-martie, ostern-de, oud-en-nieuw-nl, pao-por-deus-pt, paparuda,
  *   paques-fr, pasen-nl, paste, poisson-d-avril-fr, premier-mai-fr,
- *   prvi-maj-rs, quatorze-juillet-fr, rusalii, sambra-oilor, sanziene,
- *   sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de, silvester-de, snowman,
- *   sretenje-rs, tanjaua, thanksgiving-us, unu-iunie, vaskrs-rs,
- *   weihnachten-de, ziua-nationala
+ *   prvi-maj-rs, quatorze-juillet-fr, reis-pt, rusalii, sambra-oilor,
+ *   santo-antonio-pt, sanziene, sao-joao-pt, sao-martinho-pt,
+ *   senhora-da-agonia-pt, sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de,
+ *   silvester-de, snowman, sretenje-rs, tanjaua, thanksgiving-us, unu-iunie,
+ *   vaskrs-rs, vinte-e-cinco-de-abril-pt, weihnachten-de, ziua-nationala
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -560,6 +563,8 @@ const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
 const out = (g) => g.map((r) => r.join(""));
 const px = (g, x, y, ch) => { if (g[y] && x >= 0 && x < g[y].length) g[y][x] = ch; };
 const hl = (g, x0, x1, y, ch) => { for (let x = x0; x <= x1; x++) px(g, x, y, ch); };
+// The three pens of grid g: [P(x, y, ch) a pixel, H(x0, x1, y, ch) a row, V(x, y0, y1, ch) a column].
+const pen = (g) => [(x, y, ch) => px(g, x, y, ch), (x0, x1, y, ch) => hl(g, x0, x1, y, ch), (x, y0, y1, ch) => { for (let y = y0; y <= y1; y++) px(g, x, y, ch); }];
 // Dark glasses on a character (the hot look): per frame an overlay on its
 // outlined grid (paint it with ring: false), a dark line on row y from x0 to
 // x1 of the frame; at(f, i) → [y, x0, x1], or null: none on that frame.
@@ -597,6 +602,58 @@ function snowTop(frames, o = {}) {
     return g.map((r) => r.join(""));
   });
 }
+// A straight line of pixels on grid g from (x0, y0) to (x1, y1), both ends included.
+function line(g, x0, y0, x1, y1, ch) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+  for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
+}
+// A face's eyes on a frame: the lowest row holding skin, eye, skin, eye,
+// skin ("sksks") → [y, first eye x, last eye x]; one: a row holding "sks"
+// (a face in profile, one eye) counts too, [y, x, x]. None: null.
+function eyesOf(f, one = false) {
+  for (let y = f.length - 1; y >= 0; y--) {
+    const i = f[y].indexOf("sksks");
+    if (i >= 0) return [y, i + 1, i + 3];
+    const j = one ? f[y].indexOf("sks") : -1;
+    if (j >= 0) return [y, j + 1, j + 1];
+  }
+  return null;
+}
+// shadesOn's at for faces found by eyesOf: the dark line one pixel past each
+// outer eye; none on the frames in skip (a bow, a face hidden).
+const shadesAt = (skip = [], one = false) => (f, i) => { if (skip.includes(i)) return null; const e = eyesOf(f, one); return e && [e[0], e[1] - 1, e[2] + 1]; };
+// A small mark pinned on a figure's coat (a buttonhole flower, a badge): per
+// frame an overlay on its outlined grid (paint it with ring: false). The
+// mark's rows go `down` (2) rows under the collar (the first row that
+// o.row(r) says, default the first holding the coat colour), its right edge
+// one pixel inside the coat's front (right) edge on that row and the next
+// (o.out: that many pixels further out). No coat on a frame: none.
+function pinOn(frames, coat, mark, o = {}) {
+  const down = o.down != null ? o.down : 2, row = o.row || ((r) => r.includes(coat));
+  return frames.map((f) => {
+    const g = blank(f[0].length + 2, f.length + 2), y = f.findIndex(row);
+    if (y < 0) return g;
+    const xr = Math.min(f[y + down].lastIndexOf(coat), f[y + down + 1].lastIndexOf(coat));
+    return xr < 0 ? g : stamp(g, mark, xr + (o.out || 0) - mark[0].length + 1, y + down + 1);
+  });
+}
+// The basil pot of the June saints (manjerico), 9 × 14: 0 bare, 1 with its
+// folded paper flag on a stick, 2 the flag and the dome stroked flat on the
+// left. Colours of the show's palette: B basil, m its dapple, T clay, t its
+// shade, f the paper, H the verse on it, a the stick. more(P, H): pixels
+// added to the flagged frames (pen's pixel and row: a paper carnation).
+function basilPot(more) {
+  return [0, 1, 2].map((k) => {
+    const g = grid(9, 14), [P, H] = pen(g);
+    [5, 7, 9, 9, 9, 7, 5].forEach((w, i) => { const a = (9 - w) / 2; for (let x = a; x < a + w; x++) if (!(k === 2 && x < 4 && i === 0)) P(x, 3 + i, (x + i) % 3 ? "B" : "m"); });
+    H(1, 7, 10, "T"); for (let y = 11; y <= 13; y++) { H(2, 5, y, "T"); P(6, y, "t"); }
+    if (k) { P(6, 2, "a"); H(6, 8, 0, "f"); H(6, 8, 1, "f"); P(7, 1, "H"); if (more) more(P, H); }
+    return out(g);
+  });
+}
+// A clay jug (jarro), 6 × 8, its handle on the right: T clay, t its shade,
+// f the glaze's light.
+const CLAY_JUG = ["TTTT..", ".TTt..", "TTTTTT", "TfTTtT", "TfTTtT", "TTTTT.", ".TTt..", ".ttt.."];
 // Umbrella, 17 × 17: canopy and shaft (col 8 ends in the holder's hand). Any
 // character can carry it (LOOKS.dress).
 const UMBRELLA = [
@@ -713,6 +770,22 @@ function solarDate(next, at = Date.now()) {
   while (m <= at) m += 864e5;
   const d = new Date(m - 432e5);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+}
+
+// The hour after solar noon (the sun's highest point), read from the sun
+// entity as solarDate reads solar midnight: its next_noon, else 12 hours
+// before its next_midnight; a value already past counts from a day later.
+// → true from the last solar noon before time `at` (ms) for an hour, false
+// otherwise, null without a usable value. Never from the clock's hour.
+const NOON_HOUR = 36e5;
+function afterNoon(nextNoon, nextMidnight, at = Date.now()) {
+  const ms = (v) => (v instanceof Date ? v.getTime() : typeof v === "string" ? Date.parse(v) : NaN);
+  let m = ms(nextNoon);
+  if (!Number.isFinite(m)) m = ms(nextMidnight) - 432e5;
+  if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
+  while (m <= at) m += 864e5;
+  while (m - 864e5 > at) m -= 864e5;
+  return at - (m - 864e5) < NOON_HOUR;
 }
 
 // Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
@@ -2247,6 +2320,29 @@ const LOOKS = {
   },
 };
 
+// The wind, a shared look (in the core: the shows, the embers' smoke and the
+// wind family all read it): how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+// A family of wild weather (a storm, the exceptional), for a show's plan.
+const WILD = (f) => f === "storm" || f === "exceptional";
+// The time of day as one of six cells: 0 the small hours (night before
+// sunrise: ctx.rising), 1 dawn … 5 night (DAY_PHASES); 3 without a phase.
+const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : DAY_PHASES.indexOf(ctx.phase) + 1 || 3);
+// How a figure answers the sky: "palm" (a hand out: rain, a storm, snow,
+// the exceptional), else "nod"; o.warm: "warm" (hands rubbed) in the cold
+// and freezing bands; o.grey: "shrug" under a grey sky (cloudy, fog).
+const skyLook = (ctx, o = {}) => (["rain", "storm", "snow", "exceptional"].includes(ctx.family) ? "palm"
+  : o.warm && (ctx.band === "freezing" || ctx.band === "cold") ? "warm" : o.grey && (ctx.family === "cloudy" || ctx.family === "fog") ? "shrug" : "nod");
+
 // ---- the evening, the small hours, lamps lit (by the sun, never the clock)
 // Small checks several helper families and shows share (a family may use
 // only core names). The evening: dusk, or a night whose sun is not on its
@@ -2275,6 +2371,8 @@ function keepChoice(cards, chosen, max, ok = () => true) {
   }
   return vis.slice(0, max);
 }
+// A decoration's pick: only the card whose element is el.
+const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 // A card for a scene need px wide; o: avoid, own, room (px free above it,
@@ -2292,6 +2390,32 @@ function pickCard(cards, need, o = {}) {
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
+// A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
+const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// A decoration's data[k] (k "f": its frame) to v by a cross-fade of ms
+// (2000): its boxes as they are fade out over the boxes drawn anew (data.k
+// is v from the start), never a cut; at once while the decorations are not
+// shown. A call while a fade runs waits for it. → Promise (false once the
+// decoration or the run is gone in it; true with nothing to do).
+function fadeFrame(run, d, v, ms = 2000, k = "f") {
+  if (!d || d.dead) return Promise.resolve(true);
+  if (d.fading) return d.fading.then(() => fadeFrame(run, d, v, ms, k));
+  if (d.data[k] === v) return Promise.resolve(true);
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  d.data[k] = v;
+  DECOR.redraw(d);
+  for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
+    const e = old.get(c);
+    if (!e || e === b.el) continue;
+    d.g.insertBefore(e, b.el);
+    fades.push(run.fx(e, [{ opacity: 1 }, { opacity: 0 }], o).finished, run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], o).finished);
+  }
+  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  return (d.fading = Promise.all(fades).then(done, done));
+}
+// A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
+const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
+const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -2337,12 +2461,17 @@ const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;h
 // "Rules for every show"): glowHtml held still. o: opacity (fixed), bg
 // (another gradient), attrs (more attributes on it).
 const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` ${o.attrs}` : ""} style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;animation:none${o.opacity != null ? `;opacity:${o.opacity}` : ""}${o.bg ? `;background:${o.bg}` : ""}"></div>`;
-// A picture floating up from (x, y) and fading; o: dx, up, ms, delay, cls.
+// A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
+// up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
+// fullest), clear (held low enough that it never rises into the keep-clear
+// zone: for a parent fixed at the stage's origin).
 function rise(run, parent, sp, x, y, o = {}) {
-  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  const up = o.up || 30;
+  if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -2355,6 +2484,14 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// A point on an actor (a, or where actorAt says it is) from p = [x, y] in
+// its unmirrored box (viewport px).
+const onActor = (a, p) => ({ x: a.x + (a.d > 0 ? 1 : -1) * (p[0] - a.w / 2), y: a.y - a.h + 2 + p[1] });
+// A little up-and-down of an actor's body (a cast actor: its .sq layer) or
+// an element: translate(ax) through ys px (e.g. [0, 2, 0]); o: ms, or the
+// animation's options. → the Animation (none without one). nod: a nod, 2 px down and back.
+const bob = (run, a, ys, o = 450, ax = "Y") => { const el = a && (a.el ? a.el.sq : a); return el ? run.fx(el, ys.map((v) => ({ transform: `translate${ax}(${v}px)` })), typeof o === "number" ? { duration: o } : o) : null; };
+const nod = (run, a, ms = 450) => bob(run, a, [0, 2, 0], ms);
 // Is el on the page and shown (opacity 0.5 or more, as it is now)?
 const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
 // The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
@@ -2500,7 +2637,7 @@ async function cardPass(run, o) {
 // on cardPass's rules (a halt hops them all out at once); its calls resolve
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
-  const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
+  const live = new Set(), air = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
@@ -2538,12 +2675,14 @@ function cast(run, tied, o = {}) {
     }
   };
   // frame: -1 walk cycle, a frame, or { from, n, ms }; dir: the facing.
+  // The walk cycle of an actor with a.still (a frame) is that frame held;
+  // with a.carry (a frame), two frames from it at half the cycle (laden).
   C.pose = (a, frame, dir = a.d) => {
     a.walk.forEach((w) => w.cancel());
     a.walk = [];
     a.d = dir;
     a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    const f = frame === -1 ? { from: 0, n: a.n, ms: a.cycle } : frame;
+    const f = frame !== -1 ? frame : a.still != null ? a.still : a.carry ? { from: a.carry, n: 2, ms: a.cycle / 2 } : { from: 0, n: a.n, ms: a.cycle };
     a.strips.forEach((img) => {
       if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
       const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
@@ -2554,6 +2693,15 @@ function cast(run, tied, o = {}) {
   C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
   // Another sheet of the same size for the body (a hat comes off).
   C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  // Pin one more strip on the body mid-scene (an overlay on its frame grid,
+  // data-look=name): it shows the body's frame now and steps with it from
+  // the next pose. → the img.
+  C.wear = (a, sp, name) => {
+    const img = run.wear(a.el, sp, null, null, name);
+    img.style.transform = a.strips[0] ? a.strips[0].style.transform : "";
+    a.strips = a.el.querySelectorAll("img.st");
+    return img;
+  };
   C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
   // Walk to x1 on leg g (footprints in its snow cap).
   C.walk = (a, g, x1, speed = a.speed) => {
@@ -2581,6 +2729,26 @@ function cast(run, tied, o = {}) {
     a.x = x1;
     a.y = y1;
     return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
+  };
+  // A picture (frame f of sp) thrown on the stage along arcFrames from `from`
+  // to `to` (its bottom centre; o.mid: its centre), lift px, in ms: o.wait ms
+  // shown at `from` first (frame o.f0), o.spin degrees turned in flight,
+  // o.attrs. Removed when it lands (o.keep: left there) and on a halt.
+  // → true (o.keep: the element) once landed, false if halted.
+  C.toss = async (sp, f, from, to, lift, ms = 700, o = {}) => {
+    const dy = o.mid ? sp.h / 2 : sp.h, at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - dy)}px)` });
+    const el = frameEl(sp, o.f0 != null ? o.f0 : f, 0, 0, { attrs: o.attrs });
+    let ok = false;
+    Object.assign(el.style, at(from.x, from.y));
+    run.stage.appendChild(el);
+    air.add(el);
+    try {
+      if (o.wait && !(await C.wait(o.wait))) return false;
+      setFrame(el, sp, f);
+      if (o.spin) run.fx(el.firstChild, [{ transform: "rotate(0deg)" }, { transform: `rotate(${o.spin}deg)` }], { duration: ms });
+      ok = await C.move(el, arcFrames(from, to, lift, at), ms);
+      return ok && (o.keep ? el : true);
+    } finally { if (!ok || !o.keep) { el.remove(); air.delete(el); } }
   };
   // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
   C.hold = async (list, ms, every = 420) => {
@@ -2623,6 +2791,8 @@ function cast(run, tied, o = {}) {
     for (const an of live) stop(an);
     live.clear();
     for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    for (const el of air) el.remove();
+    air.clear();
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
@@ -2635,8 +2805,15 @@ function cast(run, tied, o = {}) {
   };
   return C;
 }
+// A scene's script stops (halted, the window over) by throwing STOP:
+// $(p) throws it when p resolves false (→ true otherwise); safe(f) runs f()
+// (or awaits a promise) and turns STOP into false, other errors go on.
+const STOP = Object.freeze({ stop: true });
+const $ = async (p) => { if (!(await p)) throw STOP; return true; };
+const safe = (f) => new Promise((ok) => ok(typeof f === "function" ? f() : f)).catch((e) => { if (e === STOP) return false; throw e; });
 // A scene of several actors: script(C, legs, cards) on a route from o.side
-// (o.cards, o.pad) or o.legs; legs null without cards. → true if it ended.
+// (o.cards, o.pad) or o.legs; legs null without cards; a STOP it throws
+// ends it quietly. → true if it ended.
 async function castPass(run, o, script) {
   const cards = o.cards || DECOR.forPass(run.owner);
   const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
@@ -2645,7 +2822,7 @@ async function castPass(run, o, script) {
   run.tied = !!legs;
   if (legs) C.watch();
   try {
-    await script(C, legs, cards);
+    await safe(() => script(C, legs, cards));
   } finally {
     C.done = true;
     if (C.hops) await C.hops;
@@ -2659,8 +2836,12 @@ async function castPass(run, o, script) {
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
 // the shows play above a lower strip, the path also keeps FLY_GAP +
-// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
-// both cannot hold, the strip wins.
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed. Where
+// the path climbs or falls more than the band between the top bar and the
+// strip holds, it is squashed upright into the band (same ends along u,
+// heights scaled), and only where even the sprite does not fit the band
+// does the strip win (docs/DECISIONS.md, "A weather card lower on the
+// dashboard").
 const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
@@ -2673,14 +2854,24 @@ function clearPath(run, path, h, high = false, o = {}) {
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity, up = Infinity;
+  let s = -Infinity, up = Infinity, hmax = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= 48; i++) {
     const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
     s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
     if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
+    hmax = Math.max(hmax, half); lo = Math.min(lo, yv); hi = Math.max(hi, yv);
   }
-  if (up < s) s = up; // no room for both: keep the strip clear
-  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (up < s) {
+    // No room for both as it is: squash its heights into the band between
+    // the top bar and the strip; if the sprite itself does not fit, keep
+    // the strip clear.
+    const top = ((z.y + FLY_GAP + hmax) / vh) * 100, bottom = ((under - FLY_GAP - FLY_TRAIL - hmax) / vh) * 100;
+    if (bottom > top && hi > lo) {
+      const k = Math.min(1, (bottom - top) / (hi - lo)), a = top - k * lo;
+      return Object.assign((t) => { const q = path(t); return { ...q, yv: a + k * q.yv }; }, { cleared: a + k * lo - lo, squashed: k });
+    }
+    s = up;
+  } else if (!(s > 0)) s = up < 0 ? up : 0;
   if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
@@ -2764,7 +2955,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
@@ -2885,7 +3076,7 @@ function cardSettings(raw, table = SETTINGS) {
 // (PENDING_KEY: { id, path, config }); once the dialog has saved it, this
 // page moves the config into the Skyfolk card's entry and takes the key
 // away again, in one more save of the dashboard (the ordinary save Home
-// Assistant's own editors make, started by the user's Save). Nothing else
+// Assistant's own editors make, started by a click on Save). Nothing else
 // is ever written, and nothing is requested.
 //
 // A path is a list of keys from the dashboard's config down to a card:
@@ -3245,22 +3436,27 @@ function defineSeason(spec) {
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
+  {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8","about":"In Madeira Christmas is simply the Feast, and it lasts a month: nine masses before dawn, and on the night of the 23rd all Funchal at the market buying fruit and flowers and singing."},
   {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Romania sees the old year out on 31 December. Children go from house to house with Plugușorul, a wish for a rich harvest, and on 1 January they bring good luck with the sorcova, a stick of paper flowers."},
   {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2","about":"On 1 May villages across Romania keep Armindeni, the welcome of summer. A green branch or pole is set up at the gate, and people go out into the fields to eat, drink and dance."},
   {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Boboteaza, on 6 January, is the Orthodox Epiphany and often the coldest time of the year. Young men dive into icy water for a wooden cross, and the next day everyone named Ion has a name day."},
   {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Serbian Christmas falls on 7 January. A young oak branch is brought into the house with straw for the floor, and the first visitor of the morning stirs the fire for luck."},
   {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2","about":"Caloianul is an old rain custom of the south. Girls shape a small clay doll, bury it under flowers and later set it on the water, so that the rain will come for the crops."},
+  {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8","about":"In the village of Podence, carnival belongs to the Caretos: masked figures in suits of red, yellow and green wool fringes, swinging belts of cowbells as they run through the streets."},
   {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"La Chandeleur, on 2 February, is crêpe day in France. Tradition says to toss the first crêpe with a coin in the other hand for a good year, and the day's sky is read for the rest of winter."},
   {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Romanian Christmas is the season of carols. Children carry a paper star from door to door, Santa brings the gifts, and after the day the goat and the bear dance their way through the village."},
   {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"American children hang stockings by the fireplace on Christmas Eve and leave cookies and milk for Santa Claus. In the morning the stockings are full and the presents wait by the tree."},
   {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2","about":"Cucii opens Lent in a village of Muntenia. Young men in tall flowered masks run through the streets with bells on their belts to chase winter away and wish everyone health."},
   {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On Ascension Day many Dutch people get up before sunrise to walk or cycle through the dewy fields, often ending with breakfast outdoors."},
+  {"id":"dia-da-espiga-pt","name":"Dia da Espiga","date":["westernEaster",39,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On Ascension Thursday people pick a small bunch in the fields: wheat for bread, olive for peace, poppies for love, daisies for gold and silver. It hangs indoors for a year."},
   {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 4 October the Dutch spoil their pets: a bone for the dog, fish for the cat, an extra carrot for the rabbit and a longer walk."},
   {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Dragobete, on 24 February, is the Romanian day of love. Folk belief says the birds choose their mates on this day, and young people pick the first snowdrops for each other."},
   {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On Easter morning American children find baskets of coloured eggs and sweets from the Easter Bunny, then hunt for eggs hidden in the grass."},
+  {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8","about":"On Corpus Christi the town of Monção stages a fight between a knight on a white horse and the Coca, a great green dragon. If the knight wins, the farm year will be good."},
   {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 21 June, the longest day, anyone in France may play music in the street. Bands and singers of every kind fill squares and corners until late at night."},
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1","about":"An everyday show: on a clear, mild night without a holiday, fireflies drift over the dashboard while a cat tries to catch one."},
   {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Florii is Palm Sunday in the Orthodox calendar, one week before Easter. Willow twigs with fresh catkins are taken home, and everyone named after a flower celebrates a name day."},
+  {"id":"fogaceiras-pt","name":"Festa das Fogaceiras","date":["fixed",1,20,1,20],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Aveiro","Santa Maria da Feira"],"since":"0.2.8","about":"Every 20 January Santa Maria da Feira keeps a vow made against the plague. Girls in white carry sweet loaves shaped like the castle's towers on trays on their heads."},
   {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 2 February a groundhog comes out of its burrow to judge the season. If it sees its shadow, there are six more weeks of winter; if not, spring comes early."},
   {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On the evening of 31 October American children dress up in costumes and go from door to door asking \"Trick or treat?\" past carved pumpkins lit by candles."},
   {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Ignat, on 20 December, is when Romanian farm households start getting the Christmas table ready. In this show the pig sees the plan coming and always gets away."},
@@ -3271,16 +3467,21 @@ const SHOW_FACTS = [
   {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"The Netherlands keeps two Christmas days. The first is for a long family dinner at home, the second for visits and a second dinner."},
   {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"King's Day is the Dutch king's birthday and the whole country dresses in orange. Anyone may sell on the street that day, and children sell their old toys from a blanket."},
   {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2","about":"On the Saturday before Palm Sunday, girls in Dobrogea go from house to house singing the song of Lazarus. They dance in a chain and are given eggs, flour or a coin."},
+  {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8","about":"In the hill towns near the Spanish border, young men haul tree trunks into the village for Christmas Eve. The pile is lit at midnight and burns through the night."},
+  {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On the night before 1 May, yellow broom goes on doors and windows to keep out 'the May', a bringer of fevers that comes at daybreak. Everyone rises early and eats first thing."},
+  {"id":"maios-pt","name":"Os Maios","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Algarve"],"since":"0.2.8","about":"On 1 May the eastern Algarve wakes to life-size straw dolls, the maios, posed at doors and along the road in scenes of everyday life, each with a verse poking fun at the year."},
   {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On the evening of 11 November children walk through the dark with paper lanterns, singing, behind a rider in a red cloak who plays St Martin. The walk ends at a bonfire with sweet bread."},
   {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On 1 March Romanians give each other a mărțișor, a small token on a red-and-white cord, to welcome spring. The first nine days belong to Baba Dochia, an old woman of legend who sheds a coat a day."},
   {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2","about":"Maslenița is the pancake week of the Lipovan Russians of Dobrogea, the last week before Lent. It ends on a Sunday when everyone asks each other for forgiveness."},
   {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On the night before 6 December, Romanian children polish their boots and set them out. In the morning Moș Nicolae has filled them with sweets, and sometimes leaves a twig as a gentle warning."},
   {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Americans count down the last minute of the year together. At midnight there are cheers, horns, confetti and paper hats, and in the South a plate of black-eyed peas for luck."},
+  {"id":"nicolinas-pt","name":"Nicolinas","date":["fixed",11,29,12,7],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Guimarães"],"since":"0.2.8","about":"The students of Guimarães keep their own festival for Saint Nicholas. Thousands with drums follow a tall pine trunk pulled by oxen; later boys lift apples on lances to balconies."},
   {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"French Christmas centres on a long supper on the evening of 24 December, ending with a log-shaped cake. Children leave their shoes by the tree for Père Noël to fill."},
   {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"New Year is the first holiday of the Serbian year and the feast of the decorated tree. Deda Mraz brings children a packet of sweets and a toy, and towns count down to midnight."},
   {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"8 March is Women's Day in Romania. Children bring flowers and cards to their mothers, grandmothers and teachers."},
   {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"At German Easter a hare is said to hide painted eggs in the garden for the children to hunt. Fires of pruned branches are lit on the evening before."},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"The Dutch see the year out with oliebollen, round doughnuts fried in oil. On New Year's Day thousands run into the cold North Sea."},
+  {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On All Saints' Day, 1 November, children go door to door with cloth bags asking for Pão-por-Deus, bread for God's sake: small cakes, figs, walnuts or chestnuts."},
   {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2","about":"Paparuda is a rain-calling dance of the south. A child dressed in green leaves dances from house to house and the hosts pour water over them, so that the summer rain will come."},
   {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"In France the church bells fall silent before Easter and are said to fly to Rome. On Easter morning they return and drop eggs in the gardens for the children to find."},
   {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Dutch Easter is a spring feast of eggs. Painted and chocolate eggs are hidden for the children, said to be brought by the Easter hare, and a sweet Easter loaf is on the table."},
@@ -3289,9 +3490,14 @@ const SHOW_FACTS = [
   {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street."},
   {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 1 May Serbians go out early to the parks, woods and lakes for the May Day outing. Families set up tents, spread blankets and light the grill."},
   {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"14 July is France's national day. Towns hold a ball on the eve, often at the fire station, then long tables, a torchlit walk and fireworks after dark."},
+  {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"In early January neighbours sing the Janeiras door to door, wishing each house a good year. On 6 January families share the king cake; whoever finds the bean brings next year's."},
   {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Rusalii is the Orthodox Pentecost, fifty days after Easter. Green branches hang at the gates, and troupes of Călușari dance their leaping dance with bells and sticks."},
   {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2","about":"Sâmbra oilor is the shepherds' spring feast of Maramureș and Oaș. The flocks gather before going up to the summer pasture, and the milk of each owner's ewes is measured on a notched stick."},
+  {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8","about":"On 12 June Lisbon's old quarters eat grilled sardines under paper garlands, and each sends a troupe with arches and lanterns down the Avenida. Children build little doorstep altars."},
   {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sânziene, on 24 June, is midsummer in Romania. Girls weave wreaths of yellow bedstraw and toss them onto the roofs, and legend says the Sânziene fairies dance on that night."},
+  {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8","about":"Saint John's night, 23 June, is the great night of the Portuguese June. Porto and Braga party in the streets till morning, with fires, pots of basil, paper balloons and squeaking hammers."},
+  {"id":"sao-martinho-pt","name":"São Martinho","date":["fixed",11,11,11,11],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On 11 November friends roast chestnuts on an open fire and taste the new wine, smudging each other with soot. The mild, bright days around it are Saint Martin's summer."},
+  {"id":"senhora-da-agonia-pt","name":"Romaria da Senhora d'Agonia","date":["fixed",8,20,8,20],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Viana do Castelo"],"since":"0.2.8","about":"In Viana do Castelo the fishermen's families lay carpets of coloured salt along their streets the night before 20 August. Next day decorated boats follow their patroness to sea."},
   {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sfântul Andrei, on 30 November, is a night of old beliefs in Romania. Garlic is hung to keep wolves and spirits away, and wheat is sown in a dish to foretell the coming year."},
   {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sfântul Ilie, on 20 July, is the day of Elijah, who in folk belief drives the thunder across the sky in a fiery cart. It is also when beekeepers take the first honey of the summer."},
   {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On 15 August Romania keeps the feast of the Virgin Mary, with walks to the monasteries. The same day is Navy Day on the coast, with ships dressed in flags."},
@@ -3303,6 +3509,7 @@ const SHOW_FACTS = [
   {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Thanksgiving, on the fourth Thursday of November, is the great American family meal. People travel home for roast turkey with all the trimmings and pumpkin pie."},
   {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"1 June is Children's Day in Romania, a day off school for play outdoors. Kites, balloons, soap bubbles and chalk drawings fill the streets."},
   {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Vaskrs, Orthodox Easter, is the biggest feast of the Serbian year. Eggs are dyed red, the first one is kept all year for the house, and at breakfast everyone taps eggs to see whose holds."},
+  {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On 25 April an almost bloodless coup ended Portugal's dictatorship, and soldiers put red carnations in their rifles. Each year crowds walk through Lisbon with a carnation on the lapel."},
   {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"German Christmas is prepared through four weeks of Advent. On the evening of 24 December the children wait outside a closed door until the tree is lit, then the presents are opened."},
   {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"1 December is Romania's National Day. Houses hang the flag, people dance the hora in folk costume, and a pot of beans with smoked meat is shared."},
 ];
@@ -3314,13 +3521,13 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
 // The calendars a show can name, with their names for people.
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", serbia: "Serbia", usa: "United States" });
+const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
 // Followed without shows.cultures: the whole first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to: a new card starts with its home's calendar (stubShows).
-const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", serbia: "RS", usa: "US" });
+const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
 // The shows part a new card starts with, from hass.config.country: {} for a
 // home in Romania (no shows.cultures means Romania) or when the country is
 // not known; the home's calendar; or no calendar (cultures: [], the
@@ -3588,8 +3795,18 @@ function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
-    rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, noon: typeof sc.noon === "boolean" ? sc.noon : null, wet: wetOf(o), temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
+}
+// How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
+// forced by a preview's puddles); 0 with puddles: false, before any state,
+// or on any error.
+function wetOf(o) {
+  try {
+    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+  } catch (e) {
+    return 0;
+  }
 }
 // What play() and decorations get: the weather context plus the beat.
 function beatCtx(o, b) {
@@ -3660,7 +3877,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ ARC, ARC_SLOPE, CALENDAR, CAPS, CSS, DATE, DECOR, FIREFLY, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, ShowRun, UMBRELLA, actorAt, actorNamed, arcFrames, blank, boxesOf, breath, breather, byTop, cardPass, cast, castPass, clearPath, defineSeason, dots, dropOnCards, evening, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, kit, lampsLit, lazyArt, mirror, orthodoxEaster, out, ownCard, padTo, paint, particle, perches, pickCard, platforms, puff, px, rise, route, rule, seasonFor, setFrame, shadesOn, sharedArt, shown, skyFlash, smallHours, snowTop, stamp, steadyGlowHtml, sweat, upperCards, wearFrame, westernEaster, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, rise, route, rule, safe, seasonFor, setDecor, setFrame, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, stamp, steadyGlowHtml, sweat, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -4047,7 +4264,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, label }. Never throws.
@@ -4062,6 +4279,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const kind = (t) => {
       if (t === "force") return ["force", true];
       if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
+      if (/^noon(:[01])?$/.test(t)) return ["noon", t.length > 4 ? t.slice(5) === "1" : true];
       if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
         const [y, m, d] = t.split("-").map(Number), dt = new Date(y, m - 1, d, 12);
@@ -4077,7 +4295,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : want === "rising" && /^[01]$/.test(t) ? ["rising", t === "1"] : kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -4089,7 +4307,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, o.noon != null ? (o.noon ? "noon" : "noon 0") : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;
@@ -4265,13 +4483,17 @@ class SkyfolkCard extends HTMLElement {
     const phaseBy = SF.PHASE[o.phase] || sun ? "sun" : "weather";
     // A forced phase takes the sun's `rising` only when that is forced too.
     const rising = SF.rising(phase, SF.PHASE[o.phase] && o.rising == null ? null : sun);
+    // The hour after solar noon (afterNoon): forced (preview noon), else
+    // unknown with a forced phase or elevation, else from the sun entity.
+    const sa = sun && sun.attributes;
+    const noon = o.noon != null ? !!o.noon : SF.PHASE[o.phase] || o.elevation != null || !sa ? null : afterNoon(sa.next_noon, sa.next_midnight);
     // No weather entity at all (none set, none found): a clear sky plays, and
     // the strip says what is missing (docs/DECISIONS.md, "The sky"). A set
     // entity that is missing or unavailable keeps the neutral sky.
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
@@ -4560,7 +4782,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -4698,7 +4920,7 @@ function editorPreview(pick) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, dashReadOnly, followedGroups, isEveryday, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource });
+const todayKit = () => ({ $, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, dashReadOnly, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
   failed: (e) => (e && e.sfVersion
@@ -4812,7 +5034,7 @@ export const __test = Object.freeze({
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
-  CALENDAR, DAY, DATE, solarDate, resolveAll, forcedBeat, parsePick,
+  CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,

@@ -5,7 +5,7 @@ export const id = "siebenschlaefer-de";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, evening, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, evening, eyesOf, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // siebenschlaefer-de: Siebenschläfertag, 27 June (one day): a dormouse reads the real sky as a seven-week forecast, lays today's weather out seven times along a card and reacts; asleep in its nest by day, out on the cards at night
 //

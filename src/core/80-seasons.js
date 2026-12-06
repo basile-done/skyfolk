@@ -149,13 +149,13 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
 // The calendars a show can name, with their names for people.
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", serbia: "Serbia", usa: "United States" });
+const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
 // Followed without shows.cultures: the whole first calendar, for good, so no
 // dashboard changes when a second one ships (dev/EDITOR.md, question 2).
 const DEFAULT_CULTURES = Object.freeze(["romania"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to: a new card starts with its home's calendar (stubShows).
-const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", serbia: "RS", usa: "US" });
+const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
 // The shows part a new card starts with, from hass.config.country: {} for a
 // home in Romania (no shows.cultures means Romania) or when the country is
 // not known; the home's calendar; or no calendar (cultures: [], the
@@ -423,8 +423,18 @@ function seasonCtx(o) {
   const sc = o._sc || {};
   return {
     date: o._date(), condition: sc.condition, family: SF.FAMILY[sc.condition] || "cloudy", band: sc.band, phase: sc.phase, phaseBy: sc.phaseBy === "weather" ? "weather" : "sun",
-    rising: sc.rising === undefined ? null : sc.rising, temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
+    rising: sc.rising === undefined ? null : sc.rising, noon: typeof sc.noon === "boolean" ? sc.noon : null, wet: wetOf(o), temperature: sc.tempC, feelsLike: sc.feelsC, dark: !!sc.dark,
   };
+}
+// How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
+// forced by a preview's puddles); 0 with puddles: false, before any state,
+// or on any error.
+function wetOf(o) {
+  try {
+    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+  } catch (e) {
+    return 0;
+  }
 }
 // What play() and decorations get: the weather context plus the beat.
 function beatCtx(o, b) {

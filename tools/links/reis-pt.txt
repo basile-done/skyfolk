@@ -1,0 +1,20 @@
+4 Jan, afternoon: three neighbours, two doors, chestnuts and apples into the basket | reis-pt:lead:0,cloudy,afternoon,cool,11
+4 Jan, afternoon again: watch for the door that stays shut, the sour note and the shrug | reis-pt:lead:0,partlycloudy,afternoon,cool,12
+4 Jan, dawn: tuning up, a wrong note, a door ajar | reis-pt:lead:0,sunny,dawn,cold,5
+4 Jan, morning: the first door, chestnuts or an apple | reis-pt:lead:0,sunny,morning,cool,9
+5 Jan, dusk: the drum joins, three doors, lit panes, the sausage and the jug | reis-pt:lead:1,sunny,dusk,cold,7
+5 Jan, evening: the round by window light, the jug, a last chord | reis-pt:lead:1,clear-night,night,rising:0,cold,4
+5 Jan, small hours: the way home, one chord too many | reis-pt:lead:1,clear-night,night,rising:1,cold,3
+6 Jan, small hours: the boy peeks under the cloth | reis-pt:day:0,clear-night,night,rising:1,cold,3
+6 Jan, dawn: the cloth comes off the cake | reis-pt:day:0,sunny,dawn,cold,5
+6 Jan, morning: asked in, the cake cut, the bean found | reis-pt:day:0,sunny,morning,cool,10
+6 Jan, afternoon: second helpings, the first garland into the box | reis-pt:day:0,cloudy,afternoon,cool,12
+6 Jan, dusk: the last slice has the bean, the box is shut | reis-pt:day:0,partlycloudy,dusk,cool,9
+6 Jan, evening: bare doors, the bean, the box carried off | reis-pt:day:0,clear-night,night,rising:0,cold,5
+Rain: two umbrellas, the guitar in its bag, a short song | reis-pt:lead:1,rainy,dusk,cool,9
+Storm: one door, a hurry | reis-pt:lead:1,lightning-rainy,afternoon,cool,10
+Snow: white roof edges, footprints, breath while they sing | reis-pt:lead:1,snowy,dusk,freezing,-3
+Fog: a glow at every door | reis-pt:lead:0,fog,morning,cold,4
+Heat: doors ajar, sweat, the tambourine as a fan | reis-pt:day:0,sunny,afternoon,hot,33
+Hurried table in a storm on the day: no door, one slice, umbrellas put away | reis-pt:day:0,lightning-rainy,morning,cool,9
+Freezing and dry on the day: one slip on the ice | reis-pt:day:0,sunny,afternoon,freezing,-4
