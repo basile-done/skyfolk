@@ -221,8 +221,9 @@ failure with a one-line description, through the `gh` command line and the
 account signed in there (no token is stored; `tests/tools/post-status.mjs`).
 For a failed run the status links a secret gist (not listed, readable by
 whoever has the link) holding `summary.md` alone, and only when
-`tools/privacy-check.sh` finds nothing in it; otherwise the status says the
-summary was withheld. Nothing is posted for a run with uncommitted changes or
+`tools/privacy-check.sh` finds nothing in it (with the repository's word
+list; without one the check does not run and the summary is withheld);
+otherwise the status says the summary was withheld. Nothing is posted for a run with uncommitted changes or
 for a commit GitHub does not have yet: push it, then run
 `node tests/tools/post-status.mjs <the run's folder>`. The status is
 information; the check a pull request must pass is still "Skyfolk tests".
