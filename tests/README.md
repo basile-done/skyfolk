@@ -84,7 +84,19 @@ npm run test:full -- --no-post       # no commit status on GitHub
 node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
 npm run test:full -- --shards 3,7    # only these shards, after the unit tests
 npm run test:full -- --skip-unit     # the browser shards only
+npm run test:full -- --unit          # the unit tests too, even when they passed on this commit
 ```
+
+**The unit tests run once per commit.** When they pass in a full run on a
+clean tree (no change the commit does not hold: staged, unstaged or
+untracked), the run records the commit in `test-results/unit-passed.json`
+(git-ignored). The next full run skips them only when `HEAD` is that commit
+and the tree is still clean, and says so on its first lines ("unit tests:
+skipped: passed on this commit (…) with a clean tree") and in `summary.md`
+("skipped (passed on this commit before)"). Any other case runs them as
+before, and the console says why. The build check (`npm run build:check`)
+runs every time. `--unit` runs the unit tests anyway. GitHub Actions does
+not use the record: it runs them on every pull request to `main`.
 
 It writes `test-results/full-run/<date>_<time>/` (git-ignored):
 
@@ -149,7 +161,9 @@ only the setup each runner does (`npm ci`, installing Chromium) is done once
 by hand. `tests/unit/shards.test.mjs` fails when the workflow's `run:` lines,
 its shard matrix or its time limits differ from the runner's.
 
-**It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`)
+**It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`;
+a run that skipped the unit tests because they passed on the same commit is
+a whole run, and its status says "unit tests from an earlier run")
 it sets the commit status `local-full-suite` on the tested commit, success or
 failure with a one-line description, through the `gh` command line and the
 account signed in there (no token is stored; `tests/tools/post-status.mjs`).

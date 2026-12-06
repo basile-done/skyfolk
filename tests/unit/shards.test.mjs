@@ -10,7 +10,7 @@ import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, shardCommand } from "../tools/full-run.mjs";
+import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, shardCommand, unitSkip, readUnitMarker, UNIT_MARKER } from "../tools/full-run.mjs";
 import { describe, privacyHits } from "../tools/post-status.mjs";
 import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
 import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF, SEASON_INDEX } from "../tools/timings.mjs";
@@ -256,9 +256,28 @@ test("the local full run runs exactly the workflow's commands", () => {
   for (const c of [...UNIT_STEPS.map((s) => s[1]), shardCommand(1, 2)]) assert.ok(pkg.scripts[c.split(" ")[2]], `package.json has ${c}`);
 });
 
+// The unit step is skipped only when it passed on this commit with a clean
+// tree; --unit runs it anyway.
+test("full-run: the unit tests are skipped only after a pass on this very commit, with a clean tree", () => {
+  const head = "a".repeat(40), marker = { sha: head, at: "2026-12-06T03:24:21.000Z", tests: 3199 };
+  assert.deepEqual(unitSkip({ head, clean: true, marker }), { skip: true, why: `passed on this commit (aaaaaaa) with a clean tree, ${marker.at}, 3199 tests` });
+  assert.equal(unitSkip({ head, clean: false, marker }).skip, false, "uncommitted changes");
+  assert.match(unitSkip({ head, clean: false, marker }).why, /changes/);
+  assert.equal(unitSkip({ head: "b".repeat(40), clean: true, marker }).skip, false, "another commit");
+  assert.match(unitSkip({ head: "b".repeat(40), clean: true, marker }).why, /aaaaaaa, not this commit/);
+  for (const m of [null, undefined, {}]) assert.deepEqual(unitSkip({ head, clean: true, marker: m }), { skip: false, why: "no earlier pass recorded" });
+  assert.deepEqual(unitSkip({ head, clean: true, marker, force: true }), { skip: false, why: "--unit: run anyway" });
+  assert.equal(unitSkip({ head, clean: false, marker: null, skipUnit: true }).skip, true, "--skip-unit skips whatever the marker");
+  // the marker lives in a git-ignored place; a missing or broken one reads as none
+  assert.match(path.relative(ROOT, UNIT_MARKER).replace(/\\/g, "/"), /^test-results\//);
+  assert.match(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"), /^test-results\/$/m);
+  assert.equal(readUnitMarker(path.join(ROOT, "no-such-folder", "unit-passed.json")), null);
+});
+
 test("post-status: the one-line description and the privacy check's hits", () => {
   const shard = (n, ok, failing = []) => ({ name: `shard ${n}/32`, ok, failing, counts: { tests: 10 } });
   assert.equal(describe({ ok: true, minutes: 24.5, steps: [{ name: "unit tests", ok: true, counts: { tests: 1933 } }, shard(1, true), shard(2, true)] }), "passed: 1953 tests, 2 shards, 24.5 min");
+  assert.equal(describe({ ok: true, minutes: 20, steps: [{ name: "unit tests", ok: true, skipped: true }, shard(1, true)] }), "passed: 10 tests, 1 shards, 20 min, unit tests from an earlier run");
   assert.equal(describe({ ok: false, steps: [shard(1, true), shard(7, false, ["a (x.test.mjs)", "b"]), shard(9, false, ["c"])] }), "failed: 2 steps (7, 9), 3 failing tests");
   assert.ok(describe({ ok: false, steps: Array.from({ length: 32 }, (_, i) => shard(i + 1, false, ["x"])) }).length <= 140);
   assert.deepEqual(privacyHits(["== MUST BE EMPTY ==", "(no .privacy-local file: only the generic rules were checked)", "== last commit ==", "x"].join("\n")), []);

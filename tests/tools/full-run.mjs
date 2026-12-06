@@ -8,12 +8,15 @@
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
 //   npm run test:full -- --skip-unit      # browser shards only
+//   npm run test:full -- --unit           # the unit tests even when they passed on this commit
 //   npm run test:full -- --no-post        # no commit status on GitHub
 //   npm run test:full -- --compare test-results/full-run/<date>_<time>   # times against that run
 //
 // Steps: the workflow's own commands (WORKFLOW below), in its order:
 //   1. npm run build:check ("dist/ is what src/ builds");
-//   2. npm run test:unit (25-minute limit, as the workflow's "unit" job);
+//   2. npm run test:unit (25-minute limit, as the workflow's "unit" job),
+//      skipped when it passed before on this very commit with a clean tree
+//      (UNIT_MARKER, unitSkip below; --unit runs it anyway);
 //      when 1 or 2 fails, the browser shards do not run (the workflow's
 //      "browser" job needs "unit");
 //   3. the test builds (node dev/build.mjs --test), once for every shard:
@@ -87,6 +90,23 @@ export const UNIT_STEPS = [
   ["dist is what src builds", WORKFLOW.unit[1], "build-check.log"],
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
+// A passed unit step leaves UNIT_MARKER (git-ignored, under test-results/):
+// the commit it passed on. The next full run skips the unit tests only when
+// HEAD is that commit and the tree is clean, both when the unit tests passed
+// and now (no change, staged, unstaged or untracked, that the commit does not
+// hold). --unit runs them anyway; --skip-unit skips them whatever the marker.
+export const UNIT_MARKER = path.join(ROOT, "test-results", "unit-passed.json");
+export function unitSkip({ head, clean, marker, force = false, skipUnit = false }) {
+  if (skipUnit) return { skip: true, why: "--skip-unit" };
+  if (force) return { skip: false, why: "--unit: run anyway" };
+  if (!marker?.sha) return { skip: false, why: "no earlier pass recorded" };
+  if (marker.sha !== head) return { skip: false, why: `the last pass was on ${marker.sha.slice(0, 7)}, not this commit` };
+  if (!clean) return { skip: false, why: "the tree has changes the commit does not hold" };
+  return { skip: true, why: `passed on this commit (${head.slice(0, 7)}) with a clean tree, ${marker.at}${marker.tests ? `, ${marker.tests} tests` : ""}` };
+}
+export function readUnitMarker(file = UNIT_MARKER) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
+}
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
 // LOCAL_COUNT shards (32, the widest plan), by default all at once with the GPU
 // (still started STAGGER_SECONDS apart), one per three CPU threads without
@@ -124,7 +144,8 @@ function parseArgs(argv) {
   const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const count = at("--count") ? +at("--count") : LOCAL_COUNT;
   if (!Number.isInteger(count) || count < 1) throw new Error(`--count needs a positive integer, not ${at("--count")}`);
-  const o = { post: !argv.includes("--no-post"), compare: at("--compare"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), shards: null };
+  const o = { post: !argv.includes("--no-post"), compare: at("--compare"), count, jobs: at("--jobs") ? +at("--jobs") : defaultJobs(count, undefined, [undefined, "", "auto", "chromium-gpu"].includes(process.env.SF_BROWSER)), skipUnit: argv.includes("--skip-unit"), unit: argv.includes("--unit"), shards: null };
+  if (o.skipUnit && o.unit) throw new Error("--unit and --skip-unit: one or the other");
   if (!Number.isInteger(o.jobs) || o.jobs < 1) throw new Error(`--jobs needs a positive integer, not ${at("--jobs")}`);
   if (o.compare && !fs.existsSync(o.compare)) throw new Error(`--compare: no run at ${o.compare} (a run's folder or its summary.json)`);
   if (at("--shards")) {
@@ -194,7 +215,7 @@ function report(r) {
 function summaryMd(s) {
   const lines = [`# Full test run, ${s.started}`, "", `Result: **${s.ok ? "passed" : "FAILED"}** in ${s.minutes} min. Commit ${s.commit}${s.dirty ? " (with uncommitted changes)" : ""}, ${s.shardCount} shards, ${s.jobs} at a time, Node ${process.versions.node}, ${os.availableParallelism?.() ?? os.cpus().length} CPU threads. Browser: ${s.browser}.`, ""];
   lines.push("| Step | Result | Started | Minutes | Estimate | Tests | Failed | Log |", "|---|---|---|---|---|---|---|---|");
-  for (const r of s.steps) lines.push(`| ${r.name} | ${r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "FAILED"} | ${r.startMin != null ? `+${r.startMin}` : ""} | ${r.minutes ?? ""} | ${r.est ?? ""} | ${r.counts?.tests ?? ""} | ${(r.counts?.fail ?? 0) + (r.counts?.cancelled ?? 0) || ""} | ${r.log ?? ""} |`);
+  for (const r of s.steps) lines.push(`| ${r.name} | ${r.ok && r.skipped ? "skipped (passed on this commit before)" : r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "FAILED"} | ${r.startMin != null ? `+${r.startMin}` : ""} | ${r.minutes ?? ""} | ${r.est ?? ""} | ${r.counts?.tests ?? ""} | ${(r.counts?.fail ?? 0) + (r.counts?.cancelled ?? 0) || ""} | ${r.log ?? ""} |`);
   lines.push("", "Started: minutes after the run began.");
   const bad = s.steps.filter((r) => r.failing?.length || (!r.ok && !r.skipped));
   if (bad.length) {
@@ -232,6 +253,7 @@ async function main(argv) {
   }
   const browser = process.env.SF_BROWSER === "chromium" ? `Playwright's Chromium ${await browserVersion()}, no GPU (as on GitHub Actions), CI=true`
     : process.env.SF_BROWSER === "chromium-gpu" ? `Playwright's Chromium ${await browserVersion()} with the GPU` : `SF_BROWSER=${process.env.SF_BROWSER}`;
+  const treeClean = () => !git("status", "--porcelain");
   const s = { browser, started: started.toISOString(), sha: git("rev-parse", "HEAD"), commit: git("rev-parse", "--short", "HEAD"), dirty: !!git("status", "--porcelain", "--untracked-files=no"), shardCount: o.count, jobs: o.jobs, steps: [], artifacts: [] };
   console.log(`[${clock()}] full run: ${o.count} shards, ${o.jobs} at a time, ${browser}; logs in ${path.relative(ROOT, dir)}`);
 
@@ -244,12 +266,24 @@ async function main(argv) {
 
   // Each step runs only when the ones before it passed. The test builds
   // (tests/.build/) are written once, last, and no shard writes them again.
-  const steps = [...(o.skipUnit ? [] : UNIT_STEPS), BUILD_STEP];
+  // The unit tests are skipped when they passed on this commit already.
+  const cleanAtStart = treeClean();
+  const unit = unitSkip({ head: s.sha, clean: cleanAtStart, marker: readUnitMarker(), force: o.unit, skipUnit: o.skipUnit });
+  s.unit = unit;
+  const [checkStep, unitStep] = UNIT_STEPS;
+  const steps = o.skipUnit ? [BUILD_STEP] : unit.skip ? [checkStep, BUILD_STEP] : [checkStep, unitStep, BUILD_STEP];
+  if (!o.skipUnit) console.log(`[${clock()}] unit tests: ${unit.skip ? "skipped" : "will run"}: ${unit.why}`);
   let ok = true;
   for (const [name, cmd, log, minutes] of steps) {
     if (!ok) { s.steps.push({ name, ok: false, skipped: true }); continue; }
     const r = await step(name, cmd, { log: path.join(dir, log), minutes });
     report(r); s.steps.push(r); ok = r.ok;
+    if (name === checkStep[0] && unit.skip) s.steps.push({ name: unitStep[0], ok: true, skipped: true, why: unit.why });
+    // a pass on a clean tree, before and after, of the commit the run began on
+    if (name === unitStep[0] && r.ok && cleanAtStart && treeClean() && git("rev-parse", "HEAD") === s.sha) {
+      fs.mkdirSync(path.dirname(UNIT_MARKER), { recursive: true });
+      fs.writeFileSync(UNIT_MARKER, JSON.stringify({ sha: s.sha, at: new Date().toISOString(), tests: r.counts.tests ?? null }, null, 2) + "\n");
+    }
   }
 
   const shards = plan({ count: o.count }).filter((p) => !o.shards || o.shards.includes(p.shard));

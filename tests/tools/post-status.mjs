@@ -22,7 +22,8 @@ export const CONTEXT = "local-full-suite";
 export function describe(s) {
   const shards = s.steps.filter((r) => r.name.startsWith("shard "));
   const tests = s.steps.reduce((t, r) => t + (r.counts?.tests ?? 0), 0);
-  if (s.ok) return `passed: ${tests} tests, ${shards.length} shards, ${s.minutes} min`.slice(0, 140);
+  const earlier = s.steps.some((r) => r.ok && r.skipped) ? ", unit tests from an earlier run" : "";
+  if (s.ok) return `passed: ${tests} tests, ${shards.length} shards, ${s.minutes} min${earlier}`.slice(0, 140);
   const bad = s.steps.filter((r) => !r.ok && !r.skipped);
   const failing = s.steps.reduce((t, r) => t + (r.failing?.length ?? 0), 0);
   const names = bad.map((r) => r.name.replace(/^shard (\d+)\/\d+$/, "$1")).join(", ");

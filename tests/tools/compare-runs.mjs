@@ -40,7 +40,7 @@ export function totals(s) {
 
 const f1 = (x) => (x == null ? "" : (Math.round(x * 10) / 10).toString());
 const diff = (a, b) => (a == null || b == null ? "" : `${b - a >= 0 ? "+" : ""}${f1(b - a)}${a ? ` (${b - a >= 0 ? "+" : ""}${Math.round(((b - a) / a) * 100)}%)` : ""}`);
-const result = (r) => (!r ? "" : r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "failed");
+const result = (r) => (!r ? "" : r.ok && r.skipped ? "skipped" : r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "failed");
 
 // The comparison as Markdown lines: totals, then every step by name.
 export function compareRuns(a, b) {
