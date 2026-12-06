@@ -1,10 +1,10 @@
-// The full test run on your own machine: the same steps and the same shards
-// as the GitHub Actions workflow (.github/workflows/tests.yml), run as a
+// The full test run on your own machine: the same steps and the same plan
+// (cut into more shards) as the GitHub Actions workflow (.github/workflows/tests.yml), run as a
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 25 shards, all at once (10 s apart)
-//   npm run test:full -- --count 16       # another count than the workflow's 25
+//   npm run test:full                     # everything: 32 shards, all at once (10 s apart)
+//   npm run test:full -- --count 20       # another count (20: the workflow's)
 //   npm run test:full -- --jobs 8         # at most 8 shards at once
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
 //   npm run test:full -- --skip-unit      # browser shards only
@@ -22,8 +22,9 @@
 //   4. npm run test:shard -- <n>/<count> for every shard of
 //      tests/tools/shards.mjs, --jobs of them at a time, each with its two
 //      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
-//      runs even when another fails (fail-fast off). The plan and the count
-//      are the workflow's (DEFAULT_COUNT); --count gives another. Shards
+//      runs even when another fails (fail-fast off). The plan is the
+//      workflow's, cut into LOCAL_COUNT (32) shards where the workflow has
+//      CI_COUNT (20) (tests/tools/shards.mjs); --count gives another. Shards
 //      start at least STAGGER_SECONDS apart, so their browsers do not all
 //      start in the same second; each shard's limit counts from its own
 //      start.
@@ -57,13 +58,15 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { plan, ROOT, DEFAULT_COUNT } from "./shards.mjs";
+import { plan, ROOT, LOCAL_COUNT, SHARD_MINUTES } from "./shards.mjs";
 import { postStatus } from "./post-status.mjs";
 import { startTelemetry, summarizeTelemetry, telemetryMd } from "./telemetry.mjs";
 import { readTimings, slowTests, slowTestsMd } from "./timings.mjs";
 import { compareRuns, loadSummary } from "./compare-runs.mjs";
 
-export const UNIT_MINUTES = 25, SHARD_MINUTES = 35;
+export const UNIT_MINUTES = 25;
+// the local count and a shard's limit (the workflow's timeout-minutes) are shards.mjs'
+export { LOCAL_COUNT, SHARD_MINUTES };
 // What the workflow's jobs run, word for word; the full run runs the same
 // commands (the shard expression filled in), and tests/unit/shards.test.mjs
 // fails when the workflow's "run:" lines differ from these. SETUP is the
@@ -85,15 +88,14 @@ export const UNIT_STEPS = [
   ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
 ];
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards (the workflow's), by default all at once with the GPU
+// LOCAL_COUNT shards (32, the widest plan), by default all at once with the GPU
 // (still started STAGGER_SECONDS apart), one per three CPU threads without
 // it. The timing checks (frame times, fades after a scroll, page loads)
 // need spare CPU. On 24 threads: without the GPU, 16 at once (about 70% CPU)
 // failed many of them; with the GPU, 16 at once used under a third of the
 // CPU and the RAM (December 2026), so the run's limit is time, not the
-// machine: all 25 start, 10 s apart (the last ~4 min in; about 0.8 GB of
+// machine: all 32 start, 10 s apart (the last ~5 min in; about 0.8 GB of
 // RAM a shard at its peak).
-export const LOCAL_COUNT = DEFAULT_COUNT;
 export const STAGGER_SECONDS = 10;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, gpu ? count : Math.min(count, Math.floor(cpus / 3)));
 

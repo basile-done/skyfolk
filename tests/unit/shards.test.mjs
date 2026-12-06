@@ -4,7 +4,7 @@
 // telemetry.mjs, timings.mjs, compare-runs.mjs, post-status.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, DEFAULT_COUNT, DEFAULT_FILE, TARGET_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
+import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
 import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
@@ -72,27 +72,25 @@ function checkPlan(p, n, { files, seasons, shows }) {
   }
 }
 
-for (const n of [1, 6, 12, DEFAULT_COUNT]) test(`${n} shards: every browser file once, every show of a split file in exactly one shard`, () => {
+for (const n of [1, 6, 12, CI_COUNT, PLAN_LOCAL_COUNT]) test(`${n} shards: every browser file once, every show of a split file in exactly one shard`, () => {
   checkPlan(plan({ count: n }), n, { files, seasons, shows });
 });
 
 test("16 more shows (a dry run): every one of them in exactly one shard of each split file", () => {
   const o = withExtraShows(16, 250);
   assert.equal(o.shows.length, shows.length + 16);
-  checkPlan(plan({ ...o, count: DEFAULT_COUNT }), DEFAULT_COUNT, o);
+  for (const n of [CI_COUNT, PLAN_LOCAL_COUNT]) checkPlan(plan({ ...o, count: n }), n, o);
 });
 
 // The tables also time shows measured where they exist and this branch has
 // not yet (the 16 Portuguese shows, December 2026): the plan once they come.
-test("the shows the tables name and this branch has not: the plan with them, within the target", () => {
+test("the shows the tables name and this branch has not: the plan with them, every show once at both counts", () => {
   const extra = tableOnlyShows();
   assert.ok(extra.every((id) => !seasons.includes(id) && SEASON_SECONDS[id].length === 3), `${extra}`);
   const o = withShows(extra);
   assert.equal(o.shows.length, shows.length + extra.length);
   for (const id of extra) assert.ok(o.files.includes(`seasons/${id}.test.mjs`), id);
-  const p = plan({ ...o, count: DEFAULT_COUNT });
-  checkPlan(p, DEFAULT_COUNT, o);
-  assert.ok(Math.max(...p.map((s) => s.est)) * MARGIN <= TARGET_MINUTES * 60, `longest ${Math.round(Math.max(...p.map((s) => s.est)))} s`);
+  for (const n of [CI_COUNT, PLAN_LOCAL_COUNT]) checkPlan(plan({ ...o, count: n }), n, o);
   assert.deepEqual(withShows(["christmas"]), { files, seasons, shows }, "a show already here is not added twice");
 });
 
@@ -101,7 +99,7 @@ test("keep-clear-shows and phases are split by show, keep-clear's other tests ru
     assert.equal(SPLIT[f].shows, "shipped", f);
     assert.ok(!(f in FILE_SECONDS), `${f} has no whole-file time`);
     const p = plan();
-    assert.ok(runs(p, f).length === shows.length && p.filter((s) => s.files.includes(f)).length > DEFAULT_COUNT / 2, `${f} spread over the shards`);
+    assert.ok(runs(p, f).length === shows.length && p.filter((s) => s.files.includes(f)).length > CI_COUNT / 2, `${f} spread over the shards`);
   }
   assert.ok(!SPLIT["keep-clear.test.mjs"] && FILE_SECONDS["keep-clear.test.mjs"] > 0, "keep-clear.test.mjs is an ordinary file");
   assert.equal(plan().filter((s) => s.files.includes("keep-clear.test.mjs")).length, 1);
@@ -128,13 +126,23 @@ test("the plan is deterministic and balanced", () => {
   assert.ok(Math.max(...est) <= Math.min(...est) * 1.3, `estimates ${est.map(Math.round)}`);
 });
 
-test(`the count: ${DEFAULT_COUNT} shards keep the longest within ${TARGET_MINUTES} min with the margin`, () => {
+// The real limit: the CI plan's longest shard, its estimate raised by the
+// model's worst error, within the shard's timeout, with the shows here and
+// with the ones the tables name; past WARN_MINUTES it is reported, so growth
+// shows before it fails. The local plan (more shards) is shorter still.
+test(`the counts: ${CI_COUNT} shards on CI keep the longest shard within the ${PLAN_SHARD_MINUTES}-min timeout with the margin`, () => {
+  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 32, 35, 25]);
+  const longest = (o, n) => Math.max(...plan({ ...o, count: n }).map((s) => s.est));
+  for (const [what, o] of [["the shows here", {}], [`with the ${tableOnlyShows().length} shows the tables add`, withShows(tableOnlyShows())]]) {
+    const ci = longest(o, CI_COUNT), local = longest(o, PLAN_LOCAL_COUNT);
+    assert.ok(ci * MARGIN <= PLAN_SHARD_MINUTES * 60, `${what}: the CI plan's longest shard ~${(ci / 60).toFixed(1)} min, x${MARGIN} passes ${PLAN_SHARD_MINUTES} min: raise CI_COUNT and the workflow's matrix`);
+    assert.ok(local <= ci, `${what}: the local plan is no longer than the CI plan`);
+    if (ci > WARN_MINUTES * 60) console.log(`# shards: ${what}, the CI plan's longest shard is ~${(ci / 60).toFixed(1)} min, past ${WARN_MINUTES} (limit ${PLAN_SHARD_MINUTES} with the ${Math.round((MARGIN - 1) * 100)}% margin)`);
+  }
   const need = shardsFor();
-  assert.ok(need && need <= DEFAULT_COUNT, `${need} shards needed: raise DEFAULT_COUNT and the workflow's matrix`);
-  assert.ok(Math.max(...plan().map((s) => s.est)) * MARGIN <= TARGET_MINUTES * 60);
-  assert.ok(need > DEFAULT_COUNT / 2, `${need} shards would do: DEFAULT_COUNT ${DEFAULT_COUNT} is far more than needed`);
+  assert.ok(need && need <= CI_COUNT, `${need} shards needed`);
   // shardsFor is the fewest: one fewer does not
-  assert.ok(need === 1 || Math.max(...plan({ count: need - 1 }).map((s) => s.est)) * MARGIN > TARGET_MINUTES * 60);
+  assert.ok(need === 1 || longest({}, need - 1) * MARGIN > PLAN_SHARD_MINUTES * 60);
 });
 
 test("a file or show missing from the timing tables still lands in one shard", () => {
@@ -191,12 +199,13 @@ test("a file split by show: SF_SEASON picks its shows, SF_SHARED its other tests
 // The local full run (tests/tools/full-run.mjs) mirrors the workflow: the
 // same plan (cut into more shards) and the same time limits. The workflow runs only for pull
 // requests to main and by hand; full runs on test/<name> branches are local.
-test("the local full run and the workflow: same shards, same limits, the workflow only for main", () => {
+test("the local full run and the workflow: the workflow's matrix is CI_COUNT, same limits, the workflow only for main", () => {
   const wf = fs.readFileSync(path.join(ROOT, ".github/workflows/tests.yml"), "utf8");
   const m = /^\s*shard: \[([\d, ]+)\]\s*$/m.exec(wf);
   assert.ok(m, "the workflow's shard matrix");
-  assert.deepEqual(m[1].split(",").map((x) => +x), Array.from({ length: DEFAULT_COUNT }, (_, i) => i + 1), "shards 1..DEFAULT_COUNT");
-  assert.equal(LOCAL_COUNT, DEFAULT_COUNT, "the local run's count is the workflow's");
+  assert.deepEqual(m[1].split(",").map((x) => +x), Array.from({ length: CI_COUNT }, (_, i) => i + 1), "shards 1..CI_COUNT");
+  assert.equal(LOCAL_COUNT, PLAN_LOCAL_COUNT, "the local run's count is shards.mjs' LOCAL_COUNT");
+  assert.equal(SHARD_MINUTES, PLAN_SHARD_MINUTES);
   const limit = (job) => +new RegExp(String.raw`^  ${job}:\n(?:    .*\n)*?    timeout-minutes: (\d+)`, "m").exec(wf)?.[1];
   assert.equal(limit("unit"), UNIT_MINUTES);
   assert.equal(limit("browser"), SHARD_MINUTES);
@@ -210,10 +219,10 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(LOCAL_COUNT, 25);
+  assert.equal(LOCAL_COUNT, 32);
   assert.equal(STAGGER_SECONDS, 10);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 25, "with the GPU every shard at once (started 10 s apart)");
-  assert.equal(defaultJobs(LOCAL_COUNT, 4), 25, "whatever the threads");
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 32, "with the GPU every shard at once (started 10 s apart)");
+  assert.equal(defaultJobs(LOCAL_COUNT, 4), 32, "whatever the threads");
   assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "one per three threads without it");
   assert.equal(defaultJobs(16, 96, false), 16);
   assert.equal(defaultJobs(32, 0, false), 1);

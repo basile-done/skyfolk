@@ -37,18 +37,18 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (25 shards, all at once 10 s apart, GPU) about 25 min; ~50 min on CI |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, all at once 10 s apart, GPU) estimated at about 20 min; ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
 It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
-suite cut by the workflow's plan into its 25 shards (each with two browsers, a
-35-minute limit per shard counted from the shard's own start, every shard
-runs even when another fails), all 25 at once with the GPU, one per three
-CPU threads without it, started 10 s apart so their browsers do not all
-start in the same second (the last one about 4 minutes in). The test builds
-are written once before the first shard starts, and no shard or test file
+suite cut by the workflow's plan into 32 shards (the workflow's has 20; each
+with two browsers, a 35-minute limit per shard counted from the shard's own
+start, every shard runs even when another fails), all 32 at once with the
+GPU, one per three CPU threads without it, started 10 s apart so their
+browsers do not all start in the same second (the last one about 5 minutes
+in). The test builds are written once before the first shard starts, and no shard or test file
 builds again (`SF_PREBUILT=1`): when each of 16 shards built its own, the
 CPU was held for over two minutes before any browser opened. With the GPU,
 16 at once used under a third of the CPU and the RAM of a 24-thread
@@ -76,8 +76,8 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the workflow's 25 shards, all at once, 10 s apart
-npm run test:full -- --count 16      # another shard count (the plan cut into 16)
+npm run test:full                    # everything: the plan cut into 32 shards, all at once, 10 s apart
+npm run test:full -- --count 20      # another shard count (20: the workflow's)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: times against that earlier run
 npm run test:full -- --jobs 8        # at most 8 shards at once
 npm run test:full -- --no-post       # no commit status on GitHub
@@ -187,11 +187,11 @@ npm run test:browser    # the whole browser suite
 The shards:
 
 ```sh
-node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
+node tests/tools/shards.mjs          # the CI plan (20 shards): files and estimated minutes per shard; both plans' longest shard and total
 node tests/tools/shards.mjs --add-shows tables      # the plan with the shows the tables time but this branch has not
 node tests/tools/shards.mjs --extra-shows 16:250   # the plan as if 16 made-up shows came, 250 s each
 node tests/tools/timings.mjs test-results/full-run/<date>_<time>   # the timing tables, refreshed from that run
-npm run test:shard -- 3/25           # repeat one shard locally (writes the test builds first)
+npm run test:shard -- 3/20           # repeat one CI shard locally (writes the test builds first)
 git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
@@ -221,16 +221,25 @@ tables` shows the plan with them.
 The model: a file takes its tests' time plus 30 s (`START`: its browser,
 its page), a shard the longer of its two lanes plus 60 s (`SHARD_START`).
 On a measured run (5 December 2026) it erred by a median of +3%, at most
-+12%. The shard count is `DEFAULT_COUNT` there and the matrix of the
-workflow (25); `tests/unit/shards.test.mjs` checks that they agree, that
-the local run uses the same count and time limits, and that the workflow
-runs only for pull requests to `main` and by hand. A shard should end
-within 25 minutes with its estimate raised by the model's worst error, 12%
-(`TARGET_MINUTES`, `MARGIN`), under the 35-minute limit with room for setup:
-`node tests/tools/shards.mjs` prints the fewest shards that do, and the
-unit test fails when that is more than `DEFAULT_COUNT` (then raise both).
-With 25 shards the longest is estimated at ~17 minutes with this branch's
-60 shows and ~20 with the 16 Portuguese shows the tables already time.
++12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
+all at once in one round (GitHub's Free plan starts 20 jobs at once, and
+the shards start once the unit job has ended), and `LOCAL_COUNT` (32), the
+local full run's, all at once, the widest plan, with room for more shows.
+New files and shows are placed by the plan at either count; nothing is
+planned by hand. `tests/unit/shards.test.mjs` checks that the workflow's
+matrix has `CI_COUNT` entries, that the local run runs the workflow's
+commands and steps with the same time limits, and that the workflow runs
+only for pull requests to `main` and by hand. The limit is the shard's
+timeout, 35 minutes (`SHARD_MINUTES`, the workflow's `timeout-minutes`): the
+unit test fails when the CI plan's longest estimate raised by the model's
+worst error, 12% (`MARGIN`), passes it, with this branch's shows and with
+the shows the tables add, and prints a line when that estimate passes 25
+minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
+the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
+and total, and the fewest shards that stay within the limit. With 20
+shards the longest is estimated at ~21 minutes with this branch's 60 shows
+and ~23 with the 16 Portuguese shows the tables already time (~14 and ~16
+with 32).
 
 **Refreshing the timing tables.** After a local full run, `node
 tests/tools/timings.mjs test-results/full-run/<date>_<time>` reads its

@@ -2,11 +2,11 @@
 // (.github/workflows/tests.yml) and the local full run
 // (tests/tools/full-run.mjs), balanced by expected duration.
 //
-//   node tests/tools/shards.mjs                       # print the plan (25 shards)
-//   node tests/tools/shards.mjs --count 8             # the plan for another count
+//   node tests/tools/shards.mjs                       # print the CI plan (20 shards), and both plans' longest shard and total
+//   node tests/tools/shards.mjs --count 32            # the plan for another count (32: the local run's)
 //   node tests/tools/shards.mjs --add-shows tables    # as if the shows the tables name but this branch has not came (a dry run)
 //   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 made-up shows came, each 250 s (a dry run)
-//   node tests/tools/shards.mjs --run 3/25            # run shard 3 of 25 (npm run test:shard -- 3/25)
+//   node tests/tools/shards.mjs --run 3/20            # run shard 3 of 20 (npm run test:shard -- 3/20)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the files
 // that loop over every show are split by show (SPLIT below: the two
@@ -31,13 +31,18 @@
 // lowest, ties to the lower shard number: the plan depends only on the file
 // list, the show lists and the tables.
 //
-// The count: DEFAULT_COUNT (25, chosen in December 2026 from the measured
-// tables: the longest shard ~20 min with the 76 shows then measured) is the
-// workflow's matrix and the local run's count. A shard should end within
-// TARGET_MINUTES with its estimate raised by MARGIN (the model's worst
-// error), under the 35-minute limit with room for setup; shardsFor() is the
-// fewest shards that do, and tests/unit/shards.test.mjs fails when it is
-// more than DEFAULT_COUNT.
+// The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
+// is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
+// Free plan, and the shards start after the unit job, so all 20 run in one
+// round. LOCAL_COUNT (32) is the local full run's (full-run.mjs), all at
+// once, the widest plan, with room for more shows. The plan works for any
+// count: new files and shows are placed by it, nothing is planned by hand.
+// The limit is the shard's timeout, SHARD_MINUTES (35, timeout-minutes in
+// the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest
+// estimate, raised by MARGIN (the model's worst error), passes it, with the
+// shows here and with the ones the tables name (--add-shows tables), and
+// reports when that estimate passes WARN_MINUTES (25), so growth shows
+// early. shardsFor() is the fewest shards that stay within the limit.
 //
 // --run builds the test builds (tests/.build/) first, unless SF_PREBUILT=1
 // says they are built already: the local full run builds them once before
@@ -52,7 +57,10 @@ import { seasonFiles, FIXTURE_SEASONS, writeTestBuilds } from "../../dev/build.m
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const DEFAULT_COUNT = 25, TARGET_MINUTES = 25, MARGIN = 1.12;
+export const CI_COUNT = 20, LOCAL_COUNT = 32;
+// a shard's timeout (the workflow's timeout-minutes), the model's worst
+// error, and the CI plan's longest estimate past which the unit test reports
+export const SHARD_MINUTES = 35, MARGIN = 1.12, WARN_MINUTES = 25;
 // seconds a file adds to its tests' own time, and a shard to its files'
 export const START = 30, SHARD_START = 60;
 
@@ -192,7 +200,7 @@ export const shardTime = (jobs) => (jobs.length ? SHARD_START + laneTime(jobs) :
 // longest first on the shard whose estimate stays the lowest, ties to the
 // lower shard number; the shared tests last, on a shard that checks shows
 // of that file (else SF_SEASON would be empty, which means every show).
-export function plan({ files = browserFiles(), seasons = seasonIds(), shows = showIds(), count = DEFAULT_COUNT, fileSec = FILE_SECONDS, seasonSec = SEASON_SECONDS, showSec = SHOW_SECONDS, sharedSec = SHARED_SECONDS } = {}) {
+export function plan({ files = browserFiles(), seasons = seasonIds(), shows = showIds(), count = CI_COUNT, fileSec = FILE_SECONDS, seasonSec = SEASON_SECONDS, showSec = SHOW_SECONDS, sharedSec = SHARED_SECONDS } = {}) {
   if (!Number.isInteger(count) || count < 1) throw new Error(`shard count must be a positive integer, not ${count}`);
   const tables = { seasonSec, showSec };
   const fsec = (f) => START + (fileSec[f] ?? DEFAULT_FILE);
@@ -244,8 +252,8 @@ export function parseShard(spec) {
 }
 
 // The fewest shards (up to `max`) whose longest estimate, raised by MARGIN,
-// stays within TARGET_MINUTES; null when none does.
-export function shardsFor(opts = {}, { minutes = TARGET_MINUTES, margin = MARGIN, max = 64 } = {}) {
+// stays within `minutes` (the shard's timeout); null when none does.
+export function shardsFor(opts = {}, { minutes = SHARD_MINUTES, margin = MARGIN, max = 64 } = {}) {
   for (let n = 1; n <= max; n++) if (Math.max(...plan({ ...opts, count: n }).map((s) => s.est)) * margin <= minutes * 60) return n;
   return null;
 }
@@ -322,10 +330,14 @@ function main(argv) {
     if (!m) throw new Error(`--extra-shows takes <count>:<seconds>, like 16:250`);
     opts = withExtraShows(+m[1], +m[2]);
   }
-  const count = at("--count") ? +at("--count") : DEFAULT_COUNT;
-  console.log(describePlan(plan({ ...opts, count })));
+  const count = at("--count") ? +at("--count") : CI_COUNT;
+  console.log(describePlan(plan({ ...opts, count }), count, false));
+  for (const [name, n] of [["CI (the workflow)", CI_COUNT], ["local (full-run.mjs)", LOCAL_COUNT], ...(count === CI_COUNT || count === LOCAL_COUNT ? [] : [["--count", count]])]) {
+    const p = plan({ ...opts, count: n }), longest = Math.max(...p.map((s) => s.est));
+    console.log(`${name}, ${n} shards: ${totalsLine(p)}; x${MARGIN} = ~${min(longest * MARGIN)} min, the limit ${SHARD_MINUTES}`);
+  }
   const need = shardsFor(opts);
-  console.log(`fewest shards within ${TARGET_MINUTES} min with a ${Math.round((MARGIN - 1) * 100)}% margin: ${need ?? "none up to 64"}; DEFAULT_COUNT is ${DEFAULT_COUNT}`);
+  console.log(`fewest shards within ${SHARD_MINUTES} min with a ${Math.round((MARGIN - 1) * 100)}% margin: ${need ?? "none up to 64"}; CI_COUNT ${CI_COUNT}, LOCAL_COUNT ${LOCAL_COUNT}`);
   return 0;
 }
 
