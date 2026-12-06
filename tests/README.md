@@ -81,10 +81,13 @@ branch only keeps the work on GitHub; it starts no run.
 **GitHub Actions runs only for merges to `main`**: `.github/workflows/tests.yml`
 runs on every pull request to `main` (every push to one runs again) and when
 started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
-to `main` or to a `test/<name>` branch. It runs the same steps on 25 runners
-(Playwright's Chromium; GitHub starts 20 at once, the rest as those end; each
-runner writes its own test builds), in about 50 minutes. Its last job,
-"Skyfolk tests", passes only when the unit tests and every shard passed: it is
+to `main` or to a `test/<name>` branch. It runs the same steps on runners:
+the unit tests in 20 shards (`tests/tools/unit-shards.mjs`: the files
+balanced by their measured time; `npm run test:unit-shard -- 3/20` repeats
+one), then the browser suite in 20 (Playwright's Chromium; GitHub starts 20
+at once; each runner writes its own test builds). Its last job,
+"Skyfolk tests", passes only when every unit shard and every browser shard
+passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
 unless a successful run tested its files. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
@@ -185,11 +188,30 @@ there) and fail only on a stalled page. `summary.md` says which browser ran. The
 
 **It stays in step with the workflow.** The commands it runs are the
 workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
-`npm run build:check`, `npm run test:unit`, `npm run test:shard -- <n>/<count>`,
-the same shard plan from `tests/tools/shards.mjs`), with the same time limits;
-only the setup each runner does (`npm ci`, installing Chromium) is done once
-by hand. `tests/unit/shards.test.mjs` fails when the workflow's `run:` lines,
-its shard matrix or its time limits differ from the runner's.
+`npm run build:check`, `npm run test:shard -- <n>/<count>`, the same shard
+plan from `tests/tools/shards.mjs`), but for the unit tests, which the
+workflow runs in shards (`npm run test:unit-shard -- <n>/20`) and the full
+run all at once (`npm run test:unit`, the same files); only the setup each
+runner does (`npm ci`, installing Chromium) is done once by hand.
+
+**The counts and time limits are set in one place,
+`tests/ci-config.json`:** the unit shards and their limit
+(`unit.shards`, `unit.shardMinutes`), the whole unit suite's limit
+(`unit.wholeMinutes`: the release workflow's check and the local full run),
+the browser shards and their limit (`browser.shards`,
+`browser.shardMinutes`). The scripts read it; the workflows cannot read a
+file for a matrix or a `timeout-minutes`, so they write the values out, and
+`tests/unit/shards.test.mjs` fails when a workflow's `run:` lines, a matrix
+or a limit differs, naming the file to change and the key.
+
+**The test builds are written once a run.** `npm run test:unit`, a unit
+shard, a browser shard and the full run write `tests/.build/` before any
+test file starts and run the files with `SF_PREBUILT=1`; a test file takes
+the builds from `testBuilds()` (`dev/build.mjs`), which writes nothing
+then (and at most once a process otherwise). Until 6 December 2026 every
+unit file built every show on import, some twice: 106 builds a run, about
+77 of the suite's 92 summed minutes, hidden on a 24-thread machine (9
+minutes) and 44 minutes on GitHub's four-core runner.
 
 **It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`;
 a run that skipped the unit tests because they passed on the same commit is

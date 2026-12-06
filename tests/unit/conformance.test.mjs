@@ -10,11 +10,11 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { seasonFiles, writeTestBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { seasonFiles, testBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import { pickSeasons } from "../browser/lib/conformance.mjs";
 import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weatherRuns } from "../browser/lib/matrix.mjs";
 
-process.env.SF_MODULE = writeTestBuilds().fixtures;
+process.env.SF_MODULE = testBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
 const { DAY, resolveDate, resolveAll, SF } = T;
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));

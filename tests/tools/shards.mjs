@@ -56,14 +56,17 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { seasonFiles, FIXTURE_SEASONS, writeTestBuilds } from "../../dev/build.mjs";
+import { CI } from "./ci-config.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const CI_COUNT = 20, LOCAL_COUNT = 200;
+// CI_COUNT and SHARD_MINUTES are set in tests/ci-config.json (browser.shards,
+// browser.shardMinutes), like the unit job's
+export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 200;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
-export const SHARD_MINUTES = 35, MARGIN = 1.12, WARN_MINUTES = 25;
+export const SHARD_MINUTES = CI.browser.shardMinutes, MARGIN = 1.12, WARN_MINUTES = 25;
 // seconds a file adds to its tests' own time, and a shard to its files'
 export const START = 30, SHARD_START = 60;
 

@@ -17,6 +17,9 @@ import { describe, privacyHits } from "../tools/post-status.mjs";
 import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
 import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF, SEASON_INDEX } from "../tools/timings.mjs";
 import { compareRuns, totals } from "../tools/compare-runs.mjs";
+import { CI, CI_CONFIG_FILE } from "../tools/ci-config.mjs";
+import { planUnit, unitFiles, parseUnitShard, unitSeconds, UNIT_SECONDS, UNIT_COUNT } from "../tools/unit-shards.mjs";
+import { testBuildPaths, writeTestBuilds as writeBuildsNow } from "../../dev/build.mjs";
 
 const files = browserFiles(), seasons = seasonIds(), shows = showIds();
 const count = (xs, x) => xs.filter((y) => y === x).length;
@@ -203,17 +206,71 @@ test("a file split by show: SF_SEASON picks its shows, SF_SHARED its other tests
 // requests to main and by hand; full runs on test/<name> branches are local.
 test("the local full run and the workflow: the workflow's matrix is CI_COUNT, same limits, the workflow only for main", () => {
   const wf = fs.readFileSync(path.join(ROOT, ".github/workflows/tests.yml"), "utf8");
-  const m = /^\s*shard: \[([\d, ]+)\]\s*$/m.exec(wf);
-  assert.ok(m, "the workflow's shard matrix");
-  assert.deepEqual(m[1].split(",").map((x) => +x), Array.from({ length: CI_COUNT }, (_, i) => i + 1), "shards 1..CI_COUNT");
+  // the matrices and limits themselves: the next test, against tests/ci-config.json
+  assert.equal(CI_COUNT, CI.browser.shards);
   assert.equal(LOCAL_COUNT, PLAN_LOCAL_COUNT, "the local run's count is shards.mjs' LOCAL_COUNT");
   assert.equal(SHARD_MINUTES, PLAN_SHARD_MINUTES);
-  const limit = (job) => +new RegExp(String.raw`^  ${job}:\n(?:    .*\n)*?    timeout-minutes: (\d+)`, "m").exec(wf)?.[1];
-  assert.equal(limit("unit"), UNIT_MINUTES);
-  assert.equal(limit("browser"), SHARD_MINUTES);
+  assert.equal(SHARD_MINUTES, CI.browser.shardMinutes);
+  assert.equal(UNIT_MINUTES, CI.unit.wholeMinutes, "the local full run's unit limit is unit.wholeMinutes");
   const on = /^on:\n((?:  .*\n|\n)*?)(?=^\S)/m.exec(wf)?.[1] || "";
   assert.match(on, /^  pull_request:\n    branches:\n      - main\n/m);
   assert.doesNotMatch(on, /^  push:/m, "no run on pushes to test/<name> branches");
+});
+
+// One source for the counts and limits: tests/ci-config.json. GitHub
+// Actions cannot read it for a job's matrix or timeout-minutes without an
+// extra job, so the workflows write the values out; this test names the
+// file to change when one differs.
+test("every workflow limit and shard count is the one in tests/ci-config.json", () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const limit = (wf, job) => +new RegExp(String.raw`^  ${job}:\n(?:    .*\n)*?    timeout-minutes: (\d+)`, "m").exec(wf)?.[1];
+  const matrix = (wf, job) => {
+    const m = new RegExp(String.raw`^  ${job}:\n(?:    .*\n|\n)*?\s+shard: \[([\d, ]+)\]`, "m").exec(wf);
+    return m ? m[1].split(",").map((x) => +x) : null;
+  };
+  const cfg = path.relative(ROOT, CI_CONFIG_FILE).split(path.sep).join("/");
+  const same = (f, what, got, key, want) => assert.deepEqual(got, want, `${f}: ${what} is ${JSON.stringify(got)}, but ${cfg} says ${JSON.stringify(want)} (${key}); change ${f} to match`);
+  const tests = read(".github/workflows/tests.yml"), release = read(".github/workflows/release.yml");
+  const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  same(".github/workflows/tests.yml", "the unit job's timeout-minutes", limit(tests, "unit"), "unit.shardMinutes", CI.unit.shardMinutes);
+  same(".github/workflows/tests.yml", "the unit job's shard matrix", matrix(tests, "unit"), "unit.shards", upTo(CI.unit.shards));
+  same(".github/workflows/tests.yml", "the browser job's timeout-minutes", limit(tests, "browser"), "browser.shardMinutes", CI.browser.shardMinutes);
+  same(".github/workflows/tests.yml", "the browser job's shard matrix", matrix(tests, "browser"), "browser.shards", upTo(CI.browser.shards));
+  same(".github/workflows/release.yml", "the check job's timeout-minutes (it runs the whole unit suite)", limit(release, "check"), "unit.wholeMinutes", CI.unit.wholeMinutes);
+  assert.match(release, /^\s+run: npm run test:unit$/m, "the release workflow runs the whole unit suite, hence unit.wholeMinutes");
+  assert.equal(UNIT_COUNT, CI.unit.shards);
+  assert.ok(CI.unit.shardMinutes < CI.unit.wholeMinutes);
+});
+
+test("unit shards: every unit file in exactly one shard, the longest first on the emptiest", () => {
+  const files = unitFiles();
+  assert.ok(files.length > 50 && files.every((f) => /^tests\/unit\/.+\.test\.mjs$/.test(f)), "paths from the root with /");
+  assert.ok(files.includes("tests/unit/seasons/snowman.test.mjs"), "the files under tests/unit/seasons/ too");
+  for (const n of [1, 3, CI.unit.shards]) {
+    const p = planUnit({ count: n });
+    assert.equal(p.length, n);
+    assert.deepEqual(p.flatMap((s) => s.files).sort(), [...files].sort(), `${n} shards hold every file once`);
+  }
+  for (const k of Object.keys(UNIT_SECONDS)) assert.ok(files.includes(`tests/unit/${k}`), `UNIT_SECONDS names a file that exists: ${k}`);
+  // the heavy files (a minute or more) each get a shard of their own at the workflow's count
+  const p = planUnit();
+  for (const k of Object.keys(UNIT_SECONDS).filter((k) => UNIT_SECONDS[k] >= 60)) assert.equal(p.find((s) => s.files.includes(`tests/unit/${k}`)).files.length, 1, k);
+  const t = { "a.test.mjs": 10, "b.test.mjs": 6, "c.test.mjs": 3 };
+  const q = planUnit({ files: ["tests/unit/a.test.mjs", "tests/unit/b.test.mjs", "tests/unit/c.test.mjs", "tests/unit/d.test.mjs"], count: 2, table: t });
+  assert.deepEqual(q.map((s) => s.files), [["tests/unit/a.test.mjs"], ["tests/unit/b.test.mjs", "tests/unit/c.test.mjs", "tests/unit/d.test.mjs"]]);
+  assert.equal(unitSeconds("tests/unit/zz-new.test.mjs"), 1, "a file not in the table counts the default");
+  assert.deepEqual(parseUnitShard("3/20"), { index: 3, count: 20 });
+  assert.throws(() => parseUnitShard("21/20"));
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts;
+  assert.equal(pkg["test:unit"], "node tests/tools/unit-shards.mjs --all");
+  assert.equal(pkg["test:unit-shard"], "node tests/tools/unit-shards.mjs --run");
+});
+
+test("the test builds are written once a run: testBuildPaths() is where the build writes them, and no unit file writes them itself", () => {
+  assert.deepEqual(testBuildPaths(), writeBuildsNow());
+  for (const f of [...unitFiles(), "tests/unit/env.mjs"]) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /\bwriteTestBuilds\(/, `${f}: use testBuilds() (once a process, none under SF_PREBUILT=1)`);
+  }
 });
 
 test("full-run: test counts and failing tests from the node:test output", () => {
@@ -279,8 +336,10 @@ test("the local full run runs exactly the workflow's commands", () => {
   const runs = (name) => [...job(name).matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1].trim());
   assert.deepEqual(runs("unit"), WORKFLOW.unit, "the unit job's commands");
   assert.deepEqual(runs("browser"), WORKFLOW.browser, "the browser job's commands");
-  // the full run: the workflow's commands but its setup, in the same order
-  assert.deepEqual(UNIT_STEPS.map((s) => s[1]), WORKFLOW.unit.filter((c) => !SETUP.includes(c)));
+  // the full run: the workflow's commands but its setup, in the same order;
+  // where the workflow runs the unit files in shards, the full run runs them
+  // all at once (npm run test:unit: the same files, the shards together)
+  assert.deepEqual(UNIT_STEPS.map((s) => s[1]), WORKFLOW.unit.filter((c) => !SETUP.includes(c)).map((c) => c.startsWith("npm run test:unit-shard -- ") ? "npm run test:unit" : c));
   assert.deepEqual(WORKFLOW.browser.filter((c) => !SETUP.includes(c)).map((c) => c.replace("${{ matrix.shard }}/${{ strategy.job-total }}", "3/32")), [shardCommand(3, 32)]);
   // locally the test builds are written once, before the shards, which then build nothing
   assert.equal(BUILD_STEP[1], "npm run build:test");

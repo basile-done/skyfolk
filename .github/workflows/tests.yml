@@ -14,15 +14,22 @@
 #   - or Actions tab -> Skyfolk tests -> Run workflow (any branch), for
 #     example to test a beta's commit before tagging it.
 #
-# THE GATE: the last job, named "Skyfolk tests", passes only when "unit" and
-# every browser shard passed. It is the one check the ruleset on main
+# THE GATE: the last job, named "Skyfolk tests", passes only when every unit
+# shard and every browser shard passed. It is the one check the ruleset on main
 # requires (a ruleset names checks by job name, not by workflow), and the
 # release workflow refuses a tag whose files no successful run has tested.
 #
-# JOBS: "unit" runs once (npm ci, dist/skyfolk.js is what src/ builds, unit
-# tests). "browser" then runs 20 shards, all at once in one round (the Free
-# plan starts up to 20 jobs at once, and the shards start only once "unit"
-# has ended), each with two browsers at a time (Playwright's Chromium), each
+# THE COUNTS AND LIMITS are set in tests/ci-config.json, the one place for
+# them: the matrices and timeout-minutes below write its values out, and
+# tests/unit/shards.test.mjs fails, naming this file and the key, when one
+# differs (the release workflow's unit limit too).
+#
+# JOBS: "unit" runs 20 shards (npm ci, dist/skyfolk.js is what src/ builds,
+# its share of the unit files, from tests/tools/unit-shards.mjs: the files
+# balanced by their measured time, each heavy build file alone; npm run
+# test:unit-shard -- 3/20 repeats one), all at once. "browser" then runs 20
+# shards, all at once in one round (the Free plan starts up to 20 jobs at
+# once, and the shards start only once every unit shard has ended), each with two browsers at a time (Playwright's Chromium), each
 # writing its own test builds first. The split comes from
 # tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
 # balanced by their measured duration; the files that loop over every show
@@ -33,7 +40,8 @@
 # run test:full runs the same plan locally, cut into 32 shards; to repeat
 # one of these shards: npm run test:shard -- 3/20
 #
-# EXPECTED TIME: unit ~12 min, then each shard ~2 min of setup and up to
+# EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs
+# alone, ~4 min locally), then each shard ~2 min of setup and up to
 # ~21 min of tests as the plan estimates them on a local machine with 60
 # shows (~23 min with the 16 Portuguese ones; every part of every show plays
 # in every weather), in one round: ~35-40 min from push to result; ~710
@@ -61,8 +69,14 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    # 45 since 6 December 2026: at 3,206 tests the unit suite passed 25 minutes on CI (9 locally).
-    timeout-minutes: 45
+    # tests/ci-config.json, unit.shardMinutes (a unit test checks they agree)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # tests/ci-config.json, unit.shards: the shard count is the number of entries
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    name: unit (shard ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -72,17 +86,19 @@ jobs:
       - run: npm ci
       - name: dist/skyfolk.js is what src/ builds
         run: npm run build:check
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Unit tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npm run test:unit-shard -- ${{ matrix.shard }}/${{ strategy.job-total }}
 
   browser:
     needs: unit
     runs-on: ubuntu-latest
+    # tests/ci-config.json, browser.shardMinutes
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        # the shard count is the number of entries (strategy.job-total below)
+        # tests/ci-config.json, browser.shards: the shard count is the number
+        # of entries (strategy.job-total below)
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     name: browser (shard ${{ matrix.shard }})
     env:
@@ -119,7 +135,7 @@ jobs:
       UNIT: ${{ needs.unit.result }}
       BROWSER: ${{ needs.browser.result }}
     steps:
-      - name: Unit tests and every browser shard passed
+      - name: Every unit shard and every browser shard passed
         run: |
-          echo "unit: $UNIT, browser shards: $BROWSER"
+          echo "unit shards: $UNIT, browser shards: $BROWSER"
           test "$UNIT" = success && test "$BROWSER" = success

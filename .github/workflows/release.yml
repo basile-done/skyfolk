@@ -54,8 +54,9 @@ permissions: {}
 jobs:
   check:
     runs-on: ubuntu-latest
-    # 45 since 6 December 2026: it runs the unit suite, which passed 25 minutes on CI.
-    timeout-minutes: 45
+    # tests/ci-config.json, unit.wholeMinutes: this job runs the whole unit
+    # suite in one job (a unit test checks they agree)
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read     # to read the runs of tests.yml

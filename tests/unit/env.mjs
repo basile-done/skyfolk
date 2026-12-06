@@ -7,7 +7,7 @@
 // Run it before importing the module (it installs the globals).
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { writeTestBuilds } from "../../dev/build.mjs";
+import { testBuilds } from "../../dev/build.mjs";
 
 class FakeStyle {
   constructor() { this._p = new Map(); }
@@ -74,9 +74,10 @@ const registry = new Map();
 globalThis.customElements = { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c) };
 
 // The module under test: a fresh build of src/ (dev/build.mjs,
-// written to tests/.build/), or SF_MODULE (e.g. the fixtures build with the
-// test-only seasons).
-const builds = writeTestBuilds();
+// written to tests/.build/; once per process, and not at all under
+// SF_PREBUILT=1, when the run built it before any file started), or
+// SF_MODULE (e.g. the fixtures build with the test-only seasons).
+const builds = testBuilds();
 export const FILE = process.env.SF_MODULE ? path.resolve(process.env.SF_MODULE) : builds.main;
 export const BUILDS = builds;
 const mod = await import(pathToFileURL(FILE).href);

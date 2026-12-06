@@ -10,9 +10,9 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { writeTestBuilds, helperNames, HELPERS_SRC } from "../../dev/build.mjs";
+import { testBuilds, helperNames, HELPERS_SRC } from "../../dev/build.mjs";
 
-process.env.SF_MODULE = writeTestBuilds().fixtures;
+process.env.SF_MODULE = testBuilds().fixtures;
 const { T, seeded } = await import("./env.mjs");
 const K = T.TOOLKIT;
 const NAMES = helperNames().fireworks;

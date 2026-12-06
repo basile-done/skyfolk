@@ -437,6 +437,25 @@ export function writeTestBuilds() {
   };
 }
 
+// Where writeTestBuilds() writes the three builds (a unit test checks the
+// two agree).
+export const testBuildPaths = () => ({
+  main: path.join(TEST_BUILD, "skyfolk.js"),
+  fixtures: path.join(TEST_BUILD, "fixtures", "skyfolk.js"),
+  dev: path.join(TEST_BUILD, "dev", "skyfolk-dev.js"),
+});
+// For test files: the test builds, written at most once per process, and
+// not at all under SF_PREBUILT=1, when the run wrote them once before any
+// test file started (npm run test:unit, a unit or browser shard, the local
+// full run). Every unit file used to build all of them on import, some
+// twice: 106 files x a full build of every show was most of the unit
+// suite's time on a four-core runner (6 December 2026).
+let testBuilt = null;
+export function testBuilds() {
+  if (process.env.SF_PREBUILT === "1") return testBuildPaths();
+  return (testBuilt ??= writeTestBuilds());
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const extra = args.flatMap((a, i) => (args[i - 1] === "--extra" ? [path.resolve(a)] : []));

@@ -15,7 +15,9 @@
 //
 // Steps: the workflow's own commands (WORKFLOW below), in its order:
 //   1. npm run build:check ("dist/ is what src/ builds");
-//   2. npm run test:unit (25-minute limit, as the workflow's "unit" job),
+//   2. npm run test:unit (every unit file in one run, the files the
+//      workflow's "unit" job runs in shards; the limit is unit.wholeMinutes
+//      of tests/ci-config.json),
 //      skipped when it passed before on this very commit with a clean tree
 //      (UNIT_MARKER, unitSkip below; --unit runs it anyway);
 //      when 1 or 2 fails, the browser shards do not run (the workflow's
@@ -74,11 +76,12 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { plan, ROOT, LOCAL_COUNT, SHARD_MINUTES, WARN_MINUTES } from "./shards.mjs";
 import { postStatus } from "./post-status.mjs";
+import { CI } from "./ci-config.mjs";
 import { startTelemetry, summarizeTelemetry, telemetryMd } from "./telemetry.mjs";
 import { readTimings, slowTests, slowTestsMd } from "./timings.mjs";
 import { compareRuns, loadSummary } from "./compare-runs.mjs";
 
-export const UNIT_MINUTES = 25;
+export const UNIT_MINUTES = CI.unit.wholeMinutes;
 // the local count and a shard's limit (the workflow's timeout-minutes) are shards.mjs'
 export { LOCAL_COUNT, SHARD_MINUTES };
 // What the workflow's jobs run, word for word; the full run runs the same
@@ -87,7 +90,7 @@ export { LOCAL_COUNT, SHARD_MINUTES };
 // runner's own setup, done once by hand on a machine (npm ci, a browser).
 export const WORKFLOW_SHARD = "${{ matrix.shard }}/${{ strategy.job-total }}";
 export const WORKFLOW = {
-  unit: ["npm ci", "npm run build:check", "npm run test:unit"],
+  unit: ["npm ci", "npm run build:check", `npm run test:unit-shard -- ${WORKFLOW_SHARD}`],
   browser: ["npm ci", "npx playwright install --with-deps chromium", `npm run test:shard -- ${WORKFLOW_SHARD}`],
 };
 export const SETUP = ["npm ci", "npx playwright install --with-deps chromium"];
@@ -99,7 +102,8 @@ export const BUILD_STEP = ["test builds", "npm run build:test", "test-build.log"
 // The full run's steps: [name, command, log, minutes].
 export const UNIT_STEPS = [
   ["dist is what src builds", WORKFLOW.unit[1], "build-check.log"],
-  ["unit tests", WORKFLOW.unit[2], "unit.log", UNIT_MINUTES],
+  // the whole unit suite: the workflow's unit shards together (unit-shards.mjs)
+  ["unit tests", "npm run test:unit", "unit.log", UNIT_MINUTES],
 ];
 // A passed unit step leaves UNIT_MARKER (git-ignored, under test-results/):
 // the commit it passed on. The next full run skips the unit tests only when
