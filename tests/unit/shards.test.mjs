@@ -230,16 +230,37 @@ test("every workflow limit and shard count is the one in tests/ci-config.json", 
   };
   const cfg = path.relative(ROOT, CI_CONFIG_FILE).split(path.sep).join("/");
   const same = (f, what, got, key, want) => assert.deepEqual(got, want, `${f}: ${what} is ${JSON.stringify(got)}, but ${cfg} says ${JSON.stringify(want)} (${key}); change ${f} to match`);
-  const tests = read(".github/workflows/tests.yml"), release = read(".github/workflows/release.yml");
+  const tests = read(".github/workflows/tests.yml"), unit = read(".github/workflows/unit.yml");
   const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
-  same(".github/workflows/tests.yml", "the unit job's timeout-minutes", limit(tests, "unit"), "unit.shardMinutes", CI.unit.shardMinutes);
-  same(".github/workflows/tests.yml", "the unit job's shard matrix", matrix(tests, "unit"), "unit.shards", upTo(CI.unit.shards));
+  same(".github/workflows/unit.yml", "the unit job's timeout-minutes", limit(unit, "unit"), "unit.shardMinutes", CI.unit.shardMinutes);
+  same(".github/workflows/unit.yml", "the unit job's shard matrix", matrix(unit, "unit"), "unit.shards", upTo(CI.unit.shards));
   same(".github/workflows/tests.yml", "the browser job's timeout-minutes", limit(tests, "browser"), "browser.shardMinutes", CI.browser.shardMinutes);
   same(".github/workflows/tests.yml", "the browser job's shard matrix", matrix(tests, "browser"), "browser.shards", upTo(CI.browser.shards));
-  same(".github/workflows/release.yml", "the check job's timeout-minutes (it runs the whole unit suite)", limit(release, "check"), "unit.wholeMinutes", CI.unit.wholeMinutes);
-  assert.match(release, /^\s+run: npm run test:unit$/m, "the release workflow runs the whole unit suite, hence unit.wholeMinutes");
   assert.equal(UNIT_COUNT, CI.unit.shards);
   assert.ok(CI.unit.shardMinutes < CI.unit.wholeMinutes);
+});
+
+// The unit shards are defined once, in .github/workflows/unit.yml: the
+// pull requests' run (tests.yml) and the release (release.yml) both call
+// it, so a release runs exactly the unit shards a pull request runs.
+test("one unit job for pull requests and releases: both workflows call unit.yml, neither runs unit tests of its own", () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const tests = read(".github/workflows/tests.yml"), release = read(".github/workflows/release.yml"), unit = read(".github/workflows/unit.yml");
+  const calls = (wf) => /^  unit:\n(?:    #.*\n)*    uses: \.\/\.github\/workflows\/unit\.yml$/m.test(wf);
+  assert.ok(calls(tests), '.github/workflows/tests.yml: job "unit" is uses: ./.github/workflows/unit.yml');
+  assert.ok(calls(release), '.github/workflows/release.yml: job "unit" is uses: ./.github/workflows/unit.yml');
+  assert.match(unit, /^on:\n  workflow_call:\n\npermissions:\n/m, "unit.yml runs only when called");
+  // release.yml grants nothing by default (permissions: {}); a called job
+  // may not ask for more than its caller grants, so the call grants this
+  assert.match(release, /^  unit:\n(?:    #.*\n)*    uses: \.\/\.github\/workflows\/unit\.yml\n    permissions:\n      contents: read\n/m, "release.yml's unit job grants contents: read to the called shards");
+  // publish runs only when both passed: no if: (always() would publish after a failed shard)
+  const publish = /^  publish:\n((?:    .*\n|\n)*?)(?=^  \S|(?![\s\S]))/m.exec(release)?.[1] || "";
+  assert.match(publish, /^    needs: \[unit, check\]$/m, "the release publishes only once the unit shards and the checks passed");
+  assert.doesNotMatch(publish, /^    if:/m, "publish has no if: of its own");
+  assert.match(tests, /^    needs: \[unit, browser\]$/m, "the gate needs the unit shards");
+  // no unit tests of their own, in a run: line or a run: | block (comments aside)
+  const code = (wf) => wf.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  for (const [f, wf] of [["tests.yml", tests], ["release.yml", release]]) assert.doesNotMatch(code(wf), /npm run test:unit/, `${f} runs no unit tests of its own (unit.yml does)`);
 });
 
 test("unit shards: every unit file in exactly one shard, the longest first on the emptiest", () => {
@@ -325,10 +346,12 @@ test("full-run: the pool runs every shard, at most jobs at once, the first wave 
 });
 
 test("the local full run runs exactly the workflow's commands", () => {
-  const wf = fs.readFileSync(path.join(ROOT, ".github/workflows/tests.yml"), "utf8");
+  const read = (f) => fs.readFileSync(path.join(ROOT, ".github/workflows", f), "utf8");
+  // the unit job is unit.yml's (tests.yml calls it), the browser job tests.yml's
+  const files = { unit: read("unit.yml"), browser: read("tests.yml") };
   // a job's lines: from "  <name>:" to the next line indented by two spaces or less
   const job = (name) => {
-    const lines = wf.split("\n"), i = lines.indexOf(`  ${name}:`);
+    const lines = files[name].split("\n"), i = lines.indexOf(`  ${name}:`);
     assert.ok(i >= 0, `the workflow's job ${name}`);
     const end = lines.findIndex((l, j) => j > i && /^ {0,2}\S/.test(l));
     return lines.slice(i + 1, end < 0 ? undefined : end).join("\n");

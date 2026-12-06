@@ -869,8 +869,9 @@ checks it and publishes the release with every `.js` file of `dist/` (the
 core, every show file and the self-test). Its header
 lists the steps (version in two places, `CHANGELOG.md`, build, commit, a
 pull request to `main` with a green "Skyfolk tests" check, merge, tag the
-merge on `main`). The release workflow runs only the unit tests itself and
-refuses the tag unless a successful "Skyfolk tests" run tested its files
+merge on `main`). The release workflow runs only the unit tests itself, in
+the same 20 shards as a pull request (both call
+`.github/workflows/unit.yml`, their one definition), and refuses the tag unless a successful "Skyfolk tests" run tested its files
 (that commit, or one with the same tree, such as the merge of an up-to-date
 pull request). A beta may be tagged on a `test/<name>` commit once a run
 of "Skyfolk tests" started by hand on that branch passed. A tag whose release already exists fails; a

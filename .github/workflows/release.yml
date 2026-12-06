@@ -13,13 +13,16 @@
 # (buildFiles(): the core, the editor, the today card, the show and the helper files) and the self-test,
 # when the tag (without "v") differs from the version in package.json or
 # src/core/00-version.js, when CHANGELOG.md has no section
-# for that version, when the unit tests fail, or when no successful run of
+# for that version, or when no successful run of
 # tests.yml ("Skyfolk tests", the full browser suite on GitHub Actions) has
 # tested the tagged files. Browser tests are not run here. A run counts when
 # it ran on the tagged commit itself or on a commit with the same tree (the
 # same files): merging an up-to-date pull request into main makes a new
 # commit with the files that the pull request's run tested. The job
-# "publish" creates the release with that CHANGELOG section as its notes,
+# "unit" runs the unit tests in the same 20 shards as every pull request
+# (.github/workflows/unit.yml, their one definition), side by side with
+# "check". The job "publish" runs only when both passed: it creates the
+# release with that CHANGELOG section as its notes,
 # and fails if a release for the tag already exists (it never overwrites
 # one). A tag with a beta
 # suffix (vX.Y.Z-beta.N, version X.Y.Z-beta.N) is published as a GitHub
@@ -52,11 +55,16 @@ on:
 permissions: {}
 
 jobs:
+  # the unit tests in the same 20 shards as every pull request: their one
+  # definition, .github/workflows/unit.yml
+  unit:
+    uses: ./.github/workflows/unit.yml
+    permissions:
+      contents: read
+
   check:
     runs-on: ubuntu-latest
-    # tests/ci-config.json, unit.wholeMinutes: this job runs the whole unit
-    # suite in one job (a unit test checks they agree)
-    timeout-minutes: 60
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read     # to read the runs of tests.yml
@@ -117,12 +125,9 @@ jobs:
             echo "CHANGELOG.md has no \"## $v\" section"
             exit 1
           fi
-      - run: npm ci
-      - name: Unit tests
-        run: npm run test:unit
 
   publish:
-    needs: check
+    needs: [unit, check]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
