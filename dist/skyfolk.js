@@ -121,8 +121,8 @@ const VERSION = "0.2.8";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, the show and helper files'
-// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// self-test file, its global and its panel ids, the show, helper and about
+// files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
 // "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
@@ -143,7 +143,7 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-", aboutFile: "skyfolk-about-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
@@ -155,7 +155,7 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-", aboutFile: "skyfolk-dev-about-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
@@ -4920,7 +4920,7 @@ function editorPreview(pick) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, dashReadOnly, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
   failed: (e) => (e && e.sfVersion
@@ -5025,6 +5025,72 @@ if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
 }
 
+// ==== card/41-about.js ====
+// ---------------------------------------------------------------- "what's on today" card: the about files
+// A show's "About today" text (docs/DECISIONS.md, "About files"): its
+// summary, which scene plays on which day and phase, what each scene shows,
+// and a sentence on what the weather now changes. One file per show that has
+// one, skyfolk-about-<id>.js (NAMES.aboutFile), next to this file like a
+// show file (same folder and query string), built from src/about/<id>.json.
+// It is a module: `export const version`, `export const id` and the data as
+// the default export.
+//
+// Asked for only by the today card's dialog when it opens, and only for the
+// shows of that day (those taking turns and those hidden behind them; on a
+// day without a holiday, the everyday shows switched on); never by the
+// Skyfolk card. Once per page per show: kept in memory for the page's life.
+// A file that cannot be fetched, or is of another version or another show,
+// leaves the dialog's short view (one console line) and is tried again, at
+// another address, the next time the dialog opens. Nothing is stored.
+//
+// The shows that have an about file (written by the build, so a show
+// without one is never asked for).
+const ABOUT_FILES = ["nicolinas-pt"];
+// An about file's URL (as showUrl).
+const aboutUrl = (moduleUrl, id, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.aboutFile}${id}.js`);
+const ABOUT = {
+  base: import.meta.url,
+  importer: (url) => import(url), // replaced by the unit tests
+  // id → { data (once loaded), p (pending Promise), failed (the last try
+  // failed), tries }
+  state: new Map(),
+  st(id) {
+    if (!this.state.has(id)) this.state.set(id, { data: null, p: null, failed: false, tries: 0 });
+    return this.state.get(id);
+  },
+  // Does this show have an about file?
+  has: (id) => ABOUT_FILES.includes(id),
+  // The show's about data, if it is here (else null).
+  get(id) { const st = this.state.get(id); return (st && st.data) || null; },
+  // Did the last try for this show fail (and none is under way)?
+  failed(id) { const st = this.state.get(id); return !!(st && st.failed && !st.p); },
+  // Load one show's about file → Promise<the data>, or null (no file for
+  // that show, or it failed: said once per failure in the console).
+  load(id) {
+    if (!this.has(id)) return Promise.resolve(null);
+    const st = this.st(id);
+    if (st.data) return Promise.resolve(st.data);
+    if (st.p) return st.p;
+    const file = `${NAMES.aboutFile}${id}.js`, want = VERSION + NAMES.stamp;
+    st.p = Promise.resolve()
+      .then(() => this.importer(aboutUrl(this.base, id, st.tries++)))
+      .then((m) => {
+        if (!m || m.version !== want) throw new Error(`${file} is from version ${m && m.version}, this card is ${want}`);
+        if (m.id !== id || !m.default || typeof m.default !== "object") throw new Error(`${file} is not the about file of ${id}`);
+        st.data = m.default;
+        st.failed = false;
+        return st.data;
+      })
+      .catch((e) => {
+        st.failed = true;
+        console.warn(`${NAMES.log}: could not load ${file} (next to the card): ${e && e.message}; the "what's on today" card shows its short text and tries again when it is next opened`);
+        return null;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
+};
+
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
 // For the tests and the self-test only (HA never imports it). Not an API.
@@ -5044,5 +5110,6 @@ export const __test = Object.freeze({
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  ABOUT, ABOUT_FILES, aboutUrl,
   PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
 });

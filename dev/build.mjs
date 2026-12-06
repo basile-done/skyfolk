@@ -3,15 +3,18 @@
 // plain concatenation in a fixed order): the core dist/skyfolk.js, the
 // visual editor dist/skyfolk-editor.js, the "what's on today" card
 // dist/skyfolk-today.js, one dist/skyfolk-show-<id>.js per
-// show and one dist/skyfolk-helpers-<family>.js per helper family
-// (docs/DECISIONS.md, "Show files", "Helper files" and "Visual editor").
+// show, one dist/skyfolk-helpers-<family>.js per helper family and one
+// dist/skyfolk-about-<id>.js per show that has an about file
+// (docs/DECISIONS.md, "Show files", "Helper files", "About files" and
+// "Visual editor").
 //
 //   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-editor.js + dist/skyfolk-today.js
 //                                         #    + dist/skyfolk-show-<id>.js + dist/skyfolk-helpers-<family>.js
-//                                         #    (stale show and helper files removed)
+//                                         #    + dist/skyfolk-about-<id>.js
+//                                         #    (stale show, helper and about files removed)
 //   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
 //   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-today.js, skyfolk-dev-show-<id>.js,
-//                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-selftest.js
+//                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-about-<id>.js, skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
 //   node dev/build.mjs --single [--out f] # one file with every show inside, no editor (dev/build-preview.py only)
@@ -56,6 +59,13 @@
 // page name from the card (__test.names).
 // The first line of a season file must be "// <id>: <one-line summary>"; it
 // stays the first line of the season's code in its show file.
+// About files: about/<id>.json, a show's "About today" text for the today
+// card's dialog (pure data, checked here: aboutProblems). Each becomes a
+// module like a show file (its version, its id, the data as the default
+// export), skyfolk-about-<id>.js; the core loads it only when the today
+// card's dialog opens on a day the show is due. The ids that have one are a
+// generated line of the core (ABOUT_FILES, card/40-today.js), so the core
+// never asks for a file that does not exist.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,10 +84,12 @@ export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 export const EDITOR_SRC = path.join(SRC, "editor");
 export const HELPERS_SRC = path.join(SRC, "helpers");
 export const TODAY_SRC = path.join(SRC, "today");
+export const ABOUT_SRC = path.join(SRC, "about");
 export const SHOW_WARN_KB = 100; // a warning for a show file above this (the unit tests report it)
 export const EDITOR_WARN_KB = 500; // a warning above this, not a failure; loaded only when the editor is opened (docs/DECISIONS.md, "Size budget")
-export const TODAY_WARN_KB = 20; // the same for the today file
+export const TODAY_WARN_KB = 32; // the same for the today file (20 until the about files: docs/DECISIONS.md, "Size budget")
 export const HELPER_WARN_KB = 40; // the same for each helper file
+export const ABOUT_WARN_KB = 10; // the same for each about file (docs/DECISIONS.md, "Size budget")
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).
@@ -111,6 +123,82 @@ export function helperFiles() {
     if (m[1] !== family) throw new Error(`${file}: the first line names "${m[1]}", the file is "${family}"`);
     return { file, family, summary: m[2] };
   });
+}
+
+// ---- about files (docs/DECISIONS.md, "About files"; dev/SEASONS.md, "The about file")
+// The about files of a build: [{ file, id, data }] (about/<id>.json, sorted
+// by id). A file that is not JSON fails here; aboutProblems checks the rest.
+export function aboutFiles(dir = ABOUT_SRC) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort().map((id) => {
+    const file = path.join(dir, `${id}.json`);
+    let data;
+    try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { throw new Error(`${file}: not valid JSON (${e.message})`); }
+    return { file, id, data };
+  });
+}
+// What an about file may hold (dev/SEASONS.md, "The about file").
+export const ABOUT_RULES = Object.freeze({
+  summary: [120, 600], scene: [80, 500], weather: 200, title: 200,
+  phases: ["small", "dawn", "morning", "afternoon", "dusk", "night"],
+  weatherKeys: ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "freezing", "cold", "cool", "mild", "warm", "hot"],
+  match: ["part", "day", "toDay", "fromDay", "year"],
+});
+// Plain text: trimmed, one line, no markup.
+const plain = (t) => typeof t === "string" && t === t.trim() && !!t && !/[\n\r\t<>]/.test(t);
+// The problems of one about file's data (id: its file name; ids: the show
+// ids of the build) → [] when it is right. Checked: the keys, the lengths,
+// plain text, every scene named in days exists and every scene is used, the
+// match fields, the weather keys. (Whether days covers every day and phase
+// of the show, and agrees with the show's code, is the unit tests' part:
+// tests/unit/about.test.mjs.)
+export function aboutProblems(data, id, ids) {
+  const out = [], R = ABOUT_RULES, bad = (m) => out.push(m);
+  if (!data || typeof data !== "object" || Array.isArray(data)) return ["the file holds one JSON object"];
+  for (const k of Object.keys(data)) if (!["id", "summary", "days", "scenes", "weather"].includes(k)) bad(`unknown key ${k}`);
+  if (data.id !== id) bad(`id is ${JSON.stringify(data.id)}, the file is ${id}`);
+  if (ids && !ids.includes(id)) bad(`${id} is not a show of this build (src/seasons/${id}.js)`);
+  const len = (t, [lo, hi], what) => { if (!plain(t) || t.length < lo || t.length > hi) bad(`${what}: plain text of ${lo} to ${hi} characters, one line, no markup`); };
+  len(data.summary, R.summary, "summary");
+  const scenes = data.scenes && typeof data.scenes === "object" && !Array.isArray(data.scenes) ? data.scenes : null;
+  if (!scenes || !Object.keys(scenes).length) bad("scenes: an object of scene names and their texts");
+  for (const [k, t] of Object.entries(scenes || {})) {
+    if (!/^[a-z][a-zA-Z0-9-]*$/.test(k)) bad(`scenes: the name ${JSON.stringify(k)} (the show code's scene name)`);
+    len(t, R.scene, `scenes.${k}`);
+  }
+  const used = new Set(), range = (v) => (Number.isInteger(v) && v >= 0) || (Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 0) && v[0] <= v[1]);
+  if (!Array.isArray(data.days) || !data.days.length) bad("days: a list of { match, title, phases }");
+  (Array.isArray(data.days) ? data.days : []).forEach((d, i) => {
+    const at = `days[${i}]`;
+    if (!d || typeof d !== "object") return bad(`${at}: an object`);
+    for (const k of Object.keys(d)) if (!["match", "title", "phases"].includes(k)) bad(`${at}: unknown key ${k}`);
+    const m = d.match;
+    if (!m || typeof m !== "object" || Array.isArray(m)) bad(`${at}.match: an object ({} matches every day)`);
+    else for (const [k, v] of Object.entries(m)) {
+      if (!R.match.includes(k)) bad(`${at}.match: unknown key ${k}`);
+      else if (k === "part" ? !["lead", "day", "after"].includes(v) : k === "year" ? !["even", "odd"].includes(v) : !range(v)) bad(`${at}.match.${k}: ${JSON.stringify(v)}`);
+    }
+    if (m && typeof m === "object" && ((m.day !== undefined && m.part !== "day") || (m.toDay !== undefined && m.part !== "lead") || (m.fromDay !== undefined && m.part !== "after"))) bad(`${at}.match: day goes with part "day", toDay with "lead", fromDay with "after"`);
+    if (d.title !== undefined) len(d.title, [1, R.title], `${at}.title`);
+    const ph = d.phases;
+    if (!ph || typeof ph !== "object" || Array.isArray(ph)) return bad(`${at}.phases: an object`);
+    for (const [k, v] of Object.entries(ph)) {
+      if (k !== "all" && !R.phases.includes(k)) bad(`${at}.phases: unknown phase ${k}`);
+      if (v === null) continue;
+      const list = Array.isArray(v) ? v : [v];
+      if (!list.length || list.some((x) => typeof x !== "string")) { bad(`${at}.phases.${k}: a scene name, a list of them, or null`); continue; }
+      for (const x of list) { used.add(x); if (scenes && !Object.prototype.hasOwnProperty.call(scenes, x)) bad(`${at}.phases.${k}: no scene ${x}`); }
+    }
+  });
+  for (const k of Object.keys(scenes || {})) if (!used.has(k)) bad(`scenes.${k}: not used in days`);
+  if (data.weather !== undefined) {
+    if (!data.weather || typeof data.weather !== "object" || Array.isArray(data.weather)) bad("weather: an object");
+    else for (const [k, t] of Object.entries(data.weather)) {
+      if (!R.weatherKeys.includes(k)) bad(`weather: unknown key ${k} (a weather family or a feel band)`);
+      len(t, [1, R.weather], `weather.${k}`);
+    }
+  }
+  return out;
 }
 
 // ---- names and calendar facts
@@ -281,23 +369,35 @@ export const isShowFile = (name, prefix = "") => /^skyfolk(-dev)?-show-[a-z][a-z
 export const HELPER_PREFIX = { release: "skyfolk-helpers-", dev: "skyfolk-dev-helpers-" };
 // A helper file of the release, or of the dev build (prefix: of that build)?
 export const isHelperFile = (name, prefix = "") => /^skyfolk(-dev)?-helpers-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
-// The show and helper files of the same build as these files (a release
-// build leaves a dev build's files alone, and the reverse).
-const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch])); };
+// The about files' name prefix of each build (NAMES.aboutFile in core/01-names.js).
+export const ABOUT_PREFIX = { release: "skyfolk-about-", dev: "skyfolk-dev-about-" };
+// An about file of the release, or of the dev build (prefix: of that build)?
+export const isAboutFile = (name, prefix = "") => /^skyfolk(-dev)?-about-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
+// The show, helper and about files of the same build as these files (a
+// release build leaves a dev build's files alone, and the reverse).
+const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch]) || isAboutFile(n, ABOUT_PREFIX[ch])); };
 
 // The files of a build, as text: [{ name, text, channel?, id?, editor?,
-// today?, family? }], the core first (its channel: "release" or "dev"), then the
+// today?, family?, about? }], the core first (its channel: "release" or "dev"), then the
 // editor file (editor: true), the today file (today: true), then one show file per season (sorted, with
-// its id), then one helper file per family (sorted, with its family). extra: more season folders (tests); dev:
+// its id), then one helper file per family (sorted, with its family), then one about file per
+// show that has one (sorted, about: the show's id). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
-// with every season inside (no show files; for dev/preview.html only).
-export function buildFiles({ extra = [], dev = false, stamp, single = false } = {}) {
+// with every season inside (no show files; for dev/preview.html only);
+// aboutDir: the about files' folder (default src/about/; tests).
+export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC } = {}) {
   if (dev && stamp == null) stamp = gitStamp();
   const seasons = seasonFiles(extra);
   const ids = new Set();
   for (const s of seasons) {
     if (ids.has(s.id)) throw new Error(`two season files named ${s.id}`);
     ids.add(s.id);
+  }
+  // the about files, each checked (a file whose id is not a show of this build fails)
+  const abouts = aboutFiles(aboutDir);
+  for (const a of abouts) {
+    const bad = aboutProblems(a.data, a.id, [...ids]);
+    if (bad.length) throw new Error(`${path.relative(ROOT, a.file)}: ${bad.join("; ")} (dev/SEASONS.md, "The about file")`);
   }
   // the ids, wrapped at 79 columns (a show file starts with its summary)
   const lines = [];
@@ -320,6 +420,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
     "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],
+    "card/41-about.js": ["const ABOUT_FILES = [];\n", `const ABOUT_FILES = ${JSON.stringify(abouts.map((a) => a.id))};\n`],
   };
   const part = (f) => {
     let text = read(f);
@@ -370,7 +471,14 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
       + `// ${main.name} loads it from its own folder when the card is first placed on a dashboard (docs/DECISIONS.md).\n`
       + `export const version = ${JSON.stringify(v)};\nexport default function (K) {\n${todayBody(tdSrc, tdNames)}}\n`,
   };
-  return [main, editor, today, ...seasons.map(show), ...hfiles.map(helper)];
+  const aprefix = ABOUT_PREFIX[dev ? "dev" : "release"];
+  const about = (a) => ({
+    about: a.id, prefix: aprefix, name: `${aprefix}${a.id}.js`,
+    text: `// Skyfolk ${dev ? "dev " : ""}${v}, about file "${a.id}": built from src/about/${a.id}.json by dev/build.mjs; do not edit.\n`
+      + `// ${main.name} loads it from its own folder only when the "what's on today" card's dialog opens on a day the show is due (docs/DECISIONS.md, "About files").\n`
+      + `export const version = ${JSON.stringify(v)};\nexport const id = ${JSON.stringify(a.id)};\nexport default ${JSON.stringify(a.data)};\n`,
+  });
+  return [main, editor, today, ...seasons.map(show), ...hfiles.map(helper), ...abouts.map(about)];
 }
 
 // The core of a build as a string (the options of buildFiles).
@@ -405,10 +513,10 @@ export function staleFiles(dir, files) {
 }
 
 // The dev build and its self-test into dir (default dist-dev/), stamped
-// with stamp (default: from git) → { main, editor, today, selftest, shows, helpers, stamp }.
+// with stamp (default: from git) → { main, editor, today, selftest, shows, helpers, abouts, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
   const files = buildFiles({ dev: true, stamp }), paths = writeFiles(dir, files), of = (ok) => paths.filter((p, i) => ok(files[i]));
-  const out = { main: paths[0], editor: paths[1], today: paths[2], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), stamp };
+  const out = { main: paths[0], editor: paths[1], today: paths[2], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), abouts: of((f) => f.about), stamp };
   keep(out.selftest, read(SELFTEST));
   return out;
 }
@@ -466,7 +574,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${path.relative(ROOT, o.today)}, ${o.shows.length} show files, ${o.helpers.length} helper files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${path.relative(ROOT, o.today)}, ${o.shows.length} show files, ${o.helpers.length} helper files, ${o.abouts.length} about files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show and helper files`);
@@ -478,10 +586,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra });
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
-    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
-    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; and ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}`);
+    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), abs = files.filter((f) => f.about), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
+    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}; and ${abs.length} about files: ${abs.map((f) => `${f.about} ${kb(f.text)}`).join(", ") || "none"}`);
     if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
     for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
+    for (const f of abs) if (Buffer.byteLength(f.text) > ABOUT_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${ABOUT_WARN_KB} KB)`);
   }
 }

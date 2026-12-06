@@ -38,14 +38,19 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   folder; the visual editor's file is fetched the same way, only when
   somebody opens a Skyfolk editor (see "Visual editor"), and the "what's on
   today" card's file only where that card is placed (see "The 'what's on
-  today' card"), both decided 5 December 2026;
+  today' card"), both decided 5 December 2026; and a show's about file
+  (`skyfolk-about-<id>.js`), only when the today card's dialog is opened,
+  for the shows due that day, once per page (see "About files", decided 6
+  December 2026);
   One exception, for puddles: once per page load the card asks Home Assistant for the history of its weather entity over the last 4 hours (`history/history_during_period` through `hass.callWS`: that one entity, state changes only, no attributes). It is one request, never repeated, retried or polled, and it is not made with reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab hidden at load asks when it is first shown). It never blocks: everything else starts without waiting, and an answer that is slow (over 10 seconds), failed, empty or missing only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - **Why "no extra requests"** (the maintainer, 4 December 2026): the rule exists so that a page never breaks because some combination of files or answers was not downloaded. Everything the card needs ships together in one release, so a page has all of it or none. It does not forbid a save the user starts in an editor: an editor that writes the dashboard's own configuration when the user presses Save (for example the "what's on today" card's editor writing the background card's options) is the dashboard's ordinary save, not a request the card makes on its own.
 - everything ships in one release and one folder: a core file
-  (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`) and one file
+  (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`), one file
   per family of shared helpers that only some shows use
-  (`skyfolk-helpers-<family>.js`, see "Helper files"). No external
+  (`skyfolk-helpers-<family>.js`, see "Helper files") and one about file
+  per show that has its text (`skyfolk-about-<id>.js`, see "About
+  files"). No external
   assets, no other hosts, no CDN. All pixel art is embedded in the show's
   file.
 
@@ -61,7 +66,12 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   show, so snow caps come with the weather at once. The build takes them
   from the show's own source file. About 24 KB with `about` (13.5 KB
   before, December 2026); when they outgrow 30 KB they move to one
-  calendar file per culture (a unit test watches the limit).
+  calendar file per culture (a unit test watches the limit). The short
+  `about` leaves the facts once every show has its about file (below,
+  "About files"; the maintainer, 6 December 2026): the about file's
+  summary replaces it, and the facts drop back to about 11 KB. Until the
+  last text is written the core keeps it, and the today card shows it for
+  a show without an about file.
 - **Found next to the card:** same folder and same query string as
   `skyfolk.js`, from `import.meta.url`, like the self-test. YAML-mode
   dashboards need no extra resource entries.
@@ -79,8 +89,15 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   file is already loaded.
 - **Size budget:** core at most 900 KB raw, with no gzipped limit (a unit
   test); a warning for a show file above 100 KB (70 KB until 6 December
-  2026, when Božić and Martinstag passed it: the maintainer's choice), and
-  for the editor file above 500 KB. The editor's budget is its own: the
+  2026, when Božić and Martinstag passed it: the maintainer's choice), for
+  the editor file above 500 KB, for the today card's file above 32 KB and
+  for an about file above 10 KB. The today card's line was 20 KB until the
+  about files (6 December 2026): reading them (matching the day, merging
+  the phases, the closing note) took the file from about 18.6 KB to about
+  28 KB, and like the editor's it is fetched only where the card is placed,
+  so its weight is the browser's, never the host's; nothing was moved out
+  for it. An about file is 2 to 4 KB for most shows; Nicolinas, the
+  largest (17 scenes over nine days), is about 9 KB. The editor's budget is its own: the
   file is fetched only when somebody opens the card's editor by hand,
   which is rare, so it can be much bigger than the core (the maintainer, 6
   December 2026; it was 60 KB, then 100 KB when the editor took the
@@ -91,6 +108,50 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   and the editor's shell came together (about 211 KB and 71 KB), then to
   900 KB with the gzipped limit dropped (December 2026, the maintainer's
   choice): a bigger core costs the browser a little, never the host.
+
+### About files
+
+Decided by the maintainer on 6 December 2026 (the "About today" plan,
+decisions A to E): each show gets a text that says what the holiday is and
+what each scene shows, loaded only when somebody reads it.
+
+- **A fourth file per show:** `src/about/<id>.json`, pure data, no code
+  (dev/SEASONS.md, "The about file"): the show's summary, which scene plays
+  on which day and phase (`days`), each scene's paragraph (`scenes`, under
+  the scene names of the show's code) and, optionally, one sentence on what
+  each kind of weather changes (`weather`). English only for now; a
+  language later is a second file beside it. One file per show, not per
+  country, so only the text of the day's shows is fetched.
+- **Shipped like a show file:** the build checks each file (its keys,
+  lengths, plain text, every scene it names exists and every scene is
+  used; a file whose id is not a show fails the build) and writes
+  `dist/skyfolk-about-<id>.js` (dev `skyfolk-dev-about-<id>.js`, the test
+  builds under `tests/.build/`), a module stating the version and the id,
+  the data its default export, so the core's version check and `import()`
+  are reused. Only shows that have a file get one; the core knows which
+  (`ABOUT_FILES`, a line the build writes), so it never asks for a file
+  that does not exist. `--check`, the release's file list and the
+  Marketplace take them like every other file of `dist/`.
+- **Fetched only when read:** when the today card's dialog opens, for the
+  shows due that day (those taking turns and those hidden behind them; on
+  a day without a holiday, the everyday shows switched on), from next to
+  the core like a show file. Once per page per show, kept in memory for the
+  page's life. Nothing is fetched while the card just sits on the
+  dashboard, and the Skyfolk card itself never fetches one. With reduced
+  motion the text loads all the same: it is text, not a show.
+- **The page never depends on it:** the dialog opens at once with what the
+  core knows (the short view) and fills in the text when the file arrives.
+  A file that cannot be fetched, or is of another version, leaves the short
+  view with one quiet line ("More about today could not be loaded") and
+  one console line, and is tried again (at another address, as a browser
+  keeps a failed import) the next time the dialog opens.
+- **The texts are held against the code:** a unit test checks, for every
+  about file, that its `days` give the scene the show's code plays for
+  every part, day and phase its date rule can produce (in an even and an
+  odd year), so a change to a show's scenes fails until its text follows.
+- **Until every show has one,** a show without an about file keeps its
+  short `about` (above), and the unit tests list the shows still without
+  one without failing.
 
 ### Helper files
 
@@ -161,7 +222,7 @@ split, the harder it gets.
   a show's code uses (a name only in a comment line, or one the show
   declares itself, does not count) and writes them into the show file
   (`export const helpers = ["route", "wind"]`). A builder still writes
-  the show as if every name were in scope; a show stays three files.
+  the show as if every name were in scope; a show stays four files.
 - **Loaded once, shared, before the show runs.** The loader imports the
   show file, then each family it names that is not here yet (same folder
   and query string as the core, like a show file), then runs the show with
@@ -335,9 +396,10 @@ shows:
 **Decided by the maintainer on 5 December 2026,** as built in 2.2.3 (#29) and amended in 0.2.8:
 
 - **A second, optional card** (`custom:skyfolk-today-card`, dev `custom:skyfolk-today-card-dev`), listed in the card picker as "Skyfolk: what's on today" with a one-line description, the stub config `{}` and no live preview. It has no sky of its own and needs no options.
-- **Its code is a file of its own,** `skyfolk-today.js`, next to the core like the editor's, fetched only when the card is placed on a dashboard. About 16 KB; the build warns above 20 KB.
-- **It reads only what the Skyfolk card already knows:** the first Skyfolk card drawing on the page, else a stand-in made from its own config and `hass`, which draws nothing. Today's shows come from the core's `agenda`. No entity, no request to Home Assistant, nothing stored.
-- **Tapped, it explains the day** phase by phase, as before, and **what each show is:** "About today" gives each show's `about`, a calendar fact of one or two sentences in the show's own file, written in our own words.
+- **Its code is a file of its own,** `skyfolk-today.js`, next to the core like the editor's, fetched only when the card is placed on a dashboard. About 28 KB; the build warns above 32 KB (see "Size budget").
+- **It reads only what the Skyfolk card already knows:** the first Skyfolk card drawing on the page, else a stand-in made from its own config and `hass`, which draws nothing. Today's shows come from the core's `agenda`. No entity, no request to Home Assistant, nothing stored; the only files it has fetched are its own and, when its dialog opens, the about files of the day's shows (see "About files").
+- **Tapped, it explains the day** (decided 6 December 2026 with the about files, see "About files"). "About today" opens with each show's name and the summary of its about file (who keeps the holiday, where, when, what it is for), then one line on where today sits ("Today, day 8 of 9", "Today, the lead-up, 2 days before") with the day's title where the show has one. Then the phases: **phases that play the same scene are merged** into one heading ("Morning, afternoon, dusk and night (now)") with the scene's paragraph once, the phase now still marked. The night before dawn (the code's `rising`) stands apart as "Before dawn" only when it plays something else than the evening. Under the phase now, the weather line ("Weather now: partly cloudy, feels freezing."), followed by the show's sentence for that weather family or feel band when its file has one; else the general line that the shows play in the weather as it comes. Several shows taking turns each get their own block, in the agenda's order; a show hidden by the overlap rule gets its name and summary only; a day without a holiday gives the everyday shows' summaries and the phases as before. A show without an about file yet keeps its short `about`, and while no show of the day has its file here (it is loading, missing or failed) the dialog shows the short view: each show's summary, then the day phase by phase, one line per show.
+- **A closing note, always,** at the bottom of the dialog above Close, small and in the secondary colour, says where the shows are chosen: "To choose which holidays and everyday shows you see, edit this card."; on a YAML dashboard "… set them in the Skyfolk card's YAML."; on a generated or a strategy's dashboard "… take control of this dashboard, then edit this card." (the mode as below, `todayMode`). "Everyday shows", not "themes": the editor's word.
 - **No country chosen** (`cultures: []` and no holiday ticked by hand, Shows on): its line says "No country chosen: edit this card to pick one", and the dialog says how.
 - **Where no card editor can save** the card reads the dashboard's mode (`lovelaceOf(card).lovelace`, `dashReadOnly`) and says so itself, because its editor may never open there: Home Assistant refuses edit mode on a YAML dashboard (`hui-root` shows `yaml_unsupported`), and a strategy's or a generated dashboard has to be taken over first. On a YAML dashboard the line says "No country chosen: add one in the Skyfolk card's YAML" and the dialog says how to set the Skyfolk card's YAML (`shows:` with `cultures: [...]`, the calendars by id); on a strategy's or a generated dashboard, to take control first.
 - **Its editor is the whole Skyfolk editor,** editing the Skyfolk card's options; the today card stores nothing of its own. How the options reach the Skyfolk card, from Home Assistant's frontend as it is in 2026.11 and 2026.12 (`hui-dialog-edit-card.ts`, `hui-view.ts` `saveCardConfig`, `hui-element-editor.ts`, `ha-panel-lovelace.ts` `saveConfig`): the dialog saves only the card it edits, and only when that card's config changed. So the editor hands the dialog the today card's config with a transient key, `save_to_skyfolk_card: { id, path, config }`; Save writes it with the dialog's own save. After the dialog has closed, the page that made the key (its id is kept in memory only) moves the config into the Skyfolk card's entry and removes the key, in one more save of the dashboard (`lovelace.saveConfig`, on the dashboard as the page holds it after the first save). Cancel discards everything. A page that did not make the key never writes: on another device the today card only says that settings are waiting.
@@ -356,9 +418,9 @@ shows:
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-about-<id>.js` for every show that has its about file (built from `src/about/`, see "About files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
-- **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
+- **A holiday is exactly four files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs` and its text, `src/about/<id>.json` (see "About files"), discovered automatically. It was three until the about files (6 December 2026, the maintainer's decision A); while the texts of the shows built before are written, a show may still lack its about file.
 - **Decorations** (snow caps, puddles, bunting, gifts, flowers) share one overlay layer; the snow caps and the puddles are the weather's two clients of it, drawn by the core.
 
 ## Options and developer switches
@@ -392,7 +454,7 @@ shows:
 
 ## How the work is done
 
-- One builder per holiday, touching only that holiday's three files, and a reviewer who merges (see `dev/SEASONS.md`).
+- One builder per holiday, touching only that holiday's four files, and a reviewer who merges (see `dev/SEASONS.md`).
 - Visual review: check the code before calling a short beat missing.
 - Changes to shared code are made once in the core or toolkit, not per season.
 - **Every push goes through the privacy check, test branches included** (`tools/README.md`, "Privacy check"). It runs locally, not on CI, because the private word list never leaves the machine. Sprites (a PNG or GIF of at most 128×128 pixels) and `docs/images/*.png` pass once their metadata text is clean; any other binary or image file the check blocks is inspected before anyone approves it: for an image, the picture itself (no visible host names, URLs, device, entity or dashboard names) and its metadata; for another binary, what the file is. The inspection is reported to the maintainer, who then approves that one file for that one push (`SF_PRIVACY_ALLOW_BINARY`). Accepted exception: the first public commit (`11e78c8`) keeps a co-author trailer in its message; history is not rewritten for it, and the check leaves that commit out.
@@ -438,7 +500,7 @@ Every published release becomes an update offer in each user's Home Assistant (a
 
 Decided 4 December 2026, for release 0.2.7, which was never published: these shows first ship in 0.2.8. Each decision below can be reopened; the reason is written next to it so that a change knows what it changes.
 
-- **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly three files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
+- **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly four files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
 - **A holiday's id is `<its own name>-<country>`.** The name is what people in that country call the day, in their language; the country is its two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`): `christmas-us`, `noel-fr`, `weihnachten-de`, `kerst-nl`, `vaskrs-rs`. The rule, for every country:
   1. The suffix is always there, not only when two ids clash: Austria and Switzerland also say Weihnachten, Belgium and Canada say Noël, and Canada has a Thanksgiving on another date. A suffix added only at the second country would leave the first one odd for good.
   2. Lower-case ASCII letters and digits, words joined by hyphens, starting with a letter (as before). Accents are dropped (`paques`, `bozic`); where the language has its own plain spelling it is used (`siebenschlaefer` for ä, `djurdjevdan` for đ). Numbers are written as words (`quatorze-juillet`, `unu-iunie`). Leading articles are left out.

@@ -2,7 +2,9 @@
 // card"). This file is built into skyfolk-today.js, which the card's shell
 // (card/40-today.js) loads when the card is first placed. It reads only
 // what the Skyfolk card already knows (hass, the config, the calendar, the
-// core's agenda): no request, nothing stored, no sky of its own.
+// core's agenda): nothing stored, no sky of its own, no request but the
+// about files of the day's shows, which the core loads when the dialog opens
+// (ABOUT, card/41-about.js; 20-about.js turns them into text).
 //
 // ---------------------------------------------------------------- text
 // Every string the card shows, by key; {name} is a placeholder. English only.
@@ -77,6 +79,25 @@ const TODAY_TEXT = {
   "when.phase": "at {list}",
   and: "{list} and {last}",
   or: "{list} or {last}",
+  "where.dayOf": "Today, day {i} of {n}",
+  "where.day": "Today, the day itself",
+  "where.lead1": "Today, the lead-up, 1 day before",
+  "where.lead": "Today, the lead-up, {n} days before",
+  "where.after1": "Today, the afterglow, 1 day after",
+  "where.after": "Today, the afterglow, {n} days after",
+  "cell.small": "before dawn",
+  "cell.atDawn": "at dawn",
+  "cell.dawn": "dawn",
+  "cell.morning": "morning",
+  "cell.afternoon": "afternoon",
+  "cell.dusk": "dusk",
+  "cell.night": "night",
+  "about.nothing": "Nothing plays then.",
+  "about.failed": "More about today could not be loaded.",
+  foot: "To choose which holidays and everyday shows you see, edit this card.",
+  "foot.yaml": "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.",
+  "foot.generated": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
+  "foot.strategy": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
 };
 const tt = (key, vars = {}) => String(TODAY_TEXT[key] == null ? key : TODAY_TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
 const joinWith = (word) => (xs) => (xs.length < 2 ? xs.join("") : tt(word, { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
@@ -110,7 +131,7 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   });
   // no country chosen: no group followed and no holiday ticked by hand
   const groups = followedGroups(cfg || {}), noCountry = !off && !Object.values(groups).some((g) => g.national || g.regional) && !on.some((s) => !isEveryday(s));
-  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map(named), now: { family: now.family || null, band: now.band || null, phase: now.phase || null }, phases };
+  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map(named), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: typeof now.rising === "boolean" ? now.rising : null }, phases };
 }
 const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, phases: b.phases ? [...b.phases] : null });
 
@@ -153,11 +174,13 @@ function phaseLines(w) {
   });
 }
 // What today is about: [{ name, about }] for the holidays due (and those
-// hidden behind them), else the everyday shows switched on.
-function aboutLines(w) {
+// hidden behind them), else the everyday shows switched on: the summary of
+// the show's about file when it is here (got, 20-about.js), else its short
+// `about`.
+function aboutLines(w, got = () => null) {
   const list = w.shows.length ? [...w.shows, ...w.hidden] : w.everyday;
-  const seen = new Set();
-  return list.filter((s) => s.about && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ name: s.name, about: s.about }));
+  const seen = new Set(), text = (s) => { const d = got(s.id); return (d && d.summary) || s.about; };
+  return list.filter((s) => text(s) && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ name: s.name, about: text(s) }));
 }
 // The line about settings waiting in this card for the Skyfolk card
 // (core/77-dashboard.js), or "". inDash: the card sits in the dashboard
@@ -199,9 +222,13 @@ dialog::backdrop{background:var(--mdc-dialog-scrim-color,rgba(0,0,0,.32))}
 h2{margin:0 0 4px;font-size:var(--ha-font-size-xl,22px);font-weight:400}
 .date{margin:0 0 16px;color:var(--secondary-text-color)}
 h3{margin:14px 0 4px;font-size:var(--ha-font-size-m,15px);font-weight:500}
-h3.now{color:var(--primary-color)}
+h3.now,h4.now{color:var(--primary-color)}
+h4{margin:10px 0 2px;font-size:var(--ha-font-size-m,15px);font-weight:500}
+.show{margin-bottom:12px}
 p{margin:2px 0;line-height:1.45}
-.foot{display:flex;justify-content:flex-end;margin-top:20px}
+.wx{font-style:italic}
+.note{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
+.foot{display:flex;justify-content:flex-end;margin-top:12px}
 button{font:inherit;font-weight:500;color:var(--primary-color);background:none;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
 button:hover{background:rgba(127,127,127,.12)}
 `;
@@ -242,7 +269,7 @@ function mount(host) {
   const root = host.shadowRoot;
   root.innerHTML = `<style>${TODAY_CSS}</style><ha-card role="button" tabindex="0"><ha-icon icon="mdi:calendar-star"></ha-icon>
     <div><div class="t">${esc(tt("title"))}</div><div class="s"></div><div class="pw" role="status" hidden></div></div></ha-card>
-    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
+    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><p class="note"></p><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
   const render = () => {
     const w = todayNow(host), ro = todayMode(host);
@@ -256,16 +283,28 @@ function mount(host) {
     // The core's own check (the address switch sf_preview=…,force counts),
     // without the editor preview's force, which lasts one window only.
     const reduced = SHOW.deviceReduced();
-    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(w.hidden.length ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
-    const about = aboutLines(w);
-    root.querySelector(".body").innerHTML = (about.length ? `<div class="ab"><h3>${esc(tt("about"))}</h3>${about.map((a) => `<p><b>${esc(a.name)}.</b> ${esc(a.about)}</p>`).join("")}</div>` : "")
+    // The about files of the day's shows that are here: the long view when
+    // one of a show due is; else the short view, as before the files came
+    // (while they load, without one, or when one failed: then one quiet line).
+    const got = (id) => ABOUT.get(id), view = aboutView(w, got), about = aboutLines(w, got), failed = aboutIds(w).some((id) => ABOUT.failed(id));
+    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(w.hidden.length && !view.full ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
+    root.querySelector(".body").innerHTML = (view.full ? aboutHtml(view, w) : (about.length ? `<div class="ab"><h3>${esc(tt("about"))}</h3>${about.map((a) => `<p><b>${esc(a.name)}.</b> ${esc(a.about)}</p>`).join("")}</div>` : ""))
       + top.map((l) => `<p>${esc(l)}</p>`).join("")
-      + phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join("");
+      + (view.full ? "" : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
+      + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "");
+    root.querySelector(".note").textContent = footText(ro);
+  };
+  // On opening: the about files of the day's shows not here yet (each once
+  // per page; one that failed is tried again now), then render again.
+  const fetchAbout = () => {
+    const ids = aboutIds(todayNow(host)).filter((id) => ABOUT.has(id) && !ABOUT.get(id));
+    if (ids.length) Promise.all(ids.map((id) => ABOUT.load(id))).then(() => { if (dlg.open) render(); });
   };
   const open = () => {
     if (dlg.open) return;
     dlg.showModal();
     ownDialog(true); // card-tied things hide while it is open
+    fetchAbout(); // first, so that a file tried again is not said to have failed
     render();
   };
   dlg.addEventListener("close", () => ownDialog(false));
@@ -278,6 +317,3 @@ function mount(host) {
     close: () => { if (dlg.open) dlg.close(); },
   };
 }
-
-// The card's code, handed to the shell: { mount, pure } (pure: for the unit tests).
-const TODAY_API = { mount, pure: { whatsOn, phaseLines, summaryText, partText, whenText, aboutLines, pendingText, setupText, todayMode, TODAY_TEXT } };
