@@ -219,3 +219,27 @@ describe("the art", () => {
     for (const t of Object.values(I.POSE)) for (const n of Object.keys(t)) assert.ok(!bad.test(n), n);
   });
 });
+
+// The walk home (and setting out): never across a nativity. Its card is left
+// out of the route, but a nativity on a card right under another stands
+// across that card's top (a run in the browser caught the three walking
+// along it, over the Child).
+describe("the walk home keeps clear of the nativities", () => {
+  const lap = { x: 135, y: 344, w: 62, h: 64 }, leg = (x0, x1, y) => ({ c: {}, x0, x1, y });
+  test("along the card above, over the nativity: crossing; well above it or beside it: clear", () => {
+    assert.equal(I.crossesLap([leg(28, 126, 254), leg(147, 241, 358)], lap), true, "the run caught in the browser");
+    assert.equal(I.crossesLap([leg(28, 126, 254), leg(300, 500, 254)], lap), false, "on to a card beside, at the same height");
+    assert.equal(I.crossesLap([leg(28, 126, 254), leg(300, 500, 358)], lap), true, "the hop down to it passes its columns");
+    assert.equal(I.crossesLap([leg(28, 300, 150)], lap), false, "well above it");
+    assert.equal(I.crossesLap([leg(28, 300, 600)], lap), false, "on a card far below it");
+  });
+  test("a hop over it, the drop-in through it, the hop off at the end over it", () => {
+    assert.equal(I.crossesLap([leg(20, 100, 400), leg(240, 400, 400)], lap), true, "a hop across it");
+    assert.equal(I.crossesLap([leg(20, 60, 400), leg(300, 400, 400)], { ...lap, y: 100 }), false, "a hop well under a box high up");
+    assert.equal(I.crossesLap([leg(150, 400, 700)], lap), true, "dropped in through its column");
+    assert.equal(I.crossesLap([leg(20, 100, 400)], lap), true, "the hop off the end, 54 px on, over it");
+    assert.equal(I.crossesLap([leg(100, 20, 400)], lap), false, "the hop off the other way");
+    assert.equal(I.crossesLap(null, lap), false);
+    assert.equal(I.crossesLap([leg(20, 100, 400)], null), false, "no nativity");
+  });
+});

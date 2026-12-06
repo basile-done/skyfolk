@@ -678,11 +678,38 @@ const SCENES = {
   }),
   visita: (X) => visit(X),
 };
-// walking home, or setting out: a route that crosses no nativity's card
+// Does a walk along legs cross a nativity's box b ({ x, y, w, h })? A
+// nativity on a card right under another stands across that card's top, so
+// leaving its own card out is not enough. Crossing: a leg along a card top
+// across the box's height (16 px beside it), a hop between legs whose arc
+// passes over it (the walker, umbrella up, 90 px tall, reaching 26 px past
+// where it lands), the drop-in at the start falling through its column, or
+// the hop off at the end (54 px on, 34 down) over it.
+const LAP_REACH = 26;
+const lineOver = (b, l, r, y) => Math.min(l, r) < b.x + b.w + 16 && Math.max(l, r) > b.x - 16 && y > b.y - 2 && y < b.y + Math.max(80, b.h + 16);
+function crossesLap(legs, b) {
+  if (!legs || !legs.length || !b) return false;
+  const L0 = legs[0], Z = legs[legs.length - 1];
+  if (L0.y > b.y && L0.x0 > b.x - 20 && L0.x0 < b.x + b.w + 20) return true;
+  if (lineOver(b, Z.x1, Z.x1 + legDir(Z) * 54, Z.y)) return true;
+  return legs.some((L, i) => {
+    if (lineOver(b, L.x0, L.x1, L.y)) return true;
+    const N = legs[i + 1];
+    if (!N) return false;
+    const a = Math.min(L.x1, N.x0 - LAP_REACH), z = Math.max(L.x1, N.x0 + LAP_REACH);
+    return a < b.x + b.w && z > b.x && Math.min(L.y, N.y) - 30 - 0.15 * (z - a) - 90 < b.y + b.h && Math.max(L.y, N.y) > b.y - 30;
+  });
+}
+const lapBoxes = (st) => ["lapinha", "lapinha2"].flatMap((k) => boxesOf(st.d[k]));
+// walking home, or setting out: a route that crosses no nativity (crossesLap),
+// the best of a few; with none, the stroll below the cards, unless a nativity
+// stands on the bottom edge; else no walk this time
 function road(X0, specs) {
-  const { run, st, side, ctx } = X0, look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1, bad = new Set(lapEls(st));
-  const legs = routeVia(run, { cards: DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)), side, max: 3, room: 48 });
-  if (!legs) return stroll(X0, look);
+  const { run, st, side, ctx } = X0, look = LOOKS.of(ctx), k0 = look.hurry ? LOOKS.HURRY : 1, bad = new Set(lapEls(st)), boxes = lapBoxes(st);
+  const clear = (L) => !boxes.some((b) => crossesLap(L, b));
+  let legs = routeVia(run, { cards: DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)), side, max: 3, room: 48, tries: 8, score: (L) => (clear(L) ? 1 : 0), enough: 1 });
+  if (legs && !clear(legs)) return;
+  if (!legs) return boxes.some((b) => b.y < innerHeight - 2 && b.y + b.h > innerHeight - 92) ? undefined : stroll(X0, look);
   return castPass(run, { side, legs, stand: 6, speed: 62 * k0, cycle: 480 / k0 }, async (C) => {
     const L = legs[legs.length - 1], X = { ...X0, C, legs, L, d: legDir(L), cx: L.x0, look, slip: X0.P.slip };
     const M = specs.map((s) => member(X, s));
@@ -772,6 +799,6 @@ defineSeason({
   },
   internals: {
     ART, sprites, HOMEM, MULHER, KID, LAPINHA, IGREJA, BARRACA, LUZES, CHILD, WICKS, POSE, TABLE,
-    sceneOf, dayKey, standing, lapinhaAt, stallAt, lightsOn, doorLit, plateAt, skyLook, stepSpots, plan, SCENES, MIN, STAND, WIDE,
+    crossesLap, sceneOf, dayKey, standing, lapinhaAt, stallAt, lightsOn, doorLit, plateAt, skyLook, stepSpots, plan, SCENES, MIN, STAND, WIDE,
   },
 });
