@@ -21,13 +21,14 @@
 #
 # THE COUNTS AND LIMITS are set in tests/ci-config.json, the one place for
 # them: the matrices and timeout-minutes below write its values out, and
-# tests/unit/shards.test.mjs fails, naming this file and the key, when one
-# differs (the release workflow's unit limit too).
+# tests/unit/shards.test.mjs fails, naming the file and the key, when one
+# differs (the unit shards' in unit.yml too).
 #
-# JOBS: "unit" runs 20 shards (npm ci, dist/skyfolk.js is what src/ builds,
-# its share of the unit files, from tests/tools/unit-shards.mjs: the files
-# balanced by their measured time, each heavy build file alone; npm run
-# test:unit-shard -- 3/20 repeats one), all at once. "browser" then runs 20
+# JOBS: "unit" runs 20 shards, all at once, as .github/workflows/unit.yml
+# defines them (npm ci, dist/skyfolk.js is what src/ builds, its share of
+# the unit files from tests/tools/unit-shards.mjs; npm run test:unit-shard
+# -- 3/20 repeats one); the release workflow calls the same file, so the
+# two never differ. "browser" then runs 20
 # shards, all at once in one round (the Free plan starts up to 20 jobs at
 # once, and the shards start only once every unit shard has ended), each with two browsers at a time (Playwright's Chromium), each
 # writing its own test builds first. The split comes from
@@ -37,7 +38,7 @@
 # (SF_SEASON=<list>); new files and shows are placed by it with no change
 # here. Every shard reports (fail-fast off); a failing shard uploads its
 # screenshots (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm
-# run test:full runs the same plan locally, cut into 32 shards; to repeat
+# run test:full runs the same plan locally, cut into 200 shards; to repeat
 # one of these shards: npm run test:shard -- 3/20
 #
 # EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs
@@ -68,26 +69,9 @@ permissions:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest
-    # tests/ci-config.json, unit.shardMinutes (a unit test checks they agree)
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # tests/ci-config.json, unit.shards: the shard count is the number of entries
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-    name: unit (shard ${{ matrix.shard }})
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version: lts/*
-          cache: npm
-      - run: npm ci
-      - name: dist/skyfolk.js is what src/ builds
-        run: npm run build:check
-      - name: Unit tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
-        run: npm run test:unit-shard -- ${{ matrix.shard }}/${{ strategy.job-total }}
+    # the unit tests in 20 shards: .github/workflows/unit.yml, their one
+    # definition (the release workflow calls it too)
+    uses: ./.github/workflows/unit.yml
 
   browser:
     needs: unit

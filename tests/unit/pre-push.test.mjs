@@ -444,6 +444,84 @@ test("a result that cannot be written blocks (exit 2)", { skip }, () => {
   assert.match(p.out, /could not run \(exit 2\)/);
 });
 
+// ---- folder mode: the word list of the script's repository, never the checked folder's ----
+
+// runs the check of repository r on a folder (relative to r.dir when not absolute)
+function folder(r, args, extra) {
+  const p = spawnSync(BASH, [path.join(r.dir, "tools", "privacy-check.sh"), ...args],
+    { cwd: r.dir, encoding: "utf8", env: baseEnv(extra) });
+  return { status: p.status, out: p.stdout + p.stderr, stdout: p.stdout };
+}
+// a folder outside the repository holding one text file
+function outside(text, files = {}) {
+  const dir = path.join(TMP, `out${++n}`);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "summary.md"), text);
+  for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), t);
+  return dir;
+}
+
+test("folder mode on a folder outside the repository uses the repository's .privacy-local", { skip }, () => {
+  const r = repo();
+  const p = folder(r, [outside(`a ${WORD} here\n`)]);
+  assert.equal(p.status, 0, p.out);
+  assert.match(p.stdout, /== MUST BE EMPTY ==\n\.\/summary\.md:1:a zarnokwip here/);
+  const clean = folder(r, [outside("nothing private\n")]);
+  assert.equal(clean.status, 0, clean.out);
+  assert.match(clean.stdout, /== MUST BE EMPTY ==\n== last commit/);
+});
+
+test("folder mode: no word list blocks (exit 2) before any result, unless SF_PRIVACY_NO_LOCAL=1; the folder's own list is not used", { skip }, () => {
+  const r = repo({ local: null });
+  // a list inside the checked folder does not count, and is not searched
+  const dir = outside(`a ${WORD} here\n`, { ".privacy-local": `${WORD}\n` });
+  const p = folder(r, [dir]);
+  assert.equal(p.status, 2, p.out);
+  assert.match(p.out, /BLOCKED: no \.privacy-local/);
+  assert.match(p.out, /SF_PRIVACY_NO_LOCAL=1/);
+  assert.ok(!p.stdout.includes("MUST BE EMPTY"), p.out);
+  const ok = folder(r, [dir], { SF_PRIVACY_NO_LOCAL: "1" });
+  assert.equal(ok.status, 0, ok.out);
+  assert.ok(!ok.stdout.includes(WORD), ok.out);
+  // the repository itself, without arguments, blocks the same way
+  assert.equal(folder(r, []).status, 2);
+});
+
+test("folder mode in a linked worktree uses the main worktree's .privacy-local", { skip }, () => {
+  const r = repo();
+  const wt = path.join(TMP, `wt${n}`);
+  r.git(["worktree", "add", "-q", wt, "-b", "wtf"]);
+  fs.cpSync(path.join(r.dir, "tools"), path.join(wt, "tools"), { recursive: true });
+  const p = spawnSync(BASH, [path.join(wt, "tools", "privacy-check.sh"), outside(`a ${WORD}\n`)],
+    { cwd: TMP, encoding: "utf8", env: baseEnv() });
+  assert.equal(p.status, 0, p.stdout + p.stderr);
+  assert.match(p.stdout, /summary\.md:1:a zarnokwip/);
+});
+
+test("--local names the word list; a missing one blocks; it is never searched or printed", { skip }, () => {
+  const r = repo({ local: null });
+  const other = "plomvetrix";
+  const list = path.join(TMP, `list${++n}.txt`);
+  fs.writeFileSync(list, `${other}\n`);
+  const p = folder(r, ["--local", list, outside(`a ${other}\n`)]);
+  assert.equal(p.status, 0, p.out);
+  assert.match(p.stdout, /summary\.md:1:a plomvetrix/);
+  const missing = folder(r, ["--local", path.join(TMP, "no-such-list"), outside("x\n")]);
+  assert.equal(missing.status, 2, missing.out);
+  assert.match(missing.out, /BLOCKED: the word list given with --local/);
+  assert.ok(!missing.out.includes("no-such-list"), missing.out);
+  // a list kept inside the checked folder under another name is left out of the search
+  const dir = outside("clean\n", { "words.txt": `${other}\n` });
+  const inside = folder(r, ["--local", path.join(dir, "words.txt"), dir]);
+  assert.equal(inside.status, 0, inside.out);
+  assert.ok(!inside.out.includes(other), inside.out);
+  // --local works with --commit too
+  const head = r.commit("a.txt", `${other}\n`);
+  const c = folder(r, ["--local", list, "--commit", head]);
+  assert.equal(c.status, 1, c.out);
+  assert.match(c.out, /a\.txt:1:plomvetrix/);
+});
+
 test("500 new commits are checked in well under a minute", { skip }, () => {
   const r = repo();
   let s = "", t = 1700000000;

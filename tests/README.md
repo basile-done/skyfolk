@@ -82,7 +82,8 @@ branch only keeps the work on GitHub; it starts no run.
 runs on every pull request to `main` (every push to one runs again) and when
 started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
 to `main` or to a `test/<name>` branch. It runs the same steps on runners:
-the unit tests in 20 shards (`tests/tools/unit-shards.mjs`: the files
+the unit tests in 20 shards (`.github/workflows/unit.yml`, their one
+definition, which the release workflow calls too; `tests/tools/unit-shards.mjs`: the files
 balanced by their measured time; `npm run test:unit-shard -- 3/20` repeats
 one), then the browser suite in 20 (Playwright's Chromium; GitHub starts 20
 at once; each runner writes its own test builds). Its last job,
@@ -197,7 +198,7 @@ runner does (`npm ci`, installing Chromium) is done once by hand.
 **The counts and time limits are set in one place,
 `tests/ci-config.json`:** the unit shards and their limit
 (`unit.shards`, `unit.shardMinutes`), the whole unit suite's limit
-(`unit.wholeMinutes`: the release workflow's check and the local full run),
+(`unit.wholeMinutes`: the local full run, which runs it in one go),
 the browser shards and their limit (`browser.shards`,
 `browser.shardMinutes`). The scripts read it; the workflows cannot read a
 file for a matrix or a `timeout-minutes`, so they write the values out, and
@@ -221,8 +222,9 @@ failure with a one-line description, through the `gh` command line and the
 account signed in there (no token is stored; `tests/tools/post-status.mjs`).
 For a failed run the status links a secret gist (not listed, readable by
 whoever has the link) holding `summary.md` alone, and only when
-`tools/privacy-check.sh` finds nothing in it; otherwise the status says the
-summary was withheld. Nothing is posted for a run with uncommitted changes or
+`tools/privacy-check.sh` finds nothing in it (with the repository's word
+list; without one the check does not run and the summary is withheld);
+otherwise the status says the summary was withheld. Nothing is posted for a run with uncommitted changes or
 for a commit GitHub does not have yet: push it, then run
 `node tests/tools/post-status.mjs <the run's folder>`. The status is
 information; the check a pull request must pass is still "Skyfolk tests".
