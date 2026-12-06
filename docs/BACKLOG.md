@@ -125,7 +125,7 @@ Released in 0.2.6: **Koningsdag** (27 April, 26 April when the 27th is a Sunday;
 
 Built on `test/portugal` (`DECISIONS.md`, "The Portugal calendar"): 16 shows, six national (Dia de Reis, 25 de Abril, As Maias, Dia da Espiga, Pão-por-Deus, São Martinho) and ten regional, off until switched on (Fogaceiras, Caretos, Os Maios, Festa da Coca, Santo António, São João, Senhora d'Agonia, Nicolinas, Madeiro, A Festa). What is left:
 
-- **Before release: a reader from Viana do Castelo sees the flower litter of the Senhora d'Agonia** (the afternoon of 20 August). If they object, or none is found, set `LITTER = false` in `senhora-da-agonia-pt.js`: the litter goes and the carpet stays.
+- **Later (not before release; the show ships as it is): a reader from Viana do Castelo sees the flower litter of the Senhora d'Agonia** (the afternoon of 20 August). If they object, set `LITTER = false` in `senhora-da-agonia-pt.js`: the litter goes and the carpet stays. Tracked in #64.
 - **Before release:** the CI run time and shard count resized for 76 shows (Technical debt, `keep-clear.test.mjs`). The CHANGELOG entry is written (Unreleased).
 - **`espirito-santo-pt`** (the Azorean Holy Spirit feasts, Pentecost Sunday and Monday, lead 2): only after an Azorean reader has seen the plan.
 - **`santo-amaro-pt`** (Madeira, 15 January, one day: the visit that sweeps the cupboards and ends the Christmas season), later, as a small show of its own, not inside A Festa.

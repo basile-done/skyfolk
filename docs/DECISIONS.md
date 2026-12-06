@@ -81,7 +81,11 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   the shared firefly and the editor's shell came together (about 211 KB
   and 71 KB), then to 900 KB with the gzipped limit dropped (December 2026, the
   maintainer's choice): a bigger core costs the browser a
-  little, never the host.
+  little, never the host. The editor's budget is its own: the file is
+  fetched only when somebody opens the card's editor by hand, which is
+  rare, so its warning moved from 60 KB to 150 KB (December 2026, the
+  maintainer's choice); the core's and the show files' budgets do not
+  move with it.
 
 ### Helper files
 

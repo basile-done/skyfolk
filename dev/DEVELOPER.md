@@ -35,7 +35,7 @@ deterministic) writes the shipped files into `dist/`:
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
-  another). The build warns above 60 KB; the core's budget does not move.
+  another). The build warns above 150 KB; the core's budget does not move.
 - `dist/skyfolk-today.js`, the "what's on today" card (`docs/DECISIONS.md`):
   `src/today/*.js`, built the same way (its code defines `TODAY_API`,
   `{ mount, pure }`). The core keeps only the card's shell element
