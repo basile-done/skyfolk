@@ -356,6 +356,7 @@ shows:
 ## Structure
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
+- **Holiday research lives in `research/<country>/`** (decided 6 December 2026): `holidays.json` (the sourced data a show is built from: date rules, customs, timelines, sensitivity notes), `report.md` (the summary and the open questions) and, where there is one, `decisions.md` (the maintainer's decisions on that country's shows). It is source material, never built or shipped. A show that cites a research entry or source id (`noel-provencal`, `s51`) means the file of that country.
 - **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
 - **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
