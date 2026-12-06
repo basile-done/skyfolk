@@ -147,8 +147,17 @@ The same check by hand:
 
 ```sh
 bash tools/privacy-check.sh                                # the working tree
+bash tools/privacy-check.sh <folder>                       # any other folder
 bash tools/privacy-check.sh --commit HEAD --range "origin/main..HEAD"   # what a push of HEAD sends
 ```
+
+Whatever folder it checks, it uses the `.privacy-local` of the repository the
+script lives in (in a linked worktree, the main worktree's), never one inside
+the checked folder; `--local <file>`, given first, names another word list.
+In every mode a missing word list stops the check (exit 2) before it prints
+any result; `SF_PRIVACY_NO_LOCAL=1` checks with the generic rules only. The
+word list is never searched or printed, even when it sits inside the checked
+folder.
 
 It lists every line that looks like a private network address, a local host
 name, an e-mail address, a path on somebody's machine or a secret, and files
