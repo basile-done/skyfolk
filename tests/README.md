@@ -37,7 +37,7 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (200 shards, 20 at a time, 10 s apart, GPU) estimated at about 25–30 min after the unit tests; ~35–40 min on CI (20 shards in one round) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (200 shards, 40 at a time, the first 40 10 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
@@ -46,11 +46,20 @@ machine: "dist/ is what src/ builds", the unit tests, then the whole browser
 suite cut by the workflow's plan into 200 shards (the workflow's has 20;
 about 170 hold tests, one file or one show each, and the empty ones are
 skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
-start, every shard runs even when another fails), at most 20 at a time
+start, every shard runs even when another fails), at most 40 at a time
 with the GPU (`--jobs` sets another number), one per three CPU threads
-without it. Each starts at least 10 s after the one before, so their
-browsers do not all start in the same second, and a shard that ends makes
-room for the next. The test builds are written once before the first shard starts, and no shard or test file
+without it. The first 40 start 10 s apart, so their browsers do not all
+start in the same second; after that a shard that ends makes room for the
+next at once (shards end at different times). A shard of one file uses one
+browser, its second lane idle, so 40 of them are about the 40 browsers of
+the earlier 20 shards of several files (~39% CPU, passed); 20 of them held
+only ~9–13% (6 December 2026, chosen by the maintainer). A shard's test
+concurrency is two, or one for a shard of one file (`laneCount`), so no
+idle lane exists; node starts a file's process, and the file its browser,
+only for a file it runs, so the second lane of a one-file shard never
+started a browser either (its Chrome processes were about half those of a
+two-file shard). GitHub's 20 shards always hold several files, so they keep
+two lanes. The test builds are written once before the first shard starts, and no shard or test file
 builds again (`SF_PREBUILT=1`): when each of 16 shards built its own, the
 CPU was held for over two minutes before any browser opened. With the GPU,
 all 32 at once held a 24-thread machine's CPU at ~100% and failed seven
@@ -58,8 +67,11 @@ timing checks that pass on a quieter machine, while 6 at once used ~17%
 (6 December 2026; about 0.8 GB of RAM a shard at its peak). A shard's time
 is mostly the shows' own playing time (about 13 minutes whether 6 or 32
 run), so 20 at a time leaves the timing checks spare CPU. With 200 shards
-(since 6 December 2026, chosen by the maintainer) the browser part takes
-about 25–30 minutes, set by the longest single file (~13 minutes), and a
+(since 6 December 2026, chosen by the maintainer) the first run, 20 at a
+time, took 52.4 minutes, its browser part 41 (all 168 shards passed): 20
+shards of one file are only ~20 browsers. At 40 at a time the browser part
+is estimated at about 20–25 minutes, its floor the longest single file
+(~12 minutes), and a
 failed shard is one file or one show, rerun alone in 1 to 13 minutes. Without the GPU the timing checks (frame times, fades
 after a scroll, page loads) need spare CPU: with Playwright's Chromium on
 24 threads, 16 shards at once failed many of them, each passing alone. While it runs it samples CPU, RAM and GPU every
@@ -83,7 +95,7 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the plan cut into 200 shards, 20 at a time, 10 s apart
+npm run test:full                    # everything: the plan cut into 200 shards, 40 at a time, the first 40 10 s apart
 npm run test:full -- --count 20      # another shard count (20: the workflow's)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: totals against that earlier run
 npm run test:full -- --compare <run> --per-shard   # and every shard side by side
@@ -256,7 +268,7 @@ On a measured run (5 December 2026) it erred by a median of +3%, at most
 +12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
 all at once in one round (GitHub's Free plan starts 20 jobs at once, and
 the shards start once the unit job has ended), and `LOCAL_COUNT` (200), the local full run's (since 6 December 2026, chosen by the maintainer),
-20 at a time: more shards than the plan has units, so a shard holds one
+40 at a time: more shards than the plan has units, so a shard holds one
 file or one show (two in its two lanes when the second fits beside the
 first), about 30 are empty and skipped, and the longest shard is the
 longest file alone.

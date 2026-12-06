@@ -4,6 +4,7 @@
 // telemetry.mjs, timings.mjs, compare-runs.mjs, post-status.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { laneCount } from "../tools/shards.mjs";
 import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
 import { splitByShow } from "../browser/lib/split.mjs";
@@ -222,16 +223,16 @@ test("full-run: test counts and failing tests from the node:test output", () => 
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
   assert.equal(LOCAL_COUNT, 200);
   assert.equal(STAGGER_SECONDS, 10);
-  assert.equal(LOCAL_JOBS, 20);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 20, "with the GPU at most 20 at once (started 10 s apart)");
-  assert.equal(defaultJobs(LOCAL_COUNT, 4), 20, "whatever the threads");
+  assert.equal(LOCAL_JOBS, 40);
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 40, "with the GPU at most 40 at once (the first wave 10 s apart)");
+  assert.equal(defaultJobs(LOCAL_COUNT, 4), 40, "whatever the threads");
   assert.equal(defaultJobs(6, 24), 6, "fewer shards than that: all at once");
   assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "one per three threads without it");
   assert.equal(defaultJobs(16, 96, false), 16);
   assert.equal(defaultJobs(32, 0, false), 1);
 });
 
-test("full-run: the pool runs every shard, at most jobs at once, each start a stagger after the one before", async () => {
+test("full-run: the pool runs every shard, at most jobs at once, the first wave a stagger apart, later ones as slots free", async () => {
   // a virtual clock: sleep(ms) moves time on once everything else has run
   let t = 0;
   const timers = [], sleep = (ms) => new Promise((r) => timers.push({ at: t + ms, r }));
@@ -256,8 +257,10 @@ test("full-run: the pool runs every shard, at most jobs at once, each start a st
   assert.equal(most, 3, "never more than jobs at once");
   const at = starts.map((s) => s[1]);
   assert.deepEqual(at.slice(0, 3), [0, 10, 20], "the first ones 10 apart");
-  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 10, `start ${i + 1} at least a stagger after the one before (${at})`);
-  assert.equal(at[3], 35, "the 4th starts when the 2nd ends (10 + 25)");
+  assert.equal(at[3], 35, "the 4th starts when the 2nd ends (10 + 25), with no stagger after the first wave");
+  assert.equal(at[4], 45, "the 5th when the 3rd ends (20 + 25)");
+  assert.equal(at[5], 50, "the 6th when the 1st ends (0 + 50)");
+  assert.equal(at[6], 60, "the 7th when the 4th ends (35 + 25), 10 after the 6th only by chance");
   assert.equal(ends.length, 7);
   let n = 0;
   await pool([], 5, async () => { n++; });
@@ -416,6 +419,10 @@ test(`the local plan: ${PLAN_LOCAL_COUNT} shards, one unit each, the rest empty`
   const p = plan({ count: PLAN_LOCAL_COUNT }), full = p.filter((s) => s.files.length), empty = p.filter((s) => !s.files.length);
   assert.ok(full.length > 100 && empty.length > 0, `${full.length} with tests, ${empty.length} empty`);
   for (const s of empty) assert.deepEqual([s.seasons, s.shared, s.est], [[], [], 0], `shard ${s.shard} is wholly empty`);
+  // a shard of one file runs one lane, so no idle worker; two files or more, two
+  for (const s of full) assert.equal(laneCount(s), Math.min(2, s.files.length), `shard ${s.shard}`);
+  assert.ok(full.some((s) => laneCount(s) === 1) && full.some((s) => laneCount(s) === 2));
+  for (const s of plan({ count: CI_COUNT })) assert.equal(laneCount(s), 2, `the CI plan's shard ${s.shard} keeps two lanes`);
   // so the longest shard is the floor: its longest file alone (a second unit only fills its other lane)
   const floor = Math.max(...full.map((s) => shardTime([Math.max(...Object.values(s.jobs))])));
   assert.equal(Math.max(...full.map((s) => s.est)), floor, "the longest local shard is its longest file alone");

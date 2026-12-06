@@ -704,7 +704,7 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches. The full run (unit tests
 and the whole browser suite) is local: `npm run test:full` runs the GitHub
-Actions workflow's steps and its shard plan (cut into 200 shards where GitHub Actions has 20, the empty ones skipped, 20 at a time with the GPU, started 10 s apart after one build of the test builds)
+Actions workflow's steps and its shard plan (cut into 200 shards where GitHub Actions has 20, the empty ones skipped, 40 at a time with the GPU, the first 40 started 10 s apart after one build of the test builds)
 as a plain script, and writes a summary and one log per shard
 (`tests/README.md`, "The local full run"). Run it before a merge to `main`
 or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same

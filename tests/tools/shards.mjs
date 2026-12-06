@@ -21,7 +21,8 @@
 // tables come from a full run: node tests/tools/timings.mjs <its folder>
 // prints them refreshed.
 //
-// Each shard runs its files two at a time (--test-concurrency=2), so its
+// Each shard runs its files two at a time (--test-concurrency, laneCount:
+// 2, or 1 for a shard of one file, so no lane waits idle), so its
 // time is estimated as two lanes: files longest first, each on the lane that
 // is free first, each file START seconds more than its tests (its browser,
 // its page), and SHARD_START seconds once for the shard (December 2026: this
@@ -192,6 +193,8 @@ export function laneTime(jobs) {
   return Math.max(...lanes);
 }
 // A shard's estimate: its jobs on two lanes, and its own start.
+// The shard's test concurrency: two lanes, never more than its files.
+export const laneCount = (s) => Math.max(1, Math.min(2, s.files.length));
 export const shardTime = (jobs) => (jobs.length ? SHARD_START + laneTime(jobs) : 0);
 
 // The plan: [{ shard, files, seasons, shared, jobs, est }], shard counted
@@ -318,7 +321,7 @@ function main(argv) {
     if (process.env.SF_PREBUILT === "1") console.log("test builds: built before (SF_PREBUILT=1)");
     else { writeTestBuilds(); console.log("test builds: written to tests/.build/"); }
     // the files do not build again (lib/browser.mjs)
-    const r = spawnSync(process.execPath, ["--test", "--test-concurrency=2", ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: { ...shardEnv(s), SF_PREBUILT: "1" }, stdio: "inherit" });
+    const r = spawnSync(process.execPath, ["--test", `--test-concurrency=${laneCount(s)}`, ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: { ...shardEnv(s), SF_PREBUILT: "1" }, stdio: "inherit" });
     return r.status ?? 1;
   }
   let opts = {};

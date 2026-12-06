@@ -3,9 +3,9 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 200 shards, 20 at a time (10 s apart)
+//   npm run test:full                     # everything: 200 shards, 40 at a time (the first 40 10 s apart)
 //   npm run test:full -- --count 20       # another count (20: the workflow's)
-//   npm run test:full -- --jobs 8         # at most 8 shards at once (default: LOCAL_JOBS, 20)
+//   npm run test:full -- --jobs 8         # at most 8 shards at once (default: LOCAL_JOBS, 40)
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
 //   npm run test:full -- --skip-unit      # browser shards only
 //   npm run test:full -- --unit           # the unit tests even when they passed on this commit
@@ -31,8 +31,9 @@
 //      CI_COUNT (20) (tests/tools/shards.mjs); --count gives another. With
 //      more shards than the plan has units (a file, a show), some shards are
 //      empty: they are skipped, not started and not counted. Shards
-//      start at least STAGGER_SECONDS apart, so their browsers do not all
-//      start in the same second; each shard's limit counts from its own
+//      of the first wave (the first --jobs) start STAGGER_SECONDS apart, so
+//      their browsers do not all start in the same second; later ones start
+//      as soon as a slot frees, since shards end at different times; each shard's limit counts from its own
 //      start.
 // The setup the workflow does on every runner (SETUP) is done once by hand.
 //
@@ -118,17 +119,20 @@ export function readUnitMarker(file = UNIT_MARKER) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
 }
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards (200, one file or show each, about 170 not empty), by default LOCAL_JOBS (20) at a
-// time with the GPU, one per three CPU threads without it; a shard that
-// ends makes room for the next, which still starts STAGGER_SECONDS after the
-// one before. The timing checks (frame times, fades after a scroll, page
+// LOCAL_COUNT shards (200, one file or show each, about 170 not empty), by default LOCAL_JOBS (40) at a
+// time with the GPU, one per three CPU threads without it; the first wave
+// starts STAGGER_SECONDS apart, and after it a shard that ends makes room
+// for the next at once. A shard of one file uses one browser (its second
+// lane idle), so 40 such shards are about the 40 browsers of 20 shards of
+// several files, which held ~39% CPU and passed; 20 of them held ~9-13%
+// (6 December 2026, chosen by the maintainer). The timing checks (frame times, fades after a scroll, page
 // loads) need spare CPU. On 24 threads: without the GPU, 16 at once (about
 // 70% CPU) failed many of them; with the GPU, all 32 at once held the CPU at
 // ~100% and failed 7 timing checks, while 6 at once used ~17% and passed
 // (6 December 2026). A shard's time is mostly the shows' own playing time,
 // so fewer at once barely slows each shard (about 13 minutes either way).
 export const STAGGER_SECONDS = 10;
-export const LOCAL_JOBS = 20;
+export const LOCAL_JOBS = 40;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, gpu ? LOCAL_JOBS : Math.floor(cpus / 3)));
 // Run every item with at most jobs at once, longest-first as given: each
 // start waits staggerMs after the start before it; an item that ends makes
@@ -136,7 +140,13 @@ export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?
 export async function pool(items, jobs, run, { staggerMs = STAGGER_SECONDS * 1000, now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const queue = [...items];
   let nextStart = 0;
-  const turn = () => { const t = now(), wait = Math.max(0, nextStart - t); nextStart = Math.max(nextStart, t) + staggerMs; return sleep(wait); };
+  // only the first wave (the first `jobs` starts) is staggered
+  let started = 0;
+  const wave = Math.min(jobs, queue.length);
+  const turn = () => {
+    if (started++ >= wave) return Promise.resolve();
+    const t = now(), wait = Math.max(0, nextStart - t); nextStart = Math.max(nextStart, t) + staggerMs; return sleep(wait);
+  };
   const worker = async () => { for (let p; (p = queue.shift()) !== undefined;) { await turn(); await run(p); } };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, queue.length)) }, worker));
 }
@@ -355,7 +365,7 @@ async function main(argv) {
     // a progress line every PROGRESS_MINUTES, the only line while shards pass
     const progress = setInterval(() => console.log(`[${clock()}] ${progressLine({ done: results.length, total: queue.length, running: shardsRunning, failed: results.filter((r) => !r.ok).length, minutes: mins(Date.now() - t0) })}`), PROGRESS_MINUTES * 60000);
     progress.unref?.();
-    // o.jobs at a time, each start STAGGER_SECONDS after the one before
+    // o.jobs at a time, the first wave STAGGER_SECONDS apart
     await pool(queue, o.jobs, async (p) => {
       const name = `shard ${p.shard}/${o.count}`, nn = String(p.shard).padStart(width, "0");
       const env = { ...process.env, SF_TIMINGS: path.join(dir, `timings-${nn}.jsonl`), SF_PREBUILT: "1" };
