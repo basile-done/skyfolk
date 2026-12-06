@@ -72,5 +72,17 @@
     "cold": "In the cold no bees fly and the hives are wrapped in straw.",
     "freezing": "In a frost no bees fly and the hives are wrapped in straw.",
     "hot": "In the heat the flowers shimmer, bees fan the hive's entrance, and the child holds a parasol."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul (Vaslui)",
+      "title": "Tradiții și obiceiuri de Sfântul Ilie",
+      "url": "https://adevarul.ro/stiri-locale/vaslui/traditii-si-obiceiuri-de-sfantul-ilie-de-ce-ce-se-1723692.html"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "title": "Sfântul Ilie, tradiții și superstiții. De ce se binecuvântează merele",
+      "url": "https://stirileprotv.ro/stiri/actualitate/sfantul-ilie-traditii-si-superstitii-de-ce-se-binecuvanteaza-merele.html"
+    }
+  ]
 }

@@ -63,9 +63,9 @@
 // card's dialog (pure data, checked here: aboutProblems). Each becomes a
 // module like a show file (its version, its id, the data as the default
 // export), skyfolk-about-<id>.js; the core loads it only when the today
-// card's dialog opens on a day the show is due. The ids that have one are a
-// generated line of the core (ABOUT_FILES, card/40-today.js), so the core
-// never asks for a file that does not exist.
+// card's dialog opens on a day the show is due. Every show of src/seasons/
+// has one (the build fails otherwise), so the core never asks for a file
+// that does not exist; a test-only season (--extra) has none.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,7 +139,7 @@ export function aboutFiles(dir = ABOUT_SRC) {
 }
 // What an about file may hold (dev/SEASONS.md, "The about file").
 export const ABOUT_RULES = Object.freeze({
-  summary: [120, 600], scene: [80, 500], weather: 200, title: 200,
+  summary: [120, 600], scene: [80, 500], weather: 200, title: 200, source: 200, url: 500,
   phases: ["small", "dawn", "morning", "afternoon", "dusk", "night"],
   weatherKeys: ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "freezing", "cold", "cool", "mild", "warm", "hot"],
   match: ["part", "day", "toDay", "fromDay", "year"],
@@ -155,7 +155,7 @@ const plain = (t) => typeof t === "string" && t === t.trim() && !!t && !/[\n\r\t
 export function aboutProblems(data, id, ids) {
   const out = [], R = ABOUT_RULES, bad = (m) => out.push(m);
   if (!data || typeof data !== "object" || Array.isArray(data)) return ["the file holds one JSON object"];
-  for (const k of Object.keys(data)) if (!["id", "summary", "days", "scenes", "weather"].includes(k)) bad(`unknown key ${k}`);
+  for (const k of Object.keys(data)) if (!["id", "summary", "days", "scenes", "weather", "sources"].includes(k)) bad(`unknown key ${k}`);
   if (data.id !== id) bad(`id is ${JSON.stringify(data.id)}, the file is ${id}`);
   if (ids && !ids.includes(id)) bad(`${id} is not a show of this build (src/seasons/${id}.js)`);
   const len = (t, [lo, hi], what) => { if (!plain(t) || t.length < lo || t.length > hi) bad(`${what}: plain text of ${lo} to ${hi} characters, one line, no markup`); };
@@ -163,15 +163,23 @@ export function aboutProblems(data, id, ids) {
   const scenes = data.scenes && typeof data.scenes === "object" && !Array.isArray(data.scenes) ? data.scenes : null;
   if (!scenes || !Object.keys(scenes).length) bad("scenes: an object of scene names and their texts");
   for (const [k, t] of Object.entries(scenes || {})) {
-    if (!/^[a-z][a-zA-Z0-9-]*$/.test(k)) bad(`scenes: the name ${JSON.stringify(k)} (the show code's scene name)`);
+    if (!/^[a-z][a-zA-Z0-9-]*$/.test(k)) bad(`scenes: the name ${JSON.stringify(k)} (a text scene: a letter, then letters, digits or hyphens; mapped to the code's scenes in tests/unit/about.test.mjs)`);
     len(t, R.scene, `scenes.${k}`);
   }
+  const weather = (w, at) => {
+    if (w === undefined) return;
+    if (!w || typeof w !== "object" || Array.isArray(w)) return bad(`${at}: an object`);
+    for (const [k, t] of Object.entries(w)) {
+      if (!R.weatherKeys.includes(k)) bad(`${at}: unknown key ${k} (a weather family or a feel band)`);
+      len(t, [1, R.weather], `${at}.${k}`);
+    }
+  };
   const used = new Set(), range = (v) => (Number.isInteger(v) && v >= 0) || (Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 0) && v[0] <= v[1]);
-  if (!Array.isArray(data.days) || !data.days.length) bad("days: a list of { match, title, phases }");
+  if (!Array.isArray(data.days) || !data.days.length) bad("days: a list of { match, title, phases, weather }");
   (Array.isArray(data.days) ? data.days : []).forEach((d, i) => {
     const at = `days[${i}]`;
     if (!d || typeof d !== "object") return bad(`${at}: an object`);
-    for (const k of Object.keys(d)) if (!["match", "title", "phases"].includes(k)) bad(`${at}: unknown key ${k}`);
+    for (const k of Object.keys(d)) if (!["match", "title", "phases", "weather"].includes(k)) bad(`${at}: unknown key ${k}`);
     const m = d.match;
     if (!m || typeof m !== "object" || Array.isArray(m)) bad(`${at}.match: an object ({} matches every day)`);
     else for (const [k, v] of Object.entries(m)) {
@@ -180,6 +188,7 @@ export function aboutProblems(data, id, ids) {
     }
     if (m && typeof m === "object" && ((m.day !== undefined && m.part !== "day") || (m.toDay !== undefined && m.part !== "lead") || (m.fromDay !== undefined && m.part !== "after"))) bad(`${at}.match: day goes with part "day", toDay with "lead", fromDay with "after"`);
     if (d.title !== undefined) len(d.title, [1, R.title], `${at}.title`);
+    weather(d.weather, `${at}.weather`);
     const ph = d.phases;
     if (!ph || typeof ph !== "object" || Array.isArray(ph)) return bad(`${at}.phases: an object`);
     for (const [k, v] of Object.entries(ph)) {
@@ -191,12 +200,17 @@ export function aboutProblems(data, id, ids) {
     }
   });
   for (const k of Object.keys(scenes || {})) if (!used.has(k)) bad(`scenes.${k}: not used in days`);
-  if (data.weather !== undefined) {
-    if (!data.weather || typeof data.weather !== "object" || Array.isArray(data.weather)) bad("weather: an object");
-    else for (const [k, t] of Object.entries(data.weather)) {
-      if (!R.weatherKeys.includes(k)) bad(`weather: unknown key ${k} (a weather family or a feel band)`);
-      len(t, [1, R.weather], `weather.${k}`);
-    }
+  weather(data.weather, "weather");
+  if (data.sources !== undefined) {
+    if (!Array.isArray(data.sources) || !data.sources.length) bad("sources: a list of { publisher, title, url }");
+    else data.sources.forEach((x, i) => {
+      const at = `sources[${i}]`;
+      if (!x || typeof x !== "object" || Array.isArray(x)) return bad(`${at}: an object`);
+      for (const k of Object.keys(x)) if (!["publisher", "title", "url"].includes(k)) bad(`${at}: unknown key ${k}`);
+      len(x.publisher, [1, R.source], `${at}.publisher`);
+      if (x.title !== undefined) len(x.title, [1, R.source], `${at}.title`);
+      if (x.url !== undefined && (typeof x.url !== "string" || !/^https:\/\/[^\s"<>]+$/.test(x.url) || x.url.length > R.url)) bad(`${at}.url: an https:// address of at most ${R.url} characters`);
+    });
   }
   return out;
 }
@@ -307,13 +321,11 @@ export function sinceOf(spec) {
   if (typeof spec.since !== "string" || !/^\d+\.\d+\.\d+$/.test(spec.since)) throw new Error(`season ${spec.id}: since: the release the show first ships in, e.g. since: "0.2.8" (dev/SEASONS.md)`);
   return spec.since;
 }
-// A season's `about` (dev/SEASONS.md, "about"): what the holiday (or the
-// everyday show) is, in one or two short plain sentences of original text,
-// for the "what's on today" card. Asked for here, like `since`. → the text
-export function aboutOf(spec) {
-  const a = spec.about;
-  if (typeof a !== "string" || a !== a.trim() || a.length < 20 || a.length > 240 || /[\n<>]/.test(a)) throw new Error(`season ${spec.id}: about: what the holiday is, one or two short sentences of 20 to 240 characters, plain text (dev/SEASONS.md, "about")`);
-  return a;
+// A season has no `about` (it was the short text of the "what's on today"
+// card; the show's about file holds its summary now: dev/SEASONS.md, "The
+// about file").
+export function noAbout(spec) {
+  if (spec.about !== undefined) throw new Error(`season ${spec.id}: about: not a season field any more; the holiday's summary is in src/about/${spec.id}.json (dev/SEASONS.md, "The about file")`);
 }
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
@@ -330,7 +342,7 @@ export function seasonFacts(seasons) {
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
     regionOf(got[0]);
     sinceOf(got[0]);
-    aboutOf(got[0]);
+    noAbout(got[0]);
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm
@@ -381,7 +393,7 @@ const mine = (files) => { const ch = files[0] && files[0].channel; return (n) =>
 // today?, family?, about? }], the core first (its channel: "release" or "dev"), then the
 // editor file (editor: true), the today file (today: true), then one show file per season (sorted, with
 // its id), then one helper file per family (sorted, with its family), then one about file per
-// show that has one (sorted, about: the show's id). extra: more season folders (tests); dev:
+// show (sorted, about: the show's id). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside (no show files; for dev/preview.html only);
 // aboutDir: the about files' folder (default src/about/; tests).
@@ -399,6 +411,9 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
     const bad = aboutProblems(a.data, a.id, [...ids]);
     if (bad.length) throw new Error(`${path.relative(ROOT, a.file)}: ${bad.join("; ")} (dev/SEASONS.md, "The about file")`);
   }
+  // every show of src/seasons/ has its about file (test-only seasons need none)
+  const without = seasons.filter((s) => path.dirname(s.file) === path.join(SRC, "seasons") && !abouts.some((a) => a.id === s.id)).map((s) => s.id);
+  if (without.length) throw new Error(`no about file for ${without.join(", ")}: each show has its src/about/<id>.json (dev/SEASONS.md, "The about file")`);
   // the ids, wrapped at 79 columns (a show file starts with its summary)
   const lines = [];
   seasons.forEach((s, i) => {
@@ -420,7 +435,6 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
     "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],
-    "card/41-about.js": ["const ABOUT_FILES = [];\n", `const ABOUT_FILES = ${JSON.stringify(abouts.map((a) => a.id))};\n`],
   };
   const part = (f) => {
     let text = read(f);

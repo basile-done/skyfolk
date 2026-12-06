@@ -38,7 +38,7 @@
       },
       "title": "2 May: the second day",
       "phases": {
-        "small": "camp",
+        "small": "slow",
         "dawn": "slow",
         "morning": "slow",
         "afternoon": "slow",
@@ -62,5 +62,37 @@
     "storm": "In a storm the grill's lid stays on, the tent shakes, and he dashes out to check the pegs and back.",
     "snow": "In snow nobody sits down: they stand at the grill and warm their hands.",
     "fog": "In fog the grill glows all day."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Pravni portal",
+      "title": "Commentary quoting the Law on State and Other Holidays in the Republic of Serbia (Sl. glasnik RS 43/2001, 101/2007, 92/2011)",
+      "url": "https://www.pravniportal.com/?p=40031"
+    },
+    {
+      "publisher": "Paragraf Lex",
+      "title": "Neradni dani i praznici u Srbiji za 2027. godinu",
+      "url": "https://www.paragraf.rs/neradni-dani-2027.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Serbia",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Serbia"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Prvomajski uranak u Beogradu uz roštilj, piće i muziku (1 May 2018)",
+      "url": "https://n1info.rs/vesti/a384448-Prvomajski-uranak-u-Beogradu/"
+    },
+    {
+      "publisher": "Danas",
+      "title": "Omiljene destinacije Beograđana za prvomajski uranak (29 Apr 2023)",
+      "url": "https://www.danas.rs/zivot/omiljene-destinacije-beogradjana-za-prvomajski-uranak-more-jezera-sume/"
+    },
+    {
+      "publisher": "Večernje novosti / Tanjug",
+      "title": "Kako Čačak tradicionalno slavi Prvi maj: budilica i roštilj (1 May 2026, Tanjug)",
+      "url": "https://www.novosti.rs/drustvo/vesti/1602840/kako-cacak-tradicionalno-slavi-prvi-maj-budilica-rostilj-ranog-jutra"
+    }
+  ]
 }

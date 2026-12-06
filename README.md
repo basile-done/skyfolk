@@ -194,9 +194,9 @@ differs from the defaults; options it has no control for (`bands`,
   morning, afternoon, dusk, night): the show or the shows taking turns,
   whether it is the day itself, a lead-up or an afterglow, the everyday
   shows on a day without a holiday, the weather now, and a few words on
-  what each show is about; for a show that has its text (Nicolinas, for
-  now), what the holiday is and what each scene on the cards shows, with
-  the phases that play the same scene together. It reads the
+  what each show is about: what the holiday is and what each scene on the
+  cards shows, with the phases that play the same scene together, and the
+  sources of its facts. It reads the
   Skyfolk card on the same page (its shows, its date, its weather); on a
   page without one it takes the same keys from its own configuration
   (`entity`, `sun`, `shows`, `seasonal`). It needs no options:

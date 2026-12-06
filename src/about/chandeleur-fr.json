@@ -35,5 +35,27 @@
     "cloudy": "The sign spins and fades undecided: at la Chandeleur winter dies or gathers strength.",
     "freezing": "When it is freezing the pan and the plate steam after every landing.",
     "cold": "When it is cold the pan and the plate steam after every landing."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Chandeleur",
+      "url": "https://fr.wikipedia.org/wiki/Chandeleur"
+    },
+    {
+      "publisher": "Alimentarium (food museum, Vevey)",
+      "title": "La Chandeleur, la fête des chandelles",
+      "url": "https://www.alimentarium.org/fr/savoir/la-chandeleur-la-fete-des-chandelles"
+    },
+    {
+      "publisher": "France.fr (Atout France)",
+      "title": "5 minutes pour tout savoir sur Noël en Provence (updated 26 October 2025)",
+      "url": "https://www.france.fr/fr/article/noel-provence-traditions/"
+    },
+    {
+      "publisher": "France 24",
+      "title": "How the French celebrate Christmas, from holiday markets to Père Fouettard",
+      "url": "https://go.france24.com/en/europe/20231225-how-french-celebrate-christmas-traditions-holiday-markets-buche-noel-oysters-champagne"
+    }
+  ]
 }

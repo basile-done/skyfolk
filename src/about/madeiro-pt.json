@@ -103,5 +103,37 @@
     "fog": "In fog the fire's glow is wider.",
     "freezing": "When it is freezing one more villager joins the ring.",
     "hot": "When it is hot the fire is smaller, the ring stands further back, and nobody holds out their hands."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Natal português: as principais tradições nas diferentes regiões do país",
+      "url": "https://24noticias.sapo.pt/atualidade/artigos/natal-portugues-estas-sao-as-principais-tradicoes-nas-diferentes-regioes-do-pais"
+    },
+    {
+      "publisher": "RFM",
+      "title": "Os costumes escondidos e únicos do Natal português",
+      "url": "https://rfm.pt/atualidade/21863/descobre-os-costumes-escondidos-e-unicos-que-fazem-do-natal-portugues-um-dos-mais-ricos-do-mundo"
+    },
+    {
+      "publisher": "E-konomista",
+      "title": "Madeiro de Natal",
+      "url": "https://www.e-konomista.pt/madeiro-de-natal/"
+    },
+    {
+      "publisher": "Observador Lab",
+      "title": "Natal e passagem de ano no Centro de Portugal (sponsored by Turismo Centro de Portugal)",
+      "url": "https://observador.pt/especiais/natal-e-passagem-de-ano-no-centro-de-portugal-temos/"
+    },
+    {
+      "publisher": "Turismo Centro de Portugal",
+      "title": "Christmas bonfires",
+      "url": "https://centerofportugal.com/article/christmas-bonfires"
+    }
+  ]
 }

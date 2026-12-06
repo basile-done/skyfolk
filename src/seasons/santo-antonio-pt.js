@@ -847,7 +847,6 @@ defineSeason({
   id: "santo-antonio-pt",
   name: "Santo António",
   since: "0.2.8",
-  about: "On 12 June Lisbon's old quarters eat grilled sardines under paper garlands, and each sends a troupe with arches and lanterns down the Avenida. Children build little doorstep altars.",
   cultures: ["portugal"],
   date: DATE.fixed(6, 12, 6, 13),
   region: "Lisboa",

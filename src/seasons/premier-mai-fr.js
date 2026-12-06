@@ -690,7 +690,6 @@ defineSeason({
   id: "premier-mai-fr",
   name: "Le 1er mai",
   since: "0.2.6",
-  about: "On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street.",
   cultures: ["france"],
   region: "nationwide",
   date: DATE.fixed(5, 1),

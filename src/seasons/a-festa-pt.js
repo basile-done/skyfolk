@@ -782,7 +782,6 @@ defineSeason({
   id: "a-festa-pt",
   name: "A Festa",
   since: "0.2.8",
-  about: "In Madeira Christmas is simply the Feast, and it lasts a month: nine masses before dawn, and on the night of the 23rd all Funchal at the market buying fruit and flowers and singing.",
   cultures: ["portugal"],
   date: DATE.fixed(12, 24, 12, 26),
   region: "Madeira",

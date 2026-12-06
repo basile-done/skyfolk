@@ -71,5 +71,27 @@
     "cold": "In the cold the maker blows on her hands between tiles.",
     "warm": "On a warm day one more person waves at the boats.",
     "hot": "In the heat a giant is set down and its bearer steps out to fan himself with his cap."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Festas da Senhora da Agonia 2025: a tradição em festa",
+      "url": "https://24noticias.sapo.pt/vida/artigos/festas-da-senhora-da-agonia-2025-a-tradicao-em-festa"
+    },
+    {
+      "publisher": "Observador (Lusa)",
+      "title": "Fé de pescadores de Viana do Castelo não permitirá boicote à procissão ao mar (8 August 2019)",
+      "url": "https://observador.pt/2019/08/08/fe-de-pescadores-de-viana-do-castelo-nao-permitira-boicote-a-procissao-ao-mar/"
+    },
+    {
+      "publisher": "E-konomista",
+      "title": "Romaria da Senhora d'Agonia em Viana (2025 edition)",
+      "url": "https://www.e-konomista.pt/romaria-senhora-dagonia-viana/"
+    }
+  ]
 }

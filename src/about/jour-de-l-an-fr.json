@@ -81,5 +81,27 @@
     "snow": "In snow the walkers and callers have snow on their heads.",
     "fog": "In fog the walkers carry a lantern's glow.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Service-Public.fr (Direction de l'information légale et administrative)",
+      "title": "Jours fériés et ponts dans le secteur privé",
+      "url": "https://www.service-public.gouv.fr/entreprendre/vosdroits/F2405"
+    },
+    {
+      "publisher": "Ministère du Travail, Code du travail numérique",
+      "title": "Les jours fériés et les ponts (article L. 3133-1 du Code du travail)",
+      "url": "https://code.travail.gouv.fr/fiche-ministere-travail/les-jours-feries-et-les-ponts"
+    },
+    {
+      "publisher": "France 24",
+      "title": "How the French celebrate Christmas, from holiday markets to Père Fouettard",
+      "url": "https://go.france24.com/en/europe/20231225-how-french-celebrate-christmas-traditions-holiday-markets-buche-noel-oysters-champagne"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Jour de l'an",
+      "url": "https://fr.wikipedia.org/wiki/Jour_de_l%27an"
+    }
+  ]
 }

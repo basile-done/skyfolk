@@ -989,7 +989,6 @@ defineSeason({
   id: "caretos-pt",
   name: "Caretos de Podence",
   since: "0.2.8",
-  about: "In the village of Podence, carnival belongs to the Caretos: masked figures in suits of red, yellow and green wool fringes, swinging belts of cowbells as they run through the streets.",
   cultures: ["portugal"],
   date: DATE.westernEaster(-49, 3),
   region: "Trás-os-Montes",

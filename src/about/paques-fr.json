@@ -39,8 +39,14 @@
       },
       "title": "Easter Sunday: the bells come back",
       "phases": {
-        "small": "back",
-        "dawn": "back",
+        "small": [
+          "back",
+          "still"
+        ],
+        "dawn": [
+          "back",
+          "hunt"
+        ],
         "morning": [
           "back",
           "hunt"
@@ -83,5 +89,47 @@
     "freezing": "When it is freezing breath shows and someone may slip once on the ice.",
     "hot": "When it is hot the people sweat.",
     "snow": "In snow there is snow on the belfry's roof and sills and on people's heads, and more of each egg shows over the card's edge."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Service-Public.fr (Direction de l'information légale et administrative)",
+      "title": "Jours fériés et ponts dans le secteur privé",
+      "url": "https://www.service-public.gouv.fr/entreprendre/vosdroits/F2405"
+    },
+    {
+      "publisher": "Ministère du Travail, Code du travail numérique",
+      "title": "Les jours fériés et les ponts (article L. 3133-1 du Code du travail)",
+      "url": "https://code.travail.gouv.fr/fiche-ministere-travail/les-jours-feries-et-les-ponts"
+    },
+    {
+      "publisher": "iCalendrier",
+      "title": "Dates des jours fériés 2026, 2027 et 2028",
+      "url": "https://icalendrier.fr/feries/"
+    },
+    {
+      "publisher": "Calendrier-365.fr",
+      "title": "Jours fériés 2029",
+      "url": "https://www.calendrier-365.fr/jours-feries/2029.html"
+    },
+    {
+      "publisher": "faire-le-pont.fr",
+      "title": "Pâques 2029",
+      "url": "https://www.faire-le-pont.fr/paques/2029/"
+    },
+    {
+      "publisher": "The Local France",
+      "title": "Flying bells and giant omelettes: 8 ways the French celebrate Easter (updated 25 March 2026)",
+      "url": "https://www.thelocal.fr/20190415/6-ways-the-french-celebrate-easter"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Pâques",
+      "url": "https://fr.wikipedia.org/wiki/P%C3%A2ques"
+    },
+    {
+      "publisher": "JDS (Journal des spectacles, Alsace)",
+      "title": "Les traditions de Pâques en Alsace (2013, updated 2014)",
+      "url": "https://www.jds.fr/actu/les-traditions-de-paques-en-alsace-55518_A"
+    }
+  ]
 }

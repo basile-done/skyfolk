@@ -62,5 +62,47 @@
     "fog": "In fog the children carry a glow, and the hunter only comes upon each egg when close to it.",
     "freezing": "When it is freezing breath shows, and a child may slip once on the way to a nest or during the hunt, never in the race.",
     "hot": "When it is hot the children sweat."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "timeanddate.com",
+      "title": "Holidays and Observances in the United States in 2029",
+      "url": "https://www.timeanddate.com/holidays/us/2029"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Easter Bunny",
+      "url": "https://en.wikipedia.org/wiki/Easter_Bunny"
+    },
+    {
+      "publisher": "Library of Congress, American Folklife Center",
+      "title": "On the Bunny Trail: In Search of the Easter Bunny (2016)",
+      "url": "https://blogs.loc.gov/folklife/2016/03/easter-bunny/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Egg rolling",
+      "url": "https://en.wikipedia.org/wiki/Egg_rolling"
+    },
+    {
+      "publisher": "White House Historical Association",
+      "title": "History of the White House Easter Egg Roll",
+      "url": "https://whitehousehistory.org/press-room/press-backgrounders/history-of-the-white-house-easter-egg-roll"
+    },
+    {
+      "publisher": "White House Historical Association",
+      "title": "Easter Egg Roll Games",
+      "url": "https://whitehousehistory.org/easter-egg-roll-games"
+    },
+    {
+      "publisher": "The White House (archived by the U.S. National Archives)",
+      "title": "White House Easter Egg Roll: History",
+      "url": "https://georgewbush-whitehouse.archives.gov/easter/history.html"
+    },
+    {
+      "publisher": "U.S. National Park Service",
+      "title": "White House Easter Egg Roll: Event Information and History",
+      "url": "https://www.nps.gov/whho/planyourvisit/easter-egg-roll.htm"
+    }
+  ]
 }

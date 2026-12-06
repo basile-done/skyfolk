@@ -33,5 +33,22 @@
     "freezing": "When it is freezing a wisp of steam rises from each loaf as it comes out of the oven.",
     "cold": "When it is cold a wisp of steam rises from each loaf as it comes out of the oven.",
     "hot": "When it is hot the baker stands a step further back from the oven."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "Rádio Renascença",
+      "title": "Vem aí a Festa das Fogaceiras, uma tradição com cinco séculos (14 January 2026)",
+      "url": "https://rr.pt/noticia/pais/2026/01/14/vem-ai-a-festa-das-fogaceiras-uma-tradicao-com-cinco-seculos-em-santa-maria-da-feira/455196/"
+    },
+    {
+      "publisher": "Câmara Municipal de Santa Maria da Feira",
+      "title": "Traje da Fogaceira (rules of dress and outline of the festival)",
+      "url": "https://cm-feira.pt/web/guest/fogaceiras2025/traje-da-fogaceira"
+    }
+  ]
 }

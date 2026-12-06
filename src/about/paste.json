@@ -105,5 +105,19 @@
     "fog": "In fog the hare finds the eggs by bumping into them.",
     "freezing": "When it is freezing breath shows and someone may slip once.",
     "hot": "When it is hot the hare rests under a burdock leaf between finds."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Gândul",
+      "title": "Obiceiuri de Paște: încondeierea ouălor, primenirea casei și înnoirea hainelor"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "title": "Când se vopsesc ouăle de Paște"
+    },
+    {
+      "publisher": "BZI",
+      "title": "Tradiții și obiceiuri de sărbătorile pascale ortodoxe"
+    }
+  ]
 }

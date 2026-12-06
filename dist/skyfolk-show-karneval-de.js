@@ -983,7 +983,6 @@ defineSeason({
   id: "karneval-de",
   name: "Karneval",
   since: "0.2.6",
-  about: "Karneval is the last fling before Lent, biggest in the Rhineland. For six days people go out in costume, parades throw sweets to the crowd, and a straw doll takes the blame at the end.",
   cultures: ["germany"],
   date: DATE.westernEaster(-52, 6), // Weiberfastnacht (Thursday) to Shrove Tuesday
   region: "nationwide",

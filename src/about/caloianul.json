@@ -65,5 +65,41 @@
     "fog": "In fog there is a soft glow at the planted reed and on the board.",
     "hot": "In dry heat the flowers droop, the shoots turn yellow, and the girls wear white kerchiefs.",
     "freezing": "When it is freezing the girls wear shawls and the board slides slowly over ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul",
+      "title": "Ce semnificație are Caloianul, idolul de lut…",
+      "url": "https://adevarul.ro/stil-de-viata/magazin/ce-semnificatie-are-caloianul-idolul-de-lut-pe-2263243.html"
+    },
+    {
+      "publisher": "Antena 3 CNN",
+      "title": "citing the ethnographer Sorin Mazilescu",
+      "url": "https://www.antena3.ro/actualitate/inedit/ritualul-funerar-straniu-paste-caloian-673094.html"
+    },
+    {
+      "publisher": "Newsweek România",
+      "url": "https://newsweek.ro/timp-liber/ce-este-caloianul-ritualul-strabun-de-combatere-a-secetei-e-ingropat-la-loc-cu-verdeata"
+    },
+    {
+      "publisher": "English Wikipedia",
+      "title": "Caloian\" (cites Burada 1915, Ciubotaru 1983–84, Pop 1999, Ceaușescu 2020)",
+      "url": "https://en.wikipedia.org/wiki/Caloian"
+    },
+    {
+      "publisher": "Jurnalul",
+      "title": "Ritualuri care aduc ploaia",
+      "url": "https://jurnalul.ro/timp-liber/culinar/ritualuri-care-aduc-ploaia-315217.html"
+    },
+    {
+      "publisher": "Jurnalul",
+      "title": "Paparudele și Caloianul",
+      "url": "https://jurnalul.ro/calendar/paparudele-si-caloianul-643356.html"
+    },
+    {
+      "publisher": "Radio Constanța",
+      "title": "Tradiții de Paști în Dobrogea",
+      "url": "https://radioconstanta.ro/?p=210351"
+    }
+  ]
 }

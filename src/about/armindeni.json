@@ -22,7 +22,10 @@
       },
       "title": "1 May: Armindeni",
       "phases": {
-        "small": "raise",
+        "small": [
+          "raise",
+          "nightrest"
+        ],
         "dawn": [
           "raise",
           "dew"
@@ -33,7 +36,10 @@
         ],
         "afternoon": "feast",
         "dusk": "feast",
-        "night": "nightrest"
+        "night": [
+          "raise",
+          "nightrest"
+        ]
       }
     },
     {
@@ -74,5 +80,35 @@
     "freezing": "When it is freezing there is frost on the pole and the sprigs, and nobody sits down.",
     "hot": "When it is hot the couple only sit at the cloth, in sunglasses.",
     "fog": "In fog a soft glow shows at the foot of the pole."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "hotnews.ro",
+      "url": "https://hotnews.ro/arminden-zeul-vegetatiei-sarbatorit-cu-stlpi-mpodobiti-si-petreceri-cu-vin-rosu-si-cu-lautari-traditii-si-obiceiuri-de-1-mai-131480"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/vaslui/cum-sarbatoresc-romanii-de-la-sate-1-mai-de-ce-se-1860780.html"
+    },
+    {
+      "publisher": "alba24.ro",
+      "url": "https://alba24.ro/ce-se-mai-sarbatoreste-de-1-mai-armindenul-ziua-pelinului-ziua-betivului-sau-pomul-lui-mai-traditii-si-obiceiuri-1028925.html"
+    },
+    {
+      "publisher": "alba24.ro",
+      "url": "https://alba24.ro/sarbatoarea-din-data-de-1-mai-despre-care-multi-romani-nu-stiu-i-se-mai-spune-si-ziua-betivilor-sau-ziua-pelinului-976366.html"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/calendar/1-mai-ziua-pelinului-si-a-armindenului-611452.html"
+    },
+    {
+      "publisher": "evz.ro",
+      "url": "https://evz.ro/armindeni-sau-mayday-979133.html"
+    },
+    {
+      "publisher": "antena3.ro",
+      "url": "https://www.antena3.ro/life/traditii-si-superstitii-de-1-mai-ce-sa-faci-ca-sa-ai-noroc-si-bani-466479.html"
+    }
+  ]
 }

@@ -1,12 +1,13 @@
 // The about files (docs/DECISIONS.md, "About files"; dev/SEASONS.md, "The
 // about file"): each src/about/<id>.json checked (its keys, lengths, plain
-// text, scenes named and used, every day and phase of the show's date rule
-// covered) and held against the show's own code (the guard against drift);
-// the shows still without one (listed, not failing); the build of the
-// files and the core's loader; and what the today card's dialog makes of
-// them (matching, merged phases, before dawn and night, shows taking turns,
-// shows hidden behind, the weather sentence, the closing note, the short
-// view when a file is missing or of another version).
+// text, sources, scenes named and used, every day and phase of the show's
+// date rule covered) and held against the show's own code (the guard
+// against drift); every show has one; the build of the files and the core's
+// loader; and what the today card's dialog makes of them (matching, merged
+// neighbouring phases, before dawn and night, each scene told once, shows
+// taking turns, shows hidden behind, everyday shows, the weather sentence
+// and an entry's own, the sources line, the closing note, the short view
+// when a file is missing or of another version).
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,7 +15,7 @@ import { isDeepStrictEqual } from "node:util";
 import os from "node:os";
 import path from "node:path";
 import { T } from "./env.mjs";
-import { aboutFiles, aboutProblems, buildFiles, seasonFiles, ABOUT_PREFIX, ABOUT_RULES, ABOUT_WARN_KB, isAboutFile, isShowFile, isHelperFile } from "../../dev/build.mjs";
+import { aboutFiles, aboutProblems, buildFiles, seasonFiles, ABOUT_PREFIX, ABOUT_RULES, ABOUT_SRC, ABOUT_WARN_KB, isAboutFile, isShowFile, isHelperFile } from "../../dev/build.mjs";
 
 const { DAY, makeSeason, DATE, ABOUT } = T;
 const api = await T.TODAY.load();
@@ -54,13 +55,14 @@ const ctxOf = (n, b, phase, rising) => ({
 // were read (scenes that take turns, or that follow once the date remembers
 // what played), so the text may give them in any order.
 //
+// The text's scenes are its own names, mapped to the code's scenes here.
 // By default from the show's pure choices, called once: plan(ctx) with a
 // `scene` (and an `opener`, which plays first), else sceneOf(ctx). Per show,
-// from each about file's "where each line comes from" notes and the code:
+// from the code:
 //   CALLS[id](ctx) → the calls of a window, [ctx, ...arguments] each: its
 //     sequences (seqs), what the date remembers as scenes play (chain, or
 //     the show's own marked), or the sun's noon hour.
-//   RENAME[id] → { code scene: text scene }, where a draft names a scene
+//   RENAME[id] → { code scene: text scene }, where a text names a scene
 //     otherwise, folds several code scenes into one or splits one by what
 //     the plan says (a function of the plan and the context).
 //   ADAPT[id](ctx) → the text's scenes, for a plan of another shape (no
@@ -103,6 +105,7 @@ const CALLS = Object.freeze({
   "easter-us": chain("easter-us", { nests: { made: true, filled: true }, leave: { basket: true, hidden: true, filled: true }, hunt: { found: true } }),
   "jour-de-l-an-fr": marking("jour-de-l-an-fr", 3),
   "maios-pt": steps(2),
+  "martinstag-de": seqs(3),
   "new-year-us": chain("new-year-us", { lit: { lit: true }, drop: { dropped: true } }),
   "noel-fr": seqs(2),
   "nova-godina-rs": chain("nova-godina-rs", { mraz: { came: true }, midnight: { struck: true } }),
@@ -130,8 +133,10 @@ const RENAME = Object.freeze({
   "independence-day-us": { string: "bunting", wait: "blanket", check: (p, ctx) => (ctx.rising === true ? "lantern" : "check"), parade: (p, ctx) => (ctx.phase === "dawn" ? "forms" : "parade") },
   "karneval-de": { ties: (p) => (p.home ? "home" : "ties"), parade: (p) => ({ small: "float", great: "great" })[p.float] || "parade", "last-parade": "last", "take-down": "takedown", purse: (p) => (p.fish ? "fish" : "purse") },
   "maios-pt": { last: "cards" },
+  "martinstag-de": { quiet: "ready", making: "make", oven: "bake", groom: "horse", chase: "runaway", walk: (p, ctx) => (ctx.phase === "afternoon" ? "small" : "walk") },
   "opt-martie": { draw: (p) => (p.hide ? "hide" : "draw"), "vase-night": "vaseNight" },
   "ostern-de": { light: "fire", bread: "fire", watch: "hide", basket: "hunt", evening: "hare", night: "hare" },
+  "pao-por-deus-pt": { dough: "knead", leaves: "knead", hang: "bags", home: "lastdoor" },
   "paques-fr": { calm: (p, ctx) => (ctx.part !== "lead" || ctx.daysToDay < 2 ? "empty" : p.belfry === I("paques-fr").BELLS ? "bells" : "away"), leave: "away", return: "back", basket: "hunt" },
   "pasen-nl": { dry: "paint", watch: "hide", breakfast: "loaf", basket: "hunt", evening: "hare", night: "hare" },
   "paste": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (p.characters ? "knock" : "table"), "hunt-night": "huntNight" },
@@ -139,7 +144,9 @@ const RENAME = Object.freeze({
   "prvi-maj-rs": { pitch: (p) => (p.goIn ? "tent" : "pitch"), neighbours: (p) => (p.goIn ? "tent" : "pitch"), feast: (p, ctx) => (ctx.dayIndex >= 1 ? "slow" : "feast"), quiet: "camp", pack: "strike", home: "strike" },
   "sambra-oilor": { build: "fold", eve: (p) => (p.eve === "gate" ? "eve" : "fire"), meal: (p) => (p.quiet ? "supper" : "meal"), pasture: (p) => (p.beat === "camp" ? "camp" : "pasture") },
   "santo-antonio-pt": { olhar: "look", medir: "altar", forrar: "altar", flores: "altar", pires: "saucer", primeira: "saucer", chegada: "street", festoes: "street", mesa: "street", pao: "street", brasas: "grill", arraial: "grill", almoco: "grill", caminho: "brides", noivos: "brides", manjerico: "basil", cheirar: "basil", juntar: "gather", marcha: "march", regresso: "march", contar: "count", feriado: "count", fim: "end" },
+  "sao-martinho-pt": { decorate: "score", lastWarm: "ash" },
   "sao-joao-pt": { moss: "build", casas: "build", figuras: "build", agua: "water", vespera: "water", ervas: "herbs", feira: "taps", toques: "taps", manjerico: "fire", noite: "night", madrugada: "still", nascer: "sunrise", manha: "home", visita: "home", casa: "home", depois: "after" },
+  "thanksgiving-us": { journey: "arrive", early: "pan", dinner: "table", walk: "leftovers", stroll: "leftovers" },
   "vaskrs-rs": { first: "guardian", calm: "shelf", dye: "dyeing", evening: "held", visit: "guest", home: "walkHome" },
   "vinte-e-cinco-de-abril-pt": { fill: "jar", pin: "buttonhole", avenue: "walk", home: "last", sill: "window" },
   "weihnachten-de": { candles: "wreath" },
@@ -208,11 +215,27 @@ const HAND = Object.freeze({
     if (ctx.part === "day") return troupePlan(ctx).members.includes("mut") ? ["dance", "mut"] : "dance";
     return ctx.dayIndex >= 1 ? "rest" : "leave";
   },
+  // hand map: play(); the garlic by day on the eve, the wolf from dusk (spooky), and on the second
+  // day of the lead-up the first ghost with it (night); the day's night of the wolves and its wheat by day; the afterglow by day
+  "sf-andrei": (ctx) => {
+    const { spooky } = I("sf-andrei");
+    if (ctx.part === "lead") return !spooky(ctx) ? "garlic" : ctx.dayIndex > 0 ? "night" : "wolf";
+    if (ctx.part === "day") return spooky(ctx) ? "night" : "wheat";
+    return ctx.dayIndex >= 1 ? "goodbye" : "sprouts";
+  },
   // hand map: one scene for the whole window (the header comment: built in eight steps, melting when the snow stops)
   "snowman": () => "build",
   // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship, the
   // quiet evening of the day (quiet), the days after
   "sf-maria": (ctx) => { const { candleTime, quiet } = I("sf-maria"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
+  // hand map: play(); the bunting strung on the eve, the hora with the fly-past by day and the fireworks
+  // at night (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
+  "ziua-nationala": (ctx) => {
+    const { skyShow, buntingPlan } = I("ziua-nationala");
+    if (ctx.part === "lead") return "bunting";
+    if (ctx.part === "day") return skyShow(ctx) === "fireworks" ? "fireworks" : "hora";
+    return buntingPlan(ctx).lone ? "last" : "sag";
+  },
 });
 const NO_PLAN = ["boboteaza", "ignat", "junii-brasovului", "quatorze-juillet-fr", "rusalii", "sf-andrei", "sf-maria", "snowman", "ziua-nationala"];
 // Where an about file disagrees with its show's code (not a matter of
@@ -221,25 +244,13 @@ const NO_PLAN = ["boboteaza", "ignat", "junii-brasovului", "quatorze-juillet-fr"
 // no longer occurs, so each is settled in the text or the code and dropped
 // here.
 const KNOWN_MISMATCH = Object.freeze({
-  "armindeni": [
-    { at: "day 0 small", text: ["raise"], code: ["raise", "nightrest"], why: "before dawn on 1 May the pole is not up yet (poleUp), so the code raises it and the night's feast (the fiddler resting) follows; the text gives the raising only" },
-    { at: "day 0 night", text: ["nightrest"], code: ["raise", "nightrest"], why: "in the evening of 1 May poleUp is false too, so a window opened then raises the pole first, as the draft's own notes say; the text gives the fiddler's rest only" },
-  ],
-  "dia-da-espiga-pt": [
-    { at: "day 0 morning", text: ["gather", "hour"], code: ["gather"], why: "the Hour plays only while ctx.noon is true, the hour from solar noon, when the sun has stopped rising: the afternoon; the text also lists it in the morning" },
-  ],
-  "paparuda": [
-    { at: "lead 0 morning", text: ["cut"], code: ["cut", "fill"], why: "on the eve the morning both cuts the leaves and fills the bucket (plan: cut at dawn and in the morning, fill in the morning and afternoon); the text gives the cutting only" },
-  ],
-  "paques-fr": [
-    { at: "day 0 small", text: ["back"], code: ["back", "still"], why: "once the bells are home (st.back) the small hours of Sunday play the still belfry; the text gives the return only" },
-    { at: "day 0 dawn", text: ["back"], code: ["back", "hunt"], why: "once the bells are home the dawn of Sunday plays the hunt; the text lists the hunt after the return in the morning only" },
-  ],
-  "prvi-maj-rs": [
-    { at: "day 1 small", text: ["camp"], code: ["slow"], why: "before dawn on 2 May the first sequence is the slow start (she is first out of the tent, he relights the grill); the text has the quiet camp" },
+  "sf-andrei": [
+    { at: "lead 1 small", text: ["wolf"], code: ["night"], why: "on the second day of the lead-up a first ghost tries the garlic in every window from dusk (play: ctx.dayIndex > 0 and spooky, which includes the small hours); the text gives it in the evening only" },
+    { at: "lead 1 dusk", text: ["wolf"], code: ["night"], why: "the same at dusk: the code sends the first ghost after the wolf; the text gives the wolf alone" },
   ],
   "vaskrs-rs": [
-    { at: "day 0 morning", text: ["wash", "tap"], code: ["wash"], why: "the file lists what plays until the thing is done, but here adds the egg tapping, which plays only once the washing is done (st.washed); the small hours and dawn list the washing alone" },
+    { at: "day 0 dawn", text: ["wash", "tap"], code: ["wash"], why: "the file lists what plays until the thing is done, but here adds the egg tapping, which plays only once the washing is done (st.washed); the small hours list the washing alone" },
+    { at: "day 0 morning", text: ["wash", "tap"], code: ["wash"], why: "the same in the morning" },
   ],
 });
 function codeScene(id) {
@@ -269,13 +280,15 @@ describe("the about files", () => {
   for (const a of FILES) {
     describe(a.id, () => {
       const s = T.season(a.id);
-      test("its keys, lengths and plain text; every scene named in days exists and every scene is used", () => {
+      test("its keys, lengths and plain text; every scene named in days exists and every scene is used; its sources", () => {
         assert.deepEqual(aboutProblems(a.data, a.id, IDS), []);
-        const { summary, scenes, weather = {} } = a.data;
+        const { summary, scenes, weather = {}, sources = [] } = a.data, own = a.data.days.flatMap((d) => Object.values(d.weather || {}));
         assert.ok(summary.length >= ABOUT_RULES.summary[0] && summary.length <= ABOUT_RULES.summary[1], `summary: ${summary.length}`);
         for (const [k, t] of Object.entries(scenes)) assert.ok(t.length >= ABOUT_RULES.scene[0] && t.length <= ABOUT_RULES.scene[1], `${k}: ${t.length}`);
-        for (const [k, t] of Object.entries(weather)) assert.ok(t.length <= ABOUT_RULES.weather, k);
-        for (const t of [summary, ...Object.values(scenes), ...Object.values(weather), ...a.data.days.map((d) => d.title || "x")]) assert.doesNotMatch(t, /[\n\r\t<>]|https?:|\*\*|__/, t);
+        for (const t of [...Object.values(weather), ...own]) assert.ok(t.length <= ABOUT_RULES.weather, t);
+        for (const t of [summary, ...Object.values(scenes), ...Object.values(weather), ...own, ...a.data.days.map((d) => d.title || "x"), ...sources.flatMap((x) => [x.publisher, x.title || "x"])]) assert.doesNotMatch(t, /[\n\r\t<>]|https?:|\*\*|__/, t);
+        for (const x of sources) if (x.url !== undefined) assert.match(x.url, /^https:\/\/[^\s"<>]+$/);
+        if (T.season(a.id).kind === "weather") assert.equal(a.data.sources, undefined, "an everyday show is the show's own idea: no sources");
         const used = new Set(a.data.days.flatMap((d) => Object.values(d.phases).flatMap((v) => list(v) || [])));
         assert.deepEqual([...used].filter((k) => !(k in scenes)), [], "named but not written");
         assert.deepEqual(Object.keys(scenes).filter((k) => !used.has(k)), [], "written but never played");
@@ -283,7 +296,7 @@ describe("the about files", () => {
       test("the weather keys are the card's weather families and feel bands", () => {
         const families = Object.keys(P.TODAY_TEXT).filter((k) => k.startsWith("family.")).map((k) => k.slice(7));
         assert.deepEqual(ABOUT_RULES.weatherKeys, [...families, ...T.SF.ORDER]);
-        for (const k of Object.keys(a.data.weather || {})) assert.ok(ABOUT_RULES.weatherKeys.includes(k), k);
+        for (const k of [...Object.keys(a.data.weather || {}), ...a.data.days.flatMap((d) => Object.keys(d.weather || {}))]) assert.ok(ABOUT_RULES.weatherKeys.includes(k), k);
       });
       test("every part, day and phase its date rule gives resolves to an entry (or to null on purpose)", () => {
         const beats = beatsOf(s);
@@ -312,7 +325,7 @@ describe("the about files", () => {
         }
         assert.deepEqual(known.filter((m, i) => !hit.has(i)).map((m) => m.at), [], "KNOWN_MISMATCH entries that no longer occur: drop them");
       });
-      test("its scene names are the show code's (or the names RENAME gives them)", () => {
+      test("its text scenes are the show code's scene names, or the names RENAME maps them to", () => {
         const S = (s.internals || {}).SCENES;
         if (!Array.isArray(S)) return;
         const names = new Set([...S.flatMap((x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x) : [])), ...Object.values(RENAME[a.id] || {}).filter((v) => typeof v === "string")]);
@@ -320,10 +333,9 @@ describe("the about files", () => {
       });
     });
   }
-  test("the shows still without an about file (listed for the writers; not a failure while the texts are written)", (t) => {
-    const missing = IDS.filter((id) => !FILES.some((a) => a.id === id));
-    t.diagnostic(`${missing.length} of ${IDS.length} shows have no about file yet: ${missing.join(", ")}`);
-    for (const id of missing) assert.ok(T.season(id).about, `${id}: without an about file the card shows its short about`);
+  test("every show has its about file (the build fails otherwise), and no season carries a short about any more", () => {
+    assert.deepEqual(IDS.filter((id) => !FILES.some((a) => a.id === id)), []);
+    for (const id of IDS) assert.equal(T.season(id).about, undefined, id);
   });
   test("a show without a pure plan is in the hand-mapped list, so its about file needs a hand map", () => {
     for (const id of Object.keys(HAND)) assert.ok(NO_PLAN.includes(id), `${id}: HAND is for the shows without a pure plan`);
@@ -349,13 +361,29 @@ describe("the about files' build", () => {
       assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}";\\nexport const id = "${f.about}";\\nexport default \\{`, "m"));
       const m = await import(`data:text/javascript,${encodeURIComponent(f.text)}`);
       assert.deepEqual(m.default, FILES.find((a) => a.id === f.about).data);
-      assert.ok(Buffer.byteLength(f.text) <= ABOUT_WARN_KB * 1024, `${f.name}: ${Buffer.byteLength(f.text)} bytes (the build warns above ${ABOUT_WARN_KB} KB)`);
     }
     for (const f of dev.filter((x) => x.about)) assert.match(f.text, new RegExp(`^export const version = "${T.VERSION}\\+abc";$`, "m"));
   });
-  test("the core knows which shows have one (ABOUT_FILES, written by the build), so it never asks for a file that does not exist", () => {
-    assert.deepEqual([...T.ABOUT_FILES], FILES.map((a) => a.id));
-    assert.match(files[0].text, new RegExp(`^const ABOUT_FILES = ${JSON.stringify(FILES.map((a) => a.id)).replace(/[[\]]/g, "\\$&")};$`, "m"));
+  test(`an about file above ${ABOUT_WARN_KB} KB is reported (a warning, as the build's, not a failure)`, (t) => {
+    const got = files.filter((f) => f.about), big = got.filter((f) => Buffer.byteLength(f.text) > ABOUT_WARN_KB * 1024);
+    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / 1024).toFixed(1)} KB (budget: ${ABOUT_WARN_KB} KB)`);
+    const top = got.reduce((m, f) => (Buffer.byteLength(f.text) > Buffer.byteLength(m.text) ? f : m));
+    t.diagnostic(`${got.length} about files, ${(got.reduce((n, f) => n + Buffer.byteLength(f.text), 0) / 1024).toFixed(1)} KB in all; the largest ${top.name}, ${(Buffer.byteLength(top.text) / 1024).toFixed(1)} KB`);
+    assert.equal(got.length, IDS.length);
+  });
+  test("every show has one, so the core asks for any show's file without a list; the build fails on a show without one", () => {
+    assert.equal(T.ABOUT_FILES, undefined, "no list of shows with a file in the core");
+    assert.doesNotMatch(files[0].text, /ABOUT_FILES/);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-about-"));
+    try {
+      for (const a of FILES.slice(1)) fs.copyFileSync(a.file, path.join(dir, `${a.id}.json`));
+      assert.throws(() => buildFiles({ aboutDir: dir }), new RegExp(`no about file for ${FILES[0].id}: each show has its src/about/<id>\\.json`));
+      fs.copyFileSync(FILES[0].file, path.join(dir, `${FILES[0].id}.json`));
+      assert.doesNotThrow(() => buildFiles({ aboutDir: dir }));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    assert.equal(path.dirname(FILES[0].file), ABOUT_SRC);
   });
   test("the build fails on a file whose id is not a show, and on a file that breaks the rules", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-about-"));
@@ -391,8 +419,21 @@ describe("the about files' build", () => {
     bad({ days: [{ match: {}, phases: { all: [] } }] }, /a scene name, a list of them, or null/);
     bad({ weather: { drizzle: "Wet." } }, /weather: unknown key drizzle/);
     bad({ weather: { rain: "r".repeat(201) } }, /weather\.rain/);
+    bad({ days: [{ match: {}, phases: { all: "a" }, weather: { drizzle: "Wet." } }] }, /days\[0\]\.weather: unknown key drizzle/);
+    bad({ days: [{ match: {}, phases: { all: "a" }, weather: { rain: "r".repeat(201) } }] }, /days\[0\]\.weather\.rain/);
+    bad({ days: [{ match: {}, phases: { all: "a" }, weather: "Wet." }] }, /days\[0\]\.weather: an object/);
+    bad({ sources: {} }, /sources: a list/);
+    bad({ sources: [] }, /sources: a list/);
+    bad({ sources: ["Wikipedia"] }, /sources\[0\]: an object/);
+    bad({ sources: [{ title: "No publisher" }] }, /sources\[0\]\.publisher/);
+    bad({ sources: [{ publisher: "A <b>bold</b> one" }] }, /sources\[0\]\.publisher/);
+    bad({ sources: [{ publisher: "P", title: "" }] }, /sources\[0\]\.title/);
+    bad({ sources: [{ publisher: "P", url: "http://example.org/" }] }, /sources\[0\]\.url: an https:\/\/ address/);
+    bad({ sources: [{ publisher: "P", url: "javascript:alert(1)" }] }, /sources\[0\]\.url/);
+    bad({ sources: [{ publisher: "P", url: "https://example.org/a b" }] }, /sources\[0\]\.url/);
+    bad({ sources: [{ publisher: "P", lang: "en" }] }, /sources\[0\]: unknown key lang/);
     assert.ok(aboutProblems(base, "t", ["u"]).some((m) => /t is not a show/.test(m)));
-    assert.deepEqual(aboutProblems({ ...base, days: [{ match: { part: "day", day: [0, 2], year: "odd" }, title: "A day", phases: { small: null, night: ["a", "a"] } }], weather: { rain: "Wet.", hot: "Hot." } }, "t", ["t"]), []);
+    assert.deepEqual(aboutProblems({ ...base, days: [{ match: { part: "day", day: [0, 2], year: "odd" }, title: "A day", phases: { small: null, night: ["a", "a"] }, weather: { clear: "Fair." } }], weather: { rain: "Wet.", hot: "Hot." }, sources: [{ publisher: "P" }, { publisher: "Q", title: "A page", url: "https://example.org/x?y=1&z=2" }] }, "t", ["t"]), []);
   });
 });
 
@@ -401,7 +442,7 @@ describe("the core's loader of about files (ABOUT)", () => {
   const warn = console.warn;
   afterEach(() => { Object.assign(ABOUT, real); ABOUT.state.clear(); console.warn = warn; });
   const ID = FILES[0].id, mod = (o = {}) => ({ version: T.VERSION, id: ID, default: FILES[0].data, ...o });
-  test("found next to the card with its query string; loaded once per page and kept; a show without a file is never asked for", async () => {
+  test("found next to the card with its query string; loaded once per page and kept", async () => {
     const calls = [];
     ABOUT.base = "http://ha/local/skyfolk/skyfolk.js?v=3#x";
     ABOUT.importer = (url) => { calls.push(url); return Promise.resolve(mod()); };
@@ -411,9 +452,6 @@ describe("the core's loader of about files (ABOUT)", () => {
     assert.equal(await ABOUT.load(ID), a);
     assert.equal(ABOUT.get(ID), a);
     assert.deepEqual(calls, [`http://ha/local/skyfolk/skyfolk-about-${ID}.js?v=3`]);
-    const without = IDS.find((id) => !ABOUT.has(id));
-    assert.equal(await ABOUT.load(without), null);
-    assert.equal(calls.length, 1, "no request for a show without a file");
   });
   test("a file that cannot be fetched: null, one console line, and tried again (at another address) at the next call", async () => {
     const calls = [], lines = [];
@@ -429,14 +467,21 @@ describe("the core's loader of about files (ABOUT)", () => {
     assert.equal(ABOUT.failed(ID), false);
     assert.match(calls[1], /\?v=3&sf_retry=1$/);
   });
-  test("a file of another version, or of another show, is refused (and tried again next time)", async () => {
-    console.warn = () => {};
+  test("a file of another version, or of another show, is refused (and tried again next time); one console line per show per page", async () => {
+    const lines = [];
+    console.warn = (l) => lines.push(l);
     ABOUT.importer = () => Promise.resolve(mod({ version: "0.0.1" }));
     assert.equal(await ABOUT.load(ID), null);
     assert.equal(ABOUT.get(ID), null);
     assert.equal(ABOUT.failed(ID), true);
+    assert.equal(await ABOUT.load(ID), null, "tried again");
     ABOUT.importer = () => Promise.resolve(mod({ id: "christmas" }));
     assert.equal(await ABOUT.load(ID), null);
+    assert.equal(lines.length, 1, "said once for this show");
+    assert.match(lines[0], /is from version 0\.0\.1/);
+    ABOUT.importer = () => Promise.resolve({ version: "0.0.1", id: "snowman", default: {} });
+    assert.equal(await ABOUT.load("snowman"), null);
+    assert.equal(lines.length, 2, "another show says it once too");
   });
   test("the Skyfolk card itself never asks for one: only the today card's file names ABOUT.load", () => {
     const core = BUILT[0].text;
@@ -480,49 +525,77 @@ describe("what the dialog makes of an about file", () => {
     assert.deepEqual(P.aboutCells({ phases: { dawn: "a" } }), { small: undefined, dawn: "a", morning: undefined, afternoon: undefined, dusk: undefined, night: undefined });
     assert.deepEqual(P.aboutCells({ phases: { constructor: "a" } }).dawn, undefined, "own keys only");
   });
-  test("merging: phases that play the same scene are one heading, the phase now marked; before dawn apart from night only when they differ", () => {
+  test("merging: only neighbouring phases that play the same scene are one heading, the phase now marked", () => {
     const even = P.aboutCells(P.aboutDay(DATA, beat("day"), 2028));
-    const g = P.aboutGroups(even, null, "afternoon");
-    assert.deepEqual(g.map((x) => [x.cells, x.value, x.now]), [[["small", "dawn"], "owl", false], [["morning", "afternoon", "dusk"], "walk", true], [["night"], "fire", false]]);
-    assert.deepEqual(g.map((x) => P.cellsTitle(x.cells, x.now ? "afternoon" : null)), ["Before dawn and at dawn", "Morning, afternoon (now) and dusk", "Night"]);
-    const odd = P.aboutGroups(P.aboutCells(P.aboutDay(DATA, beat("day"), 2027)), null, "small");
-    assert.deepEqual(odd.map((x) => [x.cells, x.now]), [[["dawn", "morning", "afternoon", "dusk"], false], [["night"], true]], "small is night's: one Night, and the small hours are in it");
+    const g = P.aboutGroups(even, null, "afternoon", false);
+    assert.deepEqual(g.map((x) => [x.cells, x.value, x.now]), [[["small", "dawn"], "owl", null], [["morning", "afternoon", "dusk"], "walk", "afternoon"], [["night"], "fire", null]]);
+    assert.deepEqual(g.map((x) => P.cellsTitle(x.cells, x.now)), ["Before dawn and at dawn", "Morning, afternoon (now) and dusk", "Night"]);
+    const apart = P.aboutGroups(P.aboutCells({ phases: { small: "a", dawn: "b", morning: "a", afternoon: "a", dusk: "b", night: "a" } }), null, "dusk", false);
+    assert.deepEqual(apart.map((x) => x.cells), [["small"], ["dawn"], ["morning", "afternoon"], ["dusk"], ["night"]], "no merging across a phase that differs (no \"Dawn and night\")");
+    assert.deepEqual(P.aboutGroups(P.aboutCells({ phases: { all: "a", dawn: "b" } }), null, "small", true).map((x) => [x.cells, x.now]), [[["dawn"], null], [["morning", "afternoon", "dusk", "night"], "night"]], "small left out: the small hours are night's, one Night at the end, marked now in the small hours");
+    const own = P.aboutGroups(P.aboutCells({ phases: { small: "a", dawn: "b", morning: "b", afternoon: "b", dusk: "b", night: "a" } }), null, "small", false);
+    assert.deepEqual(own.map((x) => [x.cells, x.now]), [[["small"], "small"], [["dawn", "morning", "afternoon", "dusk"], null], [["night"], null]], "small given: before dawn stands first, apart from night even when they play the same");
     assert.equal(P.cellsTitle(["night"], "night"), "Night (now)");
-    assert.deepEqual(P.aboutGroups(even, ["dusk", "night"], "dusk").map((x) => x.cells), [["small"], ["dusk"], ["night"]], "a part limited to some phases: only those (small counts as night)");
+    assert.deepEqual(P.aboutGroups(even, ["dusk", "night"], "dusk", false).map((x) => x.cells), [["small"], ["dusk"], ["night"]], "a part limited to some phases: only those (small counts as night)");
     assert.equal(P.aboutNowCell({ phase: "night", rising: true }), "small");
     assert.equal(P.aboutNowCell({ phase: "night", rising: false }), "night");
     assert.equal(P.aboutNowCell({ phase: "night", rising: null }), "night", "an unknown rising is the evening");
   });
+  test("each scene is told once in a show's block: a later phase that plays it again says where it was told", () => {
+    const sc2 = { a: "A-text", b: "B-text", c: "C-text" };
+    const g = (ph) => P.groupTexts(P.aboutGroups(P.aboutCells({ phases: ph }), null, null, !("small" in ph)), sc2);
+    assert.deepEqual(g({ small: ["a", "b"], dawn: ["a", "c"], morning: "c", afternoon: ["c", "b"], dusk: null, night: ["b", "a"] }), [
+      ["A-text", "B-text"],
+      ["First as told under “Before dawn” above, then:", "C-text"],
+      ["As told under “Dawn” above."],
+      ["As told under “Dawn” and “Before dawn” above."],
+      ["Nothing plays then."],
+      ["As told under “Before dawn” above."],
+    ]);
+    assert.deepEqual(g({ small: "a", dawn: ["b", "a"], all: "b" }), [["A-text"], ["B-text", "Then as told under “Before dawn” above."], ["As told under “Dawn” above."]]);
+  });
   // Two test shows on 10 July, taking turns, a third hidden behind them by
   // its afterglow, and an everyday show.
-  const A = makeSeason({ id: "test-a", name: "Alpha", about: "Alpha's short about.", date: DATE.fixed(7, 9, 7, 10) });
-  const B = makeSeason({ id: "test-b", name: "Beta", about: "Beta's short about.", date: DATE.fixed(7, 10) });
-  const C = makeSeason({ id: "test-c", name: "Gamma", about: "Gamma's short about.", date: DATE.fixed(7, 8) });
-  const E = makeSeason({ id: "test-e", name: "Snowfolk", about: "Snowfolk's short about.", weather: { family: "snow" } });
-  const DATA_B = { ...DATA, id: "test-b", summary: "B".repeat(120), weather: undefined };
-  const files = { "test-a": DATA, "test-b": DATA_B, "test-c": { ...DATA, id: "test-c", summary: "C".repeat(120) }, "test-e": { ...DATA, id: "test-e", summary: "E".repeat(120) } };
+  const A = makeSeason({ id: "test-a", name: "Alpha", date: DATE.fixed(7, 9, 7, 10) });
+  const B = makeSeason({ id: "test-b", name: "Beta", date: DATE.fixed(7, 10) });
+  const C = makeSeason({ id: "test-c", name: "Gamma", date: DATE.fixed(7, 8) });
+  const E = makeSeason({ id: "test-e", name: "Snowfolk", weather: { family: "snow" } });
+  const N = makeSeason({ id: "test-n", name: "Nightfolk", weather: { phase: "night" } });
+  const DATA_B = { ...DATA, id: "test-b", summary: "B".repeat(120), weather: undefined, sources: [{ publisher: "Wikipedia", title: "Beta day", url: "https://en.wikipedia.org/wiki/Beta" }, { publisher: "Town & \"Gown\" <Society>" }] };
+  const DATA_E = { id: "test-e", summary: "E".repeat(120), days: [{ match: { part: "day" }, title: "While it snows", phases: { all: "build" } }], scenes: { build: "Build-text" }, weather: { snow: "It plays only while it snows." } };
+  const DATA_N = { id: "test-n", summary: "N".repeat(120), days: [{ match: { part: "day" }, title: "On a warm night", phases: { small: "cat", dawn: null, morning: null, afternoon: null, dusk: null, night: "cat" } }], scenes: { cat: "Cat-text" } };
+  const files = { "test-a": { ...DATA, sources: [{ publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/Alpha" }, { publisher: "Alpha Society", url: "https://alpha.example/" }] }, "test-b": DATA_B, "test-c": { ...DATA, id: "test-c", summary: "C".repeat(120), sources: [{ publisher: "Gamma Press", url: "https://gamma.example/" }] }, "test-e": DATA_E, "test-n": DATA_N };
   const got = (id) => files[id] || null;
   const NOW = { phase: "dusk", rising: false, family: "rain", band: "cool", condition: "rainy" };
-  test("shows taking turns: a block each, in the agenda's order, with its summary, where today sits, its title and phases; a hidden show: name and summary only", () => {
-    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, [A, B, C, E]);
+  const ALL = [A, B, C, E, N];
+  test("shows taking turns: a block each, in the agenda's order, with its summary, where today sits, its title and phases; a hidden show: its part, name and summary", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, ALL);
     assert.deepEqual([w.shows.map((s) => s.id), w.hidden.map((s) => s.id)], [["test-a", "test-b"], ["test-c"]]);
     assert.deepEqual(P.aboutIds(w), ["test-a", "test-b", "test-c"], "the files asked for: the shows due and those hidden behind them");
     const v = P.aboutView(w, got);
     assert.equal(v.full, true);
     assert.deepEqual(v.shows.map((s) => [s.name, s.summary.slice(0, 3), s.where, s.title]), [["Alpha", "SSS", "Today, day 2 of 2", "The day"], ["Beta", "BBB", "Today, the day itself", "The even day"]]);
-    assert.deepEqual(v.hidden, [{ id: "test-c", name: "Gamma", summary: "C".repeat(120) }]);
+    assert.deepEqual(v.hidden, [{ id: "test-c", name: "Gamma", part: "after", summary: "C".repeat(120) }]);
     const html = P.aboutHtml(v, w);
     assert.match(html, /<p>Alpha and Beta take turns, one run each\.<\/p>/);
     assert.ok(html.indexOf('data-show="test-a"') < html.indexOf('data-show="test-b"'));
-    assert.match(html, /<p>Behind it today \(the overlap rule\): Gamma\.<\/p><p><b>Gamma\.<\/b> C{120}<\/p>/);
+    assert.match(html, /<p>Behind it today \(the overlap rule\): Gamma \(afterglow\)\.<\/p><p><b>Gamma\.<\/b> C{120}<\/p>/);
     assert.doesNotMatch(html, /data-show="test-c"/, "no phases for a hidden show");
     assert.match(html, /<h4>Night<\/h4><p>fire: [^<]*<\/p><p>song: /, "a list: the first opens, the others follow");
   });
-  test("the weather now under the phase now, with the show's sentence for the weather family, else the feel band, else the generic line", () => {
-    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, [A, B, C, E]);
+  test("a hidden show whose file failed: its part in the line, no summary paragraph", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, ALL);
+    const v = P.aboutView(w, (id) => (id === "test-c" ? null : got(id)));
+    assert.deepEqual(v.hidden, [{ id: "test-c", name: "Gamma", part: "after", summary: "" }]);
+    const html = P.aboutHtml(v, w);
+    assert.match(html, /<p>Behind it today \(the overlap rule\): Gamma \(afterglow\)\.<\/p><\/div>$/);
+    assert.doesNotMatch(html, /<b>Gamma\.<\/b>/);
+  });
+  test("the weather now under the phase now, with the show's sentence for the weather family, else the feel band; without one the bare line", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, ALL);
     const [a, b] = P.aboutView(w, got).shows;
     assert.equal(a.weather, "Weather now: rain, feels cool. In rain they walk faster.");
-    assert.equal(b.weather, "Weather now: rain, feels cool. The shows play in the weather as it comes; the weather of later phases is not known yet.", "no sentence in Beta's file");
+    assert.equal(b.weather, "Weather now: rain, feels cool.", "no sentence in Beta's file: the bare line, no general sentence");
     assert.equal(P.aboutWeather(DATA, { family: "clear", band: "freezing" }), "When it is freezing their breath shows.");
     assert.equal(P.aboutWeather(DATA, { family: "rain", band: "freezing" }), "In rain they walk faster.", "the family first");
     assert.equal(P.aboutWeather(DATA, { family: "fog", band: "mild" }), "");
@@ -531,41 +604,158 @@ describe("what the dialog makes of an about file", () => {
     assert.match(html, /<h4>Before dawn and at dawn<\/h4>[^]*<h4 class="now">Morning, afternoon and dusk \(now\)<\/h4>/, "Beta: before dawn apart");
     assert.match(html, /<h4 class="now">[^<]*<\/h4><p>walk: [^<]*<\/p><p class="wx">Weather now: rain, feels cool\. In rain/);
     assert.equal((html.match(/class="wx"/g) || []).length, 2, "once per show");
+    assert.doesNotMatch(html, /The shows play in the weather as it comes/);
   });
-  test("a show without its file keeps its short about; no file of a show due: the short view (full false)", () => {
-    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, [A, B, C, E]);
-    const half = P.aboutView(w, (id) => (id === "test-b" ? DATA_B : null));
-    assert.equal(half.full, true);
-    assert.deepEqual([half.shows[0].summary, half.shows[0].groups], ["Alpha's short about.", null]);
-    assert.equal(half.hidden[0].summary, "Gamma's short about.");
-    const none = P.aboutView(w, () => null);
-    assert.equal(none.full, false);
-    assert.deepEqual(P.aboutLines(w).map((x) => x.about), ["Alpha's short about.", "Beta's short about.", "Gamma's short about."]);
-    assert.deepEqual(P.aboutLines(w, got).map((x) => x.about.slice(0, 1)), ["S", "B", "C"]);
+  test("a feel band unknown (null): no \"feels\" in either view", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, { ...NOW, band: null }, ALL);
+    assert.equal(P.weatherLine(w.now), "Weather now: rain.");
+    assert.equal(P.aboutView(w, got).shows[1].weather, "Weather now: rain.");
+    const short = P.phaseLines(w).find((p) => p.now).lines.join(" ");
+    assert.match(short, /Weather now: rain\. The shows play/);
+    assert.doesNotMatch(short + P.aboutHtml(P.aboutView(w, got), w), /feels|null/);
+    const free = P.whatsOn(DAY.num(2028, 7, 20), {}, { ...NOW, band: null }, ALL);
+    assert.doesNotMatch(P.phaseLines(free).find((p) => p.now).lines.join(" "), /feels|null/);
   });
-  test("a day without a holiday: the everyday shows' summaries, as before", () => {
-    const w = P.whatsOn(DAY.num(2028, 7, 20), {}, NOW, [A, B, C, E]);
-    assert.deepEqual(P.aboutIds(w), ["test-e"]);
-    assert.equal(P.aboutView(w, got).full, false);
-    assert.deepEqual(P.aboutLines(w, got), [{ name: "Snowfolk", about: "E".repeat(120) }]);
-    assert.deepEqual(P.aboutLines(w), [{ name: "Snowfolk", about: "Snowfolk's short about." }]);
+  test("an entry's own weather sentences win over the file's, key by key", () => {
+    const d = { ...DATA, weather: { rain: "Top rain.", clear: "Top clear.", cold: "Top cold." }, days: [{ match: { part: "day" }, phases: { all: "walk" }, weather: { clear: "Own clear." } }, { match: {}, phases: { all: "rest" } }] };
+    const [day, other] = d.days;
+    assert.equal(P.aboutWeather(d, { family: "clear", band: "mild" }, day), "Own clear.");
+    assert.equal(P.aboutWeather(d, { family: "rain", band: "mild" }, day), "Top rain.", "a key the entry leaves out: the file's");
+    assert.equal(P.aboutWeather(d, { family: "clear", band: "mild" }, other), "Top clear.");
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, { ...NOW, family: "clear", band: "mild" }, ALL);
+    assert.equal(P.aboutView(w, (id) => (id === "test-b" ? { ...d, id: "test-b" } : got(id))).shows[1].weather, "Weather now: clear, feels mild. Own clear.");
+    const sm = FILES.find((x) => x.id === "sao-martinho-pt").data, wm = P.whatsOn(DAY.num(2027, 11, 11), { shows: { cultures: ["portugal"] } }, { phase: "morning", rising: true, family: "clear", band: "mild" });
+    const s = P.aboutView(wm, (id) => (id === sm.id ? sm : null)).shows.find((x) => x.id === sm.id);
+    assert.ok(sm.days.some((x) => x.weather && x.weather.clear) && s.weather.endsWith(sm.days.find((x) => x.weather).weather.clear), "São Martinho on the 11th: its day's own sentence");
+    const lead = P.aboutView(P.whatsOn(DAY.num(2027, 11, 10), { shows: { cultures: ["portugal"] } }, { phase: "morning", rising: true, family: "clear", band: "mild" }), (id) => (id === sm.id ? sm : null)).shows.find((x) => x.id === sm.id);
+    assert.equal(lead.weather, "Weather now: clear, feels mild.", "the eve: no sentence for a clear sky");
+  });
+  test("a turn day with one show's file here and the other's not: the other keeps its part and phases line", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, ALL);
+    const v = P.aboutView(w, (id) => (id === "test-b" ? DATA_B : null));
+    assert.equal(v.full, true);
+    assert.deepEqual([v.shows[0].file, v.shows[0].summary, v.shows[0].groups, v.shows[0].plays], [false, "", null, "Alpha: the day itself, day 2 of 2."]);
+    const html = P.aboutHtml(v, w);
+    assert.match(html, /<section class="show" data-show="test-a"><p><b>Alpha\.<\/b><\/p><p>Alpha: the day itself, day 2 of 2\.<\/p><p class="wx">Weather now: rain, feels cool\.<\/p><\/section>/);
+    assert.match(html, /data-show="test-b"><p><b>Beta\.<\/b> B{120}<\/p><p class="where"><b>Today, the day itself\. The even day<\/b><\/p>/);
+    const lim = makeSeason({ id: "test-a", name: "Alpha", date: DATE.fixed(7, 9, 7, 10), parts: { day: { phases: ["dusk", "night"] } } });
+    const wl = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, [lim, B]);
+    assert.equal(P.aboutView(wl, (id) => (id === "test-b" ? DATA_B : null)).shows[0].plays, "Alpha: the day itself, day 2 of 2. Alpha plays only at dusk and night.");
+    assert.equal(P.aboutView(w, () => null).full, false, "no file here: the short view");
+  });
+  test("nothing plays in the phase now: \"Nothing plays then.\" under the heading marked (now), with the weather", () => {
+    const w = P.whatsOn(DAY.num(2027, 7, 11), {}, NOW, ALL);
+    const [s] = P.aboutView(w, got).shows;
+    assert.equal(s.id, "test-a");
+    const g = s.groups.find((x) => x.now);
+    assert.deepEqual([g.title, g.texts], ["Dusk (now)", ["Nothing plays then."]]);
+    assert.match(P.aboutHtml(P.aboutView(w, got), w), /<h4 class="now">Dusk \(now\)<\/h4><p>Nothing plays then\.<\/p><p class="wx">Weather now: rain, feels cool\. In rain they walk faster\.<\/p>/);
+  });
+  test("a day without a holiday: the everyday shows in the long view, matched by id whatever their entry's part, with their phases", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 20), {}, { ...NOW, phase: "night", family: "snow", band: "freezing" }, ALL);
+    assert.deepEqual(P.aboutIds(w), ["test-e", "test-n"]);
+    const v = P.aboutView(w, got);
+    assert.equal(v.full, true);
+    assert.deepEqual(v.shows.map((s) => [s.id, s.where, s.title, s.groups.map((g) => [g.title, g.texts])]), [
+      ["test-e", "", "While it snows", [["Dawn, morning, afternoon, dusk and night (now)", ["Build-text"]]]],
+      ["test-n", "", "On a warm night", [["Before dawn and night (now)", ["Cat-text"]]]],
+    ], "Nightfolk plays at night only (its condition's phases): before dawn and night are neighbours as shown");
+    const html = P.aboutHtml(v, w);
+    assert.match(html, /^<div class="ab"><h3>About today<\/h3><p>No holiday today\.<\/p><section class="show" data-show="test-e"><p><b>Snowfolk\.<\/b> E{120}<\/p><p class="where"><b>While it snows<\/b><\/p>/);
+    assert.match(html, /<p class="wx">Weather now: snow, feels freezing\. It plays only while it snows\.<\/p>/);
+    assert.match(html, /<p>The weather fits now: Snowfolk plays\.<\/p><\/div>$/);
+    assert.equal(P.aboutView(w, () => null).full, false);
+    const real = ["fireflies", "snowman"].map((id) => FILES.find((x) => x.id === id).data);
+    const wr = P.whatsOn(DAY.num(2026, 7, 1), {}, { phase: "night", rising: false, family: "clear", band: "warm" });
+    const vr = P.aboutView(wr, (id) => real.find((x) => x.id === id) || null);
+    assert.deepEqual(vr.shows.map((s) => [s.id, s.groups.length > 0, s.title]), [["fireflies", true, real[0].days[0].title], ["snowman", true, real[1].days[0].title]]);
+  });
+  test("the sources line: the publishers of the shows shown (hidden ones too), once each, a link when there is a url, escaped", () => {
+    const w = P.whatsOn(DAY.num(2028, 7, 10), {}, NOW, ALL);
+    const v = P.aboutView(w, got);
+    assert.deepEqual(v.sources.map((x) => [x.publisher, x.url]), [["Wikipedia", "https://en.wikipedia.org/wiki/Alpha"], ["Alpha Society", "https://alpha.example/"], ["Town & \"Gown\" <Society>", ""], ["Gamma Press", "https://gamma.example/"]]);
+    const h = P.sourcesHtml(v.sources);
+    assert.equal(h, '<p class="src">Sources: <a href="https://en.wikipedia.org/wiki/Alpha" target="_blank" rel="noopener noreferrer">Wikipedia</a>, <a href="https://alpha.example/" target="_blank" rel="noopener noreferrer">Alpha Society</a>, Town &amp; &quot;Gown&quot; &lt;Society&gt;, <a href="https://gamma.example/" target="_blank" rel="noopener noreferrer">Gamma Press</a></p>');
+    assert.deepEqual(P.aboutSources([{ sources: [{ publisher: "P" }, { publisher: "P", title: "T \"q\"", url: "https://p.example/?a=1&b=2" }] }]), [{ publisher: "P", title: "T \"q\"", url: "https://p.example/?a=1&b=2" }], "a later entry with a url gives the link");
+    assert.equal(P.sourcesHtml(P.aboutSources([{ sources: [{ publisher: "P", title: "T \"q\"", url: "https://p.example/?a=1&b=2" }] }])), '<p class="src">Sources: <a href="https://p.example/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer" title="T &quot;q&quot;">P</a></p>');
+    assert.deepEqual(P.aboutSources([{ sources: [{ publisher: "P", url: "javascript:alert(1)" }] }]), [{ publisher: "P", title: "", url: "" }], "only an https url becomes a link");
+    assert.equal(P.sourcesHtml([]), "");
+    assert.deepEqual(P.aboutView(P.whatsOn(DAY.num(2028, 7, 20), {}, NOW, ALL), got).sources, [], "everyday shows: none");
+  });
+  test("a file of the wrong version: the dialog keeps the short view, and the show's file is tried again at the next opening", async () => {
+    const warn = console.warn, real = ABOUT.importer, lines = [];
+    console.warn = (l) => lines.push(l);
+    try {
+      const nic = FILES.find((a) => a.id === "nicolinas-pt");
+      ABOUT.state.clear();
+      ABOUT.importer = () => Promise.resolve({ version: "0.0.1", id: nic.id, default: nic.data });
+      const w = P.whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: ["portugal"] } }, { phase: "night", rising: false, family: "partly", band: "freezing" });
+      assert.deepEqual(P.aboutIds(w), [nic.id]);
+      for (const id of P.aboutIds(w)) assert.equal(await ABOUT.load(id), null);
+      const v = P.aboutView(w, (id) => ABOUT.get(id));
+      assert.equal(v.full, false, "the short view");
+      assert.ok(P.aboutIds(w).some((id) => ABOUT.failed(id)), "the quiet line is due");
+      await ABOUT.load(nic.id);
+      assert.equal(lines.length, 1, "one console line for the show, not one per opening");
+      ABOUT.importer = () => Promise.resolve({ version: T.VERSION, id: nic.id, default: nic.data });
+      assert.equal(await ABOUT.load(nic.id), nic.data);
+      assert.equal(P.aboutView(w, (id) => ABOUT.get(id)).full, true);
+    } finally {
+      ABOUT.importer = real;
+      ABOUT.state.clear();
+      console.warn = warn;
+    }
   });
   test("the closing note: three wordings, by the dashboard's mode (todayMode)", () => {
     assert.equal(P.footText(null), "To choose which holidays and everyday shows you see, edit this card.");
     assert.equal(P.footText("yaml"), "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.");
     for (const m of ["generated", "strategy"]) assert.equal(P.footText(m), "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.");
   });
-  test("Nicolinas on 6 December 2026 in the evening reads as the sample: merged phases, before dawn apart, the day's title", () => {
-    const nic = FILES.find((a) => a.id === "nicolinas-pt");
-    if (!nic) return;
-    const w = P.whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: ["portugal"] } }, { phase: "night", rising: false, family: "partly", band: "freezing", condition: "partlycloudy" });
-    const [s] = P.aboutView(w, (id) => (id === nic.id ? nic.data : null)).shows;
+  test("the hour after solar noon reaches the dialog's data (now.noon), unknown as null", () => {
+    assert.equal(P.whatsOn(DAY.num(2027, 5, 1), {}, { phase: "afternoon", noon: true }).now.noon, true);
+    assert.equal(P.whatsOn(DAY.num(2027, 5, 1), {}, { phase: "afternoon" }).now.noon, null);
+  });
+  const nicolinas = () => FILES.find((a) => a.id === "nicolinas-pt");
+  const PT = { shows: { cultures: ["portugal"] } };
+  test("Nicolinas on 6 December 2026 in the evening reads as the sample: merged phases, before dawn apart, the day's title, the bare weather line, its sources", () => {
+    const nic = nicolinas();
+    const w = P.whatsOn(DAY.num(2026, 12, 6), PT, { phase: "night", rising: false, family: "partly", band: "freezing", condition: "partlycloudy" });
+    const v = P.aboutView(w, (id) => (id === nic.id ? nic.data : null)), [s] = v.shows;
     assert.equal(s.where, "Today, day 8 of 9");
     assert.equal(s.title, "6 December, Saint Nicholas's day: the Maçãzinhas (the little apples)");
     assert.deepEqual(s.groups.map((g) => g.title), ["Before dawn and at dawn", "Morning, afternoon, dusk and night (now)"]);
     assert.deepEqual(s.groups.map((g) => g.texts), [[nic.data.scenes.fitas], [nic.data.scenes.macas]]);
     assert.equal(s.summary, nic.data.summary);
+    assert.equal(s.weather, "Weather now: partly cloudy, feels freezing.", "no sentence for a partly cloudy sky: the bare line");
+    const html = P.aboutHtml(v, w);
+    assert.match(html, /<h4 class="now">Morning, afternoon, dusk and night \(now\)<\/h4><p>[^<]+<\/p><p class="wx">Weather now: partly cloudy, feels freezing\.<\/p><\/section>/);
+    assert.deepEqual(v.sources.map((x) => x.publisher), [...new Set(nic.data.sources.map((x) => x.publisher))]);
+    assert.match(P.sourcesHtml(v.sources), /^<p class="src">Sources: <a href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer"/);
     const rain = P.aboutView({ ...w, now: { ...w.now, family: "rain" } }, (id) => (id === nic.id ? nic.data : null)).shows[0];
     assert.equal(rain.weather, `Weather now: rain, feels freezing. ${nic.data.weather.rain}`);
+  });
+  test("Nicolinas on 30 November: the raising, listed in three phases, is told once", () => {
+    const nic = nicolinas();
+    const w = P.whatsOn(DAY.num(2026, 11, 30), PT, { phase: "morning", rising: true, family: "clear", band: "cold" });
+    const [s] = P.aboutView(w, (id) => (id === nic.id ? nic.data : null)).shows;
+    assert.equal(s.where, "Today, day 2 of 9");
+    const all = s.groups.flatMap((g) => g.texts);
+    assert.equal(all.filter((t) => t === nic.data.scenes.raise).length, 1);
+    assert.deepEqual(s.groups.map((g) => [g.title, g.texts.map((t) => Object.keys(nic.data.scenes).find((k) => nic.data.scenes[k] === t) || t)]), [
+      ["Before dawn", ["raise", "watch"]],
+      ["Dawn", ["First as told under “Before dawn” above, then:", "alvorada"]],
+      ["Morning (now)", ["First as told under “Before dawn” above, then:", "answer"]],
+      ["Afternoon", ["As told under “Morning” above."]],
+      ["Dusk and night", ["march"]],
+    ]);
+  });
+  test("Oud en Nieuw on 31 December: the evening's two scenes, in the other order at night, are told once", () => {
+    const on = FILES.find((a) => a.id === "oud-en-nieuw-nl");
+    const w = P.whatsOn(DAY.num(2026, 12, 31), { shows: { cultures: ["netherlands"] } }, { phase: "dusk", rising: false, family: "clear", band: "cold" });
+    const s = P.aboutView(w, (id) => (id === on.id ? on.data : null)).shows.find((x) => x.id === on.id);
+    const all = s.groups.flatMap((g) => g.texts);
+    for (const k of ["oliebollen", "midnight"]) assert.equal(all.filter((t) => t === on.data.scenes[k]).length, 1, k);
+    assert.deepEqual(s.groups.slice(-2).map((g) => [g.title, g.texts.length]), [["Dusk (now)", 2], ["Night", 1]]);
+    assert.equal(s.groups[s.groups.length - 1].texts[0], "As told under “Dusk” above.");
   });
 });

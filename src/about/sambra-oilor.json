@@ -102,5 +102,63 @@
     "cold": "In the cold he wears his grey cloak and his breath shows.",
     "warm": "In warm weather the dog pants.",
     "hot": "In the heat he wears dark glasses and the dog pants; in the afternoon the flock rests and a branch shades the cheese on the towel."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/satu-mare/sambra-oilor-una-dintre-cele-mai-vechi-traditii-1531365.html"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/duminica-are-loc-sambra-oilor-se-asteapta-o-participare-record-la-cea-mai-mare-sarbatoare-campeneasca-din-judetul-satu-mare"
+    },
+    {
+      "publisher": "europeana.eu",
+      "url": "https://europeana.eu/item/936/Culturalia_72b6ad19_1842_4d0d_9804_755b8ce56a1a"
+    },
+    {
+      "publisher": "library.hungaricana.hu",
+      "url": "https://library.hungaricana.hu/hu/view/SzatmariMuzeumKiadvanyai_Ghiduri_Patrimoniul_Multietnic/?pg=121"
+    },
+    {
+      "publisher": "observatornews.ro",
+      "url": "https://observatornews.ro/social/masurisul-oilor-si-ruptul-sterpelor-cele-mai-vechi-obiceiuri-pastorale-din-maramures-bucatele-traditionale-nelipsite-de-la-sarbatoare-522516.html"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/videoreportaj-sambra-oilor-intre-traditie-si-spectacol-este-despre-comunitate-doar-asa-putem-convietui-impreuna"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/satu-mare/sambrele-o-traditie-pe-cale-de-disparitie-oile-1857445.html"
+    },
+    {
+      "publisher": "zilesinopti.ro",
+      "url": "https://zilesinopti.ro/2023/05/19/tipicuri-datini-eresuri-sambra-oilor/"
+    },
+    {
+      "publisher": "teofil-ivanciuc.weebly.com",
+      "url": "https://teofil-ivanciuc.weebly.com/elemente-preistorice-prezente-in-pacuraritul-maramuresean.html"
+    },
+    {
+      "publisher": "ceeol.com",
+      "url": "https://www.ceeol.com/search/article-detail?id=1390575"
+    },
+    {
+      "publisher": "memoria-ethnologica.ro",
+      "url": "https://www.memoria-ethnologica.ro/articol/pastoritul-la-botiza/"
+    },
+    {
+      "publisher": "negresti-oas.ro",
+      "url": "https://www.negresti-oas.ro/urcatu-oilor-la-munte-in-tara-oasului-duminica-la-negresti-oas/"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/s-a-stabilit-data-pentru-sambra-oilor-cand-va-avea-loc-cea-mai-mare-sarbatoare-din-judetul-satu-mare"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/targoviste/ruptul-sterpelor-experienta-autentica-la-o-stana-2355287.html"
+    }
+  ]
 }

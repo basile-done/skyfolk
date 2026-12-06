@@ -33,5 +33,17 @@
     "freezing": "In a frost the owner slips once on the way to the basket, and the animals' breath shows.",
     "cold": "In the cold the cat curls up after eating.",
     "hot": "In the heat the walk is short, the dog pants and lies flat after its bone, and the cat basks."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "MAX Vandaag (Omroep MAX)",
+      "title": "Hoe zit het? Waarom vieren we Dierendag? (2022)",
+      "url": "https://www.maxvandaag.nl/sessies/themas/huis-tuin-hobby/hoe-zit-het-waarom-vieren-we-dierendag/"
+    },
+    {
+      "publisher": "BNNVARA Kassa",
+      "title": "Dierendag nog steeds populair (2018)",
+      "url": "https://www.bnnvara.nl/kassa/artikelen/dierendag-nog-steeds-populair"
+    }
+  ]
 }

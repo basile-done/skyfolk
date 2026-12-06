@@ -77,5 +77,52 @@
     "freezing": "When it is freezing breath shows and someone may slip once on the ice.",
     "hot": "When it is hot the people sweat.",
     "snow": "In snow the people and the hare have snow on them, and more of each egg shows over the card's edge."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Rijksoverheid",
+      "title": "Welke dagen zijn officiële feestdagen?",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/officiele-feestdagen"
+    },
+    {
+      "publisher": "NOS",
+      "title": "Paasvuur van nu liever 'de mooiste' dan 'de grootste' (2024)",
+      "url": "https://nos.nl/l/2514880"
+    },
+    {
+      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
+      "title": "Espelo Easter fire",
+      "url": "https://www.immaterieelerfgoed.nl/en/paasvuurespelo"
+    },
+    {
+      "publisher": "Museum Catharijneconvent",
+      "title": "Voorbereidende lessen: Vier het voorjaar",
+      "url": "https://www.catharijneconvent.nl/documents/48/Voorbereidende_lessen_Vier_het_voorjaar_Wo7PCaG.pdf"
+    },
+    {
+      "publisher": "MAX Vandaag (Omroep MAX)",
+      "title": "Verweven tradities en rituelen tijdens Pasen (2022)",
+      "url": "https://www.maxvandaag.nl/sessies/themas/terug-naar-toen/verweven-tradities-en-rituelen-tijdens-pasen/"
+    },
+    {
+      "publisher": "NOS",
+      "title": "Waarom eten we eieren met Pasen? (2015)",
+      "url": "https://nos.nl/artikel/2028487-waarom-eten-we-eieren-met-pasen"
+    },
+    {
+      "publisher": "Rodi Media",
+      "title": "Palmpasenstok versieren tijdens Palmpasen in de Bethelkerk (2025)",
+      "url": "https://www.rodi.nl/oostzaan/nieuws/440395/palmpasen-in-de-bethelkerk"
+    },
+    {
+      "publisher": "WinCalendar",
+      "title": "Kalender april 2028 met feestdagen",
+      "url": "https://www.wincalendar.com/kalender/Nederland/april-2028"
+    },
+    {
+      "publisher": "GCatholic.org",
+      "title": "Liturgische kalender Nederland 2029",
+      "url": "https://gcatholic.org/calendar/2029/NL-nl"
+    }
+  ]
 }

@@ -802,7 +802,6 @@ defineSeason({
   id: "poisson-d-avril-fr",
   name: "Poisson d'avril",
   since: "0.2.6",
-  about: "On 1 April French children stick paper fish on people's backs without being noticed. When the fish is found, everyone shouts \"Poisson d'avril!\"",
   cultures: ["france"],
   date: DATE.fixed(4, 1),
   region: "nationwide",

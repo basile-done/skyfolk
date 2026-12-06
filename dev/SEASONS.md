@@ -10,7 +10,7 @@ serves as a dashboard resource, and one **show file** per holiday,
 `dist/skyfolk-show-<id>.js`, next to it; the core loads a show's file from
 its own folder only when that show is due, with the **helper files**
 (`dist/skyfolk-helpers-<family>.js`) of the shared helpers it uses that
-only some shows need (docs/DECISIONS.md, "Helper files"). Each holiday also
+only some shows need (docs/DECISIONS.md, "Helper files"). Each show also
 has an **about file** (`dist/skyfolk-about-<id>.js`), its text for the
 "what's on today" card, fetched only when that card's dialog is opened on
 a day the show is due (below, "The about file"). All are
@@ -67,9 +67,8 @@ tests/fixtures/seasons/     test-only seasons (built only into the test build)
 | `tests/browser/seasons/<id>.test.mjs` | the story on the mock dashboard (what each part shows) |
 | `src/about/<id>.json` | the text the "what's on today" card's dialog shows about it (below, "The about file") |
 
-(It was three until the about files came, in December 2026. The shows built
-before then get theirs as the texts are written; until then a show without
-one shows its short `about` in the dialog.)
+(It was three until the about files came, in December 2026. The build fails
+on a show without its about file.)
 
 Nothing else. In particular:
 
@@ -294,9 +293,9 @@ condition holds; nothing is remembered.
    `tests/browser/seasons/<id>.test.mjs` (skeletons below).
 6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
    `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
-7. Write `src/about/<id>.json` (below, "The about file") once the story is
-   settled: `node --test tests/unit/about.test.mjs` holds it against your
-   code.
+7. Write `src/about/<id>.json` (below, "The about file") with the show,
+   once the story is settled: the build needs it, and
+   `node --test tests/unit/about.test.mjs` holds it against your code.
 8. Commit the four files only. Report (see the end).
 
 ## The season object (`defineSeason({...})`)
@@ -308,7 +307,7 @@ condition holds; nothing is remembered.
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `since` | yes (the build asks for it) | the release the show first ships in, `"0.2.8"`: three numbers, no pre-release part. Write the release the show is built for (the next release, not the version in `core/00-version.js`) and never change it afterwards. A build fact, kept in the calendar facts: the visual editor tags the show "New in 0.2.8" while that release is installed (`newIn` in `core/80-seasons.js`; a pre-release such as 0.2.8-beta.1 counts as its release). The shows that existed when the field came (0.2.8) took theirs from the release tags: the first tag whose tree holds the show's file (`v0.1.0`; `v0.2.1-beta.1` → `"0.2.1"`; `v0.2.2-beta.1` → `"0.2.2"`; `v0.2.6`), and `"0.2.8"` for the fourteen Christmas, New Year and Easter shows not yet in a release (0.2.7 was never published: no tag, no release; a unit test refuses a `since` of a version never published, or after the next release) |
-| `about` | yes (the build asks for it), for now | what the holiday is (or, for an everyday show, what it does), in one or two short plain sentences of your own: original text, not copied from a source, nothing controversial, 20 to 240 characters, no markup or line breaks. A calendar fact, kept in the core's facts like `region`. The "what's on today" card shows it only for a show that has no about file yet, or while the file is loading or could not be loaded; the about file's `summary` takes its place (below, "The about file"). It leaves the show and the core's facts once every show has its about file (docs/DECISIONS.md, "Show files"); until then write both. Write it from the research entry's explanation where there is one, in your own words |
+| `about` | no: refused | a season has no `about` any more; what the holiday is goes in the about file's `summary` (below, "The about file"). A season that sets it fails the build |
 | `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card that follows the holiday's half (national or regional, from `region`) of one of them switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
@@ -367,12 +366,12 @@ must not touch the page (do that inside `play`).
 
 `src/about/<id>.json` is what the "what's on today" card's dialog says about
 your show: the holiday itself, then, for the day and each phase of it, what
-the scene on the cards shows and which custom it depicts. It is pure data
-(no code, English only for now); the build checks it and ships it as
-`dist/skyfolk-about-<id>.js`, which the core fetches only when somebody
-opens the today card's dialog on a day your show is due (docs/DECISIONS.md,
-"About files"). The dialog reads like this (Nicolinas, 6 December, in the
-evening):
+the scene on the cards shows and which custom it depicts. Every show has
+one (the build fails otherwise). It is pure data (no code, English only for
+now); the build checks it and ships it as `dist/skyfolk-about-<id>.js`,
+which the core fetches only when somebody opens the today card's dialog on
+a day your show is due (docs/DECISIONS.md, "About files"). The dialog reads
+like this (Nicolinas, 6 December, in the evening):
 
 > **Nicolinas.** The Nicolinas are the festival that the secondary-school
 > students of Guimarães … (the summary)
@@ -384,10 +383,37 @@ evening):
 > **Morning, afternoon, dusk and night (now)** (the `macas` scene's paragraph)
 >
 > *Weather now: partly cloudy, feels freezing.* (and the `weather` sentence for that weather, when there is one)
+>
+> *Sources: Wikipedia, Associação dos Antigos Estudantes do Liceu de Guimarães, Velhos Nicolinos.* (each a link when it has a url)
 
-Phases that play the same scene are merged under one heading, so a
-paragraph is never repeated; "Before dawn" stands apart from "Night" only
-when the two differ.
+How the dialog lays out a day:
+
+- **Neighbouring phases that play the same scene are merged** under one
+  heading. Phases apart are not ("Dawn and night" would read out of
+  order): the later one gets its own heading.
+- **Before dawn and night.** When the entry gives `small`, "Before dawn"
+  stands first, merged with dawn when dawn plays the same; when it leaves
+  `small` out, the small hours are the evening's and fold into the one
+  "Night" at the end (marked "(now)" in the small hours too).
+- **Each scene is told once per show.** A scene's paragraph is printed at
+  the first heading that plays it. A later heading that plays only scenes
+  told already says "As told under “Before dawn” above."; one that plays
+  a told scene and new ones says "First as told under … above, then:" (the
+  told scene opens) or "Then as told under … above." (it follows) around
+  the new paragraphs. So Nicolinas's `raise`, listed before dawn, at dawn
+  and in the morning of 30 November, is printed once.
+- **The weather now** follows the paragraphs under the phase now: "Weather
+  now: partly cloudy, feels freezing." (without "feels" when the feel band
+  is unknown), then your sentence for that weather family, else for that
+  feel band. Without one, the line stands bare.
+- **Everyday shows** (no date): their first entry of `days` is theirs
+  whatever its `match` says (write `{ "part": "day" }`), shown in the
+  phases their condition allows.
+- **The hour after solar noon** (`ctx.noon`) reaches the dialog's data, but
+  no scene is marked by it: the file cannot say which scene of a list the
+  noon hour plays, and the one show that uses it (`dia-da-espiga-pt`) lists
+  its Hour first in the afternoon, under the heading marked "(now)". A file
+  key for it waits for a second show that needs it.
 
 ```json
 {
@@ -399,55 +425,60 @@ when the two differ.
       "phases": { "small": "fitas", "dawn": "fitas", "morning": "macas", "afternoon": "macas", "dusk": "macas", "night": "macas" } }
   ],
   "scenes": { "fitas": "…", "macas": "…" },
-  "weather": { "rain": "…", "snow": "…" }
+  "weather": { "rain": "…", "snow": "…" },
+  "sources": [ { "publisher": "…", "title": "…", "url": "https://…" } ]
 }
 ```
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | the show's id, the file's name; a file whose id is not a show fails the build |
-| `summary` | yes | the holiday itself: who keeps it, where, when, what it is for. 120 to 600 characters (2 to 4 sentences). It replaces the show's short `about` in the dialog |
-| `scenes` | yes | each scene written once, **under the scene's name in your code** (your `plan`'s or `sceneOf`'s scene, your scene table's keys), 80 to 500 characters each. Every scene named in `days` must exist here and every scene here must be used |
-| `days` | yes | which scene plays when: a list of `{ match, title, phases }`; for today, the first entry whose `match` fits wins |
-| `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day |
+| `summary` | yes | the holiday itself: who keeps it, where, when, what it is for. 120 to 600 characters (2 to 4 sentences) |
+| `scenes` | yes | each scene written once, 80 to 500 characters each, under a name of the text's own: a letter, then letters, digits or hyphens. Text scenes are mapped to the code's scenes in the unit test (below); where they are the same, nothing needs mapping. Every scene named in `days` must exist here and every scene here must be used |
+| `days` | yes | which scene plays when: a list of `{ match, title, phases, weather }`; for today, the first entry whose `match` fits wins |
+| `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day. An everyday show's first entry is used whatever it says |
 | `days[].title` | no | a day with a name of its own ("29 November: the Pinheiro (the pine)"), up to 200 characters; shown after "Today, day 1 of 9" |
 | `days[].phases` | yes | `small` (the night before dawn: the phase `night` while the sun is rising, your code's `rising`), `dawn`, `morning`, `afternoon`, `dusk`, `night` (the evening), and `all` (every phase at once; a phase named beside it wins). A value is a scene name, a list of names (the first opens, the others follow or take turns: an opener such as Nicolinas's `raise`, then the scene), or `null` (nothing plays then). `small` left out is the same as `night` |
-| `weather` | no | one sentence each on what this weather changes in your show, at most 200 characters; keys are the weather families (`clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional`) and the feel bands (`freezing`, `cold`, `cool`, `mild`, `warm`, `hot`). Only the one for the weather now is shown (the family's first, else the band's); it replaces the general line that the shows play in the weather as it comes |
+| `days[].weather` | no | that entry's own weather sentences, with the same keys and limits as `weather`: for that entry, a key given here wins over the file's, and a key left out is the file's (São Martinho's rider shows on the 11th only) |
+| `weather` | no | one sentence each on what this weather changes in your show, at most 200 characters; keys are the weather families (`clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional`) and the feel bands (`freezing`, `cold`, `cool`, `mild`, `warm`, `hot`). Only the one for the weather now is shown (the family's first, else the band's) |
+| `sources` | no | where the facts in the text were read: a list of `{ publisher, title, url }`; `publisher` plain text (required), `title` plain text, `url` an `https://` address; nothing else. The dialog shows one small line above its closing note, "Sources:" and the publishers of the day's shows, each once, a link (opened in a new tab) when it has a url. The text stays your own wording: the list credits the facts, it quotes nothing. An everyday show, the show's own idea, has none |
 
 How to write it:
 
 1. **Read your code**, not your design notes (the built show differs from
    its design in places): the scene table or `plan`, each scene's action,
    what the weather changes. List the scenes per part, day and phase.
-2. **Read the research:** the holiday's entry in the research notes and its
-   design notes.
+2. **Read the sources** on the custom: at least two independent ones you
+   can name in `sources` for each custom the text states.
 3. **Write** the summary, then each scene in three beats, in this order:
    what you see on the cards; the custom it shows and what it means (only
-   where the research gives a reason, and only from facts it marks as
-   verified, or as single-sourced, said as such); what the show changed or
-   left out, when that matters. A beat the show invented says so ("the
-   show's own") and is never dressed up as a custom. No fact from memory
-   alone; where the sources give no reason for a custom, describe it and
-   stop.
+   where the sources give a reason; a fact found in one source only is said
+   as such); what the show changed or left out, when that matters. A beat
+   the show invented says so ("the show's own") and is never dressed up as
+   a custom. No fact from memory alone; where the sources give no reason
+   for a custom, describe it and stop.
 4. **Keep the content rules** (docs/DECISIONS.md, "Content rules"):
    nothing controversial; figures the show leaves out stay unnamed unless
-   the research says the public text may name them; contested points are
-   stated neutrally or left out.
+   naming them is settled for that show (Nicolinas may say "Saint
+   Nicholas"); contested points are stated neutrally or left out.
 5. **Plain text everywhere:** no markup, no line breaks, straight facts in
    your own words, nothing quoted from a source.
 6. **Check** it: `node --test tests/unit/about.test.mjs` holds the file to
    these rules and to your code. For every part, day and phase your date
    rule can produce (in an even and an odd year), `days` must give the
-   scene your code plays (your pure `plan` or `sceneOf`; a show without one
-   is mapped by hand in that test), so a change to your scenes fails until
-   the text follows. Where your text names or folds scenes otherwise than
-   the code, lists the scenes of several sequences (turns, or what follows
-   once the date remembers a scene), or your plan has another shape, say
-   so in that test's per-show maps (`CALLS`, `RENAME`, `ADAPT`, `HAND`); a
-   real disagreement between text and code goes in its `KNOWN_MISMATCH`
-   list until one of them is fixed.
+   scenes your code plays (your pure `plan` or `sceneOf`; the nine shows
+   without one, `NO_PLAN`, are mapped by hand in that test), so a change to
+   your scenes fails until the text follows. The text's scenes are mapped
+   to the code's there, per show: `RENAME` (a code scene under another
+   text name, or several folded into one, or one split by what the plan
+   says), `CALLS` (the scenes of several sequences: turns, or what follows
+   once the date remembers a scene), `ADAPT` (a plan of another shape) and
+   `HAND` (a show without a pure plan). A real disagreement between text
+   and code goes in its `KNOWN_MISMATCH` list, with the cell, until one of
+   them is fixed; the test fails once an entry no longer occurs.
 
-Size: 2 to 4 KB for most shows; the build warns above 10 KB.
+Size: 2 to 7 KB for most shows; the build and the unit tests warn above
+10 KB.
 
 ## The context (`ctx`) and the run
 

@@ -51,5 +51,27 @@
     "cold": "In the cold the couples waltz faster to keep warm.",
     "warm": "On a warm day the table's toast comes twice.",
     "hot": "In the heat a firefighter throws a fine mist of water over the dancers or the band, who turn their faces up."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Service-Public.fr (Direction de l'information légale et administrative)",
+      "title": "Jours fériés et ponts dans le secteur privé",
+      "url": "https://www.service-public.gouv.fr/entreprendre/vosdroits/F2405"
+    },
+    {
+      "publisher": "Ministère du Travail, Code du travail numérique",
+      "title": "Les jours fériés et les ponts (article L. 3133-1 du Code du travail)",
+      "url": "https://code.travail.gouv.fr/fiche-ministere-travail/les-jours-feries-et-les-ponts"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Fête nationale française",
+      "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_nationale_fran%C3%A7aise"
+    },
+    {
+      "publisher": "Présidence de la République",
+      "title": "La fête nationale du 14 juillet",
+      "url": "https://www.elysee.fr/la-presidence/la-fete-nationale-du-14-juillet"
+    }
+  ]
 }

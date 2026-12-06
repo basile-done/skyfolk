@@ -40,5 +40,32 @@
     "cloudy": "Under cloud the grass is only damp, and the walker shrugs at the missing sunrise.",
     "freezing": "In a frost the grass is white, so the footprints show dark, and the cup steams.",
     "hot": "In the heat the grass has dried to straw, and going barefoot is more likely."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Rijksoverheid",
+      "title": "Welke dagen zijn officiële feestdagen?",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/officiele-feestdagen"
+    },
+    {
+      "publisher": "MAX Vandaag (Omroep MAX)",
+      "title": "Hoe zit het? Wat is dauwtrappen op Hemelvaartsdag en hoe is het ontstaan?",
+      "url": "https://www.maxvandaag.nl/?p=166866"
+    },
+    {
+      "publisher": "NH Nieuws",
+      "title": "Hemelvaartsdag: vroeg op en dauwtrappen (2012)",
+      "url": "https://www.nhnieuws.nl/nieuws/80155/hemelvaartsdag-vroeg-op-en-dauwtrappen"
+    },
+    {
+      "publisher": "BNNVARA Vroege Vogels",
+      "title": "Dauwtrappen tegen de zomersproeten (2010)",
+      "url": "https://www.bnnvara.nl/vroegevogels/artikelen/dauwtrappen-tegen-de-zomersproeten"
+    },
+    {
+      "publisher": "WinCalendar",
+      "title": "Kalender mei 2029 met feestdagen",
+      "url": "https://www.wincalendar.com/kalender/Nederland/mei-2029"
+    }
+  ]
 }

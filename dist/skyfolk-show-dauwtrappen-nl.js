@@ -600,7 +600,6 @@ defineSeason({
   id: "dauwtrappen-nl",
   name: "Dauwtrappen",
   since: "0.2.6",
-  about: "On Ascension Day many Dutch people get up before sunrise to walk or cycle through the dewy fields, often ending with breakfast outdoors.",
   cultures: ["netherlands"],
   date: DATE.westernEaster(39),
   region: "nationwide",

@@ -873,7 +873,6 @@ defineSeason({
   id: "boboteaza",
   name: "Boboteaza",
   since: "0.1.0",
-  about: "Boboteaza, on 6 January, is the Orthodox Epiphany and often the coldest time of the year. Young men dive into icy water for a wooden cross, and the next day everyone named Ion has a name day.",
   cultures: ["romania"],
   date: DATE.fixed(1, 6, 1, 7),
   region: "nationwide",

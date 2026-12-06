@@ -66,5 +66,20 @@
     "fog": "In fog the chase becomes hide and seek: the farmer searches with a lantern while the pig tiptoes behind him and leaps over him each time he turns.",
     "freezing": "When it is freezing the pig naps under a blanket, the farmer slips more often, and the victory lap is on skates.",
     "hot": "When it is hot the pig wears sunglasses and the farmer sweats."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Agerpres",
+      "title": "Sărbători și tradiții populare: Ignatul",
+      "url": "https://agerpres.ro/documentare/2019/11/26/sarbatori-i-tradi-ii-populare-ignatul--423140"
+    },
+    {
+      "publisher": "Știrile ProTV",
+      "title": "Când este Ignatul. Tradiții și obiceiuri"
+    },
+    {
+      "publisher": "Alba24",
+      "title": "20 decembrie, tăiatul porcului de Ignat"
+    }
+  ]
 }

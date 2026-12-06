@@ -61,5 +61,87 @@
     "fog": "In fog the house lights are lit by day and the walkers carry a lantern's glow.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice.",
     "hot": "When it is hot the walkers sweat and the cakes do not steam."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "U.S. Office of Personnel Management",
+      "title": "Federal Holidays (2026 to 2030)",
+      "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    {
+      "publisher": "Legal Information Institute, Cornell Law School",
+      "title": "5 U.S. Code § 6103, Holidays",
+      "url": "https://www.law.cornell.edu/uscode/text/5/6103"
+    },
+    {
+      "publisher": "Library of Congress",
+      "title": "Today in History, December 25: Christmas",
+      "url": "https://www.loc.gov/item/today-in-history/december-25/"
+    },
+    {
+      "publisher": "Smithsonian Magazine (Smithsonian Institution)",
+      "title": "The Legend of the Christmas Stocking",
+      "url": "https://www.smithsonianmag.com/arts-culture/the-legend-of-the-christmas-stocking-160854441/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas stocking",
+      "url": "https://en.wikipedia.org/wiki/Christmas_stocking"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Santa Claus",
+      "url": "https://en.wikipedia.org/wiki/Santa_Claus"
+    },
+    {
+      "publisher": "U.S. National Park Service, Lincoln Home National Historic Site",
+      "title": "Christmas in the Lincoln Home",
+      "url": "https://www.nps.gov/liho/learn/historyculture/christmas-in-the-lincoln-home.htm"
+    },
+    {
+      "publisher": "NPR",
+      "title": "How Did Santa Get Hooked On Cookies And Milk? (2015)",
+      "url": "https://www.npr.org/sections/thesalt/2015/12/22/459382720/how-did-santa-get-hooked-on-cookies-and-milk"
+    },
+    {
+      "publisher": "USC Digital Folklore Archives, University of Southern California",
+      "title": "Christmas Cookies for Santa (archive entry, collected 2015)",
+      "url": "https://folklore.usc.edu/?p=27489"
+    },
+    {
+      "publisher": "History.com (A&E Television Networks)",
+      "title": "Don't Forget Santa's Cookies and Milk: The History of a Popular Christmas Tradition (2015, updated 2025)",
+      "url": "https://www.history.com/articles/dont-forget-santas-cookies-and-milk-the-history-of-a-popular-christmas-tradition"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Christmas lights",
+      "url": "https://en.wikipedia.org/wiki/Christmas_lights"
+    },
+    {
+      "publisher": "Smithsonian Magazine (Smithsonian Institution)",
+      "title": "Untangling the History of Christmas Lights",
+      "url": "https://www.smithsonianmag.com/history/untangling-history-christmas-lights-180961140/"
+    },
+    {
+      "publisher": "KUNC public radio, interview with a History Colorado public historian",
+      "title": "Once the 'Christmas Capital of the World,' Denver Is Where Outdoor Holiday Lights Began (2020)",
+      "url": "https://www.kunc.org/arts-life/2020-12-08/once-the-christmas-capital-of-the-world-denver-is-where-outdoor-holiday-lights-began"
+    },
+    {
+      "publisher": "The Saturday Evening Post",
+      "title": "The History of Christmas Decorations in America (2020)",
+      "url": "https://www.saturdayeveningpost.com/2020/12/the-history-of-christmas-decorations-in-america/"
+    },
+    {
+      "publisher": "IEEE Spectrum",
+      "title": "When They Electrified Christmas (2021)",
+      "url": "https://spectrum.ieee.org/history-electric-christmas-lights"
+    },
+    {
+      "publisher": "Smithsonian National Air and Space Museum",
+      "title": "Yes, NORAD Says There is a Santa Claus (2020)",
+      "url": "https://airandspace.si.edu/stories/editorial/why-norad-tracks-santa"
+    }
+  ]
 }

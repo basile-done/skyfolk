@@ -48,5 +48,27 @@
     "fog": "In fog the bursts are only soft glows.",
     "freezing": "In a frost breath shows, and someone may slip.",
     "hot": "In the heat they wear sunglasses and sweat."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "U.S. Office of Personnel Management",
+      "title": "Federal Holidays (2026 to 2030)",
+      "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    {
+      "publisher": "Legal Information Institute, Cornell Law School",
+      "title": "5 U.S. Code § 6103, Holidays",
+      "url": "https://www.law.cornell.edu/uscode/text/5/6103"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Independence Day (United States)",
+      "url": "https://en.wikipedia.org/wiki/Independence_Day_(United_States)"
+    },
+    {
+      "publisher": "Library of Congress",
+      "title": "Today in History, July 4: Independence Day",
+      "url": "https://www.loc.gov/item/today-in-history/july-04/"
+    }
+  ]
 }

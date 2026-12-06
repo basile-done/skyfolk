@@ -779,7 +779,6 @@ defineSeason({
   id: "anul-nou",
   name: "Anul Nou",
   since: "0.1.0",
-  about: "Romania sees the old year out on 31 December. Children go from house to house with Plugușorul, a wish for a rich harvest, and on 1 January they bring good luck with the sorcova, a stick of paper flowers.",
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

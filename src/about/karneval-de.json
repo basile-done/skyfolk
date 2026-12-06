@@ -109,5 +109,62 @@
     "freezing": "When it is freezing breath shows, feet are stamped, and the fountain is frozen.",
     "cold": "When it is cold breath shows whenever the parade stops.",
     "hot": "When it is hot the revellers wear sunglasses, the drum is slower, and no chocolate is thrown."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2027",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2027.php"
+    },
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2028",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2028.php"
+    },
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2029",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2029.php"
+    },
+    {
+      "publisher": "Planet Wissen (WDR/SWR/ARD-alpha)",
+      "title": "Rheinischer Karneval",
+      "url": "https://www.planet-wissen.de/kultur/brauchtum/rheinischer_karneval"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Karneval, Fastnacht und Fasching",
+      "url": "https://de.wikipedia.org/wiki/Karneval,_Fastnacht_und_Fasching"
+    },
+    {
+      "publisher": "Bundeszentrale für politische Bildung",
+      "title": "Weiberfastnacht",
+      "url": "https://bpb.de/kurz-knapp/taegliche-dosis-politik/518329/weiberfastnacht"
+    },
+    {
+      "publisher": "ZDFheute",
+      "title": "Karneval, Fastnacht, Fasching: Was man dazu wissen sollte",
+      "url": "https://www.zdfheute.de/panorama/karneval-fastnacht-begriff-100.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Nubbel",
+      "url": "https://en.wikipedia.org/wiki/Nubbel"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Rosenmontagszug",
+      "url": "https://de.wikipedia.org/wiki/Rosenmontagszug"
+    },
+    {
+      "publisher": "Planet Wissen (WDR/SWR/ARD-alpha)",
+      "title": "Fasnacht im Südwesten: Ablauf",
+      "url": "https://www.planet-wissen.de/kultur/brauchtum/fasnacht_im_suedwesten/pwie-fasnacht-ablauf-100.html"
+    },
+    {
+      "publisher": "Landeshauptstadt Hannover",
+      "title": "Warum und wie Hannover den Martinstag feiert",
+      "url": "https://www.hannover.de/Service/Presse-Medien/Hannover.de/Aktuelles/Gut-zu-wissen/Glossar-Feste-und-Feiertage/Warum-und-wie-Hannover-den-Martinstag-feiert"
+    }
+  ]
 }

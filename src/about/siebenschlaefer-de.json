@@ -31,5 +31,32 @@
     "fog": "In fog it squints at a sky it cannot read.",
     "hot": "In the heat it wears dark glasses.",
     "freezing": "In a frost its breath shows."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Deutscher Wetterdienst, republished by wetterdienst.de",
+      "title": "Thema des Tages: Was ist dran an der Siebenschläfer-Regel? (C. Herold, Deutscher Wetterdienst, 3 Jul 2017)",
+      "url": "https://www.wetterdienst.de/Deutschlandwetter/Thema_des_Tages/2748/was-ist-dran-an-der-siebenschlaefer-regel"
+    },
+    {
+      "publisher": "Bayerische Landesanstalt für Wald und Forstwirtschaft",
+      "title": "Das Wetter am Siebenschläfertag (G. Gietl, LWF aktuell 59)",
+      "url": "https://www.lwf.bayern.de/mam/cms04/service/dateien/a59_das_wetter_am_siebenschlaefertag.pdf"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Siebenschläfertag",
+      "url": "https://de.wikipedia.org/wiki/Siebenschläfertag"
+    },
+    {
+      "publisher": "wetter.com",
+      "title": "Der Siebenschläfer und das Wetter",
+      "url": "https://www.wetter.com/news/der-siebenschlaefer-und-das-wetter_aid_573d81b3cebfc0ce4c8b45fd.html"
+    },
+    {
+      "publisher": "SRF Meteo",
+      "title": "Bauernregel Siebenschläfertag (27 Jun 2016)",
+      "url": "https://www.srf.ch/meteo/meteo-storys/bauernregel-siebenschlaefertag"
+    }
+  ]
 }

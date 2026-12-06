@@ -429,7 +429,6 @@ defineSeason({
   id: "silvester-de",
   name: "Silvester",
   since: "0.2.8",
-  about: "Germans call New Year's Eve Silvester. Friends share small charms for luck such as pigs and clover, read fortunes in melted metal, and greet the new year at midnight.",
   cultures: ["germany"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

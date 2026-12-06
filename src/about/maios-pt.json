@@ -92,5 +92,27 @@
     "fog": "In fog the lamps are lit by day.",
     "hot": "When it is hot the visitors make one stop only.",
     "freezing": "When it is freezing nobody sits down on the bench."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "O Primeiro de Maio (chapter 8)",
+      "url": "https://books.openedition.org/etnograficapress/5953"
+    },
+    {
+      "publisher": "Postal do Algarve",
+      "title": "Olhão celebra tradição dos Maios com exposições e criatividade",
+      "url": "https://postal.pt/algarve/olhao-celebra-tradicao-dos-maios-com-exposicoes-e-criatividade/"
+    },
+    {
+      "publisher": "The Portugal News",
+      "title": "In May, catch the effigy (1 May 2025)",
+      "url": "https://www.theportugalnews.com/news/2025-05-01/in-may-catch-the-effigy/97307"
+    },
+    {
+      "publisher": "Postal do Algarve",
+      "title": "Maias embelezam ruas de Vila do Bispo (4 May 2018)",
+      "url": "https://postal.pt/cultura/cultura-sul/maias-embelezam-ruas-de-vila-do-bispo-com-fotogaleria/"
+    }
+  ]
 }

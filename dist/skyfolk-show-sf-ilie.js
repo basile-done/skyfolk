@@ -743,7 +743,6 @@ defineSeason({
   id: "sf-ilie",
   name: "Sfântul Ilie",
   since: "0.1.0",
-  about: "Sfântul Ilie, on 20 July, is the day of Elijah, who in folk belief drives the thunder across the sky in a fiery cart. It is also when beekeepers take the first honey of the summer.",
   cultures: ["romania"],
   date: DATE.fixed(7, 20),
   region: "nationwide",

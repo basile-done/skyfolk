@@ -51,5 +51,42 @@
     "hot": "When it is hot parasols go up over the blankets.",
     "freezing": "When it is freezing the children rub their hands.",
     "cold": "When it is cold the children rub their hands."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Rijksoverheid",
+      "title": "Welke dagen zijn officiële feestdagen?",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/officiele-feestdagen"
+    },
+    {
+      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
+      "title": "King's Day",
+      "url": "https://www.immaterieelerfgoed.nl/en/koningsdag"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Koningsdag",
+      "url": "https://en.wikipedia.org/wiki/Koningsdag"
+    },
+    {
+      "publisher": "Rijksoverheid",
+      "title": "Is Koningsdag (27 april) een vrije dag?",
+      "url": "https://www.rijksoverheid.nl/vraag-en-antwoord/arbeidsovereenkomst-en-cao/koningsdag-27-april-vrije-dag"
+    },
+    {
+      "publisher": "NOS",
+      "title": "Vrijmarkten, festivals: opmaat Koningsdag begonnen (2019)",
+      "url": "https://nos.nl/artikel/2282203-vrijmarkten-festivals-en-letopjekroonjuwelen-opmaat-koningsdag-begonnen"
+    },
+    {
+      "publisher": "Gemeente Utrecht",
+      "title": "De vrijmarkt",
+      "url": "https://www.utrecht.nl/wonen-en-leven/vrije-tijd/koningsdag-en-vrijmarkt/de-vrijmarkt/"
+    },
+    {
+      "publisher": "NOS",
+      "title": "Koude en regenachtige Koningsdag verloopt rustig (2019)",
+      "url": "https://nos.nl/l/2282293"
+    }
+  ]
 }

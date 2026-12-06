@@ -827,7 +827,6 @@ defineSeason({
   id: "sao-martinho-pt",
   name: "São Martinho",
   since: "0.2.8",
-  about: "On 11 November friends roast chestnuts on an open fire and taste the new wine, smudging each other with soot. The mild, bright days around it are Saint Martin's summer.",
   cultures: ["portugal"],
   date: DATE.fixed(11, 11),
   region: "nationwide",

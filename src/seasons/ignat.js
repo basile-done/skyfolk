@@ -759,7 +759,6 @@ defineSeason({
   id: "ignat",
   name: "Ignat",
   since: "0.1.0",
-  about: "Ignat, on 20 December, is when Romanian farm households start getting the Christmas table ready. In this show the pig sees the plan coming and always gets away.",
   cultures: ["romania"],
   date: DATE.fixed(12, 20),
   region: "nationwide",

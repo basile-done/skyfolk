@@ -66,5 +66,32 @@
     "freezing": "When it is freezing the songs are shorter and every door opens.",
     "cold": "When it is cold the singers blow on their hands.",
     "hot": "When it is hot the doors stand ajar and the cake keeps its cloth on."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia",
+      "title": "Dia de Reis",
+      "url": "https://pt.wikipedia.org/wiki/Dia_de_Reis"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Janeiras",
+      "url": "https://pt.wikipedia.org/wiki/Janeiras"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Porque se canta as Janeiras? (2 January 2026)",
+      "url": "https://24noticias.sapo.pt/vida/artigos/porque-se-canta-as-janeiras"
+    },
+    {
+      "publisher": "Faculdade de Medicina, Universidade de Lisboa (newsletter)",
+      "title": "A true Portuguese tradition: singing New Year carols",
+      "url": "https://www.medicina.ulisboa.pt/en/newsfmul-artigo/3/true-portuguese-tradition-singing-new-year-carols"
+    },
+    {
+      "publisher": "Visit Madeira (Associação de Promoção da Madeira)",
+      "title": "Festas de Natal e Fim de Ano",
+      "url": "https://visitmadeira.com/pt/blog/visit-madeira/festas-de-natal-e-fim-de-ano"
+    }
+  ]
 }

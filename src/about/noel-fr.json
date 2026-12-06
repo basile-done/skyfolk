@@ -76,5 +76,87 @@
     "snow": "In snow there is snow on heads and on the tree, and the bûche travels under a glass cover.",
     "fog": "In fog the tree's lights are lit by day and the walkers carry a lantern's glow.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Service-Public.fr (Direction de l'information légale et administrative)",
+      "title": "Jours fériés et ponts dans le secteur privé",
+      "url": "https://www.service-public.gouv.fr/entreprendre/vosdroits/F2405"
+    },
+    {
+      "publisher": "Ministère du Travail, Code du travail numérique",
+      "title": "Les jours fériés et les ponts (article L. 3133-1 du Code du travail)",
+      "url": "https://code.travail.gouv.fr/fiche-ministere-travail/les-jours-feries-et-les-ponts"
+    },
+    {
+      "publisher": "France.fr (Atout France)",
+      "title": "5 minutes pour tout savoir sur Noël en Provence (updated 26 October 2025)",
+      "url": "https://www.france.fr/fr/article/noel-provence-traditions/"
+    },
+    {
+      "publisher": "France 24",
+      "title": "How the French celebrate Christmas, from holiday markets to Père Fouettard",
+      "url": "https://go.france24.com/en/europe/20231225-how-french-celebrate-christmas-traditions-holiday-markets-buche-noel-oysters-champagne"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Noël",
+      "url": "https://fr.wikipedia.org/wiki/No%C3%ABl"
+    },
+    {
+      "publisher": "CNRTL / ATILF (CNRS, Université de Lorraine)",
+      "title": "HOTTE, subst. fém. (Trésor de la Langue Française informatisé; gives \"la hotte du père Noël\" as an example)",
+      "url": "https://www.cnrtl.fr/definition/hotte"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Père Noël",
+      "url": "https://fr.wikipedia.org/wiki/P%C3%A8re_No%C3%ABl"
+    },
+    {
+      "publisher": "Revue Silène (author: Université de Reims, CRIMEL)",
+      "title": "Karin Ueltschi, « Quand tu descendras du ciel » : mythologies des enfances et de Noël (2024)",
+      "url": "https://revue-silene.com/pdf/noel/2-SILENE-Mythologies_enfances_Noel-Ueltschi.pdf"
+    },
+    {
+      "publisher": "Bibliothèque nationale de France, Centre national de la littérature pour la jeunesse",
+      "title": "Review by Ghislaine Chagrot of Karin Ueltschi, Histoire véridique du Père Noël : du traîneau à la hotte (Imago, 2012)",
+      "url": "https://cnlj.bnf.fr/sites/default/files/revues_document_joint/PUBLICATION_8901.pdf"
+    },
+    {
+      "publisher": "FrenchEntrée",
+      "title": "Père Noël (a magazine for English speakers in France; not counted toward the two sources)",
+      "url": "https://www.frenchentree.com/living-in-france/local-life/culture/pere-noel/"
+    },
+    {
+      "publisher": "HAL open archive",
+      "title": "Le Père Noël : une très vieille histoire de hotte (title seen in search results; the open archive refused the fetch, so the text was not read)",
+      "url": "https://hal.science/hal-04258069v1/document"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Sapin de Noël",
+      "url": "https://fr.wikipedia.org/wiki/Sapin_de_No%C3%ABl"
+    },
+    {
+      "publisher": "Aleteia (fr)",
+      "title": "L'étoile et les décorations du sapin (Marie Le Goaziou, 27 Nov 2017, updated 2 Dec 2022)",
+      "url": "https://fr.aleteia.org/2017/11/27/letoile-et-les-decorations-du-sapin/"
+    },
+    {
+      "publisher": "Mon Grand Est",
+      "title": "Quelles sont les décorations du sapin de Noël ? (Pierre Guernier, 2016, updated 25 Nov 2020; a regional blog, supporting only)",
+      "url": "https://mon-grand-est.fr/decorations-du-sapin-de-noel/"
+    },
+    {
+      "publisher": "Ville de Sélestat",
+      "title": "Histoire de l'arbre de Noël (booklet, reissued 2013)",
+      "url": "https://www.selestat-haut-koenigsbourg.com/sites/default/files/histoire-arbre-de-noel.pdf"
+    },
+    {
+      "publisher": "Le Tribunal du Net",
+      "title": "Pourquoi une étoile au sommet du sapin en France (16 June 2026; names no sources for France, not counted toward the two)",
+      "url": "https://www.letribunaldunet.fr/insolite/pourquoi-etoile-sommet-sapin-france-origine.html"
+    }
+  ]
 }

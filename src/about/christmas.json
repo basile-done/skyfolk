@@ -99,5 +99,22 @@
     "snow": "In snow there is snow on the hats and the tree, and the walkers leave footprints.",
     "fog": "In fog the star and the tree's lights glow by day.",
     "freezing": "When it is freezing you can see their breath, and one of the walkers slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Agerpres",
+      "title": "Documentar: Tradiții de Crăciun",
+      "url": "https://www.agerpres.ro/documentare/2023/12/24/documentar-traditii-de-craciun--1223951"
+    },
+    {
+      "publisher": "Digi24",
+      "title": "Când se merge la colindat: calendarul obiceiurilor tradiționale de la Crăciun până la Anul Nou",
+      "url": "https://www.digi24.ro/stiri/actualitate/evenimente/cand-se-merge-la-colindat-calendarul-obiceiurilor-traditionale-de-la-craciun-pana-la-anul-nou-3551901"
+    },
+    {
+      "publisher": "Agerpres",
+      "title": "Documentar: Tradiții de Anul Nou",
+      "url": "https://agerpres.ro/documentare/2023/12/27/documentar-traditii-de-anul-nou--1225776"
+    }
+  ]
 }

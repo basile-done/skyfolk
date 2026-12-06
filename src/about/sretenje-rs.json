@@ -48,5 +48,37 @@
     "storm": "No shadow in a storm: the bear leaves, but only a short way.",
     "freezing": "When it is freezing icicles hang from the den and smoke rises from the cottage chimney.",
     "cold": "When it is cold smoke rises from the cottage chimney."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Pravni portal",
+      "title": "Commentary quoting the Law on State and Other Holidays in the Republic of Serbia (Sl. glasnik RS 43/2001, 101/2007, 92/2011)",
+      "url": "https://www.pravniportal.com/?p=40031"
+    },
+    {
+      "publisher": "Paragraf Lex",
+      "title": "Neradni dani i praznici u Srbiji za 2027. godinu",
+      "url": "https://www.paragraf.rs/neradni-dani-2027.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Serbia",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Serbia"
+    },
+    {
+      "publisher": "021.rs",
+      "title": "Ovo su svi praznici i neradni dani u 2026. godini",
+      "url": "https://www.021.rs/story/Info/Srbija/427504/Ovo-su-svi-praznici-i-neradni-dani-u-2026-godini.html"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Sretenje Gospodnje, praznik sa snažnom simbolikom (15 Feb 2026)",
+      "url": "https://n1info.rs/magazin/lifestyle/sretenje-gospodnje-praznik-sa-snaznom-simbolikom/"
+    },
+    {
+      "publisher": "Danas",
+      "title": "Medvedi u zoo vrtovima nisu se uplašili senki (15 Feb 2022)",
+      "url": "https://www.danas.rs/vesti/drustvo/medvedi-u-zoo-vrtovima-nisu-se-uplasili-senki-da-li-je-zima-gotova-foto/"
+    }
+  ]
 }

@@ -781,7 +781,6 @@ defineSeason({
   id: "maios-pt",
   name: "Os Maios",
   since: "0.2.8",
-  about: "On 1 May the eastern Algarve wakes to life-size straw dolls, the maios, posed at doors and along the road in scenes of everyday life, each with a verse poking fun at the year.",
   cultures: ["portugal"],
   date: DATE.fixed(5, 1),
   region: "Algarve",

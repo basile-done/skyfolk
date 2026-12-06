@@ -80,5 +80,32 @@
     "snow": "In snow the dancers have snow on their hats.",
     "fog": "In fog the bells sparkle before the dancers come out of the mist.",
     "hot": "In the heat the bouts of dancing are shorter and the dancers mop their brows."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Observator",
+      "title": "Ielele, călușarii și plantele de leac",
+      "url": "https://observatornews.ro/social/ielele-calusarii-si-plantele-de-leac-traditii-si-superstitii-de-rusalii-care-au-supravietuit-pana-astazi-656153.html"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Rusalii: taina Duhului Sfânt, dansul ielelor",
+      "url": "https://adevarul.ro/stil-de-viata/rusalii-taina-duhului-sfant-dansul-ielelor-si-2448341.html"
+    },
+    {
+      "publisher": "Financiarul",
+      "title": "Tradiția Călușului",
+      "url": "https://financiarul.ro/actuale/jocul-calusului-de-rusalii-2/"
+    },
+    {
+      "publisher": "Adevărul (Slatina)",
+      "title": "Misterele Călușului",
+      "url": "https://adevarul.ro/stiri-locale/slatina/misterele-calusului-jocul-fascinant-cu-origini-1675963.html"
+    },
+    {
+      "publisher": "UNESCO",
+      "title": "Căluş ritual",
+      "url": "https://ich.unesco.org/en/RL/calus-ritual-00090"
+    }
+  ]
 }

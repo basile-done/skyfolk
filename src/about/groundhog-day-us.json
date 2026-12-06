@@ -34,5 +34,22 @@
     "snow": "No shadow under a snowy sky: the groundhog stays out, an early spring, with snow on its fur, on the mound and on the top hats.",
     "freezing": "When it is freezing everyone's breath shows.",
     "hot": "When it is hot the handlers sweat in their formal suits and keep them on."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Library of Congress, American Folklife Center",
+      "title": "Groundhog Day: Ancient Origins of a Modern Celebration (2022)",
+      "url": "https://blogs.loc.gov/folklife/2022/02/groundhog-day-ancient-origins-of-a-modern-celebration/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Groundhog Day",
+      "url": "https://en.wikipedia.org/wiki/Groundhog_Day"
+    },
+    {
+      "publisher": "NOAA National Centers for Environmental Information",
+      "title": "Groundhog Day Forecasts and Climate History (updated 2026)",
+      "url": "https://www.ncei.noaa.gov/news/groundhog-day-forecasts-and-climate-history"
+    }
+  ]
 }

@@ -74,5 +74,57 @@
     "freezing": "When it is freezing breath shows and someone may slip once on the ice.",
     "hot": "When it is hot the people sweat.",
     "snow": "In snow the people and the hare have snow on them, and more of each egg shows over the card's edge."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Federal Ministry of the Interior (BMI)",
+      "title": "National holidays",
+      "url": "https://bmi.bund.de/EN/topics/constitution/state-symbols/national-holidays/national-holidays.html"
+    },
+    {
+      "publisher": "Deutscher Gewerkschaftsbund",
+      "title": "Gesetzliche Feiertage in Deutschland (nationwide and by federal state)",
+      "url": "https://www.dgb.de/gesetzliche-feiertage-deutschland"
+    },
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2027",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2027.php"
+    },
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2028",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2028.php"
+    },
+    {
+      "publisher": "smart-rechner.de",
+      "title": "Feiertage 2029",
+      "url": "https://www.smart-rechner.de/feiertage/infothek/feiertage_2029.php"
+    },
+    {
+      "publisher": "Domowina (federation of Lusatian Sorbs)",
+      "title": "Intangible Cultural Heritage: customs and festivals of the Lusatian Sorbs through the year",
+      "url": "https://www.domowina.de/en/lusatian-sorbs/intangible-cultural-heritage/"
+    },
+    {
+      "publisher": "deutschland.de (Federal Foreign Office portal)",
+      "title": "Ostern in Deutschland: Traditionen",
+      "url": "https://www.deutschland.de/de/topic/leben/ostern-in-deutschland-traditionen"
+    },
+    {
+      "publisher": "evangelisch.de",
+      "title": "Zur Osterzeit: wo Christentum auf Brauchtum trifft (31 Mar 2024)",
+      "url": "https://www.evangelisch.de/inhalte/227367/31-03-2024/zur-osterzeit-wo-christentum-auf-brauchtum-trifft"
+    },
+    {
+      "publisher": "Landeshauptstadt Hannover",
+      "title": "Warum und wie Hannover Ostern feiert",
+      "url": "https://www.hannover.de/Kultur-Freizeit/Freizeit-Sport/Feste-Saisonales/Ostern-in-der-Region-Hannover/Meldungen/Warum-und-wie-Hannover-Ostern-feiert"
+    },
+    {
+      "publisher": "hamburg.de (city portal)",
+      "title": "Osterfeuer in Hamburg",
+      "url": "https://www.hamburg.de/freizeit/jahreszeiten/fruehling/osterfeuer-305538"
+    }
+  ]
 }

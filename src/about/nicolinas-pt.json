@@ -191,5 +191,17 @@
     "storm": "In a storm everyone hurries, the numbers are cut short, and each drum stroke throws a splash.",
     "snow": "In snow each stroke kicks up a puff of snow, and the pine's top and the house's eave turn white.",
     "fog": "In fog the lanterns on the pine and the house's window are lit by day."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Nicolinas",
+      "url": "https://en.wikipedia.org/wiki/Nicolinas"
+    },
+    {
+      "publisher": "Associação dos Antigos Estudantes do Liceu de Guimarães, Velhos Nicolinos",
+      "title": "Festas Nicolinas, Guimarães (summary by Miguel Bastos, 2013)",
+      "url": "https://nicolinos.pt/uploads/documentos/Resumo%20Festas%20Nicolinas%20(MB%20Dez2013).pdf"
+    }
+  ]
 }

@@ -57,5 +57,47 @@
     "fog": "In fog the fireworks become soft glows.",
     "snow": "In snow there is snow on heads and the confetti lies on the snow.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "U.S. Office of Personnel Management",
+      "title": "Federal Holidays (2026 to 2030)",
+      "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    {
+      "publisher": "Legal Information Institute, Cornell Law School",
+      "title": "5 U.S. Code § 6103, Holidays",
+      "url": "https://www.law.cornell.edu/uscode/text/5/6103"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Times Square Ball",
+      "url": "https://en.wikipedia.org/wiki/Times_Square_Ball"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Hoppin' John",
+      "url": "https://en.wikipedia.org/wiki/Hoppin%27_John"
+    },
+    {
+      "publisher": "Times Square Alliance (the event organiser)",
+      "title": "History of New Year's Eve and the Times Square Ball",
+      "url": "https://timessquarenyc.org/nye/nye-history-times-square-ball"
+    },
+    {
+      "publisher": "Times Square Alliance (the event organiser)",
+      "title": "New Year's Eve Schedule (for 31 December 2025)",
+      "url": "https://www.timessquarenyc.org/nye/nye-live"
+    },
+    {
+      "publisher": "Smithsonian Magazine (Smithsonian Institution)",
+      "title": "The First-Ever Times Square Ball Drop Was Held Atop the New York Times Headquarters on This Day in 1907",
+      "url": "https://www.smithsonianmag.com/smart-news/the-first-ever-times-square-ball-drop-was-held-atop-the-new-york-times-headquarters-on-this-day-in-1907-starting-a-cherished-tradition-180985753/"
+    },
+    {
+      "publisher": "New York Public Library",
+      "title": "New Year's Eve Ball Drop in Times Square (2011)",
+      "url": "https://www.nypl.org/blog/2011/12/27/new-years-eve-ball-drop-times-square"
+    }
+  ]
 }

@@ -87,5 +87,57 @@
     "freezing": "In a frost passers-by warm their hands at the coals.",
     "cold": "In the cold passers-by warm their hands at the coals.",
     "hot": "In the heat the griller stands back from the coals and fans himself."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "Observador",
+      "title": "Feriados de 2027: 3 fins de semana prolongados e 4 pontes",
+      "url": "https://observador.pt/especiais/feriados-de-2027-3-fins-de-semana-prolongados-e-4-pontes/"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "O S. João em Portugal (chapter 11)",
+      "url": "https://books.openedition.org/etnograficapress/5968"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Santos Populares (section on Portugal of the article on the June festivals)",
+      "url": "https://pt.wikipedia.org/wiki/Santos_Populares"
+    },
+    {
+      "publisher": "Observador",
+      "title": "António, o santo de tudo e de todos: a história das Festas de Lisboa (12 June 2017)",
+      "url": "https://observador.pt/especiais/antonio-o-santo-de-tudo-e-de-todos-a-historia-das-festas-de-lisboa/"
+    },
+    {
+      "publisher": "Observador",
+      "title": "Tronos de Santo António: das soleiras das portas para as páginas de um livro",
+      "url": "https://observador.pt/2017/02/17/tronos-de-santo-antonio-das-soleiras-das-portas-para-as-paginas-de-um-livro/"
+    },
+    {
+      "publisher": "EGEAC Lisboa Cultura / Museu de Lisboa – Santo António",
+      "title": "Thrones of Saint Anthony street exhibition",
+      "url": "https://egeac.pt/?p=8747"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Marchas Populares de Lisboa",
+      "url": "https://pt.wikipedia.org/wiki/Marchas_Populares_de_Lisboa"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Manjerico",
+      "url": "https://pt.wikipedia.org/wiki/Manjerico"
+    },
+    {
+      "publisher": "Notícias ao Minuto",
+      "title": "Dia 12 de junho é dos mais aguardados em Lisboa. Saiba porquê (9 June 2023)",
+      "url": "https://www.noticiasaominuto.com/pais/2338453/dia-12-de-junho-e-dos-mais-aguardados-em-lisboa-saiba-porque"
+    }
+  ]
 }

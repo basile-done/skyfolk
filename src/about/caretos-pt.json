@@ -68,5 +68,22 @@
     "freezing": "When it is freezing they stamp their feet. On Tuesday at dusk the leader puts the mask back on and swings once more: winter is not over.",
     "warm": "When it is warm the last Careto lifts the mask to wipe his brow. On a bright Tuesday dusk the leader fans himself with the mask.",
     "hot": "When it is hot they run slower and each lifts the mask in turn to wipe his brow; the door stands open."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Observador",
+      "title": "Feriados de 2027: 3 fins de semana prolongados e 4 pontes",
+      "url": "https://observador.pt/especiais/feriados-de-2027-3-fins-de-semana-prolongados-e-4-pontes/"
+    },
+    {
+      "publisher": "UNESCO Intangible Cultural Heritage",
+      "title": "Winter festivities, Carnival of Podence (Representative List, 2019)",
+      "url": "https://ich.unesco.org/en/RL/winter-festivities-carnival-of-podence-01463"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Careto",
+      "url": "https://pt.wikipedia.org/wiki/Careto"
+    }
+  ]
 }

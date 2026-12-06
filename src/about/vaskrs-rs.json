@@ -35,7 +35,10 @@
       "title": "Easter Sunday",
       "phases": {
         "small": "wash",
-        "dawn": "wash",
+        "dawn": [
+          "wash",
+          "tap"
+        ],
         "morning": [
           "wash",
           "tap"
@@ -94,5 +97,72 @@
     "fog": "In fog the people carry a lantern glow.",
     "freezing": "When it is freezing breath shows, and someone may slip once on a long walk.",
     "hot": "When it is hot the people sweat."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Pravni portal",
+      "title": "Commentary quoting the Law on State and Other Holidays in the Republic of Serbia (Sl. glasnik RS 43/2001, 101/2007, 92/2011)",
+      "url": "https://www.pravniportal.com/?p=40031"
+    },
+    {
+      "publisher": "Paragraf Lex",
+      "title": "Neradni dani i praznici u Srbiji za 2027. godinu",
+      "url": "https://www.paragraf.rs/neradni-dani-2027.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "List of dates for Easter",
+      "url": "https://en.wikipedia.org/wiki/List_of_dates_for_Easter"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Vaskršnji običaji (20 Apr 2022)",
+      "url": "https://www.kurir.rs/zabava/zena/3916489/ovo-treba-da-znate-sve-vesele-vaskrsnji-obicaji-a-uz-obavezno-farbanje-jaja-ovako-cete-pravilno-da-ih-ispostujete"
+    },
+    {
+      "publisher": "Večernje novosti",
+      "title": "Etnolog o razlikama i sličnostima između katoličkog i pravoslavnog Uskrsa (9 Apr 2026; ethnologist V. Marjanović)",
+      "url": "https://www.novosti.rs/drustvo/vesti/1595630/sta-nas-spaja-sta-razdvaja-etnolog-razlikama-slicnostima-izmedju-katolickog-pravoslavnog-uskrsa"
+    },
+    {
+      "publisher": "Danas",
+      "title": "Čuvarkuća, jaje koje se ne jede (12 Apr 2026; ethnologist V. Marjanović)",
+      "url": "https://www.danas.rs/zivot/cuvarkuca-jaje-koje-se-ne-jede/"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Kako se proslavlja Uskrs u Srbiji: običaji i verovanja (8 Apr 2018; a family near Kraljevo)",
+      "url": "https://n1info.rs/vesti/a378190-Kako-se-proslavlja-Uskrs-u-Srbiji-obicaji-i-verovanja/"
+    },
+    {
+      "publisher": "Nova.rs",
+      "title": "Vaskršnji običaji (23 Apr 2021)",
+      "url": "https://nova.rs/uskrs/vaskrsnji-obicaji/"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Običaji od davnina kojih se ne smemo odreći (28 Apr 2019). Same publisher as s28; not independent of it.",
+      "url": "https://www.kurir.rs/zabava/zena/3243717/obicaji-odavnina-kojih-se-ne-smemo-odreci-svaka-srpska-porodica-mora-da-uradi-ovo-za-vaskrs-zbog-napretka-i-mira-a-njima-farbana-jaja-nikako-ne-dajite"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Običaji koji su se vremenom izgubili (29 Apr 2019; ethnologists D. Antonić and V. Marjanović)",
+      "url": "https://www.kurir.rs/vesti/drustvo/3244157/obicaji-koji-su-se-vremenom-izgubili-zene-su-nekadbile-u-ulozi-svestenikapricescivale-su-clanove-porodice"
+    },
+    {
+      "publisher": "Informer",
+      "title": "Danas slavimo Vaskrs! Ove običaje morate da ispunite (12 Apr 2026). Repeats a sentence of s99 word for word, so only partly independent.",
+      "url": "https://informer.rs/drustvo/vesti/1010422/obicaji-vaskrs-2026"
+    },
+    {
+      "publisher": "Večernje novosti",
+      "title": "Danas je Vaskršnji ponedeljak (13 Apr 2026; credited to Kurir, so not independent of s28)",
+      "url": "https://www.novosti.rs/drustvo/vesti/1596448/danas-vaskrsnji-ponedeljak-ovi-stari-obicaji-jos-uvek-postuju-jedan-posebno-veze-mlade-momke-devojke"
+    },
+    {
+      "publisher": "Ethnographic Museum in Belgrade",
+      "title": "Traditional Decorations of Easter Eggs (event page, 17 Apr 2025)",
+      "url": "https://etnografskimuzej.rs/en/traditional-decorations-of-easter-eggs/"
+    }
+  ]
 }

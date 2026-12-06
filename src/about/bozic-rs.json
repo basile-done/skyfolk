@@ -99,5 +99,47 @@
     "fog": "In fog the glow of the fire shows by day and the embers do not rise as far.",
     "freezing": "When it is freezing, frost lies on the oak, the straw, the hearth stones and the church.",
     "hot": "When it is hot the fires burn low."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Pravni portal",
+      "title": "Commentary quoting the Law on State and Other Holidays in the Republic of Serbia (Sl. glasnik RS 43/2001, 101/2007, 92/2011)",
+      "url": "https://www.pravniportal.com/?p=40031"
+    },
+    {
+      "publisher": "Paragraf Lex",
+      "title": "Neradni dani i praznici u Srbiji za 2027. godinu",
+      "url": "https://www.paragraf.rs/neradni-dani-2027.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Serbian Christmas traditions",
+      "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Običaji naših predaka za Badnji dan (6 Jan 2026)",
+      "url": "https://n1info.rs/kultura/badnji-dan-obicaji-nasih-predaka/"
+    },
+    {
+      "publisher": "BBC News na srpskom / Danas",
+      "title": "Zašto kitimo jelku i palimo badnjak pred Božić (6 Jan 2026; ethnologist A. Repedžić)",
+      "url": "https://www.danas.rs/bbc-news-serbian/zasto-kitimo-jelku-i-palimo-badnjak-pred-bozic/"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Najveseliji hrišćanski praznik: Mir Božji, Hristos se rodi (2017)",
+      "url": "https://www.kurir.rs/vesti/drustvo/2621903/najveseliji-hriscanski-praznik-mir-bozji-hristos-se-rodi"
+    },
+    {
+      "publisher": "021.rs / RTS",
+      "title": "Danas doček Nove godine po julijanskom kalendaru, ovo su običaji (13 Jan 2025, from RTS)",
+      "url": "https://www.021.rs/info/srbija/398651/danas-docek-nove-godine-po-julijanskom-kalendaru-ovo-su-obicaji"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Danas se obeležava Mali Božić (14 Jan 2025)",
+      "url": "https://n1info.rs/magazin/lifestyle/danas-se-obelezava-mali-bozic-koji-obicaji-se-vezuju-za-ovaj-praznik/"
+    }
+  ]
 }

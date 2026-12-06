@@ -709,7 +709,6 @@ defineSeason({
   id: "nicolinas-pt",
   name: "Nicolinas",
   since: "0.2.8",
-  about: "The students of Guimarães keep their own festival for Saint Nicholas. Thousands with drums follow a tall pine trunk pulled by oxen; later boys lift apples on lances to balconies.",
   cultures: ["portugal"],
   date: DATE.fixed(11, 29, 12, 7),
   region: "Guimarães",

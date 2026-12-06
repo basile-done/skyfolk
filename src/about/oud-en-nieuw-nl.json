@@ -70,5 +70,32 @@
     "snow": "In snow the walkers have snow on their heads.",
     "fog": "In fog the stall's lamp glows.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Rijksoverheid",
+      "title": "Welke dagen zijn officiële feestdagen?",
+      "url": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/officiele-feestdagen"
+    },
+    {
+      "publisher": "NOS",
+      "title": "Met oudjaar eten we oliebollen, al eeuwenlang (2015)",
+      "url": "https://nos.nl/artikel/2078085-met-oudjaar-eten-we-oliebollen-al-eeuwenlang"
+    },
+    {
+      "publisher": "MAX Vandaag (Omroep MAX)",
+      "title": "Oud en Nieuw: een eeuwenoud feest (2016)",
+      "url": "https://www.maxvandaag.nl/sessies/themas/terug-naar-toen/oud-en-nieuw-een-eeuwenoud-feest/"
+    },
+    {
+      "publisher": "Leiden International Centre",
+      "title": "Dutch New Year's Day Traditions (2026)",
+      "url": "https://www.leideninternationalcentre.nl/get-advice/blogs/dutch-new-years-day-traditions"
+    },
+    {
+      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
+      "title": "Carbide shooting in Drenthe",
+      "url": "https://www.immaterieelerfgoed.nl/en/carbidschieten"
+    }
+  ]
 }

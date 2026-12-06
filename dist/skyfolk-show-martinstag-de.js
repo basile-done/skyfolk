@@ -1410,7 +1410,6 @@ defineSeason({
   id: "martinstag-de",
   name: "Martinstag",
   since: "0.2.6",
-  about: "On the evening of 11 November children walk through the dark with paper lanterns, singing, behind a rider in a red cloak who plays St Martin. The walk ends at a bonfire with sweet bread.",
   cultures: ["germany", "netherlands"], // one show for 11 November in both calendars
   date: DATE.fixed(11, 11),
   region: "nationwide",

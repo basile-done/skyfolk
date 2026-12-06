@@ -157,5 +157,62 @@
     "fog": "In fog the stall's lights and the lapinha's lamps are lit by day.",
     "freezing": "When it is freezing the group on the steps stands closer and lifts its mugs together.",
     "hot": "When it is hot the mugs do not steam and the child fans itself."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "Diário de Notícias da Madeira",
+      "title": "A Primeira Oitava é um feriado exclusivo da Madeira",
+      "url": "https://www.dnoticias.pt/2024/12/26/432215-a-primeira-oitava-e-um-feriado-exclusivo-da-madeira/"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Natal português: as principais tradições nas diferentes regiões do país",
+      "url": "https://24noticias.sapo.pt/atualidade/artigos/natal-portugues-estas-sao-as-principais-tradicoes-nas-diferentes-regioes-do-pais"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Doze passas para dar sorte: como surgiu esta tradição? (28 December 2025)",
+      "url": "https://24noticias.sapo.pt/vida/artigos/doze-passas-para-dar-sorte-como-surgiu-esta-tradicao"
+    },
+    {
+      "publisher": "Câmara Municipal do Funchal",
+      "title": "Noite do Mercado no Funchal com 16 horas de animação (December 2023)",
+      "url": "https://www.funchal.pt/?p=26200"
+    },
+    {
+      "publisher": "Visit Madeira (Associação de Promoção da Madeira)",
+      "title": "Festas de Natal e Fim de Ano",
+      "url": "https://visitmadeira.com/pt/blog/visit-madeira/festas-de-natal-e-fim-de-ano"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Missas do Parto",
+      "url": "https://pt.wikipedia.org/wiki/Missas_do_Parto"
+    },
+    {
+      "publisher": "Diário de Notícias da Madeira",
+      "title": "Conheça a tradição do 'varrer dos armários' na Madeira (11 January 2024)",
+      "url": "https://www.dnoticias.pt/2024/1/11/389682-conheca-a-tradicao-do-varrer-dos-armarios-na-madeira/"
+    },
+    {
+      "publisher": "Governo Regional da Madeira, Direção Regional da Cultura",
+      "title": "Christmas in Madeira: nativity scene or lapinha",
+      "url": "https://cultura.madeira.gov.pt/en/did-you-know-that-1/1132-christmas-in-madeira-nativity-scene-or-lapinha.html"
+    },
+    {
+      "publisher": "Governo Regional da Madeira, Direção Regional da Cultura",
+      "title": "Lapinha",
+      "url": "https://cultura.madeira.gov.pt/en/did-you-know-that-1/6634-lapinha.html"
+    },
+    {
+      "publisher": "Diário de Notícias da Madeira",
+      "title": "Lapinhas tradicionais madeirenses (30 September 2022)",
+      "url": "https://www.dnoticias.pt/2022/9/30/330196-lapinhas-tradicionais-madeirenses/"
+    }
+  ]
 }

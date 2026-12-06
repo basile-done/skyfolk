@@ -60,5 +60,35 @@
     "freezing": "When it is freezing breath shows and the neighbour stamps his feet.",
     "warm": "When it is warm a cucoaică fans herself before the troupe goes on.",
     "hot": "When it is hot they walk instead of running, leap less, wear sunglasses, and the fire is only embers."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "puterea.ro",
+      "url": "https://www.puterea.ro/?p=575732"
+    },
+    {
+      "publisher": "romaniatv.net",
+      "url": "https://www.romaniatv.net/ziua-cucilor-cea-mai-importanta-manifestare-artistica-populara-a-judetului-ilofv_129705.html"
+    },
+    {
+      "publisher": "rri.ro",
+      "url": "https://www.rri.ro/en/features-and-reports/inside-romania/traditions-that-last-id136588.html"
+    },
+    {
+      "publisher": "evz.ro",
+      "url": "https://evz.ro/reportaj-cuib-cuci-ziua-cucilor.html"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stil-de-viata/magazin/superstitii-la-lasata-secului-ultima-zi-de-2245242.html"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/special-jurnalul/poruncind-raului-sa-plece-119120.html"
+    },
+    {
+      "publisher": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Kukeri"
+    }
+  ]
 }

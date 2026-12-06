@@ -29,13 +29,12 @@ deterministic) writes the shipped files into `dist/`:
 
 - `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
   `src/card/*.js`, concatenated in file-name order. The header lists the
-  show ids. Five lines are written by the build: `SHOW_FACTS`
+  show ids. Four lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
   "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
   and helper files use, `editorKit()` (`card/30-editor.js`), the core
   names the editor uses, `todayKit()` (`card/40-today.js`), the core
-  names the "what's on today" card uses, and `ABOUT_FILES`
-  (`card/41-about.js`), the shows that have an about file.
+  names the "what's on today" card uses.
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
@@ -53,11 +52,12 @@ deterministic) writes the shipped files into `dist/`:
   text for the today card's dialog (dev/SEASONS.md, "The about file";
   docs/DECISIONS.md, "About files"): a module stating the version and the
   show's id, the data as its default export. The build checks each file
-  (`aboutProblems`: keys, lengths, plain text, scenes named and used) and
-  fails on one whose id is not a show; it warns above 10 KB. The core's
-  `ABOUT` (`card/41-about.js`) loads one only when the today card's dialog
-  opens on a day the show is due, once per page; `ABOUT_FILES`, the ids
-  that have a file, is one more line the build writes into the core.
+  (`aboutProblems`: keys, lengths, plain text, scenes named and used,
+  sources, an entry's own weather), fails on one whose id is not a show
+  and on a show of `src/seasons/` without one; it warns above 10 KB. The
+  core's `ABOUT` (`card/41-about.js`) loads one only when the today card's
+  dialog opens on a day the show is due, once per page; since every show
+  has one, the core keeps no list of them.
   Left-over about files are deleted like show files.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this

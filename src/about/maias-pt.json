@@ -69,5 +69,37 @@
     "fog": "In fog the lamps at the doors are lit by day.",
     "hot": "When it is hot the round makes one stop, and in the afternoon the two only sit and share the chestnuts.",
     "freezing": "When it is freezing nobody sits down on the step."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "As Maias (chapter 9)",
+      "url": "https://books.openedition.org/etnograficapress/5958"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "O Primeiro de Maio (chapter 8)",
+      "url": "https://books.openedition.org/etnograficapress/5953"
+    },
+    {
+      "publisher": "Postal do Algarve",
+      "title": "Maias embelezam ruas de Vila do Bispo (4 May 2018)",
+      "url": "https://postal.pt/cultura/cultura-sul/maias-embelezam-ruas-de-vila-do-bispo-com-fotogaleria/"
+    },
+    {
+      "publisher": "Santo Tirso TV",
+      "title": "'Maias', o ritual antigo que marca o início deste mês (undated)",
+      "url": "https://www.santo-tirso.tv/amp/artigo/2/5443/maias-o-ritual-antigo-que-marca-o-inicio-deste-mes"
+    },
+    {
+      "publisher": "Câmara Municipal de Vila Verde",
+      "title": "Traditions: Maios (intangible heritage pages)",
+      "url": "https://www.cm-vilaverde.pt/visitar/cultura/patrimonio-imaterial/lendas-e-tradicoes/tradicoes/?lang=en"
+    }
+  ]
 }

@@ -31,5 +31,32 @@
     "snow": "In snow the snow is brushed off the flowers.",
     "freezing": "When it is freezing the jar is taken in behind the glass.",
     "hot": "When it is hot the jar is topped up with water."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "RTP Notícias",
+      "title": "Os cravos vermelhos, símbolos de Abril (17 April 2014)",
+      "url": "https://www.rtp.pt/noticias/estorias/os-cravos-vermelhos-simbolos-de-abril_n731000"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Revolução de 25 de Abril de 1974 / Dia da Liberdade",
+      "url": "https://pt.wikipedia.org/wiki/Dia_da_Liberdade_(Portugal)"
+    },
+    {
+      "publisher": "Observador (Lusa)",
+      "title": "25 de Abril em Lisboa: dezenas de milhares desfilaram (25 April 2026)",
+      "url": "https://observador.pt/2026/04/25/25-de-abril-em-lisboa-dezenas-de-milhares-desfilaram-pela-protecao-da-liberdade-nao-me-tirem-o-abril-herdado-dos-meus-avos/"
+    }
+  ]
 }

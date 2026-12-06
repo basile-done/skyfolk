@@ -78,5 +78,17 @@
     "fog": "In fog the fireworks' bursts become soft coloured glows.",
     "snow": "In snow there is snow on the hats, the plough cuts a furrow through the snow on the cards, and the confetti lies on the snow.",
     "freezing": "When it is freezing you can see the children's breath."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Digi24",
+      "title": "Când se merge la colindat: calendarul obiceiurilor tradiționale de la Crăciun până la Anul Nou",
+      "url": "https://www.digi24.ro/stiri/actualitate/evenimente/cand-se-merge-la-colindat-calendarul-obiceiurilor-traditionale-de-la-craciun-pana-la-anul-nou-3551901"
+    },
+    {
+      "publisher": "Agerpres",
+      "title": "Documentar: Tradiții de Anul Nou",
+      "url": "https://agerpres.ro/documentare/2023/12/27/documentar-traditii-de-anul-nou--1225776"
+    }
+  ]
 }

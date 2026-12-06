@@ -926,9 +926,10 @@ the build order.
     first-line summaries are written for developers and are too long.
     *Recommendation:* later, as a short `about` text in each show's file
     that the build puts into the editor file only, never the core.
-    *Built (0.2.8):* `about` is a calendar fact in the core (the "what's on
-    today" card shows it, and the core is where the today card reads its
-    facts); the editor's list does not show it.
+    *Built (0.2.8):* `about` was a calendar fact in the core (the "what's on
+    today" card showed it); the editor's list does not show it. Since every
+    show has its about file (`src/about/<id>.json`, docs/DECISIONS.md, "About
+    files"), its summary takes that place and `about` is gone from the core.
 11. **`bands` in the editor?** Five temperature limits are a rare need.
     *Recommendation:* YAML only for now; the Advanced part lists it when
     set. *Agreed (5 December 2026):* the five bands move into Advanced as

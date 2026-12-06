@@ -59,5 +59,32 @@
     "fog": "In fog the fireworks become soft glows.",
     "snow": "In snow the walkers have snow on their heads and the firework paper lies on the snow.",
     "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Federal Ministry of the Interior (BMI)",
+      "title": "National holidays",
+      "url": "https://bmi.bund.de/EN/topics/constitution/state-symbols/national-holidays/national-holidays.html"
+    },
+    {
+      "publisher": "Deutscher Gewerkschaftsbund",
+      "title": "Gesetzliche Feiertage in Deutschland (nationwide and by federal state)",
+      "url": "https://www.dgb.de/gesetzliche-feiertage-deutschland"
+    },
+    {
+      "publisher": "deutschland.de (Federal Foreign Office portal)",
+      "title": "German holidays explained: Silvester",
+      "url": "https://www.deutschland.de/de/topic/leben/german-holidays-explained-silvester"
+    },
+    {
+      "publisher": "evangelisch.de / epd",
+      "title": "Vielfältige Silvesterbräuche (31 Dec 2025)",
+      "url": "https://www.evangelisch.de/inhalte/250729/31-12-2025/vielfaeltige-silvesterbraeuche-mit-goldbaeren-orakel-und-senf-sause-ins-glueck"
+    },
+    {
+      "publisher": "Land Schleswig-Holstein (state portal)",
+      "title": "Rummelpottlaufen",
+      "url": "https://www.schleswig-holstein.de/DE/landesportal/land-und-leute/typisch-sh/tradition-und-brauchtum/_documents/rummelpottlaufen.html"
+    }
+  ]
 }

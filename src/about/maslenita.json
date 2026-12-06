@@ -100,5 +100,57 @@
     "warm": "When it is warm there is butter on the stack and the cook fans herself once.",
     "hot": "When it is hot the butter runs and the cook fans herself after every toss.",
     "cold": "When it is cold steam rises from the stack of pancakes."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Agerpres report from Enisala",
+      "title": "14 March 2021, as carried by Știri pe surse",
+      "url": "https://www.stiripesurse.ro/rusii-lipoveni-au-sarbatorit-ziua-iertarii-din-maslenita-langa-cetatea-enisala_1691060.html"
+    },
+    {
+      "publisher": "Agerpres material prepared with the Tulcea Museum of Ethnography and Folk Art and the Tulcea branch of the Lipovan community",
+      "title": "as carried by Cotidianul",
+      "url": "https://www.cotidianul.ro/rusii-lipoveni-din-tara-noastra-sarbatoresc/"
+    },
+    {
+      "publisher": "Puterea",
+      "title": "16 March 2024 (Brăila, Dobrogea, Bucovina)",
+      "url": "https://www.puterea.ro/?p=327010"
+    },
+    {
+      "publisher": "Radio Romania International",
+      "title": "Traditions that last",
+      "url": "https://www.rri.ro/en/features-and-reports/inside-romania/traditions-that-last-id136588.html"
+    },
+    {
+      "publisher": "Observator",
+      "title": "7 March 2019 (Constanța)",
+      "url": "https://observatornews.ro/social/luna-femeii-sarbatorita-stil-lipovenesc-constanta-286822.html"
+    },
+    {
+      "publisher": "C. Dobrinescu",
+      "title": "Sărbătoarea Maslenița la rușii lipoveni din Dobrogea\", Analele Dobrogei 2020, abstract only",
+      "url": "https://www.ceeol.com/search/article-detail?id=955607"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "old-rite holidays in the Delta in winter",
+      "url": "https://adevarul.ro/stil-de-viata/calatorii/sarbatorile-pe-rit-vechi-atractie-turistica-a-1917864.html"
+    },
+    {
+      "publisher": "Romanian Cultural Institute",
+      "title": "The Danube Delta: places, people, customs",
+      "url": "https://www.icr.ro/pagini/the-danube-delta-places-people-customs"
+    },
+    {
+      "publisher": "Agerpres",
+      "title": "the lotca with a sail on Razim-Sinoe",
+      "url": "https://agerpres.ro/2023/05/14/reportaj-tulcea-a-inceput-sezonul-plimbarilor-cu-lotca-cu-parus-in-complexul-razim-sinoe--1107334"
+    },
+    {
+      "publisher": "Chiselev",
+      "title": "ritual food of the Lipovans of northern Dobrogea, abstract",
+      "url": "https://ceeol.com/search/article-detail?id=669948"
+    }
+  ]
 }

@@ -36,5 +36,17 @@
     "snow": "In snow the neighbour's glance falls on the footprints behind him.",
     "freezing": "When it is freezing the child's breath gives the hiding place away.",
     "hot": "When it is hot there are sunglasses, and the newspaper and the postie's cap become fans."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Poisson d'avril",
+      "url": "https://fr.wikipedia.org/wiki/Poisson_d%27avril"
+    },
+    {
+      "publisher": "Guichet du Savoir, Bibliothèque municipale de Lyon",
+      "title": "Answer on the origins of the poisson d'avril (3 April 2026)",
+      "url": "https://www.guichetdusavoir.org/question/voir/140258"
+    }
+  ]
 }

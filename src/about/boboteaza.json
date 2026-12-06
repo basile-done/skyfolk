@@ -84,5 +84,30 @@
     "warm": "In a mild winter there is no ice: the villager finds only water, the swimmers come out relieved, and afterwards one sunbathes on a towel.",
     "rain": "In rain the villagers carry an umbrella; the swimmers do not mind.",
     "fog": "In fog the horses come out of it as dark shapes first, and the lanterns are lit by day."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Digi24",
+      "title": "Tradiții de Bobotează",
+      "url": "https://www.digi24.ro/stiri/traditii-de-boboteaza-ce-reprezinta-botezul-domnului-pentru-ortodocsi-2637925"
+    },
+    {
+      "publisher": "Mediafax",
+      "title": "De Bobotează, fetele își visează alesul",
+      "url": "https://www.mediafax.ro/main-story/de-boboteaza-fetele-isi-viseaza-alesul-iar-barbatii-se-intrec-sa-scoata-crucea-din-apa-9128680"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Botezul cailor, tradiția minunată de Bobotează",
+      "url": "https://adevarul.ro/stiri-locale/slatina/botezul-cailor-traditia-minunata-de-boboteaza-1678404.html"
+    },
+    {
+      "publisher": "G4Media",
+      "title": "Olt: circa 2000 de persoane au asistat la Botezul cailor de la Slătioara"
+    },
+    {
+      "publisher": "BZI",
+      "title": "Tradiții și obiceiuri de Bobotează"
+    }
+  ]
 }

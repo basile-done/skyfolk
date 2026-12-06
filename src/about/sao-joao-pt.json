@@ -69,5 +69,42 @@
     "freezing": "In a frost people hold their hands to the embers.",
     "cold": "In the cold people hold their hands to the embers.",
     "hot": "In the heat the fire is smaller, people stand further back, and no balloon is launched."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "Observador",
+      "title": "Feriados de 2027: 3 fins de semana prolongados e 4 pontes",
+      "url": "https://observador.pt/especiais/feriados-de-2027-3-fins-de-semana-prolongados-e-4-pontes/"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "O S. João em Portugal (chapter 11)",
+      "url": "https://books.openedition.org/etnograficapress/5968"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Festa de São João do Porto",
+      "url": "https://pt.wikipedia.org/wiki/Festa_de_São_João_do_Porto"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "São João no Porto: 10 curiosidades (23 June 2025)",
+      "url": "https://24noticias.sapo.pt/atualidade/artigos/sao-joao-no-porto-10-curiosidades-sobre-uma-festa-a-que-tem-de-se-ir-nem-que-seja-uma-vez-na-vida"
+    },
+    {
+      "publisher": "RFM",
+      "title": "Cascatas de São João: os mini-mundos onde o Santo é estrela",
+      "url": "https://rfm.pt/atualidade/7494/cascatas-de-sao-joao-os-mini-mundos-onde-o-santo-e-estrela-e-a-cidade-cabe-num-tabuleiro"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Manjerico",
+      "url": "https://pt.wikipedia.org/wiki/Manjerico"
+    }
+  ]
 }

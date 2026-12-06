@@ -860,7 +860,6 @@ defineSeason({
   id: "dia-da-espiga-pt",
   name: "Dia da Espiga",
   since: "0.2.8",
-  about: "On Ascension Thursday people pick a small bunch in the fields: wheat for bread, olive for peace, poppies for love, daisies for gold and silver. It hangs indoors for a year.",
   cultures: ["portugal"],
   date: DATE.westernEaster(39),
   region: "nationwide",

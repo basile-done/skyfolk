@@ -776,7 +776,6 @@ defineSeason({
   id: "senhora-da-agonia-pt",
   name: "Romaria da Senhora d'Agonia",
   since: "0.2.8",
-  about: "In Viana do Castelo the fishermen's families lay carpets of coloured salt along their streets the night before 20 August. Next day decorated boats follow their patroness to sea.",
   cultures: ["portugal"],
   date: DATE.fixed(8, 20),
   region: "Viana do Castelo",

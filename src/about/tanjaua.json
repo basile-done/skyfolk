@@ -58,5 +58,58 @@
     "fog": "In fog lanterns are lit at the gate.",
     "freezing": "In a frost the stream is iced over, and he gets only a dab of water from a hole in the ice.",
     "hot": "In the heat the whole line is splashed, the dancing is short and one dancer sits it out."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Mara și Cosău heritage site of the Maramureș County Council",
+      "url": "https://www.maracosau.maramures.ro/tanjaua-de-sanjorz-sf-gheorghe"
+    },
+    {
+      "publisher": "eMaramureș",
+      "title": "9 May 2022, 52nd edition",
+      "url": "https://www.emaramures.ro/tanjaua-hotenarilor-editia-a-52-a-duminica-15-mai/"
+    },
+    {
+      "publisher": "eMaramureș",
+      "title": "9 May 2024, 54th edition",
+      "url": "https://www.emaramures.ro/tanjaua-hotenarilor-editia-a-54-a-are-loc-duminica-12-mai/"
+    },
+    {
+      "publisher": "eMaramureș",
+      "title": "14 May 2018, 50th edition",
+      "url": "https://emaramures.ro/spectacol-si-voie-buna-la-tanjaua-hotenarilor-ajunsa-la-50-editie-foto"
+    },
+    {
+      "publisher": "Capital",
+      "url": "https://www.capital.ro/traditii-paste-maramures-cum-petrec-oamenii-nordul-romaniei.html"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Primul gospodar ieșit la arat…",
+      "url": "https://adevarul.ro/stiri-locale/baia-mare/obiceiuri-din-maramures-primul-gospodar-iesit-la-2357370.html"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "festivals of Maramureș",
+      "url": "https://adevarul.ro/stiri-locale/baia-mare/cele-mai-importante-festivaluri-din-maramures-1677778.html"
+    },
+    {
+      "publisher": "World Travel Family (eyewitness",
+      "title": "English)",
+      "url": "https://worldtravelfamily.com/the-ploughing-festival-hoteni-maramures-romania/"
+    },
+    {
+      "publisher": "Romanian Monasteries calendar",
+      "url": "https://www.romanianmonasteries.org/maramures/holidays-festivals-maramures"
+    },
+    {
+      "publisher": "Gazeta de Maramureș supplement (PDF)",
+      "url": "https://www.gazetademaramures.ro/images/supplement/maramures-istorie-cultura-identitate-caietul-vii-obiceiuri-tradi-ii-legende.pdf"
+    },
+    {
+      "publisher": "D. A. Denciuț",
+      "title": "Annales Universitatis Apulensis, Philologica 13/1, 2012 (abstract)",
+      "url": "https://www.ceeol.com/search/article-detail?id=33575"
+    }
+  ]
 }

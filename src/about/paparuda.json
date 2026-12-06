@@ -10,7 +10,10 @@
       "phases": {
         "small": "lantern",
         "dawn": "cut",
-        "morning": "cut",
+        "morning": [
+          "cut",
+          "fill"
+        ],
         "afternoon": "fill",
         "dusk": "ready",
         "night": "lantern"
@@ -59,5 +62,47 @@
     "cold": "When it is cold the dancer gets only a sprinkle, and shivers.",
     "hot": "When it is hot the dancer gets a second bucket.",
     "fog": "In fog lamps stand at the villagers' feet."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "romaniaregional.ro",
+      "url": "https://www.romaniaregional.ro/2017/08/21/paparuda-2/"
+    },
+    {
+      "publisher": "voci.ro",
+      "url": "https://www.voci.ro/paparudele/"
+    },
+    {
+      "publisher": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Dodola_and_Perperuna"
+    },
+    {
+      "publisher": "rvdu.substack.com",
+      "url": "https://rvdu.substack.com/p/paparuda"
+    },
+    {
+      "publisher": "dexonline.ro",
+      "url": "https://dexonline.ro/definitie/paparud%C4%83"
+    },
+    {
+      "publisher": "mesagerulneamt.ro",
+      "url": "https://mesagerulneamt.ro/2021/05/saptamana-caloianului-si-a-paparudelor/"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/calendar/paparudele-si-caloianul-643356.html"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/timp-liber/culinar/ritualuri-care-aduc-ploaia-315217.html"
+    },
+    {
+      "publisher": "mesagerulneamt.ro",
+      "url": "https://mesagerulneamt.ro/2018/04/traditii-a-treia-joi-dupa-paste-sau-joia-manioasa/"
+    },
+    {
+      "publisher": "radioconstanta.ro",
+      "url": "https://radioconstanta.ro/?p=210351"
+    }
+  ]
 }

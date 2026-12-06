@@ -816,7 +816,6 @@ defineSeason({
   id: "madeiro-pt",
   name: "Madeiro de Natal",
   since: "0.2.8",
-  about: "In the hill towns near the Spanish border, young men haul tree trunks into the village for Christmas Eve. The pile is lit at midnight and burns through the night.",
   cultures: ["portugal"],
   date: DATE.fixed(12, 24, 12, 25),
   region: "Beira Interior",

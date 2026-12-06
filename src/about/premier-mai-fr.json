@@ -30,5 +30,27 @@
     "freezing": "When it is freezing there is frost on the bucket and the seller rubs her hands.",
     "hot": "When it is hot the seller sprinkles water on the bunches.",
     "fog": "In fog a soft glow shows at the seller's feet."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Service-Public.fr (Direction de l'information légale et administrative)",
+      "title": "Jours fériés et ponts dans le secteur privé",
+      "url": "https://www.service-public.gouv.fr/entreprendre/vosdroits/F2405"
+    },
+    {
+      "publisher": "Ministère du Travail, Code du travail numérique",
+      "title": "Les jours fériés et les ponts (article L. 3133-1 du Code du travail)",
+      "url": "https://code.travail.gouv.fr/fiche-ministere-travail/les-jours-feries-et-les-ponts"
+    },
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Fête du Travail",
+      "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_du_Travail"
+    },
+    {
+      "publisher": "Ville de Paris",
+      "title": "1er mai et muguet, ce qu'il faut savoir (updated 28 April 2025)",
+      "url": "https://www.paris.fr/pages/1er-mai-et-muguet-ce-qu-il-faut-savoir-19246"
+    }
+  ]
 }

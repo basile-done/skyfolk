@@ -77,5 +77,22 @@
     "cold": "In the cold the sailors wear pea coats.",
     "freezing": "In a frost the sailors wear pea coats.",
     "hot": "In calm heat the sails hang slack and a rowing boat tows the ship."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Adevărul",
+      "title": "15 august, Sfânta Maria Mare: tradiții",
+      "url": "https://adevarul.ro/stiri-interne/societate/15-august-sfanta-maria-mare-traditii-si-ce-nu-2464644.html"
+    },
+    {
+      "publisher": "Europa Liberă",
+      "title": "15 august, Adormirea Maicii Domnului sau Paștele Verii",
+      "url": "https://romania.rferl.org/a/adormirea-maicii-domnului/31409477.html"
+    },
+    {
+      "publisher": "Agerpres",
+      "title": "15 august - Ziua Marinei Române",
+      "url": "https://agerpres.ro/documentare/2025/08/15/15-august---ziua-marinei-romane--1476086"
+    }
+  ]
 }

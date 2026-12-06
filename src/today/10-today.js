@@ -1,11 +1,5 @@
 // The "what's on today" card (docs/DECISIONS.md, "The \"what's on today\"
-// card"). This file is built into skyfolk-today.js, which the card's shell
-// (card/40-today.js) loads when the card is first placed. It reads only
-// what the Skyfolk card already knows (hass, the config, the calendar, the
-// core's agenda): nothing stored, no sky of its own, no request but the
-// about files of the day's shows, which the core loads when the dialog opens
-// (ABOUT, card/41-about.js; 20-about.js turns them into text).
-//
+// card"), built into skyfolk-today.js.
 // ---------------------------------------------------------------- text
 // Every string the card shows, by key; {name} is a placeholder. English only.
 const TODAY_TEXT = {
@@ -16,8 +10,7 @@ const TODAY_TEXT = {
   noCountry: "No country chosen: edit this card to pick one",
   noCountryLine: "No country is chosen, so no holiday plays; the everyday shows still come with their weather. To pick one, edit this card (Edit dashboard, then Edit on this card) and add a country under Shows.",
   "noCountry.yaml": "No country chosen: add one in the Skyfolk card's YAML",
-  "noCountry.generated": "No country chosen: take control of this dashboard to pick one",
-  "noCountry.strategy": "No country chosen: take control of this dashboard to pick one",
+  "noCountry.control": "No country chosen: take control of this dashboard to pick one",
   noCountryShort: "No country is chosen, so no holiday plays; the everyday shows still come with their weather.",
   "setup.yaml": "This dashboard is kept in YAML, so Home Assistant opens no card editor on it and this card cannot set Skyfolk up. Set it in the Skyfolk card's YAML instead (its entry with type: {type}): to pick countries, add shows: holding cultures: [...] with your countries' calendars, for example cultures: [romania, france]. The calendars are {list}. The README lists every option.",
   "setup.generated": "Home Assistant makes this dashboard until you take control of it, so this card cannot set Skyfolk up yet. Take control first (Edit dashboard, then Take control), then edit this card.",
@@ -56,6 +49,7 @@ const TODAY_TEXT = {
   fitsNot: "The weather does not fit any everyday show now.",
   bare: "No holiday and no everyday show at this time of day: only the sky.",
   weatherNow: "Weather now: {family}, feels {band}.",
+  weatherNow0: "Weather now: {family}.",
   weatherHoliday: "The shows play in the weather as it comes; the weather of later phases is not known yet.",
   reduced: "Animations are turned off on this device (reduced motion), so the card plays no shows here. Other devices are not affected.",
   "family.clear": "clear",
@@ -94,10 +88,13 @@ const TODAY_TEXT = {
   "cell.night": "night",
   "about.nothing": "Nothing plays then.",
   "about.failed": "More about today could not be loaded.",
+  again: "As told under {where} above.",
+  "again.first": "First as told under {where} above, then:",
+  "again.then": "Then as told under {where} above.",
+  sources: "Sources:",
   foot: "To choose which holidays and everyday shows you see, edit this card.",
   "foot.yaml": "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.",
-  "foot.generated": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
-  "foot.strategy": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
+  "foot.control": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
 };
 const tt = (key, vars = {}) => String(TODAY_TEXT[key] == null ? key : TODAY_TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
 const joinWith = (word) => (xs) => (xs.length < 2 ? xs.join("") : tt(word, { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
@@ -105,20 +102,19 @@ const andOf = joinWith("and"), orOf = joinWith("or");
 
 // ---------------------------------------------------------------- the data (pure)
 // What plays on day n for a card config, phase by phase, as plain data.
-// now: the weather and phase now ({ phase, family, band, condition, ... },
-// the card's seasonCtx). → { day, off, shows, turns, hidden, everyday,
-// now, phases: [{ phase, now, plays, turns, waiting, everyday, fits }] }:
-// shows: the holidays due (agenda: one, or several taking turns), each
-// with its beat (part, dayIndex, partDays, daysToDay, daysFromDay, phases);
-// per phase, plays: those whose part may play in it; waiting: those due
-// that do not; everyday: on a day without a holiday, the everyday shows
-// switched on whose condition allows that phase; fits (the phase now
-// only): the one the weather now brings, or null.
+// now: the card's seasonCtx. → { day, off, noCountry, shows, turns, hidden,
+// everyday, now, phases: [{ phase, now, plays, turns, waiting, everyday,
+// fits }] }: shows: the holidays due (agenda), each with its beat (part,
+// dayIndex, partDays, daysToDay, daysFromDay, phases); everyday: on a day
+// without a holiday, the everyday shows switched on (phases: their
+// condition's, or null); per phase, plays: the shows due whose part may
+// play in it; waiting: those that do not; everyday: those whose condition
+// allows it; fits (the phase now only): the one the weather now brings.
 function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   const off = !!cfg && cfg.seasonal === false;
   const on = off ? [] : seasons.filter((s) => seasonOn(s, cfg));
   const [d] = agenda(n, 1, on), byId = (id) => on.find((s) => s.id === id);
-  const named = (s) => ({ id: s.id, name: s.name || s.id, about: s.about || "" });
+  const named = (s) => ({ id: s.id, name: s.name || s.id });
   const shows = d.shows.map((x) => ({ ...named(byId(x.id)), ...pick(beatOn(byId(x.id), n)) }));
   const hidden = d.hidden.map((x) => ({ ...named(byId(x.id)), part: x.part }));
   const everyday = shows.length ? [] : on.filter(isEveryday).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -131,17 +127,25 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   });
   // no country chosen: no group followed and no holiday ticked by hand
   const groups = followedGroups(cfg || {}), noCountry = !off && !Object.values(groups).some((g) => g.national || g.regional) && !on.some((s) => !isEveryday(s));
-  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map(named), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: typeof now.rising === "boolean" ? now.rising : null }, phases };
+  const bool = (v) => (typeof v === "boolean" ? v : null);
+  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
 }
 const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, phases: b.phases ? [...b.phases] : null });
 
-// A beat's part in words.
-function partText(b) {
-  if (b.part === "lead") return b.daysToDay === 1 ? tt("part.lead1") : tt("part.lead", { n: b.daysToDay });
-  if (b.part === "after") return b.daysFromDay === 1 ? tt("part.after1") : tt("part.after", { n: b.daysFromDay });
-  return b.partDays > 1 ? tt("part.dayOf", { i: b.dayIndex + 1, n: b.partDays }) : tt("part.day");
+// A beat's part in words ("the day itself, day 8 of 9"); where: as the
+// about view's line ("Today, day 8 of 9").
+function partText(b, where) {
+  const n = b.part === "lead" ? b.daysToDay : b.part === "after" ? b.daysFromDay : b.partDays;
+  const k = b.part === "day" ? (n > 1 ? "dayOf" : "day") : n === 1 ? `${b.part}1` : b.part;
+  return tt(`${where ? "where" : "part"}.${k}`, { n, i: b.dayIndex + 1 });
 }
 const shortPart = { lead: "lead-up", day: "the day", after: "afterglow" };
+// "Behind it today (the overlap rule): Ignat (afterglow)."
+const hiddenText = (hidden) => tt("hidden", { list: andOf(hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) });
+// "Weather now: rain, feels cool." (without a feel band: "Weather now: rain."), or "".
+const weatherLine = (now) => (now.family ? tt(now.band ? "weatherNow" : "weatherNow0", { family: tt(`family.${now.family}`), band: now.band }) : "");
+// The dashboard modes' wording: "yaml", else "control" (generated, strategy).
+const roKey = (ro) => (ro === "yaml" ? "yaml" : "control");
 // An everyday show's condition in words, without the phase (the section says it).
 function whenText(when) {
   const out = [];
@@ -159,28 +163,19 @@ function phaseLines(w) {
       if (p.turns) lines.push(tt("turns", { list: andOf(p.plays.map((b) => b.name)) }));
       for (const b of p.plays) lines.push(tt("plays", { show: b.name, part: partText(b) }));
       if (!p.plays.length) lines.push(tt("nothing", { list: andOf(p.waiting.map((b) => tt("notThen", { show: b.name, phases: andOf(b.phases) }))) }));
-      if (p.now && w.now.family) lines.push(`${tt("weatherNow", { family: tt(`family.${w.now.family}`), band: w.now.band })} ${tt("weatherHoliday")}`);
+      if (p.now && w.now.family) lines.push(`${weatherLine(w.now)} ${tt("weatherHoliday")}`);
     } else {
       lines.push(tt("free"));
       if (p.everyday.length) lines.push(tt("maybe", { list: andOf(p.everyday.map((s) => [s.name, whenText(s.when)].filter(Boolean).join(" "))) }));
       else lines.push(tt("bare"));
       if (p.now && w.now.family) {
-        lines.push(tt("weatherNow", { family: tt(`family.${w.now.family}`), band: w.now.band }));
+        lines.push(weatherLine(w.now));
         if (p.everyday.length) lines.push(p.fits ? tt("fitsNow", { show: p.fits.name }) : tt("fitsNot"));
       }
     }
     const title = tt(`phase.${p.phase}`);
     return { phase: p.phase, now: p.now, title: p.now ? tt("now", { phase: title }) : title, lines };
   });
-}
-// What today is about: [{ name, about }] for the holidays due (and those
-// hidden behind them), else the everyday shows switched on: the summary of
-// the show's about file when it is here (got, 20-about.js), else its short
-// `about`.
-function aboutLines(w, got = () => null) {
-  const list = w.shows.length ? [...w.shows, ...w.hidden] : w.everyday;
-  const seen = new Set(), text = (s) => { const d = got(s.id); return (d && d.summary) || s.about; };
-  return list.filter((s) => text(s) && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ name: s.name, about: text(s) }));
 }
 // The line about settings waiting in this card for the Skyfolk card
 // (core/77-dashboard.js), or "". inDash: the card sits in the dashboard
@@ -200,7 +195,7 @@ function pendingText(cfg, inDash = true) {
 // "strategy": dashReadOnly), or null.
 function summaryText(w, ro = null) {
   if (w.off) return tt("off");
-  if (w.noCountry) return ro && TODAY_TEXT[`noCountry.${ro}`] ? tt(`noCountry.${ro}`) : tt("noCountry");
+  if (w.noCountry) return tt(ro ? `noCountry.${roKey(ro)}` : "noCountry");
   if (!w.shows.length) return tt("none");
   return w.shows.map((b) => `${b.name} · ${shortPart[b.part]}`).join(", ");
 }
@@ -227,7 +222,9 @@ h4{margin:10px 0 2px;font-size:var(--ha-font-size-m,15px);font-weight:500}
 .show{margin-bottom:12px}
 p{margin:2px 0;line-height:1.45}
 .wx{font-style:italic}
-.note{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
+.note,.src{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
+.body:has(>.src)+.note{margin-top:4px}
+.src a{color:var(--primary-color)}
 .foot{display:flex;justify-content:flex-end;margin-top:12px}
 button{font:inherit;font-weight:500;color:var(--primary-color);background:none;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
 button:hover{background:rgba(127,127,127,.12)}
@@ -283,21 +280,20 @@ function mount(host) {
     // The core's own check (the address switch sf_preview=…,force counts),
     // without the editor preview's force, which lasts one window only.
     const reduced = SHOW.deviceReduced();
-    // The about files of the day's shows that are here: the long view when
-    // one of a show due is; else the short view, as before the files came
-    // (while they load, without one, or when one failed: then one quiet line).
-    const got = (id) => ABOUT.get(id), view = aboutView(w, got), about = aboutLines(w, got), failed = aboutIds(w).some((id) => ABOUT.failed(id));
-    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(w.hidden.length && !view.full ? [tt("hidden", { list: andOf(w.hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) })] : []), ...(reduced ? [tt("reduced")] : [])];
-    root.querySelector(".body").innerHTML = (view.full ? aboutHtml(view, w) : (about.length ? `<div class="ab"><h3>${esc(tt("about"))}</h3>${about.map((a) => `<p><b>${esc(a.name)}.</b> ${esc(a.about)}</p>`).join("")}</div>` : ""))
-      + top.map((l) => `<p>${esc(l)}</p>`).join("")
-      + (view.full ? "" : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
-      + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "");
+    // The long view once the file of a show shown is here; before that, without
+    // one, or when one failed (then one quiet line), the phase by phase lines.
+    const view = aboutView(w, (id) => ABOUT.get(id)), failed = aboutIds(w).some((id) => ABOUT.failed(id));
+    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(reduced ? [tt("reduced")] : []), ...(w.hidden.length && !view.full ? [hiddenText(w.hidden)] : [])];
+    root.querySelector(".body").innerHTML = top.map((l) => `<p>${esc(l)}</p>`).join("")
+      + (view.full ? aboutHtml(view, w) : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
+      + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "")
+      + sourcesHtml(view.full ? view.sources : []);
     root.querySelector(".note").textContent = footText(ro);
   };
   // On opening: the about files of the day's shows not here yet (each once
   // per page; one that failed is tried again now), then render again.
   const fetchAbout = () => {
-    const ids = aboutIds(todayNow(host)).filter((id) => ABOUT.has(id) && !ABOUT.get(id));
+    const ids = aboutIds(todayNow(host)).filter((id) => !ABOUT.get(id));
     if (ids.length) Promise.all(ids.map((id) => ABOUT.load(id))).then(() => { if (dlg.open) render(); });
   };
   const open = () => {

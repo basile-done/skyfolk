@@ -10,10 +10,7 @@
       "phases": {
         "small": "vigil",
         "dawn": "stalls",
-        "morning": [
-          "gather",
-          "hour"
-        ],
+        "morning": "gather",
         "afternoon": [
           "hour",
           "home"
@@ -40,5 +37,27 @@
     "snow": "In snow there is nothing to pick, so she takes the four plants from her basket, already gathered, and ties them.",
     "fog": "In fog lamps are lit and the doorway by the bunch glows all day.",
     "hot": "In the heat she wipes her brow before tying the bunch and the birds pant with open beaks."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Public holidays in Portugal",
+      "url": "https://en.wikipedia.org/wiki/Public_holidays_in_Portugal"
+    },
+    {
+      "publisher": "DadosMundiais.com",
+      "title": "Feriados em Portugal (table of movable dates 2026 to 2030)",
+      "url": "https://www.dadosmundiais.com/europa/portugal/feriados.php"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "A quinta-feira de Ascensão em Portugal (chapter 10)",
+      "url": "https://books.openedition.org/etnograficapress/5963"
+    },
+    {
+      "publisher": "RTP Notícias",
+      "title": "Dia da Espiga. Tradição de compra do ramo mantém-se viva em Lisboa (14 May 2026)",
+      "url": "https://www.rtp.pt/noticias/pais/dia-da-espiga-tradicao-de-compra-do-ramo-mantem-se-viva-em-lisboa_n1741241"
+    }
+  ]
 }

@@ -728,7 +728,6 @@ defineSeason({
   id: "armindeni",
   name: "Armindeni",
   since: "0.2.2",
-  about: "On 1 May villages across Romania keep Armindeni, the welcome of summer. A green branch or pole is set up at the gate, and people go out into the fields to eat, drink and dance.",
   cultures: ["romania"],
   date: DATE.fixed(5, 1),
   region: "nationwide",

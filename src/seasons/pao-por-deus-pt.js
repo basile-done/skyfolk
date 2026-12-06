@@ -798,7 +798,6 @@ defineSeason({
   id: "pao-por-deus-pt",
   name: "Pão-por-Deus",
   since: "0.2.8",
-  about: "On All Saints' Day, 1 November, children go door to door with cloth bags asking for Pão-por-Deus, bread for God's sake: small cakes, figs, walnuts or chestnuts.",
   cultures: ["portugal"],
   date: DATE.fixed(11, 1),
   region: "nationwide",

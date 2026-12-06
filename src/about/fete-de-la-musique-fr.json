@@ -35,5 +35,17 @@
     "cold": "In the cold the guitarist blows into his hands.",
     "warm": "On a warm evening the child dances at every stop.",
     "hot": "In the heat the tempo is slower and a carafe of water stands on the café table."
-  }
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Fête de la musique",
+      "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_de_la_musique"
+    },
+    {
+      "publisher": "Ministère de la Culture",
+      "title": "Fête de la musique",
+      "url": "https://www.culture.gouv.fr/evenements-nationaux/fete-de-la-musique"
+    }
+  ]
 }
