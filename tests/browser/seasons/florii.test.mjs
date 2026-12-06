@@ -1,7 +1,10 @@
 // Florii's story on the mock dashboard: the lead-up (the twigs bud on the
 // card corners, the willow leans in at the screen's edge, the grandmother and
-// the child gather a sprig and walk the cards with the bundle), the day (the
-// bundles tucked card by card, the name-day violet, the swallows), the quiet
+// the child gather a sprig and walk the cards with the bundle), the day (in
+// the morning two families walk to the church far off and back with the same
+// branches, the bell swinging, and the bundle is put up behind the small
+// picture on the shelf at home; then the bundles tucked card by card, the
+// name-day violet, the swallows), the quiet
 // afterglow (only the bundles) and the weather (rain: umbrella and beads;
 // snow: caps and snow on heads; night: no greeting, a lantern glow; wind:
 // fluff, then swaying). Scrolling, dialogs and teardown: the conformance suites.
@@ -55,11 +58,34 @@ describe("florii", () => {
     await until(p, () => T.decor("willow-bundles").reduce((n, b) => n + b.querySelectorAll(".bu").length, 0) >= 2, null, 60000);
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon", 17), timeout: 120000 });
 
+  h.test("the day, morning: the church far off with its bell swinging; two families walk to it with their bundles and back; at home the bundle is put up behind the picture on the shelf", async (p) => {
+    await until(p, () => T.decor("church").length === 1 && T.decor("icon-shelf").length === 1, null, 15000);
+    assert.deepEqual(await ctxNow(p), ["day", "clear", "morning"]);
+    assert.ok(await p.evaluate(() => T.decor("church")[0].querySelector(".bell").getAnimations().some((a) => a.playState === "running")), "the bell swings");
+    assert.equal((await frames(p, "icon-shelf", "shelf"))[0] || 0, 0, "the shelf bare before they come back");
+    await until(p, (s) => document.querySelector(s + ' img[data-look="carry"]'), actor("pair"), 20000);
+    await until(p, (s) => document.querySelector(s + ' img[data-look="carry"]'), actor("family"), 20000);
+    for (let i = 0; i < 2; i++) { // there, and back
+      await until(p, (s) => document.querySelector(s), actor("pair"), 30000);
+      await p.waitForFunction((s) => !document.querySelector(s), actor("pair"), { timeout: 40000, polling: 100 });
+    }
+    await p.waitForFunction(() => sfTest.DECOR.list.find((x) => x.id === "icon-shelf")?.data.stage === 1, null, { timeout: 15000, polling: 100 });
+    assert.equal((await frames(p, "icon-shelf", "shelf"))[0], 1, "the dry bundle behind the picture");
+    assert.equal(await p.evaluate(() => T.decor("name-day").length), 0, "no greeting in the morning");
+  }, { mode: "window", cfg: cfg("day", "sunny", "morning", 15), timeout: 150000 });
+
   h.test("the day in rain: the child under an umbrella, rain beads on the catkins, no swallows", async (p) => {
     await until(p, () => T.decor("willow-bundles").length >= 1, null, 15000);
     assert.deepEqual(await frames(p, "willow-bundles", "bu"), [1], "the beaded bundle");
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("child"), 45000);
     assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("swallows")), false, "no swallows in the rain");
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon", 9), timeout: 90000 });
+
+  h.test("the morning in rain: the families walk under umbrellas; the bundle on the shelf carries rain beads", async (p) => {
+    await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("pair"), 20000);
+    await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("family"), 20000);
+    await p.waitForFunction(() => sfTest.DECOR.list.find((x) => x.id === "icon-shelf")?.data.stage === 1, null, { timeout: 60000, polling: 100 });
+    assert.equal((await frames(p, "icon-shelf", "shelf"))[0], 2);
   }, { mode: "window", cfg: cfg("day", "rainy", "morning", 9), timeout: 90000 });
 
   h.test("the day at night: no greeting; the child walks with a lantern glow", async (p) => {

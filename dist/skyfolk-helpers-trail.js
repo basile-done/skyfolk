@@ -1,10 +1,10 @@
-// Skyfolk 0.2.6, helper file "trail": built from src/helpers/trail.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, helper file "trail": built from src/helpers/trail.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const family = "trail";
 export default function (K) {
 "use strict";
-const { SEASONS, actorAt, px } = K;
+const { $, SEASONS, actorAt, px } = K;
 { // the helpers' own code
 // trail: followers replaying a leader's trail (followTrail)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Following an actor".

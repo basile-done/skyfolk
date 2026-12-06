@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "fireflies": built from src/seasons/fireflies.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "fireflies": built from src/seasons/fireflies.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "fireflies";
 export const helpers = ["fireflies"];
 export default function (K) {
 "use strict";
-const { DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, out, ownCard, pickCard, px, rise, setFrame } = K;
+const { $, DECOR, PAL, ShowRun, boxesOf, defineSeason, firefly, fireflySwarm, fireflySwarmOut, flyby, follow, fr, frameHtml, lampGlow, lazyArt, out, ownCard, pickCard, px, rise, setFrame } = K;
 { // the show's own code
 // fireflies: weather moment, on a clear or partly cloudy night that feels warmer than 16 °C and has no holiday: fireflies drift over the dashboard, their lamps coming up and dying away slowly, and a ginger cat on a card top watches them, swipes at one and misses, and gets it on its nose
 //
@@ -331,6 +331,8 @@ async function fireflies(run, ctx) {
 defineSeason({
   id: "fireflies",
   name: "Fireflies",
+  since: "0.2.1",
+  about: "An everyday show: on a clear, mild night without a holiday, fireflies drift over the dashboard while a cat tries to catch one.",
   weather: WHEN, // a clear or partly cloudy night in the mild, warm or hot band (and no holiday on the date)
   play: fireflies,
   art: ART,

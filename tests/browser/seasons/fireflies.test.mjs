@@ -8,7 +8,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const PREVIEW = { date: "2026-07-10", condition: "clear-night", phase: "night", band: "mild" };
@@ -135,7 +135,7 @@ describe("fireflies", () => {
     assert.ok(s.lampAnims >= 3, `the visitor's lamp seen: its cycle, the glow on the nose and the cycle again (${s.lampAnims})`);
     assert.deepEqual(s.lampBad, [], "the visitor's lamp is slow, never out, halo and lamp alike");
     assert.ok(s.haloSamples > 100 && s.haloStep <= 0.1, `no jump in the visitor's halo (largest step ${s.haloStep.toFixed(3)} in ${s.haloSamples} samples)`);
-  }, { mode: "window", cfg: night({}, { seasonal_run: 3 }), timeout: 150000 });
+  }, { mode: "window", cfg: night({}, { breaks: true, play_minutes: 3 }), timeout: 150000 });
 
   h.test("a hot night: 10 fireflies; the cat sprawls after it arrives and never swipes", async (p) => {
     await catUp(p);
@@ -145,7 +145,7 @@ describe("fireflies", () => {
     const after = s.beats.filter((b) => b !== "arrive").flatMap((b) => s.frames[b]);
     assert.ok(after.length && after.every((f) => f >= 9), `sprawled: ${after}`);
     assert.ok(!Object.values(s.frames).flat().includes(5), "no paw up");
-  }, { mode: "window", cfg: night({ band: "hot" }, { seasonal_run: 3 }), timeout: 120000 });
+  }, { mode: "window", cfg: night({ band: "hot" }, { breaks: true, play_minutes: 3 }), timeout: 120000 });
 
   h.test("the small hours: 4 fireflies; the cat goes to sleep; a z rises", async (p) => {
     await catUp(p);
@@ -153,7 +153,7 @@ describe("fireflies", () => {
     assert.equal(s.flies, 4);
     assert.ok(Object.values(s.frames).flat().includes(8), "asleep");
     assert.equal(s.zed, true, "a z rises");
-  }, { mode: "window", cfg: night({ rising: true }, { seasonal_run: 2 }), timeout: 90000 });
+  }, { mode: "window", cfg: night({ rising: true }, { breaks: true, play_minutes: 2 }), timeout: 90000 });
 
   h.test("partly cloudy: 6 fireflies", async (p) => {
     await until(p, (s) => document.querySelectorAll(s).length === 6, FLIES, 15000);
@@ -199,7 +199,7 @@ describe("fireflies", () => {
     }, FLIES);
     assert.equal(r.length, 8);
     assert.ok(r.every((o) => o <= 0.1), `last opacities ${r.map((o) => o.toFixed(2))}`);
-  }, { mode: "window", cfg: night({}, { seasonal_run: 0.25 }), timeout: 60000 });
+  }, { mode: "window", cfg: night({}, { ...rhythm(0.25) }), timeout: 60000 });
 
   for (const [what, o] of [["a cool clear night", { band: "cool" }], ["a windy mild night", { condition: "windy" }], ["a clear mild dusk", { phase: "dusk" }]]) {
     h.test(`not in other weather: ${what}`, async (p) => {
@@ -245,7 +245,7 @@ describe("fireflies", () => {
     });
     assert.deepEqual(r, { climbed: true, gone: true, stage: false, flies: r.flies });
     assert.ok(r.flies > 0);
-  }, { mode: "window", cfg: night({}, { seasonal_run: 0.25 }), query: { tiles: "0" }, timeout: 60000 });
+  }, { mode: "window", cfg: night({}, { ...rhythm(0.25) }), query: { tiles: "0" }, timeout: 60000 });
 
   h.test("the screen changes size: the fireflies keep clear of the strip where it is now (the band is measured again)", async (p) => {
     await until(p, (s) => document.querySelectorAll(s).length === 8, FLIES, 15000);
@@ -259,5 +259,5 @@ describe("fireflies", () => {
       return { before, ok: !!ok, n: document.querySelectorAll(s).length };
     }, FLIES);
     assert.equal(r.ok, true, "none over the strip after the swarm looks again");
-  }, { mode: "window", cfg: night({}, { seasonal_run: 3 }), timeout: 60000 });
+  }, { mode: "window", cfg: night({}, { breaks: true, play_minutes: 3 }), timeout: 60000 });
 });

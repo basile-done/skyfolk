@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "snowman": built from src/seasons/snowman.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "snowman";
 export const helpers = [];
 export default function (K) {
@@ -100,6 +100,8 @@ async function snowman(run, ctx) {
 defineSeason({
   id: "snowman",
   name: "Snowman",
+  since: "0.1.0",
+  about: "An everyday show: whenever it snows on a day without a holiday, a snowman is built on the cards and melts when the snow stops.",
   weather: { family: "snow" }, // whenever it snows (and no holiday is on)
   snowCaps: true,
   play: snowman,

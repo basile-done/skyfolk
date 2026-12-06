@@ -779,7 +779,7 @@ async function play(run, ctx) {
   setScene(run, S, st, P, ctx, legs);
   if (calm) await group(run, S, st, P, ctx, side, step, legs);
   // The leaves float away along the bottom once the group has left the cards
-  // (a flyby during a card pass would be ended by the pass's scroll halt).
+  // (the raft waits for the group; a scroll no longer ends a flyby).
   if (P.raft && !(await raftBy(run, S, -side))) return;
   await run.sleep(1200 + Math.random() * 600);
 }
@@ -787,6 +787,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "paparuda",
   name: "Paparuda",
+  since: "0.2.2",
+  about: "Paparuda is a rain-calling dance of the south. A child dressed in green leaves dances from house to house and the hosts pour water over them, so that the summer rain will come.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],

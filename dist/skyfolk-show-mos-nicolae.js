@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "mos-nicolae": built from src/seasons/mos-nicolae.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "mos-nicolae": built from src/seasons/mos-nicolae.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "mos-nicolae";
 export const helpers = ["spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
 { // the show's own code
 // mos-nicolae: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -336,6 +336,8 @@ async function mosNicolae(run, ctx) {
 defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
+  since: "0.1.0",
+  about: "On the night before 6 December, Romanian children polish their boots and set them out. In the morning Moș Nicolae has filled them with sweets, and sometimes leaves a twig as a gentle warning.",
   cultures: ["romania"],
   date: DATE.fixed(12, 6),
   region: "nationwide",

@@ -1,19 +1,37 @@
-// bozic-rs: Božić, the Serbian Christmas (7–9 January, lead-up Badnji dan): the oak badnjak, the straw, the fire and the first visitor
+// bozic-rs: Božić, the Serbian Christmas (7–9 January, lead-up Badnji dan): the oak badnjak, the straw, the fire, the townspeople's churchyard fire and the first visitor
 //
-// One household and its hearth over four days. Lead (6 Jan): at dawn the
-// oak is cut (three slow strokes) and goes on the grandfather's shoulder; by
-// day it leans at "the door" (a card's top-right corner) and the
-// grandmother brings straw; at dusk it is carried in right foot first under
-// thrown grain, laid on the hearth, the fire lit, the straw spread; in the
-// evening the children hunt in the straw, cheeping. Day 0: the first visitor
-// (a neighbour in a grey-green coat) steps in right foot first, stirs the
-// fire (more embers, never brighter), wishes luck, is given a towel; the
-// round bread is broken and the coin found. Day 1: the neighbours at the
-// table. Day 2: the straw tied in bundles to the fruit tree, five in all.
-// Nothing of the service or the sacred story, no shots, a covered dish only.
+// One household and its hearth over four days, and on Christmas Eve the
+// town's shared fire. Lead (6 Jan): at dawn the oak is cut (three slow
+// strokes) and goes on the grandfather's shoulder; by day it leans at "the
+// door" (a card's top-right corner) and the grandmother brings straw; at
+// dusk it is carried in right foot first under thrown grain, laid on the
+// hearth, the fire lit, the straw spread. Then, still at dusk and in turn
+// with the straw hunt, the churchyard: a small Serbian Orthodox church seen
+// from outside on another card (pale stone, brick bands, a lead dome with
+// a plain cross) and the town's badnjak fire before it, where three
+// townspeople (a man, a woman, a child) each put an oak twig tied with
+// straw on the one fire, from close by in a small arc, and stand round it a
+// while. The churchyard needs a card about 224 px wide with room above it
+// for the church; without one, the straw hunt plays instead. In the evening the children
+// hunt in the straw, cheeping. Day 0: the first visitor (a neighbour in a
+// grey-green coat) steps in right foot first, stirs the fire (more embers,
+// never brighter), wishes luck, is given a towel; the round bread is broken
+// and the coin found. Day 1: the neighbours at the table. Day 2: the straw
+// tied in bundles to the fruit tree, five in all.
+// Every fire is steady: its flames flicker by a few pixels and its glow
+// never pulses; a twig on the churchyard fire makes the pile bigger and
+// sends up one ember, never a brighter flame.
+// What stays out, and why: the service and the blessing of the churchyard
+// fire (the rite is not acted out, so no clergy is drawn); the sacred story
+// of the feast; the icon corner of the house (it waits until a Serbian
+// reader has seen it); celebratory shots and the roast (recorded, but the
+// research leaves them out). The dish on the neighbours' table is a covered
+// one. No drink is drawn at the churchyard fire: the sources record none
+// there.
 // Weather: snow on Christmas Day is the punchline (palm out, a small jump);
-// rain and storm keep the fire low; wind sways the oak and the bundles; snow
-// and frost settle on things; no slip while the oak is carried.
+// rain and storm keep the fires low; wind sways the oak and the bundles;
+// snow and frost settle on things and on the church's roofs; no slip while
+// the oak or a twig is carried.
 
 // ---- art
 const BZ_PAL = {
@@ -36,10 +54,21 @@ const BZ_PAL = {
   p: "#4a3a3a", // plum bark
   i: "#dff1f5", // frost
   A: "#9aa3ad", // axe steel
+  C: "#d8cdb4", // church wall, pale stone
+  D: "#b0a690", // church wall, wet
+  R: "#a4553b", // church brick band
+  G: "#68737e", // church roof, lead grey
 };
 // The neighbour woman: the grandmother's drawing with a green headscarf and
 // a brown apron.
 const NB_PAL = { ...BZ_PAL, m: "#3f7a3a", x: "#7a5230" };
+// The townspeople at the churchyard fire, recoloured from the household's
+// drawings: a man in a navy coat and a red scarf (the visitor's drawing), a
+// woman with a plum headscarf and a grey apron (the grandmother's), a child
+// in a red cap and a green coat (the grandson's).
+const TOWN_PAL = { ...BZ_PAL, c: "#3d4f6e", j: "#a8322d" };
+const TOWNW_PAL = { ...BZ_PAL, m: "#6b2f4a", x: "#6c7783" };
+const TOWNK_PAL = { ...BZ_PAL, y: "#b03a2e", m: "#3f6e4a" };
 
 // The figures are 14 px wide (the children 10), facing right. Arms hang at
 // columns 2 and 10; the pose builders below take them off and draw them
@@ -271,6 +300,63 @@ const TREE0 = (() => {
 const TREE = [TREE0, dots(TREE0, TREE0.flatMap((r, y) => [...r].map((c, x) => (c === "p" && y > 0 && y < 16 && TREE0[y - 1][x] === "." ? [x, y - 1, "n"] : null)).filter(Boolean))), edges(TREE0, "i", 12), TREE0.map((r) => r.replace(/p/g, "k"))];
 const TREE_SPOTS = [[1, 4], [5, 3], [12, 3], [16, 4], [3, 12]];
 
+// The church in the town's churchyard (22 × 28): a small Serbian Orthodox
+// church of the Morava kind, pale stone with bands of brick, a lead-grey
+// dome on its drum with a plain cross, the nave's roof, the apse at the
+// right, an arched door. Seen from outside only; nothing inside is drawn.
+// 0 plain, 1 snow on the roofs, 2 frost, 3 wet. The cross is the plain
+// cross every church in the shows carries (plainCross, helper family church).
+const CHURCH0 = ((rows) => { const g = rows.map((r) => [...r]); plainCross(g, 10, 0, "k"); return out(g); })([
+  "......................",
+  "......................",
+  "......................",
+  ".........GGG..........",
+  "........GGGGG.........",
+  ".......GGGGGGG........",
+  ".......GGGGGGG........",
+  ".......CCCCCCC........",
+  ".......CkCkCkC........",
+  ".......CkCkCkC........",
+  ".......RRRRRRR........",
+  "...GGGGGGGGGGGGGGG....",
+  "..GGGGGGGGGGGGGGGGG...",
+  "..CCCCCCCCCCCCCCCCC...",
+  "..RRRRRRRRRRRRRRRRR...",
+  "..CCCCCCCCCCCCCCCCCGG.",
+  "..CCkkCCCCCCCCkkCCCGGG",
+  "..CCkkCCCCCCCCkkCCCCCC",
+  "..CCkkCCCCCCCCkkCCCkCC",
+  "..RRRRRRRRRRRRRRRRRRRR",
+  "..CCCCCCkkkCCCCCCCCCCC",
+  "..CCCCCkkkkkCCCCCCCCCC",
+  "..CCCCCkkkkkCCCCCCCCCC",
+  "..RRRRRkkkkkRRRRRRRRRR",
+  "..CCCCCkkkkkCCCCCCCCCC",
+  "..CCCCCkkkkkCCCCCCCCCC",
+  "..CCCCCkkkkkCCCCCCCCCC",
+  ".aaaaaaaaaaaaaaaaaaaaa",
+]);
+// Snow lies on the dome and on every roof (roofSnow, helper family church:
+// the top roof pixel of each column under the cross).
+const CHURCH = [CHURCH0, roofSnow(CHURCH0, "G", 3), edges(CHURCH0, "i", 15), CHURCH0.map((r) => r.replace(/C/g, "D"))];
+// The churchyard's badnjak fire (20 × 14, drawn like the hearth: the flames
+// go over its top rows): oak branches leaning together on a bed of logs,
+// dry leaves at their ends. 0 as it was lit; 1–4 with one, two, three, four
+// more twigs laid on it (the pile grows; the flames do not).
+const PILE0 = [
+  ...blank(20, 8),
+  "......t......t......",
+  ".....Qtt....ttQ.....",
+  "....OQ.tt..tt.QO....",
+  "...OOtttlttlttttOO..",
+  "..QOtlatlatlatlatOQ.",
+  ".tttttttlttttltttttt",
+];
+const SPRIGS = [[[1, 11, "O"], [2, 10, "Q"], [2, 11, "t"]], [[18, 11, "O"], [17, 10, "Q"], [17, 11, "t"]], [[4, 8, "O"], [3, 9, "Q"], [5, 9, "t"]], [[15, 8, "O"], [16, 9, "Q"], [14, 9, "t"]]];
+const PILE = [0, 1, 2, 3, 4].map((k) => dots(PILE0, SPRIGS.slice(0, k).flat()));
+// A twig of oak tied with straw, as townspeople bring it (6 × 7).
+const TWIG = [".O.Q..", "OQOQO.", ".OtQO.", "..tt..", "..hh..", "..tt..", "..t..."];
+
 const ART = {
   deda: { frames: DEDA, pal: BZ_PAL },
   dedaSnow: { frames: snowTop(DEDA, { rel: true }), ring: false, pal: BZ_PAL },
@@ -306,6 +392,12 @@ const ART = {
   bundle: { frames: BUNDLE, pal: BZ_PAL },
   table: { frames: TABLE, pal: BZ_PAL },
   tree: { frames: TREE, pal: BZ_PAL },
+  gradjanin: { frames: POLO, pal: TOWN_PAL },
+  gradjanka: { frames: BAKA, pal: TOWNW_PAL },
+  dete: { frames: UNUK, pal: TOWNK_PAL },
+  church: { frames: CHURCH, pal: BZ_PAL },
+  pile: { frames: PILE, pal: BZ_PAL },
+  twig: { frames: [TWIG], pal: BZ_PAL },
 };
 const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
@@ -314,14 +406,16 @@ const evening = (ctx) => ctx.phase === "night" && ctx.rising !== true;
 // The scene of one sequence, from the part and day, the phase (and, at
 // night, whether it is the evening or the small hours), the window's
 // sequence number and what the window already did (mem.lit: the fire is lit;
-// mem.cut: the oak is felled, once a window).
+// mem.cut: the oak is felled, once a window). At dusk on the lead-up, once
+// the household's fire is lit, the town's churchyard fire and the straw hunt
+// take turns.
 function sceneOf(ctx, seq = 0, mem = null) {
   const s = Number(seq) || 0, i = ctx.dayIndex || 0;
   if (ctx.family === "exceptional") return "calm";
   if (ctx.part === "lead") {
     if (ctx.phase === "dawn" || smallHours(ctx)) return mem && mem.cut ? "toDoor" : "cutting";
     if (ctx.phase === "morning" || ctx.phase === "afternoon") return "toDoor";
-    if (ctx.phase === "dusk") return mem && mem.lit ? "strawHunt" : "carryIn";
+    if (ctx.phase === "dusk") return mem && mem.lit ? (s % 2 ? "churchyard" : "strawHunt") : "carryIn";
     return "strawHunt";
   }
   if (ctx.part === "day" && i === 0) {
@@ -338,7 +432,7 @@ function sceneOf(ctx, seq = 0, mem = null) {
 // breathes (dusk, night, fog) or stays low and still (by day).
 function hearthFrame(ctx, scene = sceneOf(ctx), lit = null) {
   const late = ctx.phase === "dusk" || ctx.phase === "night";
-  const on = lit != null ? !!lit : ctx.part !== "lead" || scene === "strawHunt" || (scene === "calm" && (ctx.phase === "dusk" || evening(ctx)));
+  const on = lit != null ? !!lit : ctx.part !== "lead" || scene === "strawHunt" || scene === "churchyard" || (scene === "calm" && (ctx.phase === "dusk" || evening(ctx)));
   const low = ctx.family === "rain" || ctx.family === "storm" || ctx.band === "hot" || (ctx.band === "warm" && !late) || (ctx.part === "day" && ctx.dayIndex === 2);
   return { lit: on, low, cover: ctx.family === "snow" ? "snow" : ctx.band === "freezing" ? "frost" : null, breathe: late || ctx.family === "fog" };
 }
@@ -353,7 +447,7 @@ const DRIFT = [0, 6, 14, 22];
 const emberRise = (ctx) => ({ up: ctx.family === "fog" ? 14 : 18 + Math.round(Math.random() * 6), dx: DRIFT[windOf(ctx)] || 0 });
 // The shared slip on ice, but never while the oak is carried, nor on the
 // visitor's arrival (his step in must stay a deliberate step).
-const slipFor = (ctx, scene, carrying = false) => !carrying && !["cutting", "carryIn", "visitor"].includes(scene) && !!LOOKS.of(ctx).slip;
+const slipFor = (ctx, scene, carrying = false) => !carrying && !["cutting", "carryIn", "visitor", "churchyard"].includes(scene) && !!LOOKS.of(ctx).slip;
 // Snow on Christmas Day promises a fruitful year: palm up, then a small jump;
 // in rain or a storm only the look up (the bad sign is not drawn).
 function punchline(ctx) {
@@ -382,6 +476,18 @@ const tableFrame = (ctx, broken = false) => ((ctx.dayIndex || 0) >= 1 ? (ctx.fam
 const bundlesAt = (ctx) => (ctx.phase === "afternoon" || ctx.phase === "dusk" ? 2 : 0);
 const bundlesPer = (ctx) => (ctx.phase === "night" || ctx.family === "storm" ? 1 : 2);
 const strokes = (ctx) => (ctx.family === "storm" ? 2 : 3);
+// The churchyard: the church's look (snow > wet > frost > plain), and the
+// fire's: low in rain, storm and heat; its glow a fixed, faint opacity that
+// never changes (a little more in fog and after dark, never pulsing), and
+// one ember every so many ms.
+const churchFrame = (ctx) => (ctx.family === "snow" ? 1 : ctx.family === "rain" ? 3 : frosty(ctx) ? 2 : 0);
+function yardFire(ctx) {
+  const low = ctx.family === "rain" || ctx.family === "storm" || ctx.band === "hot";
+  return { low, glow: ctx.phase === "night" || ctx.family === "fog" ? 0.5 : 0.4, gap: low ? 2200 : 1600 };
+}
+// The townspeople who bring a twig each, in the order they come: the man,
+// the woman, the child.
+const TOWN = ["gradjanin", "gradjanka", "dete"];
 // What a window starts with, from its first scene: the fire, the oak
 // ("none" still growing, "leaning" by the door, "in" the fire), the straw
 // (0–1, how far it is spread) and the bundles on the tree.
@@ -410,6 +516,22 @@ function chooseRoles(cards, st, pass) {
   const others = byTop(pool, (c) => c.el !== st.hearthEl && c.width >= 90).sort((a, b) => dist(a) - dist(b));
   if (!has(st.doorEl)) st.doorEl = others.length ? others[0].el : st.hearthEl;
   if (!has(st.thirdEl)) st.thirdEl = (others.find((c) => c.el !== st.doorEl) || others[0] || {}).el || st.hearthEl;
+  // the churchyard: another card, wide and with room enough above it for the
+  // church: no card over it within YARD_H, and the room the card measured
+  // under the keep-clear line when it knows it (none: the town's fire is
+  // not shown this window, and the straw hunt plays instead)
+  if (!has(st.churchEl)) {
+    const around = DECOR.all && DECOR.all.length ? [...cards, ...DECOR.all] : cards; // every measured card, platform or not
+    const wide = others.filter((c) => c.width >= YARD_W + YARD_ROOM && yardRoom(c, around));
+    st.churchEl = (wide.find((c) => c.el !== st.doorEl && c.el !== st.thirdEl) || wide.find((c) => c.el !== st.doorEl) || wide[0] || {}).el || null;
+  }
+}
+// Is there room above card c for the churchyard (YARD_H and a little)? No
+// other card's body in the strip above it, and its own measured room (when
+// the card carries one) at least as tall.
+function yardRoom(c, cards, h = YARD_H + 4) {
+  if (c.room != null && c.room < h) return false;
+  return !cards.some((o) => o !== c && o.el !== c.el && o.top + (o.height || 0) > c.top - h && o.top < c.top - 2 && o.left < c.left + c.width && o.left + o.width > c.left);
 }
 const onRole = (st, role) => (cards) => {
   if (!cards.some((c) => c.el === st[role])) chooseRoles(cards, st, null);
@@ -445,11 +567,10 @@ function hearthDecor(run, st, S, data) {
     draw: (box) => {
       const dt = box.data, hx = Math.round((box.w - S.hearth.w) / 2), hy = box.h - S.hearth.h;
       const f = (dt.lit ? 1 : 0) + (dt.cover === "snow" ? 2 : dt.cover === "frost" ? 4 : 0);
-      box.el.innerHTML = (dt.lit ? `<div class="lt" style="position:absolute;inset:0"><div class="hg" style="position:absolute;inset:0;opacity:${dt.breathe ? 0.62 : 0.25}">${glowHtml(46, box.w / 2, hy + 14)}</div></div>` : "")
+      box.el.innerHTML = (dt.lit ? `<div class="lt" style="position:absolute;inset:0"><div class="hg" style="position:absolute;inset:0;opacity:${dt.breathe ? 0.62 : 0.25}">${steadyGlowHtml(46, box.w / 2, hy + 14)}</div></div>` : "")
         + frameHtml(S.hearth, f, hx, hy, { cls: "hb" })
         + (dt.lit ? frameHtml(S.flame, dt.low ? 3 : 0, hx + 2, hy + 2, { cls: "hf" }) : "");
-      const g = box.el.querySelector(".glow"), hg = box.el.querySelector(".hg"), img = box.el.querySelector(".hf img");
-      if (g) g.style.animation = "none"; // steady: only the slow breath below
+      const hg = box.el.querySelector(".hg"), img = box.el.querySelector(".hf img"); // the glow steady: only the slow breath below
       if (hg && dt.breathe) hg.animate([{ opacity: 0.55 }, { opacity: 0.7 }], { duration: 2400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
       if (img) run.loop(img, S.flame.w, 1140, 3, dt.low ? 3 : 0);
       if (dt.fade && performance.now() - dt.fade < 300) for (const el of box.el.querySelectorAll(".lt, .hf")) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2000, easing: "ease-in" });
@@ -496,6 +617,44 @@ function treeDecor(run, st, S) {
     },
     grow: fadeIn(600),
   });
+}
+// The churchyard at its card's left: the church, and right of it the town's
+// fire (the pile with the twigs laid so far, the flames cycling at 380 ms a
+// frame like the hearth's, a small glow at a fixed opacity that never
+// pulses). The townspeople stand on the fire's right, so the card needs
+// YARD_ROOM px more.
+const YARD_W = 104, YARD_H = 60, FIRE_X = 60, YARD_ROOM = 120; // px: the box; the fire's left edge in it; room right of it
+function yardDecor(run, st, S) {
+  return run.decorate({
+    id: "bozic-churchyard", zone: "top-left", w: YARD_W, h: YARD_H, inset: 8, sink: 2, pick: onRole(st, "churchEl"),
+    draw: (box) => {
+      const c = box.ctx || st.ctx, F = yardFire(c), py = box.h - S.pile.h;
+      box.el.innerHTML = frameHtml(S.church, churchFrame(c), 0, box.h - S.church.h, { cls: "ch" })
+        + `<div class="yg" style="position:absolute;left:0;top:0;opacity:${F.glow}">${steadyGlowHtml(40, FIRE_X + S.pile.w / 2, py + 16)}</div>`
+        + frameHtml(S.pile, Math.min(4, st.twigs || 0), FIRE_X, py, { cls: "yp" })
+        + frameHtml(S.flame, F.low ? 3 : 0, FIRE_X + 2, py + 2, { cls: "yf" });
+      const img = box.el.querySelector(".yf img");
+      if (img) run.loop(img, S.flame.w, 1140, 3, F.low ? 3 : 0);
+    },
+    grow: fadeIn(1200),
+  });
+}
+// One ember from the churchyard's fire; and one every yardFire().gap ms
+// while the churchyard is shown.
+function yardEmber(run, b, S, ctx) {
+  const r = emberRise(ctx);
+  rise(run, b.el, S.ember, FIRE_X + S.pile.w / 2 + (Math.random() * 8 - 4), b.h - S.pile.h + 10, { up: r.up, ms: 2200 + Math.random() * 600, dx: r.dx * (0.7 + Math.random() * 0.3) + (Math.random() * 6 - 3), cls: "em" });
+}
+function yardEmbers(run, st, S) {
+  if (st.yardTicking) return;
+  st.yardTicking = true;
+  const tick = () => {
+    if (run.dead) return;
+    const b = st.yardD && !st.yardD.dead && firstBox(st.yardD);
+    if (b && DECOR.state === "shown" && b.el.isConnected) yardEmber(run, b, S, st.ctx);
+    run.later(yardFire(st.ctx).gap, tick);
+  };
+  run.later(400, tick);
 }
 // Where a bundle hangs on the tree (viewport px, its foot), spot k.
 const spotAt = (t, k, bu) => { const [x, y] = TREE_SPOTS[Math.min(k, TREE_SPOTS.length - 1)]; return { x: t.l + 2 * x + 3, y: t.y + 2 * y + 2 + bu.h }; };
@@ -579,8 +738,12 @@ const CAST = {
   komsinica: { snow: "bakaSnow", shades: "bakaShades", umb: [8, -16], mouth: [6, 10] },
   unuk: { snow: "unukSnow", shades: "unukShades", umb: [2, -18], mouth: [4, 8] },
   unuka: { snow: "unukaSnow", shades: "unukShades", umb: [2, -18], mouth: [4, 8] },
+  gradjanin: { snow: "polozajnikSnow", shades: "polozajnikShades", umb: [8, -16], mouth: [6, 12] },
+  gradjanka: { snow: "bakaSnow", shades: "bakaShades", umb: [8, -16], mouth: [6, 10] },
+  dete: { snow: "unukSnow", shades: "unukShades", umb: [2, -18], mouth: [4, 8] },
 };
-const PINS = { oak: [-20, 6], armful: [14, 18], sieve: [22, 18], bundle: [12, 8] };
+// The twig in the hanging front hand, by figure.
+const PINS = { oak: [-20, 6], armful: [14, 18], sieve: [22, 18], bundle: [12, 8], twig: { gradjanin: [16, 12], gradjanka: [16, 10], dete: [10, 4] } };
 const pin = (img, on) => { img.style.opacity = on ? "" : "0"; return img; };
 // Show or hide what a figure carries (data-look), with a short fade in.
 function showPin(run, a, look, on) {
@@ -600,6 +763,7 @@ function dressAs(run, S, kind, look, w = {}) {
     if (kind === "baka") pin(run.wear(el, S.sieve, ...PINS.sieve, "sieve"), false);
     if (kind === "baka" || kind === "deda") pin(run.wear(el, S.armful, ...PINS.armful, "armful"), w.armful);
     if (kid) pin(run.wear(el, S.bundle, ...PINS.bundle, "bundle"), w.bundle);
+    if (PINS.twig[kind]) pin(run.wear(el, S.twig, ...PINS.twig[kind], "twig"), w.twig);
     LOOKS.dress(run, el, look, { umbrella: c.umb, strips: { snow: S[c.snow], shades: S[c.shades] }, glow: 70, mouth: w.lead ? c.mouth : null });
   };
 }
@@ -817,6 +981,57 @@ async function strawHunt(run, st, S, ctx, side) {
     for (const a of kids) if (!(await C.exit(a, d))) return;
     C.pose(baka, 0, d);
     if (await C.walk(baka, L, L.x1)) await C.exit(baka, d);
+  });
+}
+// Lead-up, dusk (once the household's fire is lit): the churchyard. The
+// townspeople come one after another, each with a twig of oak tied with
+// straw, put it from close by on the one fire beside the church, a short
+// small arc from the hand (the pile grows,
+// one ember rises; the flames stay as they are) and step back to stand by
+// it, the child nearest, a while; then they go home the way they came.
+// They come from the right, the side away from the church, so nobody
+// crosses the fire or stands on the church. Without the churchyard's card they only walk by
+// with their twigs along the bottom.
+const LAY = { gradjanin: PO.clasp, gradjanka: BK.throw, dete: KF.carry }; // the arm out over the fire
+const HAND = { gradjanin: 20, gradjanka: 22, dete: 12 }; // px from the top to that hand
+const STAND = { gradjanin: 0, gradjanka: 0, dete: KF.stand };
+async function churchyard(run, st, S, ctx, side) {
+  const look = LOOKS.of(ctx), yard = where(st.yardD), cards = walkCards(run, look), c = yard && cards.find((q) => q.el === yard.el);
+  if (!c) return household(run, S, ctx, { side, cast: TOWN.map((kind) => [kind, { twig: true }]), slip: false, gap: 30 });
+  const fire = { l: yard.l + FIRE_X, r: yard.l + FIRE_X + S.pile.w, x: yard.l + FIRE_X + S.pile.w / 2 };
+  const L = cardLeg(c, -1, 26), d = -1, k = look.hurry ? LOOKS.HURRY : 1, at = (x) => onLeg(L, x);
+  // where each lays its twig (right of the fire) and then stands: the first
+  // further back, side by side with a little gap, each by its own width
+  const gap = (i, j) => (S[TOWN[i]].w + S[TOWN[j]].w) / 2 + 4;
+  const near = at(fire.r + 12), mid = at(fire.r + 12 + gap(2, 1)), ends = [at(fire.r + 12 + gap(2, 1) + gap(1, 0)), mid, near];
+  const topY = yard.y + yard.h - S.pile.h + 18; // the pile's top
+  return castPass(run, { side: d, legs: [L], speed: 50 * k, cycle: 520 / k }, async (C) => {
+    const M = TOWN.map((kind, i) => C.actor(S[kind], kind, { dress: dressAs(run, S, kind, look, { twig: true, lead: i === 0 }) }));
+    const come = async (a, i) => {
+      const kind = TOWN[i];
+      if (!(await C.wait(i * 1800)) || !(await C.drop(a, L, L.x0, d)) || !(await C.walk(a, L, near))) return false;
+      C.pose(a, LAY[kind], d);
+      showPin(null, a, "twig", false);
+      const hand = handOf(a, HAND[kind]), t = C.actor(S.twig, "twig");
+      C.place(t, hand.x, hand.y, d);
+      const ok = await C.lob(t, fire.x + (i - 1) * 6, topY, 6, { up: 320, down: 320 });
+      t.el.remove();
+      if (!ok) return false;
+      st.twigs = (st.twigs || 0) + 1;
+      DECOR.redraw(st.yardD);
+      const b = firstBox(st.yardD);
+      if (b) yardEmber(run, b, S, ctx);
+      C.pose(a, STAND[kind], d);
+      if (!(await C.wait(500))) return false;
+      if (Math.abs(ends[i] - a.x) > 1 && !(await C.walk(a, L, ends[i]))) return false;
+      C.pose(a, STAND[kind], face(a, fire.x));
+      return true;
+    };
+    if (!(await Promise.all(M.map(come))).every(Boolean)) return;
+    // they stand by the fire a while
+    if (!(await C.wait(4000))) return;
+    // home, the way they came
+    await Promise.all(M.map((a, i) => C.wait(i * 300).then((go) => go && C.walk(a, L, L.x0)).then((ok) => ok && C.exit(a, -d))));
   });
 }
 // A cheep rising from a pecking child (it stands for the sound).
@@ -1060,12 +1275,16 @@ function calm(run, st, S, ctx, side) {
   const kind = ctx.part === "day" && (ctx.dayIndex || 0) < 2 ? "polozajnik" : "deda", look = LOOKS.of(ctx);
   return cardPass(run, { sprite: S[kind], name: kind, side, look, dress: dressAs(run, S, kind, look, { lead: true }) });
 }
-const SCENES = { cutting, toDoor, carryIn, strawHunt, visitor, bread, farewell, neighbours, strawOut, calm };
+const SCENES = { cutting, toDoor, carryIn, strawHunt, churchyard, visitor, bread, farewell, neighbours, strawOut, calm };
 
 // ---- one sequence
-// The window's decorations for this scene (made once, redrawn when their look changes).
+// The window's decorations for this scene (made once, redrawn when their
+// look changes) → the scene to play (the straw hunt when no card can take
+// the churchyard).
 function setup(run, st, S, ctx, scene) {
   chooseRoles(DECOR.forDecor(run.owner), st, new Set(DECOR.forPass(run.owner).map((c) => c.el)));
+  if (scene === "churchyard" && !st.churchEl) scene = "strawHunt";
+  if (scene === "churchyard" && !st.yardD) st.yardD = yardDecor(run, st, S);
   const lead = ctx.part === "lead", i = ctx.dayIndex || 0, H = hearthFrame(ctx, scene, st.lit), look = { lit: st.lit, low: H.low, cover: H.cover, breathe: H.breathe, fade: 0 };
   if (!st.hearth) st.hearth = hearthDecor(run, st, S, look);
   else if (["lit", "low", "cover", "breathe"].some((k) => st.hearth.data[k] !== look[k])) { Object.assign(st.hearth.data, look); DECOR.redraw(st.hearth); }
@@ -1082,16 +1301,19 @@ function setup(run, st, S, ctx, scene) {
     if (!st.tableD) { st.tableF = f; st.tableD = tableDecor(run, st, S); } else if (st.tableF !== f) { st.tableF = f; DECOR.redraw(st.tableD); }
   }
   if (ctx.part === "day" && i === 2 && !st.treeD) st.treeD = treeDecor(run, st, S);
+  return scene;
 }
 async function play(run, ctx) {
-  const S = sprites(), seq = run.bz ? run.bz.seq : 0, scene = sceneOf(ctx, seq, run.bz);
-  const st = run.bz || (run.bz = { ...memOf(ctx, scene), seq: 0 });
+  const S = sprites(), seq = run.bz ? run.bz.seq : 0;
+  let scene = sceneOf(ctx, seq, run.bz);
+  const st = run.bz || (run.bz = { ...memOf(ctx, scene), seq: 0, twigs: 0 });
   st.seq++;
   st.ctx = ctx;
   st.gap = emberGap(ctx);
-  setup(run, st, S, ctx, scene);
+  scene = setup(run, st, S, ctx, scene);
   if (!(await run.settle(1500))) return;
   embers(run, st, S);
+  if (st.yardD) yardEmbers(run, st, S);
   const t0 = performance.now();
   await SCENES[scene](run, st, S, ctx, seq % 2 ? -1 : 1);
   const rest = 12000 - (performance.now() - t0);
@@ -1102,6 +1324,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "bozic-rs",
   name: "Božić",
+  since: "0.2.6",
+  about: "Serbian Christmas falls on 7 January. A young oak branch is brought into the house with straw for the floor, and the first visitor of the morning stirs the fire for luck.",
   cultures: ["serbia"],
   region: "nationwide",
   // 7–9 January (25–27 December of the Julian calendar), each feast day with
@@ -1121,7 +1345,7 @@ defineSeason({
     decor: { name: "the hearth", id: "bozic-hearth", min: 1 },
   },
   internals: {
-    BZ_PAL, NB_PAL, DEDA, POLO, BAKA, KOMSINICA, UNUK, UNUKA, D, PO, BK, KF, SAPLING, OAK, OAK_CARRIED, HEARTH, FLAME, EMBER, STRAW, SHEAF, TABLE, TREE, TREE_SPOTS, BUNDLE, ART, sprites,
-    sceneOf, hearthFrame, emberGap, STIR, emberRise, slipFor, punchline, oakFrame, saplingFrame, strawFrame, sheafFrame, treeFrame, bundleFrame, tableFrame, bundlesAt, bundlesPer, strokes, memOf,
+    BZ_PAL, NB_PAL, TOWN_PAL, TOWNW_PAL, TOWNK_PAL, CHURCH, PILE, TWIG, TOWN, YARD_W, YARD_H, FIRE_X, YARD_ROOM, yardRoom, chooseRoles, DEDA, POLO, BAKA, KOMSINICA, UNUK, UNUKA, D, PO, BK, KF, SAPLING, OAK, OAK_CARRIED, HEARTH, FLAME, EMBER, STRAW, SHEAF, TABLE, TREE, TREE_SPOTS, BUNDLE, ART, sprites,
+    sceneOf, hearthFrame, emberGap, STIR, emberRise, slipFor, punchline, oakFrame, saplingFrame, strawFrame, sheafFrame, treeFrame, bundleFrame, tableFrame, bundlesAt, bundlesPer, strokes, memOf, churchFrame, yardFire,
   },
 });

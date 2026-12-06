@@ -1027,6 +1027,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "prvi-maj-rs",
   name: "Prvi maj",
+  since: "0.2.6",
+  about: "On 1 May Serbians go out early to the parks, woods and lakes for the May Day outing. Families set up tents, spread blankets and light the grill.",
   cultures: ["serbia"],
   date: DATE.fixed(5, 1, 5, 2),
   region: "nationwide",

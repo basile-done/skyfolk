@@ -322,6 +322,8 @@ async function fireflies(run, ctx) {
 defineSeason({
   id: "fireflies",
   name: "Fireflies",
+  since: "0.2.1",
+  about: "An everyday show: on a clear, mild night without a holiday, fireflies drift over the dashboard while a cat tries to catch one.",
   weather: WHEN, // a clear or partly cloudy night in the mild, warm or hot band (and no holiday on the date)
   play: fireflies,
   art: ART,

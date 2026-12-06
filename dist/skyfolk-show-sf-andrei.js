@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "sf-andrei": built from src/seasons/sf-andrei.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "sf-andrei": built from src/seasons/sf-andrei.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "sf-andrei";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, frameHtml, grid, keepClear, lazyArt, out, puff, px, shown } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, frameHtml, grid, keepClear, lazyArt, out, puff, px, shown } = K;
 { // the show's own code
 // sf-andrei: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
@@ -582,6 +582,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "sf-andrei",
   name: "Sfântul Andrei",
+  since: "0.1.0",
+  about: "Sfântul Andrei, on 30 November, is a night of old beliefs in Romania. Garlic is hung to keep wolves and spirits away, and wheat is sown in a dish to foretell the coming year.",
   cultures: ["romania"],
   date: DATE.fixed(11, 30),
   region: "nationwide",

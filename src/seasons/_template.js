@@ -22,10 +22,12 @@
 //   - The host stays idle: no Home Assistant calls, no fetch, no storage,
 //     no timers or listeners outside `run` (they would outlive the window).
 //   - Original pixel art only, embedded below as rows of palette characters.
-//     Always a character, unless showing it would be offensive; then a
-//     stand-in from the tradition that cannot be mistaken for the figure
-//     left out. No clergy or sacred figures, no copyrighted characters, no
-//     flags of other countries, no real people.
+//     Always a character, and nothing controversial or insulting. Religious
+//     and traditional figures and pageant roles that are part of how the day
+//     is celebrated are in scope, drawn respectfully; the rite is not acted
+//     out. A stand-in only where a figure would offend, mock or be contested,
+//     never mistakable for it. No copyrighted characters, no flags of other
+//     countries, no real people.
 //   - Tell a different beat in lead / day / after; keep the spirit of the
 //     holiday rather than a one-day doodle.
 //   - Animate transform and opacity only. Card-tied things go through
@@ -52,7 +54,7 @@ const ART = { hero: { frames: MY_CHARACTER, pal: MY_PAL } };
 const sprites = lazyArt(ART); // painted once, the first time the season plays
 
 // ---- the story: one sequence per call; the scheduler repeats it for the
-// window (seasonal_run minutes). ctx: the weather (family, band, phase,
+// window (a minute, or play_minutes with breaks). ctx: the weather (family, band, phase,
 // temperature, feelsLike, dark, condition, date) and the beat (part:
 // "lead" | "day" | "after", dayIndex, partDays, daysToDay, daysFromDay).
 async function play(run, ctx) {
@@ -76,6 +78,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "my-holiday",
   name: "My holiday",
+  since: "0.2.8", // the release this show first ships in (dev/SEASONS.md, "since")
+  about: "What the holiday is, in one or two short plain sentences of your own.", // shown by the "what's on today" card (dev/SEASONS.md, "about")
   cultures: ["romania"], // the calendars that preselect it (keys of CULTURES in core/80-seasons.js)
   date: DATE.fixed(6, 15), // or DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.nthWeekday(5, 0, 2), …
   region: "nationwide", // where it is kept: "nationwide", or the regions by name, broadest first: ["Muntenia", "Dobrogea"]

@@ -739,6 +739,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "caloianul",
   name: "Caloianul",
+  since: "0.2.2",
+  about: "Caloianul is an old rain custom of the south. Girls shape a small clay doll, bury it under flowers and later set it on the water, so that the rain will come for the crops.",
   cultures: ["romania"],
   // The third Tuesday after Orthodox Easter (day 16), the Wednesday, and the
   // Thursday the doll goes down the water. Paparuda's day is the same

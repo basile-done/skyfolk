@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "paparuda": built from src/seasons/paparuda.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "paparuda";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, PARTS, actorAt, arcFrames, breather, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, flyby, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, lazyArt, legDir, orthodoxEaster, out, platforms, puff, px, route, routeStops, routeVia, setFrame, snowTop, spotFrame, stamp, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, PARTS, actorAt, arcFrames, breather, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, flyby, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, lazyArt, legDir, line, orthodoxEaster, out, platforms, puff, px, route, routeStops, routeVia, setFrame, snowTop, spotFrame, stamp, sweat, wearFrame } = K;
 { // the show's own code
 // paparuda: Paparuda, the rain-calling dance (third Thursday after Orthodox Easter): leaves cut and buckets filled on the eve, a leaf-clad child doused at every house on the day, the gifts shared after.
 //
@@ -788,7 +788,7 @@ async function play(run, ctx) {
   setScene(run, S, st, P, ctx, legs);
   if (calm) await group(run, S, st, P, ctx, side, step, legs);
   // The leaves float away along the bottom once the group has left the cards
-  // (a flyby during a card pass would be ended by the pass's scroll halt).
+  // (the raft waits for the group; a scroll no longer ends a flyby).
   if (P.raft && !(await raftBy(run, S, -side))) return;
   await run.sleep(1200 + Math.random() * 600);
 }
@@ -796,6 +796,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "paparuda",
   name: "Paparuda",
+  since: "0.2.2",
+  about: "Paparuda is a rain-calling dance of the south. A child dressed in green leaves dances from house to house and the hosts pour water over them, so that the summer rain will come.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(18), // the third Thursday after Orthodox Easter (Easter Sunday + 4 is the first)
   region: ["Muntenia", "Oltenia", "Dobrogea"],

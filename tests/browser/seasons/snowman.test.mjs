@@ -6,7 +6,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, capsSettled, only } from "../lib/helpers.mjs";
+import { until, capsSettled, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const PLAIN = { ...only("snowman"), preview: { date: "2026-11-29" } }; // no holiday (the others switched off)
@@ -58,7 +58,7 @@ describe("snowman", () => {
       return { melting, men: T.decor("snowman").length, stage: !!T.stage(), caps: !!T.capsEl(), run: __count_by("run") };
     });
     assert.deepEqual(r, { melting: true, men: 0, stage: false, caps: true, run: 0 });
-  }, { mode: "window", cfg: { ...PLAIN, seasonal_run: 0.25 }, timeout: 90000 });
+  }, { mode: "window", cfg: { ...PLAIN, ...rhythm(0.25) }, timeout: 90000 });
 
   h.test("not while a holiday is on: on 25 Dec in snow Christmas plays", async (p) => {
     await until(p, () => T.stage(), null, 8000);

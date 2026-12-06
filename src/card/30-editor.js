@@ -84,15 +84,26 @@ class SkyfolkEditorShell extends HTMLElement {
 
   disconnectedCallback() {
     EDITOR.shells.delete(this);
+    // The today card's editor closed (Save or Cancel): a transient key the
+    // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
+    if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
   }
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
+// The "what's on today" card's editor: the same editor, editing the Skyfolk
+// card's settings (docs/DECISIONS.md, "The 'what's on today' card").
+class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
+  get _today() {
+    return true;
+  }
+}
+if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
 // A preview picked in the editor ("mos-nicolae:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
 // has played, for at most two minutes from the pick, or until a cancel
 // (null). Once a window has started nothing is looked at or expires until it
-// ends (a long seasonal_run, a dialog closed late): motion stays forced for
+// ends (a long play_minutes, a dialog closed late): motion stays forced for
 // the whole window, and the force goes when play() resolves.
 const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
 function editorPreview(pick) {

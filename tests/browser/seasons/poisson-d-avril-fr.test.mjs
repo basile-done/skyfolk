@@ -9,7 +9,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, rhythm } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "poisson-d-avril-fr";
@@ -109,7 +109,7 @@ describe("Poisson d'avril", () => {
     assert.ok(await p.evaluate(() => window.__most) <= 3, "the phone's cap");
     assert.ok(await p.evaluate(() => window.__most) >= 1, "a fish was taped");
     assert.equal(await offRight(p), 0);
-  }, opts({ condition: "sunny", phase: "dawn" }, { viewport: PHONE, cfg: { ...cfg({ condition: "sunny", phase: "dawn" }), seasonal_run: 10 }, timeout: 240000 }));
+  }, opts({ condition: "sunny", phase: "dawn" }, { viewport: PHONE, cfg: { ...cfg({ condition: "sunny", phase: "dawn" }), breaks: true, play_minutes: 10 }, timeout: 240000 }));
 
   h.test("the small hours: the reader asleep sitting on a card gets a fish on the back", async (p) => {
     await until(p, (s) => __vis(s).some((a) => __af(a) === 11), READER, 30000);
@@ -153,7 +153,7 @@ describe("Poisson d'avril", () => {
     await until(p, () => !sfTest.SHOW.run, null, 90000);
     await until(p, () => T.decor("fish").length === 0, null, 5000);
     assert.equal(await p.evaluate((u) => [...document.querySelectorAll("img")].filter((i) => u.includes(i.getAttribute("src"))).length, urls), 0, "no card fish anywhere");
-  }, opts({ condition: "windy", phase: "afternoon" }, { cfg: { ...cfg({ condition: "windy", phase: "afternoon" }), seasonal_run: 0.25 }, timeout: 150000 }));
+  }, opts({ condition: "windy", phase: "afternoon" }, { cfg: { ...cfg({ condition: "windy", phase: "afternoon" }), ...rhythm(0.25) }, timeout: 150000 }));
 
   h.test("a scroll during a press: the pass hops out and the card fish fade", async (p) => {
     await until(p, (s) => document.querySelector(s), fishOn(READER), 40000);

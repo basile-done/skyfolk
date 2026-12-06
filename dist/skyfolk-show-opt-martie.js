@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "opt-martie": built from src/seasons/opt-martie.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "opt-martie";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, bob, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
 { // the show's own code
 // opt-martie: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -612,6 +612,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
+  since: "0.1.0",
+  about: "8 March is Women's Day in Romania. Children bring flowers and cards to their mothers, grandmothers and teachers.",
   cultures: ["romania"],
   date: DATE.fixed(3, 8),
   region: "nationwide",

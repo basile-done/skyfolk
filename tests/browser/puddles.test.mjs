@@ -313,14 +313,14 @@ describe("puddles: with snow caps, other decorations and characters", () => {
     assert.ok(r.seen > 0 && r.seen <= 6, `a few particles while crossing (${r.seen})`);
     assert.ok(r.z.stage > r.z.decor, `characters above the puddles (${JSON.stringify(r.z)})`);
     assert.equal(r.left, 0, "those particles are gone a second later");
-  }, base({ cfg: { ...XMAS, seasonal_run: 10 }, timeout: 120000 }));
+  }, base({ cfg: { ...XMAS, breaks: true, play_minutes: 10 }, timeout: 120000 }));
 
   h.test("on ice: no splash", async (p) => {
     const r = await santaPass(p, -3, 25000);
     assert.equal(r.ice, true);
     assert.ok(r.santa > 20, "Santa walked the cards");
     assert.equal(r.seen, 0);
-  }, base({ cfg: { ...XMAS, seasonal_run: 10 }, timeout: 120000 }));
+  }, base({ cfg: { ...XMAS, breaks: true, play_minutes: 10 }, timeout: 120000 }));
 });
 
 describe("puddles: previews", () => {

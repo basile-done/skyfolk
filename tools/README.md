@@ -79,6 +79,7 @@ The same tokens work on a real dashboard: open it with
 
 - Comma-separated, any order, at most one of each kind; `<id>[:lead|day|after[:index]]` picks the show and its beat.
 - A weather state (`sunny`, `snowy`, `fog`, …), a time of day (`night` … `dusk`), a band (`freezing` … `hot`), a number (temperature) or a date `YYYY-MM-DD` forces that input.
+- `puddles[:0-4]` forces the puddles' level (the shows' `ctx.wet`), `rising[:0|1]` the sun rising or setting, `noon[:0|1]` the hour after solar noon (the shows' `ctx.noon`).
 - `force` plays even under reduced motion; `off` alone clears. Full table: `dev/DEVELOPER.md`, "Preview from the page address".
 
 ## Privacy check

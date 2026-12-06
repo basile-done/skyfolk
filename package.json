@@ -1,6 +1,6 @@
 {
   "name": "skyfolk",
-  "version": "0.2.6",
+  "version": "0.2.8",
   "private": true,
   "description": "Skyfolk, a Home Assistant dashboard card: a living weather sky behind the dashboard and small pixel-art holiday shows on the cards. This package is only the build and the tests (npm run build writes dist/skyfolk.js); nothing from it is installed in Home Assistant.",
   "license": "MIT",
@@ -17,9 +17,12 @@
     "build:check": "node dev/build.mjs --check",
     "build:dev": "node dev/build.mjs --dev",
     "build:test": "node dev/build.mjs --test",
-    "test:unit": "node dev/build.mjs --test && node --test \"tests/unit/**/*.test.mjs\"",
+    "test:unit": "node tests/tools/unit-shards.mjs --all",
+    "test:unit-shard": "node tests/tools/unit-shards.mjs --run",
     "test:browser": "node dev/build.mjs --test && node --test --test-concurrency=2 \"tests/browser/**/*.test.mjs\"",
-    "test:shard": "node dev/build.mjs --test && node tests/tools/shards.mjs --run",
+    "test:shard": "node tests/tools/shards.mjs --run",
+    "test:full": "node tests/tools/full-run.mjs",
+    "test:setup": "playwright install chromium",
     "test": "npm run test:unit && npm run test:browser",
     "hooks": "node tools/install-hooks.mjs",
     "baseline": "node dev/build.mjs --test && node tests/tools/make-baseline.mjs"

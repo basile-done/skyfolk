@@ -1,0 +1,24 @@
+Sunday morning: the run and the copied leap, a greeting at the door | caretos-pt:day:0,sunny,morning,cool,10
+Sunday dawn: the mask goes on at the door, the child copies the swing | caretos-pt:day:0,sunny,dawn,cold,4
+Sunday dusk: a slower round by the lit window | caretos-pt:day:0,cloudy,dusk,cool,8
+Sunday small hours: one walks home, the mask off, in at the door | caretos-pt:day:0,clear-night,night,rising,cool,5
+Monday dawn: a Careto comes out of the door, the child waiting | caretos-pt:day:1,sunny,dawn,cold,4
+Monday afternoon: let in, the house rings, the children outside | caretos-pt:day:1,partlycloudy,afternoon,cool,10
+Monday dusk: the gathering, the scroll's first lengths | caretos-pt:day:1,cloudy,dusk,cool,8
+Monday night: the scroll from the balcony, down to the card top | caretos-pt:day:1,clear-night,night,cool,6
+Monday, small hours: the forgotten scroll | caretos-pt:day:1,clear-night,night,rising,cool,5
+Tuesday dawn: the child knocks, mask on, off they run | caretos-pt:day:2,sunny,dawn,cold,4
+Tuesday afternoon: the last round, the long swing | caretos-pt:day:2,sunny,afternoon,mild,18
+Tuesday dusk: the mask comes off | caretos-pt:day:2,cloudy,dusk,cool,10
+Tuesday dusk in snow: one more swing at the sky | caretos-pt:day:2,snowy,dusk,freezing,-3
+Tuesday dusk, fair and mild: fanned with the mask | caretos-pt:day:2,sunny,dusk,mild,16
+Tuesday night: the suit on its peg | caretos-pt:day:2,clear-night,night,cool,6
+Tuesday small hours: the full peg, the neighbour looks out | caretos-pt:day:2,clear-night,night,rising,cool,5
+Snow: the shake | caretos-pt:day:0,snowy,morning,freezing,-5
+Rain: wet wool, no umbrellas | caretos-pt:day:0,rainy,morning,cool,9
+Storm: sheltering in the house | caretos-pt:day:1,lightning-rainy,afternoon,mild,13
+Wind: tufts fly | caretos-pt:day:0,windy,morning,cool,10
+Fog: the lit window | caretos-pt:day:0,fog,morning,cool,7
+Frost: the leader's slip, breath from the mask | caretos-pt:day:0,sunny,morning,freezing,-4
+Heat: masks off at every stop | caretos-pt:day:2,sunny,afternoon,hot,33
+Sunday evening: by lantern glow, the mask against the night | caretos-pt:day:0,clear-night,night,cool,6

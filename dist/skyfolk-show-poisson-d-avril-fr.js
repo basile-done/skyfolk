@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "poisson-d-avril-fr": built from src/seasons/poisson-d-avril-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "poisson-d-avril-fr": built from src/seasons/poisson-d-avril-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "poisson-d-avril-fr";
-export const helpers = ["route","spots","wind"];
+export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { CSS, DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, snowTop, spotFrame, stamp, stretchLeg, sweat, wearFrame, windOf } = K;
+const { $, CSS, DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, byTop, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, line, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, snowTop, spotFrame, stamp, stretchLeg, sweat, walkOff, wearFrame, windOf } = K;
 { // the show's own code
 // poisson-d-avril-fr: Poisson d'avril (1 April, France, nationwide; one day, no lead-up or afterglow): a child cuts paper fish at dawn and spends the day sticking them, unseen, on the backs of a newspaper reader and a postie and on the faces of the cards; each fish is found with a laugh and given back; at dusk the fish come down, and in the evening the last one is kept on a card
 //
@@ -810,6 +810,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "poisson-d-avril-fr",
   name: "Poisson d'avril",
+  since: "0.2.6",
+  about: "On 1 April French children stick paper fish on people's backs without being noticed. When the fish is found, everyone shouts \"Poisson d'avril!\"",
   cultures: ["france"],
   date: DATE.fixed(4, 1),
   region: "nationwide",

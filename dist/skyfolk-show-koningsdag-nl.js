@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "koningsdag-nl": built from src/seasons/koningsdag-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "koningsdag-nl": built from src/seasons/koningsdag-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "koningsdag-nl";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, cardLeg, cast, castPass, defineSeason, dots, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, cardLeg, cast, castPass, defineSeason, dots, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, sway, wearFrame, windOf } = K;
 { // the show's own code
 // koningsdag-nl: Koningsdag (King's Day), 27 April (the 26th when the 27th is a Sunday): spots claimed with tape and chalk on the eve and a blanket guarded by lamplight; on the day children in orange sell old toys from blankets on the card tops, a flag with its orange pennant on a house, tompouces and koekhappen; at dusk the blankets go home
 //
@@ -850,6 +850,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "koningsdag-nl",
   name: "Koningsdag",
+  since: "0.2.6",
+  about: "King's Day is the Dutch king's birthday and the whole country dresses in orange. Anyone may sell on the street that day, and children sell their old toys from a blanket.",
   cultures: ["netherlands"],
   date: DATE.fixedMoved(4, 27, 0, -1), // 27 April; the 26th when the 27th is a Sunday
   region: "nationwide",

@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "armindeni": built from src/seasons/armindeni.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "armindeni": built from src/seasons/armindeni.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "armindeni";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;
 { // the show's own code
 // armindeni: Armindeni, the May pole at the gate (1 May, everywhere in the countryside; lead-up 30 April: a villager and his wife carry a tall green-topped pole home and lay it on a card, at dusk green birch sprigs appear at the card corners; the day: they raise the pole with its wreath and red ribbon, then a fiddler plays by it while the pair dance or sit at a cloth with a jug of wormwood wine, cheese and two cups, an ox rests unyoked, dew on the cards at dawn; afterglow 2–3 May: the fiddler goes home, the cloth is folded, the pole stands on and starts to wilt beside the young wheat it waits for)
 //
@@ -727,6 +727,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "armindeni",
   name: "Armindeni",
+  since: "0.2.2",
+  about: "On 1 May villages across Romania keep Armindeni, the welcome of summer. A green branch or pole is set up at the gate, and people go out into the fields to eat, drink and dance.",
   cultures: ["romania"],
   date: DATE.fixed(5, 1),
   region: "nationwide",

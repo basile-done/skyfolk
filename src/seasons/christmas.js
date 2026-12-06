@@ -2,8 +2,10 @@
 //
 // The story, by part (plan() decides, the unit tests pin it down):
 //   lead 21–24 Dec: colindători. Day 0 one child with the Steaua (the
-//     carollers' star on a pole); day 1 two children; days 2–3 three. They
-//     walk the card tops, stop on cards to sing (notes rise, the star sways
+//     carollers' star on a pole, with the small picture that is placed in
+//     its round middle: only a gold frame round a dot of blue, too small to
+//     read, never a scene); day 1 two children; days 2–3 three. They walk
+//     the card tops, stop on cards to sing (notes rise, the star sways
 //     and twinkles) and each card they sang at gets a reward on its top (a
 //     covrig, an apple, nuts). Every day starts with more cards already
 //     rewarded and a fir tree on one card a step further dressed: bare →
@@ -94,6 +96,7 @@ const XM_PAL = {
   z: "#43291a", // dark bear fur
   q: "#b98b5e", // bear snout and paws
   t: "#d8eefc", // a clear plastic cover (the star in the rain)
+  h: "#b8862a", // the old gold of the small picture's frame in the star's middle
 };
 // Template letters → colours: { H: "k", … }.
 const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
@@ -166,16 +169,19 @@ function drummer(o = {}) {
 
 // The Steaua: an eight-pointed paper star with a round middle, ribbons and a
 // pole (13 × 24); the pole's foot (6, 23) goes in the child's front hand.
-// In the rain it wears a clear plastic cover.
+// In the round middle the carollers' star carries a small picture (an icon
+// is placed there; at this size it is only a gold frame round a dot of blue,
+// too small to read, and no scene is drawn). In the rain it wears a clear
+// plastic cover.
 const STAR = [
   "......y......",
   ".....yyy.....",
   ".rr..yyy..rr.",
   ".rrr.yyy.rrr.",
   "..rrrrrrrrr..",
-  ".yyrrnnnrryy.",
-  "yyyyrnynryyyy",
-  ".yyrrnnnrryy.",
+  ".yyrrhhhrryy.",
+  "yyyyrhuhryyyy",
+  ".yyrrhhhrryy.",
   "..rrrrrrrrr..",
   ".rrr.yyy.rrr.",
   ".rr..yyy..rr.",
@@ -783,6 +789,8 @@ async function christmas(run, ctx) {
 defineSeason({
   id: "christmas",
   name: "Christmas",
+  since: "0.1.0",
+  about: "Romanian Christmas is the season of carols. Children carry a paper star from door to door, Santa brings the gifts, and after the day the goat and the bear dance their way through the village.",
   cultures: ["romania"],
   date: DATE.fixed(12, 25),
   region: "nationwide",

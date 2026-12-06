@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "dierendag-nl": built from src/seasons/dierendag-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "dierendag-nl": built from src/seasons/dierendag-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "dierendag-nl";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, NAMES, PAL, blank, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, fr, lazyArt, legDir, onLeg, out, puff, px, rise, routeVia, shadesOn, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, NAMES, PAL, blank, bob, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, evening, fr, lazyArt, legDir, onLeg, out, puff, px, rise, routeVia, shadesOn, snowTop, spotFrame, stamp, sweat, upperCards, wearFrame } = K;
 { // the show's own code
 // dierendag-nl: Dierendag, 4 Oct (one day: a household spoils its pets: the owner gives the dog a bone and sets down a plate of fish for the cat, a child gives the rabbit a carrot; a new rope toy in the morning, the longer walk on the lead in the afternoon, home and dinner at dusk, a bedtime round at night and the pets asleep with their treats in the small hours; rain cuts the walk short and the wet dog shakes itself dry beside the cat)
 //
@@ -783,6 +783,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "dierendag-nl",
   name: "Dierendag",
+  since: "0.2.6",
+  about: "On 4 October the Dutch spoil their pets: a bone for the dog, fish for the cat, an extra carrot for the rabbit and a longer walk.",
   cultures: ["netherlands"],
   date: DATE.fixed(10, 4),
   region: "nationwide",

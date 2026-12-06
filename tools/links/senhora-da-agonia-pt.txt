@@ -1,0 +1,20 @@
+18 Aug, morning: drums, one giant, the big-head | senhora-da-agonia-pt:lead:0,sunny,morning,20
+18 Aug, afternoon: both giants turn and bow, drums | senhora-da-agonia-pt:lead:0,sunny,afternoon,22
+18 Aug, dawn: a giant is got up and tries his steps | senhora-da-agonia-pt:lead:0,sunny,dawn,15
+18 Aug, evening: a giant set down by lamplight | senhora-da-agonia-pt:lead:0,clear-night,night,rising:0,16
+18 Aug, small hours: the giants at rest, a head carried home | senhora-da-agonia-pt:lead:0,clear-night,night,rising,14
+The eve, morning: the sacks of salt | senhora-da-agonia-pt:lead:1,sunny,morning,18
+The eve, afternoon: outlines, the white base, the first colour | senhora-da-agonia-pt:lead:1,sunny,afternoon,22
+The eve, night: laying the carpet under the lamps | senhora-da-agonia-pt:lead:1,clear-night,night,rising:0,16
+The eve, wind: a tile blows, the board as a windbreak | senhora-da-agonia-pt:lead:1,windy,dusk,17
+The eve, rain: the colours run, the umbrella over the tile | senhora-da-agonia-pt:lead:1,rainy,night,rising:0,14
+The eve, storm: no laying, the board as a roof | senhora-da-agonia-pt:lead:1,lightning-rainy,dusk,14
+The day, small hours: the last motif | senhora-da-agonia-pt:day,clear-night,night,rising,14
+The day, dawn: sacks away | senhora-da-agonia-pt:day,sunny,dawn,15
+The day, morning: the street waits, the big-head waved off | senhora-da-agonia-pt:day,sunny,morning,20
+The day, afternoon: the litter crosses once, then the boats | senhora-da-agonia-pt:day,sunny,afternoon,24
+The day, afternoon, storm: no crossing, boats moored | senhora-da-agonia-pt:day,lightning-rainy,afternoon,18
+The day, afternoon, rain: the crossing over the running carpet | senhora-da-agonia-pt:day,rainy,afternoon,17
+The day, afternoon, snow: the white carpet | senhora-da-agonia-pt:day,snowy,afternoon,-2
+The day, dusk: the boats home with lamps | senhora-da-agonia-pt:day,sunny,dusk,20
+The day, evening: the walked carpet | senhora-da-agonia-pt:day,clear-night,night,rising:0,17

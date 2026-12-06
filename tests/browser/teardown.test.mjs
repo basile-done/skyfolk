@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, LATER, until, capsSettled, santaOnCard, only } from "./lib/helpers.mjs";
+import { XMAS, LATER, until, capsSettled, santaOnCard, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 const MARTISOR = { ...only("martisor"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } };
@@ -75,7 +75,7 @@ describe("teardown", () => {
       return now();
     }, base);
     assert.deepEqual(after, { ...base, anims: 0 });
-  }, { mode: "window", cfg: { ...XMAS, seasonal_run: 0.25 }, timeout: 90000 });
+  }, { mode: "window", cfg: { ...XMAS, ...rhythm(0.25) }, timeout: 90000 });
 
   h.test("taps pass through Santa and the snow caps", async (p) => {
     await capsSettled(p);
@@ -125,7 +125,7 @@ describe("teardown", () => {
     assert.ok(r.staying > 0, "its decorations are not retired by the switch");
     await until(p, () => !sfTest.SHOW.run, null, 60000);
     assert.equal(await p.evaluate(() => T.ownDecor().length), 0, "gone once the window ended");
-  }, { mode: "window", cfg: { ...MARTISOR, seasonal_run: 5 }, timeout: 120000 });
+  }, { mode: "window", cfg: { ...MARTISOR, breaks: true, play_minutes: 5 }, timeout: 120000 });
 
   h.test("the window ends while a decoration is leaving: finish() waits for that leave instead of cutting it", async (p) => {
     await p.evaluate(() => { T.ownDecor = () => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db')]; });
@@ -142,5 +142,5 @@ describe("teardown", () => {
     });
     assert.ok(r.ms >= 2100, `finish() resolved after ${Math.round(r.ms)} ms`);
     assert.deepEqual({ left: r.left, dead: r.dead, same: r.same }, { left: true, dead: true, same: true });
-  }, { mode: "window", cfg: { ...MARTISOR, seasonal_run: 5 }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...MARTISOR, breaks: true, play_minutes: 5 }, timeout: 60000 });
 });

@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "maslenita";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardLeg, cast, castPass, defineSeason, edgeLeg, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardLeg, cast, castPass, defineSeason, edgeLeg, evening, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
 { // the show's own code
 // maslenita: Maslenița (Cheese Week and Forgiveness Sunday of the Lipovan Russians of Dobrogea, Orthodox Easter −49): all week a household by the lagoon fries blini and the stack on the card grows by one a day while neighbours visit and dance (lead-up Mon–Sat: the cook's toss, two dancers singing, the elder taking one, the chain hand in hand and the Thursday arrow, a lad brought a pancake on his plate, the sister-in-law's gathering), a fishing boat on the water or pushed over the ice; on Sunday young and old meet on a card and bow to ask each other's forgiveness, then everyone dances the haravod; on Monday the pan hangs by the door and the plate is swept clean
 //
@@ -925,6 +925,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "maslenita",
   name: "Maslenița",
+  since: "0.2.2",
+  about: "Maslenița is the pancake week of the Lipovan Russians of Dobrogea, the last week before Lent. It ends on a Sunday when everyone asks each other for forgiveness.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-49), // Forgiveness Sunday, the last day before Lent
   region: "Dobrogea",

@@ -35,7 +35,7 @@ deterministic) writes the shipped files into `dist/`:
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
   toolkit, like a show file (it states the version; the core refuses
-  another). The build warns above 60 KB; the core's budget does not move.
+  another). The build warns above 500 KB; the core's budget does not move.
 - `dist/skyfolk-today.js`, the "what's on today" card (`docs/DECISIONS.md`):
   `src/today/*.js`, built the same way (its code defines `TODAY_API`,
   `{ mount, pure }`). The core keeps only the card's shell element
@@ -50,7 +50,8 @@ deterministic) writes the shipped files into `dist/`:
   (sorted; first line `// <family>: <summary>`), after the show files;
   left-over helper files are deleted the same way. The build fails when a
   helper name is also a core name or another family's, when a family uses
-  another family's name, or when a helper file declares a top-level `let`.
+  another family's name (a word in a comment counts too), or when a helper
+  file declares a top-level `let`; it warns about a helper file above 40 KB.
 - `dist/skyfolk-selftest.js` is hand-written and not touched by the build.
 
 The calendar facts come from each season file itself: the build runs it in a
@@ -104,7 +105,7 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
 at most 900 KB raw (no gzipped limit), a failing test; a show file above
-70 KB is a warning in the test output, not a failure.
+100 KB is a warning in the test output, not a failure.
 
 ## Testing options (YAML)
 
@@ -121,6 +122,7 @@ preview:                      # force any subset of the inputs
   phase: dusk                 # night | dawn | morning | afternoon | dusk
   # elevation: 3              # or a raw sun elevation in degrees ...
   # rising: false             # ... plus rising (dawn/morning vs dusk/afternoon)
+  # noon: true                # the hour after solar noon (the shows' ctx.noon)
   temperature: -4             # in the weather entity's units
   humidity: 80                # %
   wind_speed: 20              # in the weather entity's units (km/h by default)
@@ -139,7 +141,8 @@ preview:                      # force any subset of the inputs
 - `phase` and `band` win over `elevation`/`rising` and over the temperature.
   A forced `phase: night` with `rising` tells the shows which night it is
   (`rising: false` the evening, `true` the small hours); without it a forced
-  night leaves the shows' `ctx.rising` unknown (`null`).
+  night leaves the shows' `ctx.rising` unknown (`null`). A forced phase or
+  elevation also leaves `ctx.noon` unknown unless `noon` is forced too.
   Without `band`, the band comes from the (forced) temperature, humidity and
   wind through the normal feels-like calculation, so that path can be tested.
 - Forced values are merged into the entity states and then go through the
@@ -159,15 +162,18 @@ preview:                      # force any subset of the inputs
   card's own log of the real weather (docs/DECISIONS.md, "Puddles after
   rain"). The option `puddles: false` switches them off. A second Skyfolk card on
   the view is never a card for puddles, caps or characters (its strip stays clear).
-- For quick tests, shorten the schedule with `seasonal_run: 0.25` (15 s of
-  looping) and `seasonal_pause: 0.5` (30 s of rest), the smallest values.
+- For quick tests with breaks, the smallest values are `play_minutes: 1`
+  and `break_minutes: 1` (whole minutes only). The browser suites shorten
+  the minute itself (`SHOW.MINUTE` through the test hook; `rhythm()` in
+  `tests/browser/lib/helpers.mjs`); a dashboard has no such option.
 
 ## Schedule
 
 - About 1.8 s after the card appears, an **active window** starts for the
   season the calendar resolves (dev/SEASONS.md: `day` > `lead` > `after`,
   then the nearer main day; else a weather moment whose weather holds). Within it,
-  the season's sequence loops for `seasonal_run` minutes (default 1), with a
+  the season's sequence loops for one minute (with `breaks: true`, for
+  `play_minutes`, default 1, a whole number from 1 to 99), with a
   2–3 s breather between sequences. Christmas's sequence is a Santa pass,
   then 2–4 s later the sleigh. The sequence in progress when the time is up
   still finishes, so a window can run over by one sequence; then the
@@ -193,29 +199,47 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Without a sun entity** (missing, or `unavailable`/`unknown`), `sunOf()`
+  in card/20-card.js stands in a sun computed from `hass.config.latitude`
+  and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,
+  `next_midnight`), which the phase, `rising` and the date read like the
+  entity's; `_sc.sunComputed` says so, and such a card re-reads it once a
+  minute (`_sunWatch`). Without a location the old behaviour stays (the
+  afternoon, or night for `clear-night`). Without any weather entity the
+  scene's condition is `sunny` or `clear-night` (`_sc.noWeather`) and the
+  strip says "No weather entity".
 - **Shows that take turns.** When several shows are due on a date (main
   days on the same date, or lead-ups or afterglows as near to their main
   days), each window plays one of them, in turn by id: in the first window
-  after the page opens the one the clock gives (the run window, a run and
-  a pause long, that the time falls in), then the next after the one the
+  after the page opens one chosen at random (`TURN.rng`, `Math.random`; the
+  tests give their own), kept in `TURN.at`, then the next after the one the
   last window played (`TURN.at` in core/80-seasons.js; in memory, never
-  stored; a window cut short passes the turn on too). A show whose phase
+  stored; a window cut short passes the turn on too). Only holidays take
+  turns: everyday shows are never in the rotation. A show whose phase
   gate is closed, or whose file is not here, is passed over for that
   window; a running window goes on while its show is among those due
   (`dueOwn`), whoever's turn it is. The turn passing on is not a change of
-  what is due: the next show comes after the pause. All their files are
-  loaded; a look waits only for the file of the show it picks.
-- Then a **pause** of `seasonal_pause` minutes (default 3). Only weather-tied
-  decoration stays on screen during the pause (the snow caps). Then the next
-  window starts, and so on while the card stays on screen. When nothing is
-  due, the scheduler looks again after the pause too.
+  what is due: the next show comes after the rest (at once without
+  breaks). All their files are loaded; a look waits only for the file of
+  the show it picks.
+- **Without breaks** (`breaks: false`, the default) the next window starts
+  at the usual start delay (about 1.8 s, `SHOW.pauseMs`) after one ends,
+  with no cool-down. **With breaks** (`breaks: true`) a **rest** of
+  `break_minutes` (default 3, a whole number from 1 to 99) follows each
+  window. Only weather-tied decoration stays on screen between windows (the
+  snow caps). When nothing is due, the scheduler looks again after the rest,
+  or after 3 minutes without breaks (`SHOW.idleMs`). `seasonal_run` and
+  `seasonal_pause` are no longer read. `SHOW.MINUTE` (60000) is the length
+  of a minute of `play_minutes` and `break_minutes`; only the browser
+  suites change it.
 - **An idle card reacts at once.** While no window runs and a look is
   pending, the card's state updates (`set hass`, which also follows a
   preview change) are compared with what was due at the last look
   (`SHOW.due()`): the show resolved now, its part and day, whether its phase
   gate lets it play, and the phase of the day. When that changed and a show
   may play now, the next look comes forward to the usual start delay (about
-  1.8 s), still not within 60 s of the last window's end (`SHOW.nudge()`).
+  1.8 s), with breaks still not within 60 s of the last window's end
+  (`SHOW.nudge()`).
   So snow brings the snowman within seconds, a date that rolls into a
   holiday (sun.sun moving `next_midnight` on at solar midnight) starts its
   show, the next day of a story starts at once, and a part limited to some
@@ -226,13 +250,13 @@ preview:                      # force any subset of the inputs
   window (the window's own checks between sequences handle it), and when the
   window ends with something else due than what it played (the date moved
   into a holiday while the snowman played), the next look comes after the
-  60 s cool-down instead of the pause.
+  60 s cool-down (with breaks; at once without) instead of the rest.
 - Before a window the show's file must be here: the scheduler loads it and
   waits (see "Show files"). A show whose file cannot be loaded is skipped
   like a date without a show, and the next look comes after the pause.
 - A hidden tab stops everything at once. When the tab comes back, a fresh
-  window starts about 1.8 s later, but at most once a minute after the last
-  window ended (so quick tab flicks don't replay it). The same rule applies
+  window starts about 1.8 s later; with breaks, at most once a minute after
+  the last window ended (so quick tab flicks don't replay it). The same rule applies
   when the card reappears after you navigate away and back.
 - Santa passes alternate the side he enters from and start on a random one of
   the three top platforms on that side (see "The keep-clear zone"), so the
@@ -325,6 +349,21 @@ the rules are in `docs/DECISIONS.md`, "Helper files".
   `skyfolk-helpers-<family>.js` (`NAMES.helperFile`; the dev build's
   `skyfolk-dev-helpers-<family>.js`) next to the core, with its query
   string, as a show file.
+- **The families today:** `route`, `fireflies`, `tiles`, `wind`, `spots`,
+  `trail`, `tree`, `sleigh`, `midnight`, `fireworks` and `eggs` (`dev/SEASONS.md`,
+  "The toolkit"). `tree` and
+  `sleigh` are named by `christmas-us`, and the test-only show
+  `tests/fixtures/seasons/test-tree-sleigh.js` proves what no shipped show
+  uses yet (candles, `treeDress`, `wrapsOn`, `sleighAway`, a stop placed at
+  the tree's foot with a hand-over in person); their own unit and browser
+  suites run on the fixtures build. `midnight` and `fireworks` are named by
+  `silvester-de`, and `tests/fixtures/seasons/test-midnight-fireworks.js`
+  proves the rest (the clock and its strike, falling confetti, the popper,
+  every burst shape, the show's rocket picture, a near-white colour
+  swapped) the same way. `eggs` is named by `ostern-de`, and
+  `tests/fixtures/seasons/test-eggs.js` proves the rest (pastel and
+  painted eggs, eggs falling from a flyer, cracked eggs and shells). They ship in `dist/` with the rest. The build warns about a helper file above 40 KB
+  (`HELPER_WARN_KB`; a warning, not a failure).
 - **Retries, version, broken files:** a show file's rules, kept per family
   (`LOADER.state` key `helpers:<family>`). While a family's file is
   missing, the show waits (not ready, not off; its imported module is kept,
@@ -373,11 +412,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | `YYYY-MM-DD` | the effective date for seasons (a season spec still decides which season plays) |
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
+| `noon`, `noon:<0\|1>` | force the hour after solar noon (`noon` alone: yes; the shows' `ctx.noon`), or any other time (`noon:0`); combine with `afternoon` for a whole scene |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a
@@ -612,8 +652,9 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   `ShowRun` animated in `vw`/`vh`, which it marks so) is fixed to the
   screen: only the strip and the top of the screen apply to it. The
   browser conformance suite samples it for every part of every season;
-  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs`
-  covers the cases above. The sky's own layers (rain, the storm flash) are
+  the live self-test samples it for 12 s ("clear"); `keep-clear.test.mjs` and
+  `keep-clear-shows.test.mjs` (every show's main part, the strip lower
+  down) cover the cases above. The sky's own layers (rain, the storm flash) are
   weather, not part of the show, and do not count.
 
 ## Design principle: the host stays idle
@@ -661,12 +702,21 @@ for experiments in the console. Shows never run with
 `tests/README.md` has the commands and what each layer covers. In short:
 `npm test` runs the unit tests (plain Node) and the browser tests (headless
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
-unit tests and the browser suites a change touches; the full browser suite
-runs on GitHub Actions (`.github/workflows/tests.yml`, 16 parallel shards,
-~25 min) when a branch `test/<name>` is pushed, on a pull request to `main`
-or by hand, and that run is the gate before a release or a merge to `main`:
-`main` changes only through a pull request whose "Skyfolk tests" check
-passed, and a release tag is refused unless a successful run tested its files.
+unit tests and the browser suites a change touches. The full run (unit tests
+and the whole browser suite) is local: `npm run test:full` runs the GitHub
+Actions workflow's steps and its shard plan (cut into 200 shards where GitHub Actions has 20, the empty ones skipped, 40 at a time with the GPU, the first 40 started 10 s apart after one build of the test builds)
+as a plain script, and writes a summary and one log per shard
+(`tests/README.md`, "The local full run"). Run it before a merge to `main`
+or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same
+thing only for merges to `main`: on a pull request to `main` or by hand,
+never on a push to a `test/<name>` branch (that push only keeps the work on
+GitHub). `main` changes only through a pull request whose "Skyfolk tests"
+check passed, and a release tag is refused unless a successful run tested its
+files.
+
+**Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
+only dev dependency, and its Chromium, the browser the browser tests run in
+on GitHub Actions and in `npm run test:full`).
 
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
@@ -822,8 +872,8 @@ pull request to `main` with a green "Skyfolk tests" check, merge, tag the
 merge on `main`). The release workflow runs only the unit tests itself and
 refuses the tag unless a successful "Skyfolk tests" run tested its files
 (that commit, or one with the same tree, such as the merge of an up-to-date
-pull request). A beta may be tagged on a `test/<name>` commit whose push
-run passed. A tag whose release already exists fails; a
+pull request). A beta may be tagged on a `test/<name>` commit once a run
+of "Skyfolk tests" started by hand on that branch passed. A tag whose release already exists fails; a
 published release is never replaced or deleted (`DECISIONS.md`, "Release
 cadence"): fix it with the next version. A tag `vX.Y.Z-beta.N` publishes a
 pre-release.

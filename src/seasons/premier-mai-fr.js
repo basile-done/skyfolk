@@ -138,18 +138,10 @@ const SPRIG_FOOT = [1, 9]; // the stem's foot, in the hand
 
 // The buttonhole sprig (2 × 5): two bells over a stem, the red bow under it.
 const MARK = ["nn", "jG", ".G", "RR", ".R"];
-// The mark on each frame of a figure's outlined grid: two rows under the
-// collar (the first row with white and the coat colour), one pixel inside
+// The mark on each frame of a figure's outlined grid (pinOn): two rows under
+// the collar (the first row with white and the coat colour), one pixel inside
 // the coat on its front (right) side (out: that many pixels further out).
-function lapelOf(frames, coat, out = 0) {
-  return frames.map((f) => {
-    const g = blank(f[0].length + 2, f.length + 2);
-    const y = f.findIndex((r) => r.includes("n") && r.includes(coat));
-    if (y < 0) return g;
-    const xr = Math.min(f[y + 2].lastIndexOf(coat), f[y + 3].lastIndexOf(coat));
-    return stamp(g, MARK, xr - 1 + out, y + 3);
-  });
-}
+const lapelOf = (frames, coat, out) => pinOn(frames, coat, MARK, { out, row: (r) => r.includes("n") && r.includes(coat) });
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 const shadesOf = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k"), f[y].lastIndexOf("k")]; });
 
@@ -697,6 +689,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "premier-mai-fr",
   name: "Le 1er mai",
+  since: "0.2.6",
+  about: "On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street.",
   cultures: ["france"],
   region: "nationwide",
   date: DATE.fixed(5, 1),

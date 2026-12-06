@@ -1,16 +1,20 @@
-// Skyfolk 0.2.6, show file "sambra-oilor": built from src/seasons/sambra-oilor.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "sambra-oilor": built from src/seasons/sambra-oilor.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "sambra-oilor";
 export const helpers = ["tiles","trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, pen, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame, wetOf } = K;
 { // the show's own code
 // sambra-oilor: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat, never an umbrella)
 //
 // A small story over five days around the first Sunday of May, the family
-// sâmbră at a fold (not the stage festival; no blessing is shown):
+// sâmbră at a fold, not the stage festival. No blessing of the flock or the
+// milk is shown, and so no priest: the rite is not acted out. The fold's
+// milking gate is a plain herders' strungă of posts and rails with a shingle
+// lean-to; it is not a carved house gate, so it carries no carving (the
+// carved sun and rope are on Tânjaua's gate):
 //   lead 0  (Fri)  the fold goes up: the shepherd (baci) brings a rail on his
 //                  shoulder, two to four animals behind him and the dog last;
 //                  at the fold he sets the rail (the fence fills in) and turns
@@ -1159,6 +1163,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "sambra-oilor",
   name: "Sâmbra oilor",
+  since: "0.2.2",
+  about: "Sâmbra oilor is the shepherds' spring feast of Maramureș and Oaș. The flocks gather before going up to the summer pasture, and the milk of each owner's ewes is measured on a notched stick.",
   cultures: ["romania"],
   // The first Sunday of May, the gathering's usual Sunday at Huta-Certeze;
   // when it is Orthodox Easter Sunday (2027, 2032, 2040, 2043) the gathering

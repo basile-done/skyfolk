@@ -558,6 +558,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "independence-day-us",
   name: "Independence Day",
+  since: "0.2.6",
+  about: "The Fourth of July is the national holiday of the United States. Towns hold a parade in the morning, families have a cookout in the afternoon, and fireworks start when it gets dark.",
   cultures: ["usa"],
   date: DATE.fixed(7, 4),
   region: "nationwide",

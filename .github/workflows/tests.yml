@@ -1,49 +1,59 @@
 # Tests for dist/skyfolk.js (unit + browser), see tests/README.md.
 #
-# WHAT RUNS WHERE: this workflow runs the whole browser suite (~500 tests),
-# and that run is the gate before a release or a merge to main. Locally you
-# run the unit tests and the browser suites your change touches. It runs on
-# test/** branches, on pull requests to main and by hand; never on a push to
-# main (main changes only through a pull request that passed this run).
+# WHAT RUNS WHERE: the full run (unit tests and the whole browser suite,
+# ~500 tests) is done on your own machine with npm run test:full
+# (tests/tools/full-run.mjs): the same steps, the same shards and the same
+# time limits as this workflow, as a plain script. This workflow runs only
+# for merges to main: on pull requests to main (every push to one runs
+# again) and when started by hand. Pushes to test/<name> branches start
+# nothing here; they keep the work on GitHub. Never on a push to main (main
+# changes only through a pull request that passed this run).
 #
 # HOW TO START A RUN:
-#   - push a branch named test/<name> (git push origin HEAD:test/<name>);
-#     every later push to it runs again and cancels the run still going;
-#   - open a pull request to main (every push to it runs again); its branch
-#     need not be named test/<name>, which would start a second, identical
-#     run on every push;
-#   - or Actions tab -> Skyfolk tests -> Run workflow (any branch).
+#   - open a pull request to main once the local full run has passed;
+#   - or Actions tab -> Skyfolk tests -> Run workflow (any branch), for
+#     example to test a beta's commit before tagging it.
 #
-# THE GATE: the last job, named "Skyfolk tests", passes only when "unit" and
-# every browser shard passed. It is the one check the ruleset on main
+# THE GATE: the last job, named "Skyfolk tests", passes only when every unit
+# shard and every browser shard passed. It is the one check the ruleset on main
 # requires (a ruleset names checks by job name, not by workflow), and the
 # release workflow refuses a tag whose files no successful run has tested.
 #
-# JOBS: "unit" runs once (npm ci, dist/skyfolk.js is what src/ builds, unit
-# tests). "browser" then runs 16 shards in parallel, each with two browsers
-# at a time (Playwright's Chromium). The split comes from
-# tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
-# balanced by their measured duration, the two conformance files split by
-# season (SF_SEASON=<list>). Every shard reports (fail-fast off); a failing
-# shard uploads its screenshots (tests/artifacts/) as
-# skyfolk-test-artifacts-shard-<n>. To repeat one shard locally:
-# npm run test:shard -- 3/16
+# THE COUNTS AND LIMITS are set in tests/ci-config.json, the one place for
+# them: the matrices and timeout-minutes below write its values out, and
+# tests/unit/shards.test.mjs fails, naming this file and the key, when one
+# differs (the release workflow's unit limit too).
 #
-# EXPECTED TIME: ~35 min from push to result (unit ~12 min with 46
-# shows, then each
-# shard ~2 min of setup and up to ~21 min of tests, as the plan
-# estimates them: every part of every show plays in every weather; 46
-# shows); ~500 runner minutes per run (~470 of tests, ~32 of setup).
-# keep-clear.test.mjs plays every show's main part in one file, so its
-# shard is the longest whatever the count (~20 min with 46 shows). Keep
-# the longest shard well under timeout-minutes (35) below: add shards when
-# the plan grows, and split keep-clear when it nears the limit.
+# JOBS: "unit" runs 20 shards (npm ci, dist/skyfolk.js is what src/ builds,
+# its share of the unit files, from tests/tools/unit-shards.mjs: the files
+# balanced by their measured time, each heavy build file alone; npm run
+# test:unit-shard -- 3/20 repeats one), all at once. "browser" then runs 20
+# shards, all at once in one round (the Free plan starts up to 20 jobs at
+# once, and the shards start only once every unit shard has ended), each with two browsers at a time (Playwright's Chromium), each
+# writing its own test builds first. The split comes from
+# tests/tools/shards.mjs (node tests/tools/shards.mjs prints it): files
+# balanced by their measured duration; the files that loop over every show
+# (the two conformance files, keep-clear-shows and phases) split by show
+# (SF_SEASON=<list>); new files and shows are placed by it with no change
+# here. Every shard reports (fail-fast off); a failing shard uploads its
+# screenshots (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm
+# run test:full runs the same plan locally, cut into 32 shards; to repeat
+# one of these shards: npm run test:shard -- 3/20
+#
+# EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs
+# alone, ~4 min locally), then each shard ~2 min of setup and up to
+# ~21 min of tests as the plan estimates them on a local machine with 60
+# shows (~23 min with the 16 Portuguese ones; every part of every show plays
+# in every weather), in one round: ~35-40 min from push to result; ~710
+# runner minutes per run (~670 of tests, ~40 of setup). The plan's model
+# (30 s a file, 60 s a shard on top of the tests) erred by at most +12% on
+# a measured run; tests/unit/shards.test.mjs fails when the longest shard's
+# estimate plus that 12% passes timeout-minutes (35) below (shards.mjs,
+# SHARD_MINUTES), and reports when the estimate passes 25 minutes: then add
+# shards here and in CI_COUNT.
 name: Skyfolk tests
 
 on:
-  push:
-    branches:
-      - "test/**"
   pull_request:
     branches:
       - main
@@ -59,7 +69,14 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # tests/ci-config.json, unit.shardMinutes (a unit test checks they agree)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # tests/ci-config.json, unit.shards: the shard count is the number of entries
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    name: unit (shard ${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -69,18 +86,20 @@ jobs:
       - run: npm ci
       - name: dist/skyfolk.js is what src/ builds
         run: npm run build:check
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Unit tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npm run test:unit-shard -- ${{ matrix.shard }}/${{ strategy.job-total }}
 
   browser:
     needs: unit
     runs-on: ubuntu-latest
+    # tests/ci-config.json, browser.shardMinutes
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        # the shard count is the number of entries (strategy.job-total below)
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        # tests/ci-config.json, browser.shards: the shard count is the number
+        # of entries (strategy.job-total below)
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     name: browser (shard ${{ matrix.shard }})
     env:
       SF_BROWSER: chromium   # Playwright's bundled Chromium, installed below
@@ -116,7 +135,7 @@ jobs:
       UNIT: ${{ needs.unit.result }}
       BROWSER: ${{ needs.browser.result }}
     steps:
-      - name: Unit tests and every browser shard passed
+      - name: Every unit shard and every browser shard passed
         run: |
-          echo "unit: $UNIT, browser shards: $BROWSER"
+          echo "unit shards: $UNIT, browser shards: $BROWSER"
           test "$UNIT" = success && test "$BROWSER" = success

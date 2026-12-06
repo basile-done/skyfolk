@@ -327,6 +327,8 @@ async function mosNicolae(run, ctx) {
 defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
+  since: "0.1.0",
+  about: "On the night before 6 December, Romanian children polish their boots and set them out. In the morning Moș Nicolae has filled them with sweets, and sometimes leaves a twig as a gentle warning.",
   cultures: ["romania"],
   date: DATE.fixed(12, 6),
   region: "nationwide",

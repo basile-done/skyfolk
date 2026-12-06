@@ -916,6 +916,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "maslenita",
   name: "Maslenița",
+  since: "0.2.2",
+  about: "Maslenița is the pancake week of the Lipovan Russians of Dobrogea, the last week before Lent. It ends on a Sunday when everyone asks each other for forgiveness.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-49), // Forgiveness Sunday, the last day before Lent
   region: "Dobrogea",

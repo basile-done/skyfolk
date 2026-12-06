@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "quatorze-juillet-fr": built from src/seasons/quatorze-juillet-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "quatorze-juillet-fr": built from src/seasons/quatorze-juillet-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "quatorze-juillet-fr";
-export const helpers = ["route","spots","tiles","wind"];
+export const helpers = ["route","spots","tiles"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, keepClear, lazyArt, legDir, legOnCard, mirror, onLeg, out, puff, px, rise, route, routeVia, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // quatorze-juillet-fr: Le 14 juillet, 13–14 July (eve: firefighters hang blue-white-red bunting and paper lanterns on the cards and hold their ball, couples waltzing to an accordion; the day: a village band strolls the cards, a long table is set, a torchlit walk at dusk, slow soft fireworks after dark)
 //
@@ -756,6 +756,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "quatorze-juillet-fr",
   name: "Le 14 juillet",
+  since: "0.2.6",
+  about: "14 July is France's national day. Towns hold a ball on the eve, often at the fire station, then long tables, a torchlit walk and fireworks after dark.",
   cultures: ["france"],
   date: DATE.fixed(7, 14),
   region: "nationwide",

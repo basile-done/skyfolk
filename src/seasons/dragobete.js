@@ -719,6 +719,8 @@ async function dragobete(run, ctx) {
 defineSeason({
   id: "dragobete",
   name: "Dragobete",
+  since: "0.1.0",
+  about: "Dragobete, on 24 February, is the Romanian day of love. Folk belief says the birds choose their mates on this day, and young people pick the first snowdrops for each other.",
   cultures: ["romania"],
   date: DATE.fixed(2, 24),
   region: "nationwide",

@@ -23,10 +23,10 @@
  *   type: custom:skyfolk-card
  *   entity: weather.home              # optional; default: the first weather.* entity (alphabetical)
  *   sun: sun.sun                      # optional, default sun.sun (time of day)
- *   intensity: 1                      # optional 0.3–1.5, speed/strength of the animation
+ *   intensity: 100                    # optional, percent 30–150, speed/strength of the animation
  *   feels_like: true                  # optional; false = colour by the raw temperature
- *   band_strength: 1                  # optional 0.5–1.6, how far the temperature pushes the colours
- *   phase_strength: 1                 # optional 0.3–1.5, strength of the dawn/dusk tint
+ *   band_strength: 100                # optional, percent 50–160, how far the temperature pushes the colours
+ *   phase_strength: 100               # optional, percent 30–150, strength of the dawn/dusk tint
  *   bands:                            # optional upper bounds in °C (defaults shown)
  *     freezing: 0
  *     cold: 8
@@ -35,19 +35,21 @@
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
- *     cultures: [romania]             #   calendars that tick their holidays (default: romania)
- *     holidays: { rusalii: false }    #   changes to that preselection
+ *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
+ *     holidays: { rusalii: false }    #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
  *     christmas: true                 #   (the older form; shows: wins where both name one)
  *     snowman: false
- *   seasonal_run: 1                   # optional 0.25–10, minutes a show keeps looping
- *   seasonal_pause: 3                 # optional 0.5–240, minutes of rest between those
+ *   breaks: false                     # optional; true = rest between windows (default: continuous play)
+ *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
+ *   break_minutes: 3                  # optional 1–99 (whole), with breaks: minutes of rest between those
+ *   versions: { intensity: 2 }        # written by the editor for a setting above version 1; by hand with the sky's three strengths
  *
  * Sky = base(condition family) → temperature band mix → time-of-day mix.
  * Families: clear, partly, cloudy, rain, storm, snow, fog, exceptional.
  * Bands: freezing, cold, cool, mild, warm, hot (0.5 °C hysteresis).
- * Phases from sun.sun elevation/rising: night, dawn, morning, afternoon, dusk.
+ * Phases from sun.sun elevation/rising (or the sun computed from the home's location): night, dawn, morning, afternoon, dusk.
  *
  * The background is shown while this card is on screen and removed when the
  * user navigates away from the view, so other panels keep the normal theme.
@@ -58,13 +60,14 @@
  * the day itself and the afterglow (usually the 2 days after); on any date
  * the actual day of a holiday wins over another's lead-up, and a lead-up over
  * another's afterglow. A date starts at solar midnight (the sun's lowest
- * point, from the sun entity's next_midnight), not at the clock's midnight,
+ * point, from the sun entity's next_midnight, or the computed sun's), not at the clock's midnight,
  * so a night belongs to the day it began in. On dates without a holiday a weather "moment" may play
  * instead (a snowman while it snows). About 2 s after the card appears the
- * show loops for `seasonal_run` minutes, then rests for `seasonal_pause`
- * minutes, and so on while the card stays on screen; while it rests, a show
- * that becomes due (a new date, snow for the snowman) or a new part, day or
- * time of day of the show due brings the next look forward (at most once a
+ * show plays, in windows of a minute one after another; with `breaks: true`
+ * it loops for `play_minutes`, then rests for `break_minutes`, and so on
+ * while the card stays on screen; while nothing plays, a show that becomes
+ * due (a new date, snow for the snowman) or a new part, day or time of day of
+ * the show due brings the next look forward (with breaks, at most once a
  * minute after a show). One show at a time per
  * page; none when the tab is hidden or the device asks for reduced motion.
  * Shows of this release, each in its own file next to this one

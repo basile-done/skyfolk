@@ -187,7 +187,7 @@ describe("Siebenschläfertag", () => {
     r = await rec(p);
     assert.ok(r.nest.includes(4), "an ear and an eye peek out");
     assert.equal(r.nest[r.nest.length - 1], 3);
-  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", temperature: -2 }, { seasonal_run: 3 }), timeout: 120000 });
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", temperature: -2 }, { breaks: true, play_minutes: 3 }), timeout: 120000 });
 
   for (const [phase, rising] of [["morning", true], ["dusk", false], ["night", false]]) {
     h.test(`a storm, ${phase}: it dashes home to the nest under its leaf roof`, async (p) => {

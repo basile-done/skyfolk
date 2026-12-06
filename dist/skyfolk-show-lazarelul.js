@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "lazarelul";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, bob, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, line, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
 { // the show's own code
 // lazarelul: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //
@@ -806,6 +806,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "lazarelul",
   name: "Lăzărelul",
+  since: "0.2.2",
+  about: "On the Saturday before Palm Sunday, girls in Dobrogea go from house to house singing the song of Lazarus. They dance in a chain and are given eggs, flour or a coin.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Florii
   region: "Dobrogea",

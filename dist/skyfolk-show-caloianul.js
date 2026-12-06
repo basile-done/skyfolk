@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "caloianul": built from src/seasons/caloianul.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "caloianul": built from src/seasons/caloianul.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "caloianul";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, bob, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, line, nod, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // caloianul: Caloianul, the clay rain-doll (Muntenia and Dobrogea; the third Tuesday after Orthodox Easter to the Thursday; lead-up the Monday: three girls bring flowers and a lump of clay, the doll is shaped on a card and gets its red eggshell cap; Tuesday: they carry it on a board behind a reed banner and tuck it into a bed of green shoots under a blanket of flowers; Wednesday: the flowers wait, the girls look at the sky; Thursday: the doll drifts along the card tops on a board of flowers and a small cloud follows with the first fat drops; afterglow Friday and Saturday: the feast pie, flowers still drifting on the water; in real rain no umbrellas, arms up)
 //
@@ -748,6 +748,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "caloianul",
   name: "Caloianul",
+  since: "0.2.2",
+  about: "Caloianul is an old rain custom of the south. Girls shape a small clay doll, bury it under flowers and later set it on the water, so that the rain will come for the crops.",
   cultures: ["romania"],
   // The third Tuesday after Orthodox Easter (day 16), the Wednesday, and the
   // Thursday the doll goes down the water. Paparuda's day is the same

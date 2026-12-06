@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "fete-de-la-musique-fr": built from src/seasons/fete-de-la-musique-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "fete-de-la-musique-fr": built from src/seasons/fete-de-la-musique-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "fete-de-la-musique-fr";
 export const helpers = ["route","spots","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, evening, fadeIn, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setDecor, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, walkOff, windOf } = K;
 { // the show's own code
 // fete-de-la-musique-fr: Fête de la musique (France, 21 June, one day): the street closes at dawn, musicians carry their instruments in and tune, the afternoon ends with the first tune; from dusk a band on a lit stage, a violinist at a café, strollers dancing; in rain the band squeezes under the café's awning and the drops on the drum play along
 //
@@ -806,6 +806,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "fete-de-la-musique-fr",
   name: "Fête de la musique",
+  since: "0.2.6",
+  about: "On 21 June, the longest day, anyone in France may play music in the street. Bands and singers of every kind fill squares and corners until late at night.",
   cultures: ["france"],
   date: DATE.fixed(6, 21),
   region: "nationwide",

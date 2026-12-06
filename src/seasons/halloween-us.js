@@ -487,6 +487,8 @@ async function pairScene(run, ctx) {
 defineSeason({
   id: "halloween-us",
   name: "Halloween",
+  since: "0.2.6",
+  about: "On the evening of 31 October American children dress up in costumes and go from door to door asking \"Trick or treat?\" past carved pumpkins lit by candles.",
   cultures: ["usa"],
   date: DATE.fixed(10, 31),
   region: "nationwide",

@@ -3,15 +3,70 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 46 small pixel-art shows
+temperature and the time of day. Around holidays, 76 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
-from card to card and leave things behind. Today there are six calendars: 26
+from card to card and leave things behind. Today there are seven calendars: 26
 Romanian holidays (eight of them regional customs, such as the Cucii of
-Muntenia or the Tânjaua of Maramureș), five French, four American, three
-Serbian, three German and three Dutch (the lantern walk of 11 November is in
-both the German and the Dutch calendar), plus a snowman for snowy days and
+Muntenia or the Tânjaua of Maramureș), 16 Portuguese (ten of them regional,
+such as São João in Porto or the Caretos of Trás-os-Montes), eight French,
+seven American, six German, six Dutch and five Serbian (the lantern walk
+of 11 November is in both the German and the Dutch calendar), plus a snowman for snowy days and
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
+
+## Quick start
+
+1. **Install** it from the Marketplace: **Settings → Marketplace → Add from
+   link**, enter `https://github.com/basile-done/skyfolk`, open **Skyfolk**,
+   select **Install**, then reload the browser. (A manual install and the
+   details are under [Install](#install).)
+2. **Add the card:** open a dashboard, select the pencil (**Edit
+   dashboard**), then **Add card**, search for **Skyfolk** and pick it. Put
+   it at the top of a view; it takes the full width by itself.
+3. **Add the "what's on today" card** (optional, and the easy way to set
+   things up): **Add card**, search for **Skyfolk: what's on today**. It
+   says which show plays today, and tapped, what each one is about.
+4. **Open the visual editor:** while the dashboard is in edit mode, select
+   **Edit** on the "what's on today" card, or on the Skyfolk card's own
+   box (it draws the sky behind the view, so its box is easy to miss: use
+   its **⋮** menu, then **Edit**). Both open the same editor. If YAML appears
+   instead of the form, select **Show visual editor**. There you pick the
+   weather entity, add a country (with its national and regional
+   holidays), tick or untick single holidays, and preview a show with its
+   ▶ button (it plays on the dashboard once you close the dialog). **Save**
+   writes the settings into the Skyfolk card; the "what's on today" card
+   keeps nothing of its own. On a dashboard kept in YAML, Home Assistant
+   opens no card editor, so set the options in the Skyfolk card's YAML
+   (for example `shows:` with `cultures: [romania]`, see
+   [Configuration](#configuration)); the "what's on today" card says so when
+   tapped. A dashboard Home Assistant makes for you has to be taken over
+   first (**Edit dashboard**, then **Take control**).
+
+A new card starts with the calendar of your home's country when Skyfolk has
+one (otherwise no holidays are ticked, and the "what's on today" card asks
+you to pick a country in the editor).
+Everything else is optional; the options are under
+[Configuration](#configuration).
+
+## Requirements
+
+- **Home Assistant 2026.11 or later.**
+- **The Sun integration** (`sun.sun`): its elevation sets the time of day
+  (night, dawn, morning, afternoon, dusk) and the date of the shows, which
+  changes at the sun's lowest point. Most installs have it; if yours does
+  not, add it under **Settings → Devices & services → Add integration →
+  Sun**. Without it (or while it is unavailable) the card works out the
+  sun's position in the browser from the home's location (**Settings →
+  System → General**); without a location either, the sky stays in the
+  afternoon.
+- **A weather entity** (any `weather.*`, for example from the Met.no or
+  Open-Meteo integration: **Settings → Devices & services → Add
+  integration**). Without one the card plays a clear sky and its strip says
+  "No weather entity".
+
+The visual editor warns when the sun entity is missing, unavailable or unknown, and when the weather entity is missing (none at all, or the one you set).
+
+## What you see
 
 On the dashboard the card itself is a slim weather strip (condition,
 temperature, "feels like"); tapping it opens the weather entity's dialog.
@@ -115,7 +170,8 @@ type: custom:skyfolk-card
 
 Without `entity`, the card follows the first `weather.*` entity in
 alphabetical order. If there is none, the strip says "No weather entity" and
-the sky stays neutral. Dashboards written for the card's old name,
+a clear sky plays (a set entity that is missing or unavailable leaves a
+neutral sky). Dashboards written for the card's old name,
 `custom:weather-background`, keep working (an alias).
 
 **Without YAML:** add the card from the card picker ("Skyfolk") and open
@@ -135,11 +191,24 @@ differs from the defaults; options it has no control for (`bands`,
   it explains what plays on the dashboard today, phase by phase (dawn,
   morning, afternoon, dusk, night): the show or the shows taking turns,
   whether it is the day itself, a lead-up or an afterglow, the everyday
-  shows on a day without a holiday, and the weather now. It reads the
+  shows on a day without a holiday, the weather now, and a few words on
+  what each show is about. It reads the
   Skyfolk card on the same page (its shows, its date, its weather); on a
   page without one it takes the same keys from its own configuration
   (`entity`, `sun`, `shows`, `seasonal`). It needs no options:
-  `type: custom:skyfolk-today-card`.
+  `type: custom:skyfolk-today-card`. Its visual editor edits the Skyfolk
+  card's options and, on Save, writes them into the Skyfolk card's entry
+  (two saves of the dashboard: Home Assistant's own, then the move); the
+  editor names the Skyfolk card it edits (the first one drawing, on this
+  view or another) and says why when it cannot save (no Skyfolk card yet,
+  a dashboard made by a strategy or by Home Assistant). On a dashboard
+  kept in YAML Home Assistant opens no card editor at all: the card's line
+  and its tap dialog say how to set the Skyfolk card's YAML instead
+  (`shows:` with `cultures: [...]`), and for a dashboard made by a strategy
+  or by Home Assistant, to take control first. Undo in Home Assistant's
+  edit mode takes back one save at a time, so a Save from this editor
+  takes two undos; after one, the card says that settings are waiting in
+  it.
 
 **About the Calendars.** Holidays are grouped into Calendars, and into
 national and regional ones, only to make picking easier. The grouping says
@@ -152,10 +221,11 @@ A fuller example:
 type: custom:skyfolk-card
 entity: weather.home
 sun: sun.sun
-intensity: 0.8
+intensity: 80
 shows:
   holidays: { rusalii: false }
   everyday: { snowman: false }
+versions: { intensity: 2 }
 ```
 
 All options:
@@ -163,20 +233,25 @@ All options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
-| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). |
-| `intensity` | `1` | Speed and strength of the sky's animation, 0.3–1.5. |
+| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. |
+| `intensity` | `100` | Speed and strength of the sky's animation, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { intensity: 2 }` (below). |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
-| `band_strength` | `1` | How far the temperature pushes the colours, 0.5–1.6. |
-| `phase_strength` | `1` | Strength of the dawn and dusk tint, 0.3–1.5. |
-| `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C; above `warm` is hot. Give only the keys you want to change. |
+| `band_strength` | `100` | How far the temperature pushes the colours, in percent: a whole number from 50 to 160. Set by hand, it needs `versions: { band_strength: 2 }`. |
+| `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
+| `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the Romanian calendar, every show on | Which shows play. `cultures`: the calendars whose holidays are ticked (`romania`, `france`, `germany`, `netherlands`, `serbia`, `usa`; for example `[romania]` or `[france, germany]`; `[]` for none). `holidays`: changes to that, e.g. `{ rusalii: false }`. `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
-| `seasonal_run` | `1` | Minutes a show keeps playing in one go, 0.25–10. |
-| `seasonal_pause` | `3` | Minutes of rest between two runs, 0.5–240. |
+| `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
+| `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
+| `break_minutes` | `3` | With breaks: minutes of rest between two runs, a whole number from 1 to 99. |
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
-| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4). |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4), `noon` (the hour after solar noon). |
+| `versions` | none | The version of each setting chosen under a version above 1, written by the visual editor. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. The sky's three strengths are at version 2 since 0.2.8 (whole percents; they were decimals before): when you set one by hand, give its entry too, e.g. `versions: { intensity: 2, phase_strength: 2 }`; nothing else needs one by hand. |
+
+`seasonal_run` and `seasonal_pause` (the old rhythm) are no longer read:
+the shows play without a pause unless you set `breaks: true`.
 
 While a preview is active the strip shows a small PREVIEW tag. The developer
 options and the card's methods are described in
@@ -189,8 +264,10 @@ When two windows meet, the day itself beats a lead-up, which beats an
 afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Caloianul and Paparuda share
 a Thursday every year). A regional custom names its region. Every show of
-the calendars you pick is on by default (Romania's when you pick none), so
-switch off any you do not want; any show of any calendar can be turned on. In the YAML a holiday's id
+the calendars you pick, national and regional, is on by default (Romania's
+when you pick none); follow only a calendar's national or regional half if
+you prefer, and switch off any show you do not want; any show of any
+calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
 
@@ -204,15 +281,15 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `ignat` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
 | `christmas` | Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
 | `anul-nou` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers | 4–9 Jan (days 6–7 Jan) |
+| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
 | `dragobete` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
 | `martisor` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
 | `opt-martie` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
 | `maslenita` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
 | `cucii` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
 | `lazarelul` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
-| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste` | Paște, Orthodox Easter: red eggs, the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
 | `junii-brasovului` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
 | `caloianul` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
 | `paparuda` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
@@ -222,50 +299,85 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `unu-iunie` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
 | `rusalii` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
 | `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 **France** (`france`):
 
 | Id | Show | When |
 | --- | --- | --- |
-| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, and the real sky read for winter's end | 2 Feb |
+| `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, the crib's santons wrapped and packed away, and the real sky read for winter's end | 2 Feb |
+| `paques-fr` | Pâques: the bells grow small wings and fly from the belfry on Good Friday, fly back ringing on Easter morning and drop eggs over the gardens for the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
 | `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
 | `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
 | `quatorze-juillet-fr` | Le 14 juillet: the firemen's ball on the eve, the village band, a long table, a torchlit walk and slow soft fireworks | 13–14 Jul (day 14 Jul) |
+| `noel-fr` | Noël: an Advent window a day, the long supper of the 24th ending with the bûche, shoes by the tree filled by Père Noël with his basket on his back | 22–26 Dec (days 24–25 Dec) |
+| `jour-de-l-an-fr` | Jour de l'An: mistletoe over the door, the long supper and the kiss at midnight, the postal worker's calendar and good wishes in the street | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
 **Germany** (`germany`):
 
 | Id | Show | When |
 | --- | --- | --- |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
+| `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
-| `martinstag-de` | Martinstag: lanterns, a goose, the riderless white horse, the bonfire and bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
+| `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
 
 **Netherlands** (`netherlands`):
 
 | Id | Show | When |
 | --- | --- | --- |
+| `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
 | `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
 | `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
+| `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
+
+**Portugal** (`portugal`; the regional shows name their region):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `reis-pt` | Dia de Reis: neighbours sing the Janeiras door to door, then the ring cake and its dry bean | 4–6 Jan (day 6 Jan) |
+| `fogaceiras-pt` | Festa das Fogaceiras (Aveiro, Santa Maria da Feira): girls in white carry the peaked sweet loaves on their heads to the church door | 20 Jan |
+| `caretos-pt` | Caretos de Podence (Trás-os-Montes): masked bands in fringed wool with cowbells run and leap along the cards | Carnival Sunday to Shrove Tuesday (Western Easter − 49 to − 47) |
+| `vinte-e-cinco-de-abril-pt` | 25 de Abril: red carnations and nothing else | 25 Apr |
+| `maias-pt` | As Maias: yellow broom on every door | 30 Apr – 1 May (day 1 May) |
+| `maios-pt` | Os Maios (Algarve): life-size straw dolls on a bench, each with a card of verse | 30 Apr – 3 May (day 1 May) |
+| `dia-da-espiga-pt` | Dia da Espiga: the bunch of wheat, olive, poppies and daisies gathered and hung behind the door | Ascension Thursday (Western Easter + 39) |
+| `festa-da-coca-pt` | Festa da Coca (Alto Minho): a pageant knight on a frightened white horse against the canvas dragon | Corpus Christi (Western Easter + 60) |
+| `santo-antonio-pt` | Santo António (Lisboa): a doorstep altar, the sardine grill, basil pots and the troupe under lantern arches | 10–13 Jun (days 12–13 Jun) |
+| `sao-joao-pt` | São João (Norte, Porto): the table-top hill village, basil pots, toy hammers and a jump over the embers | 22–24 Jun (days 23–24 Jun) |
+| `senhora-da-agonia-pt` | Romaria da Senhora d'Agonia (Viana do Castelo): giants and big-heads, the salt carpet along the card tops, the decorated boats | 18–20 Aug (day 20 Aug) |
+| `pao-por-deus-pt` | Pão-por-Deus: honey cakes baked on the eve, then children door to door with cloth bags | 31 Oct – 1 Nov (day 1 Nov, dawn to afternoon) |
+| `sao-martinho-pt` | São Martinho: the chestnut roast, the cask, the far rider with his red cloak when the sky is fair | 10–12 Nov (day 11 Nov) |
+| `nicolinas-pt` | Nicolinas (Guimarães): the students' pine hauled to the drums, pranks, gifts and the long satirical scroll | 29 Nov – 7 Dec |
+| `madeiro-pt` | Madeiro de Natal (Beira Interior): the great log pile hauled in and lit, the village round the embers | 22–26 Dec (days 24–25 Dec) |
+| `a-festa-pt` | A Festa (Madeira): music on the church steps before dawn, the market stall, the stepped nativity, visits with a covered dish | 22–28 Dec (days 24–26 Dec) |
 
 **Serbia** (`serbia`):
 
 | Id | Show | When |
 | --- | --- | --- |
-| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth and the first visitor | 6–9 Jan (days 7–9 Jan) |
+| `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
 | `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
+| `vaskrs-rs` | Vaskrs: the first red egg kept as the guardian of the house, eggs dyed, the Sunday washing at dawn, egg tapping and Monday visits | Good Friday to Easter Tuesday (days Sunday to Tuesday, Orthodox date) |
 | `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
+| `nova-godina-rs` | Nova godina: the decorated tree and its star, Deda Mraz in his long coat handing out packets of sweets, the countdown and fireworks at midnight | 31 Dec – 2 Jan |
 
 **United States** (`usa`):
 
 | Id | Show | When |
 | --- | --- | --- |
 | `groundhog-day-us` | Groundhog Day: a groundhog looks for its shadow under the real sky | 2 Feb |
+| `easter-us` | Easter: nests made from hats for the hare, baskets of coloured eggs at dawn, the egg hunt and Monday's egg race | Holy Saturday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `independence-day-us` | Independence Day: bunting, a hometown parade, a cookout and small fireworks | 3–4 Jul (day 4 Jul) |
 | `halloween-us` | Halloween: pumpkins carved, then trick-or-treating card to card | 29 Oct – 1 Nov (day 31 Oct) |
 | `thanksgiving-us` | Thanksgiving: the journey home and the pies, the dinner, then the leftovers | Tuesday to Friday (day the fourth Thursday of November) |
+| `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
+| `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
 **Everyday shows:**
 
@@ -363,10 +475,12 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Six calendars** so far (Romania, France, Germany, the Netherlands,
-  Serbia, the United States). A card without `shows:` plays the Romanian
-  calendar; pick others in the editor. The new calendars do not yet have
-  their own Christmas, New Year or Easter; more holidays and calendars are
+- **Seven calendars** so far (Romania, France, Germany, the Netherlands,
+  Portugal, Serbia, the United States). A card added from the card picker
+  starts with the calendar of the home's country (Settings, System, General),
+  or none for a country without one yet; a card without `shows:` in its YAML
+  plays the Romanian calendar; pick others in the editor. Portugal does not yet have
+  its own Christmas, New Year or Easter; more holidays and calendars are
   planned.
 - **Layout:** shows play from the second row of cards down (with the weather
   card lower on the page, on the cards above it); with a single row of cards
@@ -391,9 +505,10 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 `npm ci` once, `npm run build` to build `dist/skyfolk.js` and the show files
 from `src/`, and
-`npm run test:unit` plus the browser suites you touched locally; the full
-browser suite runs on GitHub Actions when you push a `test/<name>` branch or
-open a pull request to `main`, which needs it to pass before merging
+`npm run test:unit` plus the browser suites you touched locally, and
+`npm run test:full` (the whole suite in parallel shards) before you open a
+pull request to `main`; GitHub Actions runs the same full suite on that pull
+request, which needs it to pass before merging
 (see [tests/README.md](tests/README.md)).
 
 ## Licence

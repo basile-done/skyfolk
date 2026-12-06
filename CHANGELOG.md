@@ -1,5 +1,105 @@
 # Changelog
 
+## 0.2.8
+
+**If you had tuned the sky's animation strength, temperature colour
+strength or dawn and dusk tint, set them again.** `intensity`,
+`band_strength` and `phase_strength` are now whole percents: `intensity`
+from 30 to 150, `band_strength` from 50 to 160, `phase_strength` from 30 to
+150, 100 by default (0.8 is now 80). A value set before this update is
+ignored and the default applies; the visual editor says "Reset by an
+update" and drops the old value when you save. Set them again with the
+editor's sliders; in YAML, give each one you set its version too, for
+example `intensity: 80` with `versions: { intensity: 2 }`.
+
+**Shows now play without a pause.** `seasonal_run` and `seasonal_pause` are
+no longer read; to keep a rest between shows, set `breaks: true` (then
+`play_minutes`, default 1, and `break_minutes`, default 3, whole minutes
+from 1 to 99).
+
+- Picking shows: a calendar is followed as two halves, its national and its
+  regional holidays (`shows: cultures: [romania]` is both, as before;
+  `romania/national` or `romania/regional` is one). A followed half also
+  takes in holidays a later release adds to it. Any holiday of any country
+  can still be ticked or unticked on its own under `shows: holidays:`.
+- Shows that share a day take turns starting from a random one when the
+  page opens, then in a fixed order.
+- Each setting now has a version. When a later update changes what a
+  setting means, a value chosen before has no effect until you save in the
+  editor; nothing else changes.
+- Number options are whole numbers: `play_minutes` and `break_minutes` from
+  1 to 99, the temperature `bands` in whole degrees from −60 to 60. Other
+  values are rounded and limited instead of refused, and the editor stores
+  them that way when it saves.
+- Christmas, New Year and Easter for five calendars, 14 new shows, each
+  with that country's own customs:
+  - **France:** Noël, Jour de l'An, Pâques.
+  - **Germany:** Weihnachten, Silvester, Ostern.
+  - **Netherlands:** Kerst, Oud en Nieuw, Pasen.
+  - **Serbia:** Nova godina, Vaskrs (on the Orthodox date).
+  - **United States:** Christmas, New Year, Easter.
+
+  Easter in France, Germany, the Netherlands and the United States follows
+  the Western date. Fireworks play only where the country's New Year has
+  them.
+- A new calendar, **Portugal** (`portugal`), with 16 shows. Six are
+  national: Dia de Reis, 25 de Abril, As Maias, Dia da Espiga,
+  Pão-por-Deus, São Martinho. Ten are regional: Fogaceiras, Caretos,
+  Os Maios, Festa da Coca, Santo António, São João, Senhora d'Agonia,
+  Nicolinas, Madeiro, A Festa. Following Portugal plays both halves;
+  switch off its Regional half in the editor to keep only the national
+  ones. Portugal's own Christmas, New Year and Easter come in a later
+  release.
+- Eleven shows now draw the figures, symbols and places that are part of
+  how their holiday is kept, small and respectfully (#61): St Martin rides
+  at the head of the lantern walk and shares his cloak (Martinstag); a dark
+  driver stands in Sf. Ilie's chariot of fire; the Boboteaza swimmers race
+  for a small wooden cross; on Paște the light is carried home in the small
+  hours; Florii's willow goes to church in the morning; the Junii gather
+  under the church tower at dawn; Sfânta Maria's pilgrims walk to a small
+  white monastery and set candles by its gate; Tânjaua's gate carries its
+  carving; the Crăciun carollers' star carries a small picture; Božić has
+  the town's badnjak fire before a small church; La Chandeleur's child
+  packs away the crib's santons. Every church carries its small plain
+  cross.
+- Manual installs: the release has new files, 30 show files
+  (`skyfolk-show-<id>.js`) and nine helper files (`skyfolk-helpers-church.js`,
+  `-doors.js`, `-eggs.js`, `-embers.js`, `-fireworks.js`, `-midnight.js`,
+  `-sea.js`, `-sleigh.js`, `-tree.js`). Copy every `.js` file of the
+  release.
+- A new card starts with the calendar of your home's country when Skyfolk
+  has one (otherwise with no holidays ticked; pick a calendar in the editor).
+- The Sun integration and a weather entity are now listed as requirements.
+  Without `sun.sun`, or while it is unavailable, the card works out the
+  sun's position from your home's location; without any weather entity it
+  plays a clear sky and the strip says "No weather entity". The visual editor
+  warns about each: no weather entity, a weather entity you set that does not
+  exist, a missing sun entity, an unavailable one.
+- The visual editor, as decided: add a country from a dropdown, then a
+  National and a Regional switch for it; one list of every holiday with a
+  search and Country, Kind and State filters (no "Check all", no region
+  chips); "Clear my changes" and "Reset all", each asking first; "New in"
+  tags; a summary line; the minutes of the rhythm shown only while "Take
+  breaks" is on; the temperature bands as five fields under Advanced; a
+  note for a setting an update reset; anything this version does not know
+  listed with a Remove button. Saving moves the old `seasons:` into `shows`
+  and drops `seasonal_run` and `seasonal_pause`.
+- The "what's on today" card: tap it to read what each of today's shows is
+  about; with no country chosen it asks you to pick one. Its editor is now
+  the whole Skyfolk editor: Save writes the settings into the Skyfolk card
+  (the background card, which has no box of its own in edit mode); a Save
+  takes two undos to take back. On a dashboard kept in YAML, where Home
+  Assistant opens no card editor, the card says how to set the Skyfolk
+  card's YAML instead; on one Home Assistant makes for you, to take
+  control first.
+- README: a quick start comes first.
+- A scroll no longer stops a flying sleigh or bird.
+- Ignat: a softer dream. 1 Iunie: chalk under snow.
+- Martinstag: at dusk the children stay in the line behind St Martin; none
+  is left waiting apart from it. The bonfire is laid only where the line
+  fits before it; otherwise the walk ends at a front door (never on the
+  bonfire's card).
+
 ## 0.2.6
 
 **Manual installs: copy every `.js` file of the release, now including the

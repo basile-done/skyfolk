@@ -597,6 +597,8 @@ async function groundhogDay(run, ctx) {
 defineSeason({
   id: "groundhog-day-us",
   name: "Groundhog Day",
+  since: "0.2.6",
+  about: "On 2 February a groundhog comes out of its burrow to judge the season. If it sees its shadow, there are six more weeks of winter; if not, spring comes early.",
   cultures: ["usa"],
   date: DATE.fixed(2, 2),
   region: "nationwide",

@@ -12,7 +12,7 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { T } from "./env.mjs";
-import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, OUT, ROOT, DEV_OUT, HELPERS_SRC } from "../../dev/build.mjs";
+import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
 
 const KB = 1024;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
@@ -23,10 +23,19 @@ describe("size budget", () => {
   test(`the core is at most 900 KB (now ${(raw / KB).toFixed(1)} KB, ${(gz / KB).toFixed(1)} KB gzipped, not limited)`, () => {
     assert.ok(raw <= 900 * KB, `core ${raw} bytes`);
   });
-  test("a show file above 70 KB is reported (a warning, not a failure)", (t) => {
-    const big = shows.filter((f) => Buffer.byteLength(f.text) > 70 * KB);
-    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / KB).toFixed(1)} KB (budget: 70 KB)`);
+  test(`a show file above ${SHOW_WARN_KB} KB is reported (a warning, not a failure)`, (t) => {
+    const big = shows.filter((f) => Buffer.byteLength(f.text) > SHOW_WARN_KB * KB);
+    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / KB).toFixed(1)} KB (budget: ${SHOW_WARN_KB} KB)`);
     assert.ok(shows.length > 0);
+  });
+  test(`a helper file above ${HELPER_WARN_KB} KB is reported (a warning, not a failure)`, (t) => {
+    const hs = rest.filter((f) => f.family), big = hs.filter((f) => Buffer.byteLength(f.text) > HELPER_WARN_KB * KB);
+    for (const f of big) t.diagnostic(`warning: ${f.name} is ${(Buffer.byteLength(f.text) / KB).toFixed(1)} KB (budget: ${HELPER_WARN_KB} KB)`);
+    assert.equal(hs.length, helperFiles().length);
+  });
+  test("the build prints the helper files' warning", () => {
+    const src = fs.readFileSync(path.join(ROOT, "dev", "build.mjs"), "utf8");
+    assert.match(src, /for \(const f of hs\) if \(Buffer\.byteLength\(f\.text\) > HELPER_WARN_KB \* 1024\) console\.warn\(`warning: /);
   });
 });
 
@@ -139,13 +148,13 @@ describe("helper files", () => {
     assert.deepEqual(familiesUsed("function bodyOf(a) { return a; }\nbodyOf(1);\n", helpers), []);
     assert.deepEqual(familiesUsed("const a = sway(el, windOf(ctx));\n", helpers), ["wind"]);
   });
-  test("every family is named by at least one show; its names are its own (not the core's, not another family's) and it uses only core names", () => {
-    const core = coreNames(), all = Object.values(helpers).flat();
+  test("every family is named by at least one show (a shipped one, or a test-only one that proves it before a show depends on it); its names are its own (not the core's, not another family's) and it uses only core names", () => {
+    const core = coreNames(), all = Object.values(helpers).flat(), withFixtures = buildFiles({ extra: [FIXTURE_SEASONS] }).filter((f) => f.id);
     assert.equal(new Set(all).size, all.length);
     for (const [fam, names] of Object.entries(helpers)) {
       assert.ok(names.length > 0, fam);
       assert.deepEqual(names.filter((n) => core.includes(n)), [], fam);
-      assert.ok(shows.some((f) => JSON.parse(/^export const helpers = (.*);$/m.exec(f.text)[1]).includes(fam)), `${fam} ships for no show`);
+      assert.ok(withFixtures.some((f) => JSON.parse(/^export const helpers = (.*);$/m.exec(f.text)[1]).includes(fam)), `${fam} ships for no show`);
     }
   });
   test("the core uses no helper: what the core itself needs stays in the core", () => {
@@ -168,8 +177,9 @@ describe("helper files", () => {
     }
     assert.equal(path.relative(ROOT, HELPERS_SRC), path.join("src", "helpers"));
   });
-  test("the test toolkit has each family's names once its file is loaded", () => {
-    for (const fam of Object.keys(helpers)) {
+  test("the test toolkit has each family's names once its file is loaded (the families of the shipped shows here; the others in their own suites, on the fixtures build)", () => {
+    const named = new Set(shows.flatMap((f) => JSON.parse(/^export const helpers = (.*);$/m.exec(f.text)[1])));
+    for (const fam of Object.keys(helpers).filter((f) => named.has(f))) {
       const got = T.LOADER.helpers.get(fam);
       assert.ok(got, `${fam} loaded (env.mjs loads every show)`);
       assert.deepEqual(Object.keys(got).sort(), [...helpers[fam]].sort());

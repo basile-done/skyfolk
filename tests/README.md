@@ -8,14 +8,19 @@ one helper file per family of shared helpers that only some shows use,
 **The tests never load the committed `dist/`**: they first build the
 sources into `tests/.build/` (git-ignored; `node dev/build.mjs --test` or
 `npm run build:test`, done by the npm scripts and by the test harnesses
-themselves). Each test build is a folder like an install: the core, its show
+themselves, except where `SF_PREBUILT=1` says they are written already). Each test build is a folder like an install: the core, its show
 and helper files and a copy of `dist/skyfolk-selftest.js` (the card loads
 them all from its own folder):
 
 - `tests/.build/`: `skyfolk.js` and its show and helper files, the shipped set of
   seasons (byte for byte what `npm run build` writes to `dist/`);
 - `tests/.build/fixtures/`: the same plus the test-only seasons in
-  `tests/fixtures/seasons/` (used by the conformance suites);
+  `tests/fixtures/seasons/` (used by the conformance suites): `test-hello`
+  (a season picked up with no edit anywhere else), `test-tree-sleigh`
+  (the `tree` and `sleigh` helper families, proven before any show uses
+  them; their own suites run on this build too) and
+  `test-midnight-fireworks` (the `midnight` and `fireworks` families, the
+  same way);
 - `tests/.build/dev/`: the dev build, `skyfolk-dev.js` with its
   `skyfolk-dev-show-<id>.js` and `skyfolk-dev-helpers-<family>.js` files and
   its self-test, stamped `+test`.
@@ -32,31 +37,207 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally (two at a time), ~25 min on CI (16 shards) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (200 shards, 40 at a time, the first 40 10 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
-**The GitHub Actions run is the required gate** before a release or a merge
-to `main`: `.github/workflows/tests.yml` runs the unit tests once, then the
-whole browser suite in 16 parallel shards (Playwright's Chromium, two browsers
-per runner), in about 25 minutes. It runs when you push a branch named
-`test/<name>` (every later push to it runs again and cancels the run still
-going), on every pull request to `main`, or when started by hand (Actions
-tab → Skyfolk tests → Run workflow); never on a push to `main`. Its last job,
-"Skyfolk tests", passes only when the unit tests and every shard passed: it is
+**The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
+It does what the GitHub Actions workflow does, as a plain script on your own
+machine: "dist/ is what src/ builds", the unit tests, then the whole browser
+suite cut by the workflow's plan into 200 shards (the workflow's has 20;
+about 170 hold tests, one file or one show each, and the empty ones are
+skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
+start, every shard runs even when another fails), at most 40 at a time
+with the GPU (`--jobs` sets another number), one per three CPU threads
+without it. The first 40 start 10 s apart, so their browsers do not all
+start in the same second; after that a shard that ends makes room for the
+next at once (shards end at different times). A shard of one file uses one
+browser, its second lane idle, so 40 of them are about the 40 browsers of
+the earlier 20 shards of several files (~39% CPU, passed); 20 of them held
+only ~9–13% (6 December 2026, chosen by the maintainer). A shard's test
+concurrency is two, or one for a shard of one file (`laneCount`), so no
+idle lane exists; node starts a file's process, and the file its browser,
+only for a file it runs, so the second lane of a one-file shard never
+started a browser either (its Chrome processes were about half those of a
+two-file shard). GitHub's 20 shards always hold several files, so they keep
+two lanes. The test builds are written once before the first shard starts, and no shard or test file
+builds again (`SF_PREBUILT=1`): when each of 16 shards built its own, the
+CPU was held for over two minutes before any browser opened. With the GPU,
+all 32 at once held a 24-thread machine's CPU at ~100% and failed seven
+timing checks that pass on a quieter machine, while 6 at once used ~17%
+(6 December 2026; about 0.8 GB of RAM a shard at its peak). A shard's time
+is mostly the shows' own playing time (about 13 minutes whether 6 or 32
+run), so 20 at a time leaves the timing checks spare CPU. With 200 shards
+(since 6 December 2026, chosen by the maintainer) the first run, 20 at a
+time, took 52.4 minutes, its browser part 41 (all 168 shards passed): 20
+shards of one file are only ~20 browsers. At 40 at a time the browser part
+is estimated at about 20–25 minutes, its floor the longest single file
+(~12 minutes), and a
+failed shard is one file or one show, rerun alone in 1 to 13 minutes. Without the GPU the timing checks (frame times, fades
+after a scroll, page loads) need spare CPU: with Playwright's Chromium on
+24 threads, 16 shards at once failed many of them, each passing alone. While it runs it samples CPU, RAM and GPU every
+2 s (below). Run it before a merge to `main` or a release. Pushing a `test/<name>`
+branch only keeps the work on GitHub; it starts no run.
+
+**GitHub Actions runs only for merges to `main`**: `.github/workflows/tests.yml`
+runs on every pull request to `main` (every push to one runs again) and when
+started by hand (Actions tab → Skyfolk tests → Run workflow); never on a push
+to `main` or to a `test/<name>` branch. It runs the same steps on runners:
+the unit tests in 20 shards (`tests/tools/unit-shards.mjs`: the files
+balanced by their measured time; `npm run test:unit-shard -- 3/20` repeats
+one), then the browser suite in 20 (Playwright's Chromium; GitHub starts 20
+at once; each runner writes its own test builds). Its last job,
+"Skyfolk tests", passes only when every unit shard and every browser shard
+passed: it is
 the check a pull request to `main` must pass, and a release tag is refused
 unless a successful run tested its files. A failing shard uploads its screenshots
 as the artefact `skyfolk-test-artifacts-shard-<n>`.
 
-**Locally** run the unit tests and the browser suites your change touches
-(see Running); the full local run (`npm test`, over two hours) still works but is
-no longer required.
+**While working** run the unit tests and the browser suites your change touches
+(see Running).
+
+### The local full run
+
+```sh
+npm run test:full                    # everything: the plan cut into 200 shards, 40 at a time, the first 40 10 s apart
+npm run test:full -- --count 20      # another shard count (20: the workflow's)
+npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: totals against that earlier run
+npm run test:full -- --compare <run> --per-shard   # and every shard side by side
+npm run test:full -- --jobs 8        # at most 8 shards at once (default 20)
+npm run test:full -- --no-post       # no commit status on GitHub
+node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
+npm run test:full -- --shards 3,7    # only these shards, after the unit tests
+npm run test:full -- --skip-unit     # the browser shards only
+npm run test:full -- --unit          # the unit tests too, even when they passed on this commit
+```
+
+**The unit tests run once per commit.** When they pass in a full run on a
+clean tree (no change the commit does not hold: staged, unstaged or
+untracked), the run records the commit in `test-results/unit-passed.json`
+(git-ignored). The next full run skips them only when `HEAD` is that commit
+and the tree is still clean, and says so on its first lines ("unit tests:
+skipped: passed on this commit (…) with a clean tree") and in `summary.md`
+("skipped (passed on this commit before)"). Any other case runs them as
+before, and the console says why. The build check (`npm run build:check`)
+runs every time. `--unit` runs the unit tests anyway. GitHub Actions does
+not use the record: it runs them on every pull request to `main`.
+
+It writes `test-results/full-run/<date>_<time>/` (git-ignored):
+
+- `summary.json`: every step (build check, unit tests, each shard that
+  ran; the empty shards are counted, not listed) with passed or failed, when it started (minutes after the run
+  began), minutes (and each shard's estimate), test counts and the names of
+  the failing tests; the tests that took over 80% of their timeout or passed
+  it; and the resources the run used (average, median, 95th percentile and
+  peak of CPU, RAM, GPU and the Chrome and node processes, and the average
+  while the most shards ran);
+- `summary.md`: the same, flat: the totals (shards run, empty, passed,
+  failed, timed out, slow; tests passed; the longest shard and all shards
+  summed), a row for each step before the shards and only for the shards
+  that failed, timed out or were slow (1.25× their estimate, or 25 minutes),
+  and each failure in at most 10 lines with its log; a passing shard is a
+  number in the totals;
+- one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
+  `--skip-unit`),
+  `test-build.log`, `shard-001.log` … `shard-200.log` (the full test output; the number is as wide as the count);
+- `telemetry.csv`: one row every ~2 s from the start of the run: time,
+  shards running, CPU %, RAM used and total, GPU 3D, copy, video and compute
+  %, GPU dedicated memory, Chrome and node processes
+  (`tests/tools/telemetry.mjs`). CPU and RAM come from Node itself. On
+  Windows the GPU columns and the process counts come from one PowerShell
+  process left running for the whole run (the counters `\GPU Engine(*)\Utilization Percentage`,
+  the busiest engine of each type as the Task Manager shows them, and
+  `\GPU Adapter Memory(*)\Dedicated Usage`; no `nvidia-smi` needed); on Linux
+  from `nvidia-smi` when there is one, and the processes from `/proc`;
+  elsewhere, or without those counters, the GPU columns stay empty and the
+  summary says so;
+- `timings-001.jsonl` … `timings-200.jsonl`: every browser test's time and
+  timeout, and every file's time (the harness writes them when the run sets
+  `SF_TIMINGS`), for the timing tables below;
+- `compare.md` with `--compare`: this run against the earlier one;
+- `artifacts/`: the screenshots of the tests that failed in this run.
+
+**Comparing two runs (a benchmark).** `node tests/tools/compare-runs.mjs
+<earlier run> [<later run>]` prints the totals (whole run, unit tests, all
+shards summed, the longest shard, failures and timeouts, average CPU and GPU,
+peak RAM and GPU memory) and the steps that failed in the later run; with
+`--per-shard` also every step's minutes side by side with the change; a run is its folder or its `summary.json`, and the later one defaults
+to the latest run. With different shard counts the shard rows do not match:
+compare the totals. `npm run test:full -- --compare <earlier run>` writes the
+same into the new run's `compare.md`.
+
+The console is flat: a header, one line per step before the shards, a
+progress line every 5 minutes while the shards run, a line only for a shard
+that failed or timed out, and one totals line ("full run PASSED in … min;
+… shards run (… empty, skipped): … passed, … failed, … timed out; …/… tests
+passed"). A watcher needs to wake only on a failure and at the end. The exit
+code is 0 only when everything passed. The steps run in the workflow's
+order: when the build check or the unit tests fail, no shard runs. Then the
+step "test builds" writes `tests/.build/` once (`npm run build:test`), and
+every shard runs with `SF_PREBUILT=1`: `npm run test:shard` and the test
+harness then write nothing, so shards running side by side never disturb
+each other and their starts cost no build.
+The browser is Playwright's Chromium (`npm run test:setup` once after
+`npm ci`) drawing with the GPU, as users' browsers do (the run sets
+`SF_BROWSER=chromium-gpu`): the frame-time checks of `screens.test.mjs` then
+measure real drawing, 4K and 6K included. Without Chromium the run stops at
+once and says so. `SF_BROWSER=chromium npm run test:full` runs it as GitHub
+Actions does instead: the headless shell without a GPU, and `CI=true`, so
+those frame-time checks only report (a 4K page takes about 100 ms a frame
+there) and fail only on a stalled page. `summary.md` says which browser ran. The test server never takes a port the browser refuses
+(`net::ERR_UNSAFE_PORT`, such as 6665; `tests/browser/lib/server.mjs`).
+
+**It stays in step with the workflow.** The commands it runs are the
+workflow's own, word for word (`WORKFLOW` in `tests/tools/full-run.mjs`:
+`npm run build:check`, `npm run test:shard -- <n>/<count>`, the same shard
+plan from `tests/tools/shards.mjs`), but for the unit tests, which the
+workflow runs in shards (`npm run test:unit-shard -- <n>/20`) and the full
+run all at once (`npm run test:unit`, the same files); only the setup each
+runner does (`npm ci`, installing Chromium) is done once by hand.
+
+**The counts and time limits are set in one place,
+`tests/ci-config.json`:** the unit shards and their limit
+(`unit.shards`, `unit.shardMinutes`), the whole unit suite's limit
+(`unit.wholeMinutes`: the release workflow's check and the local full run),
+the browser shards and their limit (`browser.shards`,
+`browser.shardMinutes`). The scripts read it; the workflows cannot read a
+file for a matrix or a `timeout-minutes`, so they write the values out, and
+`tests/unit/shards.test.mjs` fails when a workflow's `run:` lines, a matrix
+or a limit differs, naming the file to change and the key.
+
+**The test builds are written once a run.** `npm run test:unit`, a unit
+shard, a browser shard and the full run write `tests/.build/` before any
+test file starts and run the files with `SF_PREBUILT=1`; a test file takes
+the builds from `testBuilds()` (`dev/build.mjs`), which writes nothing
+then (and at most once a process otherwise). Until 6 December 2026 every
+unit file built every show on import, some twice: 106 builds a run, about
+77 of the suite's 92 summed minutes, hidden on a 24-thread machine (9
+minutes) and 44 minutes on GitHub's four-core runner.
+
+**It reports on GitHub.** After a whole run (not `--shards` or `--skip-unit`;
+a run that skipped the unit tests because they passed on the same commit is
+a whole run, and its status says "unit tests from an earlier run")
+it sets the commit status `local-full-suite` on the tested commit, success or
+failure with a one-line description, through the `gh` command line and the
+account signed in there (no token is stored; `tests/tools/post-status.mjs`).
+For a failed run the status links a secret gist (not listed, readable by
+whoever has the link) holding `summary.md` alone, and only when
+`tools/privacy-check.sh` finds nothing in it; otherwise the status says the
+summary was withheld. Nothing is posted for a run with uncommitted changes or
+for a commit GitHub does not have yet: push it, then run
+`node tests/tools/post-status.mjs <the run's folder>`. The status is
+information; the check a pull request must pass is still "Skyfolk tests".
+
+After a failure, read `summary.md`, then the failing shard's log; repeat one
+shard with `npm run test:shard -- <n>/25` (the number and count from the
+summary).
 
 ## Running
 
-Needs Node 22 or newer.
+Needs Node 22 or newer, then once `npm ci` and `npm run test:setup` (Playwright and its Chromium).
 
 ```sh
 npm ci                  # once: installs Playwright (dev dependency only; nothing is deployed)
+npm run test:setup      # once: Playwright's Chromium, the browser of the workflow and of test:full
 npm run hooks           # once: the pre-push hook (the privacy check, below)
 npm run build           # src/ -> dist/skyfolk.js + dist/skyfolk-show-<id>.js (reviewer / main branch)
 npm run build:check     # exit 1 when any file of dist/ is not what src/ builds
@@ -64,16 +245,20 @@ npm run test:unit       # always, before every push (builds tests/.build/ first)
 node --test tests/browser/caps.test.mjs   # the browser suites your change touches
 SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
 SF_SKIP_BUILT_CHECK=1 npm run test:unit   # in a holiday branch (dist/ is not rebuilt there)
-npm test                # everything, unit then browser (over 2 h; CI does this, see above)
+npm run test:full       # the full run: unit, then the browser shards side by side (see above)
+npm test                # everything, unit then browser, one file pair at a time (over 2 h)
 npm run test:browser    # the whole browser suite
 ```
 
-The full run on GitHub Actions:
+The shards:
 
 ```sh
-git push origin HEAD:test/<name>     # starts the workflow on that branch
-node tests/tools/shards.mjs          # the shard plan: files and estimated minutes per shard
-npm run test:shard -- 3/15           # repeat one CI shard locally
+node tests/tools/shards.mjs          # the CI plan (20 shards): files and estimated minutes per shard; both plans' longest shard and total
+node tests/tools/shards.mjs --add-shows tables      # the plan with the shows the tables time but this branch has not
+node tests/tools/shards.mjs --extra-shows 16:250   # the plan as if 16 made-up shows came, 250 s each
+node tests/tools/timings.mjs test-results/full-run/<date>_<time>   # the timing tables, refreshed from that run
+npm run test:shard -- 3/20           # repeat one CI shard locally (writes the test builds first)
+git push origin HEAD:test/<name>     # keeps the work on GitHub (starts no run)
 ```
 
 Every push, a `test/<name>` branch included, first passes the pre-push hook
@@ -84,20 +269,66 @@ e-mails (GitHub noreply addresses only), annotated tags and the ref names. A
 hit blocks the push.
 
 The shards come from `tests/tools/shards.mjs`: it finds every
-`tests/browser/**/*.test.mjs` file and every season, splits the two
-conformance files by season (each shard runs them with `SF_SEASON=<its
-seasons>`) and balances the shards by the durations in its table (a file or
-season missing from the table gets a default estimate, so nothing is left
-out; `tests/unit/shards.test.mjs` checks that every file and every season
-lands in exactly one shard). Refresh the table when a file's duration
-changes a lot.
+`tests/browser/**/*.test.mjs` file and every show, splits the files that loop
+over every show by show (the two conformance files, `keep-clear-shows.test.mjs`
+and `phases.test.mjs`: each shard runs them with `SF_SEASON=<its shows>`, and
+the tests of phases not about one show run in one shard, named by
+`SF_SHARED`; `tests/browser/lib/split.mjs`) and balances the shards by the
+durations in its tables (a file or show missing from them gets a default
+estimate, so nothing is left out; `tests/unit/shards.test.mjs` checks that
+every file lands in exactly one shard and every show of a split file in
+exactly one shard that runs it). `keep-clear-shows.test.mjs` is every show's
+main part with the weather card lower down; the keep-clear tests not about
+one show stay in `keep-clear.test.mjs` (~1.5 min), an ordinary file. The
+tables may time files and shows this branch has not (measured on a branch
+with more shows): they are ignored until those are merged, and `--add-shows
+tables` shows the plan with them.
+
+The model: a file takes its tests' time plus 30 s (`START`: its browser,
+its page), a shard the longer of its two lanes plus 60 s (`SHARD_START`).
+On a measured run (5 December 2026) it erred by a median of +3%, at most
++12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
+all at once in one round (GitHub's Free plan starts 20 jobs at once, and
+the shards start once the unit job has ended), and `LOCAL_COUNT` (200), the local full run's (since 6 December 2026, chosen by the maintainer),
+40 at a time: more shards than the plan has units, so a shard holds one
+file or one show (two in its two lanes when the second fits beside the
+first), about 30 are empty and skipped, and the longest shard is the
+longest file alone.
+New files and shows are placed by the plan at either count; nothing is
+planned by hand. `tests/unit/shards.test.mjs` checks that the workflow's
+matrix has `CI_COUNT` entries, that the local run runs the workflow's
+commands and steps with the same time limits, and that the workflow runs
+only for pull requests to `main` and by hand. The limit is the shard's
+timeout, 35 minutes (`SHARD_MINUTES`, the workflow's `timeout-minutes`): the
+unit test fails when the CI plan's longest estimate raised by the model's
+worst error, 12% (`MARGIN`), passes it, with this branch's shows and with
+the shows the tables add, and prints a line when that estimate passes 25
+minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
+the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
+and total, and the fewest shards that stay within the limit. With 20
+shards the longest is estimated at ~21 minutes with this branch's 60 shows
+and ~23 with the 16 Portuguese shows the tables already time (~13 with 200:
+the longest file alone).
+
+**Refreshing the timing tables.** After a local full run, `node
+tests/tools/timings.mjs test-results/full-run/<date>_<time>` reads its
+`timings-*.jsonl` and prints `FILE_SECONDS`, `SEASON_SECONDS`, `SHOW_SECONDS`
+and `SHARED_SECONDS` with that run's times (a file's own time less the 30 s
+the plan adds, a show's tests summed per split file, `SEASON_SECONDS` as
+[conformance-parts, conformance-rules, keep-clear-shows], rounded; whatever the
+run did not measure keeps its value), followed by the tests near their
+timeout. Paste them over the tables in `shards.mjs`, run
+`node --test tests/unit/shards.test.mjs`, and look at the new plan.
 
 Options (environment variables):
 
 | Variable | Effect |
 | --- | --- |
 | `SF_SKIP_BUILT_CHECK=1` | skip the "dist/ is current" unit test (the core and every show and helper file) |
-| `SF_SEASON=<id>` | the conformance suites check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error) |
+| `SF_SEASON=<id>` | the files split by show (the conformance suites, `keep-clear-shows.test.mjs`, `phases.test.mjs`) check only that season (or several: `SF_SEASON=christmas,paste`; an unknown id is an error); phases' tests not about one show then run only with `SF_SHARED` |
+| `SF_SHARED=phases` | with `SF_SEASON`: phases also runs its tests not about one show (the shard plan sets it in one shard) |
+| `SF_PREBUILT=1` | browser tests and `npm run test:shard`: the test builds are written already, so nothing builds them again (the local full run writes them once and sets it for every shard) |
+| `SF_TIMINGS=<file.jsonl>` | browser tests: the harness appends every test's time and timeout, and every file's time, there (the full run sets it per shard) |
 | `SF_CONFORMANCE_CONCURRENCY=n` | seasons checked at the same time by the browser conformance suites (default 1) |
 | `SF_BROWSER` | which browser, below |
 | `SF_CPU_THROTTLE=<n>` | browser tests: every page runs n times slower (Chrome's CPU throttling), to check a suite on a loaded machine (see "Waits on a loaded machine") |
@@ -109,8 +340,16 @@ Browser choice (`SF_BROWSER`):
 - unset / `auto`: the system Google Chrome (`channel: "chrome"`) if it can be
   launched, else Playwright's bundled Chromium;
 - `chrome`: only the system Chrome;
-- `chromium`: only the bundled Chromium (install it once with
-  `npx playwright install chromium`; the CI workflow uses this one).
+- `chromium`: only the bundled Chromium's headless shell, which draws without
+  a GPU (install it once with `npm run test:setup`; the CI workflow uses this
+  one);
+- `chromium-gpu`: the bundled Chromium in its full headless mode, which draws
+  with the GPU (`npm run test:full` uses this one).
+
+Every test file first opens one throwaway mock page and fades its caps once
+(`warmPage` in `tests/browser/lib/browser.mjs`): with a GPU, the first fade
+in a new browser stays pending for about 200 ms (every later one starts at
+once), which made the first timed fade of a file late.
 
 The mock dashboard (`tests/browser/mock/index.html`; its options are listed
 at the top of the file) loads every show file of the card before the page is
@@ -156,9 +395,16 @@ conditions, never for times:
 - **Settle after a weather change** with `T.decorSettled()` (caps there and
   still when the season wants them, the overlay gone when not), not a
   fixed sleep.
-- **A test that needs several passes** gives its window room: a longer
-  `seasonal_run`, or `sfTest.SHOW.runMs = () => 600000` in the page, so the
-  window cannot end in the middle on a slow machine.
+- **A test that needs several passes** gives its window room: breaks with
+  a longer `play_minutes`, or `sfTest.SHOW.runMs = () => 600000` in the
+  page, so the window cannot end in the middle on a slow machine.
+- **The mock page plays with breaks** (`breaks: true`) unless the test's
+  config says `breaks` itself: the card's own default is continuous play,
+  and the suites were written for a window followed by a rest. A window
+  shorter than a minute comes from `rhythm(run, pause)` in
+  `lib/helpers.mjs`: the card takes whole minutes only, so it shortens the
+  page's minute instead (`test_minute`, which the mock sets on
+  `SHOW.MINUTE` and never hands to the card).
 - **A grace period of the card** (the 300 ms teardown grace) is waited out
   with a timer in the page (`T.sleep`), which fires after the card's own,
   not with a wait in the test runner.
@@ -206,10 +452,16 @@ season refactor, did not change the rendered output.
 **Unit** (`tests/unit/`, the module imported in Node through a small stub
 environment in `env.mjs`; see "Test hook" in `dev/DEVELOPER.md`):
 feels-like and wind units, bands and the 0.5 °C hysteresis at every boundary,
-custom bands, phases at every sun threshold, the 15 conditions → families,
+custom bands, phases at every sun threshold, the sun computed without
+`sun.sun` (`SF.sunAt` against NOAA's calculator at eleven places and times,
+the next solar midnight, every phase in order on an ordinary day, polar day
+and night; the card's fallback from a missing or unavailable entity to the
+home's location, and without either), the 15 conditions → families,
 colour mixing, `sky()` and `layersFor()`, config defaults and clamps
-(`intensity`, `band_strength`, `phase_strength`, `seasonal_run`,
-`seasonal_pause`), the scene from states (°F, mph, missing data), strip text,
+(`intensity`, `band_strength`, `phase_strength` as whole percents of
+version 2, a decimal of before ignored; `breaks`, `play_minutes`,
+`break_minutes` and the `bands` as whole numbers), the settings' versions
+(a bumped version resets its setting), the scene from states (°F, mph, missing data), strip text,
 preview merge rules, the effective date (several time zones, `Date` input,
 midnight, the solar day from sun.sun's `next_midnight` before and after the
 clock's midnight, the last usable value kept while the entity has none), an
@@ -227,13 +479,16 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | --- | --- |
 | `calendar.test.mjs` | day numbers through DST and midnight in four time zones; Orthodox Easter (known dates, 1900–2099 range), Western Easter, offsets; fixed days and ranges across New Year, n-th weekday, custom rules; the three-part beats; the overlap rules and shows that take turns (8 Martie and Mărțișor, Rusalii and 1 Iunie, Caloianul and Paparuda, the three-way 1 May 2031, from their designed facts), whose turn it is (the first from the clock), a window that stays due when its turn-mate's file is missing or the turn is stale; the Dec–Jan sequence of hypothetical Romanian holidays (28 Nov – 9 Jan); forced beats and the preview syntax; phases; snow caps on by default for every show, whatever its date; `agenda` (what plays on each day: parts, shows taking turns, what is hidden behind; the resolver in a loop) |
 | `build.test.mjs` | `dist/` is current, the core and every show and helper file (skippable); deterministic; the core is one module, one export, no imports; seasons auto-discovered and sorted, `_template.js` and fixtures not shipped; the header's list of show ids; each show file a module of its own (its version, id and helper families), its code a block; `--single` (one file with every show, for the preview only); a new season folder builds with no other edit; the template builds as a season; the first-line rule; `dev/build-preview.py` |
-| `show-files.test.mjs` | the size budget: the core at most 900 KB raw, no gzipped limit (1 KB = 1024 bytes; a failure), a warning for a show file above 70 KB; the file names of the release and dev builds (show files, then helper files) and the version each states; a build removes show and helper files it no longer has (not the other build's); `--check` names a changed, missing or left-over file, and `npm run build:check` covers every file of `dist/`; the toolkit handed to show and helper files; the test builds are folders like an install; helper files: each show file names exactly the families its code uses (not for a comment line or a name of its own) and gets their names, every family is named by a show and has names of its own and uses only core names, the core uses no helper, a helper file keeps the host idle (no network, storage, Home Assistant calls, imports, own timers or listeners), the test toolkit gains each family's names once loaded |
+| `show-files.test.mjs` | the size budget: the core at most 900 KB raw, no gzipped limit (1 KB = 1024 bytes; a failure), a warning for a show file above 100 KB and for a helper file above 40 KB; the file names of the release and dev builds (show files, then helper files) and the version each states; a build removes show and helper files it no longer has (not the other build's); `--check` names a changed, missing or left-over file, and `npm run build:check` covers every file of `dist/`; the toolkit handed to show and helper files; the test builds are folders like an install; helper files: each show file names exactly the families its code uses (not for a comment line or a name of its own) and gets their names, every family is named by a show (a shipped one or a test-only one) and has names of its own and uses only core names, the core uses no helper, a helper file keeps the host idle (no network, storage, Home Assistant calls, imports, own timers or listeners), the test toolkit gains each family's names once loaded |
 | `loader.test.mjs` | the show file address (same folder and query string as the card for every kind of install, hash dropped, `sf_retry=<n>` on a retry); loaded once, two calls share one import; the toolkit a show gets; another version refused (one console line, never asked again); a file that throws, defines another show or none is off; a missing file retried with growing gaps, then not until the next day; helper files (their address; loaded after the show file and before its code runs, which gets their names; shared by two shows, loaded once; a missing one: the show waits, one console line, retried; another version or a broken one: every show that needs it off); nothing with `seasonal: false` or reduced motion; the everyday shows; the preload at the end of a window (both of two shows taking turns, neither's art released while they share a day); painted art released and painted again |
 | `facts.test.mjs` | the calendar facts in the core: one entry per show file, in file order, each equal to the show's own `defineSeason`; date rules as data, made again in the core; a custom date rule or a computed default refused; a region for every holiday (a list of names, checked; "nationwide" for the 18 nationwide Romanian ones, Armindeni among them; none for the snowman); a season known only from its facts resolves like the show; each show loaded once, defining one twice is an error |
 | `puddles.test.mjs` | puddles after rain: the rain table, the wet log's replay (filling, drying, the 4-hour rule, the gap counted as dry), the drying rate, the history answer (shape, clamps, anything unreadable), the one request (its exact message; asked once; not with reduced motion, `seasonal: false`, `puddles: false`, a hidden tab, no entity or no `callWS`; failures and a late answer ignored), a quiet install (an update every 20 minutes), a tab hidden at load, a page that was not fed, one log per entity, forced levels and the address tokens, the layout, the art (not held by any show); the core, the card and the helper files call Home Assistant exactly once (`callWS` in `core/55-puddles.js`) |
 | `conformance.test.mjs` | every season of the fixtures build (also the test-only one): shape (a region for every holiday), date rule 1950–2100, resolved on every main day 2026–2035 (alone or taking turns), shows that take turns never starved in any phase of the day, each preview part, the `seasons:` switch, sprite data, the self-test descriptor, every weather (its planning functions of the context, `plan`, `weatherOf` and the like, called for every condition × band × phase on every day of every part without throwing), source rules (no network, storage, HA calls, own timers or listeners) |
+| `tree.test.mjs` | the `tree` helper family (fixtures build): the fir's frames by stage (bare, lights, baubles, the topper: a star, none or the show's pixels), coloured lights or warm candles (a twinkle never turns a light dark), baubles, gifts and wrappings in the show's colours (letters or `#rrggbb`), snow; painted once per set of options; the tree made once per window on the second upper wide card, glowing only when lamps are lit (dusk, night, fog), twinkling faster then; `treeDress` one step at a time; what stands under it on its card or another; the wrappings on the tree's card first; every name prefixed |
+| `sleigh.test.mjs` | the `sleigh` helper family (fixtures build): the sleigh's frames (0–2 reindeer, the show's rider in the seat behind the body, the show's colours, no figure of its own), painted once; where a bringer stops (up to n new stops a pass, on the walked part of its legs, waiting ones visited, filled ones not); the passes go through the core (`flyby`, `castPass`); every name prefixed |
+| `fireworks.test.mjs`, `midnight.test.mjs` | the `fireworks` and `midnight` helper families (fixtures build): every limit inside the family (a burst once, radius at most 62 px, bloom at most 0.3 and never white, ramps of 400 ms or more, two rockets or bursts alive at most, nothing full-screen, the room under the strip, a rocket's start above a lower strip, never over the given spots nor through them: rockets from beside or above a wide crowd, dropped ones counted, a watcher who walked under a burst's place), the weather rule (none in a storm or exceptional weather, glows in fog, every third rocket fizzles in rain, also a forced sky), the show's colours checked before anything flies, `fwRects`; the clock's frames and strike (its sparks' colour or none, the show's own picture), confetti or paper and its sweep (kept through redraws, redrawn with a new density), falling confetti (slow, in its band, card-tied or fixed), the popper, `midnightBeat` by part, phase and `rising`; every name prefixed, no top-level `let`, only core names |
 | `seasons/christmas.test.mjs` | Christmas's window (21–24 lead, 25 day, 26–28 after) date by date, midnight, UTC+14, 2026–2040, preview beats, caps; Santa / sleigh / gift sprites |
-| `toolkit.test.mjs` | the toolkit's pure helpers: building frames (`blank`, `stamp`, `dots`, `mirror`, `padTo`), `snowTop`, drawing pictures (`frameHtml`, `imgHtml`), picking cards (`byTop`, `upperCards`, `keepChoice`, `pickCard`, `boxesOf`, `firstBox`); wind (`windOf`, `sway`), tile strips along a card edge, the directed puff; a group on a route (`groupPass` and the route helpers, on a stand-in stage manager: trail and line, stops, `who`, bounded waits, the bottom edge); the shared looks table (`looks`); the shared firefly (`lampCycle`: every ramp at least 2 s, never out, 6.5–11.6 s; its picture and lamp; `swarmBand`, `swarmPath`) |
+| `toolkit.test.mjs` | the toolkit's pure helpers: building frames (`blank`, `stamp`, `dots`, `mirror`, `padTo`), `snowTop`, drawing pictures (`frameHtml`, `imgHtml`), picking cards (`byTop`, `upperCards`, `keepChoice`, `pickCard`, `boxesOf`, `firstBox`); wind (`windOf`, `sway`), tile strips along a card edge, the directed puff; a group on a route (`groupPass` and the route helpers, on a stand-in stage manager: trail and line, stops, `who`, bounded waits, the bottom edge); the shared looks table (`looks`); `evening`, `smallHours` and `lampsLit` (lamps lit at dusk, unlike a character's lantern); the shared firefly (`lampCycle`: every ramp at least 2 s, never out, 6.5–11.6 s; its picture and lamp; `swarmBand`, `swarmPath`); the ember fire (its fade run on stand-ins: a call during a fade, a redraw mid-fade; the smoke; the glow's headroom); what the Portuguese shows share (`line`, `eyesOf`, `shadesAt`, `pinOn`, `basilPot`, `CLAY_JUG`, `cell`, `WILD`, `skyLook`, `onCardEl`, `bob`, `nod`, `rise`'s `frame`, `op` and `clear`, `fadeFrame`, `C.pose`'s laden walk, `C.wear`, `setTile`, a mirrored spot, `seaOn`, `cruise`); a halt cancels card-tied moves, never a flyby's flight (`ShowRun.move`, `halt`) |
 | `seasons/snowman.test.mjs` | when the snowman plays (snow, no holiday), its switches, its 8 build steps, the card choice |
 | `seasons/fireflies.test.mjs` | when the fireflies play (a clear or partly cloudy night in the mild, warm or hot band, no holiday; never with the snowman; no night, no fireflies), their switch, the count, the story of a window, the cat's 13 frames |
 | `heading-text.test.mjs` | the heading colours over the sky (`SF.headingText`): at night title and subtitle reach a contrast of 4.5 against the sky's top colour in every weather and band; at dusk light or dark only where it reaches 4.5 on every stop of the sky, else the theme's own colours (the storm's dusk); other phases leave the theme's colours |
@@ -242,10 +497,10 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `selftest.test.mjs` | the live self-test's season choice and the date it previews |
 | `dev-build.test.mjs` | the dev build: both builds load in one page without a registration error, three elements and two picker entries; no shared element id, keyframe, global or self-test name; both sky layers coexist; one build leaving keeps `<html>` variables for the other's sky; the banner `Skyfolk dev <version>+<commit>`; the dev text is the release text with two lines swapped; no page name outside `src/core/01-names.js`; the dev self-test file; `dist-dev/` out of git, the release and the Marketplace; `rivalOnView()` |
 | `module.test.mjs` | what the module registers (`skyfolk-card`, the `weather-background` alias, one card picker entry), the version (source, class, `package.json`, one console line), `selfTestUrl()` for `/local/`, Marketplace and test-server URLs, the test hook |
-| `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all), the scene, the strip text, preview merging |
-| `shows.test.mjs` | which shows are on (`showsOn`, `seasonOn`): `shows.cultures`, `holidays`, `everyday`, the old `seasons:`, the default calendar (Romania, for good); every holiday names its calendars, a culture must be known; a holiday that names cultures may not set `defaultOn: false` (it would be ignored: the build fails); `setConfig` refuses a malformed `shows`, one table of defaults, a change of shows re-arms the scheduler |
-| `editor.test.mjs` | the visual editor: the shell from `getConfigElement()` imports nothing until shown, finds `skyfolk-editor.js` next to the card, loads it once, retries a failed import at another address, refuses another version; the picker's documentation link, the weather suggestion built but off; a preview pick waits for dialogs and editors to close, plays once, is forgotten; the editor's pure functions with the real core: the canonical YAML (round trip, the card behaves the same, minimal, stable text), the changes (tick off and on, check all, calendars keep or drop hand-made changes, Back, options and defaults, the old `seasons:` moved on the first change), what it cannot read left byte for byte, the label, the rows (next main day around New Year and both Easters, days before and after, phases in words, ON NOW on every show taking turns, the "they take turns" note, everyday shows in words, search without accents), "Coming up" (the next 30 days from the core's `agenda`: runs of days, turns, what hides behind, only ticked shows, nothing with Shows off); the editor file's build; scans of `src/editor/` for storage, requests and colours written as numbers |
-| `today.test.mjs` | the "what's on today" card: its element and picker entry (stub `{}`, one line, no live preview), `skyfolk-today.js` found next to the card, a failed import retried at another address, another version refused; the build of its file and its size warning; what each phase explains (a lead-up, the day, an afterglow, shows taking turns, a show hidden behind, a part limited to some phases, no holiday with the everyday shows and whether the weather now fits, the weather word only in the phase now, shows off); a scan of `src/today/` for storage, requests and calls to Home Assistant |
+| `config.test.mjs` | config defaults and clamps, the optional `entity` and the default weather entity (first `weather.*` alphabetically, none at all: a clear sky and "No weather entity"), the scene, the strip text, preview merging |
+| `shows.test.mjs` | which shows are on (`showsOn`, `seasonOn`): `shows.cultures`, `holidays`, `everyday`, the old `seasons:`, the default calendar (Romania, for good); the groups (`<calendar>`, `<calendar>/national`, `<calendar>/regional`, national or regional from `region`, a holiday in two calendars, entries that are not groups, `cultures: []`); a holiday a later release adds (each row of the selection plan's table, made here) and `since` with "New in"; the smallest stable `shows` (`showsCanonical`), switching groups (`showsFollow`: unticks dropped, hand ticks absorbed), `showsSet`, `showsClear`; the settings' versions (a bumped version in a test table resets that setting only, the parts of `shows` one by one, a downgrade, the `versions` map); every holiday names its calendars, a culture must be known; a holiday that names cultures may not set `defaultOn: false` (it would be ignored: the build fails); `setConfig` refuses a malformed `shows`, one table of defaults, a change of shows re-arms the scheduler |
+| `editor.test.mjs` | the visual editor: the shell from `getConfigElement()` imports nothing until shown, finds `skyfolk-editor.js` next to the card, loads it once, retries a failed import at another address, refuses another version; the picker's documentation link, the weather suggestion built but off; the picker's starting config from the home's country (`{}` for Romania or no country, the home's calendar, `cultures: []` for a country without one); what the card needs and does not find (`missing`: no `weather.*`, a missing or unavailable sun entity) and the warnings' words; a preview pick waits for dialogs and editors to close, plays once, is forgotten; the editor's pure functions with the real core: the canonical YAML (round trip, the card behaves the same, minimal, stable text), the changes (tick off and on, the four checkbox states, the country switches and "Add a country", the group line, calendars keep or drop hand-made changes, Clear my changes, Reset all keeping Home Assistant's layout keys, options and defaults, the whole-number fields and the bands, the old `seasons:` moved and `seasonal_run`/`seasonal_pause` dropped on the first change, settings reset by an update, what this version does not know), what it cannot read left byte for byte, the summary, the filters, the rows (next main day around New Year and both Easters, days before and after, phases in words, ON NOW on every show taking turns, the "they take turns" note, everyday shows in words, search without accents), "Coming up" (the next 30 days from the core's `agenda`: runs of days, turns, what hides behind, only ticked shows, nothing with Shows off); the editor file's build; scans of `src/editor/` for storage, requests and colours written as numbers |
+| `today.test.mjs` | the "what's on today" card: its element and picker entry (stub `{}`, one line, no live preview), `skyfolk-today.js` found next to the card, a failed import retried at another address, another version refused; the build of its file and its size warning; each show's `about` and the "no country chosen" line; the editor's shell and the path of the transient key (`save_to_skyfolk_card`) into the Skyfolk card (no second save while Home Assistant's card dialog is open or the dashboard changed a moment ago, a today card inside any container found, a key the dashboard does not hold a plain failure once all is quiet, the dashboard looked up again for each key, nothing said in the dialog's preview before Save); the line and the dialog on a YAML, generated or strategy dashboard; what each phase explains (a lead-up, the day, an afterglow, shows taking turns, a show hidden behind, a part limited to some phases, no holiday with the everyday shows and whether the weather now fits, the weather word only in the phase now, shows off); a scan of `src/today/` for storage, requests and calls to Home Assistant |
 | `demo-data.test.mjs` | the demo dashboards' data (`tests/browser/mock/demo/`): every card type, icon, scene and colour exists; 6- or 12-column cards, 1 to 5 rows, half-width cards in pairs; each renderer gives one `ha-card`; `series()` is deterministic; no address, host, mail, clock time, `url(`, `@import` or `@font-face`; `ambience()`; the gallery shows everything |
 | the others | weather, geometry, season selection |
 
@@ -255,6 +510,9 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | --- | --- |
 | `conformance-parts.test.mjs` | every season of the fixtures build: each part plays a full sequence to completion in every weather, a test per part: once in each condition family, at least once in each temperature band and each phase it may play in, and in every look-defining weather it can meet: hot and dry, freezing and dry, snow at night, a dry night, fog by day, rain and storm (`weatherRuns` in `lib/matrix.mjs`: a covering design, 8 runs a part, a weather moment only in what its condition allows (in a state it names, when it names some), rotated per show and part so different ones meet different family × band pairs, the same every run; `tests/unit/conformance.test.mjs` checks the covering against the core's `LOOKS` for every part) (no errors, no request but the page, the card and show and helper files from the card's folder (the season's own helper files among them), and no call to Home Assistant but the one history request for puddles (exactly the documented message; the mock records every call in `mock.ws` and `mock.api`), none while a show plays, no storage access, taps pass through, nothing covers the weather strip or reaches above it, particles and glows included, no turning rig without a declared reach, every picture drawn pixelated (nested ones in decoration boxes too), everything removed after); reduced motion: nothing, not even the history request; no cards: no error |
 | `conformance-rules.test.mjs` | every season: card-tied things hide on scroll and come back (decorations re-measured, a character for a new pass), fixed ones keep going (a flying actor keeps moving, scenery fixed to the screen stays visible); a dialog hides card-tied things and no pass starts while it is open; hidden tab; the card leaving the page |
+| `tree.test.mjs` | the `tree` family through the test-only show: the tree on a card top with the gifts at its foot on the same card, under the keep-clear line, no glow by day; a glow at dusk, at night and in fog, clear of the strip; dressed one step in the lead-up; a scroll fades it and it comes back on its card; the wrappings on two cards, the tree's first; nothing left after the window; a screenshot shows the fir and the gifts |
+| `sleigh.test.mjs` | the `sleigh` family through the test-only show: the bringer walks on card tops (card-tied), fills the baskets it stops at, with no sleigh in the lead-up; a scroll hops it out and fades the baskets, and it comes back; the sleigh at night is fixed to the screen, under the strip all the way (glow and trail too) and flies on through a scroll, its gifts card-tied on card tops; the far sleigh small and fixed; nothing left after the window; screenshots show the bringer, the sleigh and its reindeer |
+| `fireworks.test.mjs`, `midnight.test.mjs` | the two families through the test-only show: a night volley fixed to the screen and under the line (bloom, sparks, tails, rocket, trail), never over the watchers, at most two alive, nothing left after the window; glows in fog, a fizzle in rain, nothing in a storm; a scroll leaves the sky where it is; one screenshot each of a burst inside its peak on a white card and on the night sky; the clock striking in the evening, confetti falling under the line, swept by a walker and kept swept through a scroll, poppers by day |
 | `seasons/christmas.test.mjs` | the three parts on their dates and with the preview syntax; the beat across midnight in one window (fake clock) |
 | `seasons/martisor.test.mjs`, `seasons/anul-nou.test.mjs` | among their stories: followers on a leader's trail (Baba Dochia's sheep, the whip boy) are never more opaque near the weather strip than the leader was there, at 1280 and 390 px (`followerFade` in `lib/helpers.mjs`) |
 | `seasons/fireflies.test.mjs` | on a clear, mild night: 8 fireflies fixed to the screen under the strip, the cat on a card top; the light is slow (every lamp ramp at least 2 s, never out, each fades in over 2 s, nothing wide); the story (arrive, watch, swipe, nose), the heat, the small hours, partly cloudy, a phone; cloud, dawn or a cooler night: the lights fade out and the cat leaves; the window ends with every firefly faded; nothing in other weather or on a holiday; without cards the cat on the bottom edge |
@@ -264,20 +522,22 @@ budget. `env.mjs` loads every show file of the build before the suites start
 | `open-page.test.mjs` | a dashboard left open (fake clock): past solar midnight into Christmas's lead-up, the next look starts the show, with solar midnight after the clock's (nothing at 00:10) and before it (the show on the clock's previous date); snow starts: caps at once, the snowman soon after; snow stops: it melts away |
 | `selftest-real-ha.test.mjs` | the self-test under real-HA 2026.11 conditions in the mock: classic scrollbar, late and missing scroll events, the more-info dialog that closes only via `history.back()`, a dialog nothing can close (HA's popstate listener not counted) |
 | `render.test.mjs` | regression baseline; override matrix; override = live equivalence; header/heading variables; sky visible through the view and panel backdrops; YAML vs `setPreview` precedence, clearing, strip text; `custom:skyfolk-card` and the `custom:weather-background` alias render the same sky; no `entity`: the first weather entity, or a note and a neutral sky when there is none |
-| `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; the default 1 min / 3 min rhythm and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances; an idle card reacts at once (snow starts: the snowman within seconds; a state update after solar midnight into a holiday: its show; 24 Dec afternoon to dusk: Santa once the cool-down is over, not after the 30 min pause; a weather change that leaves the same show due starts no early window; the date moving into a holiday during a snowman window: the holiday after the cool-down, not the pause; a change while a window runs starts no second window); shows that share a day take turns (8 March: Mărțișor and 8 Martie alternate window by window after each pause) |
+| `schedule.test.mjs` | real dates 28 Nov–1 Jan (fake clock; Christmas 21–28 Dec, the snowman on a plain snowy date); preview dates; `playSeasonal()` selection; continuous play (the card's default: the next window at once), the 1 min / 3 min rhythm with breaks and a short 30 s / 30 s rhythm (fake clock jumps); tab flicks and the 60 s cool-down; `seasonal: false`; two card instances; an idle card reacts at once (snow starts: the snowman within seconds; a state update after solar midnight into a holiday: its show; 24 Dec afternoon to dusk: Santa once the cool-down is over, not after the 30 min pause; a weather change that leaves the same show due starts no early window; the date moving into a holiday during a snowman window: the holiday after the cool-down, not the pause; a change while a window runs starts no second window); shows that share a day take turns (8 March: Mărțișor and 8 Martie alternate window by window after each pause) |
 | `puddles.test.mjs` | puddles after rain: the one history request (the mock's `hist=` answers: rain that ended a while ago, dry, empty, failed, unreadable, none, slow, never, later than the timeout), asked once per page load; filling and drying on the fake clock, ripples only while it rains, unobserved time counted as dry; ice, the three palettes, fog; on the card tops inside the corners, never on the strip or in the keep-clear zone (also with the strip lower down and no gap under it), stable through a scroll and a resize; dialogs, hidden tab, reduced motion, `seasonal: false`, `puddles: false`, taps; under snow caps and other decorations; Santa's splash (gone a second later; none on ice); the previews; no other call to Home Assistant (`mock.api` empty) |
 | `caps.test.mjs` | caps on every card in both scroll modes at 1280 and 390 px; stacks; build-up only once; outline determinism; card resize, card move (4 s check), viewport resize; weather changes; taps pass through |
-| `scroll.test.mjs` | fade on scroll with zero layout reads, return re-measured; a 40-event fling; back to the same offset; Santa hops off and returns; continuous scrolling; a side-panel scroller is ignored; a scene of several actors (castPass) ends at once on scroll, in a long wait too; followers (followTrail) keep the run card-tied without a gap when the leader leaves, so a scroll then ends them, and their moves do not pile up |
+| `scroll.test.mjs` | fade on scroll with zero layout reads, return re-measured; a 40-event fling; back to the same offset; Santa hops off and returns; continuous scrolling; a side-panel scroller is ignored; a scene of several actors (castPass) ends at once on scroll, in a long wait too; followers (followTrail) keep the run card-tied without a gap when the leader leaves, so a scroll then ends them, and their moves do not pile up; a flyby flies on to the end when a scroll halts the card-tied scene running with it |
 | `santa.test.mjs` | feet on card tops below the header; alternating sides; dents and puffs; only transform/opacity animated; stage z-order and tap-through |
 | `dialogs.test.mjs` | `show-dialog`, more-info from the strip (closed through history like HA 2026.11), `dialog-closed`, entity-less more-info and `popstate`; Santa during a dialog; a window stopped with the dialog open leaves no show listener; a top-layer `<dialog>` paints above everything (pixel check) |
 | `sleigh-gifts.test.mjs` | the sleigh ignores scroll and resize; gifts land on card tops and fade for good on scroll |
 | `looks.test.mjs` | the 16 weather looks on the real sprites (accessory, glow, hurry speed, slip and wobble, sleigh glow and trail) |
-| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top; every show's main part plays to the end there with nothing in the zone; a slip of the body is no turning rig; one row of cards under the strip: the snowman still shows, lowered under the line, Santa strolls along the bottom edge, and Paște's hare and 1 Iunie's visit put no character on those cards |
+| `keep-clear.test.mjs` | the keep-clear zone beyond the conformance suites: particles and the visible part of glows count (actors, the show overlay, decorations), a particle animated in `vw`/`vh` is fixed to the screen; a turning rig gets its reach from the core, one turned behind the run's back is reported; a weather card lower on the dashboard (`above=16`): the shows play on the cards above it, clear of it, and the usual zone returns when it is scrolled to the top (every show's main part there: `keep-clear-shows.test.mjs`); a slip of the body is no turning rig; one row of cards under the strip: the snowman still shows, lowered under the line, Santa strolls along the bottom edge, and Paște's hare and 1 Iunie's visit put no character on those cards |
+| `keep-clear-shows.test.mjs` | every show's main part with a weather card lower on the dashboard (`above=16`) plays to the end with nothing in the zone: nothing card-tied below the strip or in the top bar, nothing over the strip (scenery fixed to the bottom of the screen is fixed). Split by show like the conformance files: `SF_SEASON=<shows>` plays only those |
+| `embers.test.mjs` | the ember fire (family `embers`) in a real page: `emberSet`'s cross-fade half way, two calls in a row (no frame comes back after it began to fade), a scroll during a fade (back on the new frame, no cut after it); a box of the sprite's size raised to hold its glow, nothing in the keep-clear zone |
 | `fallback.test.mjs` | no cards: bottom-edge walk that ignores scroll; gifts fall off the screen |
 | `teardown.test.mjs` | hidden tab; reduced motion; the card leaving the page (layer, CSS variables, listeners); re-attach within 300 ms; counts back to baseline after a window; tap-through; a show's decorations leave mid-window when the date moves to one where it is not due, and `run.decorate()` then adds none; switched off mid-window, its decorations stay until the window ends; a leave in progress when the window ends is waited for |
 | `dev-build.test.mjs` | both modules loaded (`dev=1`): a view with only the release card (nothing of the dev build appears), a view with only the dev card (its own sky, keyframes and show), switching views leaks no overlay and keeps the view background transparent; both cards on one view (`tag2=skyfolk-card-dev`): the dev card draws nothing and shows its notice while the release card plays, and it starts or stops when the release card leaves or comes back; the dev self-test on its own file, global and panel |
-| `editor.test.mjs` | the visual editor on a mock of Home Assistant's card editor (`mock/editor.html`), with a stand-in `ha-form` that behaves like Home Assistant's (real inputs, a number box firing on every key, merge and re-fire, `disabled`) and without one (the editor's own form): number boxes typed key by key are never rewritten under the user; the sections, nothing written on opening, the schemas and effective data, one `config-changed` per change that bubbles across shadow roots with the whole canonical config, the own form's entity lists, switch, slider and calendars; search with accents, sort, check all, Back to Romania, the label; region chips from the `region` fact; names and keyboard; the editor file requested once, only once shown, from the card's folder, nothing else, no storage, nothing left behind; reduced motion; a hand-written `shows`; Shows off (a disabled ▶ gives its reason in visible words beside it); shows that share a day on 8 March 2027 (fixed clock: ON NOW on both, the "they take turns" note, "Coming up", all following at once when one is unticked); the dev build's names; the editor file missing (404, then found at the retry address) or of another version (a real served file: one retry, then the message; a stale file then the right one), the card unaffected; a preview played after the dialog closes (on the mock dashboard), and Cancel |
-| `whats-on.test.mjs` | the "what's on today" card placed on the mock dashboard on 6 December 2026: its line, only its own file fetched from the card's folder, a tap opens a modal dialog with the five phases (the phase now marked) and counts as a dialog (card-tied things hide) until it is closed; with reduced motion it says so and Escape closes it; no storage |
+| `editor.test.mjs` | the visual editor on a mock of Home Assistant's card editor (`mock/editor.html`), with a stand-in `ha-form` that behaves like Home Assistant's (real inputs, a number box firing on every key, merge and re-fire, `disabled`) and without one (the editor's own form): number boxes typed key by key are never rewritten under the user; the sections, nothing written on opening, the schemas and effective data, one `config-changed` per change that bubbles across shadow roots with the whole canonical config, the own form's entity lists, switch and slider; search with accents and regions, the Country, Kind and State dropdowns, the group line, the four checkbox states, Clear my changes, the summary; Add a country, the two switches, Show in list, both off removes it; the whole-number fields (digits only, empty writes nothing, the minutes only while breaks are on, the bands); names and keyboard; the warnings for no weather entity and no sun entity, gone once each is there; the editor file requested once, only once shown, from the card's folder, nothing else, no storage, nothing left behind; reduced motion; a hand-written `shows`; what this version does not know with its Remove button, a setting reset by an update, Reset all with its inline confirm; Shows off (a disabled ▶ gives its reason in visible words beside it); shows that share a day on 8 March 2027 (fixed clock: ON NOW on both, the "they take turns" note, "Coming up", all following at once when one is unticked); the dev build's names; the editor file missing (404, then found at the retry address) or of another version (a real served file: one retry, then the message; a stale file then the right one), the card unaffected; a preview played after the dialog closes (on the mock dashboard), and Cancel; the today card's editor on a mock dashboard (`today=1`): Save moves the settings into the Skyfolk card in a second save, Cancel saves nothing, several Skyfolk cards, one on another view inside a section, a Save from the code editor while the first save is in flight (the second waits for the dialog to close), a YAML dashboard (the YAML to paste, nothing handed to the dialog), no Skyfolk card, a strategy's and a generated dashboard, a failed second save (the today card says so, nothing lost, the editor hands nothing on opening, the first change hands the settings on and Save moves them) |
+| `whats-on.test.mjs` | the "what's on today" card placed on the mock dashboard on 6 December 2026: its line, only its own file fetched from the card's folder, a tap opens a modal dialog with the five phases (the phase now marked) and counts as a dialog (card-tied things hide) until it is closed; with reduced motion it says so and Escape closes it; "About today" with each show's `about`; with no country chosen, the line and the dialog invite to pick one; on a YAML dashboard they say how to set the Skyfolk card's YAML, on a generated one to take control first; no storage |
 | `show-files.test.mjs` | the show files loaded only when due (`lazy=1`, fake clock): a holiday's file once; nothing on a plain date; the snowman's once after start; an open page over solar midnight (after the clock's) and the preload at the end of a window; a missing file (the sky stays, one console line, a retry with `sf_retry=1`); a file of another version refused; nothing with reduced motion or `seasonal: false`; `sf_preview`, `playSeasonal(id)` and the self-test load the show they name; shows that take turns on 8 March: both files once before the first window, and with Mărțișor's file missing 8 Martie plays whole windows; helper files: on 6 Dec Moș Nicolae's file, then its helper file once, next to the card, and the show plays; with the helper file missing no show, the sky stays, one console line |
 | `demo.test.mjs` | the demo look (`demo=home\|outside\|gallery`): HA's grid at 1280, 390 and 1440 px (3, 1, 4 columns; rows on a 64 px pitch); headings are not cards; nothing outside a card's edges, no card in a card except the stack; enough cards and platforms for the shows; no request leaves the page; Christmas caps on every card and Santa on a card; the card's night colours reach the headings and the top bar; the pictures follow the preview's ambience; the `mock` API |
 | `screens.test.mjs` | 11 screen sizes from a 390 px phone (ratio 3) through tablets, small table-top screens (720 and 1080 px portrait, 1280 × 720), desktops and 4K (also 2560 × 1440 at 1.5) to 6K (6016 × 3384), on a dashboard with one section per grid column: the card renders, the sky covers the viewport, caps on every card; Christmas's day: Santa's feet on real cards, the sleigh across the whole width inside the viewport, card-tied things inside the viewport, nothing in the keep-clear zone; a walk keeps its px per second at every size, a flyby its crossing time (1.5–20 s), both as programmed (each move's distance over its Web Animations duration, so a slow machine's late frames do not count; the sampled values are only printed); sprites at whole CSS pixels per art pixel; the median frame interval under 50 ms and enough walk and sleigh frames on a developer machine at full speed (on CI or under `SF_CPU_THROTTLE` reported, failing only on a stall: `DECISIONS.md`, "Tests"); the snowman on a card; 1 Decembrie's bunting at 390 px, 4K and 6K; reduced motion: nothing at every size. A `todo` test (a known gap, it reports without failing): 4K and 6K full of cards, more than the 80 the core measures, every card capped (`docs/BACKLOG.md`) |
@@ -428,8 +688,8 @@ and a manual install:
    `shows:`.
 6. Pick a preview (▶, a part), close the dialog: that show plays one window
    on the dashboard; nothing plays while the dialog is open.
-7. With reduced motion on the device: the note at the bottom, the ▶ buttons
-   off.
+7. With reduced motion on the device: the note at the bottom; the ▶ buttons
+   still work (the preview plays with motion forced).
 8. Delete `skyfolk-editor.js` from a test install and reload: the editor
    says it could not be loaded, the card still draws, the code editor works.
 
@@ -445,6 +705,17 @@ Not yet tried on a real Home Assistant. On the test channel:
 3. Close, Escape and leaving the view close it; the dashboard comes back.
 4. The network panel shows `skyfolk-today.js` once, from the card's folder,
    and nothing else from the card.
+5. Edit the today card: the whole Skyfolk editor opens, with a line naming
+   the Skyfolk card it edits. Add a country, Save: the dialog closes, and a
+   moment later the code editor of the Skyfolk card shows the new `shows:`
+   while the today card's entry is back to its `type` alone (no
+   `save_to_skyfolk_card`). No "externally updated" message appears.
+6. Edit it again and Cancel: nothing changes.
+7. On a dashboard in YAML mode, where Home Assistant lets the card editor
+   open at all: the editor says it cannot save and shows the YAML to paste;
+   nothing is handed to the dialog. On a dashboard Home Assistant generates
+   (before taking control): the editor says why and shows no settings.
+8. With no Skyfolk card on the dashboard: the editor says how to add one.
 
 ## After a Home Assistant update (manual checklist)
 

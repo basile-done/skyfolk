@@ -1,0 +1,17 @@
+30 April, small hours: broom cut by lantern | maias-pt:lead,clear-night,night,rising:1,9
+30 April, morning: armfuls carried home, the crown begun | maias-pt:lead,sunny,morning,15
+30 April, afternoon: the first doors tied | maias-pt:lead,partlycloudy,afternoon,18
+30 April, dusk: the paper crown hung | maias-pt:lead,sunny,dusk,14
+30 April, evening: door after door, and he hops for the crown | maias-pt:lead,clear-night,night,rising:0,11
+30 April, rain: wet broom, the crown sags | maias-pt:lead,rainy,dusk,12
+1 May, small hours: the last door | maias-pt:day,clear-night,night,rising:1,9
+1 May, dawn: every door in bloom, the donkey with the bell | maias-pt:day,sunny,dawn,10
+1 May, morning: the boy in broom walks the doors | maias-pt:day,sunny,morning,16
+1 May, afternoon: the cone off, chestnuts on the step | maias-pt:day,sunny,afternoon,warm,22
+1 May, dusk: the doors in the last light | maias-pt:day,partlycloudy,dusk,15
+1 May, evening: the flowers left where they hang | maias-pt:day,clear-night,night,rising:0,11
+1 May, wind: ribbons out, a sprig comes loose | maias-pt:day,windy,afternoon,14
+1 May, storm: holding the sprigs on (no flash) | maias-pt:day,lightning-rainy,afternoon,12
+1 May, snow: snow on the broom | maias-pt:day,snowy,morning,freezing,-2
+1 May, heat: one stop, then the cone comes off | maias-pt:day,sunny,afternoon,hot,33
+1 May, fog: a glow over every door | maias-pt:day,fog,morning,10

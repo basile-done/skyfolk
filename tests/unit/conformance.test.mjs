@@ -10,11 +10,11 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { seasonFiles, writeTestBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { seasonFiles, testBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import { pickSeasons } from "../browser/lib/conformance.mjs";
 import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weatherRuns } from "../browser/lib/matrix.mjs";
 
-process.env.SF_MODULE = writeTestBuilds().fixtures;
+process.env.SF_MODULE = testBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
 const { DAY, resolveDate, resolveAll, SF } = T;
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));
@@ -140,7 +140,7 @@ test("shows that take turns: none is starved, in any phase of the day (2026–20
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
   const src = fs.readFileSync(files.get(s.id).file, "utf8");
 
-  test("shape: id = file name, kind, region, parts, defaultOn, snowCaps, play (no priority)", () => {
+  test("shape: id = file name, kind, region, since, about, parts, defaultOn, snowCaps, play (no priority)", () => {
     assert.match(s.id, /^[a-z][a-z0-9-]*$/);
     assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
     assert.equal(typeof s.name, "string", "a name for people");
@@ -158,7 +158,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     }
     if (s.kind === "date") assert.ok(Array.isArray(s.region) && s.region.length, `a region for the editor's tags: region: "nationwide", or the regions where it is kept`);
     else assert.equal(s.region, undefined, "an everyday show has no region");
-    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    assert.match(String(s.since), /^\d+\.\d+\.\d+$/, "since: the release the show first shipped in");
+    assert.ok(typeof s.about === "string" && s.about.length >= 20 && s.about.length <= 240, "about: one or two sentences on what the day is");
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "about", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 
@@ -178,8 +180,9 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     // occurrence plays. A lead-up or afterglow day yields to another show's
     // main day, or to a nearer one, or takes turns with one as near.
     test("the resolver returns it on every main day (2026–2035), alone or taking turns, and its whole window resolves to it, to a show it takes turns with, or to a higher-ranked beat", () => {
-      // Every calendar picked: the most shows that can meet this one.
-      const every = { shows: { cultures: Object.keys(T.CULTURES) } };
+      // Every calendar picked and every holiday switched on (a regional one
+      // waits to be): the most shows that can meet this one.
+      const every = { shows: { cultures: Object.keys(T.CULTURES), holidays: Object.fromEntries(T.SEASONS.filter((x) => !T.isEveryday(x)).map((x) => [x.id, true])) } };
       const all = T.SEASONS.filter((x) => T.seasonOn(x, every));
       for (const y of YEARS) for (const o of s.date.occ(y)) {
         for (let n = o.start; n <= o.end; n++) {

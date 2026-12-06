@@ -247,7 +247,7 @@ describe("helper files", () => {
 });
 
 describe("when show files are asked for", () => {
-  const owner = (cfg, date) => ({ _config: { seasonal: true, seasonal_pause: 3, ...cfg }, _date: () => new Date(date) });
+  const owner = (cfg, date) => ({ _config: { seasonal: true, breaks: true, break_minutes: 3, ...cfg }, _date: () => new Date(date) });
   test("nothing with seasonal: false or reduced motion", () => {
     assert.equal(LOADER.wanted(owner({ seasonal: false })), false);
     assert.equal(LOADER.wanted(owner({})), true);
@@ -350,7 +350,7 @@ describe("shows of this build", () => {
 });
 describe("the scheduler while a show file loads", () => {
   const all = () => Object.fromEntries(SEASONS.map((s) => [s.id, s.id === ID]));
-  const owner = (cfg = {}) => ({ _config: { seasonal: true, seasonal_pause: 3, seasons: all(), ...cfg }, _date: () => new Date(2026, 8, 9, 12) });
+  const owner = (cfg = {}) => ({ _config: { seasonal: true, breaks: true, break_minutes: 3, seasons: all(), ...cfg }, _date: () => new Date(2026, 8, 9, 12) });
   const live = T.SkyfolkCard._live;
   let o, open;
   const deferred = () => { fakeImport(() => new Promise((res) => { open = () => res({ version: WANT, default: (K) => K.defineSeason(SPEC(K)) }); })); };

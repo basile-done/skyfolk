@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "thanksgiving-us": built from src/seasons/thanksgiving-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "thanksgiving-us": built from src/seasons/thanksgiving-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "thanksgiving-us";
-export const helpers = ["route","spots","trail","wind"];
+export const helpers = ["route","spots","trail"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, upperCards, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, line, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, upperCards, windOf } = K;
 { // the show's own code
 // thanksgiving-us: Thanksgiving, the fourth Thursday of November (lead-up Tue: the family comes home, the car parked with bags on its roof, a plane overhead; Wed: pies cool on the cards while Grandma carries one more; the day: a turkey trot with a live turkey joining in and a plain-shaped parade balloon in the morning, the family table and a game of catch in the afternoon, thanks at dusk, pie at night, the roasting pan carried out in the small hours; after Fri: leftovers and a slow walk, a sandwich raid in the small hours)
 //
@@ -643,6 +643,8 @@ async function thanksgiving(run, ctx) {
 defineSeason({
   id: "thanksgiving-us",
   name: "Thanksgiving",
+  since: "0.2.6",
+  about: "Thanksgiving, on the fourth Thursday of November, is the great American family meal. People travel home for roast turkey with all the trimmings and pumpkin pie.",
   cultures: ["usa"],
   date: DATE.nthWeekday(11, 4, 4),
   region: "nationwide",

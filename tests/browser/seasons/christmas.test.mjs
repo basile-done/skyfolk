@@ -26,10 +26,11 @@ const names = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll(
 const treeStage = (p) => p.evaluate(() => { const t = sfTest.SHOW.run && sfTest.SHOW.run.xmTree; return t && !t.dead ? t.data.stage : null; });
 
 describe("christmas: the lead-up, the carollers", () => {
-  h.test("21 Dec: one child with the Steaua walks the cards and sings (notes); the bare tree on a card; the card sung at gets a reward", async (p) => {
+  h.test("21 Dec: one child with the Steaua (a small picture in its middle) walks the cards and sings (notes); the bare tree on a card; the card sung at gets a reward", async (p) => {
     await onCard(p, "steaua");
     assert.deepEqual(await ctxOf(p), ["christmas", "lead", 0, 4, 0]);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]')), "the star on its pole");
+    assert.equal(await p.evaluate(() => document.querySelector('#skyfolk-show [data-sf-actor="steaua"] img[data-look="steaua"]').src === sfTest.season("christmas").internals.sprites().steaua.url), true, "the star with the small picture in its middle");
     await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
     assert.equal(await treeStage(p), 0, "bare");
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="note"]'), null, 30000);
@@ -150,5 +151,5 @@ describe("christmas: the beat follows the clock", () => {
     await p.clock.fastForward(25000);
     await until(p, () => T.run.pick.part === "day", null, 60000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run === T.run && T.run.ctx().part), "day", "the same window, a new beat");
-  }, { mode: "window", clock: "2026-12-24T23:59:35", cfg: { ...ALONE, seasonal_run: 2 }, timeout: 120000 });
+  }, { mode: "window", clock: "2026-12-24T23:59:35", cfg: { ...ALONE, breaks: true, play_minutes: 2 }, timeout: 120000 });
 });

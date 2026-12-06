@@ -1,4 +1,4 @@
-// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard) and routes through given cards (routeVia, routeStops)
+// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop) and routes through given cards (routeVia, routeStops)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "A group on a route".
 
 const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
@@ -49,6 +49,50 @@ function routeVia(run, o = {}) {
 function routeStops(legs, stops) {
   const at = (s) => (s.x - legs[s.leg].x0) * legDir(legs[s.leg]), ended = new Set();
   return stops.filter((s) => legs[s.leg]).sort((p, q) => p.leg - q.leg || at(p) - at(q)).filter((s) => !ended.has(s.leg) && (!s.ends || ended.add(s.leg)));
+}
+// a jumps to the start of leg L (lift 30 + 0.15 × the gap; frame: the jump
+// frame) and lands there. → false once halted.
+async function legHop(C, a, L, frame) {
+  if (!(await C.jump(a, L.x0, L.y, 30 + Math.abs(L.x0 - a.x) * 0.15, frame))) return false;
+  C.land(a, L);
+  return true;
+}
+// m ({ a, g }) walks on along legs to x on leg k: from leg m.g (none: dropped
+// in at the first leg's start) to the end of each leg and a hop (legHop) to the
+// next (past leg k already: to x on its own leg); m.g follows, m.moving is true while it walks a leg. o: speed, walk(m,
+// L, x) (a step of your own), leg(m, L, g, end) before each leg's walk (false
+// stops), slip(m, g) asked before a walk of more than 90 px (true: the slip:
+// 40 px, frame 5, a 30 px slide, a rest), frame (the jump's, or (m) → it).
+// → true, false once halted.
+async function walkRoute(C, legs, m, k, x, o = {}) {
+  const a = m.a, walk = (L, to) => (o.walk ? o.walk(m, L, to) : C.walk(a, L, to, o.speed));
+  if (m.g == null) {
+    m.g = 0;
+    if (!(await C.drop(a, legs[0], legs[0].x0, legDir(legs[0])))) return false;
+  }
+  for (;;) {
+    const L = legs[m.g], end = m.g >= k ? onLeg(L, x) : L.x1;
+    if (o.leg && !(await o.leg(m, L, m.g, end))) return false;
+    m.moving = true;
+    if (o.slip && Math.abs(end - a.x) > 90 && o.slip(m, m.g)) {
+      const d = Math.sign(end - a.x);
+      if (!(await walk(L, a.x + d * 40))) return false;
+      C.pose(a, 5, d);
+      const x0 = a.x;
+      a.x += d * 30;
+      if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "ease-out")) || !(await C.wait(200))) return false;
+    }
+    if (!(await walk(L, end))) return false;
+    m.moving = false;
+    if (m.g >= k) return true;
+    if (!(await legHop(C, a, legs[++m.g], typeof o.frame === "function" ? o.frame(m) : o.frame))) return false;
+  }
+}
+// m on to the end of the route (walkRoute, o as there) and off the screen the
+// way the last leg goes. → false once halted.
+async function walkOff(C, legs, m, o) {
+  const L = legs[legs.length - 1];
+  return (await walkRoute(C, legs, m, legs.length - 1, L.x1, o)) && C.exit(m.a, legDir(L));
 }
 // list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
 async function groupPass(C, legs, list, o = {}) {

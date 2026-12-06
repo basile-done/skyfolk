@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "groundhog-day-us": built from src/seasons/groundhog-day-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "groundhog-day-us": built from src/seasons/groundhog-day-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "groundhog-day-us";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, defineSeason, firstBox, follow, fr, frameHtml, glowHtml, grid, imgHtml, lazyArt, out, pickCard, puff, px, rise, setFrame, sharedArt, snowTop, stamp, sweat, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, defineSeason, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, imgHtml, lazyArt, out, pickCard, puff, px, rise, setFrame, sharedArt, snowTop, stamp, sweat, upperCards, wetOf } = K;
 { // the show's own code
 // groundhog-day-us: Groundhog Day, 2 Feb (the day only: in the small hours a crowd waits with lanterns by a burrow on a card; at dawn and in the morning two handlers in top hats wait as the groundhog comes up and looks for its shadow under the real sky (clear or partly cloudy: a shadow, it scurries back in, six more weeks of winter; otherwise it stays out and stretches, an early spring); in the afternoon it goes about its day and looks again; at dusk it yawns and goes to bed; in the evening it sleeps)
 //
@@ -606,6 +606,8 @@ async function groundhogDay(run, ctx) {
 defineSeason({
   id: "groundhog-day-us",
   name: "Groundhog Day",
+  since: "0.2.6",
+  about: "On 2 February a groundhog comes out of its burrow to judge the season. If it sees its shadow, there are six more weeks of winter; if not, spring comes early.",
   cultures: ["usa"],
   date: DATE.fixed(2, 2),
   region: "nationwide",

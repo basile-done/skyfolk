@@ -107,6 +107,43 @@ const LOOKS = {
   },
 };
 
+// The wind, a shared look (in the core: the shows, the embers' smoke and the
+// wind family all read it): how hard it blows on ribbons, cloth, leaves and
+// poles, read from the condition: 0 wet and limp (the rain family), 1 a
+// breeze (any other weather), 2 windy (windy, windy-variant, in whatever
+// family), 3 a storm (the storm family). Without a context: 1.
+function windOf(ctx) {
+  if (!ctx) return 1;
+  if (ctx.family === "storm") return 3;
+  if (ctx.condition === "windy" || ctx.condition === "windy-variant") return 2;
+  if (ctx.family === "rain") return 0;
+  return 1;
+}
+// A family of wild weather (a storm, the exceptional), for a show's plan.
+const WILD = (f) => f === "storm" || f === "exceptional";
+// The time of day as one of six cells: 0 the small hours (night before
+// sunrise: ctx.rising), 1 dawn … 5 night (DAY_PHASES); 3 without a phase.
+const cell = (ctx) => (ctx.phase === "night" && ctx.rising === true ? 0 : DAY_PHASES.indexOf(ctx.phase) + 1 || 3);
+// How a figure answers the sky: "palm" (a hand out: rain, a storm, snow,
+// the exceptional), else "nod"; o.warm: "warm" (hands rubbed) in the cold
+// and freezing bands; o.grey: "shrug" under a grey sky (cloudy, fog).
+const skyLook = (ctx, o = {}) => (["rain", "storm", "snow", "exceptional"].includes(ctx.family) ? "palm"
+  : o.warm && (ctx.band === "freezing" || ctx.band === "cold") ? "warm" : o.grey && (ctx.family === "cloudy" || ctx.family === "fog") ? "shrug" : "nod");
+
+// ---- the evening, the small hours, lamps lit (by the sun, never the clock)
+// Small checks several helper families and shows share (a family may use
+// only core names). The evening: dusk, or a night whose sun is not on its
+// way up (rising false, or unknown, which counts as the evening): Christmas
+// Eve's "from dusk". The small hours: a night whose sun is rising (after
+// solar midnight, already the next day's date).
+const evening = (ctx) => !!ctx && (ctx.phase === "dusk" || (ctx.phase === "night" && ctx.rising !== true));
+const smallHours = (ctx) => !!ctx && ctx.phase === "night" && ctx.rising === true;
+// Lamps lit (a tree's lights, a lantern on a decoration): dusk, night or
+// fog. Its own name, not LOOKS.of(ctx).glow: a character's lantern glow is
+// night and fog only, and lamps are lit from dusk; one rule for both would
+// change either every character's look at dusk or every lamp's.
+const lampsLit = (ctx) => !!ctx && (ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog");
+
 // ---- picking cards (as DECOR.forPass gives them)
 // Top rows first (tops within 8 px are one row), then left to right.
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
@@ -121,6 +158,8 @@ function keepChoice(cards, chosen, max, ok = () => true) {
   }
   return vis.slice(0, max);
 }
+// A decoration's pick: only the card whose element is el.
+const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
 // A card for a scene need px wide; o: avoid, own, room (px free above it,
@@ -138,6 +177,32 @@ function pickCard(cards, need, o = {}) {
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
+// A decoration's data[k] to v, redrawn only when it changes (none once it is gone).
+const setDecor = (d, k, v) => { if (d && !d.dead && d.data[k] !== v) { d.data[k] = v; DECOR.redraw(d); } };
+// A decoration's data[k] (k "f": its frame) to v by a cross-fade of ms
+// (2000): its boxes as they are fade out over the boxes drawn anew (data.k
+// is v from the start), never a cut; at once while the decorations are not
+// shown. A call while a fade runs waits for it. → Promise (false once the
+// decoration or the run is gone in it; true with nothing to do).
+function fadeFrame(run, d, v, ms = 2000, k = "f") {
+  if (!d || d.dead) return Promise.resolve(true);
+  if (d.fading) return d.fading.then(() => fadeFrame(run, d, v, ms, k));
+  if (d.data[k] === v) return Promise.resolve(true);
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [], o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  d.data[k] = v;
+  DECOR.redraw(d);
+  for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
+    const e = old.get(c);
+    if (!e || e === b.el) continue;
+    d.g.insertBefore(e, b.el);
+    fades.push(run.fx(e, [{ opacity: 1 }, { opacity: 0 }], o).finished, run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], o).finished);
+  }
+  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  return (d.fading = Promise.all(fades).then(done, done));
+}
+// A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
+const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
+const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -179,12 +244,21 @@ function wearFrame(el, sp, x, y, look = "", f = 0) {
 }
 // A glow centred at (x, y) (bg: another gradient).
 const glowHtml = (size, x, y, bg) => `<div class="glow" style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px${bg ? `;background:${bg}` : ""}"></div>`;
-// A picture floating up from (x, y) and fading; o: dx, up, ms, delay, cls.
+// A glow that never pulses, for candle and fire light (docs/DECISIONS.md,
+// "Rules for every show"): glowHtml held still. o: opacity (fixed), bg
+// (another gradient), attrs (more attributes on it).
+const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` ${o.attrs}` : ""} style="width:${size}px;height:${size}px;left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;animation:none${o.opacity != null ? `;opacity:${o.opacity}` : ""}${o.bg ? `;background:${o.bg}` : ""}"></div>`;
+// A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
+// up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
+// fullest), clear (held low enough that it never rises into the keep-clear
+// zone: for a parent fixed at the stage's origin).
 function rise(run, parent, sp, x, y, o = {}) {
-  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
+  const up = o.up || 30;
+  if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,-${o.up || 30}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -197,6 +271,14 @@ function actorAt(el) {
   const m = new DOMMatrixReadOnly(t), w = parseFloat(el.style.width), h = parseFloat(el.style.height);
   return { x: m.m41 + w / 2, y: m.m42 + h - 2, left: m.m41, top: m.m42, w, h, d: el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1 };
 }
+// A point on an actor (a, or where actorAt says it is) from p = [x, y] in
+// its unmirrored box (viewport px).
+const onActor = (a, p) => ({ x: a.x + (a.d > 0 ? 1 : -1) * (p[0] - a.w / 2), y: a.y - a.h + 2 + p[1] });
+// A little up-and-down of an actor's body (a cast actor: its .sq layer) or
+// an element: translate(ax) through ys px (e.g. [0, 2, 0]); o: ms, or the
+// animation's options. → the Animation (none without one). nod: a nod, 2 px down and back.
+const bob = (run, a, ys, o = 450, ax = "Y") => { const el = a && (a.el ? a.el.sq : a); return el ? run.fx(el, ys.map((v) => ({ transform: `translate${ax}(${v}px)` })), typeof o === "number" ? { duration: o } : o) : null; };
+const nod = (run, a, ms = 450) => bob(run, a, [0, 2, 0], ms);
 // Is el on the page and shown (opacity 0.5 or more, as it is now)?
 const shown = (el) => !!el && el.isConnected && +getComputedStyle(el).opacity >= 0.5;
 // The keyframes of a low arc from `from` to `to` ({ x, y }), lift px above
@@ -342,7 +424,7 @@ async function cardPass(run, o) {
 // on cardPass's rules (a halt hops them all out at once); its calls resolve
 // false once halted. o: speed, cycle, jump, stand, jumpMax, halt. See castPass.
 function cast(run, tied, o = {}) {
-  const live = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
+  const live = new Set(), air = new Set(), JUMP = o.jump != null ? o.jump : 4, STAND = o.stand;
   const C = { run, halted: false, done: false, actors: [], hops: null, vw: innerWidth, vh: innerHeight, tied };
   // a = { el, sp, w, h, x, y (feet), d, … }; ao: speed, cycle, n, jumpK, who, dress.
   C.actor = (sp, name, ao = {}) => {
@@ -380,12 +462,14 @@ function cast(run, tied, o = {}) {
     }
   };
   // frame: -1 walk cycle, a frame, or { from, n, ms }; dir: the facing.
+  // The walk cycle of an actor with a.still (a frame) is that frame held;
+  // with a.carry (a frame), two frames from it at half the cycle (laden).
   C.pose = (a, frame, dir = a.d) => {
     a.walk.forEach((w) => w.cancel());
     a.walk = [];
     a.d = dir;
     a.el.fl.style.transform = dir < 0 ? "scaleX(-1)" : "";
-    const f = frame === -1 ? { from: 0, n: a.n, ms: a.cycle } : frame;
+    const f = frame !== -1 ? frame : a.still != null ? a.still : a.carry ? { from: a.carry, n: 2, ms: a.cycle / 2 } : { from: 0, n: a.n, ms: a.cycle };
     a.strips.forEach((img) => {
       if (typeof f !== "object") { img.style.transform = `translateX(${-f * a.w}px)`; return; }
       const k = (i) => ({ transform: `translateX(${-i * a.w}px)` });
@@ -396,6 +480,15 @@ function cast(run, tied, o = {}) {
   C.cycle = (a, from, n, ms, dir = a.d) => C.pose(a, n > 1 ? { from, n, ms } : from, dir);
   // Another sheet of the same size for the body (a hat comes off).
   C.swap = (a, sp) => { a.strips[0].src = sp.url; };
+  // Pin one more strip on the body mid-scene (an overlay on its frame grid,
+  // data-look=name): it shows the body's frame now and steps with it from
+  // the next pose. → the img.
+  C.wear = (a, sp, name) => {
+    const img = run.wear(a.el, sp, null, null, name);
+    img.style.transform = a.strips[0] ? a.strips[0].style.transform : "";
+    a.strips = a.el.querySelectorAll("img.st");
+    return img;
+  };
   C.place = (a, x, y, d = a.d) => { a.x = x; a.y = y; a.d = d; Object.assign(a.el.style, C.at(a, x, y)); };
   // Walk to x1 on leg g (footprints in its snow cap).
   C.walk = (a, g, x1, speed = a.speed) => {
@@ -423,6 +516,26 @@ function cast(run, tied, o = {}) {
     a.x = x1;
     a.y = y1;
     return C.move(a.el, [C.at(a, xt, y0 - lift), C.at(a, x1, y1)], o.down != null ? o.down : o.up, "ease-in");
+  };
+  // A picture (frame f of sp) thrown on the stage along arcFrames from `from`
+  // to `to` (its bottom centre; o.mid: its centre), lift px, in ms: o.wait ms
+  // shown at `from` first (frame o.f0), o.spin degrees turned in flight,
+  // o.attrs. Removed when it lands (o.keep: left there) and on a halt.
+  // → true (o.keep: the element) once landed, false if halted.
+  C.toss = async (sp, f, from, to, lift, ms = 700, o = {}) => {
+    const dy = o.mid ? sp.h / 2 : sp.h, at = (x, y) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(y - dy)}px)` });
+    const el = frameEl(sp, o.f0 != null ? o.f0 : f, 0, 0, { attrs: o.attrs });
+    let ok = false;
+    Object.assign(el.style, at(from.x, from.y));
+    run.stage.appendChild(el);
+    air.add(el);
+    try {
+      if (o.wait && !(await C.wait(o.wait))) return false;
+      setFrame(el, sp, f);
+      if (o.spin) run.fx(el.firstChild, [{ transform: "rotate(0deg)" }, { transform: `rotate(${o.spin}deg)` }], { duration: ms });
+      ok = await C.move(el, arcFrames(from, to, lift, at), ms);
+      return ok && (o.keep ? el : true);
+    } finally { if (!ok || !o.keep) { el.remove(); air.delete(el); } }
   };
   // Hold poses for ms: [[a, frame or [f, g, …] stepped every `every` ms, dir]].
   C.hold = async (list, ms, every = 420) => {
@@ -465,6 +578,8 @@ function cast(run, tied, o = {}) {
     for (const an of live) stop(an);
     live.clear();
     for (const a of C.actors) if (a.el.isConnected) a.el.getAnimations().forEach(stop);
+    for (const el of air) el.remove();
+    air.clear();
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
@@ -477,8 +592,15 @@ function cast(run, tied, o = {}) {
   };
   return C;
 }
+// A scene's script stops (halted, the window over) by throwing STOP:
+// $(p) throws it when p resolves false (→ true otherwise); safe(f) runs f()
+// (or awaits a promise) and turns STOP into false, other errors go on.
+const STOP = Object.freeze({ stop: true });
+const $ = async (p) => { if (!(await p)) throw STOP; return true; };
+const safe = (f) => new Promise((ok) => ok(typeof f === "function" ? f() : f)).catch((e) => { if (e === STOP) return false; throw e; });
 // A scene of several actors: script(C, legs, cards) on a route from o.side
-// (o.cards, o.pad) or o.legs; legs null without cards. → true if it ended.
+// (o.cards, o.pad) or o.legs; legs null without cards; a STOP it throws
+// ends it quietly. → true if it ended.
 async function castPass(run, o, script) {
   const cards = o.cards || DECOR.forPass(run.owner);
   const legs = o.legs !== undefined ? o.legs : route(cards, o.pad || 26, innerWidth, innerHeight, o.side || 1);
@@ -487,7 +609,7 @@ async function castPass(run, o, script) {
   run.tied = !!legs;
   if (legs) C.watch();
   try {
-    await script(C, legs, cards);
+    await safe(() => script(C, legs, cards));
   } finally {
     C.done = true;
     if (C.hops) await C.hops;
@@ -501,8 +623,12 @@ async function castPass(run, o, script) {
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
 // too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
 // the shows play above a lower strip, the path also keeps FLY_GAP +
-// FLY_TRAIL px (room for a trail) above the strip, raised if needed; where
-// both cannot hold, the strip wins.
+// FLY_TRAIL px (room for a trail) above the strip, raised if needed. Where
+// the path climbs or falls more than the band between the top bar and the
+// strip holds, it is squashed upright into the band (same ends along u,
+// heights scaled), and only where even the sprite does not fit the band
+// does the strip win (docs/DECISIONS.md, "A weather card lower on the
+// dashboard").
 const FLY_GAP = 4, FLY_TRAIL = 20;
 function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
@@ -515,14 +641,24 @@ function clearPath(run, path, h, high = false, o = {}) {
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
     return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
   };
-  let s = -Infinity, up = Infinity;
+  let s = -Infinity, up = Infinity, hmax = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= 48; i++) {
     const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
     s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
     if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
+    hmax = Math.max(hmax, half); lo = Math.min(lo, yv); hi = Math.max(hi, yv);
   }
-  if (up < s) s = up; // no room for both: keep the strip clear
-  else if (!(s > 0)) s = up < 0 ? up : 0;
+  if (up < s) {
+    // No room for both as it is: squash its heights into the band between
+    // the top bar and the strip; if the sprite itself does not fit, keep
+    // the strip clear.
+    const top = ((z.y + FLY_GAP + hmax) / vh) * 100, bottom = ((under - FLY_GAP - FLY_TRAIL - hmax) / vh) * 100;
+    if (bottom > top && hi > lo) {
+      const k = Math.min(1, (bottom - top) / (hi - lo)), a = top - k * lo;
+      return Object.assign((t) => { const q = path(t); return { ...q, yv: a + k * q.yv }; }, { cleared: a + k * lo - lo, squashed: k });
+    }
+    s = up;
+  } else if (!(s > 0)) s = up < 0 ? up : 0;
   if (!s) return Object.assign((t) => path(t), { cleared: 0 });
   return Object.assign((t) => { const q = path(t); return { ...q, yv: q.yv + s }; }, { cleared: s });
 }
@@ -606,4 +742,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, rise, puff, breath, breather, LOOKS, actorAt, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

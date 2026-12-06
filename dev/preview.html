@@ -165,9 +165,9 @@
       <label class="ctl">Temperature <span class="v" id="tempV"></span><input id="temp" type="range" min="-15" max="40" step="0.5" value="10"></label>
       <label class="ctl">Humidity <span class="v" id="humV"></span><input id="hum" type="range" min="10" max="100" step="5" value="80"></label>
       <label class="ctl">Wind <span class="v" id="windV"></span><input id="wind" type="range" min="0" max="60" step="1" value="12"></label>
-      <label class="ctl">Animation intensity <span class="v" id="intV"></span><input id="int" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
-      <label class="ctl">Band strength <span class="v" id="bsV"></span><input id="bs" type="range" min="0.5" max="1.6" step="0.1" value="1"></label>
-      <label class="ctl">Low-sun strength <span class="v" id="psV"></span><input id="ps" type="range" min="0.3" max="1.5" step="0.1" value="1"></label>
+      <label class="ctl">Animation intensity <span class="v" id="intV"></span><input id="int" type="range" min="30" max="150" step="5" value="100"></label>
+      <label class="ctl">Band strength <span class="v" id="bsV"></span><input id="bs" type="range" min="50" max="160" step="5" value="100"></label>
+      <label class="ctl">Low-sun strength <span class="v" id="psV"></span><input id="ps" type="range" min="30" max="150" step="5" value="100"></label>
     </div>
     <div class="row">
       <label class="chk"><input id="feels" type="checkbox" checked> Colour by feels-like</label>
@@ -242,7 +242,9 @@
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     card.setConfig({
       entity: "weather.home", sun: "sun.sun",
+      // whole percents, version 2 of each setting (a value without its version entry is not read)
       intensity: Number($("int").value), band_strength: Number($("bs").value), phase_strength: Number($("ps").value),
+      versions: { intensity: 2, band_strength: 2, phase_strength: 2 },
       feels_like: $("feels").checked,
       ...($("xmas").checked ? { seasonal_preview: "christmas" } : {}),
     });
@@ -258,7 +260,7 @@
     const pud = $("puddles").value;
     if (pud !== pudShown) { pudShown = pud; if (pud === "live") card.clearPreview(); else card.setPreview({ puddles: Number(pud) }); }
     $("tempV").textContent = `${temp} °C`; $("humV").textContent = `${hum} %`; $("windV").textContent = `${wind} km/h`;
-    $("intV").textContent = $("int").value; $("bsV").textContent = $("bs").value; $("psV").textContent = $("ps").value;
+    $("intV").textContent = `${$("int").value} %`; $("bsV").textContent = `${$("bs").value} %`; $("psV").textContent = `${$("ps").value} %`;
     const SF = customElements.get("skyfolk-card").SF;
     const feels = SF.feelsLike(temp, hum, wind / 3.6);
     $("feelsOut").textContent = `feels like ${feels.toFixed(1)} °C`;

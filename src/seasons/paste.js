@@ -1,24 +1,43 @@
-// paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
+// paste: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glowing eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
 // Paște is the biggest feast of the Romanian year. This season keeps to the
-// folk customs and spring around it: red eggs (dyed on Good Friday, painted
-// with fine patterns, "ouă încondeiate", on Saturday), cozonac rising, new
-// clothes for the children, egg knocking ("ciocnitul ouălor") on Sunday, a
-// lamb in the meadow (a cute spring animal, never food), and the newer egg
-// hunt with the Easter hare. Nothing sacred is shown: no clergy, saints,
-// churches, crosses, candles or light of the night service, no Gospel scene.
-// Good Friday is the most solemn day: only quiet preparation, no characters.
+// customs of the home and the village and the spring around them: red eggs
+// (dyed on Good Friday, painted with fine patterns, "ouă încondeiate", on
+// Saturday), cozonac rising, new clothes for the children, the light carried
+// home on Easter night, egg knocking ("ciocnitul ouălor") on Sunday, a lamb
+// in the meadow (a cute spring animal, never food), and the newer egg hunt
+// with the Easter hare.
+//
+// Easter night: people take the light at church at midnight and carry the
+// lit candle home; a candle may go out on the way and is lit again from a
+// neighbour's. The show draws the walk home only: a woman, a man and a child
+// with small steady flames (a flicker of a pixel, a small glow that does not
+// pulse), the man's lit from the woman's, the windows of the houses on the
+// cards warming up one by one, and the church far off as a small plain
+// outline with one lit window and a small plain cross. The service itself is
+// not shown: no priest, no service, no Resurrection scene, no icon. The
+// light is given at midnight, so it is carried home only after it: in Easter
+// Sunday's small hours (a day starts at solar midnight; the sun rising tells
+// the small hours from the evening). Holy Saturday's evening, before the
+// light is given, keeps the painting scene's quiet night; Saturday's own
+// small hours still belong to Good Friday, which stays the most solemn day:
+// only quiet preparation, no characters. When the card cannot tell the small
+// hours from the evening (no sun entity), no candle walk plays.
 //
 // The pot, the eggs, the painting, the table, the knocking pairs, the hidden
-// eggs and the nap are card decorations (run.decorate: they fade on scroll
-// and come back where they were); the hen and the lamb walk the cards
-// (cardPass); the hare's hunt is a card pass of its own (huntPass below:
-// hops from egg to egg, stops, sniffs, finds), with the same scrolling rule.
+// eggs, the nap, the church and the houses are card decorations
+// (run.decorate: they fade on scroll and come back where they were); the
+// hen, the lamb and the walk home walk the cards (cardPass, castPass); the
+// hare's hunt is a card pass of its own (huntPass below: hops from egg to
+// egg, stops, sniffs, finds), with the same scrolling rule.
 // Weather: rain (eggs tucked under card bottoms, the hare under an umbrella,
-// umbrellas for the children), snow (eggs easy to spot in the snow caps,
-// footprints), fog (the hare finds eggs by bumping into them), wind (ears and
-// the basket ribbon stream), heat (he rests under a burdock leaf between
-// finds), freezing (breath puffs), night (animals asleep, eggs glowing).
+// umbrellas for the children; on Easter night umbrellas, a hand cupped round
+// each flame and the child's candle in a jam jar), snow (eggs easy to spot in
+// the snow caps, footprints, snow on heads), fog (the hare finds eggs by
+// bumping into them), wind (ears and the basket ribbon stream; on Easter
+// night, and in a storm, one flame goes out and a neighbour lights it again),
+// heat (he rests under a burdock leaf between finds), freezing (breath puffs,
+// a slip), night (animals asleep, eggs glowing).
 
 // ---- art
 const PE_PAL = {
@@ -193,6 +212,67 @@ const BANG = ["yy", "yy", "yy", "yy", "..", "yy"];
 // The lamb and the hare walking off together, 33 × 16: walk (4), jump, slip.
 const FRIENDS = LAMB.map((lamb, f) => stamp(stamp(blank(33, 16), lamb, 0, 3), HARE[f === 4 ? JUMP : f === 5 ? SLIP : f], 17, 0));
 
+// ---- Easter night: the light carried home
+// Villagers walking home with a candle held out in the front hand, facing
+// right. Frames: walk (4), jump, slip, standing (6). Where the front hand is
+// (art px), for the candle.
+const WOMAN_UP = [
+  "....kkkk....", "...kkrkkkk..", "..kkkkkkrkk.", "..kkkkssss..", "..kkkssksss.", "..kkkksssss.", "...kkk.sss..",
+  "..wwwwwww...", ".wwrwwrwwss.", ".wwwwwwww...", ".aaaaaaaaa..", ".arrrrrrra..", ".aaaaaaaaa..", ".aaaaaaaaaa.", "aaaaaaaaaaa.", ".aaaaaaaaa..",
+];
+const WOMAN_LEGS = [
+  ["..k.....k...", ".kk.....kk.."], ["...k...k....", "..kk..kk...."], ["..k....k....", ".kk....kk..."], ["...k...k....", "..kk..kk...."],
+  ["..kk..kk....", "............"], [".k.......k..", "kk.......kk."], ["...k...k....", "..kk..kk...."],
+];
+const WOMAN = WOMAN_LEGS.map((legs) => [...WOMAN_UP, ...legs]);
+const MAN_UP = [
+  "...kkkkk....", "..kkkkkkk...", "..kkkkkkkk..", "..qqsssss...", "..qssskss...", "...sssssss..", "...ssaaa....", "....sss.....",
+  "..nnnnnnn...", ".nnnnnnnnss.", ".nnxnnnxn...", ".rrrrrrrr...", ".nnnnnnnn...", "..nnnnnnn...", "..ww..ww....",
+];
+const MAN_LEGS = [
+  [".ww....ww...", ".ww.....ww..", "kk......kk..", "kkk.....kkk."], ["..ww..ww....", "..ww..ww....", "..kk..kk....", ".kkk.kkk...."],
+  ["..ww...ww...", ".ww.....ww..", ".kk.....kk..", ".kkk....kkk."], ["..ww..ww....", "..ww..ww....", "..kk..kk....", ".kkk.kkk...."],
+  ["..wwwwww....", ".ww....ww...", ".kk....kk...", "............"], [".ww.....ww..", "ww.......ww.", "kk.......kk.", "kk........kk"],
+  ["..ww..ww....", "..ww..ww....", "..kk..kk....", ".kkk.kkk...."],
+];
+const MAN = MAN_LEGS.map((legs) => [...MAN_UP, ...legs]);
+const CHILD_LEGS = [
+  ["..kk...kk.", ".kk.....kk", ".aa.....aa"], ["...kk.kk..", "...kk.kk..", "..aaa.aaa."], ["...kk..kk.", "..kk....kk", "..aa....aa"], ["...kk.kk..", "...kk.kk..", "..aaa.aaa."],
+  ["..kkkkkk..", "..kk..kk..", ".........."], [".kk....kk.", "kk......kk", "aa......aa"], ["...kk.kk..", "...kk.kk..", "..aaa.aaa."],
+];
+const CHILD = CHILD_LEGS.map((legs) => [...BOY[HOLD].slice(0, 12), ...legs]);
+const STAND = 6;
+const HANDS = { woman: [10, 8], man: [10, 9], child: [9, 8] };
+// The candle, 7 × 15, held at (3, 8): a thin white candle with a small
+// steady flame (two frames: the tip leans a pixel), out (the wick only),
+// a hand cupped round the flame (two), and in a jam jar on a string loop
+// (two).
+const CANDLE_STICK = ["...w...", "...w...", "...w...", "...w...", "...w...", ".......", ...blank(7, 6)];
+const CANDLE = [
+  ["...y...", "..yny..", "..yny..", ...CANDLE_STICK],
+  ["....y..", "..yny..", "..yny..", ...CANDLE_STICK],
+  [".......", ".......", "...k...", ...CANDLE_STICK],
+  ["....ss.", "..y..s.", "..yny.s", ...fr(CANDLE_STICK, { 0: "...w.s." })],
+  ["....ss.", "...y.s.", "..yny.s", ...fr(CANDLE_STICK, { 0: "...w.s." })],
+  [...blank(7, 8), "..k.k..", ".ggggg.", ".g.y.g.", ".gynyg.", ".g.w.g.", ".gwwwg.", ".ggggg."],
+  [...blank(7, 8), "..k.k..", ".ggggg.", ".g..yg.", ".gynyg.", ".g.w.g.", ".gwwwg.", ".ggggg."],
+];
+const LIT = 0, OUT = 2, CUPPED = 3, JAR = 5;
+const CANDLE_HAND = [3, 8], FLAME = [3, 1.5], JAR_FLAME = [3, 11];
+// On the outlined grids (scale 2): the candle's top-left for a figure's hand.
+const candleAt = (hand) => [(hand[0] + 1) * 2 - (CANDLE_HAND[0] + 1) * 2, (hand[1] + 1) * 2 - (CANDLE_HAND[1] + 1) * 2];
+// A small village church far off, facing right (churchRows, helper family
+// church: a plain outline, the bell tower with its pointed roof and the
+// small plain cross, the nave, the lower apse), one nave window lit.
+const CHURCH = churchRows(19, 23, { lit: 1, nave: 5 });
+// A village house at night, 14 × 9: its window dark (0) or warm (1).
+const HOUSE_DARK = [
+  ".....VVVV.....", "...VVVVVVVV...", ".VVVVVVVVVVVV.", "VVVVVVVVVVVVVV", ".HHHHHHHHHHHH.",
+  ".HHKKKHHHHKKH.", ".HHKKKHHHHKKH.", ".HHHHHHHHHKKH.", ".HHHHHHHHHKKH.",
+];
+const HOUSE = [HOUSE_DARK, fr(HOUSE_DARK, { 5: ".HHLLLHHHHKKH.", 6: ".HHLLLHHHHKKH." })];
+const NIGHT_PAL = { ...PE_PAL, U: "#4a5068", V: "#2f3445", H: "#6a6f86", K: "#1d2029", L: "#ffcf6e", C: "#7d8396" };
+
 const ART = {
   egg: { frames: EGG, pal: PE_PAL }, handEgg: { frames: HAND_EGG, pal: PE_PAL },
   hare: { frames: HARE, pal: PE_PAL }, hareWind: { frames: HARE_WIND, pal: PE_PAL }, hareSnow: { frames: snowTop(HARE, { maxRow: 10 }), ring: false },
@@ -203,6 +283,9 @@ const ART = {
   cozonac: { frames: COZONAC, pal: PE_PAL }, bowl: { frames: [BOWL], pal: PE_PAL },
   toc: { frames: [TOC], pal: PE_PAL }, glint: { frames: [GLINT], ring: false, pal: PE_PAL }, zed: { frames: [ZED], pal: PE_PAL }, bang: { frames: [BANG], pal: PE_PAL },
   friends: { frames: FRIENDS, pal: PE_PAL },
+  woman: { frames: WOMAN, pal: PE_PAL }, man: { frames: MAN, pal: PE_PAL }, child: { frames: CHILD, pal: kidPal("green") },
+  womanSnow: { frames: snowTop(WOMAN, { rel: true }), ring: false }, manSnow: { frames: snowTop(MAN, { rel: true }), ring: false }, childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false },
+  candle: { frames: CANDLE, pal: PE_PAL }, church: { frames: [CHURCH], pal: NIGHT_PAL }, house: { frames: HOUSE, pal: NIGHT_PAL },
 };
 const sprites = lazyArt(ART);
 // Where things go on the hare's outlined grid (px): the basket's top-left
@@ -225,8 +308,24 @@ function weatherOf(ctx) {
 }
 // The scene for the beat: Good Friday dyeing, Saturday painting, Sunday
 // knocking, Monday–Tuesday the hunt, the afterglow's nap and farewell.
+// Easter night: the light is given at the midnight service and carried home
+// after it, so the walk home is Easter Sunday's small hours (a day starts at
+// solar midnight; rising true). Holy Saturday's evening, before the light is
+// given, stays the painting scene's quiet night, and Saturday's small hours
+// belong to Good Friday's quiet. Without the sun's direction (rising null)
+// the small hours cannot be told from the evening: no candle walk.
+const easterNight = (ctx) => ctx.phase === "night" && ctx.part === "day" && (ctx.dayIndex || 0) === 0 && ctx.rising === true;
+// The candles: in the rain the flames are shielded (a hand cupped round
+// them, the child's in a jam jar); in wind or a storm one goes out on the way
+// and a neighbour lights it again.
+function candlePlan(ctx) {
+  const w = weatherOf(ctx), gust = w.wind || ctx.family === "storm";
+  const kinds = w.wet ? { woman: CUPPED, man: CUPPED, child: JAR } : { woman: LIT, man: LIT, child: LIT };
+  return { kinds, gust, out: gust ? (w.wet ? 1 : 2) : -1, unlit: 1 };
+}
 function plan(ctx) {
   const w = weatherOf(ctx), i = ctx.dayIndex || 0;
+  if (easterNight(ctx)) return { scene: "candles", characters: true, w };
   if (ctx.part === "lead") return i === 0 ? { scene: "dye", characters: false, w } : { scene: "paint", characters: !w.night, hen: !w.night && !w.wet, w };
   if (ctx.part === "day") {
     if (i === 0) return { scene: "knock", characters: !w.night, lamb: !w.night, w };
@@ -797,6 +896,128 @@ async function wake(run, d) {
   return run.sleep(500);
 }
 
+// ---- Easter night: the church far off, the houses, the light carried home
+const nightKeep = (run) => () => easterNight(run.ctx());
+// The church on a card, small and far, one window lit.
+function churchFor(run) {
+  const sp = sprites().church;
+  return oneOn(run, "church", {
+    choose: (cards) => cards.slice().sort((a, b) => a.top - b.top || b.left - a.left)[0],
+    spec: { id: "church", at: 0.82, w: sp.w, h: sp.h, keep: nightKeep(run), draw(box) { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { cls: "church", foot: true }); } },
+  });
+}
+// Houses on the cards; their windows warm up one by one as the light comes home.
+function housesFor(run, lit, avoid) {
+  const st = stateOf(run);
+  if (st.houses && !st.houses.dead) return st.houses;
+  const all = upperCards(DECOR.forDecor(run.owner)), free = all.filter((c) => !avoid.includes(c.el)), cards = (free.length ? free : all).slice(0, innerWidth < 600 ? 3 : 4);
+  const spots = cards.map((c, i) => ({ el: c.el, frac: [0.3, 0.7, 0.45, 0.2][i], lit: i < lit }));
+  const sp = sprites().house;
+  return (st.houses = run.decorate({
+    id: "houses", zone: "top", h: sp.h, inset: 6, sink: 2, data: { spots }, keep: nightKeep(run),
+    pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
+    draw(box) {
+      for (const s of box.data.spots) {
+        if (s.el !== box.card.el) continue;
+        const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
+        box.el.insertAdjacentHTML("beforeend", frameHtml(sp, 0, left, 0, { cls: "house", foot: true }) + frameHtml(sp, 1, left, 0, { cls: "warm", style: `opacity:${s.lit ? 1 : 0}` }));
+        s.node = box.el.lastChild;
+        s.cx = box.x + left + sp.w / 2;
+        s.top = box.card.top;
+      }
+    },
+    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "backwards" }),
+  }));
+}
+// A window warms up: a slow fade, steady after (never a flash).
+function warm(run, d, s) {
+  if (!d || d.dead || s.lit) return;
+  s.lit = true;
+  if (s.node && s.node.isConnected) run.fx(s.node, [{ opacity: 0 }, { opacity: 1 }], { duration: 2200, easing: "ease-in-out", fill: "forwards" });
+}
+// A candle in a figure's hand, its flame steady (the tip leans a pixel now
+// and then) with a small steady glow round it (no pulse).
+function candleOn(run, el, who, kind) {
+  const sp = sprites().candle, [x, y] = candleAt(HANDS[who]), jar = kind === JAR;
+  const f = jar ? JAR_FLAME : FLAME, gx = x + (f[0] + 1) * 2 + 1, gy = y + (f[1] + 1) * 2;
+  el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(26, gx, gy, { attrs: 'data-look="candle-light"' }));
+  const glow = el.fl.firstElementChild;
+  const box = wearFrame(el, sp, x, y, "candle", kind), img = box.querySelector("img");
+  const c = { box, glow, kind, lit: false, loop: null };
+  c.set = (on, fade = 0) => {
+    if (c.loop) c.loop.cancel();
+    c.loop = null;
+    c.lit = on;
+    if (on) c.loop = run.loop(img, sp.w, 1500 + Math.round(Math.random() * 700), 2, kind);
+    else setFrame(box, sp, jar ? kind : OUT);
+    run.fx(glow, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: Math.max(1, fade), fill: "forwards" });
+    if (on && fade) run.fx(box.firstChild, [{ transform: "scale(.8)" }, { transform: "scale(1)" }], { duration: 400, easing: "ease-out" });
+  };
+  return c;
+}
+// The walk home: a woman, a man and a child cross the cards, each with a
+// candle. The man's is not lit yet: at the first stop she turns and lights it
+// from hers. In wind or a storm one flame goes out on the way and is lit
+// again from a neighbour's at the next stop. Passing a house, its window
+// warms up.
+async function candlePass(run, ctx, side, houses, church) {
+  const S = sprites(), look = LOOKS.of(ctx), P = candlePlan(ctx), k = look.hurry ? LOOKS.HURRY : 1;
+  const who = ["woman", "man", "child"], UMB = { woman: [-4, -18], man: [-4, -18], child: [-6, -16] }, MOUTH = { woman: [6, 10], man: [6, 10], child: [6, 8] };
+  // from the church's card if it can, over as many of the houses' cards as it can
+  const want = new Set(houses && !houses.dead ? houses.data.spots.map((q) => q.el) : []), from = church && !church.dead ? church.data.el : null;
+  const legs = routeVia(run, { side, max: 3, want, start: from });
+  return castPass(run, { side, legs, speed: 42 * k, cycle: 560 / k, stand: STAND, halt: (C) => C.actors.forEach((a) => C.pose(a, 4)) }, async (C) => {
+    const M = who.map((w) => {
+      let candle = null;
+      const a = C.actor(S[w], w === "child" ? "child" : "villager", {
+        dress: (el) => {
+          LOOKS.dress(run, el, look, { umbrella: UMB[w], strips: { snow: S[`${w}Snow`] }, mouth: MOUTH[w] });
+          candle = candleOn(run, el, w, P.kinds[w]);
+        },
+      });
+      return { a, w, candle };
+    });
+    M.forEach((m, i) => m.candle.set(i !== P.unlit));
+    const L0 = legs ? legs[0] : edgeLeg(side);
+    const at = (L, t) => L.x0 + (L.x1 - L.x0) * t;
+    // one lights the next one's candle: she turns round, the flame passes over
+    const light = async (g, r) => {
+      const d = g.a.d;
+      C.pose(g.a, STAND, -d);
+      if (!(await C.wait(600))) return false;
+      r.candle.set(true, 500);
+      if (!(await C.wait(800))) return false;
+      C.pose(g.a, STAND, d);
+      return C.wait(300);
+    };
+    const stops = [{ leg: 0, x: at(L0, legs ? 0.6 : 0.35), action: () => light(M[0], M[1]).then((ok) => {
+      if (ok && P.out >= 0) run.later(900, () => { const m = M[P.out]; if (!m.candle.lit || !m.a.el.isConnected) return; m.candle.set(false, 300); const pos = actorAt(m.a.el); if (pos) puff(run, pos.x + pos.d * 4, pos.y - m.a.h + 10, { n: 2, spread: 4, colour: "#9aa0ad" }); });
+      return ok;
+    }) }];
+    if (P.out >= 0) {
+      const L1 = legs && legs[1] ? legs[1] : L0;
+      stops.push({ leg: legs && legs[1] ? 1 : 0, x: at(L1, legs && legs[1] ? 0.5 : 0.7), action: () => (M[P.out].candle.lit ? true : light(M[P.out - 1], M[P.out])) });
+    }
+    // passing a house, its window warms (one a walk)
+    let warmed = false;
+    if (houses && legs) follow(run, M[0].a.el, (pos) => {
+      if (warmed || !houses || houses.dead || DECOR.state !== "shown") return;
+      const s = houses.data.spots.find((q) => !q.lit && q.cx != null && Math.abs(q.cx - pos.x) < 20 && Math.abs(q.top - pos.y) < 8);
+      if (s) { warmed = true; warm(run, houses, s); }
+    });
+    return groupPass(C, legs, M, {
+      side, gap: 24, stops, stand: STAND, edge: 24,
+      slip: look.slip && { leg: legs && legs.length > 1 ? 1 : 0, frame: 5, who: (m) => m.w === "man" },
+    });
+  });
+}
+// Every house a walk passes may warm; if none was passed, the next one warms anyway.
+function warmNext(run, d) {
+  if (!d || d.dead) return;
+  const s = d.data.spots.find((q) => !q.lit);
+  if (s) warm(run, d, s);
+}
+
 // ---- one sequence
 async function paste(run, ctx) {
   const st = stateOf(run), p = plan(ctx), w = p.w;
@@ -804,7 +1025,20 @@ async function paste(run, ctx) {
   const side = st.seq % 2 ? 1 : -1;
   if (!(await run.settle(1500))) return;
 
-  if (p.scene === "dye") {
+  if (p.scene === "candles") {
+    // Easter night, Sunday's small hours: the church far off with one window
+    // lit, the houses on the cards, one already lit; the light is carried
+    // home across the cards from the midnight service and the windows warm
+    // up one by one. The Easter table is laid for the morning.
+    const church = churchFor(run);
+    tableFor(run, true, used(run, "church"));
+    const houses = housesFor(run, 1, used(run, "church", "table"));
+    if (!(await run.sleep(1200))) return;
+    const lit = houses && !houses.dead ? houses.data.spots.filter((s) => s.lit).length : 0;
+    if (await run.settle(1500)) await candlePass(run, ctx, side, houses, church);
+    if (houses && !houses.dead && houses.data.spots.filter((s) => s.lit).length === lit) warmNext(run, houses);
+    if (!church && !(await run.sleep(2000))) return;
+  } else if (p.scene === "dye") {
     // Good Friday: quiet. The pot of red dye; one by one the eggs come out
     // white, blush and turn red, and dry on the cards. Nothing else.
     const pot = potFor(run, w);
@@ -901,6 +1135,8 @@ async function paste(run, ctx) {
 defineSeason({
   id: "paste",
   name: "Paște",
+  since: "0.1.0",
+  about: "Paște, Orthodox Easter, is the biggest feast of the Romanian year. Eggs are dyed red, the light is carried home from the midnight service, and at the table everyone knocks eggs to see whose holds.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",
@@ -921,6 +1157,7 @@ defineSeason({
   internals: {
     ART, PE_PAL, KID_COLOURS, EGG, HAND_EGG, HARE, HARE_WIND, BASKET, BASKET_WIND, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS,
     WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOP, JUMP, SLIP, SNIFF, REST, ASLEEP, HOLD, CHEER, SAD, FULL, BAKED, DYE_EGGS, KID_HAND,
-    weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, sprites,
+    WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt,
+    weatherOf, plan, easterNight, candlePlan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, basketFill, spotsOn, chooseTargets, hiddenFrame, sprites,
   },
 });

@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "siebenschlaefer-de": built from src/seasons/siebenschlaefer-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "siebenschlaefer-de": built from src/seasons/siebenschlaefer-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "siebenschlaefer-de";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, evening, eyesOf, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // siebenschlaefer-de: Siebenschläfertag, 27 June (one day): a dormouse reads the real sky as a seven-week forecast, lays today's weather out seven times along a card and reacts; asleep in its nest by day, out on the cards at night
 //
@@ -702,6 +702,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "siebenschlaefer-de",
   name: "Siebenschläfertag",
+  since: "0.2.6",
+  about: "Siebenschläfertag, on 27 June, is Germany's best-known weather day. The saying goes that the weather of this day stays for the next seven weeks.",
   cultures: ["germany"],
   date: DATE.fixed(6, 27),
   region: "nationwide",

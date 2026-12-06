@@ -4,7 +4,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { only } from "./lib/helpers.mjs";
+import { only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 const CASES = [
@@ -63,7 +63,7 @@ describe("weather looks", { concurrency: 4 }, () => {
     if (want.slip) assert.ok(r.rot >= 4, `wobble ${r.rot}°`);
     if (want.sleighGlow !== undefined) assert.equal(r.sleighGlow, want.sleighGlow, "sleigh glow");
     if (want.trail !== undefined) assert.equal(r.trail, want.trail, "sleigh trail");
-  }, { mode: "window", cfg: { seasonal_run: 0.25, ...only("christmas") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
+  }, { mode: "window", cfg: { ...rhythm(0.25), ...only("christmas") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
 
   // a character with no sunglasses of its own (LOOKS.dress) sweats in the hot
   // band: small blue drops from the brow while it is shown; none when cool
@@ -78,5 +78,5 @@ describe("weather looks", { concurrency: 4 }, () => {
     }, band);
     assert.ok(r.shown, "the carollers came");
     assert.equal(!!r.drops, want, "drops of sweat");
-  }, { mode: "window", cfg: { seasonal_run: 0.5, ...only("christmas") }, timeout: 90000 });
+  }, { mode: "window", cfg: { ...rhythm(0.5), ...only("christmas") }, timeout: 90000 });
 });

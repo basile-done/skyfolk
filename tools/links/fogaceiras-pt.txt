@@ -1,0 +1,13 @@
+Afternoon: the file, the model castle, the halt | fogaceiras-pt:day,sunny,afternoon,cool,12
+Morning: to the church door, the bell | fogaceiras-pt:day,partlycloudy,morning,cool,10
+Small hours: the oven and the first loaf | fogaceiras-pt:day,clear-night,night,rising,cold,5
+Dawn: two girls take their loaves | fogaceiras-pt:day,sunny,dawn,cold,6
+Dusk: home, the last loaf, the oven goes dark | fogaceiras-pt:day,cloudy,dusk,cool,9
+Evening: the model castle goes home | fogaceiras-pt:day,clear-night,night,rising:0,cool,9
+Rain: umbrellas over the loaves, no halt | fogaceiras-pt:day,rainy,afternoon,cool,10
+Storm: a hand on the tray, a file of three | fogaceiras-pt:day,lightning-rainy,afternoon,cool,11
+Wind: the silver flags stream | fogaceiras-pt:day,windy,afternoon,cool,12
+Snow: snow on the four peaks | fogaceiras-pt:day,snowy,afternoon,freezing,-2
+Frost: the slip, the loaf stays | fogaceiras-pt:day,sunny,morning,freezing,-3
+Fog: the lit castle | fogaceiras-pt:day,fog,morning,cool,8
+Heat: white dresses at 33 °C, no sunglasses | fogaceiras-pt:day,sunny,afternoon,hot,33

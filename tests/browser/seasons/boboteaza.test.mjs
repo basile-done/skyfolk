@@ -1,7 +1,8 @@
 // Boboteaza's story on the mock dashboard: the frost comes (icicles under the
 // cards, a villager knocking on the ice, a horse groomed and given ribbons),
 // the dive (three swimmers over the cards, into the river at the bottom of
-// the screen, out again in blankets), the horse race out of the fog, Ion's
+// the screen for the wooden cross: the winner holds it up, the others clap;
+// out again in blankets, the cross wrapped in the winner's), the horse race out of the fog, Ion's
 // name-day bucket of water, and the afterglow (basil, dripping icicles, a
 // swimmer warming up or, in a mild winter, sunbathing).
 // Scrolling, dialogs and teardown: the conformance suite.
@@ -75,9 +76,26 @@ describe("boboteaza", () => {
     // in the water: a swimming swimmer (swim sprite) with the water drawn over its lower half
     const swim = await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')].some((e) => e.offsetWidth === 36 && +getComputedStyle(e).opacity > 0.5 && __rect(e).bottom > innerHeight - 20), null, 30000);
     assert.ok(swim);
-    // out again: wrapped in blankets on a card top
+    // the cross floats on the river, then the winner holds it up (frame 2) and another claps (3, 4)
+    await until(p, () => { const c = document.querySelector('#skyfolk-show [data-sf-actor="cross"]'); return c && +getComputedStyle(c).opacity > 0.5; }, null, 30000);
+    const frames = await p.evaluate(async () => {
+      const seen = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 15000 && !(seen.has(2) && (seen.has(3) || seen.has(4)))) {
+        for (const e of document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')) {
+          if (e.offsetWidth !== 36 || +getComputedStyle(e).opacity < 0.5) continue;
+          const m = /translateX\((-?[\d.]+)px\)/.exec(e.querySelector("img.st").style.transform);
+          if (m) seen.add(Math.round(-m[1] / 36));
+        }
+        await T.sleep(50);
+      }
+      return [...seen].sort();
+    });
+    assert.ok(frames.includes(2) && (frames.includes(3) || frames.includes(4)), `the cross held up, the others clapping (${frames})`);
+    // out again: wrapped in blankets on a card top, the cross in the winner's
     const blanket = await url(p, "blanket");
     await until(p, ([sel, src]) => [...document.querySelectorAll(sel)].filter((e) => e.querySelector("img.st").src === src).length >= 2, [actor("swimmer"), blanket], 30000);
+    const wrap = await url(p, "crossWrap");
+    await until(p, ([sel, src]) => [...document.querySelectorAll(sel)].filter((e) => [...e.querySelectorAll('[data-look="cross"]')].some((i) => i.src === src)).length === 1, [actor("swimmer"), wrap], 15000);
   }, { mode: "window", cfg: { seasonal_preview: "boboteaza:day" }, timeout: 90000 });
 
   h.test("Boboteaza on its real date in a mild winter: no ice anywhere, a plain river, the swimmers come out relieved (no blankets)", async (p) => {
@@ -87,7 +105,7 @@ describe("boboteaza", () => {
     assert.ok((await p.evaluate(() => document.querySelector("#skyfolk-show .bb-river").firstChild.style.backgroundImage)).includes(await url(p, "waves")));
     const blanket = await url(p, "blanket");
     const r = await p.evaluate(async ([src]) => {
-      let blankets = 0, ice = 0, happy = 0;
+      let blankets = 0, ice = 0, happy = 0, cross = 0;
       const t0 = performance.now();
       while (performance.now() - t0 < 25000 && document.querySelector("#skyfolk-show .bb-river")) {
         ice = Math.max(ice, T.decor("ice").length + T.decor("frost").length);
@@ -95,13 +113,15 @@ describe("boboteaza", () => {
           const img = e.querySelector("img.st");
           if (img.src === src) blankets++;
           if (e.offsetWidth === 28 && img.style.transform === `translateX(${-7 * 28}px)`) happy++;
+          if (e.offsetWidth === 28 && e.querySelector('[data-look="cross"]')) cross++;
         }
         await T.sleep(100);
       }
-      return { blankets, ice, happy };
+      return { blankets, ice, happy, cross };
     }, [blanket]);
     assert.deepEqual([r.blankets, r.ice], [0, 0]);
     assert.ok(r.happy > 0, "arms out, relieved");
+    assert.ok(r.cross > 0, "the winner holds the cross");
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-06", condition: "sunny", phase: "afternoon", band: "mild" } }, timeout: 90000 });
 
   h.test("Sf. Ion (7 Jan, real date, freezing): Ion and the neighbour on the same card; her bucket tips over him; both laugh", async (p) => {

@@ -74,15 +74,18 @@ export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
 export const EDITOR_SRC = path.join(SRC, "editor");
 export const HELPERS_SRC = path.join(SRC, "helpers");
 export const TODAY_SRC = path.join(SRC, "today");
-export const EDITOR_WARN_KB = 60; // a warning above this, not a failure
+export const SHOW_WARN_KB = 100; // a warning for a show file above this (the unit tests report it)
+export const EDITOR_WARN_KB = 500; // a warning above this, not a failure; loaded only when the editor is opened (docs/DECISIONS.md, "Size budget")
 export const TODAY_WARN_KB = 20; // the same for the today file
+export const HELPER_WARN_KB = 40; // the same for each helper file
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).
 export const TODAY_FILE = { release: "skyfolk-today.js", dev: "skyfolk-dev-today.js" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
-const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort() : []).map((f) => path.join(dir, f));
+// Sorted by name without ".js", so that an id sorts before its longer forms ("christmas" before "christmas-us").
+const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !f.startsWith("_")).map((f) => f.slice(0, -3)).sort().map((f) => `${f}.js`) : []).map((f) => path.join(dir, f));
 const rel = (f) => path.relative(SRC, f).split(path.sep).join("/");
 
 // The season files of a build: [{ file, id, summary }].
@@ -194,7 +197,7 @@ export const todayBody = (src, names) => `"use strict";\nconst { ${names.join(",
 // defineSeason records the spec instead of registering it. A season file
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
-const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
 // A season's region (docs/DECISIONS.md, "A region for every holiday"),
 // checked here so the core need not: "nationwide" alone, or 1 to 6 names of
 // 1 to 40 characters, none twice; none for an everyday show. → the list
@@ -208,6 +211,21 @@ export function regionOf(spec) {
   if (new Set(list).size !== list.length) throw bad("a name given twice");
   if (list.includes("nationwide") && list.length > 1) throw bad('"nationwide" stands alone');
   return list;
+}
+// A season's `since` (dev/SEASONS.md, "since"), asked for here so that
+// every show file names the release it first shipped in: "0.2.6" (the
+// release, without a pre-release part). → the release
+export function sinceOf(spec) {
+  if (typeof spec.since !== "string" || !/^\d+\.\d+\.\d+$/.test(spec.since)) throw new Error(`season ${spec.id}: since: the release the show first ships in, e.g. since: "0.2.8" (dev/SEASONS.md)`);
+  return spec.since;
+}
+// A season's `about` (dev/SEASONS.md, "about"): what the holiday (or the
+// everyday show) is, in one or two short plain sentences of original text,
+// for the "what's on today" card. Asked for here, like `since`. → the text
+export function aboutOf(spec) {
+  const a = spec.about;
+  if (typeof a !== "string" || a !== a.trim() || a.length < 20 || a.length > 240 || /[\n<>]/.test(a)) throw new Error(`season ${spec.id}: about: what the holiday is, one or two short sentences of 20 to 240 characters, plain text (dev/SEASONS.md, "about")`);
+  return a;
 }
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
@@ -223,6 +241,8 @@ export function seasonFacts(seasons) {
     vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, words))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
     if (got.length !== 1) throw new Error(`${s.file}: calls defineSeason ${got.length} times (once is right)`);
     regionOf(got[0]);
+    sinceOf(got[0]);
+    aboutOf(got[0]);
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm
@@ -417,6 +437,25 @@ export function writeTestBuilds() {
   };
 }
 
+// Where writeTestBuilds() writes the three builds (a unit test checks the
+// two agree).
+export const testBuildPaths = () => ({
+  main: path.join(TEST_BUILD, "skyfolk.js"),
+  fixtures: path.join(TEST_BUILD, "fixtures", "skyfolk.js"),
+  dev: path.join(TEST_BUILD, "dev", "skyfolk-dev.js"),
+});
+// For test files: the test builds, written at most once per process, and
+// not at all under SF_PREBUILT=1, when the run wrote them once before any
+// test file started (npm run test:unit, a unit or browser shard, the local
+// full run). Every unit file used to build all of them on import, some
+// twice: 106 files x a full build of every show was most of the unit
+// suite's time on a four-core runner (6 December 2026).
+let testBuilt = null;
+export function testBuilds() {
+  if (process.env.SF_PREBUILT === "1") return testBuildPaths();
+  return (testBuilt ??= writeTestBuilds());
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const extra = args.flatMap((a, i) => (args[i - 1] === "--extra" ? [path.resolve(a)] : []));
@@ -443,5 +482,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; and ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}`);
     if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
+    for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
   }
 }

@@ -110,3 +110,284 @@ describe("what each phase explains", () => {
     assert.ok(!w.shows.some((b) => b.id === "mos-nicolae"));
   });
 });
+
+describe("the today card as the front of Skyfolk", () => {
+  test("tapped, it says what today's show is about (each show's own about fact); with no country chosen it invites the user to pick one", () => {
+    const w = whatsOn(DAY.num(2026, 12, 6), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(w), [{ name: "Moș Nicolae", about: T.season("mos-nicolae").about }]);
+    const turns = whatsOn(DAY.num(2026, 3, 8), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(turns).map((a) => a.name), ["Mărțișor", "8 Martie"]);
+    const free = whatsOn(DAY.num(2026, 7, 1), {}, SNOW);
+    assert.deepEqual(api.pure.aboutLines(free).map((a) => a.name).sort(), ["Fireflies", "Snowman"], "a day without a holiday: the everyday shows");
+    const none = whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] } }, SNOW);
+    assert.equal(none.noCountry, true);
+    assert.equal(summaryText(none), "No country chosen: edit this card to pick one");
+    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [], holidays: { "mos-nicolae": true } } }, SNOW).noCountry, false, "a holiday ticked by hand is a choice");
+    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] }, seasonal: false }, SNOW).noCountry, false, "shows off says so instead");
+  });
+  test("its editor is the full editor, editing the Skyfolk card's options (the shell knows it is the today card's)", () => {
+    const el = T.SkyfolkTodayCard.getConfigElement();
+    assert.equal(el.localName, T.names.todayEditorTag);
+    assert.equal(customElements.get(T.names.todayEditorTag), T.SkyfolkTodayEditorShell);
+    assert.ok(new T.SkyfolkTodayEditorShell() instanceof T.SkyfolkEditorShell);
+    assert.equal(new T.SkyfolkTodayEditorShell()._today, true);
+    assert.equal(new T.SkyfolkEditorShell()._today, undefined, "the Skyfolk card's own editor keeps working as before");
+    assert.doesNotThrow(() => new T.SkyfolkTodayCard().setConfig({ type: `custom:${T.names.todayTag}`, [T.PENDING_KEY]: { id: "x", path: [], config: { intensity: 0.5 } } }));
+  });
+  test("the editor's config for the dialog: the transient key only while the options differ from the Skyfolk card's", async () => {
+    const P = (await T.EDITOR.load()).pure, target = { state: "ok", path: ["views", 0, "cards", 1], config: { type: "custom:skyfolk-card" } };
+    const own = { type: `custom:${T.names.todayTag}`, grid_options: { columns: 6 } };
+    assert.deepEqual(P.todayConfig(own, "k", target, { type: "custom:skyfolk-card" }), own, "nothing changed: the dialog's Save stays off");
+    assert.deepEqual(P.todayConfig(own, "k", target, { type: "custom:skyfolk-card", intensity: 0.5 }), { ...own, [T.PENDING_KEY]: { id: "k", path: target.path, config: { type: "custom:skyfolk-card", intensity: 0.5 } } });
+    assert.deepEqual(P.todayConfig({ ...own, [T.PENDING_KEY]: { id: "old" } }, "k", target, target.config), own, "an old key goes");
+    assert.deepEqual(P.todayConfig(own, "k", { state: "none" }, { intensity: 0.5 }), own, "nowhere to write: nothing");
+    assert.equal(P.yamlText({ type: "custom:skyfolk-card", intensity: 0.5, shows: { cultures: ["romania", "serbia/regional"], holidays: { "paques-fr": true } }, entity: "on", x: {} }),
+      'type: custom:skyfolk-card\nintensity: 0.5\nshows:\n  cultures: [romania, serbia/regional]\n  holidays:\n    paques-fr: true\nentity: "on"\nx: {}');
+  });
+});
+
+// The save path with a mock of Home Assistant's dashboard object (Lovelace:
+// config, mode, saveConfig) above the card, as ha-panel-lovelace holds it.
+describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
+  const SKY = { type: "custom:skyfolk-card" };
+  // A page: the panel with its Lovelace object, a view, and the today card in it.
+  function page(dash, o = {}) {
+    const saved = [];
+    const lovelace = { config: dash, mode: o.mode || "storage", saveConfig: async (c) => { saved.push(c); if (o.fail) throw new Error(o.fail); lovelace.config = c; } };
+    const panel = { nodeType: 1, localName: "ha-panel-lovelace", lovelace };
+    const view = { nodeType: 1, localName: "hui-view", index: 0, parentNode: panel, lovelace: { ...lovelace } };
+    const card = new T.SkyfolkTodayCard();
+    card.parentNode = view;
+    card.isConnected = true;
+    return { saved, lovelace, card };
+  }
+  const withKey = (id, config = { ...SKY, intensity: 0.4 }) => ({ type: `custom:${T.names.todayTag}`, [T.PENDING_KEY]: { id, path: ["views", 0, "cards", 0], config } });
+  const wait = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+  const WAIT = T.DASH.WAIT, STABLE = T.DASH.STABLE;
+  test("this page's key, saved by the dialog: moved into the Skyfolk card and taken away, in one more save; the panel's own dashboard object is used", async () => {
+    T.DASH.WAIT = 5;
+    T.DASH.STABLE = 0;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      assert.equal(T.lovelaceOf(p.card).lovelace, p.lovelace, "the outermost (the panel's), not the view's copy");
+      assert.equal(T.lovelaceOf(p.card).view, 0);
+      p.card.setConfig(withKey(id));
+      await wait();
+      assert.equal(p.saved.length, 1);
+      assert.deepEqual(p.saved[0], { views: [{ cards: [{ ...SKY, intensity: 0.4 }, { type: `custom:${T.names.todayTag}` }] }] }, "the today card stores nothing of its own");
+      assert.equal(T.DASH.ids.has(id), false);
+      assert.equal(T.DASH.status.has(id), false);
+    } finally {
+      T.DASH.WAIT = WAIT;
+      T.DASH.STABLE = STABLE;
+    }
+  });
+  test("the dialog's preview, or a key not saved yet: nothing is written; another page's key: never written here, the card says it waits", async () => {
+    T.DASH.WAIT = 5;
+    T.DASH.STABLE = 0;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, { type: `custom:${T.names.todayTag}` }] }] });
+      T.SkyfolkTodayCard._live.add(p.card); // the dashboard's card, without the key
+      const preview = new T.SkyfolkTodayCard(); // the dialog's preview: no dashboard above it
+      preview.isConnected = true;
+      preview.setConfig(withKey(id));
+      await wait();
+      T.SkyfolkTodayCard._live.delete(p.card);
+      assert.equal(p.saved.length, 0);
+      assert.equal(T.DASH.ids.has(id), true, "kept for when the dialog saves");
+      assert.equal(await T.dashMove(id, T.lovelaceOf(p.card)), "waiting", "the dashboard does not hold it yet, and the dialog is not known to be closed");
+      const orphan = page({ views: [{ cards: [SKY, withKey("someone-else")] }] });
+      orphan.card.setConfig(withKey("someone-else"));
+      await wait();
+      assert.equal(orphan.saved.length, 0);
+      assert.match(api.pure.pendingText(withKey("someone-else")), /waiting in this card, from a Save that did not finish or was undone halfway\. To write them into the Skyfolk card, open this card's editor, change any setting \(changing it back is fine\) and press Save\. After an undo, undo once more to drop them\.$/);
+      const lone = new T.SkyfolkTodayCard();
+      lone.isConnected = true;
+      lone.setConfig(withKey(id));
+      await wait();
+      assert.equal(await T.dashMove(id, null), "none", "no dashboard above a card in the dialog: nothing");
+      T.DASH.ids.delete(id);
+    } finally {
+      T.DASH.WAIT = WAIT;
+      T.DASH.STABLE = STABLE;
+    }
+  });
+  test("while the today card's editor is still open (the dialog finishing its own save) it waits; the editor closing moves it", async () => {
+    T.DASH.WAIT = 5;
+    T.DASH.STABLE = 0;
+    const sh = new T.SkyfolkTodayEditorShell();
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      T.EDITOR.shells.add(sh);
+      p.card.setConfig(withKey(id));
+      await wait(60);
+      assert.equal(p.saved.length, 0, "not while the editor is open");
+      T.EDITOR.shells.delete(sh);
+      await wait(600);
+      assert.equal(p.saved.length, 1);
+      // the editor's own close: dashMoveAll finds the dashboard from a card on the page
+      const id2 = T.dashId();
+      T.DASH.ids.add(id2);
+      const q = page({ views: [{ cards: [SKY, withKey(id2, { ...SKY, intensity: 0.9 })] }] });
+      T.SkyfolkTodayCard._live.add(q.card);
+      await T.dashMoveAll();
+      T.SkyfolkTodayCard._live.delete(q.card);
+      assert.deepEqual(q.saved.map((c) => c.views[0].cards[0]), [{ ...SKY, intensity: 0.9 }]);
+    } finally {
+      T.EDITOR.shells.delete(sh);
+      T.DASH.WAIT = WAIT;
+      T.DASH.STABLE = STABLE;
+    }
+  });
+  test("a save that fails: the card shows what failed, and nothing is lost (the key stays in the today card); YAML mode is refused", async () => {
+    const id = T.dashId();
+    T.DASH.ids.add(id);
+    const p = page({ views: [{ cards: [SKY, withKey(id)] }] }, { fail: "Unauthorized" });
+    assert.equal(await T.dashMove(id, T.lovelaceOf(p.card)), "failed");
+    assert.deepEqual(T.DASH.status.get(id), { state: "failed", message: "Unauthorized" });
+    assert.match(api.pure.pendingText(withKey(id)), /could not be written into the Skyfolk card \(Unauthorized\)\. Nothing is lost: they are kept in this card/);
+    assert.ok(T.pendingOf(p.lovelace.config.views[0].cards[1]), "the dashboard still holds the key");
+    const id2 = T.dashId();
+    T.DASH.ids.add(id2);
+    const y = page({ views: [{ cards: [SKY, withKey(id2)] }] }, { mode: "yaml" });
+    assert.equal(await T.dashMove(id2, T.lovelaceOf(y.card)), "failed");
+    assert.equal(y.saved.length, 0);
+    assert.match(api.pure.pendingText(withKey(id2)), /this dashboard is kept in YAML/);
+  });
+
+  test("in the edit dialog's preview the card says nothing about the key before Save; on the dashboard, Saving… while this page moves it", () => {
+    const id = T.dashId();
+    T.DASH.ids.add(id);
+    try {
+      assert.equal(api.pure.pendingText(withKey(id), false), "", "the preview, before Save");
+      assert.equal(api.pure.pendingText(withKey("someone-else"), false), "");
+      assert.equal(api.pure.pendingText(withKey(id), true), "Saving the settings into the Skyfolk card…");
+      T.DASH.status.set(id, { state: "saving" });
+      assert.equal(api.pure.pendingText(withKey(id), false), "Saving the settings into the Skyfolk card…", "a save really under way");
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      assert.equal(!!T.lovelaceOf(p.card), true);
+      assert.equal(T.lovelaceOf(new T.SkyfolkTodayCard()), null, "a card in the dialog's preview has no dashboard above it");
+    } finally {
+      T.DASH.ids.delete(id);
+      T.DASH.status.delete(id);
+    }
+  });
+  test("a YAML, generated or strategy dashboard: the line and the dialog say how to set Skyfolk up there", () => {
+    const none = whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] } }, SNOW);
+    assert.equal(summaryText(none, "yaml"), "No country chosen: add one in the Skyfolk card's YAML");
+    assert.equal(summaryText(none, "generated"), "No country chosen: take control of this dashboard to pick one");
+    assert.equal(summaryText(none, "strategy"), "No country chosen: take control of this dashboard to pick one");
+    assert.equal(summaryText(none, null), "No country chosen: edit this card to pick one");
+    assert.equal(summaryText(whatsOn(DAY.num(2026, 12, 6), {}, SNOW), "yaml"), "Moș Nicolae · the day", "the shows, as anywhere");
+    const y = api.pure.setupText("yaml");
+    assert.match(y, /^This dashboard is kept in YAML, so Home Assistant opens no card editor on it/);
+    assert.match(y, /type: custom:skyfolk-card\b/);
+    assert.match(y, /add shows: holding cultures: \[\.\.\.\]/);
+    for (const c of Object.keys(T.CULTURES)) assert.match(y, new RegExp(`\\b${c}\\b`), c);
+    assert.match(api.pure.setupText("generated"), /Take control first/);
+    assert.match(api.pure.setupText("strategy"), /Take control of it first/);
+    assert.equal(api.pure.setupText(null), "");
+    for (const [mode, want] of [["yaml", "yaml"], ["generated", "generated"], ["storage", null]]) {
+      const p = page({ views: [{ cards: [SKY, { type: `custom:${T.names.todayTag}` }] }] }, { mode });
+      assert.equal(api.pure.todayMode(p.card), want, mode);
+    }
+    assert.equal(api.pure.todayMode(new T.SkyfolkTodayCard()), null, "the dialog's preview");
+  });
+  test("saved from the code editor (no editor of ours open): no second save while Home Assistant's card dialog is open, nor until the dashboard has been still", async () => {
+    T.DASH.WAIT = 5;
+    T.DASH.STABLE = 0;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, withKey(id)] }] });
+      T.dialogEvent("show-dialog", { dialogTag: "hui-dialog-edit-card" });
+      assert.equal(T.DIALOG.edit, true);
+      p.card.setConfig(withKey(id));
+      await wait(60);
+      T.dialogEvent("dialog-closed", { dialog: "dialog-box" });
+      assert.equal(T.DIALOG.edit, true, "a dialog on top of it closing does not end it");
+      await wait(600);
+      assert.equal(p.saved.length, 0, "not while the card dialog is open");
+      T.dialogEvent("dialog-closed", { dialog: "hui-dialog-edit-card" });
+      assert.equal(T.DIALOG.edit, false);
+      await wait(700);
+      assert.equal(p.saved.length, 1);
+      // the dashboard changed a moment ago: wait until it has been still for DASH.STABLE
+      T.DASH.STABLE = 400;
+      const found = T.lovelaceOf(p.card);
+      assert.equal(T.dashBusy(found), true, "a config not seen before");
+      assert.equal(T.dashBusy(found), true);
+      await wait(450);
+      assert.equal(T.dashBusy(found), false);
+      found.lovelace.config = { ...found.lovelace.config };
+      assert.equal(T.dashBusy(found), true, "replaced: a save may be under way");
+    } finally {
+      T.dialogEvent("dialog-closed", {});
+      T.DASH.WAIT = WAIT;
+      T.DASH.STABLE = STABLE;
+    }
+  });
+  test("a today card inside any container is found; once all is quiet a key the dashboard does not hold is a failure, not Saving… for ever", async () => {
+    const TD = { type: `custom:${T.names.todayTag}` };
+    const tabs = { views: [{ cards: [{ type: "custom:tabbed-card", tabs: [{ attributes: { label: "A" }, card: { type: "custom:expander-card", content: { cards: [SKY, withKey("t1")] } } }] }] }] };
+    const m = T.pendingMove(tabs, "t1");
+    assert.deepEqual(m.from, ["views", 0, "cards", 0, "tabs", 0, "card", "content", "cards", 1]);
+    assert.deepEqual(T.atPath(m.config, m.from), TD);
+    assert.deepEqual(T.atPath(m.config, m.to), { ...SKY, intensity: 0.4 });
+    assert.deepEqual(T.dashTarget({ views: [{ cards: [{ type: "custom:popup", popup: { cards: [SKY] } }] }] }, 0).path, ["views", 0, "cards", 0, "popup", "cards", 0]);
+    assert.deepEqual(T.dashTarget({ views: [{ cards: [withKey("k")] }] }, 0), { state: "none" }, "never into the today card's key (it holds a copy of the Skyfolk card)");
+    let deep = { type: "custom:skyfolk-card" };
+    for (let i = 0; i < T.VIEW_WALK.depth + 2; i++) deep = { type: "vertical-stack", cards: [deep] };
+    assert.deepEqual(T.dashTarget({ views: [{ cards: [deep] }] }, 0), { state: "none" }, "bounded depth");
+    const wide = { views: [{ cards: [...Array.from({ length: T.VIEW_WALK.nodes }, () => ({ type: "tile" })), SKY] }] };
+    assert.deepEqual(T.dashTarget(wide, 0), { state: "none" }, "bounded count");
+    // a key the dashboard does not hold, with the dialog closed and the card on the dashboard
+    T.DASH.WAIT = 5;
+    T.DASH.STABLE = 0;
+    try {
+      const id = T.dashId();
+      T.DASH.ids.add(id);
+      const p = page({ views: [{ cards: [SKY, TD] }] });
+      p.card.setConfig(withKey(id));
+      await wait(60);
+      assert.equal(p.saved.length, 0);
+      assert.deepEqual(T.DASH.status.get(id), { state: "failed", message: "missing" });
+      assert.match(api.pure.pendingText(withKey(id)), /could not be written into the Skyfolk card \(this card was not found in the dashboard's configuration\)\. Nothing is lost/);
+      T.DASH.status.delete(id);
+    } finally {
+      T.DASH.WAIT = WAIT;
+      T.DASH.STABLE = STABLE;
+    }
+  });
+  test("several keys moved after one close: the page's dashboard is looked up again for each (Home Assistant replaces it on every save)", async () => {
+    T.DASH.STABLE = 0;
+    try {
+      const a = T.dashId(), b = T.dashId();
+      T.DASH.ids.add(a);
+      T.DASH.ids.add(b);
+      const TT = `custom:${T.names.todayTag}`;
+      const dash = { views: [{ cards: [SKY, withKey(a, { ...SKY, intensity: 0.4 })] }, { cards: [{ ...SKY, intensity: 0.7 }, { type: TT, [T.PENDING_KEY]: { id: b, path: ["views", 1, "cards", 0], config: { ...SKY, intensity: 0.9 } } }] }] };
+      const saved = [];
+      const panel = { nodeType: 1, localName: "ha-panel-lovelace" };
+      const make = (config) => ({ config, mode: "storage", saveConfig: async (c) => { saved.push(c); panel.lovelace = make(c); } });
+      panel.lovelace = make(dash);
+      const card = new T.SkyfolkTodayCard();
+      card.parentNode = panel;
+      T.SkyfolkTodayCard._live.add(card);
+      await T.dashMoveAll();
+      T.SkyfolkTodayCard._live.delete(card);
+      assert.equal(saved.length, 2);
+      const last = saved[1];
+      assert.deepEqual(last.views[0].cards, [{ ...SKY, intensity: 0.4 }, { type: TT }], "the first move is kept by the second save");
+      assert.deepEqual(last.views[1].cards, [{ ...SKY, intensity: 0.9 }, { type: TT }]);
+    } finally {
+      T.DASH.STABLE = STABLE;
+    }
+  });
+});

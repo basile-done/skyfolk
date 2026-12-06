@@ -2,8 +2,10 @@
 // mock dashboard next to the Skyfolk card, it renders its one line, fetches
 // only its own file from the card's folder, opens its explanation on a tap
 // (a dialog in the top layer, card-tied things hidden while it is open) with
-// the five phases, closes, and touches no storage. With reduced motion it
-// says so.
+// the five phases and what each show is about, closes, and touches no
+// storage. With reduced motion it says so. With no country chosen it invites
+// the user to pick one. (Its editor, which saves into the Skyfolk card, is
+// tested on the mock editor page: editor.test.mjs.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
@@ -14,19 +16,26 @@ const h = harness();
 const DAY6 = { clock: "2026-12-06T14:00:00" };
 
 // Place the today card on the view, as Home Assistant would; → the requests
-// made from then on (p.reqs).
-async function place(p) {
+// made from then on (p.reqs). mode: the card sits under a dashboard object
+// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig }).
+async function place(p, mode = null) {
   p.reqs = [];
   p.on("request", (r) => p.reqs.push(r.url()));
-  await p.evaluate(() => {
+  await p.evaluate((mode) => {
     const tag = window.sfTest.names.todayTag, c = document.createElement(tag);
     c.setConfig({ type: `custom:${tag}` });
     c.hass = window.mock.hass;
     const hc = document.createElement("hui-card");
     hc.appendChild(c);
-    window.mock.wb.parentElement.after(hc);
+    let at = hc;
+    if (mode) {
+      at = document.createElement("div");
+      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
+      at.appendChild(hc);
+    }
+    window.mock.wb.parentElement.after(at);
     window.today = c;
-  });
+  }, mode);
   await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent));
 }
 
@@ -45,6 +54,7 @@ describe("the \"what's on today\" card", () => {
         now: [...r.querySelectorAll("h3.now")].map((x) => x.textContent),
         first: r.querySelector('section[data-phase="dawn"] p').textContent,
         date: r.querySelector(".date").textContent,
+        about: [r.querySelector(".ab h3").textContent, ...[...r.querySelectorAll(".ab p")].map((x) => x.textContent)],
         dialog: window.sfTest.DIALOG.open,
         modal: r.querySelector("dialog").matches(":modal"),
       };
@@ -53,6 +63,8 @@ describe("the \"what's on today\" card", () => {
     assert.equal(got.now.length, 1, "the phase now is marked");
     assert.equal(got.first, "Moș Nicolae: the day itself.");
     assert.match(got.date, /6/);
+    assert.equal(got.about[0], "About today");
+    assert.ok(got.about.some((x) => /^Moș Nicolae\. On the night before 6 December, Romanian children polish their boots/.test(x)), "each show says what it is");
     assert.equal(got.dialog, true, "card-tied things hide while it is open (DIALOG)");
     assert.equal(got.modal, true);
     await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
@@ -71,4 +83,36 @@ describe("the \"what's on today\" card", () => {
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, { ...DAY6, reduced: true });
+
+  h.test("no country chosen: the line and the dialog invite the user to pick one in the editor", async (p) => {
+    await place(p);
+    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No country chosen: edit this card to pick one");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /No country is chosen, so no holiday plays.*add a country under Shows\./);
+    await p.keyboard.press("Escape");
+    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+
+  h.test("a YAML dashboard (Home Assistant opens no card editor there): the line and the dialog say how to set the Skyfolk card's YAML", async (p) => {
+    await place(p, "yaml");
+    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: add one in the Skyfolk card's YAML");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    const body = await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent);
+    assert.match(body, /No country is chosen, so no holiday plays; the everyday shows still come with their weather\./);
+    assert.doesNotMatch(body, /edit this card/);
+    assert.match(body, /This dashboard is kept in YAML, so Home Assistant opens no card editor on it.*type: custom:skyfolk-card.*add shows: holding cultures: \[\.\.\.\].*romania/);
+    await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => !!window.savedHere), false, "nothing written");
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+
+  h.test("a dashboard Home Assistant makes for you: take control first", async (p) => {
+    await place(p, "generated");
+    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: take control of this dashboard to pick one");
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /Take control first \(Edit dashboard, then Take control\), then edit this card\./);
+    await p.keyboard.press("Escape");
+  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
 });

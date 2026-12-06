@@ -1,7 +1,7 @@
 // Christmas: the three-part window on the calendar, the story by part and
 // day (plan: carollers, Santa's night and day, the dancers), Santa's looks by
 // weather (the shared LOOKS table) and the sprite data (Santa, the sleigh,
-// the carollers and the Steaua, Capra, Ursul, the tree, the rewards).
+// the carollers and the Steaua with its small picture, Capra, Ursul, the tree, the rewards).
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -251,6 +251,18 @@ describe("sprite data of the Romanian Christmas", () => {
     // the foot lands on the front hand (10, 7 of the upper body; row 8 of a still frame) of the 12 × 15 child
     assert.equal(I.STAR_AT[0] + (fx + 1) * 2, (10 + 1) * 2);
     assert.ok(Math.abs(I.STAR_AT[1] + (fy + 1) * 2 - (8 + 1) * 2) <= 2);
+  });
+  test("the Steaua's middle: a small picture too small to read, a gold frame round one dot of colour, inside the red ring", () => {
+    const mid = I.STEAUA.slice(5, 8).map((r) => r.slice(5, 8));
+    assert.deepEqual(mid, ["hhh", "huh", "hhh"]);
+    assert.notEqual(I.XM_PAL.h, I.XM_PAL.y || "#f2c443", "the frame's gold is not the star's yellow");
+    for (const y of [4, 8]) assert.equal(I.STEAUA[y].slice(4, 9), "rrrrr", "the ring above and below");
+    for (const y of [5, 6, 7]) assert.deepEqual([I.STEAUA[y][4], I.STEAUA[y][8]], ["r", "r"], "the ring at the sides");
+    // nothing but the frame and the dot: no figure, no scene
+    const star = I.STEAUA.slice(0, 13).join("");
+    assert.equal(star.split("u").length - 1, 1);
+    assert.equal(star.split("h").length - 1, 8);
+    assert.match(star, /^[.yrhu]*$/, "the star: its points, its ring and the picture");
   });
   test("Capra: 8 frames of 20 × 16; the wooden jaw clacks while walking and dancing; a person's legs under the cloth", () => {
     for (const k of ["capra", "capraSnow"]) frames(k).forEach((fr, i) => grid(fr, 16, 20, `${k}[${i}]`));

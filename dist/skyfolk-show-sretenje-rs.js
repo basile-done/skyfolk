@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "sretenje-rs": built from src/seasons/sretenje-rs.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "sretenje-rs": built from src/seasons/sretenje-rs.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "sretenje-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, KEEP, LOOKS, PAL, blank, boxesOf, breath, cardLeg, castPass, defineSeason, edgeLeg, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, mirror, onLeg, out, ownCard, pickCard, puff, px, rise, routeVia, setFrame, snowTop, stamp, sway, sweat, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, blank, boxesOf, breath, cardLeg, castPass, defineSeason, edgeLeg, evening, firstBox, frameHtml, glowHtml, grid, hl, lazyArt, legDir, line, mirror, onLeg, out, ownCard, pickCard, puff, px, rise, routeVia, setFrame, snowTop, stamp, sway, sweat, walkOff, wearFrame, windOf } = K;
 { // the show's own code
 // sretenje-rs: Sretenje (Serbia, 15–16 February), the bear and its shadow: a brown bear wakes in its den on a card and looks for its shadow; the real sky decides: in sunshine it sees it, takes fright and goes back to sleep (winter goes on), under a grey sky it finds none and ambles off over the cards past a first green shoot (winter is ending); at night it only looks out at the dark; a candle burns in a cottage window on another card
 //
@@ -749,6 +749,8 @@ async function sretenje(run, ctx) {
 defineSeason({
   id: "sretenje-rs",
   name: "Sretenje",
+  since: "0.2.6",
+  about: "Sretenje, on 15 February, is Serbia's Statehood Day and an old weather day. Folk belief says a bear that sees its shadow goes back to sleep, and winter lasts longer.",
   cultures: ["serbia"],
   date: DATE.fixed(2, 15, 2, 16),
   region: "nationwide",

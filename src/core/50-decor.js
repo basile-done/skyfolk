@@ -352,14 +352,20 @@ const CAPS = {
 // closes more-info through history.back()).
 // The card's own dialog (the "what's on today" card's explanation) counts
 // too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
-const DIALOG = { open: false, ha: false, own: false, EVENT: `${NAMES.keyframes}dialog` };
+// `edit`: Home Assistant's card dialog (hui-dialog-edit-card) is open, from
+// its show-dialog until its own dialog-closed (a dialog it opens on top,
+// such as "unsaved changes", does not end it); the today card's second save
+// waits for it (core/77-dashboard.js, dashBusy).
+const DIALOG = { open: false, ha: false, own: false, edit: false, EDIT_TAG: "hui-dialog-edit-card", EVENT: `${NAMES.keyframes}dialog` };
 const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
-for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
-  window.addEventListener(type, (e) => {
-    DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!(e.detail && e.detail.entityId));
-    dialogSet();
-  });
+function dialogEvent(type, detail) {
+  const d = detail || {};
+  DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!d.entityId);
+  if (type === "show-dialog" && d.dialogTag === DIALOG.EDIT_TAG) DIALOG.edit = true;
+  if (type === "dialog-closed" && (!d.dialog || d.dialog === DIALOG.EDIT_TAG)) DIALOG.edit = false;
+  dialogSet();
 }
+for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) window.addEventListener(type, (e) => dialogEvent(type, e.detail));
 // The card's own dialog opened (true) or closed (false); a running show
 // halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
 function ownDialog(open) {

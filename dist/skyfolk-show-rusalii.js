@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "rusalii": built from src/seasons/rusalii.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "rusalii";
 export const helpers = ["wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, PAL, breath, breather, castPass, defineSeason, follow, fr, frameHtml, imgHtml, keepChoice, lazyArt, orthodoxEaster, out, puff, px, rise, route, rule, shown, snowTop, sway, sweat, windOf } = K;
+const { $, DATE, DECOR, PAL, breath, breather, castPass, defineSeason, follow, fr, frameHtml, imgHtml, keepChoice, lazyArt, line, orthodoxEaster, out, puff, px, rise, route, rule, shown, snowTop, sway, sweat, windOf } = K;
 { // the show's own code
 // rusalii: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -608,6 +608,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "rusalii",
   name: "Rusalii",
+  since: "0.1.0",
+  about: "Rusalii is the Orthodox Pentecost, fifty days after Easter. Green branches hang at the gates, and troupes of Călușari dance their leaping dance with bells and sticks.",
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   region: "nationwide",

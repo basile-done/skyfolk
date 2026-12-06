@@ -1,9 +1,11 @@
 // Martinstag on the mock dashboard: the eve (the lanterns made on a work
 // card by day; at dusk the goose leads the children to a front door, where
 // they sing), the day (the bread man out of the oven in the small hours; the
-// chase in the morning; at dusk the white horse leads the lantern line to the
-// bonfire and every child gets a bread man; in rain the lanterns hang from
-// the umbrellas; in a storm the walk ends at a door), its real dates, and
+// chase in the morning; the led horse brushed at dawn; at dusk St Martin on
+// the white horse rides at the head of the lantern line, the goose ahead of
+// him, to the bonfire, cuts his cloak and lays the half round the man by the
+// fire, and every child gets a bread man; in rain the lanterns hang from the
+// umbrellas; in a storm the walk ends at a door), its real dates, and
 // the walk along the bottom of the screen without cards. Scrolling, dialogs
 // and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -30,6 +32,10 @@ const install = (p) => p.evaluate(() => {
   // pinned pictures of a sprite on an actor (by the sprite's sheet)
   window.__has = (a, name) => { const u = sfTest.season("martinstag-de").internals.sprites()[name].url; return [...a.querySelectorAll("img")].some((i) => i.getAttribute("src") === u); };
   window.__cx = (el) => { const r = __rect(el); return r.left + r.width / 2; };
+  // the frame an actor's body shows, and its sheet
+  window.__body = (a) => a.querySelector("img.st");
+  window.__aframe = (a) => { const m = /translateX\((-?[\d.]+)px\)/.exec(__body(a).style.transform); return m ? Math.round(-m[1] / parseFloat(a.style.width)) : 0; };
+  window.__sheet = (a, name) => __body(a).getAttribute("src") === sfTest.season("martinstag-de").internals.sprites()[name].url;
 });
 const seen = (p, name) => p.evaluate((n) => __seen(n).length, name);
 
@@ -104,10 +110,44 @@ describe("Martinstag", () => {
     assert.equal(await p.evaluate(() => __seen("weckmann")[0].querySelector(".glow") != null && __seen("goose")[0].querySelector(".glow") != null), true);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "morning" }), timeout: 60000 });
 
-  h.test("the day at dusk: the horse leads the children to the bonfire; it is lit, and each child holds up a bread man", async (p) => {
+  h.test("the day at dusk: St Martin leads the children to the bonfire, the goose ahead of him; it is lit, he shares his cloak with the man by the fire, and each child holds up a bread man", async (p) => {
     await install(p);
-    await until(p, () => !!__box("bonfire") && !!__box("basket"), null, 15000);
-    await until(p, () => __seen("horse").length === 1 && __seen("kid").length >= 3, null, 40000);
+    await until(p, () => !!__box("bonfire") && !!__box("basket") && !!__box("traveller"), null, 15000);
+    assert.equal(await p.evaluate(() => __frame(__box("traveller").querySelector("img")) + 1), 1, "the man sits in his own coat");
+    // what the cloak beat shows, watched from now on (it is short)
+    await p.evaluate(() => {
+      window.__mt = { sword: false, given: false, half: false, givenFirst: false, buns: new Set() };
+      setInterval(() => {
+        for (const k of __seen("kid")) if (k.querySelector('[data-look="bun"]')) __mt.buns.add(k);
+        const m = __seen("martin")[0], b = __box("traveller");
+        if (m && [8, 9, 10].includes(__aframe(m))) {
+          __mt.sword = true;
+          // where he stands for the cut: on the man's card, beside him
+          const r = __rect(m), t = b && __rect(b);
+          if (t) __mt.at = { sameCard: Math.abs(r.bottom - t.bottom) < 12, dist: Math.abs(__cx(m) - __cx(b)), half: r.width / 2 };
+        }
+        if (m && __sheet(m, "martinHalf")) __mt.half = true;
+        if (b && __frame(b.querySelector("img")) === 2) { if (!__mt.sword) __mt.givenFirst = true; __mt.given = true; }
+      }, 100);
+    });
+    // the line: as many children as the route before the fire holds (the show
+    // puts the number on St Martin, data-mt-kids: four on a wide page, fewer
+    // on a short route), all of them in it
+    await until(p, () => { const m = __seen("martin"); return m.length === 1 && !!m[0].dataset.mtEnd; }, null, 40000);
+    const { line, end } = await p.evaluate(() => { const m = __seen("martin")[0]; return { line: +m.dataset.mtKids, end: m.dataset.mtEnd }; });
+    assert.ok(line >= 2 && line <= 4, `two to four children in a line that stops (${line})`);
+    // one tile a section: a route to the fire that holds the line is found
+    assert.equal(end, "fire", "the walk ends at the fire");
+    // the line has come down onto the fire's card: St Martin on its row
+    await until(p, (n) => { const f = __rect(__box("bonfire").querySelector(".mt-fw")), m = __seen("martin")[0]; return !!m && Math.abs(__rect(m).bottom - f.bottom) < 12 && __seen("kid").length >= n; }, line, 40000);
+    assert.equal(await p.evaluate(() => __seen("horse").length), 0, "no led horse in the walk");
+    assert.ok(await p.evaluate(() => __sheet(__seen("martin")[0], "martin")), "the whole cloak as he comes");
+    // the man sits between the fire and the walk
+    const man = await p.evaluate(() => {
+      const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, tx = __cx(__box("traveller")), m = __seen("martin")[0];
+      return { between: (fx - tx) * (fx - __cx(m)) > 0 && Math.abs(fx - tx) < Math.abs(fx - __cx(m)) };
+    });
+    assert.equal(man.between, true, "the man by the fire, on the walk's side");
     const unlit = await p.evaluate(() => +getComputedStyle(__box("bonfire").querySelector(".mt-flame")).opacity);
     assert.ok(unlit < 0.1, "laid, not lit, as they come");
     // lit after the horse stops; the flame steps through its frames
@@ -115,18 +155,33 @@ describe("Martinstag", () => {
     await until(p, (f0) => __frame(__box("bonfire").querySelector(".mt-flame img")) + 1 !== f0, f0, 3000);
     // at the stop: the horse short of the fire, the children in a line behind it, none on another's spot
     const at = await p.evaluate(() => {
-      const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, h = __seen("horse")[0], d = Math.sign(fx - __cx(h)) || 1;
+      const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, h = __seen("martin")[0], d = Math.sign(fx - __cx(h)) || 1;
+      const g = __seen("goose")[0], t = __rect(__box("traveller"));
       const kids = __seen("kid").map((k) => ({ x: __cx(k), y: Math.round(__rect(k).bottom) }));
+      // the line stands on the fire's row, every child of it: none on a card above
+      const onTop = kids.every((k) => Math.abs(k.y - Math.round(f.bottom)) < 12);
       const piled = kids.some((a, i) => kids.some((b, j) => j > i && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8));
-      return { gap: (f.left + (d < 0 ? f.width : 0) - (__cx(h) + d * __rect(h).width / 2)) * d, piled, behind: kids.every((k) => (fx - k.x) * d > 0) };
+      return {
+        gap: (f.left + (d < 0 ? f.width : 0) - (__cx(h) + d * __rect(h).width / 2)) * d, piled, behind: kids.every((k) => (fx - k.x) * d > 0), count: kids.length, onTop, ys: kids.map((k) => k.y), fb: Math.round(f.bottom),
+        gooseAhead: !!g && (__cx(g) - __cx(h)) * d > 0, short: !!g && ((d > 0 ? t.left : t.right) - (__cx(g) + d * __rect(g).width / 2)) * d > -6,
+      };
     });
-    assert.ok(at.gap >= 20, `the horse stops short of the fire (${at.gap} px)`);
+    assert.ok(at.gap >= 20, `St Martin stops short of the fire (${at.gap} px)`);
     assert.deepEqual([at.piled, at.behind], [false, true], "the children stand apart, all on the near side of the fire");
-    await until(p, () => __seen("kid").some((k) => k.querySelector('[data-look="bun"]')), null, 20000);
+    assert.equal(at.count, line, "every child of the line has come to the fire, and no other");
+    assert.equal(at.onTop, true, `every child stands on the fire's row: ${JSON.stringify(at)}`);
+    assert.deepEqual([at.gooseAhead, at.short], [true, true], "the goose ahead of him, short of the man");
+    // the cloak: the sword laid low along it, the cut; the half round the man; St Martin keeps the other half
+    await until(p, () => __mt.sword && __mt.given && __mt.half, null, 40000);
+    assert.equal(await p.evaluate(() => __mt.givenFirst), false, "the half reaches the man only after the cut");
+    const cut = await p.evaluate(() => __mt.at);
+    assert.ok(cut.sameCard && cut.dist <= cut.half + 4, `St Martin stands on the man's card, beside him, for the cut: ${JSON.stringify(cut)}`);
+    // a bread man for each child of the line
+    await until(p, (n) => __mt.buns.size >= n, line, 20000);
     // then they leave the way they came: nobody on the fire's card passes it
     const crossed = await p.evaluate(async () => {
-      const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, d = Math.sign(fx - __cx(__seen("horse")[0])) || 1;
-      const row = new Set([...__seen("horse"), ...__seen("kid"), ...__seen("goose")].filter((a) => Math.abs(__rect(a).bottom - f.bottom) < 12));
+      const f = __rect(__box("bonfire").querySelector(".mt-fw")), fx = f.left + f.width / 2, d = Math.sign(fx - __cx(__seen("martin")[0])) || 1;
+      const row = new Set([...__seen("martin"), ...__seen("kid"), ...__seen("goose")].filter((a) => Math.abs(__rect(a).bottom - f.bottom) < 12));
       const t0 = performance.now();
       let n = 0;
       while (performance.now() - t0 < 25000 && [...row].some((a) => a.isConnected)) {
@@ -136,6 +191,29 @@ describe("Martinstag", () => {
       return n;
     });
     assert.equal(crossed, 0, "nobody walks or jumps through the fire");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "dusk" }), timeout: 120000, query: { cols: "1" } }); // full-width cards: St Martin on the man's card
+
+  h.test("the day at dusk on narrow cards that leave St Martin on another card than the man's: the cloak is not cut and nothing flies across the gap", async (p) => {
+    await install(p);
+    await until(p, () => !!__box("bonfire") && !!__box("traveller"), null, 15000);
+    await p.evaluate(() => {
+      window.__nc = { sword: 0, half: 0, given: 0, air: 0, bun: false };
+      setInterval(() => {
+        const m = __seen("martin")[0], b = __box("traveller");
+        if (m && [8, 9, 10].includes(__aframe(m))) __nc.sword++;
+        if (m && __sheet(m, "martinHalf")) __nc.half++;
+        if (b && __frame(b.querySelector("img")) === 2) __nc.given++;
+        if (document.querySelector('#skyfolk-show [data-mt="air"] img[src="' + sfTest.season("martinstag-de").internals.sprites().cloakHalf.url + '"]')) __nc.air++;
+        if (__seen("kid").some((k) => k.querySelector('[data-look="bun"]'))) __nc.bun = true;
+      }, 100);
+    });
+    await until(p, () => __nc.bun, null, 60000);
+    const r = await p.evaluate(() => {
+      const m = __seen("martin")[0], t = __box("traveller");
+      return { ...__nc, apart: !!m && !!t && Math.abs(__cx(m) - __cx(t)) > __rect(m).width / 2 + 4 };
+    });
+    if (!r.apart) return; // this layout put him beside the man after all: the beat is the full test's
+    assert.deepEqual([r.sword, r.half, r.given, r.air], [0, 0, 0, 0], "no cut, no half thrown, the man keeps his own coat");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "dusk" }), timeout: 120000 });
 
   h.test("rain at dusk: the lanterns hang from the children's umbrellas; the goose has none", async (p) => {
@@ -152,17 +230,20 @@ describe("Martinstag", () => {
     assert.deepEqual(r, { umbrellas: true, hang: true, stick: false });
     await until(p, () => __seen("goose").length === 1, null, 30000);
     assert.equal(await p.evaluate(() => !!__seen("goose")[0].querySelector('[data-look="umbrella"]')), false);
+    await until(p, () => __seen("martin").length === 1, null, 30000);
+    assert.deepEqual(await p.evaluate(() => { const m = __seen("martin")[0]; return [!!m.querySelector('[data-look="umbrella"]'), !!m.querySelector('[data-look="wet"]'), !!m.querySelector('[data-look="lit"]')]; }), [false, true, true], "St Martin rides on without an umbrella, his cloak wet and lit by the lanterns");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "dusk" }), timeout: 90000 });
 
   h.test("a storm: the walk ends at a front door, with no bonfire", async (p) => {
     await install(p);
     await until(p, () => !!__box("door"), null, 15000);
-    await until(p, () => __seen("horse").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => T.decor("bonfire").length), 0);
+    await until(p, () => __seen("martin").length === 1, null, 30000);
+    assert.equal(await p.evaluate(() => T.decor("bonfire").length + T.decor("traveller").length), 0, "no fire, no man by it");
     // the door opens and the bread men come from the doorway into the children's hands
     await until(p, () => { const b = __box("door"); return b && b.querySelector(".mt-open"); }, null, 40000);
     await until(p, () => __seen("kid").some((k) => k.querySelector('[data-look="bun"]')), null, 20000);
     assert.equal(await p.evaluate(() => T.decor("bonfire").length + T.decor("basket").length), 0);
+    assert.ok(await p.evaluate(() => __sheet(__seen("martin")[0], "martin")), "nothing cut: he keeps the whole cloak");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "dusk" }), timeout: 90000 });
 
   h.test("the day's doors: after the walk, the children go singing at a front door with their bread men; the bonfire burns on", async (p) => {
@@ -170,9 +251,9 @@ describe("Martinstag", () => {
     await until(p, () => !!__box("bonfire"), null, 15000);
     await until(p, () => { const r = sfTest.SHOW.run; if (!r || !r.mt) return false; r.mt.seq = 2; return true; }, null, 15000); // the next sequence is an even one
     await until(p, () => !!__box("door"), null, 60000);
-    assert.equal(await p.evaluate(() => T.decor("bonfire").length), 1, "the fire still on its card");
+    assert.equal(await p.evaluate(() => T.decor("bonfire").length + T.decor("traveller").length), 2, "the fire still on its card, the man by it");
     await until(p, () => __seen("kid").length >= 2, null, 30000);
-    assert.equal(await p.evaluate(() => __seen("kid").every((k) => k.querySelector('[data-look="bun"]')) && __seen("horse").length === 0), true, "bread men held, no horse");
+    assert.equal(await p.evaluate(() => __seen("kid").every((k) => k.querySelector('[data-look="bun"]')) && __seen("horse").length + __seen("martin").length === 0), true, "bread men held, no horse");
     await until(p, () => __seen("kid").some((k) => __has(k, "note") || __has(k, "noteLight")), null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "dusk" }), timeout: 150000 });
 
@@ -188,7 +269,7 @@ describe("Martinstag", () => {
       while (performance.now() - t0 < 6000) {
         const run = sfTest.SHOW.run;
         if (run && run.ctx && run.ctx().season === "martinstag-de") hit = true;
-        if (document.querySelector('#skyfolk-show [data-sf-actor="horse"], #skyfolk-show [data-sf-actor="kid"]')) hit = true;
+        if (document.querySelector('#skyfolk-show [data-sf-actor="horse"], #skyfolk-show [data-sf-actor="martin"], #skyfolk-show [data-sf-actor="kid"]')) hit = true;
         await new Promise((res) => setTimeout(res, 100));
       }
       return hit;
@@ -198,7 +279,7 @@ describe("Martinstag", () => {
 
   h.test("no cards: the walk strolls along the bottom of the screen and the bread men appear in the children's hands", async (p) => {
     await install(p);
-    await until(p, () => __seen("horse").length === 1, null, 20000);
+    await until(p, () => __seen("martin").length === 1, null, 20000);
     await until(p, () => __seen("kid").some((k) => k.querySelector('[data-look="bun"]')), null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "dusk" }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 });

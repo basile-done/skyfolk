@@ -1,11 +1,11 @@
-// Skyfolk 0.2.6, show file "prvi-maj-rs": built from src/seasons/prvi-maj-rs.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "prvi-maj-rs": built from src/seasons/prvi-maj-rs.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "prvi-maj-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { DATE, DECOR, LOOKS, PAL, cardLeg, castPass, defineSeason, dots, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, cardLeg, castPass, defineSeason, dots, evening, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, line, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, wetOf, windOf } = K;
 { // the show's own code
 // prvi-maj-rs: Prvi maj, the May Day outing (Serbia, 1–2 May; lead-up 30 April: friends carry a tent onto a card and pitch it to hold their spot, at dusk they crawl in; 1 May: at first light the grill master crawls out, lights the grill and wakes the camp, then skewers on the coals, a checked blanket with a basket, a flask and two cups, everyone sitting down, by the embers at dusk; 2 May: a slower second day, and at dusk the grill goes out, the blanket is rolled, the tent comes down and they walk home)
 //
@@ -1036,6 +1036,8 @@ async function play(run, ctx) {
 defineSeason({
   id: "prvi-maj-rs",
   name: "Prvi maj",
+  since: "0.2.6",
+  about: "On 1 May Serbians go out early to the parks, woods and lakes for the May Day outing. Families set up tents, spread blankets and light the grill.",
   cultures: ["serbia"],
   date: DATE.fixed(5, 1, 5, 2),
   region: "nationwide",

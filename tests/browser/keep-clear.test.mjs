@@ -9,33 +9,16 @@
 //   - a body that only wobbles (a slip) is no turning rig: its reach is not
 //     raised;
 //   - a weather card lower on the dashboard: the shows play above the strip,
-//     clear of it; every show's main part plays there to the end with
-//     nothing in the zone (scenery fixed to the bottom of the screen
-//     included);
+//     clear of it (every show's main part there: keep-clear-shows.test.mjs);
 //   - one row of cards right under the strip: decorations still show, on
 //     the cards and lowered under the line; characters keep off them, also
 //     in the shows that place their characters themselves.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { XMAS, until, santaOnCard } from "./lib/helpers.mjs";
-import { seasonFiles } from "../../dev/build.mjs";
+import { XMAS, until, santaOnCard, prepareShow as prepare } from "./lib/helpers.mjs";
 
 const h = harness();
-const SHOWS = seasonFiles().map((s) => s.id);
-// In the page: the show's self-test weather (a phase its part allows), the
-// automatic windows stopped, one sequence per window; the decorations (caps
-// of the weather before) settled.
-const prepare = (p, id, part) => p.evaluate(async ([id, part]) => {
-  const s = sfTest.season(id), w = { ...((s.selftest && s.selftest.weather) || {}) }, ph = s.parts[part] && s.parts[part].phases;
-  if (ph && !ph.includes(w.phase)) w.phase = ph[0];
-  sfTest.SHOW.stop();
-  sfTest.SHOW.FIRST = 1e9;
-  sfTest.SHOW.runMs = () => 1;
-  wb.setPreview(w);
-  await T.until(T.decorSettled, 30000, 50);
-}, [id, part]);
-
 describe("the keep-clear zone", () => {
   h.test("particles and the visible part of glows count; a particle animated in vw/vh is fixed to the screen", async (p) => {
     await santaOnCard(p, 15000);
@@ -215,35 +198,6 @@ describe("the keep-clear zone", () => {
     assert.equal(r.scrolled, Infinity, "strip at the top after a scroll: the strip and everything above it");
   }, { mode: "window", cfg: XMAS, query: { above: "16" }, timeout: 90000 });
 
-  // Every show's main part with the strip lower down: it plays to the end,
-  // nothing card-tied below the strip or in the top bar, nothing over the
-  // strip (scenery fixed to the bottom of the screen is fixed: data-sf-fixed).
-  for (const id of SHOWS) h.test(`a weather card lower on the dashboard: ${id}'s main part plays to the end, nothing in the zone`, async (p) => {
-    await prepare(p, id, "day");
-    const r = await p.evaluate(async (id) => {
-      const out = { hits: new Map(), samples: 0, low: sfTest.keepClear(wb).floor < Infinity };
-      let done = false;
-      const pr = wb.playSeasonal(`${id}:day`).then((v) => { done = true; return v; });
-      const t0 = performance.now();
-      while (!done && performance.now() - t0 < 100000) {
-        const s = __rect(wb.shadowRoot.querySelector("ha-card")), zone = { bottom: 56, under: s.top, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } };
-        for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) {
-          const k = `${x.why}:${x.kind}:${x.name}`;
-          if (!out.hits.has(k)) out.hits.set(k, `${k} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)} (${Math.round(performance.now() - t0)} ms)`);
-        }
-        out.samples++;
-        await T.sleep(100);
-      }
-      out.v = done ? await pr : "timeout";
-      out.hits = [...out.hits.values()];
-      return out;
-    }, id);
-    assert.ok(r.low, "the shows play above the strip");
-    assert.equal(r.v, true, "played to the end");
-    assert.ok(r.samples >= 5, `${r.samples} samples`);
-    assert.deepEqual(r.hits, [], "nothing in the zone");
-  }, { mode: "window", query: { above: "16" }, timeout: 150000 });
-
   h.test("one row of cards under the strip: a decoration still shows, lowered under the line; no character on those cards", async (p) => {
     const r = await p.evaluate(async () => {
       const ok = await T.until(() => T.decor("snowman").length, 20000);
@@ -267,12 +221,14 @@ describe("the keep-clear zone", () => {
   }, { mode: "window", cfg: { seasonal_preview: "snowman" }, query: { sections: "4", tiles: "2", stack: "0" }, timeout: 60000 });
 
   // Shows that place their characters on cards themselves (Paște's hare
-  // hunting eggs, 1 Iunie's visit to a card): the stand-ins carry their
-  // decorations, never a character.
-  for (const [id, beat] of [["paste", "day:2"], ["unu-iunie", "after:2"]]) h.test(`one row of cards under the strip: ${id} (${beat}) puts no character on those cards`, async (p) => {
+  // hunting eggs, 1 Iunie's visit to a card, Ostern's fire lit at dusk):
+  // the stand-ins carry their decorations (the lit fire's glow too, under
+  // the line), never a character.
+  const ROW = { sections: "4", tiles: "2", stack: "0" }, WIDE_ROW = { sections: "4", tiles: "1", cols: "1", stack: "0" }; // a row of tiles; a row of wide cards (room for the fire)
+  for (const [id, beat, phase, query] of [["paste", "day:2", "afternoon", ROW], ["unu-iunie", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) h.test(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
     await prepare(p, id, beat.split(":")[0]);
-    const r = await p.evaluate(async ([id, beat]) => {
-      wb.setPreview({ condition: "sunny", temperature: 18, phase: "afternoon" });
+    const r = await p.evaluate(async ([id, beat, phase]) => {
+      wb.setPreview({ condition: "sunny", temperature: 18, phase });
       await T.until(T.decorSettled, 30000, 50);
       const out = { tied: new Set(), actors: new Set(), hits: new Set(), decor: 0, standIn: false };
       let done = false;
@@ -288,18 +244,20 @@ describe("the keep-clear zone", () => {
         for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name}`);
         out.decor = Math.max(out.decor, document.querySelectorAll('#skyfolk-decor [data-sf-decor]:not([data-sf-weather]) .db').length);
         out.standIn = out.standIn || !!sfTest.DECOR.cards.standIn;
+        out.glow = out.glow || !!document.querySelector("#skyfolk-decor [data-sf-decor] .glow");
         await T.sleep(100);
       }
       out.v = done ? await pr : "timeout";
       return { ...out, tied: [...out.tied], actors: [...out.actors], hits: [...out.hits] };
-    }, [id, beat]);
+    }, [id, beat, phase]);
     assert.equal(r.v, true, "played to the end");
     assert.equal(r.standIn, true, "the cards stand in");
     assert.ok(r.decor > 0, "its decorations on the stand-ins");
     assert.ok(r.actors.length > 0, `a character shown (${r.actors})`);
     assert.deepEqual(r.tied, [], "no character on the cards (they stroll along the bottom edge)");
     assert.deepEqual(r.hits, [], "nothing in the strip or above the line");
-  }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, timeout: 150000 });
+    if (id === "ostern-de") assert.ok(r.glow, "the fire lit, its glow on the stand-in");
+  }, { mode: "window", query, timeout: 150000 });
 
   h.test("one row of cards under the strip: Santa strolls along the bottom edge", async (p) => {
     await until(p, () => T.santa() && +getComputedStyle(T.santa()).opacity > 0.5, null, 15000);

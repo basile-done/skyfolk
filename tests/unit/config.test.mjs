@@ -16,7 +16,7 @@ describe("setConfig", () => {
   });
   test("defaults, and given keys win", () => {
     const el = card();
-    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 1, feels_like: true, band_strength: 1, phase_strength: 1, seasonal: true, seasonal_run: 1, seasonal_pause: 3, entity: "weather.test" });
+    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
     assert.equal(card({ sun: "sun.other", seasonal: false })._config.sun, "sun.other");
     assert.equal(card({ seasonal: false })._config.seasonal, false);
   });
@@ -66,9 +66,13 @@ describe("default weather entity", () => {
     assert.equal(el._entity, null);
     assert.equal(text(el), "No weather entity");
     assert.equal(el.shadowRoot.querySelector(".s").textContent, "");
-    assert.equal(el._sc.condition, "unavailable");
+    assert.equal(el._sc.condition, "sunny", "a clear sky plays");
+    assert.equal(el._sc.noWeather, true);
+    assert.equal(el.shadowRoot.querySelector("ha-icon").getAttribute("icon"), "mdi:weather-cloudy-alert", "the strip's icon says something is missing");
     assert.equal(el._sc.band, "cool");
     assert.equal(el._sc.phase, "morning", "the time of day still follows the sun");
+    assert.equal(auto({ "sun.sun": { state: "below_horizon", attributes: { elevation: -30, rising: false } } })._sc.condition, "clear-night", "a clear night");
+    assert.equal(T.seasonCtx(el).family, "clear", "the shows get the clear sky too");
     assert.doesNotThrow(() => { el.hass = { states: {} }; });
     assert.equal(text(el), "No weather entity");
   });
@@ -83,24 +87,40 @@ describe("default weather entity", () => {
 
 describe("clamps", () => {
   const KEY = "rainy|afternoon|false|cool", SUNNY = "sunny|dusk|false|hot";
-  test("intensity 0.3–1.5; junk and 0 mean the default 1", () => {
-    assert.deepEqual(paint({ intensity: 9 }, KEY), paint({ intensity: 1.5 }, KEY));
-    assert.deepEqual(paint({ intensity: 0.1 }, KEY), paint({ intensity: 0.3 }, KEY));
-    assert.deepEqual(paint({ intensity: "x" }, KEY), paint({ intensity: 1 }, KEY));
-    assert.deepEqual(paint({ intensity: 0 }, KEY), paint({ intensity: 1 }, KEY), "0 is falsy: treated as unset");
-    assert.deepEqual(paint({ intensity: "1.5" }, KEY), paint({ intensity: 1.5 }, KEY));
-    assert.notDeepEqual(paint({ intensity: 1.2 }, KEY), paint({ intensity: 1 }, KEY));
+  // The sky's three strengths: whole percents (version 2 of each, decided
+  // 5 December 2026), turned into the card's factors (percent / 100).
+  const V2 = { versions: { intensity: 2, band_strength: 2, phase_strength: 2 } };
+  const read = (cfg) => { const c = card(cfg)._config; return [c.intensity, c.band_strength, c.phase_strength]; };
+  test("the sky's strengths are whole percents of version 2: a decimal stored before is not read", () => {
+    assert.deepEqual(T.SKY_PERCENT, { intensity: [30, 150], band_strength: [50, 160], phase_strength: [30, 150] });
+    assert.deepEqual([T.SETTINGS.intensity, T.SETTINGS.band_strength, T.SETTINGS.phase_strength], [2, 2, 2]);
+    assert.deepEqual(read({}), [100, 100, 100], "the defaults");
+    assert.deepEqual(read({ intensity: 0.8, band_strength: 1.2, phase_strength: 0.5 }), [100, 100, 100], "decimals of version 1 (no versions): the defaults");
+    assert.deepEqual(read({ intensity: 80, band_strength: 120 }), [100, 100, 100], "a percent without its version entry is not read either");
+    assert.deepEqual(read({ intensity: 80, band_strength: 120, phase_strength: 50, ...V2 }), [80, 120, 50]);
+    assert.deepEqual(read({ intensity: 80, versions: { intensity: 2 } }), [80, 100, 100], "each setting by its own entry");
+    assert.deepEqual(read({ intensity: 80, versions: { intensity: 1 } }), [100, 100, 100]);
+    assert.deepEqual(T.settingsGate({ intensity: 0.8, phase_strength: 0.4, play_minutes: 4 }).reset, ["intensity", "phase_strength"], "the editor's note names them");
   });
-  test("band_strength 0.5–1.6", () => {
-    assert.deepEqual(paint({ band_strength: 5 }, SUNNY), paint({ band_strength: 1.6 }, SUNNY));
-    assert.deepEqual(paint({ band_strength: 0.1 }, SUNNY), paint({ band_strength: 0.5 }, SUNNY));
-    assert.deepEqual(paint({ band_strength: null }, SUNNY), paint({ band_strength: 1 }, SUNNY));
-    assert.notDeepEqual(paint({ band_strength: 1.3 }, SUNNY).bg, paint({ band_strength: 1 }, SUNNY).bg);
+  test("limited to their ranges, rounded; junk means the default", () => {
+    assert.deepEqual(read({ intensity: 9, band_strength: 500, phase_strength: 0.1, ...V2 }), [30, 160, 30], "out of range: limited");
+    assert.deepEqual(read({ intensity: 900, band_strength: 0, phase_strength: -5, ...V2 }), [150, 50, 30], "0 is a number: limited, not the default");
+    assert.deepEqual(read({ intensity: 79.6, band_strength: "120", phase_strength: " 64.4 ", ...V2 }), [80, 120, 64], "rounded; a numeric text read as its number");
+    assert.deepEqual(read({ intensity: "x", band_strength: null, phase_strength: true, ...V2 }), [100, 100, 100], "not a number: the default");
   });
-  test("phase_strength 0.3–1.5", () => {
-    assert.deepEqual(paint({ phase_strength: 5 }, SUNNY), paint({ phase_strength: 1.5 }, SUNNY));
-    assert.deepEqual(paint({ phase_strength: 0.1 }, SUNNY), paint({ phase_strength: 0.3 }, SUNNY));
-    assert.notDeepEqual(paint({ phase_strength: 1.2 }, SUNNY).bg, paint({ phase_strength: 1 }, SUNNY).bg);
+  test("the card's factors: the percent over 100", () => {
+    const sky = (b, ph) => T.SF.sky("clear", "hot", "dusk", { bandStrength: b, phaseStrength: ph }).css;
+    assert.equal(paint({ band_strength: 80 }, SUNNY).bg, sky(0.8, 1));
+    assert.equal(paint({ phase_strength: 130 }, SUNNY).bg, sky(1, 1.3));
+    assert.equal(paint({}, SUNNY).bg, sky(1, 1));
+    const fam = T.SF.FAMILY.rainy, wet = T.SF.sky(fam, "cool", "afternoon", { bandStrength: 1, phaseStrength: 1 });
+    assert.ok(paint({ intensity: 80 }, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 0.8)), "intensity 80: the layers at 0.8");
+    assert.ok(paint({}, KEY).html.startsWith(T.layersFor("rainy", fam, wet, "cool", 1)));
+    assert.notDeepEqual(paint({ intensity: 120 }, KEY), paint({}, KEY));
+    // _paint limits again what it is given (cardSettings did already)
+    assert.deepEqual(paint({ intensity: 900 }, KEY), paint({ intensity: 150 }, KEY));
+    assert.deepEqual(paint({ band_strength: 5 }, SUNNY), paint({ band_strength: 50 }, SUNNY));
+    assert.deepEqual(paint({ phase_strength: "x" }, SUNNY), paint({ phase_strength: 100 }, SUNNY));
   });
   test("paint sets the layer key, class and the view background variables", () => {
     const r = paint({}, "snowy|night|false|freezing");
@@ -113,20 +133,52 @@ describe("clamps", () => {
     paint({}, "sunny|afternoon|false|cool");
     assert.equal(s.getPropertyValue("--app-header-text-color"), "", "removed by day");
   });
-  test("seasonal_run 0.25–10 min, seasonal_pause 0.5–240 min", () => {
-    const run = (v) => SHOW.runMs({ seasonal_run: v }), pause = (v) => SHOW.pauseMs({ seasonal_pause: v });
+  test("breaks: off by default (continuous play, a window of one minute, the next at the start delay)", () => {
+    const el = card();
+    assert.equal(el._config.breaks, false);
+    assert.equal(SHOW.runMs(el._config), 60000);
+    assert.equal(SHOW.pauseMs(el._config), SHOW.FIRST, "no rest: the next window at the usual start delay");
+    assert.equal(SHOW.idleMs(el._config), 180000, "nothing due: the next look after 3 minutes (a change nudges it)");
+    assert.equal(SHOW.coolMs(el._config), 0, "no cool-down without breaks");
+    assert.equal(SHOW.runMs(card({ play_minutes: 5 })._config), 60000, "play_minutes applies only with breaks");
+    assert.equal(SHOW.runMs(card({ breaks: "yes" })._config), 60000, "only true switches breaks on");
+  });
+  test("with breaks: play_minutes and break_minutes, whole minutes 1–99", () => {
+    const run = (v) => SHOW.runMs(card({ breaks: true, play_minutes: v })._config), pause = (v) => SHOW.pauseMs(card({ breaks: true, break_minutes: v })._config);
     assert.equal(run(undefined), 60000);
-    assert.equal(run(1), 60000);
-    assert.equal(run(0.1), 15000);
-    assert.equal(run(0.25), 15000);
-    assert.equal(run(100), 600000);
-    assert.equal(run("2"), 120000);
-    assert.equal(run("x"), 60000);
-    assert.equal(run(0), 60000, "0 is falsy: the default");
+    assert.equal(run(2), 120000);
+    assert.equal(run(2.4), 120000, "rounded");
+    assert.equal(run(2.5), 180000, "rounded");
+    assert.equal(run(0), 60000, "limited to 1");
+    assert.equal(run(0.25), 60000, "limited to 1");
+    assert.equal(run(-5), 60000);
+    assert.equal(run(1000), 99 * 60000, "limited to 99");
+    assert.equal(run("7"), 7 * 60000, "a number as text");
+    for (const v of ["x", "", null, NaN, Infinity, true, [], {}]) assert.equal(run(v), 60000, `${String(v)}: the default`);
     assert.equal(pause(undefined), 180000);
-    assert.equal(pause(0.1), 30000);
-    assert.equal(pause(1000), 240 * 60000);
-    assert.equal(pause(-5), 30000);
+    assert.equal(pause(10), 600000);
+    assert.equal(pause(0), 60000);
+    assert.equal(pause(240), 99 * 60000);
+    assert.equal(pause("abc"), 180000);
+    const c = card({ breaks: true, play_minutes: 2 })._config;
+    assert.equal(SHOW.idleMs(c), 180000, "nothing due: the next look after the rest");
+    assert.equal(SHOW.coolMs(c), SHOW.COOL);
+    assert.deepEqual([c.play_minutes, card({ play_minutes: 3.7 })._config.play_minutes, card({ break_minutes: "x" })._config.break_minutes], [2, 4, 3], "the card keeps the checked numbers");
+  });
+  test("seasonal_run and seasonal_pause are no longer read", () => {
+    const c = card({ seasonal_run: 10, seasonal_pause: 30 })._config;
+    assert.equal(SHOW.runMs(c), 60000);
+    assert.equal(SHOW.pauseMs(c), SHOW.FIRST);
+  });
+  test("bands: whole degrees, limited to -60…60; junk keys and values are left out", () => {
+    const b = (v) => card({ bands: v })._config.bands;
+    assert.deepEqual(b({ cold: 7.6, mild: "20" }), { cold: 8, mild: 20 });
+    assert.deepEqual(b({ freezing: -100, warm: 200 }), { freezing: -60, warm: 60 });
+    assert.deepEqual(b({ freezing: -3 }), { freezing: -3 }, "a bound below 0 is kept");
+    assert.deepEqual(b({ hot: 40, cold: "x", cool: null }), {}, "not a band, not a number: left out (the default applies)");
+    assert.equal(b("warm"), undefined, "not a map: no bands (the defaults)");
+    assert.equal(b(undefined), undefined);
+    assert.equal(card({ feels_like: false, bands: { cold: 2.4 } }, hass("sunny", { temperature: 2.2 }))._sc.band, "cool", "2.4 reads as 2, so 2.2 is above it");
   });
   test("scheduler constants: first window 1.8 s after appearing, 60 s cool-down", () => {
     assert.equal(SHOW.FIRST, 1800);
@@ -157,6 +209,11 @@ describe("scene from the states", () => {
     const el = card({}, { states: {} });
     assert.equal(el._sc.condition, "unavailable");
     assert.equal(el._sc.band, "cool");
+  });
+  test("a configured weather entity that does not exist keeps the neutral sky (decided 5 December 2026), unlike no weather entity at all", () => {
+    const el = card({ entity: "weather.gone" }, { states: { "weather.other": { state: "sunny", attributes: { temperature: 20 } } }, themes: { darkMode: false } });
+    assert.deepEqual([el._sc.condition, el._sc.band, el._sc.noWeather, T.SF.FAMILY[el._sc.condition] || "cloudy"], ["unavailable", "cool", false, "cloudy"], "not the first weather entity, not a clear sky");
+    assert.equal(el.shadowRoot.querySelector(".t").textContent, "Weather unavailable");
   });
   test("custom bands through the card", () => {
     assert.equal(card({ feels_like: false, bands: { mild: 18, warm: 20 } }, hass("sunny", { temperature: 22 }))._sc.band, "hot");
@@ -269,5 +326,68 @@ describe("preview overrides", () => {
       const b = el._sc;
       for (const k of ["condition", "tempC", "feelsC", "band", "phase"]) assert.equal(b[k], a[k], `${c} ${k}`);
     }
+  });
+});
+
+// The dashboard's configuration (core/77-dashboard.js): where the "what's
+// on today" card's editor finds the Skyfolk card, in every layout, and how a
+// transient key is moved into it.
+describe("the Skyfolk card in the dashboard's configuration", () => {
+  const SKY = { type: "custom:skyfolk-card", intensity: 0.5 }, TODAY = { type: "custom:skyfolk-today-card" };
+  test("found in a masonry view, in sections, in stacks and grids, in a conditional card; the view shown now first", () => {
+    const at = (dash, view) => T.dashTarget(dash, view);
+    assert.deepEqual(at({ views: [{ cards: [TODAY, SKY] }] }, 0).path, ["views", 0, "cards", 1]);
+    assert.deepEqual(at({ views: [{ type: "sections", sections: [{ cards: [TODAY] }, { cards: [{ type: "tile" }, SKY] }] }] }, 0).path, ["views", 0, "sections", 1, "cards", 1]);
+    assert.deepEqual(at({ views: [{ cards: [{ type: "vertical-stack", cards: [{ type: "grid", cards: [TODAY, SKY] }] }] }] }, 0).path, ["views", 0, "cards", 0, "cards", 0, "cards", 1]);
+    assert.deepEqual(at({ views: [{ cards: [{ type: "conditional", conditions: [], card: SKY }] }] }, 0).path, ["views", 0, "cards", 0, "card"]);
+    const two = { views: [{ title: "Home", cards: [SKY] }, { path: "garden", cards: [TODAY, { ...SKY, intensity: 0.7 }] }] };
+    const t = at(two, 1);
+    assert.deepEqual([t.state, t.path, t.here, t.view, t.count], ["ok", ["views", 1, "cards", 1], true, { index: 1, title: "garden" }, 1]);
+    const other = at({ views: [{ title: "Home", cards: [SKY] }, { title: "Garden", cards: [TODAY] }] }, 1);
+    assert.deepEqual([other.state, other.here, other.view.title, other.path], ["ok", false, "Home", ["views", 0, "cards", 0]], "none in this view: the first view that has one, said so");
+    assert.equal(at({ views: [{ cards: [{ type: "custom:weather-background" }] }] }, 0).path.join("/"), "views/0/cards/0", "the old alias counts");
+    assert.equal(at({ views: [{ cards: [{ type: "custom:skyfolk-card-dev" }] }] }, 0).state, "none", "another build's card is not this build's");
+  });
+  test("two or more in the view: the one drawing on the page (its entry equals the drawing card's config), else the first; the count is told", () => {
+    const a = { ...SKY, intensity: 0.6 }, b = { ...SKY, intensity: 0.9 }, dash = { views: [{ cards: [a, TODAY, b] }] };
+    const first = T.dashTarget(dash, 0);
+    assert.deepEqual([first.count, first.path, first.index], [2, ["views", 0, "cards", 0], 0]);
+    assert.deepEqual(T.dashTarget(dash, 0, b).path, ["views", 0, "cards", 2]);
+    assert.deepEqual(T.dashTarget(dash, 0, { type: "x" }).path, ["views", 0, "cards", 0]);
+  });
+  test("none, a strategy dashboard, a view made by a strategy; the view from the address", () => {
+    assert.deepEqual(T.dashTarget({ views: [{ cards: [TODAY] }] }, 0), { state: "none" });
+    assert.deepEqual(T.dashTarget({ strategy: { type: "original-states" } }, 0), { state: "strategy" });
+    assert.deepEqual(T.dashTarget({ views: [{ strategy: { type: "x" }, cards: [SKY] }] }, 0), { state: "none" });
+    assert.deepEqual(T.dashTarget(null, 0), { state: "none" });
+    const dash = { views: [{ path: "home" }, { path: "garden" }, {}] };
+    assert.equal(T.viewFromUrl(dash, "/lovelace/garden"), 1);
+    assert.equal(T.viewFromUrl(dash, "/dashboard-x/2"), 2);
+    assert.equal(T.viewFromUrl(dash, "/lovelace"), 0);
+    assert.equal(T.viewFromUrl(dash, "/lovelace/9"), 0);
+  });
+  test("setAtPath copies only the way down; the transient key is moved into the Skyfolk card and taken away, in one config", () => {
+    const dash = { title: "D", views: [{ cards: [{ type: "custom:weather-background", grid_options: { columns: 12 } }, { ...TODAY, [T.PENDING_KEY]: { id: "k1", path: ["views", 0, "cards", 0], config: { type: "custom:skyfolk-card", intensity: 0.4, grid_options: { columns: 12 } } } }] }, { cards: [{ type: "tile" }] }] };
+    const frozen = JSON.stringify(dash);
+    const m = T.pendingMove(dash, "k1");
+    assert.equal(JSON.stringify(dash), frozen, "the given config is not changed");
+    assert.deepEqual(m.config.views[0].cards, [{ type: "custom:weather-background", intensity: 0.4, grid_options: { columns: 12 } }, TODAY], "the alias stays the alias");
+    assert.equal(m.config.views[1], dash.views[1], "the rest is shared, not copied");
+    assert.equal(m.config.title, "D");
+    assert.deepEqual(T.pendingMove(dash, "other"), { error: "missing" }, "not saved yet (or another page's key)");
+    // the Skyfolk card moved since: the first of the today card's view
+    const moved = { views: [{ cards: [{ type: "tile" }, { ...TODAY, [T.PENDING_KEY]: { id: "k2", path: ["views", 0, "cards", 0], config: { intensity: 0.4 } } }, SKY] }] };
+    assert.deepEqual(T.pendingMove(moved, "k2").config.views[0].cards, [{ type: "tile" }, TODAY, { intensity: 0.4, type: "custom:skyfolk-card" }]);
+    const gone = { views: [{ cards: [{ ...TODAY, [T.PENDING_KEY]: { id: "k3", path: ["views", 0, "cards", 5], config: {} } }] }] };
+    assert.deepEqual(T.pendingMove(gone, "k3"), { error: "none" });
+    assert.equal(T.pendingOf({ [T.PENDING_KEY]: { id: "", path: [], config: {} } }), null, "a key without an id is no key");
+    assert.deepEqual(T.setAtPath({ a: { b: 1, c: 2 } }, ["a", "b"], undefined), { a: { c: 2 } });
+  });
+  test("read-only dashboards: YAML mode, generated, a strategy", () => {
+    assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] } }), null);
+    assert.equal(T.dashReadOnly({ mode: "yaml", config: { views: [] } }), "yaml");
+    assert.equal(T.dashReadOnly({ mode: "generated", config: { views: [] } }), "generated");
+    assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] }, rawConfig: { strategy: { type: "x" } } }), "strategy");
+    assert.equal(T.dashReadOnly(null), null);
   });
 });

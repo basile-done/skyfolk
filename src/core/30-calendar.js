@@ -20,13 +20,31 @@ const DAY = {
 // it, and its noon is 12 hours before that. A next_midnight already past
 // (the entity updates it at the event) counts from a day later. → that date
 // at local noon, or null without a usable value (then the card keeps the
-// last usable value it saw, else the clock's date applies). Polar latitudes are a known gap (docs/DECISIONS.md).
+// last usable value it saw, else the clock's date applies). Without a sun
+// entity the card hands in the solar midnight it computes (SF.sunAt). Polar
+// latitudes are a known gap (docs/DECISIONS.md).
 function solarDate(next, at = Date.now()) {
   let m = next instanceof Date ? next.getTime() : typeof next === "string" ? Date.parse(next) : NaN;
   if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
   while (m <= at) m += 864e5;
   const d = new Date(m - 432e5);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+}
+
+// The hour after solar noon (the sun's highest point), read from the sun
+// entity as solarDate reads solar midnight: its next_noon, else 12 hours
+// before its next_midnight; a value already past counts from a day later.
+// → true from the last solar noon before time `at` (ms) for an hour, false
+// otherwise, null without a usable value. Never from the clock's hour.
+const NOON_HOUR = 36e5;
+function afterNoon(nextNoon, nextMidnight, at = Date.now()) {
+  const ms = (v) => (v instanceof Date ? v.getTime() : typeof v === "string" ? Date.parse(v) : NaN);
+  let m = ms(nextNoon);
+  if (!Number.isFinite(m)) m = ms(nextMidnight) - 432e5;
+  if (!Number.isFinite(m) || !Number.isFinite(at) || Math.abs(m - at) > 2 * 864e5) return null;
+  while (m <= at) m += 864e5;
+  while (m - 864e5 > at) m -= 864e5;
+  return at - (m - 864e5) < NOON_HOUR;
 }
 
 // Orthodox Easter: the Julian computus (Meeus), converted to the Gregorian
