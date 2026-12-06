@@ -40,9 +40,9 @@ describe("pasen-nl", () => {
     await until(p, () => document.querySelector('[data-ps="table"]'), null, 15000);
     assert.deepEqual(await tableOf(p), [0, 0], "the cups, four white eggs");
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="table"] [data-cup]').length), 4);
-    await seen(p, `${actor("parent")} [data-look="brush"]`, 30000);
-    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="child"] [data-look="brush"]')), "the child has a brush too");
-    const counts = await p.evaluate(async () => {
+    // the painted count sampled from here, while the eggs are still white, so
+    // a slow wait for the brushes below cannot miss the first egg
+    const sampled = p.evaluate(async () => {
       const out = [], t0 = performance.now();
       while (performance.now() - t0 < 90000) {
         const e = document.querySelector('[data-ps="table"]'), n = e ? +e.dataset.painted : -1;
@@ -52,7 +52,9 @@ describe("pasen-nl", () => {
       }
       return out;
     });
-    assert.deepEqual(counts, [0, 1, 2, 3, 4], "one at a time, up to four");
+    await seen(p, `${actor("parent")} [data-look="brush"]`, 30000);
+    assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="child"] [data-look="brush"]')), "the child has a brush too");
+    assert.deepEqual(await sampled, [0, 1, 2, 3, 4], "one at a time, up to four");
   }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning"), timeout: 150000 });
 
   h.test("Easter Sunday at dawn: the hare, with nothing on its back, leaves eggs half behind the cards", async (p) => {
