@@ -1,7 +1,8 @@
-// Two local full runs side by side: each shard's minutes and the totals of a
-// run against an earlier one (a benchmark), from their summary.json.
+// Two local full runs side by side: the totals of a run against an earlier
+// one (a benchmark), from their summary.json; with --per-shard every step's
+// minutes too (200 rows with 200 shards, so not by default).
 //
-//   node tests/tools/compare-runs.mjs <earlier run> [<later run>]
+//   node tests/tools/compare-runs.mjs <earlier run> [<later run>] [--per-shard]
 //
 // A run is its folder (test-results/full-run/<date>_<time>) or its
 // summary.json; without a later run, the latest folder in
@@ -42,8 +43,9 @@ const f1 = (x) => (x == null ? "" : (Math.round(x * 10) / 10).toString());
 const diff = (a, b) => (a == null || b == null ? "" : `${b - a >= 0 ? "+" : ""}${f1(b - a)}${a ? ` (${b - a >= 0 ? "+" : ""}${Math.round(((b - a) / a) * 100)}%)` : ""}`);
 const result = (r) => (!r ? "" : r.ok && r.skipped ? "skipped" : r.ok ? "passed" : r.timedOut ? "timed out" : r.skipped ? "not run" : "failed");
 
-// The comparison as Markdown lines: totals, then every step by name.
-export function compareRuns(a, b) {
+// The comparison as Markdown lines: totals, the steps that did not pass in
+// the later run, and with o.perShard every step by name.
+export function compareRuns(a, b, { perShard = false } = {}) {
   const ta = totals(a), tb = totals(b);
   const lines = [`# ${b.started} against ${a.started}`, "",
     `Earlier: commit ${a.commit}, ${a.shardCount} shards, ${a.jobs} at a time. Later: commit ${b.commit}, ${b.shardCount} shards, ${b.jobs} at a time.` + (a.shardCount !== b.shardCount ? " The shard counts differ, so shard numbers do not match: compare the totals." : ""), "",
@@ -52,6 +54,9 @@ export function compareRuns(a, b) {
   row("Whole run", "run", " min"); row("Unit tests", "unit", " min"); row("All shards, summed", "shardSum", " min"); row("Longest shard", "longest", " min");
   row("Steps failed", "failed"); row("Shards timed out", "timedOut");
   row("CPU, average", "cpuAvg", "%"); row("RAM used, peak", "ramPeak", " GB"); row("GPU 3D, average", "gpuAvg", "%"); row("GPU memory, peak", "gpuMemPeak", " GB");
+  const bad = b.steps.filter((r) => !r.ok && !r.skipped).map((r) => r.name);
+  lines.push("", bad.length ? `Failed or timed out in the later run: ${bad.join(", ")}.` : "Nothing failed in the later run.");
+  if (!perShard) return lines;
   lines.push("", "| Step | Earlier | Later | Change | Result |", "|---|---|---|---|---|");
   const names = [...new Set([...a.steps, ...b.steps].map((r) => r.name))];
   const order = (n) => (isShard({ name: n }) ? [1, +/\d+/.exec(n)[0], +n.split("/")[1]] : [0, 0, 0]);
@@ -64,9 +69,9 @@ export function compareRuns(a, b) {
 }
 
 function main(argv) {
-  const [earlier, later = latestRun()] = argv;
+  const perShard = argv.includes("--per-shard"), [earlier, later = latestRun()] = argv.filter((x) => x !== "--per-shard");
   if (!earlier || !later) { console.error("usage: node tests/tools/compare-runs.mjs <earlier run folder or summary.json> [<later run>]"); return 2; }
-  console.log(compareRuns(loadSummary(earlier), loadSummary(later)).join("\n"));
+  console.log(compareRuns(loadSummary(earlier), loadSummary(later), { perShard }).join("\n"));
   return 0;
 }
 

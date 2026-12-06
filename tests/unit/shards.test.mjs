@@ -10,6 +10,7 @@ import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { summaryMd, totalsLine, progressLine, failureBlock, slowShard, shardTotals, FAILURE_LINES, PROGRESS_MINUTES, SLOW_FACTOR } from "../tools/full-run.mjs";
 import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, LOCAL_JOBS, pool, shardCommand, unitSkip, readUnitMarker, UNIT_MARKER } from "../tools/full-run.mjs";
 import { describe, privacyHits } from "../tools/post-status.mjs";
 import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
@@ -61,7 +62,8 @@ function checkPlan(p, n, { files, seasons, shows }) {
       assert.equal(s.files.includes(f), s.seasons.some((id) => list.includes(id)) || s.shared.includes(f), `shard ${s.shard}: ${f}`);
     }
     assert.deepEqual(s.seasons, seasons.filter((id) => s.seasons.includes(id)), "shows in build order");
-    assert.ok(s.files.length, `shard ${s.shard} is not empty`);
+    // only the local plan has more shards than units, so empty ones
+    if (n <= CI_COUNT) assert.ok(s.files.length, `shard ${s.shard} is not empty`);
     // what the shard's files are told
     const env = shardEnv(s, {});
     assert.equal(env.SF_SEASON, s.seasons.length ? s.seasons.join(",") : undefined);
@@ -131,7 +133,7 @@ test("the plan is deterministic and balanced", () => {
 // with the ones the tables name; past WARN_MINUTES it is reported, so growth
 // shows before it fails. The local plan (more shards) is shorter still.
 test(`the counts: ${CI_COUNT} shards on CI keep the longest shard within the ${PLAN_SHARD_MINUTES}-min timeout with the margin`, () => {
-  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 32, 35, 25]);
+  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 200, 35, 25]);
   const longest = (o, n) => Math.max(...plan({ ...o, count: n }).map((s) => s.est));
   for (const [what, o] of [["the shows here", {}], [`with the ${tableOnlyShows().length} shows the tables add`, withShows(tableOnlyShows())]]) {
     const ci = longest(o, CI_COUNT), local = longest(o, PLAN_LOCAL_COUNT);
@@ -218,7 +220,7 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(LOCAL_COUNT, 32);
+  assert.equal(LOCAL_COUNT, 200);
   assert.equal(STAGGER_SECONDS, 10);
   assert.equal(LOCAL_JOBS, 20);
   assert.equal(defaultJobs(LOCAL_COUNT, 24), 20, "with the GPU at most 20 at once (started 10 s apart)");
@@ -397,13 +399,66 @@ test("compare-runs: per shard and in total against an earlier run", () => {
   const a = { started: "2026-12-05T19:34:46Z", commit: "aaa", shardCount: 2, jobs: 2, minutes: 42.3, steps: [{ name: "unit tests", ok: true, minutes: 7 }, shard(1, 2, 35, false), shard(2, 2, 23.7)], telemetry: { all: { cpu_pct: { avg: 30 } } } };
   const b = { started: "2026-12-06T10:00:00Z", commit: "bbb", shardCount: 2, jobs: 2, minutes: 30, steps: [{ name: "unit tests", ok: true, minutes: 7.5 }, shard(1, 2, 20), shard(2, 2, 19)] };
   assert.deepEqual(totals(a), { run: 42.3, unit: 7, shardSum: 58.7, longest: 35, shards: 2, jobs: 2, passed: 2, failed: 1, timedOut: 1, cpuAvg: 30, ramPeak: null, gpuAvg: null, gpuMemPeak: null });
-  const md = compareRuns(a, b).join("\n");
+  const md = compareRuns(a, b, { perShard: true }).join("\n");
   assert.match(md, /\| Whole run \| 42\.3 min \| 30 min \| -12\.3 \(-29%\) \|/);
   assert.match(md, /\| Longest shard \| 35 min \| 20 min \| -15 \(-43%\) \|/);
   assert.match(md, /\| shard 1\/2 \| 35 \| 20 \| -15 \(-43%\) \| timed out → passed \|/);
   assert.match(md, /\| CPU, average \| 30% \|  \|  \|/);
   assert.ok(md.indexOf("unit tests") < md.indexOf("shard 1/2") && md.indexOf("shard 1/2") < md.indexOf("shard 2/2"), "unit first, shards in order");
-  const c = compareRuns(a, { ...b, shardCount: 32, steps: [shard(1, 32, 12)] }).join("\n");
+  const c = compareRuns(a, { ...b, shardCount: 32, steps: [shard(1, 32, 12)] }, { perShard: true }).join("\n");
   assert.match(c, /shard counts differ/);
   assert.match(c, /\| shard 1\/32 \|  \| 12 \|  \| passed \|/);
+});
+
+// 200 shards locally: more shards than units, so the plan leaves some empty;
+// the full run skips them and counts them apart.
+test(`the local plan: ${PLAN_LOCAL_COUNT} shards, one unit each, the rest empty`, () => {
+  const p = plan({ count: PLAN_LOCAL_COUNT }), full = p.filter((s) => s.files.length), empty = p.filter((s) => !s.files.length);
+  assert.ok(full.length > 100 && empty.length > 0, `${full.length} with tests, ${empty.length} empty`);
+  for (const s of empty) assert.deepEqual([s.seasons, s.shared, s.est], [[], [], 0], `shard ${s.shard} is wholly empty`);
+  // so the longest shard is the floor: its longest file alone (a second unit only fills its other lane)
+  const floor = Math.max(...full.map((s) => shardTime([Math.max(...Object.values(s.jobs))])));
+  assert.equal(Math.max(...full.map((s) => s.est)), floor, "the longest local shard is its longest file alone");
+  const ci = Math.max(...plan({ count: CI_COUNT }).map((s) => s.est));
+  assert.ok(Math.max(...full.map((s) => s.est)) < ci, "the longest local shard is shorter than the CI plan's");
+});
+
+test("full-run: flat reporting, totals and only the shards that need reading", () => {
+  const sh = (n, o = {}) => ({ name: `shard ${n}/200`, ok: true, minutes: 2, est: 3, counts: { tests: 4, pass: 4 }, log: `shard-${String(n).padStart(3, "0")}.log`, failing: [], ...o });
+  const steps = [{ name: "dist is what src builds", ok: true, minutes: 0.3 }, { name: "unit tests", ok: true, skipped: true },
+    sh(1), sh(2, { minutes: 4 }), sh(3, { minutes: 26, est: 30 }), sh(4, { ok: false, counts: { tests: 4, pass: 3, fail: 1 }, failing: Array.from({ length: 14 }, (_, i) => `t${i}`) }),
+    sh(5, { ok: false, timedOut: true, minutes: 35, counts: {} }), sh(6)];
+  assert.deepEqual([slowShard(steps[2]), slowShard(steps[3]), slowShard(steps[4]), slowShard(steps[5])], [false, true, true, false], `${SLOW_FACTOR}x the estimate, or 25 min`);
+  const t = shardTotals(steps, 30);
+  assert.deepEqual(t, { ran: 6, empty: 30, notRun: 0, passed: 4, failed: 1, timedOut: 1, slow: 2, tests: 20, pass: 19, longest: 35, summed: 71 });
+  const s = { started: "2026-12-06T10:00:00Z", commit: "abc1234", shardCount: 200, jobs: 20, minutes: 25, ok: false, browser: "x", steps, emptyShards: 30, artifacts: [] };
+  assert.equal(totalsLine(s, "summary.md"), "full run FAILED in 25 min; 6 shards run (30 empty, skipped): 4 passed, 1 failed, 1 timed out, 2 slow; 19/20 tests passed: summary.md");
+  const md = summaryMd(s);
+  for (const n of [2, 3, 4, 5]) assert.ok(md.includes(`| shard ${n}/200 |`), `shard ${n} has a row`);
+  for (const n of [1, 6]) assert.ok(!md.includes(`| shard ${n}/200 |`), `shard ${n} passed: no row`);
+  assert.match(md, /^\| unit tests \| skipped/m);
+  const block = failureBlock(steps[5]);
+  assert.equal(block.length, FAILURE_LINES, "at most FAILURE_LINES lines");
+  assert.equal(block[0], "### shard 4/200 (shard-004.log)");
+  assert.equal(block.at(-1), "- and 6 more: read the log");
+  assert.deepEqual(failureBlock(steps[6]), ["### shard 5/200 (shard-005.log)", "- stopped at its time limit"]);
+  assert.ok(md.split("\n").filter((l) => l.startsWith("- t")).length === 8, "the capped block in summary.md");
+  // the steps before the shards failed: every shard stays in summary.json, one row says why
+  const notRun = { ...s, steps: [{ name: "unit tests", ok: false, failing: ["x"], log: "unit.log", minutes: 9 }, ...Array.from({ length: 170 }, (_, i) => ({ name: `shard ${i + 1}/200`, ok: false, skipped: true }))] };
+  const nm = summaryMd(notRun);
+  assert.match(nm, /\| browser shards \(170\) \| not run: a step before them failed \|/);
+  assert.doesNotMatch(nm, /\| shard 1\/200 \|/);
+  assert.equal(PROGRESS_MINUTES, 5);
+  assert.equal(progressLine({ done: 40, total: 170, running: 20, failed: 1, minutes: "12.0" }), "progress at 12.0 min: 40/170 shards done, 20 running, 1 failed or timed out");
+});
+
+test("compare-runs: totals only, unless per shard", () => {
+  const shard = (n, minutes, ok = true) => ({ name: `shard ${n}/200`, ok, minutes });
+  const a = { started: "a", commit: "aaa", shardCount: 200, jobs: 20, minutes: 30, steps: [shard(1, 5), shard(2, 6)] };
+  const b = { started: "b", commit: "bbb", shardCount: 200, jobs: 20, minutes: 28, steps: [shard(1, 5), shard(2, 7, false)] };
+  const md = compareRuns(a, b).join("\n");
+  assert.match(md, /\| Whole run \| 30 min \| 28 min \|/);
+  assert.match(md, /Failed or timed out in the later run: shard 2\/200\./);
+  assert.doesNotMatch(md, /\| shard 1\/200 \|/, "no row per shard by default");
+  assert.match(compareRuns(a, b, { perShard: true }).join("\n"), /\| shard 1\/200 \| 5 \| 5 \|/);
 });

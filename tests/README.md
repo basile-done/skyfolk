@@ -37,14 +37,15 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, 20 at a time, 10 s apart, GPU) estimated at about 20 min; ~35–40 min on CI (20 shards in one round) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (200 shards, 20 at a time, 10 s apart, GPU) estimated at about 25–30 min after the unit tests; ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
 It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
-suite cut by the workflow's plan into 32 shards (the workflow's has 20; each
-with two browsers, a 35-minute limit per shard counted from the shard's own
+suite cut by the workflow's plan into 200 shards (the workflow's has 20;
+about 170 hold tests, one file or one show each, and the empty ones are
+skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
 start, every shard runs even when another fails), at most 20 at a time
 with the GPU (`--jobs` sets another number), one per three CPU threads
 without it. Each starts at least 10 s after the one before, so their
@@ -56,8 +57,10 @@ all 32 at once held a 24-thread machine's CPU at ~100% and failed seven
 timing checks that pass on a quieter machine, while 6 at once used ~17%
 (6 December 2026; about 0.8 GB of RAM a shard at its peak). A shard's time
 is mostly the shows' own playing time (about 13 minutes whether 6 or 32
-run), so 20 at a time leaves the timing checks spare CPU and the run takes
-about 20 to 25 minutes. Without the GPU the timing checks (frame times, fades
+run), so 20 at a time leaves the timing checks spare CPU. With 200 shards
+(since 6 December 2026, chosen by the maintainer) the browser part takes
+about 25–30 minutes, set by the longest single file (~13 minutes), and a
+failed shard is one file or one show, rerun alone in 1 to 13 minutes. Without the GPU the timing checks (frame times, fades
 after a scroll, page loads) need spare CPU: with Playwright's Chromium on
 24 threads, 16 shards at once failed many of them, each passing alone. While it runs it samples CPU, RAM and GPU every
 2 s (below). Run it before a merge to `main` or a release. Pushing a `test/<name>`
@@ -80,9 +83,10 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the plan cut into 32 shards, 20 at a time, 10 s apart
+npm run test:full                    # everything: the plan cut into 200 shards, 20 at a time, 10 s apart
 npm run test:full -- --count 20      # another shard count (20: the workflow's)
-npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: times against that earlier run
+npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: totals against that earlier run
+npm run test:full -- --compare <run> --per-shard   # and every shard side by side
 npm run test:full -- --jobs 8        # at most 8 shards at once (default 20)
 npm run test:full -- --no-post       # no commit status on GitHub
 node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
@@ -104,16 +108,22 @@ not use the record: it runs them on every pull request to `main`.
 
 It writes `test-results/full-run/<date>_<time>/` (git-ignored):
 
-- `summary.md` and `summary.json`: every step (build check, unit tests, each
-  shard) with passed or failed, when it started (minutes after the run
+- `summary.json`: every step (build check, unit tests, each shard that
+  ran; the empty shards are counted, not listed) with passed or failed, when it started (minutes after the run
   began), minutes (and each shard's estimate), test counts and the names of
   the failing tests; the tests that took over 80% of their timeout or passed
   it; and the resources the run used (average, median, 95th percentile and
   peak of CPU, RAM, GPU and the Chrome and node processes, and the average
   while the most shards ran);
+- `summary.md`: the same, flat: the totals (shards run, empty, passed,
+  failed, timed out, slow; tests passed; the longest shard and all shards
+  summed), a row for each step before the shards and only for the shards
+  that failed, timed out or were slow (1.25× their estimate, or 25 minutes),
+  and each failure in at most 10 lines with its log; a passing shard is a
+  number in the totals;
 - one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
   `--skip-unit`),
-  `test-build.log`, `shard-01.log` … `shard-25.log` (the full test output);
+  `test-build.log`, `shard-001.log` … `shard-200.log` (the full test output; the number is as wide as the count);
 - `telemetry.csv`: one row every ~2 s from the start of the run: time,
   shards running, CPU %, RAM used and total, GPU 3D, copy, video and compute
   %, GPU dedicated memory, Chrome and node processes
@@ -125,7 +135,7 @@ It writes `test-results/full-run/<date>_<time>/` (git-ignored):
   from `nvidia-smi` when there is one, and the processes from `/proc`;
   elsewhere, or without those counters, the GPU columns stay empty and the
   summary says so;
-- `timings-01.jsonl` … `timings-25.jsonl`: every browser test's time and
+- `timings-001.jsonl` … `timings-200.jsonl`: every browser test's time and
   timeout, and every file's time (the harness writes them when the run sets
   `SF_TIMINGS`), for the timing tables below;
 - `compare.md` with `--compare`: this run against the earlier one;
@@ -134,13 +144,17 @@ It writes `test-results/full-run/<date>_<time>/` (git-ignored):
 **Comparing two runs (a benchmark).** `node tests/tools/compare-runs.mjs
 <earlier run> [<later run>]` prints the totals (whole run, unit tests, all
 shards summed, the longest shard, failures and timeouts, average CPU and GPU,
-peak RAM and GPU memory) and every step's minutes side by side with the
-change; a run is its folder or its `summary.json`, and the later one defaults
+peak RAM and GPU memory) and the steps that failed in the later run; with
+`--per-shard` also every step's minutes side by side with the change; a run is its folder or its `summary.json`, and the later one defaults
 to the latest run. With different shard counts the shard rows do not match:
 compare the totals. `npm run test:full -- --compare <earlier run>` writes the
 same into the new run's `compare.md`.
 
-The console shows one line per finished step, not the tests, and the exit
+The console is flat: a header, one line per step before the shards, a
+progress line every 5 minutes while the shards run, a line only for a shard
+that failed or timed out, and one totals line ("full run PASSED in … min;
+… shards run (… empty, skipped): … passed, … failed, … timed out; …/… tests
+passed"). A watcher needs to wake only on a failure and at the end. The exit
 code is 0 only when everything passed. The steps run in the workflow's
 order: when the build check or the unit tests fail, no shard runs. Then the
 step "test builds" writes `tests/.build/` once (`npm run build:test`), and
@@ -241,8 +255,11 @@ its page), a shard the longer of its two lanes plus 60 s (`SHARD_START`).
 On a measured run (5 December 2026) it erred by a median of +3%, at most
 +12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
 all at once in one round (GitHub's Free plan starts 20 jobs at once, and
-the shards start once the unit job has ended), and `LOCAL_COUNT` (32), the
-local full run's, 20 at a time, the widest plan, with room for more shows.
+the shards start once the unit job has ended), and `LOCAL_COUNT` (200), the local full run's (since 6 December 2026, chosen by the maintainer),
+20 at a time: more shards than the plan has units, so a shard holds one
+file or one show (two in its two lanes when the second fits beside the
+first), about 30 are empty and skipped, and the longest shard is the
+longest file alone.
 New files and shows are placed by the plan at either count; nothing is
 planned by hand. `tests/unit/shards.test.mjs` checks that the workflow's
 matrix has `CI_COUNT` entries, that the local run runs the workflow's
@@ -256,8 +273,8 @@ minutes (`WARN_MINUTES`), so growth shows early (then raise `CI_COUNT` and
 the matrix). `node tests/tools/shards.mjs` prints both plans' longest shard
 and total, and the fewest shards that stay within the limit. With 20
 shards the longest is estimated at ~21 minutes with this branch's 60 shows
-and ~23 with the 16 Portuguese shows the tables already time (~14 and ~16
-with 32).
+and ~23 with the 16 Portuguese shows the tables already time (~13 with 200:
+the longest file alone).
 
 **Refreshing the timing tables.** After a local full run, `node
 tests/tools/timings.mjs test-results/full-run/<date>_<time>` reads its

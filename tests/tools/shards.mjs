@@ -34,8 +34,10 @@
 // The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
 // is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
 // Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (32) is the local full run's (full-run.mjs), 20 at a
-// time (LOCAL_JOBS), the widest plan, with room for more shows. The plan works for any
+// round. LOCAL_COUNT (200) is the local full run's (full-run.mjs), 20 at a
+// time (LOCAL_JOBS): more shards than units, so each shard holds one file or
+// one show and a failure is rerun alone in minutes; the empty shards are
+// skipped (full-run.mjs) or exit at once (--run). The plan works for any
 // count: new files and shows are placed by it, nothing is planned by hand.
 // The limit is the shard's timeout, SHARD_MINUTES (35, timeout-minutes in
 // the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest
@@ -57,7 +59,7 @@ import { seasonFiles, FIXTURE_SEASONS, writeTestBuilds } from "../../dev/build.m
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
-export const CI_COUNT = 20, LOCAL_COUNT = 32;
+export const CI_COUNT = 20, LOCAL_COUNT = 200;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
 export const SHARD_MINUTES = 35, MARGIN = 1.12, WARN_MINUTES = 25;
