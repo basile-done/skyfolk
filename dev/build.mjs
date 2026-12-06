@@ -175,11 +175,11 @@ export function aboutProblems(data, id, ids) {
     }
   };
   const used = new Set(), range = (v) => (Number.isInteger(v) && v >= 0) || (Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 0) && v[0] <= v[1]);
-  if (!Array.isArray(data.days) || !data.days.length) bad("days: a list of { match, title, phases, weather }");
+  if (!Array.isArray(data.days) || !data.days.length) bad("days: a list of { match, title, phases, noon, weather }");
   (Array.isArray(data.days) ? data.days : []).forEach((d, i) => {
     const at = `days[${i}]`;
     if (!d || typeof d !== "object") return bad(`${at}: an object`);
-    for (const k of Object.keys(d)) if (!["match", "title", "phases", "weather"].includes(k)) bad(`${at}: unknown key ${k}`);
+    for (const k of Object.keys(d)) if (!["match", "title", "phases", "noon", "weather"].includes(k)) bad(`${at}: unknown key ${k}`);
     const m = d.match;
     if (!m || typeof m !== "object" || Array.isArray(m)) bad(`${at}.match: an object ({} matches every day)`);
     else for (const [k, v] of Object.entries(m)) {
@@ -198,6 +198,8 @@ export function aboutProblems(data, id, ids) {
       if (!list.length || list.some((x) => typeof x !== "string")) { bad(`${at}.phases.${k}: a scene name, a list of them, or null`); continue; }
       for (const x of list) { used.add(x); if (scenes && !Object.prototype.hasOwnProperty.call(scenes, x)) bad(`${at}.phases.${k}: no scene ${x}`); }
     }
+    // noon: the scene of the hour after solar noon (ctx.noon), one of this entry's
+    if (d.noon !== undefined && (typeof d.noon !== "string" || !Object.values(ph).some((v) => [].concat(v).includes(d.noon)))) bad(`${at}.noon: a scene name that this entry's phases play`);
   });
   for (const k of Object.keys(scenes || {})) if (!used.has(k)) bad(`scenes.${k}: not used in days`);
   weather(data.weather, "weather");

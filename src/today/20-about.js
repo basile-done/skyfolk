@@ -39,53 +39,50 @@ function aboutCells(d) {
 }
 // The cell now, from the phase and whether the sun is rising.
 const aboutNowCell = (now) => (now.phase === "night" && now.rising === true ? "small" : now.phase || null);
-// The cells of a beat that play (phases: its part's phases, or null for
-// all; small counts as night), in the day's order, neighbours that play the
-// same scene merged → [{ cells, value, now }]. fold: the entry left small
-// out, so the small hours are night's (one Night at the end); else before
-// dawn stands first, on its own unless dawn plays the same.
-function aboutGroups(cells, phases, nowCell, fold) {
+// The headings of a beat (phases: its part's phases, or null for all;
+// small counts as night): each scene once, under every cell that plays it,
+// in the order of the cell it first plays in, then of its place in that
+// cell's list; neighbours with the same cells share a heading. → [{ cells,
+// value: [scene] or null (the cell now plays nothing), now: the cell now
+// when the heading is marked, else null }]. fold: the entry left small out,
+// so the small hours are night's; else before dawn stands first. noon: the
+// entry's scene of the hour after solar noon, and whether it is that hour
+// (now.noon): then only its heading is marked, else not its own.
+function aboutGroups(cells, phases, nowCell, fold, noon = null, atNoon = false) {
   const list = ABOUT_CELLS.filter((c) => cells[c] !== undefined && !(c === "small" && fold) && (!phases || phases.includes(c === "small" ? "night" : c)));
-  const now = nowCell === "small" && fold ? "night" : nowCell, groups = [];
+  const now = nowCell === "small" && fold ? "night" : nowCell, by = new Map(), out = [];
   for (const c of list) {
-    const g = groups[groups.length - 1];
-    if (g && sameScene(g.value, cells[c])) g.cells.push(c);
-    else groups.push({ cells: [c], value: cells[c] });
+    if (cells[c] === null) { if (c === now) out.push({ cells: [c], value: null }); continue; }
+    for (const k of [].concat(cells[c])) {
+      if (!by.has(k)) { by.set(k, { cells: [], value: [k] }); out.push(by.get(k)); }
+      if (!by.get(k).cells.includes(c)) by.get(k).cells.push(c);
+    }
   }
-  return groups.map((g) => ({ ...g, now: g.cells.includes(now) ? now : null }));
+  const groups = [];
+  for (const g of out) {
+    const last = groups[groups.length - 1];
+    if (last && last.value && g.value && sameScene(last.cells, g.cells)) last.value.push(...g.value);
+    else groups.push(g);
+  }
+  const nowList = now && list.includes(now) ? [].concat(cells[now] || []) : [];
+  const hasNoon = (g) => !!g.value && g.value.includes(noon);
+  const noonOn = !!noon && atNoon && groups.some(hasNoon), noonOff = !!noon && !atNoon && nowList.includes(noon) && nowList.some((k) => k !== noon);
+  return groups.map((g) => ({ ...g, now: (noonOn ? hasNoon(g) : g.cells.includes(now) && !(noonOff && hasNoon(g) && g.value.length === 1)) ? now : null }));
 }
-// A group's heading: "Before dawn and at dawn", "Morning, afternoon, dusk
-// and night (now)".
+// A heading: "Before dawn and at dawn", "Before dawn, dawn and morning",
+// "Morning, afternoon, dusk and night (now)". now: the cell marked (the
+// whole heading when it is not among them: the noon hour's scene).
 function cellsTitle(cells, now) {
-  const words = cells.map((c, i) => {
-    const w = tt(c === "dawn" && cells[i - 1] === "small" ? "cell.atDawn" : `cell.${c}`);
+  const words = cells.map((c) => {
+    const w = tt(c === "dawn" && cells.length === 2 && cells[0] === "small" ? "cell.atDawn" : `cell.${c}`);
     return c === now ? tt("now", { phase: w }) : w;
   });
-  const s = andOf(words);
+  let s = andOf(words);
+  if (now && !cells.includes(now)) s = tt("now", { phase: s });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-// The paragraphs of each group: a scene's text once, at its first group; a
-// scene told already is one short line naming the heading it is under.
-function groupTexts(groups, scenes = {}) {
-  const told = new Map();
-  return groups.map((g) => {
-    if (g.value === null) return [tt("about.nothing")];
-    const out = [], ks = [].concat(g.value).filter((k) => ownKey(scenes, k)), head = `“${cellsTitle(g.cells, null)}”`;
-    let refs = [];
-    const flush = (end) => {
-      if (refs.length) out.push(tt(out.length ? "again.then" : end ? "again" : "again.first", { where: andOf(refs) }));
-      refs = [];
-    };
-    for (const k of ks) {
-      if (told.has(k)) { if (!refs.includes(told.get(k))) refs.push(told.get(k)); continue; }
-      flush(false);
-      out.push(scenes[k]);
-      told.set(k, head);
-    }
-    flush(true);
-    return out;
-  });
-}
+// The paragraphs of each heading: its scenes' texts, or "Nothing plays then."
+const groupTexts = (groups, scenes = {}) => groups.map((g) => (g.value === null ? [tt("about.nothing")] : g.value.filter((k) => ownKey(scenes, k)).map((k) => scenes[k])));
 // The about file's sentence for the weather now: its weather family's, else
 // its feel band's, else "". An entry's own weather wins over the file's,
 // key by key.
@@ -108,28 +105,29 @@ function aboutSources(datas) {
   }
   return [...out.values()];
 }
-// What "About today" says → { full, shows, hidden, sources }: full when the
-// file of some show shown is here (the long view); shows: one block per
-// holiday due, or on a day without one per everyday show switched on: [{ id,
-// name, file (its file is here), summary, where, title, plays (without its
-// file: the part and phases line), groups: [{ cells, now, title, texts }] or
-// null, weather (the line under the phase now, or "") }]; hidden: [{ id,
-// name, part, summary }].
+// What "About today" says → { full, shows, hidden, sources, weather }: full
+// when the file of some show shown is here (the long view); shows: one
+// block per holiday due, or on a day without one per everyday show switched
+// on: [{ id, name, file (its file is here), summary, where, title, plays
+// (without its file: the part and phases line), groups: [{ cells, now,
+// title, texts }] or null, weather (its sentence for the weather now, or
+// "") }]; hidden: [{ id, name, part, summary }]; weather: the line of the
+// weather now, once for the dialog (or "").
 function aboutView(w, got) {
   const y = DAY.ymd(w.day)[0], nowCell = aboutNowCell(w.now), wx = weatherLine(w.now), free = !w.shows.length;
   const shows = (free ? w.everyday : w.shows).map((b) => {
     const d = got(b.id), entry = d && aboutDay(d, free ? null : b, y);
-    const gs = entry ? aboutGroups(aboutCells(entry), b.phases, nowCell, !ownKey(entry.phases, "small")) : null;
+    const gs = entry ? aboutGroups(aboutCells(entry), b.phases, nowCell, !ownKey(entry.phases, "small"), entry.noon || null, w.now.noon === true) : null;
     const texts = gs && groupTexts(gs, d.scenes);
     const plays = free ? "" : `${tt("plays", { show: b.name, part: partText(b) })}${b.phases ? ` ${tt("notThen", { show: b.name, phases: andOf(b.phases) })}.` : ""}`;
     return {
       id: b.id, name: b.name, file: !!d, summary: (d && d.summary) || "", where: d && !free ? partText(b, true) : "", title: (entry && entry.title) || "", plays: d ? "" : plays,
       groups: gs && gs.map((g, i) => ({ cells: g.cells, now: !!g.now, title: cellsTitle(g.cells, g.now), texts: texts[i] })),
-      weather: wx && [wx, d ? aboutWeather(d, w.now, entry) : ""].filter(Boolean).join(" "),
+      weather: wx && d ? aboutWeather(d, w.now, entry) : "",
     };
   });
   const hidden = free ? [] : w.hidden.map((s) => ({ id: s.id, name: s.name, part: s.part, summary: (got(s.id) || {}).summary || "" }));
-  return { full: shows.some((s) => s.file), shows, hidden, sources: aboutSources([...shows, ...hidden].map((s) => got(s.id))) };
+  return { full: shows.some((s) => s.file), shows, hidden, sources: aboutSources([...shows, ...hidden].map((s) => got(s.id))), weather: wx };
 }
 // The closing note: where to choose the shows (ro: todayMode).
 const footText = (ro) => tt(ro ? `foot.${roKey(ro)}` : "foot");
@@ -141,10 +139,13 @@ function aboutHtml(view, w) {
   for (const s of view.shows) {
     const at = s.title ? (s.where ? `${s.where}. ${s.title}` : s.title) : s.where;
     h += `<section class="show" data-show="${esc(s.id)}"><p><b>${esc(s.name)}.</b>${s.summary ? ` ${esc(s.summary)}` : ""}</p>${at ? `<p class="where"><b>${esc(at)}</b></p>` : ""}${p(s.plays)}`;
-    for (const g of s.groups || []) h += `<section data-cells="${g.cells.join(" ")}"><h4${g.now ? ' class="now"' : ""}>${esc(g.title)}</h4>${g.texts.map((t) => p(t)).join("")}${g.now ? p(s.weather, "wx") : ""}</section>`;
-    if (!(s.groups || []).some((g) => g.now)) h += p(s.weather, "wx");
+    for (const g of s.groups || []) h += `<section data-cells="${g.cells.join(" ")}"><h4${g.now ? ' class="now"' : ""}>${esc(g.title)}</h4>${g.texts.map((t) => p(t)).join("")}</section>`;
     h += "</section>";
   }
+  // the weather now once, after the blocks: with one show its sentence
+  // follows on the line; with several, each show's under the line, named
+  const one = view.shows.length === 1;
+  if (view.weather) h += p(one ? [view.weather, view.shows[0].weather].filter(Boolean).join(" ") : view.weather, "wx") + (one ? "" : view.shows.map((s) => (s.weather ? `<p class="wx"><b>${esc(s.name)}.</b> ${esc(s.weather)}</p>` : "")).join(""));
   const ph = w.phases.find((x) => x.now);
   if (!w.shows.length && ph && w.now.family && ph.everyday.length) h += p(ph.fits ? tt("fitsNow", { show: ph.fits.name }) : tt("fitsNot"));
   if (view.hidden.length) h += p(hiddenText(view.hidden)) + view.hidden.map((b) => (b.summary ? `<p><b>${esc(b.name)}.</b> ${esc(b.summary)}</p>` : "")).join("");

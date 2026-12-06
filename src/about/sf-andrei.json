@@ -24,12 +24,21 @@
       },
       "title": "29 November: more garlic",
       "phases": {
-        "small": "wolf",
+        "small": [
+          "wolf",
+          "night"
+        ],
         "dawn": "garlic",
         "morning": "garlic",
         "afternoon": "garlic",
-        "dusk": "wolf",
-        "night": "night"
+        "dusk": [
+          "wolf",
+          "night"
+        ],
+        "night": [
+          "wolf",
+          "night"
+        ]
       }
     },
     {

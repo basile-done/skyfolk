@@ -388,32 +388,44 @@ like this (Nicolinas, 6 December, in the evening):
 
 How the dialog lays out a day:
 
-- **Neighbouring phases that play the same scene are merged** under one
-  heading. Phases apart are not ("Dawn and night" would read out of
-  order): the later one gets its own heading.
-- **Before dawn and night.** When the entry gives `small`, "Before dawn"
-  stands first, merged with dawn when dawn plays the same; when it leaves
-  `small` out, the small hours are the evening's and fold into the one
-  "Night" at the end (marked "(now)" in the small hours too).
-- **Each scene is told once per show.** A scene's paragraph is printed at
-  the first heading that plays it. A later heading that plays only scenes
-  told already says "As told under “Before dawn” above."; one that plays
-  a told scene and new ones says "First as told under … above, then:" (the
-  told scene opens) or "Then as told under … above." (it follows) around
-  the new paragraphs. So Nicolinas's `raise`, listed before dawn, at dawn
-  and in the morning of 30 November, is printed once.
-- **The weather now** follows the paragraphs under the phase now: "Weather
-  now: partly cloudy, feels freezing." (without "feels" when the feel band
-  is unknown), then your sentence for that weather family, else for that
-  feel band. Without one, the line stands bare.
+- **Each scene is printed once per show,** under one heading that lists
+  every phase it plays in, in the day's order (Before dawn, Dawn, Morning,
+  Afternoon, Dusk, Night). Nicolinas on 30 November reads "Before dawn,
+  dawn and morning" (`raise`), "Before dawn" (`watch`), "Dawn"
+  (`alvorada`), "Morning and afternoon" (`answer`), "Dusk and night"
+  (`march`): no paragraph repeats and none points to another. The
+  paragraphs come in the order of the phase each first plays in, then of
+  its place in that phase's list; scenes that play in exactly the same
+  phases and come one after the other share one heading (Oud en Nieuw's
+  oliebollen and midnight, "Dusk and night"), in that order. Where a scene
+  follows another in a list, the paragraphs' order says so; nothing more is
+  written. Only "Before dawn and at dawn" says "at dawn".
+- **The phase now** is marked "(now)" in every heading that holds it
+  ("Dusk and night (now)"), so two headings may carry it. A phase that
+  plays nothing (`null`) gets no heading; when it is the phase now, it has
+  its own heading with "Nothing plays then."
+- **Before dawn and night.** When the entry gives `small`, the small hours
+  are "Before dawn" (first in the day's order, and in the heading of every
+  scene played then); when it leaves `small` out, they are the evening's,
+  part of "Night" (marked "(now)" in the small hours too).
+- **The weather now** comes once in the dialog, after the shows' blocks:
+  "Weather now: partly cloudy, feels freezing." (without "feels" when the
+  feel band is unknown), then your sentence for that weather family, else
+  for that feel band. With one show the sentence follows on the same line;
+  with several (shows taking turns, or the everyday shows of a day without
+  a holiday) the line stands alone and each show's sentence follows it
+  under the show's name ("**Snowman.** It plays only while it snows…"), so
+  a sentence never reads as another show's. Without a sentence, the line
+  stands bare.
 - **Everyday shows** (no date): their first entry of `days` is theirs
   whatever its `match` says (write `{ "part": "day" }`), shown in the
   phases their condition allows.
-- **The hour after solar noon** (`ctx.noon`) reaches the dialog's data, but
-  no scene is marked by it: the file cannot say which scene of a list the
-  noon hour plays, and the one show that uses it (`dia-da-espiga-pt`) lists
-  its Hour first in the afternoon, under the heading marked "(now)". A file
-  key for it waits for a second show that needs it.
+- **The hour after solar noon** (`ctx.noon`): an entry whose list plays a
+  scene only in that hour names it in `noon` (Dia da Espiga's `"noon":
+  "hour"`). In that hour only that scene's heading is marked "(now)"; the
+  rest of the phase, that heading is not marked when the phase plays other
+  scenes too. Where the hour's scene shares its heading with the others of
+  its phase (Dia da Espiga's afternoon), that one heading is marked.
 
 ```json
 {
@@ -435,10 +447,11 @@ How the dialog lays out a day:
 | `id` | yes | the show's id, the file's name; a file whose id is not a show fails the build |
 | `summary` | yes | the holiday itself: who keeps it, where, when, what it is for. 120 to 600 characters (2 to 4 sentences) |
 | `scenes` | yes | each scene written once, 80 to 500 characters each, under a name of the text's own: a letter, then letters, digits or hyphens. Text scenes are mapped to the code's scenes in the unit test (below); where they are the same, nothing needs mapping. Every scene named in `days` must exist here and every scene here must be used |
-| `days` | yes | which scene plays when: a list of `{ match, title, phases, weather }`; for today, the first entry whose `match` fits wins |
+| `days` | yes | which scene plays when: a list of `{ match, title, phases, noon, weather }`; for today, the first entry whose `match` fits wins |
 | `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day. An everyday show's first entry is used whatever it says |
 | `days[].title` | no | a day with a name of its own ("29 November: the Pinheiro (the pine)"), up to 200 characters; shown after "Today, day 1 of 9" |
 | `days[].phases` | yes | `small` (the night before dawn: the phase `night` while the sun is rising, your code's `rising`), `dawn`, `morning`, `afternoon`, `dusk`, `night` (the evening), and `all` (every phase at once; a phase named beside it wins). A value is a scene name, a list of names (the first opens, the others follow or take turns: an opener such as Nicolinas's `raise`, then the scene), or `null` (nothing plays then). `small` left out is the same as `night` |
+| `days[].noon` | no | the scene of that entry played in the hour after solar noon (your code's `ctx.noon`), a scene its `phases` play; the dialog marks that scene's heading "(now)" in that hour (above) |
 | `days[].weather` | no | that entry's own weather sentences, with the same keys and limits as `weather`: for that entry, a key given here wins over the file's, and a key left out is the file's (São Martinho's rider shows on the 11th only) |
 | `weather` | no | one sentence each on what this weather changes in your show, at most 200 characters; keys are the weather families (`clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional`) and the feel bands (`freezing`, `cold`, `cool`, `mild`, `warm`, `hot`). Only the one for the weather now is shown (the family's first, else the band's) |
 | `sources` | no | where the facts in the text were read: a list of `{ publisher, title, url }`; `publisher` plain text (required), `title` plain text, `url` an `https://` address; nothing else. The dialog shows one small line above its closing note, "Sources:" and the publishers of the day's shows, each once, a link (opened in a new tab) when it has a url. The text stays your own wording: the list credits the facts, it quotes nothing. An everyday show, the show's own idea, has none |

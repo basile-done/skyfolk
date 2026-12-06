@@ -88,9 +88,6 @@ const TODAY_TEXT = {
   "cell.night": "night",
   "about.nothing": "Nothing plays then.",
   "about.failed": "More about today could not be loaded.",
-  again: "As told under {where} above.",
-  "again.first": "First as told under {where} above, then:",
-  "again.then": "Then as told under {where} above.",
   sources: "Sources:",
   foot: "To choose which holidays and everyday shows you see, edit this card.",
   "foot.yaml": "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.",
@@ -218,13 +215,16 @@ h2{margin:0 0 4px;font-size:var(--ha-font-size-xl,22px);font-weight:400}
 .date{margin:0 0 16px;color:var(--secondary-text-color)}
 h3{margin:14px 0 4px;font-size:var(--ha-font-size-m,15px);font-weight:500}
 h3.now,h4.now{color:var(--primary-color)}
-h4{margin:10px 0 2px;font-size:var(--ha-font-size-m,15px);font-weight:500}
+h4{margin:.9em 0 .3em;font-size:var(--ha-font-size-m,15px);font-weight:500}
 .show{margin-bottom:12px}
 p{margin:2px 0;line-height:1.45}
-.wx{font-style:italic}
+.show h4+p,.show p+p{margin-top:.5em}
+.show .where{margin-top:.9em}
+.wx{font-style:italic;margin-top:1em}
+.wx+p{margin-top:.4em}
 .note,.src{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
 .body:has(>.src)+.note{margin-top:4px}
-.src a{color:var(--primary-color)}
+.src a{color:var(--primary-color,#03a9f4);text-decoration:underline}
 .foot{display:flex;justify-content:flex-end;margin-top:12px}
 button{font:inherit;font-weight:500;color:var(--primary-color);background:none;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
 button:hover{background:rgba(127,127,127,.12)}
