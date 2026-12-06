@@ -209,6 +209,7 @@ Built on `test/portugal` (`DECISIONS.md`, "The Portugal calendar"): 16 shows, si
 - **Deferred: minify the shipped files.** Not at this stage; the logic is still being built up and down, so it would be redone. Revisit once it settles.
 - **Optional, undecided:** moon phase in the sky; zodiac sign of the date.
 - **Birthdays and family occasions:** other projects have them; not decided here.
+- **Visual editor: a switch to turn off the background sky and the weather, keeping only the shows' sprites** (the maintainer, 6 December 2026). Not designed yet.
 
 ## Tests
 
