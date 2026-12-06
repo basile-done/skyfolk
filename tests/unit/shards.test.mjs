@@ -10,7 +10,7 @@ import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, shardCommand, unitSkip, readUnitMarker, UNIT_MARKER } from "../tools/full-run.mjs";
+import { parseLog, defaultJobs, LOCAL_COUNT, UNIT_MINUTES, SHARD_MINUTES, WORKFLOW, SETUP, UNIT_STEPS, BUILD_STEP, STAGGER_SECONDS, LOCAL_JOBS, pool, shardCommand, unitSkip, readUnitMarker, UNIT_MARKER } from "../tools/full-run.mjs";
 import { describe, privacyHits } from "../tools/post-status.mjs";
 import { summarizeTelemetry, telemetryMd, parsePsLine, parseNvidiaLine, COLUMNS } from "../tools/telemetry.mjs";
 import { readTimings, refreshTables, slowTests, tablesJs, SHOW_OF, SEASON_INDEX } from "../tools/timings.mjs";
@@ -220,11 +220,46 @@ test("full-run: test counts and failing tests from the node:test output", () => 
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
   assert.equal(LOCAL_COUNT, 32);
   assert.equal(STAGGER_SECONDS, 10);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 32, "with the GPU every shard at once (started 10 s apart)");
-  assert.equal(defaultJobs(LOCAL_COUNT, 4), 32, "whatever the threads");
+  assert.equal(LOCAL_JOBS, 20);
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 20, "with the GPU at most 20 at once (started 10 s apart)");
+  assert.equal(defaultJobs(LOCAL_COUNT, 4), 20, "whatever the threads");
+  assert.equal(defaultJobs(6, 24), 6, "fewer shards than that: all at once");
   assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "one per three threads without it");
   assert.equal(defaultJobs(16, 96, false), 16);
   assert.equal(defaultJobs(32, 0, false), 1);
+});
+
+test("full-run: the pool runs every shard, at most jobs at once, each start a stagger after the one before", async () => {
+  // a virtual clock: sleep(ms) moves time on once everything else has run
+  let t = 0;
+  const timers = [], sleep = (ms) => new Promise((r) => timers.push({ at: t + ms, r }));
+  const tick = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+  const starts = [], ends = [];
+  let running = 0, most = 0;
+  const run = async (n) => { starts.push([n, t]); most = Math.max(most, ++running); await sleep(n === 1 ? 50 : 25); running--; ends.push([n, t]); };
+  const done = pool([1, 2, 3, 4, 5, 6, 7], 3, run, { staggerMs: 10, now: () => t, sleep });
+  let finished = false;
+  done.then(() => { finished = true; });
+  for (let guard = 0; !finished && guard < 1000; guard++) {
+    await tick();
+    if (finished) break;
+    timers.sort((a, b) => a.at - b.at);
+    const next = timers.shift();
+    if (!next) break;
+    t = Math.max(t, next.at);
+    next.r();
+  }
+  assert.ok(finished, "every shard ran");
+  assert.deepEqual(starts.map((s) => s[0]), [1, 2, 3, 4, 5, 6, 7], "in the order given (longest first)");
+  assert.equal(most, 3, "never more than jobs at once");
+  const at = starts.map((s) => s[1]);
+  assert.deepEqual(at.slice(0, 3), [0, 10, 20], "the first ones 10 apart");
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 10, `start ${i + 1} at least a stagger after the one before (${at})`);
+  assert.equal(at[3], 35, "the 4th starts when the 2nd ends (10 + 25)");
+  assert.equal(ends.length, 7);
+  let n = 0;
+  await pool([], 5, async () => { n++; });
+  assert.equal(n, 0, "nothing to run");
 });
 
 test("the local full run runs exactly the workflow's commands", () => {

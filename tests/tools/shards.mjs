@@ -34,8 +34,8 @@
 // The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
 // is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
 // Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (32) is the local full run's (full-run.mjs), all at
-// once, the widest plan, with room for more shows. The plan works for any
+// round. LOCAL_COUNT (32) is the local full run's (full-run.mjs), 20 at a
+// time (LOCAL_JOBS), the widest plan, with room for more shows. The plan works for any
 // count: new files and shows are placed by it, nothing is planned by hand.
 // The limit is the shard's timeout, SHARD_MINUTES (35, timeout-minutes in
 // the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest

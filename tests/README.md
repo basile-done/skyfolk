@@ -37,7 +37,7 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, all at once 10 s apart, GPU) estimated at about 20 min; ~35–40 min on CI (20 shards in one round) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (32 shards, 20 at a time, 10 s apart, GPU) estimated at about 20 min; ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
@@ -45,15 +45,19 @@ It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
 suite cut by the workflow's plan into 32 shards (the workflow's has 20; each
 with two browsers, a 35-minute limit per shard counted from the shard's own
-start, every shard runs even when another fails), all 32 at once with the
-GPU, one per three CPU threads without it, started 10 s apart so their
-browsers do not all start in the same second (the last one about 5 minutes
-in). The test builds are written once before the first shard starts, and no shard or test file
+start, every shard runs even when another fails), at most 20 at a time
+with the GPU (`--jobs` sets another number), one per three CPU threads
+without it. Each starts at least 10 s after the one before, so their
+browsers do not all start in the same second, and a shard that ends makes
+room for the next. The test builds are written once before the first shard starts, and no shard or test file
 builds again (`SF_PREBUILT=1`): when each of 16 shards built its own, the
 CPU was held for over two minutes before any browser opened. With the GPU,
-16 at once used under a third of the CPU and the RAM of a 24-thread
-machine, so all of them now start (about 0.8 GB of RAM a shard at its peak;
-`--jobs` sets fewer). Without it the timing checks (frame times, fades
+all 32 at once held a 24-thread machine's CPU at ~100% and failed seven
+timing checks that pass on a quieter machine, while 6 at once used ~17%
+(6 December 2026; about 0.8 GB of RAM a shard at its peak). A shard's time
+is mostly the shows' own playing time (about 13 minutes whether 6 or 32
+run), so 20 at a time leaves the timing checks spare CPU and the run takes
+about 20 to 25 minutes. Without the GPU the timing checks (frame times, fades
 after a scroll, page loads) need spare CPU: with Playwright's Chromium on
 24 threads, 16 shards at once failed many of them, each passing alone. While it runs it samples CPU, RAM and GPU every
 2 s (below). Run it before a merge to `main` or a release. Pushing a `test/<name>`
@@ -76,10 +80,10 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the plan cut into 32 shards, all at once, 10 s apart
+npm run test:full                    # everything: the plan cut into 32 shards, 20 at a time, 10 s apart
 npm run test:full -- --count 20      # another shard count (20: the workflow's)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: times against that earlier run
-npm run test:full -- --jobs 8        # at most 8 shards at once
+npm run test:full -- --jobs 8        # at most 8 shards at once (default 20)
 npm run test:full -- --no-post       # no commit status on GitHub
 node tests/tools/post-status.mjs test-results/full-run/<date>_<time>   # report a run after pushing its commit
 npm run test:full -- --shards 3,7    # only these shards, after the unit tests
@@ -238,7 +242,7 @@ On a measured run (5 December 2026) it erred by a median of +3%, at most
 +12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
 all at once in one round (GitHub's Free plan starts 20 jobs at once, and
 the shards start once the unit job has ended), and `LOCAL_COUNT` (32), the
-local full run's, all at once, the widest plan, with room for more shows.
+local full run's, 20 at a time, the widest plan, with room for more shows.
 New files and shows are placed by the plan at either count; nothing is
 planned by hand. `tests/unit/shards.test.mjs` checks that the workflow's
 matrix has `CI_COUNT` entries, that the local run runs the workflow's
