@@ -19,6 +19,25 @@ What the automated tests cannot cover: a real Home Assistant, its dashboards and
 9. **The scroll fix:** a flying sleigh or bird keeps flying through a scroll; card-tied things fade and return.
 10. **Shows previewed** with `#sf_preview=` on a desktop and on a phone (on a desktop with animations off, add `force`): a few of each calendar, among them São João with the weather card lower on the dashboard (the balloon kept between the top bar and the strip), Santo António on a phone (nobody over the altar), Dia de Reis in a storm, a shared Christmas, New Year and Easter show, and two shows sharing a day taking turns from a random start.
 11. **Puddles after rain**, the "what's on today" card's "About today" texts (each show's `about`), reduced motion (nothing plays) and a hidden tab (everything stops).
+12. **Tall decorations and figures over the card above, especially on a phone** (the maintainer, 6 December 2026: review on a real install before deciding what to fix). Things that stand on a card reach up over the card above when the gap between them is small. Look at the worst shows below on a desktop and a phone, and decide whether anything needs fixing and what (card choice, art height, or nothing). A measurement on the test dashboards (the most seen while every part played once; the share is of the card above; median card height 90 px at both widths; 50 of the 76 shows measured before it was stopped):
+
+    | Show | Worst at 1280 px | Worst at 390 px (phone) |
+    |---|---|---|
+    | dragobete | 120 px, 100% (nest) | 90 px, 100% (nest) |
+    | armindeni | 112 px, 100% (pole) | 112 px, 100% (pole) |
+    | santo-antonio-pt | 76 px, 84% (marcher with arch) | 43 px, 36% |
+    | a-festa-pt | 60 px, 67% (church); nativity 50 px, 100% of a 50 px card | 66 px, 55% (church); nativity 48 px, 53% |
+    | junii-brasovului | 64 px, 71% (rider) | 63 px, 53% |
+    | sao-joao-pt | 50 px, 100% (cascata) | 62 px, 55% (reveller) |
+    | maias-pt | 61 px, 50% | 61 px, 68% |
+    | christmas | 60 px, 50% (star) | 59 px, 65% |
+    | maios-pt | 54 px, 45% | 59 px, 65% |
+    | martinstag-de | 55 px, 46% | 58 px, 51% |
+    | madeiro-pt, fete-de-la-musique-fr, lazarelul, ignat, chandeleur-fr, karneval-de, festa-da-coca-pt, bozic-rs | 42 to 54 px | 50 px, 99 to 100% |
+    | koningsdag-nl, dauwtrappen-nl, caloianul, christmas-us, kerst-nl, independence-day-us, nicolinas-pt, boboteaza, anul-nou, halloween-us | 34 to 44 px | 36 to 48 px, 72 to 96% |
+    | the other 24 measured | 23 to 52 px | 20 to 54 px, 17 to 60% |
+
+    With this review goes **A Festa's walkers crossing the nativity's Child**: when the nativity's card stands right under another card, the nativity rises over that card's top, and a route along it crosses the Child (the 22 December rain test, "no person or umbrella ever over the Child", failed in 8 of 24 runs). A fix was tried and is held on the local branch `hold/afesta-route`, not pushed: routes keep clear of protected boxes in the shared route helper, A Festa and Santo António use it, but with the market's card right above the nativity the market scene no longer plays. Decide after the review.
 
 ## GitHub setup
 
