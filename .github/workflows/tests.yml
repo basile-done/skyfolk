@@ -61,7 +61,8 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 45 since 6 December 2026: at 3,206 tests the unit suite passed 25 minutes on CI (9 locally).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
