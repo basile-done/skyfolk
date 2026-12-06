@@ -117,6 +117,9 @@ const CALLS = Object.freeze({
   "sambra-oilor": steps(2),
   "santo-antonio-pt": seqs(2),
   "silvester-de": marking("silvester-de", 3),
+  // Easter Sunday's dawn and morning: the washing, then, once st.washed, the
+  // egg tapping (the small hours then go quiet, which the text leaves out)
+  "vaskrs-rs": (ctx) => (ctx.part === "day" && !ctx.dayIndex && (ctx.phase === "dawn" || ctx.phase === "morning") ? [[ctx, {}], [ctx, { washed: true }]] : [[ctx, {}]]),
   "weihnachten-de": chain("weihnachten-de", { wreath: { wreathLit: true }, door: { opened: true } }),
 });
 const RENAME = Object.freeze({
@@ -247,10 +250,6 @@ const KNOWN_MISMATCH = Object.freeze({
   "sf-andrei": [
     { at: "lead 1 small", text: ["wolf"], code: ["night"], why: "on the second day of the lead-up a first ghost tries the garlic in every window from dusk (play: ctx.dayIndex > 0 and spooky, which includes the small hours); the text gives it in the evening only" },
     { at: "lead 1 dusk", text: ["wolf"], code: ["night"], why: "the same at dusk: the code sends the first ghost after the wolf; the text gives the wolf alone" },
-  ],
-  "vaskrs-rs": [
-    { at: "day 0 dawn", text: ["wash", "tap"], code: ["wash"], why: "the file lists what plays until the thing is done, but here adds the egg tapping, which plays only once the washing is done (st.washed); the small hours list the washing alone" },
-    { at: "day 0 morning", text: ["wash", "tap"], code: ["wash"], why: "the same in the morning" },
   ],
 });
 function codeScene(id) {
