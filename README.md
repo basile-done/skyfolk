@@ -14,6 +14,8 @@ of 11 November is in both the German and the Dutch calendar), plus a snowman for
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
 
+<p align="center"><img src="docs/images/christmas-night.webp" width="100%" alt="Christmas night in the snow on a desktop dashboard: snow falls over snow-capped cards, the sleigh crosses the top of the view, a tree and gifts stand on a card, the porch camera shows the night"></p>
+
 ## Quick start
 
 > **Installed it? Nothing shows until you add the cards to a dashboard.**
@@ -84,14 +86,20 @@ rain from before the page was opened, the card asks Home Assistant once per
 page load for the weather entity's last 4 hours of history; nothing else is
 ever asked.
 
-![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
+<p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
 
-| | |
-| --- | --- |
-| ![Easter Monday: the hare hides eggs along the card tops](docs/images/easter-egg-hunt.png) | ![Children's Day on the Outside view: a girl with a kite, a boy blowing bubbles and balloons on the cards](docs/images/childrens-day-kite.png) |
-| ![A thunderstorm at dusk over the dashboard, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
+<p align="center">
+  <img src="docs/images/phone-koningsdag.png" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
+  <img src="docs/images/phone-halloween.png" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
+  <img src="docs/images/phone-martinstag.webp" width="32%" alt="Martinstag night on a phone: St Martin on the white horse leads the lantern walk across the cards, a goose in front">
+</p>
 
-The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
+<p align="center">
+  <img src="docs/images/new-year-midnight.png" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, a firework bursting over the next card">
+  <img src="docs/images/junii-ride.png" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
+</p>
+
+The pictures come from the project's demo dashboard (an invented home with drawn camera pictures), at 1920×1080 on a desktop and 390×844 on a phone; the moving ones are short loops.
 
 ## What makes it different
 

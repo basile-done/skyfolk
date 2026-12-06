@@ -21,19 +21,31 @@ import { writeTestBuilds } from "../dev/build.mjs";
 import { seen, demoFont } from "./shot-info.mjs";
 
 const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 800 }, WIDE = { width: 1440, height: 900 };
+const HD = { width: 1920, height: 1080 }, PHONE_HD = { width: 390, height: 844 };
 const XMAS = "christmas:day,snowy,night,freezing,-8", DAY = "partlycloudy,afternoon,17";
 const QUIET = { seasonal: false };
 // name: the docs/images file it would replace (or what it is); show: what the chosen frame must show.
+// The README gallery (design: desktop 1080p and a phone; see tools/README.md, "README screenshots").
+// loop: a screencast of `seconds` from `from` s into <name>/loop/, cut and encoded by tools/readme-webp.mjs.
+// every: stills every `every` s from 4 s to 40 s instead of every 2 s (crops are cut afterwards, by hand).
+// hideTag: hide the strip's PREVIEW tag (the README says the shots come from the demo dashboard).
 export const IMAGES = [
-  { name: "christmas-snow-night", demo: "home", viewport: DESK, tokens: XMAS, show: "the sleigh over the cards, caps on every card, Santa or a gift on a card top; the porch camera at night with snow" },
-  { name: "easter-egg-hunt", demo: "home", viewport: DESK, tokens: "paste:day:1,sunny,morning,mild,12", show: "the hare on a card top and at least three eggs on card tops" },
-  { name: "childrens-day-kite", demo: "outside", viewport: DESK, tokens: "unu-iunie:day,sunny,afternoon,22", show: "the girl with the kite, and balloons or bubbles" },
-  { name: "storm-sky", demo: "home", viewport: DESK, tokens: "lightning-rainy,dusk,14,2026-10-15", show: "rain over a dusk sky, no characters; a lightning flash if a frame has one" },
-  { name: "phone-national-day", demo: "home", viewport: PHONE, tokens: "ziua-nationala:day,partlycloudy,afternoon", show: "bunting on the card tops and the hora dancers" },
-  // alternatives for the maintainer's choice
-  { name: "christmas-snow-night-1440", demo: "home", viewport: WIDE, tokens: XMAS, show: "as christmas-snow-night, four columns" },
-  { name: "christmas-snow-night-2x", demo: "home", viewport: DESK, scale: 2, tokens: XMAS, show: "as christmas-snow-night, device scale 2" },
-  { name: "easter-egg-hunt-2x", demo: "home", viewport: DESK, scale: 2, tokens: "paste:day:1,sunny,morning,mild,12", show: "as easter-egg-hunt, device scale 2" },
+  { name: "christmas-night-loop", demo: "home", viewport: HD, tokens: XMAS, hideTag: true, loop: { from: 3, seconds: 40 }, show: "snow falling, the sleigh crossing, Santa on the card tops" },
+  { name: "new-year-midnight", demo: "outside", viewport: HD, tokens: "new-year-us:day:0,clear-night,night,rising:0,-3", hideTag: true, loop: { from: 3, seconds: 45 }, show: "the ball drop, confetti, then the volley and the gold finale" },
+  { name: "sf-ilie-storm", demo: "outside", viewport: HD, tokens: "sf-ilie:day,lightning,afternoon,22", hideTag: true, loop: { from: 3, seconds: 50 }, show: "the fire chariot crossing a thunderstorm, rain over the cards" },
+  { name: "phone-koningsdag", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: "koningsdag-nl:day,sunny,afternoon,18", hideTag: true, show: "sellers at blankets on the card tops, a trade" },
+  { name: "phone-halloween", demo: "home", viewport: PHONE_HD, scale: 2, tokens: "halloween-us:day,clear-night,dusk,12", hideTag: true, show: "children in costume at glowing jack-o'-lanterns" },
+  { name: "phone-martinstag", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: "martinstag-de:day,clear-night,night,rising:0,7", hideTag: true, loop: { from: 3, seconds: 40 }, show: "St Martin on the white horse leading the lantern line" },
+  { name: "christmas-snow-night", demo: "home", viewport: HD, scale: 2, tokens: XMAS, hideTag: true, every: 0.8, show: "the sleigh over snow-capped cards, Santa or the tree; crop 720×405" },
+  { name: "junii-ride", demo: "outside", viewport: HD, scale: 2, tokens: "junii-brasovului:day:0,sunny,morning,cool,10", hideTag: true, every: 0.8, show: "the Junii riding past the gate; crop 720×405" },
+  { name: "sao-joao-night", demo: "home", viewport: HD, scale: 2, tokens: "sao-joao-pt:day:0,clear-night,night,rising:0,20", hideTag: true, every: 0.8, show: "revellers at the fire, the hill, a balloon; crop 720×405" },
+  // design pass for the README targets: desktop 1080p and a phone, first screen and full page, no show
+  { name: "frame-home-1080p", demo: "home", viewport: HD, tokens: DAY, cfg: QUIET, times: [3], show: "the first screen of the Home view at 1920×1080" },
+  { name: "frame-outside-1080p", demo: "outside", viewport: HD, tokens: DAY, cfg: QUIET, times: [3], show: "the first screen of the Outside view at 1920×1080" },
+  { name: "frame-home-1080p-full", demo: "home", viewport: HD, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Home view at 1920 wide" },
+  { name: "frame-outside-1080p-full", demo: "outside", viewport: HD, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Outside view at 1920 wide" },
+  { name: "frame-home-phone", demo: "home", viewport: PHONE_HD, scale: 2, tokens: DAY, cfg: QUIET, times: [3], show: "the first screen of the Home view on a 390×844 phone" },
+  { name: "frame-outside-phone", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: DAY, cfg: QUIET, times: [3], show: "the first screen of the Outside view on a 390×844 phone" },
   // overviews without a show (full page)
   { name: "overview-home-1280", demo: "home", viewport: DESK, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Home view" },
   { name: "overview-home-390", demo: "home", viewport: PHONE, tokens: DAY, cfg: QUIET, full: true, times: [3], show: "the whole Home view on a phone" },
@@ -59,7 +71,31 @@ for (const img of list) {
     const p = await openMock({ browser, url: server.url }, { mode: "window", viewport: img.viewport, scale: img.scale || 1, cfg: img.cfg, query: { demo: img.demo, sf_preview: img.tokens } });
     const t0 = Date.now();
     info.font = await demoFont(p);
-    for (const t of img.times || TIMES) {
+    if (img.hideTag) await p.evaluate(() => {
+      const deep = (root, found = []) => { for (const e of root.querySelectorAll("*")) { if (e.localName === "skyfolk-card") found.push(e); if (e.shadowRoot) deep(e.shadowRoot, found); } return found; };
+      for (const c of deep(document)) { const st = document.createElement("style"); st.textContent = ".p{display:none!important}"; c.shadowRoot.appendChild(st); }
+    });
+    if (img.loop) {
+      // CDP screencast: lossless PNG frames with their timestamps, for an animated WebP (tools/README.md)
+      const ld = path.join(dir, "loop"); fs.mkdirSync(ld, { recursive: true });
+      const wait = img.loop.from * 1000 - (Date.now() - t0);
+      if (wait > 0) await p.waitForTimeout(wait);
+      const cdp = await p.context().newCDPSession(p);
+      const frames = [];
+      cdp.on("Page.screencastFrame", async (f) => {
+        const file = path.join(ld, `f${String(frames.length).padStart(4, "0")}.png`);
+        fs.writeFileSync(file, Buffer.from(f.data, "base64"));
+        frames.push({ file, ts: f.metadata.timestamp });
+        try { await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }); } catch {}
+      });
+      await cdp.send("Page.startScreencast", { format: "png", maxWidth: img.viewport.width * (img.scale || 1), maxHeight: img.viewport.height * (img.scale || 1) });
+      await p.waitForTimeout(img.loop.seconds * 1000);
+      await cdp.send("Page.stopScreencast");
+      info.loop = frames;
+      info.frames.push({ t: img.loop.from, ...(await seen(p)) });
+    }
+    const times = img.every ? Array.from({ length: Math.floor(36 / img.every) + 1 }, (_, i) => Math.round((4 + i * img.every) * 10) / 10) : img.times || TIMES;
+    for (const t of img.loop ? [] : times) {
       const wait = t * 1000 - (Date.now() - t0);
       if (wait > 0) await p.waitForTimeout(wait);
       if (img.full) {
@@ -68,7 +104,7 @@ for (const img of list) {
         await p.setViewportSize({ width: img.viewport.width, height: h });
         await p.waitForTimeout(800);
       }
-      const file = path.join(dir, `t${String(t).padStart(2, "0")}.png`);
+      const file = path.join(dir, `t${t.toFixed(img.every ? 1 : 0).padStart(img.every ? 4 : 2, "0")}.png`);
       await p.screenshot({ path: file });
       info.frames.push({ t, file, ...(await seen(p)) });
     }
