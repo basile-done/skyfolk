@@ -16,37 +16,99 @@ planned.
 
 ## Quick start
 
-1. **Install** it from the Marketplace: **Settings → Marketplace → Add from
-   link**, enter `https://github.com/basile-done/skyfolk`, open **Skyfolk**,
-   select **Install**, then reload the browser. (A manual install and the
-   details are under [Install](#install).)
-2. **Add the card:** open a dashboard, select the pencil (**Edit
-   dashboard**), then **Add card**, search for **Skyfolk** and pick it. Put
-   it at the top of a view; it takes the full width by itself.
-3. **Add the "what's on today" card** (optional, and the easy way to set
+> **Installed it? The card does nothing until you add it to a dashboard.**
+> Installing only puts the files in place. Follow step 2 below for your
+> kind of dashboard, then reload the browser.
+
+### 1. Install
+
+From the Marketplace: **Settings → Marketplace → Add from link**, enter
+`https://github.com/basile-done/skyfolk`, open **Skyfolk**, select
+**Install**, then reload the browser. (A manual install and the details are
+under [Install](#install).)
+
+### 2. Add the card to your dashboard
+
+Which kind of dashboard you have: open it and look for the pencil (**Edit
+dashboard**). If it lets you **Add card**, follow **A**. If there is no
+pencil, Home Assistant says the dashboard is managed in YAML, or you keep
+your dashboards in `.yaml` files, follow **B**.
+
+#### A. A dashboard edited in the browser (most installs)
+
+1. Open the dashboard, select the pencil (**Edit dashboard**), then **Add
+   card**, search for **Skyfolk** and pick it. Put it at the top of a
+   view; it takes the full width by itself. If Home Assistant made the
+   dashboard for you, select **Take control** first.
+2. **Add the "what's on today" card** (optional, and the easy way to set
    things up): **Add card**, search for **Skyfolk: what's on today**. It
-   says which show plays today, and tapped, what each one is about.
-4. **Open the visual editor:** while the dashboard is in edit mode, select
+   says which show plays today and, tapped, what each one is about.
+3. **Open the visual editor:** while the dashboard is in edit mode, select
    **Edit** on the "what's on today" card, or on the Skyfolk card's own
    box (it draws the sky behind the view, so its box is easy to miss: use
-   its **⋮** menu, then **Edit**). Both open the same editor. If YAML appears
-   instead of the form, select **Show visual editor**. There you pick the
-   weather entity, add a country (with its national and regional
+   its **⋮** menu, then **Edit**). Both open the same editor. If YAML
+   appears instead of the form, select **Show visual editor**. There you
+   pick the weather entity, add a country (with its national and regional
    holidays), tick or untick single holidays, and preview a show with its
-   ▶ button (it plays on the dashboard once you close the dialog). **Save**
-   writes the settings into the Skyfolk card; the "what's on today" card
-   keeps nothing of its own. On a dashboard kept in YAML, Home Assistant
-   opens no card editor, so set the options in the Skyfolk card's YAML
-   (for example `shows:` with `cultures: [romania]`, see
-   [Configuration](#configuration)); the "what's on today" card says so when
-   tapped. A dashboard Home Assistant makes for you has to be taken over
-   first (**Edit dashboard**, then **Take control**).
+   ▶ button (it plays on the dashboard once you close the dialog).
+   **Save** writes the settings into the Skyfolk card; the "what's on
+   today" card keeps nothing of its own.
 
-A new card starts with the calendar of your home's country when Skyfolk has
-one (otherwise no holidays are ticked, and the "what's on today" card asks
-you to pick a country in the editor).
-Everything else is optional; the options are under
-[Configuration](#configuration).
+#### B. A dashboard kept in YAML
+
+Home Assistant opens no card editor on these, so the settings go in the
+YAML.
+
+1. **Check the resource.** The Marketplace adds it for you, unless your
+   resources are also kept in YAML (`lovelace:` → `resources:` in
+   `configuration.yaml`). Then add it yourself, once, and restart Home
+   Assistant:
+
+   ```yaml
+   lovelace:
+     resources:
+       - url: /local/community/skyfolk/skyfolk.js
+         type: module
+   ```
+
+   For a manual install the URL is `/local/skyfolk/skyfolk.js?v=1`. Add
+   only `skyfolk.js`: it loads every other Skyfolk file itself, the "what's
+   on today" card's included.
+2. **Add the cards** to a view of the dashboard's YAML. The Skyfolk card
+   goes first; the "what's on today" card is optional and goes anywhere on
+   the same view:
+
+   ```yaml
+   views:
+     - title: Home
+       cards:
+         - type: custom:skyfolk-card
+           shows:
+             cultures: [romania]   # or [france], [germany, usa], …
+         - type: custom:skyfolk-today-card
+         # … your other cards
+   ```
+
+   In a sections view, put `custom:skyfolk-card` as the first card of the
+   first section. Everything else is optional; the options are under
+   [Configuration](#configuration). Without `shows:` the card plays the
+   Romanian calendar. Keep every setting on the `skyfolk-card` entry: the
+   "what's on today" card reads it from there.
+3. **Reload the browser** (the YAML file is read again on reload). The
+   "what's on today" card's line names today's show, or says that no
+   holiday plays today; tapped, it explains what plays.
+
+### 3. Check it
+
+The sky fills the view behind your cards and the slim weather strip shows
+the condition and temperature. If the strip says "No weather entity", set
+`entity:` (or pick one in the editor; see [Requirements](#requirements)).
+To see a show today, whatever the date, use its ▶ button in the editor or
+see [Trying a show out of season](#trying-a-show-out-of-season).
+
+A new card from the card picker starts with the calendar of your home's
+country when Skyfolk has one (otherwise no holidays are ticked, and the
+"what's on today" card asks you to pick a country in the editor).
 
 ## Requirements
 
