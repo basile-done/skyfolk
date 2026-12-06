@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour
 strength or dawn and dusk tint, set them again.** `intensity`,

@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "lazarelul": built from src/seasons/lazarelul.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "lazarelul";
 export const helpers = ["route","spots"];
 export default function (K) {

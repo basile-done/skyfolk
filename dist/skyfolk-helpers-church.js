@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, helper file "church": built from src/helpers/church.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, helper file "church": built from src/helpers/church.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const family = "church";
 export default function (K) {
 "use strict";

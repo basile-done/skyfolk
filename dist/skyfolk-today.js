@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, the "what's on today" card: built from src/today/ by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, the "what's on today" card: built from src/today/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the card is first placed on a dashboard (docs/DECISIONS.md).
-export const version = "0.2.6";
+export const version = "0.2.8";
 export default function (K) {
 "use strict";
 const { $, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, dashReadOnly, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource } = K;

@@ -3,13 +3,13 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 62 small pixel-art shows
+temperature and the time of day. Around holidays, 76 small pixel-art shows
 play on the dashboard cards themselves: characters walk on the card tops, jump
 from card to card and leave things behind. Today there are seven calendars: 26
 Romanian holidays (eight of them regional customs, such as the Cucii of
 Muntenia or the Tânjaua of Maramureș), 16 Portuguese (ten of them regional,
-such as São João in Porto or the Caretos of Trás-os-Montes), five French,
-four American, three Serbian, three German and three Dutch (the lantern walk
+such as São João in Porto or the Caretos of Trás-os-Montes), eight French,
+seven American, six German, six Dutch and five Serbian (the lantern walk
 of 11 November is in both the German and the Dutch calendar), plus a snowman for snowy days and
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
@@ -263,10 +263,11 @@ Dates are the window in which a show plays: lead-up, the day, afterglow.
 When two windows meet, the day itself beats a lead-up, which beats an
 afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Caloianul and Paparuda share
-a Thursday every year). A regional custom names its region. Every nationwide show of
-the calendars you pick is on by default (Romania's when you pick none), and
-so are Romania's eight regional ones; tick any other regional show you want,
-and switch off any you do not want; any show of any calendar can be turned on. In the YAML a holiday's id
+a Thursday every year). A regional custom names its region. Every show of
+the calendars you pick, national and regional, is on by default (Romania's
+when you pick none); follow only a calendar's national or regional half if
+you prefer, and switch off any show you do not want; any show of any
+calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
 
@@ -305,28 +306,37 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | Id | Show | When |
 | --- | --- | --- |
 | `chandeleur-fr` | La Chandeleur: crêpes tossed with a coin in hand, candles on the cards, the crib's santons wrapped and packed away, and the real sky read for winter's end | 2 Feb |
+| `paques-fr` | Pâques: the bells grow small wings and fly from the belfry on Good Friday, fly back ringing on Easter morning and drop eggs over the gardens for the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `poisson-d-avril-fr` | Poisson d'avril: a child sticks paper fish on unsuspecting backs | 1 Apr |
 | `premier-mai-fr` | Le 1er mai: a street seller's lily of the valley, a sprig pinned on a lapel | 1 May |
 | `fete-de-la-musique-fr` | Fête de la musique: musicians tune up at dawn, a band on a lit stage at night | 21 Jun |
 | `quatorze-juillet-fr` | Le 14 juillet: the firemen's ball on the eve, the village band, a long table, a torchlit walk and slow soft fireworks | 13–14 Jul (day 14 Jul) |
+| `noel-fr` | Noël: an Advent window a day, the long supper of the 24th ending with the bûche, shoes by the tree filled by Père Noël with his basket on his back | 22–26 Dec (days 24–25 Dec) |
+| `jour-de-l-an-fr` | Jour de l'An: mistletoe over the door, the long supper and the kiss at midnight, the postal worker's calendar and good wishes in the street | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
 **Germany** (`germany`):
 
 | Id | Show | When |
 | --- | --- | --- |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
+| `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
+| `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
 
 **Netherlands** (`netherlands`):
 
 | Id | Show | When |
 | --- | --- | --- |
+| `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
 | `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
 | `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
+| `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
-**Portugal** (`portugal`; the regional shows, which name their region, are off until ticked):
+**Portugal** (`portugal`; the regional shows name their region):
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -353,16 +363,21 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | --- | --- | --- |
 | `bozic-rs` | Božić: the oak badnjak, the straw, the hearth, the town's badnjak fire before a small church at dusk on Badnji dan, and the first visitor | 6–9 Jan (days 7–9 Jan) |
 | `sretenje-rs` | Sretenje: a bear wakes and reads its shadow from the real sky | 15–16 Feb |
+| `vaskrs-rs` | Vaskrs: the first red egg kept as the guardian of the house, eggs dyed, the Sunday washing at dawn, egg tapping and Monday visits | Good Friday to Easter Tuesday (days Sunday to Tuesday, Orthodox date) |
 | `prvi-maj-rs` | Prvi maj: friends pitch a tent on the eve, then a grill, a blanket and a slow second day | 30 Apr – 2 May (days 1–2 May) |
+| `nova-godina-rs` | Nova godina: the decorated tree and its star, Deda Mraz in his long coat handing out packets of sweets, the countdown and fireworks at midnight | 31 Dec – 2 Jan |
 
 **United States** (`usa`):
 
 | Id | Show | When |
 | --- | --- | --- |
 | `groundhog-day-us` | Groundhog Day: a groundhog looks for its shadow under the real sky | 2 Feb |
+| `easter-us` | Easter: nests made from hats for the hare, baskets of coloured eggs at dawn, the egg hunt and Monday's egg race | Holy Saturday to Easter Monday (days Easter Sunday and Monday, Western date) |
 | `independence-day-us` | Independence Day: bunting, a hometown parade, a cookout and small fireworks | 3–4 Jul (day 4 Jul) |
 | `halloween-us` | Halloween: pumpkins carved, then trick-or-treating card to card | 29 Oct – 1 Nov (day 31 Oct) |
 | `thanksgiving-us` | Thanksgiving: the journey home and the pies, the dinner, then the leftovers | Tuesday to Friday (day the fourth Thursday of November) |
+| `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
+| `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
 **Everyday shows:**
 
@@ -464,8 +479,8 @@ clicks nothing and calls no Home Assistant API. Details in
   Portugal, Serbia, the United States). A card added from the card picker
   starts with the calendar of the home's country (Settings, System, General),
   or none for a country without one yet; a card without `shows:` in its YAML
-  plays the Romanian calendar; pick others in the editor. The new calendars do not yet have
-  their own Christmas, New Year or Easter; more holidays and calendars are
+  plays the Romanian calendar; pick others in the editor. Portugal does not yet have
+  its own Christmas, New Year or Easter; more holidays and calendars are
   planned.
 - **Layout:** shows play from the second row of cards down (with the weather
   card lower on the page, on the cards above it); with a single row of cards

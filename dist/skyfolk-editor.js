@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).
-export const version = "0.2.6";
+export const version = "0.2.8";
 export default function (K) {
 "use strict";
 const { $, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;

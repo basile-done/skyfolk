@@ -1,6 +1,6 @@
-// Skyfolk 0.2.6, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.8, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.6";
+export const version = "0.2.8";
 export const id = "weihnachten-de";
 export const helpers = ["sleigh","trail","tree"];
 export default function (K) {
