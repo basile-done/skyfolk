@@ -1,0 +1,98 @@
+{
+  "id": "vaskrs-rs",
+  "summary": "Vaskrs, Orthodox Easter, is the largest feast of the Serbian year, with days off from Good Friday to Easter Monday. Eggs are dyed in Holy Week, and the first egg is always dyed red and set aside as the čuvarkuća, the guardian of the house, kept until next Easter. On Sunday morning the family washes with water in which the red egg and spring plants were laid, and then breaks the fast with eggs, each person tapping an egg against another's to see whose holds. Monday and Tuesday are for visiting, and every guest is given a dyed egg. No hare appears: it is not part of the custom.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Good Friday: the guardian egg",
+      "phases": {
+        "all": "guardian"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Holy Saturday: the eggs and the food",
+      "phases": {
+        "small": "shelf",
+        "dawn": "dyeing",
+        "morning": "dyeing",
+        "afternoon": "dyeing",
+        "dusk": "dyeing",
+        "night": "dyeing"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Easter Sunday",
+      "phases": {
+        "small": "wash",
+        "dawn": "wash",
+        "morning": [
+          "wash",
+          "tap"
+        ],
+        "afternoon": "tap",
+        "dusk": "held",
+        "night": "held"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Easter Monday: visits",
+      "phases": {
+        "small": "shelf",
+        "dawn": "guest",
+        "morning": "guest",
+        "afternoon": "guest",
+        "dusk": "guest",
+        "night": "walkHome"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Easter Tuesday: the greeting",
+      "phases": {
+        "small": "shelf",
+        "dawn": "greet",
+        "morning": "greet",
+        "afternoon": "greet",
+        "dusk": "greet",
+        "night": "walkHome"
+      }
+    }
+  ],
+  "scenes": {
+    "guardian": "A dye pot stands on a card. The woman of the house lifts the first egg out of it, a red one, carries it to a shelf on another card and sets it there, quietly; after that nothing else moves all day. The first egg out of the dye is red and is kept on a shelf for a year as the guardian of the house. Good Friday is the most sorrowful day of the year, so the show plays only this.",
+    "shelf": "In the small hours the red guardian egg sits on its shelf and the house is still. The show's own quiet scene; the egg stays there to the end of the feast.",
+    "dyeing": "The pot steams, and the woman and a child carry dyed eggs from it to a basket, she two at a time and the child one, until the basket is full. Then she sets a covered dish on the table. Eggs are boiled in natural dyes such as onion skins, madder, walnut leaves or nettle, by the woman of the house with the children helping, and the Easter food is prepared on the Saturday. The covered dish stands for that food.",
+    "wash": "At first light the woman lays the red egg and a few green sprigs in a bowl of water, and the child washes in it. On Easter morning the family washes with water in which the red egg and spring plants have lain. The show draws plain green sprigs and names no plant.",
+    "tap": "The woman and the child stand at the basket and tap two eggs end to end until one cracks. This is the egg tapping that breaks the fast: the egg that stays whole wins. Who wins in the show is chance.",
+    "held": "From dusk the child walks past over the cards carrying the egg that held. The show's own scene.",
+    "guest": "A round Easter bread with red eggs set into it stands on a card, and a guest who comes to it is given a dyed egg. Easter Monday is for visits to relatives and friends, every guest is given a dyed egg, and an Easter bread with red eggs baked into it belongs to the feast.",
+    "greet": "A guest and the woman of the house meet on a card and bow their heads to each other. On Easter Tuesday the Easter greeting is still used; the show draws the meeting and writes no words.",
+    "walkHome": "In the evening the guest walks home over the cards, on Monday with the egg in hand. The show's own scene."
+  },
+  "weather": {
+    "rain": "In rain the people carry umbrellas.",
+    "storm": "In a storm the people hurry under umbrellas.",
+    "snow": "In snow the people have snow on their heads.",
+    "fog": "In fog the people carry a lantern glow.",
+    "freezing": "When it is freezing breath shows, and someone may slip once on a long walk.",
+    "hot": "When it is hot the people sweat."
+  }
+}

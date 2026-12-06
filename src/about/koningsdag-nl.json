@@ -1,0 +1,55 @@
+{
+  "id": "koningsdag-nl",
+  "summary": "Koningsdag, King's Day, is the Dutch monarch's birthday, kept on 27 April, or on the 26th when the 27th is a Sunday. It is the one day when anybody may sell on the street without a permit: pavements and parks fill with blankets of second-hand goods, the vrijmarkt, and children sell their old toys from a rug. People dress in orange for the House of Orange, the flag flies with an orange pennant, bakers sell tompouces with orange icing, and old games such as koekhappen are played, biting at spice cake that dangles on a string. The show is the children's market; no royalty is drawn.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The eve: claiming a spot",
+      "phases": {
+        "small": "quiet",
+        "dawn": "claim",
+        "morning": "claim",
+        "afternoon": "claim",
+        "dusk": "unroll",
+        "night": "guard"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Koningsdag",
+      "phases": {
+        "small": "nightMarket",
+        "dawn": "setout",
+        "morning": "market",
+        "afternoon": "koek",
+        "dusk": "pack",
+        "night": "home"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "Before dawn on the eve the street on the cards is quiet and nobody has claimed anything yet. The show's own scene.",
+    "claim": "Children in orange mark out their selling spots on the card tops with tape and chalk. In Utrecht the street market opens on the evening before and runs for twenty-four hours, so the eve belongs to the day. The tape and chalk are the show's own detail.",
+    "unroll": "At dusk the blanket goes down on the claimed spot, with a chair and a lamp beside it. The show's own picture of holding a place overnight.",
+    "guard": "In the evening a grown-up neighbour sits on the chair by lamplight keeping watch over the blanket. The show's own scene.",
+    "nightMarket": "In the small hours the neighbour dozes on the chair, and the first early buyer comes by lamplight and trades a coin for a toy. A market that starts the evening before goes on through the night.",
+    "setout": "At dawn a girl in an orange hairband and two friends set their old toys out in rows on the blankets, and a small flag with an orange pennant hangs on a house. Children sell their old toys from a rug on King's Day, and the flag is flown with an orange pennant.",
+    "market": "A small boy in an orange cap looks over a blanket, picks a toy and pays, and the seller is handed a tompouce, a pastry with orange icing. This is the vrijmarkt, the free market of the day, and the orange-iced tompouce is its pastry.",
+    "koek": "There is another trade at the blanket, and then two children try koekhappen: a piece of spice cake dangles on a string and each bites at it without using hands. Koekhappen is one of the old games that village committees run on the day.",
+    "pack": "At dusk the unsold toys go back into the box and the blankets are rolled up. The show's own end to the market.",
+    "home": "In the evening the children walk home over the cards with the rolled blanket and what is left. The show's own closing scene."
+  },
+  "weather": {
+    "rain": "In rain a tarpaulin goes over the blanket and the chalk marks wash away; the tape holds.",
+    "storm": "In a storm the tarpaulin is weighted with bricks and nobody trades or plays.",
+    "snow": "In snow the tarpaulin goes over the blanket and snow lies on it.",
+    "fog": "In fog the lamps and the windows are lit by day.",
+    "hot": "When it is hot parasols go up over the blankets.",
+    "freezing": "When it is freezing the children rub their hands.",
+    "cold": "When it is cold the children rub their hands."
+  }
+}

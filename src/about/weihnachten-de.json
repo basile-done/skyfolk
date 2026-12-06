@@ -1,0 +1,84 @@
+{
+  "id": "weihnachten-de",
+  "summary": "Weihnachten, the German Christmas, is prepared for four weeks and celebrated on the evening of 24 December, Heiligabend. In Advent a wreath of green branches carries four candles, children open one door of an Advent calendar each morning, and biscuits are baked. On the 24th the tree is decorated in the afternoon; in the evening the children wait outside a closed door until the candles are lit, then the door opens, the family sings and the presents are opened. Supper is often plain sausages with potato salad, and roast goose follows on the 25th. The 25th and 26th are both holidays.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The last days of Advent",
+      "phases": {
+        "small": "quiet",
+        "dawn": "calendar",
+        "morning": "calendar",
+        "afternoon": "baking",
+        "dusk": "wreath",
+        "night": "wreath"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "24 December: Heiligabend",
+      "phases": {
+        "small": "quiet",
+        "dawn": "calendar",
+        "morning": "calendar",
+        "afternoon": "dressing",
+        "dusk": [
+          "door",
+          "supper"
+        ],
+        "night": [
+          "door",
+          "supper"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "25 December: the first Christmas day",
+      "phases": {
+        "small": "supper",
+        "dawn": "goose",
+        "morning": "goose",
+        "afternoon": "goose",
+        "dusk": "goose",
+        "night": "goose"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "26 December: the second Christmas day",
+      "phases": {
+        "all": "walk"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "In the small hours a parent walks quietly through the rooms, past the calendar whose door for the day is still shut. A night scene of the show's own.",
+    "calendar": "Every card is a room of the house. A child walks to the Advent calendar and opens the day's door, which stays open for the rest of the day; on the 24th it is the last one. In a vase stands the Barbara branch, cut from a fruit tree on 4 December: in bud before the 24th and in flower on it, which is taken as a promise of luck for the coming year.",
+    "baking": "A parent carries a tray of biscuits through the rooms with a child following, and another tray cools on a card. Baking biscuits is part of the German Advent.",
+    "wreath": "A parent lights the four candles of the Advent wreath one by one; once they burn, parent and child stroll past the lit wreath. The wreath of green branches gets one more candle lit on each Sunday of Advent, so in these last days all four burn. The candles are steady and do not flicker.",
+    "dressing": "A parent dresses the bare tree beside a closed door: candles, baubles, and a silvered glass spire on the top. By custom the tree is decorated on the afternoon of the 24th, out of the children's sight.",
+    "door": "Two children wait at the closed door, light showing under it. A small bell shape rises by the door and fades: the hand bell that rings inside the room when all is ready. Then the door opens on the lit tree and the presents, and the children sing. This is the Bescherung, the giving of presents on the evening of the 24th. The gift-bringer is never seen in the show; the closed door and the lit room stand for it.",
+    "supper": "The door stands open, wrappings lie under the tree, and a parent carries the supper in. The supper of Heiligabend is often a plain one, sausages with potato salad.",
+    "goose": "A parent carries the roast goose to the table with a child following, and the wrappings still lie under the tree. Roast goose is the meal of the first Christmas day.",
+    "walk": "The family walks through the rooms past the tree, which is still standing. The second Christmas day is a holiday too, and the tree stays up until the Christmas season ends on 6 January. The walk is the show's own quiet ending."
+  },
+  "weather": {
+    "rain": "In rain the walkers carry umbrellas and the biscuits travel under a cloth.",
+    "storm": "In a storm everyone hurries, the biscuits travel under a cloth, and the wait at the door is short.",
+    "snow": "In snow there is snow on heads and on the tree, and the biscuits travel under a cloth.",
+    "fog": "In fog the candles burn by day and the walkers carry a lantern's glow.",
+    "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
+  }
+}

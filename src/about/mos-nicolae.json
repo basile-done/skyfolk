@@ -1,0 +1,81 @@
+{
+  "id": "mos-nicolae",
+  "summary": "Moș Nicolae is the Romanian Saint Nicholas, kept on 6 December. On the evening of the 5th children clean their boots and set them by the door or a window; in the night he fills them with sweets, and a child who has not behaved may find a twig instead. The custom is tied to the legend of Nicholas, the fourth-century bishop of Myra, who one night threw bags of money through a window for three girls without a dowry; they landed in stockings or boots. The show draws him as an old man in a long burgundy coat and a fur hat, not as a bishop.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "4 December: the boots get their shine",
+      "phases": {
+        "all": "polish"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "5 December: the eve",
+      "phases": {
+        "small": "tiptoe",
+        "dawn": "polish",
+        "morning": "polish",
+        "afternoon": "polish",
+        "dusk": "tiptoe",
+        "night": "tiptoe"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "6 December: Moș Nicolae",
+      "phases": {
+        "small": "fill",
+        "dawn": "fill",
+        "morning": "joy",
+        "afternoon": "joy",
+        "dusk": "joy",
+        "night": "fill"
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 1
+      },
+      "title": "7 December: the day after",
+      "phases": {
+        "all": "orange"
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 2
+      },
+      "title": "8 December: only the twig",
+      "phases": {
+        "all": "twig"
+      }
+    }
+  ],
+  "scenes": {
+    "polish": "Pairs of dull boots stand on the cards, two on 4 December and four on the 5th. A child walks past and gives each pair a shine as it goes, with a little sparkle. By custom children clean and polish their boots on the evening of 5 December, so that Moș Nicolae finds them clean; the show starts the polishing a day early.",
+    "tiptoe": "The boots stand ready and glint. A child peeks up from the bottom corner of the screen, looks left and right, ducks away, and then crosses the cards on tiptoe. This is the evening of 5 December, when the boots are set out by the door or a window to wait for Moș Nicolae. The peeking is the show's own.",
+    "fill": "Moș Nicolae walks the cards with his sack and fills every pair of boots he passes, each with a small burst of coloured sweets; one pair also gets the twig. He comes in the night of 5 to 6 December: sweets for the children who behaved, a twig for the one who did not. In the show the twig always comes with sweets.",
+    "joy": "The boots stand full, one pair with a twig. A child walks along them and hops for joy at each pair, and far away along the top of the screen a small Moș Nicolae walks off. On the morning of 6 December children find what he left in the night.",
+    "orange": "Two pairs of boots still shine. A child sits on a card eating an orange, with wrappers lying beside it. The day after is the show's own quiet ending; it is not a custom of its own.",
+    "twig": "The boots are gone. Only the twig is left, on the corner of a card, and it sways when the child strolls past. The twig is Moș Nicolae's gentle warning to a child who misbehaved. Keeping it for a last day is the show's own ending."
+  },
+  "weather": {
+    "snow": "In snow there is snow on his hat and on the boots' toes, and the walkers leave footprints.",
+    "rain": "In rain he and the child carry umbrellas, and he leaves his staff at home.",
+    "storm": "In a storm he and the child carry umbrellas and hurry.",
+    "fog": "In fog a lantern hangs from his staff and the child walks in a warm glow.",
+    "freezing": "When it is freezing you can see their breath.",
+    "hot": "When it is hot he carries his coat over his arm."
+  }
+}

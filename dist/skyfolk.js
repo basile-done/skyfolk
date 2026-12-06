@@ -5045,7 +5045,7 @@ if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
 //
 // The shows that have an about file (written by the build, so a show
 // without one is never asked for).
-const ABOUT_FILES = ["nicolinas-pt"];
+const ABOUT_FILES = ["a-festa-pt","anul-nou","armindeni","boboteaza","bozic-rs","caloianul","caretos-pt","chandeleur-fr","christmas","christmas-us","cucii","dauwtrappen-nl","dia-da-espiga-pt","dierendag-nl","dragobete","easter-us","festa-da-coca-pt","fete-de-la-musique-fr","fireflies","florii","fogaceiras-pt","groundhog-day-us","ignat","independence-day-us","jour-de-l-an-fr","junii-brasovului","karneval-de","kerst-nl","koningsdag-nl","lazarelul","madeiro-pt","maias-pt","maios-pt","martisor","maslenita","mos-nicolae","new-year-us","nicolinas-pt","noel-fr","nova-godina-rs","opt-martie","ostern-de","oud-en-nieuw-nl","paparuda","paques-fr","pasen-nl","paste","poisson-d-avril-fr","premier-mai-fr","prvi-maj-rs","quatorze-juillet-fr","reis-pt","rusalii","sambra-oilor","santo-antonio-pt","sanziene","sao-joao-pt","senhora-da-agonia-pt","sf-ilie","sf-maria","siebenschlaefer-de","silvester-de","snowman","sretenje-rs","tanjaua","unu-iunie","vaskrs-rs","vinte-e-cinco-de-abril-pt","weihnachten-de"];
 // An about file's URL (as showUrl).
 const aboutUrl = (moduleUrl, id, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.aboutFile}${id}.js`);
 const ABOUT = {

@@ -1,0 +1,37 @@
+{
+  "id": "dierendag-nl",
+  "summary": "On 4 October the Dutch spoil their pets. It is World Animal Day, set on this date in 1929; the Netherlands joined in the next year, 1930. In practice it is a day of treats: a bone for the dog, fresh fish for the cat, an extra carrot for the rabbit, a new toy or a longer walk. Pet shops see their sales rise, and the trade calls it above all a pampering day; the country keeps some 35 million pets. The show is one household and its three animals through the day.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "4 October: Dierendag",
+      "phases": {
+        "small": "asleep",
+        "dawn": "treats",
+        "morning": "toy",
+        "afternoon": "walk",
+        "dusk": "dinner",
+        "night": "bedtime"
+      }
+    }
+  ],
+  "scenes": {
+    "treats": "The pets wake, and the household makes its round: the owner gives the golden dog a big bone and sets down a plate of fish for the blue-grey cat, and a child gives the small black-and-white rabbit a carrot at its hutch. These are the day's classic treats: a bone for the dog, fresh fish for the cat, an extra carrot for the rabbit. The same round opens every scene of the day.",
+    "toy": "After the round of treats the dog gets a new rope toy. A new toy is one of the usual presents of the day.",
+    "walk": "In the afternoon the owner takes the dog for a longer walk over the cards, the lead hanging slack. A longer walk is the other usual present.",
+    "dinner": "At dusk they come home, and it is dinner for everyone. The show's own evening scene.",
+    "bedtime": "At night the owner makes a bedtime round of the basket, the plate and the hutch. The show's own scene.",
+    "asleep": "In the small hours the pets sleep, each with its treat beside it. The show's own scene."
+  },
+  "weather": {
+    "rain": "In rain the walk is cut short, and back at the basket the wet dog shakes itself dry right next to the cat, which huffs and walks off with its tail up.",
+    "storm": "In a storm there is no walk: the owner shrugs with the toy in hand, and the rabbit takes its carrot inside the hutch.",
+    "snow": "In snow the dog buries its bone, lies on the spot, then digs it up again and gnaws it.",
+    "fog": "In fog the cat finds its plate by nose: it walks past, stops and turns back.",
+    "freezing": "In a frost the owner slips once on the way to the basket, and the animals' breath shows.",
+    "cold": "In the cold the cat curls up after eating.",
+    "hot": "In the heat the walk is short, the dog pants and lies flat after its bone, and the cat basks."
+  }
+}

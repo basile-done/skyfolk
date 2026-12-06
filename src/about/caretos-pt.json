@@ -1,0 +1,72 @@
+{
+  "id": "caretos-pt",
+  "summary": "In the village of Podence, in the far north-east of Portugal, carnival belongs to the Caretos. They wear suits covered from hood to ankle in thick fringes of red, yellow and green wool, a mask of tin or leather with a pointed nose, and a belt of cowbells that they set clanging with a swing of the hips. For three days, from Carnival Sunday to Shrove Tuesday, they run and leap through the streets in bands and call on friends and relations, followed by small children in the same dress. In the show the Careto is a mask and no more: nobody is chased and nothing is burned.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Carnival Sunday",
+      "phases": {
+        "small": "home",
+        "dawn": "maskOn",
+        "morning": "run",
+        "afternoon": "visit",
+        "dusk": "lamps",
+        "night": "lamps"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Monday: the scroll",
+      "phases": {
+        "small": "home",
+        "dawn": "out",
+        "morning": "visit",
+        "afternoon": "visit",
+        "dusk": "scroll",
+        "night": "scroll"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Shrove Tuesday: the last round",
+      "phases": {
+        "small": "rest",
+        "dawn": "out",
+        "morning": "run",
+        "afternoon": "visit",
+        "dusk": "unmask",
+        "night": "peg"
+      }
+    }
+  ],
+  "scenes": {
+    "home": "In the small hours one Careto walks home alone over the cards, takes the mask off at the door of a small house and goes in. The show's own quiet scene between two days of running.",
+    "maskOn": "At dawn a figure in a suit of red, yellow and green fringes stands at the house door and puts on the tin mask with its pointed nose. He swings his hips once so that the cowbells ring, and a child in the same dress copies the swing. The children who follow the Caretos in the same fringed suits copy everything the big ones do.",
+    "out": "At dawn a Careto comes out of the house door, where a child is already waiting; on Tuesday the child knocks to fetch him and the mask goes on after. The show's own start to the day.",
+    "run": "A band of two or three Caretos runs along the cards and leaps from one to the next, bell marks rising from their hips, with a child running after and copying the jumps. They greet the house as they pass. For three days the bands run through the village streets, and the bells at the belt are rung with a swing of the hips.",
+    "visit": "The band runs up to the house on its card, the leader knocks, the door opens and they are let in; after a while they come out and run on. On Tuesday afternoon this is the last round, with two children behind. The Caretos call at the houses of friends and relations through all three days.",
+    "lamps": "The lamp in the house window is lit and the band comes by more slowly, greets the house and, later in the evening, only looks in. The show's own evening; the masks stay on.",
+    "scroll": "On another card stands a balcony. The band and the children gather below it, and someone reads from a long paper scroll while those below laugh. On Monday night a mock list of betrothed couples is proclaimed from a height, to general laughter. The show does not say what is on the paper.",
+    "unmask": "At dusk the band stops at the door and the masks come off: plain, smiling faces, and the children cheer. In the real village the carnival figure is burned on Tuesday afternoon and winter is declared over; the show leaves the burning out and lets the real sky have the last word instead.",
+    "peg": "In the evening the fringed suit is hung on its peg with the mask over it, and a child looks up at it. After Shrove Tuesday the suits are put away for a year.",
+    "rest": "Before dawn the house is dark and a fringed suit hangs on its peg, swaying a little. The show's own scene."
+  },
+  "weather": {
+    "rain": "In rain the wool hangs wet and the bells sound less.",
+    "storm": "In a storm two Caretos only, no leaps and no children: they shelter at the door, and nothing is read from the balcony.",
+    "snow": "In snow the Caretos shake the snow off their fringes. On Tuesday at dusk the leader puts the mask back on and swings once more: winter is not over.",
+    "fog": "In fog the lamp is lit by day and the house door stands open.",
+    "freezing": "When it is freezing they stamp their feet. On Tuesday at dusk the leader puts the mask back on and swings once more: winter is not over.",
+    "warm": "When it is warm the last Careto lifts the mask to wipe his brow. On a bright Tuesday dusk the leader fans himself with the mask.",
+    "hot": "When it is hot they run slower and each lifts the mask in turn to wipe his brow; the door stands open."
+  }
+}

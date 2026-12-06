@@ -440,7 +440,12 @@ How to write it:
    rule can produce (in an even and an odd year), `days` must give the
    scene your code plays (your pure `plan` or `sceneOf`; a show without one
    is mapped by hand in that test), so a change to your scenes fails until
-   the text follows.
+   the text follows. Where your text names or folds scenes otherwise than
+   the code, lists the scenes of several sequences (turns, or what follows
+   once the date remembers a scene), or your plan has another shape, say
+   so in that test's per-show maps (`CALLS`, `RENAME`, `ADAPT`, `HAND`); a
+   real disagreement between text and code goes in its `KNOWN_MISMATCH`
+   list until one of them is fixed.
 
 Size: 2 to 4 KB for most shows; the build warns above 10 KB.
 

@@ -1,0 +1,35 @@
+{
+  "id": "festa-da-coca-pt",
+  "summary": "On Corpus Christi Thursday the town of Monção, on the river Minho in northern Portugal, stages a fight between a knight on a white horse and the Coca, a dragon of green canvas over a wooden frame, pushed along on wheels hidden under painted claws. The knight wins only with sure blows to the Coca's tongue and ears, and that does not always happen, because the horse is afraid of it. The town reads the result as a forecast: a win for the knight means a good farm year, above all for the wine harvest. In the show the real sky decides the fight.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Corpus Christi Thursday: the fight",
+      "phases": {
+        "small": "rollout",
+        "dawn": "dress",
+        "morning": "procession",
+        "afternoon": "fight",
+        "dusk": "fight",
+        "night": "home"
+      }
+    }
+  ],
+  "scenes": {
+    "rollout": "In the small hours a man with a lamp leads the Coca over the cards. It rolls on its wheels with boots showing under the hem, tries its moving head, puffs smoke from its ears, and a face looks out from underneath. The real Coca is canvas on a wooden frame, pushed by men, with a head that moves and smoke from the ears; the night rehearsal is the show's own.",
+    "dress": "At dawn a drover puts a garland of flowers on an ox, which lowers its head and walks on slowly; a cart heaped with herbs waits and follows. A garlanded ox and a cart of herbs go out in the town's morning procession; the dressing is the show's own scene.",
+    "procession": "The garlanded ox and the herb cart cross the cards, green leaves falling behind the cart, and the ox turns once to sniff the herbs. On the morning of the feast the Boi Bento, the ox, and the Carro das Ervas, the herb cart, go through the town; the show draws these two folk floats and nothing else of the procession.",
+    "fight": "The Coca rolls in and roars. The knight rides up, lance upright, and the white horse shies and backs away while he pats its neck. At last it shuts its eye and trots in: the lance touches the Coca's ear, a paper tongue flutters down, and small grape bunches rise from the crowd. The knight must reach the tongue and ears, the horse's fear often prevents it, and his win promises a good harvest. The paper tongue is the show's own detail.",
+    "home": "In the evening the fight is played once more by lamplight, with a single shy from the horse. Then the man with the lamp comes back and leads the Coca home. The real fight is in the early evening in the town's open-air ring; the walk home is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the horse will not go near: it turns its back, the knight salutes, and the Coca holds the field while the crowd shrugs under umbrellas.",
+    "storm": "In a storm the horse turns away almost at once, everyone hurries, and the Coca holds the field.",
+    "snow": "In snow the knight still wins, and the red paper tongue falls onto white.",
+    "fog": "In fog the horse cannot see the Coca until the lance is already at its ear: the easiest win of all.",
+    "freezing": "In a frost the horse comes on slowly and a hoof slides once before the lance reaches the ear.",
+    "hot": "In the heat the men inside the Coca look out from under the hem at every pause."
+  }
+}

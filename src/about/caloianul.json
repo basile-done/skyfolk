@@ -1,0 +1,69 @@
+{
+  "id": "caloianul",
+  "summary": "Caloianul is an old rain custom of the south of Romania, in Muntenia and Dobrogea, kept in the weeks after Easter. A band of girls shapes a small doll of yellow clay, gives it a red eggshell saved from Easter as a cap, and carries it on a board behind a reed with a white handkerchief on top. The doll is laid in the ground among the green crops under flowers; on the third day it is taken up again and given to the water, set on a stream to drift, and the girls bake a large pie for a feast. The wish is rain in good measure for the fields. Today it mostly returns in a drought.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "Monday: the doll is made",
+      "phases": {
+        "all": "make"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "Tuesday: under the flowers",
+      "phases": {
+        "all": "lay"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "Wednesday: waiting",
+      "phases": {
+        "all": "wait"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "Thursday: onto the water",
+      "phases": {
+        "all": "float"
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "After: the feast",
+      "phases": {
+        "all": "pie"
+      }
+    }
+  ],
+  "scenes": {
+    "make": "A lump of clay sits on a patch of green shoots on one card. Three girls pass with flowers and more clay; then the lump is shaped into a small doll, half a red eggshell drops onto its head as a cap, and a few flowers come up beside it. The doll is made by the girls from yellow clay, and its cap is a red eggshell kept from Easter. The sources have it made on the day itself; a making day before is the show's own.",
+    "lay": "The first girl leads with a reed that has a white handkerchief on top, the second carries the doll on a board, the third a basket of flowers. At a bed of green shoots the second kneels and lays the doll in, flowers cover it like a blanket, and the reed is planted at its head. In the custom the doll is carried in a small procession behind the reed and laid in the ground in a hidden place among the crops, with flowers round it.",
+    "wait": "The blanket of flowers lies on its bed all day. The girls pass, gathering for the pie, and stop to look up at the sky; a dry cloud may drift over and go. The show's own day of waiting: the custom leaves the doll in the ground until the third day.",
+    "float": "Water runs along the tops of one row of cards. The doll, lifted out of its bed, drifts on its board from card to card, dropping flowers on the water, while the girls walk alongside with the reed and a small cloud follows with the first fat drops. On the Thursday the doll is taken up and given to the water, in many villages set whole on its board on a stream. The cloud is the show's answer to the wish.",
+    "pie": "A large pie stands on a card, cut on the first day and down to crumbs on the second, while the board still drifts on the water with fewer flowers, and then without the doll. After the doll is given to the water the girls bake a big pie and the village gathers for a feast."
+  },
+  "weather": {
+    "rain": "In real rain nobody opens an umbrella: the girls raise their arms, the flowers bloom, and the water runs full. The wish has come true, so no cloud is drawn.",
+    "storm": "In a storm the girls share umbrellas and hurry, the handkerchief blows straight out, and the board goes fast.",
+    "snow": "In snow the girls raise their arms once to catch flakes, and snow lies on the blanket of flowers.",
+    "fog": "In fog there is a soft glow at the planted reed and on the board.",
+    "hot": "In dry heat the flowers droop, the shoots turn yellow, and the girls wear white kerchiefs.",
+    "freezing": "When it is freezing the girls wear shawls and the board slides slowly over ice."
+  }
+}

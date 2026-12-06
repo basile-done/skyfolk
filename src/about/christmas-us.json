@@ -1,0 +1,65 @@
+{
+  "id": "christmas-us",
+  "summary": "Christmas in the United States is 25 December, kept with household customs of its own. In the days before, families bake, dress a tree and string coloured lights along the eaves and porches, and going round in the evening to look at the neighbours' lights is a pastime in itself. On Christmas Eve children hang a stocking for each of the family by the fireplace and set out cookies and a glass of milk for Santa Claus, who is said to come in the night in a sleigh pulled by flying reindeer and go in by the chimney. In the morning the stockings are full and the bigger presents wait by the tree.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "23 December: baking and lights",
+      "phases": {
+        "small": "baking",
+        "dawn": "baking",
+        "morning": "baking",
+        "afternoon": "baking",
+        "dusk": "lights",
+        "night": "lights"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "24 December: Christmas Eve",
+      "phases": {
+        "small": "baking",
+        "dawn": "stockings",
+        "morning": "stockings",
+        "afternoon": "stockings",
+        "dusk": "santa",
+        "night": "santa"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "25 December: Christmas Day",
+      "phases": {
+        "small": "santa",
+        "dawn": "morning",
+        "morning": "morning",
+        "afternoon": "morning",
+        "dusk": "lights",
+        "night": "lights"
+      }
+    }
+  ],
+  "scenes": {
+    "baking": "Every card is a house. Two cakes cool on one of them, and a parent crosses the cards with a cake tin, a child following with the mixing bowl. Baking and cooking for the feast fill the days before an American Christmas.",
+    "lights": "Strings of coloured lights glow along the houses, steady and never blinking, and a parent and a child stroll over the cards to look at them. Outdoor lights on eaves, roof lines and porches are an American Christmas habit, and walking or driving round to see them is part of the season. On Christmas evening the presents still stand by the tree.",
+    "stockings": "A plate of cookies and a glass of milk wait by the tree, and a child hangs two stockings at each fireplace it passes. On Christmas Eve children hang a stocking for each of the family by the fireplace for Santa to fill, and leave him cookies and milk.",
+    "santa": "Santa walks the roofs with his sack and fills the stockings he passes; when he has gone, the plate by the tree is eaten and presents stand there, and his sleigh crosses the sky dropping gifts. Santa Claus is said to come in the night of Christmas Eve by sleigh and down the chimney; a bitten cookie and an empty glass are the sign that he came. This Santa is the show's own drawing: a long fur-trimmed coat and a round fur cap.",
+    "morning": "The stockings hang full, and a tricycle, a toy wagon and two boxes stand by the tree beside the eaten plate. A child takes the tricycle and rides it over the cards, or pulls the wagon, turn about. On Christmas morning children empty their stockings (small toys, sweets, coins, an orange in the toe) and find the bigger presents by the tree."
+  },
+  "weather": {
+    "rain": "In rain the walkers carry umbrellas and the cooling cakes sit under a cloth.",
+    "storm": "In a storm everyone hurries, the cakes sit under a cloth, and the child pulls the wagon and leaves the tricycle.",
+    "snow": "In snow there is snow on heads and on the tree, and the cakes sit under a cloth.",
+    "fog": "In fog the house lights are lit by day and the walkers carry a lantern's glow.",
+    "freezing": "When it is freezing you can see breath, and a walker slips once on the ice.",
+    "hot": "When it is hot the walkers sweat and the cakes do not steam."
+  }
+}

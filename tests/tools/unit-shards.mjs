@@ -34,6 +34,7 @@ export const UNIT_SECONDS = {
   "pre-push.test.mjs": 180,
   "show-files.test.mjs": 144,
   "dev-build.test.mjs": 125,
+  "about.test.mjs": 80,
   "editor.test.mjs": 79,
   "today.test.mjs": 21,
   "facts.test.mjs": 19,

@@ -1,0 +1,27 @@
+{
+  "id": "fireflies",
+  "summary": "The fireflies are an everyday show, not a holiday. They come on a clear or partly cloudy night that feels warmer than 16 °C, when no holiday show is on: fireflies drift over the whole dashboard, their lamps coming up and dying away slowly, and a ginger cat sits on top of a card and watches them. Nothing blinks, and nothing is remembered from one night to the next.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "On a warm, clear night",
+      "phases": {
+        "small": "cat",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": null,
+        "night": "cat"
+      }
+    }
+  ],
+  "scenes": {
+    "cat": "Fireflies drift across cards and sky alike, each lamp glowing up and fading over a couple of seconds. A ginger cat on a card top follows them with its eyes, swipes at one and misses, and then one lands on its nose. Where no card suits it, the cat sits at the bottom edge of the screen and only watches. This is the show's own idea: the real night brings it."
+  },
+  "weather": {
+    "clear": "It plays only on a clear or partly cloudy night that feels warmer than 16 °C.",
+    "partly": "It plays only on a clear or partly cloudy night that feels warmer than 16 °C."
+  }
+}

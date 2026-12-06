@@ -1,0 +1,34 @@
+{
+  "id": "premier-mai-fr",
+  "summary": "The first of May is two things in France. It is the workers' day, a paid day off since 1948. And it is the day of the muguet: people give each other a sprig of lily of the valley, a flower that stands for happiness and luck. The custom of offering it in May goes back to the Renaissance; since 1907 it has been pinned to the buttonhole with a red ribbon. For this one day anyone may sell muguet in the street without a licence, provided it was picked in a garden or the woods. The show is the flower and the giving: a street seller, a child and a grown-up, with no crowd and no money.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "1 May: the day of the muguet",
+      "phases": {
+        "small": "glass",
+        "dawn": "pick",
+        "morning": "seller",
+        "afternoon": "seller",
+        "dusk": "lastSprig",
+        "night": "glass"
+      }
+    }
+  ],
+  "scenes": {
+    "glass": "At night a child carries a sprig of lily of the valley over the cards and gives it to a grown-up, granny or papa, and it goes into a glass of water on a card. The show's own scene; the giving is the custom.",
+    "pick": "At dawn lily of the valley grows on one or two card tops. The child and the grown-up pick it, the basket filling, and the child hands over the first sprig. The muguet sold on 1 May must have been picked in a garden or the woods, which is why the day starts with the picking.",
+    "seller": "A street seller sits on a folding stool on a card with a zinc bucket of muguet, full in the morning and half full by the afternoon. The child points, is handed a sprig and gives it to the grown-up, who smells it and pins it on the lapel with a small red bow. Some times the grown-up buys it for the child instead, or the child gives one back to the seller. Anyone may sell muguet in the street on this one day, and the sprig is worn at the buttonhole with a red ribbon.",
+    "lastSprig": "At dusk the seller hands over her last sprig, stands up, folds her stool and goes. The show's own end to the day's sale, which is allowed on 1 May and on no other day."
+  },
+  "weather": {
+    "rain": "In rain the seller sits under an umbrella shared with her buyers, and a drop hangs on the sprig.",
+    "storm": "In a storm there is no stall: the sprig changes hands quickly, on the move.",
+    "snow": "In snow the seller brushes the snow off her bunches.",
+    "freezing": "When it is freezing there is frost on the bucket and the seller rubs her hands.",
+    "hot": "When it is hot the seller sprinkles water on the bunches.",
+    "fog": "In fog a soft glow shows at the seller's feet."
+  }
+}

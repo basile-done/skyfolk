@@ -1,0 +1,75 @@
+{
+  "id": "unu-iunie",
+  "summary": "1 June is Children's Day in Romania. The day goes back to 1925, when a world conference on the welfare of children met in Geneva, and to 1950, when 1 June was first marked as the International Day for the Protection of Children. Romania has kept it since the early 1950s, and since 2017 it has been a public holiday, so parents are free that day too. Towns put on shows, workshops, concerts and games for children. The show has no ceremony to follow: it is three children and a day of play outdoors, with a kite, chalk, balloons and soap bubbles.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "30 May: the kite will not fly",
+      "phases": {
+        "all": "drag"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "31 May: almost",
+      "phases": {
+        "all": "hop"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "1 June: Children's Day",
+      "phases": {
+        "all": "play"
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 1
+      },
+      "title": "2 June: the day after",
+      "phases": {
+        "all": "after"
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 2
+      },
+      "title": "3 June: the kite comes home",
+      "phases": {
+        "all": [
+          "after",
+          "fetch"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "drag": "A girl with red bows in her pigtails runs along the card tops dragging a kite that flops and bumps behind her and will not lift. A chalk sun and a chalk flower appear on the cards. The show's own lead-up: the wait for the day off.",
+    "hop": "She runs with the kite again, and this time it hops into the air for a moment and falls back. A hopscotch and a rainbow join the chalk drawings on the cards. The show's own lead-up.",
+    "play": "The kite flies high above her on its string and sways as she runs. A boy in a green T-shirt stands on a card and blows soap bubbles that drift up and pop on card edges, balloons bob on two card corners, a girl with a blonde ponytail hops along the hopscotch and back, and a heart is added to the chalk. 1 June is a day off for play; the games are the show's own choice, not a recorded custom.",
+    "after": "One balloon is caught on a card corner and going soft, the kite lies stuck on a card with its tail hanging over the edge, the chalk is fading, and the boy rides his scooter over the cards. The show's own afterglow: what a day of play leaves behind.",
+    "fetch": "On the last day the balloon is limp and the chalk nearly gone. The girl comes back, picks up her kite from the card and leaves cheering. The show's own ending."
+  },
+  "weather": {
+    "rain": "In rain the kite stays at home: raincoats, boots and an umbrella, the hopscotch girl jumps from puddle to puddle, and the chalk washes away at once.",
+    "storm": "In a storm the kite is reeled in and the children shelter under a card's bottom edge.",
+    "snow": "In snow they wear coats and hats and the chalk shows only faintly under the snow.",
+    "fog": "In fog the kite vanishes and only its string shows.",
+    "cold": "In the cold they wear coats and hats, and the soap bubbles freeze into little spheres that fall and roll along the card.",
+    "freezing": "In a frost the soap bubbles freeze into little spheres that fall and roll along the card.",
+    "warm": "On a warm day the boy eats an ice cream between bubbles.",
+    "hot": "In still heat the kite droops low and the boy's ice cream melts and drips."
+  }
+}

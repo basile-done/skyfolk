@@ -1,0 +1,91 @@
+{
+  "id": "santo-antonio-pt",
+  "summary": "Saint Anthony is Lisbon's own feast: the night of 12 June and 13 June, the city's holiday. The old quarters hang their streets with paper garlands, fill them with tables and grill sardines, eaten on a slice of bread. On the night of the 12th each quarter's troupe parades down the Avenida two by two, in matching costume, under hooped arches hung with paper lanterns. Children build little stepped altars on doorsteps and hold out a saucer for a coin, sweethearts give a pot of basil with a verse, and sixteen couples are married together at the city's expense.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "10 June: the altar goes up",
+      "phases": {
+        "small": "look",
+        "dawn": "altar",
+        "morning": "altar",
+        "afternoon": "altar",
+        "dusk": "saucer",
+        "night": "saucer"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "11 June: the street is dressed",
+      "phases": {
+        "small": "look",
+        "dawn": "street",
+        "morning": "street",
+        "afternoon": "street",
+        "dusk": "grill",
+        "night": "grill"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "12 June: weddings by day, arches by night",
+      "phases": {
+        "small": "look",
+        "dawn": "street",
+        "morning": "brides",
+        "afternoon": "brides",
+        "dusk": [
+          "basil",
+          "gather"
+        ],
+        "night": "march"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "13 June: the city's holiday",
+      "phases": {
+        "small": "march",
+        "dawn": "count",
+        "morning": "count",
+        "afternoon": "grill",
+        "dusk": "basil",
+        "night": "end"
+      }
+    }
+  ],
+  "scenes": {
+    "look": "In the small hours a neighbour walks by with a light, stops at the little altar on its doorstep and leans to look at it. The show's own quiet scene between the days.",
+    "altar": "A child measures coloured paper against a stack of stepped boxes, covers them, and adds paper flowers with a neighbour's help; a thumb-sized clay Saint Anthony stands on the top step. Lisbon children build these little altars of boxes covered in coloured paper, with paper flowers and candle stubs, on their doorsteps; the custom is dated to the years after the earthquake of 1755.",
+    "saucer": "At dusk the child sets a saucer by the altar, a neighbour lights the candle stubs, and the child sits and holds the saucer out: the first coin drops in. The children hold out a saucer to passers-by for a coin.",
+    "street": "A man carries in a small grill and tips in charcoal, neighbours raise paper garlands under the cards, and a table gets a bread basket, a jug and bowls. For the street parties the old quarters hang paper garlands and fill the streets with tables; the jug is never lifted, which is the show's own rule.",
+    "grill": "The griller lights the coals, fans them with a straw fan and lays the fish on; later he hands a sardine on a slice of bread to a neighbour. Pots of basil appear on the sills. Grilled sardines on bread are the food of these nights.",
+    "brides": "Brides and grooms come down the cards in a row, each groom holding out a hand at every step down; they stop, the brides raise their bouquets together and the grooms wave, and the griller and the child wave back. The city marries sixteen couples together on 12 June, by day.",
+    "basil": "A man brings a woman a pot of basil with a paper carnation and a folded verse. She strokes the leaves with her palm, brings the hand to her face, and reads the verse. The basil pot is given to a sweetheart, and it is smelled this way, by stroking, not by sniffing the plant.",
+    "gather": "At dusk the troupe gathers with its arches and lanterns unlit, and they light up one after another. The show's own scene before the parade.",
+    "march": "At night the troupe passes two by two, the women holding lit arches and the men paper lanterns, and stops for a dance figure while the griller fans his coals. In the small hours of the 13th they walk home with the arches still lit. Each quarter's troupe parades this way on the night of the 12th.",
+    "count": "The child bends over the saucer and throws both arms up at the count; later a second child joins, and another coin comes. The show's own morning after.",
+    "end": "The griller lays down his fan and stretches. The child picks up the saucer, looks back once at the lit altar, and carries the coins home. The show's own ending."
+  },
+  "weather": {
+    "rain": "In rain the table stands bare and the candles are out; the troupe leaves its paper arches at home and marches under umbrellas, and the griller holds his umbrella over the coals.",
+    "storm": "In a storm the grill is covered, the child stays in, and the couples and the troupe only hurry across.",
+    "snow": "In snow the grill steams.",
+    "fog": "In fog the candles, arches and lanterns are lit by day too.",
+    "freezing": "In a frost passers-by warm their hands at the coals.",
+    "cold": "In the cold passers-by warm their hands at the coals.",
+    "hot": "In the heat the griller stands back from the coals and fans himself."
+  }
+}
