@@ -309,7 +309,7 @@ export const todayBody = (src, names) => `"use strict";\nconst { ${names.join(",
 // defineSeason records the spec instead of registering it. A season file
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
-const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS", "SHOW_ALIASES"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS", "SHOW_ALIASES", "CULTURES"];
 // A season's region (docs/DECISIONS.md, "A region for every holiday"),
 // checked here so the core need not: "nationwide" alone, or 1 to 6 names of
 // 1 to 40 characters, none twice; none for an everyday show. → the list
@@ -419,7 +419,7 @@ export function entryFacts(entries, facts) {
     if (e.id !== id) throw bad(`id is ${JSON.stringify(e.id)}, the file is ${id}`);
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw bad("the id: lower-case letters, digits and hyphens, from a letter (its own name plus its country's code)");
     if (facts.some((f) => f.id === id)) throw bad(`the id ${id} is a show's`);
-    if (Object.prototype.hasOwnProperty.call(real.SHOW_ALIASES, id)) throw bad(`the id ${id} is an old id of ${real.SHOW_ALIASES[id]} (SHOW_ALIASES)`);
+    if (Object.hasOwn(real.SHOW_ALIASES, id)) throw bad(`the id ${id} is an old id of ${real.SHOW_ALIASES[id]} (SHOW_ALIASES)`);
     if (seen.has(id)) throw bad(`two entries named ${id}`);
     seen.add(id);
     const show = facts.find((f) => f.id === e.show);
@@ -428,6 +428,7 @@ export function entryFacts(entries, facts) {
     if (typeof e.name !== "string" || e.name !== e.name.trim() || !e.name || e.name.length > 60 || /[\n<>]/.test(e.name)) throw bad("name: plain text of 1 to 60 characters");
     if (e.variant !== undefined && !(typeof e.variant === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(e.variant))) throw bad("variant: a short word the show reads, lower-case letters, digits and hyphens");
     if (!Array.isArray(e.cultures) || !e.cultures.length) throw bad('cultures: the calendars it belongs to, e.g. ["serbia"]');
+    for (const c of e.cultures) if (!Object.hasOwn(real.CULTURES, c)) throw bad(`cultures: unknown calendar ${JSON.stringify(c)} (${Object.keys(real.CULTURES).join(", ")}: CULTURES in core/80-seasons.js)`);
     if (e.region === undefined) throw bad('region: "nationwide", or the regions where it is kept');
     const spec = { ...e, id };
     regionOf(spec);
@@ -435,10 +436,21 @@ export function entryFacts(entries, facts) {
     const names = akaOf(spec);
     if (names) aka[id] = names;
     const how = e.date;
-    if (!Array.isArray(how) || typeof how[0] !== "string" || how[0] === "custom" || typeof real.DATE[how[0]] !== "function") throw bad(`date: [rule, ...arguments], a rule of DATE as data (${Object.keys(real.DATE).filter((k) => k !== "custom").join(", ")})`);
-    let season;
+    if (!Array.isArray(how) || typeof how[0] !== "string" || how[0] === "custom" || !Object.hasOwn(real.DATE, how[0]) || typeof real.DATE[how[0]] !== "function") throw bad(`date: [rule, ...arguments], a rule of DATE as data (${Object.keys(real.DATE).filter((k) => k !== "custom").join(", ")})`);
+    let season, date;
     try {
-      season = real.makeSeason({ id, name: e.name, date: real.DATE[how[0]](...how.slice(1)), cultures: e.cultures, region: e.region, since: e.since, parts: e.parts === undefined ? show.parts : e.parts, show: e.show, ...(e.variant !== undefined ? { variant: e.variant } : {}), snowCaps: show.snowCaps });
+      date = real.DATE[how[0]](...how.slice(1));
+    } catch (x) {
+      throw bad(`date: ${x.message}`);
+    }
+    // the rule gives whole days in a few years (["fixed", 7] gives none)
+    for (const y of [2024, 2025, 2026, 2027, 2028]) {
+      let occ;
+      try { occ = date.occ(y); } catch (x) { throw bad(`date: ${JSON.stringify(how)} fails in ${y} (${x.message})`); }
+      if (!Array.isArray(occ) || occ.some((o) => !o || !Number.isInteger(o.start) || !Number.isInteger(o.end) || o.end < o.start)) throw bad(`date: ${JSON.stringify(how)} gives no whole days in ${y}: check its arguments against DATE.${how[0]}`);
+    }
+    try {
+      season = real.makeSeason({ id, name: e.name, date, cultures: e.cultures, region: e.region, since: e.since, parts: e.parts === undefined ? show.parts : e.parts, show: e.show, ...(e.variant !== undefined ? { variant: e.variant } : {}), snowCaps: show.snowCaps });
       return JSON.parse(JSON.stringify(real.factsOf(season)));
     } catch (x) {
       throw bad(x.message.replace(/^[^:]*: /, ""));

@@ -871,7 +871,7 @@ function intlDate(f, n) {
 // one character per year, base 36, the days after 21 January. The Hong
 // Kong Observatory's calendar; Node's ICU agrees except in 2027 and 2030,
 // where its new moon falls a few minutes on the other side of midnight in
-// Beijing (tests/unit/calendar.test.mjs).
+// Beijing (tests/unit/date-rules.test.mjs).
 const CNY_FROM = 1990;
 const CNY_DAYS = "6pe2kath7qf3mb1j8sh5od2kati7qf4mb1k8rg5nd2lati7pe3mb1k9rg5oc2lbti7pe3mc0j8rf5od2lath6pf3mc1j8rg5od3k9sh6pf4mb0j";
 const CNY_SEEN = new Map(); // year → day (or null), from Intl outside the table
@@ -985,6 +985,7 @@ const DATE = {
   // show (ctx.which) and matched by an about file (match.which). The ones
   // that start in the year asked, whichever year's m/d they come before.
   weekdaysBefore(m, d, weekday, nths, days = 1) {
+    if (!Array.isArray(nths) || !nths.length || !nths.every((k) => Number.isInteger(k) && k >= 1)) throw new Error(`DATE.weekdaysBefore: nths: a list of whole numbers from 1 (which weekdays before ${d}.${m}), not ${JSON.stringify(nths)}`);
     const ks = [...new Set([].concat(nths))].sort((a, b) => b - a), back = Math.floor((7 * Math.max(...ks)) / 365) + 1;
     return rule(`weekday ${weekday} #${ks.join(",")} before ${d}.${m}`, (y) => {
       const out = [];

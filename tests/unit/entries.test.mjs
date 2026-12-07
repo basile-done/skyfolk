@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { entryFacts, entryFiles, aboutProblems, ROOT, FIXTURE_ENTRIES, ENTRIES_SRC } from "../../dev/build.mjs";
+import { entryFacts, entryFiles, aboutProblems, ROOT, FIXTURE_ENTRIES } from "../../dev/build.mjs";
 import { T, BUILDS, card } from "./env.mjs";
 
 const { LOADER, SEASONS, DAY, DATE } = T;
@@ -166,10 +166,18 @@ describe("the build: entries/<id>.json", () => {
     no({ ...E, date: ["custom", "x"] }, /a rule of DATE as data/);
     no({ ...E, date: ["sometime"] }, /a rule of DATE as data/);
     no({ ...E, date: "7.7" }, /a rule of DATE as data/);
+    no({ ...E, date: ["toString"] }, /a rule of DATE as data/);
+    no({ ...E, date: ["hasOwnProperty", "fixed"] }, /a rule of DATE as data/);
+    // the rule is made and asked for a few years: whole days, or the build fails
+    no({ ...E, date: ["fixed", 7] }, /date: \["fixed",7\] gives no whole days in 2024: check its arguments against DATE\.fixed/);
+    no({ ...E, date: ["nthWeekday", 6] }, /gives no whole days/);
+    no({ ...E, date: ["weekdaysBefore", 1, 7, 0, 2] }, /date: DATE\.weekdaysBefore: nths: a list of whole numbers from 1/);
+    assert.equal(one({ ...E, date: ["weekdaysBefore", 1, 7, 0, [3, 2, 1]] })[0].date[0], "weekdaysBefore");
     no({ ...E, play: 1 }, /unknown key play/);
     no({ ...E, variant: "Two words" }, /variant: a short word/);
     no({ ...E, cultures: [] }, /cultures/);
-    no({ ...E, cultures: ["atlantis"] }, /unknown culture atlantis/);
+    no({ ...E, cultures: ["atlantis"] }, /cultures: unknown calendar "atlantis" \(romania, .*CULTURES in core\/80-seasons\.js\)/);
+    no({ ...E, cultures: ["toString"] }, /unknown calendar "toString"/);
     no({ ...E, region: undefined }, /region/);
     no({ ...E, region: ["nationwide", "Banat"] }, /stands alone/);
     no({ ...E, since: "0.3" }, /since/);
@@ -184,8 +192,7 @@ describe("the build: entries/<id>.json", () => {
     assert.match(aboutProblems({ ...data, days: [{ match: { which: "x" }, phases: { all: "a" } }] }, E.id, [E.id]).join(), /match\.which/);
     assert.match(aboutProblems(data, E.id, ["test-hello"]).join(), /is not a show of this build \(src\/seasons\/zz-again-rs\.js\) nor an entry/);
   });
-  test("no entry ships in src/entries/ yet; the fixture entry is read", () => {
-    assert.deepEqual(entryFiles([ENTRIES_SRC]), []);
+  test("the fixture entry is read", () => {
     assert.deepEqual(entryFiles([FIXTURE_ENTRIES]).map((e) => e.id), ["test-sundays-rs"]);
   });
   test("the fixtures build carries the fixture entry: in the calendar facts after the shows, its aka in the editor's search, and it plays test-hello's code", () => {

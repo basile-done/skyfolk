@@ -548,6 +548,12 @@ show's file:
 | `parts` | no | as a show's; without it, its show's parts (lengths and phases) |
 | `variant` | no | a short word (lower-case letters, digits, hyphens) your show may read as `ctx.variant` to draw this holiday its way |
 
+`since` follows the show rule above: the release it is built for, at most
+the next one after the version in `core/00-version.js` (a unit test,
+`tests/unit/shows.test.mjs`, checks it). While that version is 0.2.9, write
+`"0.2.10"`, not `"0.3.0"`; the commit that moves the version to 0.3.0 moves
+these with it.
+
 The build checks it as it checks a show's facts and fails on a bad one.
 Its snow caps are its show's. In the core the entry is a season of its own
 (`SEASONS`, `shows.holidays`, the overlap rule, the agenda, the editor's
@@ -1565,6 +1571,17 @@ seasons: { martisor-ro: false }          # switch one season off
 `card.playSeasonal("martisor-ro:after:1")` starts a window now with the same
 syntax. Forced (`seasonal_preview`, `playSeasonal(id)`) beats ignore the
 `seasons:` switches.
+
+A rule with several days a year (`DATE.weekdaysBefore`, `ctx.which`): a
+forced part plays the occurrence nearest the effective date, so to preview
+each one give its date as well, and the id without a part plays the real
+beat there (Materice 2027: Detinjci, Materice and Oci are the three Sundays
+before 7 January 2028):
+
+```yaml
+seasonal_preview: materice-rs
+preview: { date: 2027-12-19 }            # which 3 (Detinjci); 2027-12-26: 2 (Materice); 2028-01-02: 1 (Oci)
+```
 
 ### The conformance suites (automatic)
 
