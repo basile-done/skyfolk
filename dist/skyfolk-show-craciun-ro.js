@@ -5,7 +5,7 @@ export const id = "craciun-ro";
 export const helpers = ["sleigh","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, TREE_INSET, TREE_STAGES, blank, bob, breath, bringerPass, cardPass, castPass, defineSeason, dots, evening, flyby, follow, fr, frameHtml, giftArt, giftsUnder, grid, lazyArt, line, out, puff, px, rise, route, seasonFor, sleighAway, sleighPass, stamp, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
+const { $, DATE, DECOR, LOOKS, PAL, TREE_INSET, blank, bob, breath, bringerPass, cardPass, castPass, defineSeason, dots, evening, flyby, follow, fr, frameHtml, giftArt, giftsUnder, grid, lazyArt, line, out, puff, px, rise, route, seasonFor, sleighAway, sleighPass, stamp, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
 { // the show's own code
 // craciun-ro: Crăciun, 21–28 Dec: carollers carry the Steaua over the cards, sing and get covrigi, apples and nuts while a fir tree is decorated day by day (21–24); on Christmas Eve night and Christmas Day Santa walks the card tops and his sleigh drops gifts; 26–28 Dec Capra and Ursul dance from card to card with a drummer among the gift wrappings; looks follow the weather; snow caps in snow
 //
@@ -279,7 +279,6 @@ const BEAR_SNOW = BEAR.map((f) => dots(f, [[3, 1, "n"], [4, 1, "n"], [5, 1, "n"]
 // The fir (the tree family's), dressed a step a day: bare → lights →
 // baubles → the star on top; lights chasing through four colours.
 const XM_TREE = { topper: "star", lightColours: ["y", "r", "v", "i"], baubles: ["d", "u", "d", "u", "c", "c"] };
-const TREE_STAGES = 4; // bare, lights, baubles, star
 
 // The carollers' rewards, 9 × 7: a covrig (pretzel ring), an apple, nuts.
 const REWARDS = [
@@ -387,7 +386,6 @@ function keeper(run) {
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
   return () => { if (!real) return true; const b = now(); return !!b && (b.part === "day") === (b0.part === "day"); };
 }
-const TREE_INSET = 10, TREE_W = 34; // the family's tree: its inset from the card's edge, its width (px)
 const live = (d) => (d && !d.dead ? d : null);
 // The tree of this window (the tree family's, on one wide card's top-right
 // corner; made once per window), from stage; data.stage is how far it is
@@ -416,11 +414,12 @@ function rewardsFor(run) {
     },
   }));
 }
-// The fraction along card c where a reward may go near x (clear of the tree).
+// The fraction along card c where a reward may go near x (clear of the
+// tree: its decoration's width and the family's inset from the card's edge).
 function rewardFrac(run, c, x) {
   let f = (x - c.left) / c.width;
   const t = live(run.xmTree);
-  if (t && t.data.el === c.el) f = Math.min(f, 1 - (TREE_INSET + TREE_W + 14) / c.width);
+  if (t && t.data.el === c.el) f = Math.min(f, 1 - (TREE_INSET + t.w + 14) / c.width);
   return Math.max(0.08, Math.min(0.92, f));
 }
 // A reward pops onto card c at x (a bounce and a sparkle).
@@ -448,9 +447,11 @@ function earlierRewards(run, n) {
 // The day's unopened presents at the tree's foot (the tree family's
 // giftsUnder: beside it on its card, or on a card of their own), or the
 // afterglow's wrappings on the tree's card and one more (wrapsOn).
+// Without a tree (no card wide enough for it) the wrappings still lie on
+// the cards; the presents need the tree.
 function giftsFor(run, t, gifts) {
+  if (!gifts) return wrapsOn(run, { tree: t || undefined, colours: WRAP_COLOURS, keep: keeper(run) });
   if (!t) return null;
-  if (!gifts) return wrapsOn(run, { tree: t, colours: WRAP_COLOURS, keep: keeper(run) });
   if (!live(run.xmGifts)) run.xmGifts = giftsUnder(run, t, [sprites().gifts]);
   return run.xmGifts;
 }
@@ -714,7 +715,7 @@ defineSeason({
   internals: {
     UPPER, UPPER_B, PASS, SANTA, SNOW_ON, SHADES, overlay, SANTA_RIDER, SLEIGH_GIFTS, ART, sprites, santaPass,
     XM_PAL, KID_UP, kid, KIDS, drummer, STEAUA, STEAUA_WET, STAR_FOOT, STAR_AT, GOAT_HEAD, GOAT_OPEN, CAPRA, CAPRA_SNOW, BEAR, BEAR_SNOW,
-    XM_TREE, TREE_STAGES, WRAP_COLOURS, REWARDS, REWARD_KINDS, GIFTS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
+    XM_TREE, WRAP_COLOURS, REWARDS, REWARD_KINDS, GIFTS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
   },
 });
 } // end of the show's own code

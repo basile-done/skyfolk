@@ -5,7 +5,7 @@ export const id = "ignat-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, follow, fr, frameHtml, glowHtml, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, rise, route, sharedArt, shown, snowTop, stamp, sweat } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, follow, fr, frameHtml, glowHtml, lazyArt, line, out, ownCard, pickCard, puff, px, rise, route, sharedArt, shown, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat-ro: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap there and back (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -545,7 +545,7 @@ const LAP_SPARKLE = ["#ffd84a", "#f4a7b9"];
 function sparkles(run, el) {
   let k = 0;
   return follow(run, el, (p) => {
-    const line = keepClear(run.owner).y + 24;
+    const line = KEEP.y + 24; // the line as last measured: no layout read every half second
     for (let i = 0; i < 3; i++) {
       const s = document.createElement("div"), x = p.x - p.d * (p.w / 2 - 4) + (Math.random() - 0.5) * 14, y = Math.max(line, p.top + 2 + Math.random() * 8);
       s.className = "pt";

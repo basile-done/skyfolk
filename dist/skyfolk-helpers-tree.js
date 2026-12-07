@@ -38,11 +38,13 @@ const TREE_INSET = 10; // from the card's edge
 const TREE_CARD_MIN = 100; // the narrowest card a show may stand the tree on
 const TREE_CACHE_MAX = 24;
 // The lights' glow: a disc as wide as the fir and 15 px more on each side,
-// its middle low enough that the glow seen at its fullest (the core's
-// lantern glow fades out at 0.35 of its size from the middle and pulses up
-// to 1.06 times) never rises above the decoration's box: a box lowered to
-// the keep-clear line keeps its glow under the line too.
-const TREE_GLOW_REACH = 0.375; // of the glow's size, from its middle: past 0.35 × 1.06
+// its middle low enough that the glow seen at its fullest never rises above
+// the decoration's box: a box lowered to the keep-clear line keeps its glow
+// under the line too. The core's lantern glow is a round element whose
+// gradient (a bare `circle`: to the farthest corner) fades out at 0.495 of
+// its size from the middle, so it can be seen to its edge, 0.5, and it
+// pulses up to 1.06 times.
+const TREE_GLOW_REACH = 0.53; // of the glow's size, from its middle: 0.5 × 1.06
 const treeGlowHtml = (s) => { const size = s.w + 30; return glowHtml(size, s.w / 2, Math.max(s.h / 2, Math.ceil(size * TREE_GLOW_REACH))); };
 // Coming in, the tree grows from its foot and the things on the cards fade
 // in with a small settle at the foot: never above the box they rest in (a
