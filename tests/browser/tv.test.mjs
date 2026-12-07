@@ -700,7 +700,7 @@ const tabWalk = async (p) => {
     });
     if (r.k < 0) {
       if (r.page) {
-        // the focus dropped to the page (the todo below): noted, and the walk
+        // the focus dropped to the page (the test below fails then): noted, and the walk
         // goes on from the next control, focused by hand, so the rest of the
         // editor is still walked
         const next = order.at(-1) + 1;
@@ -745,7 +745,7 @@ const edTest = (name, fn, s, o = {}) => test(name, { timeout: o.timeout || 30000
 
 describe("the editor by remote", () => {
   // the Tab walk of each profile, made once: the Tab test's, which the
-  // focus-drop todo reads (it walks again only if that test did not get as far)
+  // focus-drop test reads (it walks again only if that test did not get as far)
   const walks = new Map();
   for (const s of INPUT) {
     edTest(`${s.name}: spatial navigation is on (arrows move the focus between elements of the page)`, async (p) => {
@@ -792,15 +792,14 @@ describe("the editor by remote", () => {
       assert.deepEqual(await p.evaluate(() => [$focus() === $pv, $pv.getAttribute("aria-expanded")]), [true, "false"], "closed, the focus back on ▶");
     }, s);
 
-    // A finding of this suite (kept as a todo, the card is not changed here):
-    // Tab from the "Shows on" switch drops the focus to the page. Leaving a
-    // form slot re-renders the editor (focusout → render()), which redraws
-    // the country blocks (cals.replaceChildren) while the browser is moving
-    // the focus to their first button; the next Tab goes on from there.
+    // A finding of this suite, fixed in 0.3.0 (#107): Tab from the "Shows on"
+    // switch dropped the focus to the page, because leaving a form slot
+    // re-rendered the editor and replaced the country buttons while the
+    // browser was moving the focus to the first one.
     edTest(`${s.name}: Tab through the editor never drops the focus to the page`, async (p, had) => {
       const w = had || (await tabWalk(p));
       assert.deepEqual(w.lost, [], "the focus stays in the editor");
-    }, s, { todo: "the editor's re-render on leaving a form slot replaces the next control while the focus moves to it", ready: () => walks.get(s.name) });
+    }, s, { ready: () => walks.get(s.name) });
 
     // Every button and fold-away header (summary) of the editor, with every
     // section open, one row open (its parts, "Copy preview link") and one
