@@ -3,7 +3,7 @@
 // orange; on the 23rd the mother at the stove; on the 24th by day the
 // bolo-rei and the sweets carried to the table, from dusk the dish of cod and
 // the cruet; on the 25th the presents under the tree (the child takes one),
-// the roast; on the 26th the wrappings. Scrolling, dialogs, keep-clear and
+// the roupa-velha at the stove, the roast; on the 26th the wrappings. Scrolling, dialogs, keep-clear and
 // teardown: the conformance suites and the tree and sleigh families' own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -83,6 +83,15 @@ describe("natal-pt", () => {
     assert.ok(await holds(p, "crianca"), "the present in the child's hands");
     assert.deepEqual(await ctxOf(p), ["day", 1, "dawn"]);
   }, { mode: "window", cfg: cfg("day:1", "rainy", "dawn"), timeout: 120000 });
+
+  h.test("25 Dec in the morning, in rain: the mother fries the roupa-velha; two presents left", async (p) => {
+    await until(p, () => T.decor("fogao").length === 1 && T.decor("mesa").length === 1, null, 15000);
+    assert.deepEqual(await stops(p, "fogao"), [2]);
+    assert.deepEqual(await stops(p, "mesa"), [5]);
+    assert.deepEqual(await row(p), [2, 0, 0]);
+    await seen(p, actor("mae"));
+    assert.deepEqual(await ctxOf(p), ["day", 1, "morning"]);
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "morning"), timeout: 120000 });
 
   h.test("25 Dec in the afternoon: the father carries the roast to the table", async (p) => {
     await until(p, () => T.decor("mesa").length === 1, null, 15000);

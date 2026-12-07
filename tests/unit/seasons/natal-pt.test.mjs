@@ -1,8 +1,8 @@
 // Natal in Portugal: the window on the calendar (lead-up 22–23 Dec, the days
 // 24–25 Dec, afterglow 26 Dec), the scene each part and phase plays, what
 // the stand, the table and the stove show as each scene starts, the
-// weather's touches, and the sprite and content rules (no text; the stand
-// holds saucers and oranges only; no drink drawn).
+// weather's touches, and the sprite and content rules (only the show's own
+// cast and props; nothing written; the tree's lights and balls, no topper).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +11,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "natal-pt";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, PEOPLE, POSES, MESA, FOGAO, ESCADA, STAND, GIVE, LAID, BOLO_ON, SWEETS_ON, COD_ON, CRUET_ON, CLEARED, ROAST_ON, PAN_EMPTY, FRYING, LEFTOVERS, FRIED, BARE, WHEAT, ORANGES_ON, plan, weatherOf } = I;
+const { ART, NT_TREE, PEOPLE, POSES, MESA, FOGAO, ESCADA, STAND, GIVE, LAID, BOLO_ON, SWEETS_ON, COD_ON, CRUET_ON, CLEARED, ROAST_ON, PAN_EMPTY, FRYING, LEFTOVERS, FRIED, BARE, WHEAT, ORANGES_ON, plan, weatherOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const c = (part, phase, o = {}) => plan({ part, phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, daysToDay: 0, daysFromDay: 0, ...o });
@@ -70,8 +70,8 @@ describe("natal-pt: the scene per part and phase", () => {
     for (const o of [{ phase: "dusk" }, { phase: "night" }, { phase: "night", rising: false }]) assert.deepEqual([c("day", o.phase, { ...D24, ...o }).scene, c("day", o.phase, { ...D24, ...o }).table], ["consoada", SWEETS_ON]);
     for (const phase of PHASES) assert.equal(c("day", phase, D24).gifts, 0, "no presents before the 25th");
   });
-  test("25 Dec: presents under the tree from the small hours; the child takes one at dawn; roupa-velha in the morning; the roast after", () => {
-    assert.deepEqual(c("day", "night", { ...D25, rising: true }), { scene: "sossego", stand: ORANGES_ON, gifts: 3, table: CRUET_ON, stove: null, wraps: false });
+  test("25 Dec: no presents in the small hours; from dawn they are under the tree and the child takes one; roupa-velha in the morning; the roast after", () => {
+    assert.deepEqual(c("day", "night", { ...D25, rising: true }), { scene: "sossego", stand: ORANGES_ON, gifts: 0, table: CRUET_ON, stove: null, wraps: false });
     assert.deepEqual(c("day", "dawn", D25), { scene: "presentes", stand: ORANGES_ON, gifts: 3, table: CLEARED, stove: null, wraps: false });
     assert.deepEqual(c("day", "morning", D25), { scene: "roupa-velha", stand: ORANGES_ON, gifts: 2, table: CLEARED, stove: LEFTOVERS, wraps: false });
     for (const o of [{ phase: "afternoon" }, { phase: "dusk" }, { phase: "night", rising: false }]) assert.deepEqual(c("day", o.phase, { ...D25, ...o }), { scene: "assado", stand: ORANGES_ON, gifts: 2, table: CLEARED, stove: null, wraps: false });
@@ -123,11 +123,12 @@ describe("natal-pt: the pictures", () => {
       assert.equal(ART[`${who}Snow`].ring, false);
     }
   });
-  test("content: no gift-bringer, no sleigh, nothing to drink, no midnight scene of a church", () => {
+  test("content: only the show's own cast and props; nothing written; the tree's lights and balls, no topper", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/natal-pt.js", import.meta.url), "utf8");
     const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-    assert.doesNotMatch(code, /sleighPass|sleighAway|sleighArt|churchRows|plainCross/);
-    assert.doesNotMatch(code, /wine|vinho|licor|liqueur|glass|copo/i);
-    assert.deepEqual(Object.keys(ART).filter((k) => /santa|noel|menino|pai-natal|bringer|igreja|church/i.test(k)), []);
+    assert.doesNotMatch(code, /sleighPass|sleighAway|sleighArt|churchRows|plainCross|textOn|fillText/);
+    const PROPS = ["pires", "laranja", "doces", "bolo", "bacalhau", "assado", "tapado", "galheta", "mesa", "fogao", "escada"];
+    assert.deepEqual(Object.keys(ART).sort(), [...PEOPLE, ...PEOPLE.map((w) => `${w}Snow`), ...PROPS].sort());
+    assert.equal(NT_TREE.topper, "none");
   });
 });

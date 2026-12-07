@@ -10,12 +10,12 @@
 // (s51, s52); the fried sweets, slices of soaked bread and filhós, fried and
 // dusted with sugar and cinnamon, and the ring-shaped bolo-rei (s51, s52),
 // made ahead of the supper (s51); wheat sown in saucers to sprout, set with
-// oranges on the steps of a stand at home (s51, s66); on the 25th, a public
+// oranges on the steps of a stand at home (s51); on the 25th, a public
 // holiday (s1), the leftovers fried up as roupa-velha and a roast of kid,
 // lamb or turkey (s51, s52); the decorations kept up into January (s30).
-// The stand holds the saucers and the oranges and nothing else. The presents
-// are simply there under the tree on the morning of the 25th. The tree has
-// the family's coloured lights, its balls and its gold star. No drink is drawn.
+// The stand holds the saucers and the oranges. The presents are simply there
+// under the tree on the morning of the 25th. The tree has the family's
+// coloured lights and its balls.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
 //   lead, 22 Dec: the wheat (the grandmother sets a saucer of green wheat on
@@ -26,7 +26,7 @@
 //     brings the bolo-rei, the child the plate of sweets); from dusk the
 //     consoada (the mother brings the dish of cod, the father the cruet).
 //   day, 25 Dec: in the small hours (still the night of the 24th) the quiet
-//     walk, the presents already under the tree; at dawn the child takes
+//     walk; from dawn the presents under the tree, and the child takes
 //     one; in the morning the roupa-velha at the stove; from the afternoon
 //     the roast carried to the table.
 //   after, 26 Dec: the wrappings on the cards; the grandmother brings the
@@ -41,7 +41,7 @@
 const NT_PAL = {
   ...PAL,
   W: "#fbf8ef", P: "#d9d4c6", O: "#f08a1c", G: "#7cc04a", D: "#2f7a3a", Y: "#e0a93e", T: "#8a5226",
-  X: "#efe4c8", R: "#a5582a", Q: "#c2b13c", Z: "#3b3a40", M: "#8c8a94", N: "#6e4426", J: "#c39a66",
+  X: "#efe4c8", R: "#a5582a", Q: "#a8962a", Z: "#3b3a40", M: "#8c8a94", N: "#6e4426", J: "#a87a48",
 }; // W cloth, P plate and its shade, O orange, G D wheat, Y fried gold, T cinnamon, X salt cod, R roast, Q olive oil, Z M iron, N wood, J the stand's pale wood
 const WHO = {
   avo: { H: "#c9c9cf", C: "#2c2a30", A: "#4b4552", L: "#2c2a30", B: "#4a3020" }, // grey bun, black dress, a dark shawl
@@ -127,7 +127,7 @@ const BOLO = ["..r.e.y..", ".YeYYrYY.", "YYYYYYYYY", "PPPPPPPPP"]; // the bolo-r
 const BACALHAU = ["..e.n.l...", ".eeXXnyll.", "eeXXXXXlle", "PPPPPPPPPP"]; // salt cod, an egg, potatoes, cabbage
 const ASSADO = ["...RRRR...", "..RRlRRRR.", ".RRRRRRRRR", "PPPPPPPPPP"]; // the roast
 const TAPADO = ["....ZZ....", "..MMMMMM..", ".MMMMMMMM.", "PPPPPPPPPP"]; // under a lid
-const GALHETA = [".Z.", ".Q.", "QQQ", "QQQ", "QQQ"]; // the olive-oil cruet
+const GALHETA = [".ZZ.", ".QQ.", "QQQQ", "QQQQ", "QQQQ"]; // the olive-oil cruet
 
 // The table, 34 × 11: a white cloth with a red-stitched edge. Frames: 0 laid,
 // 1 the bolo-rei on it, 2 the sweets too, 3 the dish of cod in the middle, 4
@@ -137,7 +137,7 @@ const MESA_BASE = [
   ...Array.from({ length: 4 }, () => "..N" + ".".repeat(28) + "N.."),
 ];
 const PLATES = [[13, 4, "P"], [14, 4, "P"], [15, 4, "P"], [18, 4, "P"], [19, 4, "P"], [20, 4, "P"]];
-const MESA_AT = { bolo: [BOLO, 1, 1], doces: [DOCES, 26, 1], bacalhau: [BACALHAU, 12, 1], galheta: [GALHETA, 23, 0], assado: [ASSADO, 12, 1] };
+const MESA_AT = { bolo: [BOLO, 1, 1], doces: [DOCES, 26, 1], bacalhau: [BACALHAU, 12, 1], galheta: [GALHETA, 22, 0], assado: [ASSADO, 12, 1] };
 const mesaOf = (list) => list.reduce((rows, k) => stamp(rows, MESA_AT[k][0], MESA_AT[k][1], MESA_AT[k][2]), dots(MESA_BASE, PLATES));
 const MESA = [[], ["bolo"], ["bolo", "doces"], ["bolo", "doces", "bacalhau"], ["bolo", "doces", "bacalhau", "galheta"], ["bolo", "doces"], ["bolo", "doces", "assado"]].map(mesaOf);
 const LAID = 0, BOLO_ON = 1, SWEETS_ON = 2, COD_ON = 3, CRUET_ON = 4, CLEARED = 5, ROAST_ON = 6;
@@ -159,13 +159,13 @@ const FOGAO = FOGAO_PAN.map((bits, f) => {
 const PAN_EMPTY = 0, FRYING = 1, LEFTOVERS = 2, FRIED = 3;
 
 // The stand at the foot of the tree, 24 × 14: three steps, a white cloth
-// on each, the wood below. Frames: 0 bare, 1 saucers of green wheat on the
+// on each, the wood below, its ends dark. Frames: 0 bare, 1 saucers of green wheat on the
 // upper two steps, 2 oranges on the top and the bottom step too.
 const ESCADA_BASE = (() => {
   const g = grid(24, 14), rows = () => out(g);
   [[8, 15, 4], [4, 19, 8], [0, 23, 12]].forEach(([a, b, y0]) => {
     const was = rows();
-    for (let x = a; x <= b; x++) for (let y = y0; y <= 13; y++) if (was[y][x] === ".") px(g, x, y, y === y0 ? "W" : y === y0 + 1 ? "N" : "J");
+    for (let x = a; x <= b; x++) for (let y = y0; y <= 13; y++) if (was[y][x] === ".") px(g, x, y, y === y0 ? "W" : y === y0 + 1 || x === a || x === b ? "N" : "J");
   });
   return rows();
 })();
@@ -188,7 +188,7 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
-const NT_TREE = { stage: 3, topper: "star", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "u"] };
+const NT_TREE = { stage: 3, topper: "none", lightColours: ["r", "y", "v", "i"], baubles: ["r", "y", "u"] };
 const GIFTS = [["r", "y"], ["u", "n"], ["#2f7a3a", "y"]];
 function weatherOf(ctx) {
   const f = ctx.family;
@@ -208,7 +208,7 @@ function plan(ctx) {
     if (small) return { ...base, scene: "sossego" };
     return evening(ctx) ? { ...base, scene: "consoada", table: SWEETS_ON } : { ...base, scene: "mesa", table: LAID };
   }
-  if (small) return { ...base, scene: "sossego", table: CRUET_ON, gifts: 3 };
+  if (small) return { ...base, scene: "sossego", table: CRUET_ON };
   if (ctx.phase === "dawn") return { ...base, scene: "presentes", table: CLEARED, gifts: 3 };
   if (ctx.phase === "morning") return { ...base, scene: "roupa-velha", table: CLEARED, stove: LEFTOVERS, gifts: 2 };
   return { ...base, scene: "assado", table: CLEARED, gifts: 2 };
