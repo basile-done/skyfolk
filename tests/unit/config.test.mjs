@@ -2,7 +2,7 @@
 // feels-like), preview merge semantics and the strip text.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T, card, hass, paint } from "./env.mjs";
+import { T, card, hass, paint, fake } from "./env.mjs";
 
 const { SF, SHOW } = T;
 
@@ -16,7 +16,7 @@ describe("setConfig", () => {
   });
   test("defaults, and given keys win", () => {
     const el = card();
-    assert.deepEqual(el._config, { sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
+    assert.deepEqual(el._config, { sun: "sun.sun", sky: true, intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3, entity: "weather.test" });
     assert.equal(card({ sun: "sun.other", seasonal: false })._config.sun, "sun.other");
     assert.equal(card({ seasonal: false })._config.seasonal, false);
   });
@@ -389,5 +389,87 @@ describe("the Skyfolk card in the dashboard's configuration", () => {
     assert.equal(T.dashReadOnly({ mode: "generated", config: { views: [] } }), "generated");
     assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] }, rawConfig: { strategy: { type: "x" } } }), "strategy");
     assert.equal(T.dashReadOnly(null), null);
+  });
+});
+
+// Shows without the sky (docs/DECISIONS.md, "Shows without the sky"): the
+// option, its preview, and what the card paints and takes away.
+describe("the sky off (sky: false)", () => {
+  const root = () => document.documentElement.style;
+  const VARS = ["--lovelace-background", "--ha-panel-background", "--app-header-text-color", "--app-header-background-color", "--ha-heading-card-title-color", "--ha-heading-card-subtitle-color"];
+  const vars = () => Object.fromEntries(VARS.map((k) => [k, root().getPropertyValue(k)]).filter(([, v]) => v));
+  const NIGHT = "snowy|night|false|freezing";
+  // a live card as the layer's rules see it (connected, drawing)
+  const liveCard = (cfg) => ({ _connected: true, _off: false, _config: T.cardSettings(cfg), _overrides: () => null });
+  const clean = () => { T.SkyfolkCard._live.clear(); T.SkyfolkCard._unsky(); for (const k of VARS) root().removeProperty(k); };
+  test("a setting of version 1, on by default; only false turns it off", () => {
+    assert.equal(T.SETTINGS.sky, 1);
+    assert.equal(T.CONFIG_DEFAULTS.sky, true);
+    assert.equal(T.cardSettings({}).sky, true);
+    assert.equal(T.cardSettings({ sky: false }).sky, false);
+    for (const v of [true, 0, "false", "no", null, "off"]) assert.equal(T.cardSettings({ sky: v }).sky, true, JSON.stringify(v));
+    assert.equal(card({ sky: false })._config.sky, false);
+    assert.equal(T.versionsFor({ sky: false }), null, "version 1: no versions entry");
+  });
+  test("skyOn: the option, and a preview's sky winning over it (YAML preview, setPreview)", () => {
+    const on = card({}, hass("sunny", { temperature: 10 })), off = card({ sky: false }, hass("sunny", { temperature: 10 }));
+    assert.equal(T.skyOn(on), true);
+    assert.equal(T.skyOn(off), false);
+    off.setPreview({ sky: 1 });
+    assert.equal(T.skyOn(off), true, "setPreview's sky: 1 turns it on");
+    on.setPreview({ sky: false });
+    assert.equal(T.skyOn(on), false);
+    on.setPreview({ sky: "0" });
+    assert.equal(T.skyOn(on), false);
+    on.setPreview({ sky: "maybe" });
+    assert.equal(T.skyOn(on), true, "anything else leaves the option");
+    assert.equal(T.skyOn(card({ sky: false, preview: { sky: true } })), true, "YAML preview");
+    assert.equal(T.skyOn(card({ preview: { sky: 0 } })), false);
+    assert.equal(T.skyOn(null), true);
+  });
+  test("paint: nothing with the sky off; no layer, no variables", () => {
+    clean();
+    try {
+      T.SkyfolkCard.prototype._paint.call({ _connected: true, _config: T.cardSettings({ sky: false }) }, NIGHT);
+      assert.equal(fake.layer(), null);
+      assert.deepEqual(vars(), {});
+      paint({}, NIGHT);
+      assert.ok(fake.layer(), "the sky on paints");
+      assert.equal(vars()["--lovelace-background"], "transparent");
+    } finally { clean(); }
+  });
+  test("the layer lives while a live card has the sky on; turned off it goes with its variables at once", () => {
+    clean();
+    try {
+      const a = liveCard({}), b = liveCard({ sky: false });
+      T.SkyfolkCard._live.add(a).add(b);
+      paint({}, NIGHT);
+      T.SkyfolkCard._skyCheck();
+      assert.ok(fake.layer(), "a card with the sky off never takes away another card's");
+      assert.equal(vars()["--app-header-text-color"], "#f2f5f8");
+      a._config = T.cardSettings({ sky: false });
+      T.SkyfolkCard._skyCheck();
+      assert.equal(fake.layer(), null, "no live card wants it: gone");
+      assert.deepEqual(vars(), {}, "the backdrops and the text colours restored");
+    } finally { clean(); }
+  });
+  test("a page whose cards all have the sky off never touches the theme's own values", () => {
+    clean();
+    try {
+      root().setProperty("--lovelace-background", "url(/local/garden.jpg)");
+      root().setProperty("--app-header-text-color", "#123456");
+      T.SkyfolkCard._live.add(liveCard({ sky: false }));
+      T.SkyfolkCard._skyCheck();
+      T.SkyfolkCard._remove();
+      assert.deepEqual(vars(), { "--lovelace-background": "url(/local/garden.jpg)", "--app-header-text-color": "#123456" });
+    } finally { clean(); }
+  });
+  test("the strip with the sky off: the same text and icon, the card's key kept", () => {
+    const h = hass("rainy", { temperature: 11, humidity: 90, wind_speed: 30 }), on = card({}, h), off = card({ sky: false }, h);
+    for (const sel of [".t", ".s"]) assert.equal(off.shadowRoot.querySelector(sel).textContent, on.shadowRoot.querySelector(sel).textContent, sel);
+    assert.equal(off.shadowRoot.querySelector("ha-icon").getAttribute("icon"), "mdi:weather-rainy");
+    assert.equal(off._key, on._key);
+    const ctx = (c) => ({ ...T.seasonCtx(c), date: null });
+    assert.deepEqual(ctx(off), ctx(on), "the shows see the same weather");
   });
 });

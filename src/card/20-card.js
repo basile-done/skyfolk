@@ -103,7 +103,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles, c.sky]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();
@@ -190,11 +190,18 @@ class SkyfolkCard extends HTMLElement {
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
-    const existing = document.getElementById(LAYER_ID);
-    // Repaint also when the layer is missing or stale (self-heal).
-    if (this._key !== key || !existing || existing.dataset.key !== key) {
+    if (skyOn(this)) {
+      const existing = document.getElementById(LAYER_ID);
+      // Repaint also when the layer is missing or stale (self-heal).
+      if (this._key !== key || !existing || existing.dataset.key !== key) {
+        this._key = key;
+        this._paint(key);
+      }
+    } else {
+      // The sky off (docs/DECISIONS.md, "Shows without the sky"): nothing
+      // painted; the layer goes when no other live card wants it.
       this._key = key;
-      this._paint(key);
+      if (this._connected) SkyfolkCard._skyCheck();
     }
     // strip
     const icon = this.shadowRoot.querySelector("ha-icon");
@@ -298,7 +305,7 @@ class SkyfolkCard extends HTMLElement {
         SkyfolkCard._live.delete(this);
         if (SHOW.run && SHOW.run.owner === this) SHOW.stop();
         if (SkyfolkCard._live.size === 0) SkyfolkCard._remove();
-        else { SHOW.arm(); DECOR.sync(); }
+        else { SkyfolkCard._skyCheck(); SHOW.arm(); DECOR.sync(); }
       }
       if (this._hass) this._notice();
     } else if (this._off !== false) {
@@ -334,12 +341,13 @@ class SkyfolkCard extends HTMLElement {
       if (SkyfolkCard._live.size === 0) return SkyfolkCard._remove();
       // Another instance carries on with a fresh window.
       if (SHOW.run && !SHOW.run.owner.isConnected) { SHOW.stop(); SHOW.arm(); }
+      SkyfolkCard._skyCheck(); // the others may all have the sky off
       DECOR.sync();
     }, 300);
   }
 
   _paint(key) {
-    if (!this._connected || this._off) return;
+    if (!this._connected || this._off || !skyOn(this)) return;
     const [condition, phase, darkStr, band] = key.split("|");
     const dark = darkStr === "true";
     const layer = SkyfolkCard._layer();
@@ -406,15 +414,36 @@ class SkyfolkCard extends HTMLElement {
   static _remove() {
     SHOW.stop();
     DECOR.stop();
-    const el = document.getElementById(LAYER_ID);
+    SkyfolkCard._unsky();
+  }
+
+  // The sky layer, its style and the variables it set on <html> taken away.
+  // Only where this build's layer is on the page: a page whose cards all
+  // have the sky off never had them, and the theme's own values stay.
+  static _unsky() {
+    const el = document.getElementById(LAYER_ID), st = document.getElementById(LAYER_ID + "-style");
+    if (!el && !st) return;
     if (el) el.remove();
-    const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     document.documentElement.style.removeProperty("--lovelace-background");
     document.documentElement.style.removeProperty("--ha-panel-background");
     SkyfolkCard._textVars(false);
+  }
+
+  // Does a live card that is drawing have the sky on (skyOn)? The layer
+  // lives while one does.
+  static _skyWanted() {
+    for (const c of SkyfolkCard._live) if (!c._off && c._connected && skyOn(c)) return true;
+    return false;
+  }
+
+  // The sky turned off on a card, or a card with the sky on gone: the layer
+  // and its variables go at once when no live card wants the sky any more;
+  // a card with the sky off never takes away another card's.
+  static _skyCheck() {
+    if (!SkyfolkCard._skyWanted()) SkyfolkCard._unsky();
   }
 
   getCardSize() {

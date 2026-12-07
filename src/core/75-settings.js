@@ -11,12 +11,12 @@
 // The stored side: `versions: { <setting>: n }` in the card's YAML, only for
 // a setting whose version is above 1 (no entry means 1).
 const SETTINGS = Object.freeze({
-  entity: 1, sun: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
+  entity: 1, sun: 1, sky: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
   seasonal: 1, "shows.cultures": 1, "shows.holidays": 1, "shows.everyday": 1,
   breaks: 1, play_minutes: 1, break_minutes: 1, puddles: 1, seasonal_preview: 1, preview: 1,
 });
 // The options' defaults (setConfig fills them in; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", sky: true, intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
 // The sky's three strengths: whole percents from lowest to highest (100 is
 // the sky as drawn). The card turns them into its factors (percent / 100).
 const SKY_PERCENT = Object.freeze({ intensity: Object.freeze([30, 150]), band_strength: Object.freeze([50, 160]), phase_strength: Object.freeze([30, 150]) });
@@ -94,13 +94,32 @@ function bandsOf(v) {
 // The options a card plays by: the stored configuration gated by version
 // (settingsGate), the defaults filled in, and the numbers checked again
 // (whole minutes 1 to 99, whole-degree bands, the sky's three strengths
-// whole percents in SKY_PERCENT). `breaks` is on only when it is true. Never throws on a value; the shape of `shows` is checked by setConfig.
+// whole percents in SKY_PERCENT). `breaks` is on only when it is true;
+// `sky` is off only when it is false (docs/DECISIONS.md, "Shows without the
+// sky"). Never throws on a value; the shape of `shows` is checked by setConfig.
 function cardSettings(raw, table = SETTINGS) {
   const c = { ...CONFIG_DEFAULTS, ...settingsGate(raw, table).config };
   c.breaks = c.breaks === true;
+  c.sky = c.sky !== false;
   c.play_minutes = wholeIn(c.play_minutes, CONFIG_DEFAULTS.play_minutes);
   c.break_minutes = wholeIn(c.break_minutes, CONFIG_DEFAULTS.break_minutes);
   for (const k of Object.keys(SKY_PERCENT)) c[k] = wholeIn(c[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]);
   if (c.bands !== undefined) { const b = bandsOf(c.bands); if (b) c.bands = b; else delete c.bands; }
   return c;
+}
+// ---------------------------------------------------------------- the sky on or off
+// Is the sky on for card o (docs/DECISIONS.md, "Shows without the sky")?
+// A preview's `sky` (the address token sky:0 or sky:1, sf_sky, setPreview(),
+// YAML `preview:`) wins over the option, as `puddles` does: false, 0, "0"
+// or "false" turn it off, true, 1, "1" or "true" on; anything else leaves
+// the option. The option `sky` is off only when it is false. Never throws.
+function skyOn(o) {
+  try {
+    const v = (o && typeof o._overrides === "function" && o._overrides()) || {};
+    if (v.sky === false || v.sky === 0 || v.sky === "0" || v.sky === "false") return false;
+    if (v.sky === true || v.sky === 1 || v.sky === "1" || v.sky === "true") return true;
+    return !(o && o._config && o._config.sky === false);
+  } catch (e) {
+    return true;
+  }
 }

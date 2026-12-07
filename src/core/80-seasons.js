@@ -480,11 +480,12 @@ function seasonCtx(o) {
   };
 }
 // How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
-// forced by a preview's puddles); 0 with puddles: false, before any state,
+// forced by a preview's puddles); 0 while the puddles are off (puddlesOn:
+// puddles: false, or the sky off without puddles: true), before any state,
 // or on any error.
 function wetOf(o) {
   try {
-    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+    return typeof o._overrides !== "function" || !puddlesOn(o) ? 0 : PUDDLES.state(o).level || 0;
   } catch (e) {
     return 0;
   }
