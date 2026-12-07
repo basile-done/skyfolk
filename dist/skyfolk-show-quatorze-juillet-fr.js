@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, show file "quatorze-juillet-fr": built from src/seasons/quatorze-juillet-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "quatorze-juillet-fr": built from src/seasons/quatorze-juillet-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "quatorze-juillet-fr";
 export const helpers = ["fireworks","route","spots","tiles"];
 export default function (K) {

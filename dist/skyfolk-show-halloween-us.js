@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, show file "halloween-us": built from src/seasons/halloween-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "halloween-us": built from src/seasons/halloween-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "halloween-us";
 export const helpers = ["spots","trail","wind"];
 export default function (K) {
