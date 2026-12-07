@@ -1,11 +1,11 @@
-// djurdjevdan-rs: Đurđevdan, St George's Day, the great spring feast (Serbia, 6 May; lead-up 5 May, the eve: a young woman picks herbs and flowers on a card, feeds a handful to the cow and at dusk sits weaving a wreath; the day: before sunrise the wreaths go on the gate and round the cow's neck, at dawn a young man catches the drops of a turning mill wheel in a jug and splashes his face while she washes hers in herb water, by day the two take turns on a rope swing under a tree, in the evening a child takes the wreath down from the gate; under a storm or hail the swing is left and a bundle of straw is burned against the hail)
+// djurdjevdan-rs: Đurđevdan, St George's Day, the great spring feast (Serbia, 6 May; lead-up 5 May, the eve: a young woman picks herbs and flowers on a card, feeds a handful to the cow and at dusk sits weaving a wreath; the day: before sunrise the wreaths go on the gate and round the cow's neck, at dawn a young man catches the drops of a turning mill wheel in a jug and splashes his face while she washes hers in herb water, by day the two take turns on a rope swing under a tree, in the evening a child takes the wreath down from the gate; in rain, a storm or hail only one short turn on the swing)
 //
 // The folk day only, from the heritage register and the press (the show's
 // research notes): on the eve herbs and flowers are gathered, some fed to
 // the cattle, the rest woven into wreaths for the cattle and the house;
-// on the day the wreaths go up at dawn, faces are washed in herb water,
-// the young bathe by a mill wheel and take its drops home, a willow twig
-// is tied round the waist, the young swing from trees, and in the evening
+// on the day the wreaths go up, faces are washed in herb water, the young
+// bathe by a mill wheel and take its drops home, a willow twig is tied
+// round the waist, the young swing from trees, and in the evening
 // children take the wreaths down. The saint and the dragon are not drawn
 // (no rider, no icon, no church); the three people are ordinary people of
 // today, with nothing that marks a group by its dress; the cow is fed and
@@ -13,17 +13,20 @@
 // white and violet flowers (never Sânziene's yellow), and the mill wheel
 // and the swing are what this day has and no other show.
 //
-// plan(ctx) picks the scene from the part and the time of day alone (and a
-// storm or hail by day), and everything the weather changes; nothing is
+// plan(ctx) picks the scene from the part and the time of day alone, and
+// everything the weather changes; nothing is
 // kept between sequences: each starts its things in their first state.
-//   eve   small hours, dusk, evening: weave; dawn, morning, afternoon: gather
-//   day   small hours: hang; dawn: mill; morning, afternoon: swing (straw
-//         in a storm or hail); dusk, evening: down
-// The weather lore of the day comments on the real sky: snow is winter and
-// spring meeting, a storm or hail brings out the straw. The shared looks on
-// every figure (umbrella, snow, a lantern at night and in fog, shades or
-// sweat, breath, a hurry); the wind sways the herbs, the wreath on the gate
-// and the swing; on the day everyone wears the willow twig at the waist.
+//   eve   small hours: watch (the show's own: she looks over the clumps
+//         she will pick, the basket still empty); dawn, morning, afternoon:
+//         gather; dusk, evening: weave
+//   day   small hours: hang; dawn: mill; morning, afternoon: swing (one
+//         short turn in rain, a storm, hail or exceptional weather);
+//         dusk, evening: down
+// Snow on the day is winter and spring meeting, as the day is said to be.
+// The shared looks on every figure (umbrella, snow, a warm glow at night
+// and in fog, shades or sweat, breath, a hurry); the wind sways the herbs,
+// the wreath on the gate and the swing; on the day everyone wears the
+// willow twig at the waist.
 
 // ---- palette (PAL plus the show's own; K is the waist: the clothes on the eve, the willow twig on the day)
 const DJ_PAL = {
@@ -38,8 +41,6 @@ const DJ_PAL = {
   C: "#b9824f", // the cow (tan)
   L: "#efdcb8", // its face and patches (cream)
   M: "#d9a3a0", // its muzzle
-  q: "#e0c06a", // straw
-  Q: "#b28d3c", // straw, shade
   W: "#d8ecfa", // spray
   K: "#6f4e7c",
 };
@@ -100,30 +101,33 @@ const F = { JUMP: 4, SLIP: 5, CROUCH: 6, SIT: 7, SIT2: 8, UP: 9, WASH: 10, OFFER
 const snowOf = (frames) => snowTop(frames, { rel: true, maxRow: 2 });
 const shadesOf = (frames) => shadesOn(frames, shadesAt([], true));
 
-// ---- the cow, 22 × 14, facing right: 0 standing, 1 grazing, 2 lying;
-// 3–5 the same with the wreath round its neck (green, white and violet).
+// ---- the cow, 22 × 14, facing right: light horns, cream patches, a tail
+// with a dark tuft, a pink udder. 0 standing, 1 grazing, 2 lying (the head
+// up, the horns clear of the back); 3–5 the same with the wreath hanging
+// round its neck (a ring of green with white and violet flowers).
 const COW_STAND = [
-  ".................w..w.", "................CCCCC.", "...............CCCkCC.", "..CCCCCCCCCCCCCCLLLLL.", ".CCCCCCCCCCCCCCCLLLMM.",
-  "aCCLLCCCCCCCCCCCLLLMM.", "aCCCCCCCCLLCCCCC......", "kCCCCCCCCLLCCCCC......", "..CCCCCCCCCCCCC.......", "..CCCCCCCCCCCCC.......",
-  "..CC.CC....CC.CC......", "..CC.CC....CC.CC......", "..CC.CC....CC.CC......", "..kk.kk....kk.kk......",
+  "................l...l.", "................CCCCC.", "..............aCCCkCCa", "..CCCCCCCCCCCCCCLLLLL.", ".CCCCCCCCCCCCCCCLLLMM.",
+  "aCLLLCCCCCCCCCCCLLLMM.", "aCLLLLCCCLLLCCCC......", "aCCLLCCCLLLLCCCC......", "a.CCCCCCCLLLCCC.......", "k.CCCCCCCCCCCCC.......",
+  "k.CC.CCMMM.CC.CC......", "..CC.CC....CC.CC......", "..CC.CC....CC.CC......", "..kk.kk....kk.kk......",
 ];
 const COW_GRAZE = fr(COW_STAND, {
   0: "......................", 1: "......................", 2: "......................", 3: "..CCCCCCCCCCCCCC......", 4: ".CCCCCCCCCCCCCCCC.....",
-  5: "aCCLLCCCCCCCCCCCCw..w.", 6: "aCCCCCCCCLLCCCCCCCCCC.", 7: "kCCCCCCCCLLCCCCCCCkCC.", 8: "..CCCCCCCCCCCCC.LLLLL.", 9: "..CCCCCCCCCCCCC..LLMM.",
-  10: "..CC.CC....CC.CC..LMM.",
+  5: "aCLLLCCCCCCCCCCCCl..l.", 6: "aCLLLLCCCLLLCCCCCCCCC.", 7: "aCCLLCCCLLLLCCCCaCkCa.", 8: "a.CCCCCCCLLLCCC.LLLLL.", 9: "k.CCCCCCCCCCCCC..LLMM.",
+  10: "k.CC.CCMMM.CC.CC..LMM.",
 });
 const COW_LIE = [
-  ...blankRows(22, 5), ".................w..w.", "................CCCCC.", "...............CCCkCC.", "...CCCCCCCCCCCCCLLLLL.", "..CCCCCCCCCCCCCCLLLMM.",
-  ".CCLLCCCCCCCCCCCLLLMM.", "aCCCCCCCCLLCCCCC......", "kCCCCCCCCCCCCCCC......", ".kk.CCCCCCCCC.kk......",
+  "......................", "...............l....l.", "...............lCCCCl.", "..............aCCCkCCa", "...............CLLLLL.", "...............CLLLMM.", "...............CLLLMM.",
+  "...CCCCCCCCCCCCCCLLL..", "..CCCLLLCCCCCCCCCC....", ".CCLLLLLCCCCLLLCCC....", "aCCCLLLCCCCLLLLCCC....", "aCCCCCCCCCCCLLCCCC....", "kCCCCCCCCCCCCCCCCC....", ".kkkCCCCCCCCCCCkkk....",
 ];
-const NECK = "GnjVGnjV";
-const wreathed = (f, x, y0, y1) => dots(f, Array.from({ length: y1 - y0 + 1 }, (_, i) => [[x, y0 + i, NECK[i % 8]], [x + 1, y0 + i, NECK[(i + 3) % 8]]]).flat());
-const COW = [COW_STAND, COW_GRAZE, COW_LIE, wreathed(COW_STAND, 14, 3, 7), wreathed(COW_GRAZE, 15, 5, 9), wreathed(COW_LIE, 14, 8, 12)];
-const CW = { STAND: 0, GRAZE: 1, LIE: 2, WREATH: 3 };
+const NECK = [".GVjG.", "Gn..Vj", "j....G", "V....n", "G....V", "nj..Gj", ".GVnG."];
+const wreathed = (f, x0, y0) => dots(f, NECK.flatMap((r, y) => [...r].map((ch, x) => [x0 + x, y0 + y, ch]).filter((p) => p[2] !== ".")));
+const COW = [COW_STAND, COW_GRAZE, COW_LIE, wreathed(COW_STAND, 11, 3), wreathed(COW_GRAZE, 11, 4), wreathed(COW_LIE, 11, 6)];
+// EAT: the grazing frame held still (the head down while it eats from her hand).
+const CW = { STAND: 0, GRAZE: 1, LIE: 2, WREATH: 3, EAT: 4 };
 
 // ---- small things: a clump of herbs and flowers (full, picked), the
 // basket (fill 0–3), the wreath (growing: sprigs, half, whole, flowered),
-// the bowl of herb water, the straw bundle carried.
+// the bowl of herb water.
 const HERBS = [
   ["..n...V.", ".nnn.VVV", "..n.G.V.", ".G.eG.G.", "GeGeeGeG", ".GeeeeG.", "..eeee..", "...ee..."],
   [...blankRows(8, 5), "........", "..G..G..", "..eGGe.."],
@@ -134,7 +138,6 @@ const ORDER = [[2, 6], [1, 5], [0, 4], [0, 3], [0, 2], [1, 1], [2, 0], [3, 0], [
 const ringUpTo = (n, flowers) => { const g = blankRows(9, 7).map((r) => [...r]); ORDER.slice(0, n).forEach(([x, y]) => { const ch = RING[y][x]; g[y][x] = flowers || ch === "G" || ch === "e" ? ch : "G"; }); return g.map((r) => r.join("")); };
 const WREATH = [ringUpTo(6, false), ringUpTo(12, false), ringUpTo(20, false), ringUpTo(20, true)];
 const BOWL = ["G.e.G..", "wvvvvvw", ".wwwww.", "..www.."];
-const BUNDLE = [".qqqqqqq.", "qQqQqQqQq", "qqqqqqqqq", ".Q.....Q."];
 
 // ---- the gate: a wooden village gate with a small shingle roof (18 × 22).
 const BOARDS = "lblblblblblb";
@@ -151,11 +154,11 @@ function millOf(k) {
   const g = grid(30, 26), [P, H, V] = pen(g), [cx, cy] = MILL_C;
   for (let y = 0; y < 26; y++) for (let x = 0; x < 30; x++) {
     const d = Math.hypot(x - cx, y - cy);
-    if (d <= MILL_R + 0.5 && d >= MILL_R - 0.6) P(x, y, "a");
+    if (d <= MILL_R + 0.5 && d >= MILL_R - 0.6) P(x, y, "b");
   }
   for (let i = 0; i < 8; i++) {
     const t = ((i * 45 + k * 11.25) * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
-    line(g, cx, cy, Math.round(cx + c * (MILL_R - 1)), Math.round(cy + s * (MILL_R - 1)), "b");
+    line(g, cx, cy, Math.round(cx + c * (MILL_R - 1)), Math.round(cy + s * (MILL_R - 1)), "l");
     line(g, Math.round(cx + c * MILL_R), Math.round(cy + s * MILL_R), Math.round(cx + c * (MILL_R + 2)), Math.round(cy + s * (MILL_R + 2)), "l");
   }
   H(cx - 1, cx + 1, cy, "a"); V(cx, cy - 1, cy + 1, "a");
@@ -178,29 +181,17 @@ function treeOf() {
 }
 const TREE = [treeOf()];
 const PIVOT = [24, 10]; // the rope's top on the tree (art px)
-// The swing (12 × 17, seen from the side, the rope at column 8): empty, the
-// young woman seated, the young man seated, both facing right.
+// The swing (12 × 17, seen from the side, the rope at column 8): empty (the
+// plank centred across the rope's foot), the young woman seated, the young
+// man seated, both facing right.
 const ROPE = "........l...";
 const SEAT = { girl: ["...aaaa.l...", "..aaaaaal...", "..aaasskl...", "..a.ssssl...", "......s.l...", "....wwwsl...", "...wwwwwl...", "...wwwwwl...", "...KKKKKl...", "..PPPPPPPss.", "..PPPPPPl.s."],
   lad: ["...kkkk.l...", "..kkkkkkl...", "..ksssksl...", "...sssssl...", "......s.l...", "....TTTsl...", "...TTTTTl...", "...TTTTTl...", "...KKKKKl...", "..DDDDDDDss.", "..DDDDDDl.s."] };
 const RIG = [
-  [...Array(14).fill(ROPE), "..bbbbbbb...", "............", "............"],
+  [...Array(14).fill(ROPE), ".....bbbbbbb", "............", "............"],
   [ROPE, ROPE, ROPE, ...SEAT.girl, "..bbbbbbb.s.", "..........aa", "............"],
   [ROPE, ROPE, ROPE, ...SEAT.lad, "..bbbbbbb.s.", "..........aa", "............"],
 ];
-
-// ---- the straw fire (16 × 10, the shared ember colours): 0 nothing, 1 the
-// bundle laid, 2–3 low flames, 4 embers, 5 ash.
-const LAID = ["...qqqqqqqqqq...", "..qQqQqQqQqQqq..", "..qqqqqqqqqqqq.."];
-const STRAW = [
-  blankRows(16, 10),
-  [...blankRows(16, 7), ...LAID],
-  [...blankRows(16, 2), ".......F........", "......FEF...F...", "...F..EFE..FEF..", "..FEF.EEE.FEEE..", "..EEEEEEEEEEEE..", ...LAID.map((r) => r.replace(/q/g, "E"))],
-  [...blankRows(16, 2), "..........F.....", "...F.....FEF....", "..FEF..F.EEE.F..", "..EEE.FEF.EE.FE.", "..EEEEEEEEEEEE..", ...LAID.map((r) => r.replace(/Q/g, "E"))],
-  [...blankRows(16, 7), "....E.A..E.A....", "..AEAEAEEAEAEA..", "..AAAEAAAAEAAA.."],
-  [...blankRows(16, 8), "...H.HAH.AH.H...", "..HAHAAHAAHAAH.."],
-];
-const STRAW_PAL = { ...DJ_PAL, ...EMBER };
 
 const ART = {
   girl: { frames: GIRL, pal: DJ_PAL }, girlDay: { frames: GIRL, pal: DAY_PAL },
@@ -211,31 +202,29 @@ const ART = {
   kidSnow: { frames: snowOf(KID), ring: false }, kidShades: { frames: shadesOf(KID), ring: false },
   cow: { frames: COW, pal: DJ_PAL }, cowSnow: { frames: snowTop(COW, { rel: true }), ring: false },
   herbs: { frames: HERBS, pal: DJ_PAL }, basket: { frames: BASKET, pal: DJ_PAL }, wreath: { frames: WREATH, pal: DJ_PAL },
-  bowl: { frames: [BOWL], pal: DJ_PAL }, bundle: { frames: [BUNDLE], pal: DJ_PAL }, jug: { frames: [CLAY_JUG], pal: { ...PAL, T: "#b5643a", t: "#8a4426", f: "#e7a47a" } },
+  bowl: { frames: [BOWL], pal: DJ_PAL }, jug: { frames: [CLAY_JUG], pal: { ...PAL, T: "#b5643a", t: "#8a4426", f: "#e7a47a" } },
   gate: { frames: [GATE], pal: DJ_PAL }, mill: { frames: MILL, pal: DJ_PAL },
   tree: { frames: TREE, pal: DJ_PAL }, treeSnow: { frames: snowTop(TREE, { maxRow: 12 }), ring: false },
-  rig: { frames: RIG, pal: DAY_PAL }, straw: { frames: STRAW, pal: STRAW_PAL },
+  rig: { frames: RIG, pal: DAY_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- the plan of one sequence (pure: from the context alone)
-const SCENES = ["gather", "weave", "hang", "mill", "swing", "straw", "down"];
-const EVE_BY_CELL = ["weave", "gather", "gather", "gather", "weave", "weave"];
+const SCENES = ["watch", "gather", "weave", "hang", "mill", "swing", "down"];
+const EVE_BY_CELL = ["watch", "gather", "gather", "gather", "weave", "weave"];
 const DAY_BY_CELL = ["hang", "mill", "swing", "swing", "down", "down"];
-// The lore: Christmas straw burned against hail, so a storm or hail by day.
-const hail = (ctx) => ctx.family === "storm" || ctx.condition === "hail";
+// Wet or wild weather: only one short turn on the swing.
+const rough = (c) => c.family === "rain" || c.family === "storm" || c.family === "exceptional" || c.condition === "hail";
 function plan(ctx) {
   const c = ctx || {}, eve = c.part !== "day", k = cell(c), night = k === 0 || k === 5, wind = windOf(c);
-  let scene = (eve ? EVE_BY_CELL : DAY_BY_CELL)[k] || "swing";
-  if (scene === "swing" && hail(c)) scene = "straw";
-  const short = c.family === "rain" || c.family === "exceptional";
+  const scene = (eve ? EVE_BY_CELL : DAY_BY_CELL)[k] || "swing", short = rough(c);
   return {
     scene, eve,
-    cow: night ? CW.LIE : scene === "gather" || scene === "swing" || scene === "straw" || scene === "mill" ? CW.GRAZE : CW.STAND,
+    cow: night ? CW.LIE : scene === "gather" || scene === "swing" || scene === "mill" ? CW.GRAZE : CW.STAND,
     cowWreath: !eve && scene !== "hang", // the wreath goes on in the hanging
-    cowAway: scene === "mill" || scene === "swing" || scene === "straw", // on another card: the stage holds the mill, the tree, the fire
+    cowAway: scene === "mill" || scene === "swing", // on another card: the stage holds the mill, the tree
     gate: scene === "hang" ? 0 : scene === "down" ? 1 : null,
-    herbs: scene === "gather",
+    herbs: scene === "gather" || scene === "watch",
     amp: [12, 18, 26, 30][wind],
     rounds: short ? 1 : 2,
     swings: short ? 1 : 3,
@@ -248,7 +237,7 @@ function plan(ctx) {
 }
 
 // ---- the stage: one card for the window, the figures coming in at one end
-const ID = { cow: "djurdjevdan-cow", gate: "djurdjevdan-gate", herbs: "djurdjevdan-herbs", mill: "djurdjevdan-mill", swing: "djurdjevdan-swing", straw: "djurdjevdan-straw" };
+const ID = { cow: "djurdjevdan-cow", gate: "djurdjevdan-gate", herbs: "djurdjevdan-herbs", mill: "djurdjevdan-mill", swing: "djurdjevdan-swing" };
 const COW_W = 48, GATE_W = 40, MILL_W = 64, TREE_W = 84, TREE_H = 62;
 function stageOf(run) {
   const W = run.dj || (run.dj = { d: {}, side: Math.random() < 0.5 ? 1 : -1 });
@@ -264,7 +253,7 @@ function stageOf(run) {
   }
   return W;
 }
-const live = (d) => (d && !d.dead ? d : null);
+const live = (d) => (d && !d.dead && !d.leaving ? d : null);
 const far = (W) => (W.side > 0 ? "top-right" : "top-left");
 const atF = (W, f) => (W.side > 0 ? f : 1 - f);
 // A decoration of the show (made once per window): kept while its scene plays.
@@ -274,38 +263,41 @@ function deco(run, key, o) {
   if (!o.el) return null;
   return (W.d[key] = run.decorate({
     id: ID[key], zone: o.zone || "centre-top", at: o.at, w: o.w, h: o.h, inset: o.inset != null ? o.inset : 8, sink: 2,
-    data: { el: o.el, ...o.data }, pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    data: { el: o.el, ...o.data }, pick: onCardEl(o.el),
     draw: o.draw, grow: (b) => fadeIn(b, 700), leave: fadeOut, keep: o.keep,
   }));
 }
-// New data for a decoration: redrawn behind a soft fade (never a pop).
-function soften(run, d, want) {
-  if (!live(d) || !Object.keys(want).some((k) => d.data[k] !== want[k])) return;
-  Object.assign(d.data, want);
-  const a = run.fx(d.g, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" });
-  const back = () => { if (d.dead || run.dead) return; DECOR.redraw(d); a.cancel(); run.fx(d.g, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" }); };
-  a.finished.then(back, back);
+// New data for a decoration at a new sequence: the changed values set, the
+// last of them through the shared cross-fade (never a pop).
+function refresh(run, d, want, ms = 700) {
+  const ch = live(d) ? Object.keys(want).filter((k) => d.data[k] !== want[k]) : [];
+  if (!ch.length) return;
+  const k = ch.pop();
+  for (const j of ch) d.data[j] = want[j];
+  fadeFrame(run, d, want[k], ms, k);
 }
 const spotX = (d, dx = 0) => { const b = live(d) && firstBox(d); return b ? b.x + dx : null; };
 const scenesKeep = (run, ...names) => () => names.includes(plan(run.ctx()).scene);
 
-// The cow, standing (or grazing, or lying) at the far end of the stage, or on another card.
-function drawCow(box) {
-  const S = sprites(), d = box.data, f = d.f + (d.wreath ? CW.WREATH : 0);
+// The cow, standing (or grazing, or lying) at the far end of the stage, or
+// on another card. Grazing: the head up and down, slowly (the shared loop
+// of its standing and grazing frames); EAT: the head held down.
+const drawCow = (run) => (box) => {
+  const S = sprites(), d = box.data, w = d.wreath ? CW.WREATH : 0, f = (d.f === CW.EAT ? CW.GRAZE : d.f) + w;
   box.el.innerHTML = frameHtml(S.cow, f, 0, 0, { attrs: "data-cow", flip: d.flip }) + (d.snow ? frameHtml(S.cowSnow, f, 0, 0, { flip: d.flip }) : "");
-  if (d.f === CW.GRAZE) { // grazing: the head up and down, slowly
-    const img = box.el.querySelector("[data-cow] img"), x = (k) => ({ transform: `translateX(${-(k + (d.wreath ? CW.WREATH : 0)) * S.cow.w}px)` });
-    img.animate([x(0), x(0), x(1), x(1)].map((k, i) => ({ ...k, offset: [0, 0.5, 0.5, 1][i] })), { duration: 5000, iterations: Infinity, delay: -Math.random() * 5000 });
-  }
-}
+  if (d.f === CW.GRAZE) run.loop(box.el.querySelector("[data-cow] img"), S.cow.w, 5000, 2, w);
+};
+// The cow goes where the scene wants it (the stage card, or another card
+// behind the mill and the tree); with no stage card, or no other card for
+// it, it leaves (the figures walk the bottom edge with no decoration).
 function cowOn(run, P) {
-  const W = run.dj, el = P.cowAway ? W.other : W.el, want = { el, f: P.cow, wreath: P.cowWreath, snow: P.snow, flip: P.cowAway ? false : W.side > 0 };
+  const W = run.dj, el = W.el && (P.cowAway ? W.other : W.el), want = { f: P.cow, wreath: P.cowWreath, snow: P.snow, flip: P.cowAway ? false : W.side > 0 };
+  let d = live(W.d.cow);
+  if (d && (d.data.el !== el || d.data.away !== P.cowAway)) { DECOR.retire(d); d = W.d.cow = null; }
   if (!el) return null;
-  const d = live(W.d.cow);
-  if (d) { soften(run, d, want); return d; }
-  return deco(run, "cow", { el, zone: P.cowAway ? "top-right" : far(W), w: COW_W, h: 34, inset: 10, data: want, draw: drawCow });
+  if (d) { refresh(run, d, want); return d; }
+  return deco(run, "cow", { el, zone: P.cowAway ? "top-right" : far(W), w: COW_W, h: 34, inset: 10, data: { ...want, away: P.cowAway }, draw: drawCow(run) });
 }
-const cowFrame = (run, f, wreath) => { const d = live(run.dj.d.cow); if (d) { d.data.f = f; d.data.wreath = wreath; DECOR.redraw(d); } };
 
 // The herbs: two or three clumps along the middle of the stage card, each swaying.
 function herbsOn(run, P) {
@@ -313,9 +305,9 @@ function herbsOn(run, P) {
   if (!c) return null;
   const n = c.width >= 220 ? 3 : 2, w = Math.round(Math.min(c.width - COW_W - 40, c.width * 0.62));
   const d = live(W.d.herbs);
-  if (d) { soften(run, d, { picked: "" }); return d; }
+  if (d) { refresh(run, d, { picked: "", wind: P.wind }); return d; }
   return deco(run, "herbs", {
-    el: W.el, at: atF(W, 0.4), w, h: 22, data: { n, picked: "", wind: P.wind }, keep: scenesKeep(run, "gather"),
+    el: W.el, at: atF(W, 0.4), w, h: 22, data: { n, picked: "", wind: P.wind }, keep: scenesKeep(run, "gather", "watch"),
     draw: (box) => {
       const S = sprites(), dt = box.data;
       box.el.innerHTML = Array.from({ length: dt.n }, (_, i) => `<div data-herb="${i}" style="position:absolute;left:${Math.round(herbAt(dt.n, i, box.w) - 10)}px;top:2px;width:20px;height:20px;transform-origin:50% 100%">${frameHtml(S.herbs, dt.picked.includes(i) ? 1 : 0, 0, 0)}</div>`).join("");
@@ -326,11 +318,11 @@ function herbsOn(run, P) {
 const herbAt = (n, i, w) => (w * (2 * i + 1)) / (2 * n);
 // The gate with its wreath (data.on), the wreath swaying in the wind.
 function gateOn(run, P) {
-  const W = run.dj, want = { on: P.gate, snow: P.snow };
+  const W = run.dj, want = { on: P.gate, snow: P.snow, wind: P.wind };
   const d = live(W.d.gate);
-  if (d) { soften(run, d, want); return d; }
+  if (d) { refresh(run, d, want); return d; }
   return deco(run, "gate", {
-    el: W.el, at: atF(W, 0.5), w: GATE_W, h: 48, data: { ...want, wind: P.wind }, keep: scenesKeep(run, "hang", "down"),
+    el: W.el, at: atF(W, 0.5), w: GATE_W, h: 48, data: want, keep: scenesKeep(run, "hang", "down"),
     draw: (box) => {
       const S = sprites(), dt = box.data;
       box.el.innerHTML = frameHtml(S.gate, 0, 0, 0, { attrs: "data-gate" })
@@ -340,14 +332,7 @@ function gateOn(run, P) {
     },
   });
 }
-function gateSet(run, on) {
-  const d = live(run.dj.d.gate);
-  if (!d) return;
-  d.data.on = on;
-  DECOR.redraw(d);
-  const wr = on && firstBox(d) && firstBox(d).el.querySelector("[data-wreath]");
-  if (wr) run.fx(wr, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1)" }], { duration: 450, easing: "ease-out" });
-}
+const gateSet = (run, on) => fadeFrame(run, live(run.dj.d.gate), on, 450, "on");
 // The mill at the far end of the stage: its wheel turning, drops falling from it.
 const MILL_DRIP = [24, 38]; // where the wheel lets its drops fall (px in the box, near side)
 function millOn(run, P) {
@@ -374,7 +359,7 @@ function drip(run, d) {
 // The tree with the swing; the rig (data.rig: its frame) turns about the branch.
 function swingOn(run, P) {
   const W = run.dj, d0 = live(W.d.swing);
-  if (d0) { soften(run, d0, { rig: 0, snow: P.snow }); return d0; }
+  if (d0) { refresh(run, d0, { rig: 0, snow: P.snow, wind: P.wind }); return d0; }
   return deco(run, "swing", {
     el: W.el, at: atF(W, 0.55), w: TREE_W, h: TREE_H, inset: 4, data: { rig: 0, snow: P.snow, wind: P.wind, flip: W.side < 0 }, keep: scenesKeep(run, "swing"),
     draw: (box) => {
@@ -403,21 +388,9 @@ async function rope(run, C, amp, n, ms) {
   run.fx(el, kf, { duration: (n + 0.5) * ms, easing: "ease-in-out" });
   return C.wait((n + 0.5) * ms);
 }
-// The straw fire: the shared ember fire on the stage card.
-function strawOn(run, P) {
-  const W = run.dj, d0 = live(W.d.straw);
-  if (d0) { emberSet(run, d0, "none", 600); return d0; }
-  const c = DECOR.forDecor(run.owner).find((k) => k.el === W.el);
-  if (!c) return null;
-  return (W.d.straw = emberFire(run, c, {
-    id: ID.straw, sprite: sprites().straw, frames: { none: 0, laid: 1, flames: [2, 2], embers: 4, ash: 5 }, lit: STRAW, state: "none",
-    at: atF(W, 0.55), w: 44, h: 52, glow: 46, inset: 6, sink: 2, grow: (b) => fadeIn(b, 600), leave: fadeOut,
-  }));
-}
-
 // ---- the people
 const WHO = {
-  girl: { name: "girl", umbrella: [4, -16], mouth: [6, 10], glow: 80, hand: [20, 16], up: [24, -4], lap: [22, 26] },
+  girl: { name: "girl", umbrella: [4, -16], mouth: [6, 10], glow: 80, hand: [20, 16], up: [24, -4], lap: [22, 26], arm: [9, 14] },
   lad: { name: "lad", umbrella: [4, -16], mouth: [6, 10], glow: 80, hand: [22, 14] },
   kid: { name: "child", umbrella: [0, -18], mouth: [4, 8], glow: 70, hand: [18, 14] },
 };
@@ -467,8 +440,10 @@ const clampX = (L, x) => Math.max(L.x0, Math.min(L.x1, x));
 
 // ---- the scenes
 // The eve, by day: herbs picked into the basket, a handful for the cow.
+// The eve's small hours (watch, the show's own): the same walk with the
+// basket empty, a look at each clump she will pick at dawn, the cow lying.
 async function gather(run, ctx, P) {
-  const W = run.dj, herbs = herbsOn(run, P), cow = cowOn(run, P);
+  const W = run.dj, herbs = herbsOn(run, P), cow = cowOn(run, P), pick = P.scene === "gather";
   let basket = null;
   await scene(run, ctx, P, ["girl"], [(el, a) => { basket = inHand(a, "basket", 0, WHO.girl.hand); }], async (C, [a], L, s) => {
     await $(dropIn(C, a, L, s));
@@ -478,6 +453,7 @@ async function gather(run, ctx, P) {
       const i = s > 0 ? j : n - 1 - j, x = clampX(L, hb.x + herbAt(n, i, hb.w) - s * 14);
       if (!slipped && Math.abs(x - a.x) > 60) { slipped = true; await $(C.walk(a, L, a.x + (x - a.x) * 0.4)); await $(slip(run, C, a, L, s)); }
       await $(C.walk(a, L, x));
+      if (!pick) { await $(C.wait(1100)); continue; }
       C.pose(a, F.CROUCH, s);
       moveTo(basket, [WHO.girl.hand[0], 28], sprites().basket);
       await $(C.wait(700));
@@ -488,14 +464,15 @@ async function gather(run, ctx, P) {
       moveTo(basket, WHO.girl.hand, sprites().basket);
     }
     const cx = spotX(cow, COW_W / 2);
-    if (cx != null && live(cow) && cow.data.el === W.el) {
+    if (pick && cx != null && cow.data.el === W.el) {
       await $(C.walk(a, L, clampX(L, cx - s * (COW_W / 2 + 12))));
       C.pose(a, F.OFFER, s);
-      cowFrame(run, CW.STAND, false);
+      setDecor(cow, "f", CW.STAND);
       await $(C.wait(500));
-      cowFrame(run, CW.GRAZE, false);
+      setDecor(cow, "f", CW.EAT);
       await $(C.wait(1600));
       C.pose(a, 0, s);
+      setDecor(cow, "f", P.cow);
       await $(C.wait(400));
     }
     await C.exit(a, s);
@@ -524,11 +501,12 @@ async function weave(run, ctx, P) {
     await offWay(C, a, L, s);
   });
 }
-// The day's small hours: a wreath on the gate, one round the cow's neck.
+// The day's small hours: two wreaths carried (one in her hand, one on her
+// arm), the first hung on the gate, the second round the cow's neck.
 async function hang(run, ctx, P) {
   const gate = gateOn(run, P), cow = cowOn(run, P);
-  let held = null;
-  await scene(run, ctx, P, ["girl"], [(el, a) => { held = inHand(a, "wreath", 3, WHO.girl.hand); }], async (C, [a], L, s) => {
+  let held = null, spare = null;
+  await scene(run, ctx, P, ["girl"], [(el, a) => { held = inHand(a, "wreath", 3, WHO.girl.hand); spare = inHand(a, "wreath", 3, WHO.girl.arm); }], async (C, [a], L, s) => {
     await $(dropIn(C, a, L, s));
     const gx = spotX(gate, GATE_W / 2);
     if (gx != null) {
@@ -536,10 +514,12 @@ async function hang(run, ctx, P) {
       C.pose(a, F.UP, s);
       moveTo(held, WHO.girl.up, sprites().wreath);
       await $(C.wait(700));
+      held.remove();
       gateSet(run, 1);
       await $(C.wait(600));
       C.pose(a, 0, s);
-      moveTo(held, WHO.girl.hand, sprites().wreath);
+      moveTo(spare, WHO.girl.hand, sprites().wreath);
+      held = spare;
     }
     const cx = spotX(cow, COW_W / 2);
     if (cx != null) {
@@ -547,7 +527,7 @@ async function hang(run, ctx, P) {
       C.pose(a, F.OFFER, s);
       await $(C.wait(600));
       held.remove();
-      cowFrame(run, P.cow, true);
+      fadeFrame(run, cow, true, 500, "wreath");
       const b = firstBox(cow);
       if (b) bob(run, b.el, [0, 2, 0, 2, 0], 900);
       await $(C.wait(1100));
@@ -592,7 +572,7 @@ async function swing(run, ctx, P) {
     const b = live(d) && firstBox(d), px = b ? b.x + (s > 0 ? (PIVOT[0] + 1) * 2 : b.w - (PIVOT[0] + 1) * 2) : (L.x0 + L.x1) / 2;
     const seat = clampX(L, px), period = 1400;
     await $(dropIn(C, g, L, s));
-    const him = C.wait(700).then((ok) => ok && dropIn(C, m, L, s)).then((ok) => ok && C.walk(m, L, clampX(L, seat - s * 24)));
+    const him = C.wait(700).then((ok) => ok && dropIn(C, m, L, s)).then((ok) => ok && C.walk(m, L, clampX(L, seat - s * 32)));
     await $(C.walk(g, L, seat));
     await $(fade(C, g, 0));
     rigSet(run, 1);
@@ -601,7 +581,8 @@ async function swing(run, ctx, P) {
     await $(rope(run, C, P.amp, P.swings, period));
     await $(pushes);
     rigSet(run, 0);
-    C.place(g, clampX(L, seat + s * 18), L.y, -s);
+    // she watches from clear of his arc, on the side away from the tree
+    C.place(g, clampX(L, seat + s * 44), L.y, -s);
     C.pose(g, 0, -s);
     await $(fade(C, g, 1));
     if (P.rounds > 1) {
@@ -616,29 +597,6 @@ async function swing(run, ctx, P) {
     const end = s > 0 ? L.x1 : L.x0;
     await Promise.all([C.walk(g, L, end).then((ok) => ok && C.exit(g, s)), C.wait(600).then((ok) => ok && C.walk(m, L, end)).then((ok) => ok && C.exit(m, s))]);
   }, halt);
-}
-// A storm or hail by day: the straw kept since Christmas, burned against the hail.
-async function straw(run, ctx, P) {
-  const fire = strawOn(run, P);
-  cowOn(run, P);
-  let bundle = null;
-  await scene(run, ctx, P, ["girl"], [(el, a) => { bundle = inHand(a, "bundle", 0, WHO.girl.hand); }], async (C, [a], L, s) => {
-    const fx = spotX(fire, 22);
-    await $(dropIn(C, a, L, s));
-    await $(C.walk(a, L, clampX(L, fx != null ? fx - s * 16 : (L.x0 + L.x1) / 2)));
-    C.pose(a, F.CROUCH, s);
-    await $(C.wait(700));
-    bundle.remove();
-    if (live(fire)) emberSet(run, fire, "laid", 400);
-    await $(C.wait(900));
-    if (live(fire)) emberSet(run, fire, "flames", 1500);
-    await $(C.wait(800));
-    C.pose(a, 0, s);
-    await $(C.wait(3200));
-    if (live(fire)) emberSet(run, fire, "embers", 2500);
-    await offWay(C, a, L, s);
-  });
-  await run.sleep(1500);
 }
 // The evening of the day: the child takes the wreath down from the gate.
 async function down(run, ctx, P) {
@@ -659,7 +617,7 @@ async function down(run, ctx, P) {
     await offWay(C, a, L, s);
   });
 }
-const PLAY = { gather, weave, hang, mill, swing, straw, down };
+const PLAY = { watch: gather, gather, weave, hang, mill, swing, down };
 
 async function play(run, ctx) {
   const P = plan(ctx);
@@ -688,5 +646,5 @@ defineSeason({
     actor: { name: "the young woman", select: '[data-sf-actor="girl"]' },
     decor: { name: "the swing tree", id: "djurdjevdan-swing", min: 1 },
   },
-  internals: { DJ_PAL, DAY_PAL, LAD_PAL, LAD_DAY, KID_PAL, KID_DAY, GIRL, LAD, KID, COW, HERBS, BASKET, WREATH, GATE, MILL, TREE, RIG, STRAW, ART, F, CW, ID, SCENES, plan, hail, sprites },
+  internals: { PAL, DJ_PAL, DAY_PAL, LAD_PAL, LAD_DAY, KID_PAL, KID_DAY, GIRL, LAD, KID, COW, HERBS, BASKET, WREATH, GATE, MILL, TREE, RIG, ART, F, CW, ID, SCENES, plan, rough, sprites },
 });

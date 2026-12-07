@@ -1,9 +1,10 @@
 // Đurđevdan: the window on the calendar (the eve 5 May, the day 6 May, no
-// afterglow), the scene of each part and time of day (plan), the straw for
-// a storm or hail by day, what the weather changes (the swing's arc, the
-// splashes, the decorations' states), and the sprite rules (the willow twig
-// is the day palette's waist only; no red, blue and white together; no
-// yellow in the wreath or the herbs, so they are not Sânziene's).
+// afterglow), the scene of each part and time of day (plan), one short turn
+// on the swing in wet or wild weather, what the weather changes (the
+// swing's arc, the splashes, the decorations' states), and the sprite rules
+// (the willow twig is the day palette's waist only; no red beside a blue
+// and a white, by colour value; no yellow in the wreath or the herbs, so
+// they are not Sânziene's).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -66,25 +67,20 @@ describe("Đurđevdan on the calendar", () => {
 
 describe("the scene comes from the part and the time of day", () => {
   //                small     dawn      morning   afternoon dusk     evening
-  const EVE = ["weave", "gather", "gather", "gather", "weave", "weave"];
+  const EVE = ["watch", "gather", "gather", "gather", "weave", "weave"];
   const DAY = ["hang", "mill", "swing", "swing", "down", "down"];
-  test("a literal table of part × cell, in every family and band (the straw apart)", () => {
+  test("a literal table of part × cell, in every family and band (the weather never changes the scene)", () => {
     for (const c of every()) {
       const k = CELLS.findIndex(([ph, r]) => ph === c.phase && r === c.rising), want = (c.part === "day" ? DAY : EVE)[k];
-      const got = I.plan(c).scene;
-      if (got === "straw") assert.equal(want, "swing", JSON.stringify(c));
-      else assert.equal(got, want, JSON.stringify(c));
+      assert.equal(I.plan(c).scene, want, JSON.stringify(c));
     }
   });
-  test("the straw is burned exactly for a storm or hail on the day's morning and afternoon", () => {
-    for (const c of every()) {
-      const k = CELLS.findIndex(([ph, r]) => ph === c.phase && r === c.rising);
-      const want = c.part === "day" && (k === 2 || k === 3) && c.family === "storm";
-      assert.equal(I.plan(c).scene === "straw", want, JSON.stringify(c));
+  test("a storm or hail by day: still the swing, one short turn", () => {
+    for (const o of [{ family: "storm", condition: "lightning-rainy" }, { family: "rain", condition: "hail" }, { family: "exceptional", condition: "exceptional" }]) {
+      const P = I.plan(ctx({ phase: "afternoon", rising: false, ...o }));
+      assert.deepEqual([P.scene, P.rounds, P.swings], ["swing", 1, 1], JSON.stringify(o));
     }
-    assert.equal(I.plan(ctx({ family: "rain", condition: "hail", phase: "afternoon", rising: false })).scene, "straw");
-    assert.equal(I.plan(ctx({ family: "rain", condition: "rainy", phase: "afternoon", rising: false })).scene, "swing");
-    assert.equal(I.plan(ctx({ family: "storm", condition: "lightning", phase: "dawn" })).scene, "mill");
+    assert.deepEqual(["rounds", "swings"].map((k) => I.plan(ctx())[k]), [2, 3]);
   });
   test("an unknown phase or rising still gives a scene; every scene can come", () => {
     assert.equal(I.plan(ctx({ phase: undefined, rising: null })).scene, "swing");
@@ -96,27 +92,30 @@ describe("the scene comes from the part and the time of day", () => {
 });
 
 describe("what the weather and the day change", () => {
-  test("the cow: lying at night, wreathed on the day (not yet as the hanging starts), on another card behind the mill, the tree and the fire", () => {
+  test("the cow: lying at night, wreathed on the day (not yet as the hanging starts), on another card behind the mill and the tree", () => {
     for (const c of every()) {
       const P = I.plan(c), night = c.phase === "night";
       assert.equal(P.cow === I.CW.LIE, night, JSON.stringify(c));
       assert.equal(P.cowWreath, c.part === "day" && P.scene !== "hang");
-      assert.equal(P.cowAway, ["mill", "swing", "straw"].includes(P.scene));
+      assert.equal(P.cowAway, ["mill", "swing"].includes(P.scene));
     }
   });
-  test("the gate stands only for the hanging (bare) and the evening (wreathed); the herbs only for the gathering", () => {
+  test("the gate stands only for the hanging (bare) and the evening (wreathed); the herbs only for the gathering and the eve's small hours", () => {
     for (const c of every()) {
       const P = I.plan(c);
       assert.equal(P.gate, P.scene === "hang" ? 0 : P.scene === "down" ? 1 : null);
-      assert.equal(P.herbs, P.scene === "gather");
+      assert.equal(P.herbs, P.scene === "gather" || P.scene === "watch");
     }
   });
-  test("the swing flies wider in the wind and barely in the rain; one short turn in rain and exceptional weather", () => {
+  test("the swing flies wider in the wind and barely in the rain; one short turn in rain, a storm, hail and exceptional weather", () => {
     const amp = (o) => I.plan(ctx({ phase: "afternoon", rising: false, ...o })).amp;
     assert.ok(amp({ family: "rain", condition: "rainy" }) < amp({}));
     assert.ok(amp({}) < amp({ family: "partly", condition: "windy" }));
     assert.ok(amp({ family: "partly", condition: "windy" }) <= amp({ family: "storm", condition: "lightning" }));
-    for (const c of every()) assert.equal(I.plan(c).rounds, c.family === "rain" || c.family === "exceptional" ? 1 : 2);
+    for (const c of every()) {
+      const short = ["rain", "storm", "exceptional"].includes(c.family) || c.condition === "hail", P = I.plan(c);
+      assert.deepEqual([P.rounds, P.swings], short ? [1, 1] : [2, 3], JSON.stringify(c));
+    }
   });
   test("three splashes in the heat, two otherwise; pale drops in a frost; the slip only on the eve, freezing and dry", () => {
     for (const c of every()) {
@@ -133,7 +132,7 @@ describe("the sprites", () => {
   const size = (frames) => [frames[0][0].length, frames[0].length];
   const sameSize = (frames, name) => frames.forEach((f, i) => { assert.equal(f.length, frames[0].length, `${name} ${i}`); f.forEach((r) => assert.equal(r.length, frames[0][0].length, `${name} ${i}: ${r}`)); });
   test("sizes and frame counts", () => {
-    const want = { GIRL: [14, 20, 12], LAD: [14, 20, 9], KID: [10, 14, 8], COW: [22, 14, 6], HERBS: [8, 8, 2], BASKET: [8, 6, 4], WREATH: [9, 7, 4], MILL: [30, 26, 4], TREE: [32, 28, 1], RIG: [12, 17, 3], STRAW: [16, 10, 6] };
+    const want = { GIRL: [14, 20, 12], LAD: [14, 20, 9], KID: [10, 14, 8], COW: [22, 14, 6], HERBS: [8, 8, 2], BASKET: [8, 6, 4], WREATH: [9, 7, 4], MILL: [30, 26, 4], TREE: [32, 28, 1], RIG: [12, 17, 3] };
     for (const [k, [w, h, n]] of Object.entries(want)) {
       sameSize(I[k], k);
       assert.deepEqual([...size(I[k]), I[k].length], [w, h, n], k);
@@ -147,15 +146,21 @@ describe("the sprites", () => {
     }
     for (const f of [...I.GIRL, ...I.LAD, ...I.KID]) assert.ok(f.some((r) => r.includes("K")), "every frame has its waist");
   });
-  test("no red, blue and white together in any picture; no yellow in the wreath or the herbs (not Sânziene's)", () => {
-    for (const [k, a] of Object.entries(I.ART)) for (const f of a.frames) {
-      const s = f.join("");
-      assert.ok(!(/r/.test(s) && /u/.test(s) && /[nw]/.test(s)), k);
+  // By colour value, through each picture's own palette: a red (or a red
+  // under any letter), a blue and a white never stand in one frame.
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const red = ([r, g, b]) => r > 150 && g < 90 && b < 90, blue = ([r, g, b]) => b > 150 && r < 110 && b - r > 80, white = (c) => c.every((v) => v > 225);
+  test("the colour test can fail: the base red, blue and white are caught", () => {
+    assert.ok(red(rgb("#d63a33")) && blue(rgb("#2d5ea8")) && white(rgb("#f6f6f2")));
+  });
+  test("no picture holds a red beside a blue and a white (by colour value); no yellow in the wreath or the herbs (not Sânziene's)", () => {
+    for (const [k, a] of Object.entries(I.ART)) {
+      const pal = a.pal || I.PAL;
+      a.frames.forEach((f, i) => {
+        const cs = [...new Set(f.join(""))].filter((ch) => ch !== "." && pal[ch]).map((ch) => rgb(pal[ch]));
+        assert.ok(!(cs.some(red) && cs.some(blue) && cs.some(white)), `${k} ${i}`);
+      });
     }
     for (const f of [...I.WREATH, ...I.HERBS]) assert.doesNotMatch(f.join(""), /y/);
-  });
-  test("the straw fire's lit frames are its flames and embers only", () => {
-    const lit = I.STRAW.map((f) => /[EF]/.test(f.join("")));
-    assert.deepEqual(lit, [false, false, true, true, true, false]);
   });
 });
