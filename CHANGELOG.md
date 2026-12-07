@@ -42,6 +42,12 @@ Fixed:
 - **Decorations on a scroll:** with a GPU, their fade out could start late and
   be cut short by the return, leaving them faintly in place; they now fade
   out fully before coming back (#77).
+- **Boboteaza's dive reads at a glance:** the river is twice as tall, the
+  swimmers are in it waist-deep, the wooden cross they race for is bigger,
+  and the water splashes up where each one dives in.
+- **Boboteaza's afterglow:** the swimmer warming up in his blanket holds a
+  mug you can recognise (white enamel, a blue rim, a handle) and raises it
+  to sip.
 
 ## 0.2.9
 
