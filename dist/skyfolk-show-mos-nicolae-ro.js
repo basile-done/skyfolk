@@ -186,6 +186,17 @@ function bootsFor(run, p) {
 
 // The spot an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
+// A test for cardPass's start: a card holding a pair of boots (in frame f, or any).
+const bootsStart = (d, f) => {
+  const els = d && !d.dead ? new Set(d.data.spots.filter((s) => s.top != null && (f == null || s.frame === f)).map((s) => s.el)) : new Set();
+  return els.size ? (c) => els.has(c.el) : null;
+};
+// The shine of a pair just polished: gold and white sparkles (they read on a
+// white card face and on the sky alike).
+const shine = (run, d, s) => {
+  puff(run, s.cx, s.top - 18, { parent: d.g, n: 5, spread: 22, colour: "#f2c443", ms: 560 });
+  puff(run, s.cx, s.top - 18, { parent: d.g, n: 3, spread: 16, colour: "#fff3b0", ms: 560 });
+};
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a"];
 const sweetsPuff = (run, d, x, y) => SWEETS.forEach((colour) => puff(run, x, y, { parent: d.g, n: 2, spread: 26, colour, ms: 520 }));
 
@@ -255,10 +266,11 @@ async function mosNicolae(run, ctx) {
       if (!(await peek(run, ctx)) || !(await run.settle(1500))) return;
     }
     // By day the child walks past, giving each pair a last shine; at dusk on the eve it tiptoes.
-    const done = new Set();
+    // It drops in on a card with a pair still to shine (any pair at dusk), so every pass reaches one.
+    const done = new Set(), start = bootsStart(d, p.scene === "polish" ? PLAIN : null);
     await pass(run, ctx, "child", {
-      pass: p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {},
-      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); puff(run, s.cx, s.top - 18, { parent: d.g, n: 6, spread: 20, colour: "#fff3b0" }); } },
+      pass: { ...(p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {}), ...(start ? { start } : {}) },
+      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); shine(run, d, s); } },
     });
     await run.sleep(1500);
   } else if (p.scene === "fill") {
