@@ -550,9 +550,9 @@ show's file:
 
 `since` follows the show rule above: the release it is built for, at most
 the next one after the version in `core/00-version.js` (a unit test,
-`tests/unit/shows.test.mjs`, checks it). While that version is 0.2.9, write
-`"0.2.10"`, not `"0.3.0"`; the commit that moves the version to 0.3.0 moves
-these with it.
+`tests/unit/shows.test.mjs`, checks it). On a release branch the version
+is already the coming release's, so write that one (`"0.3.0"` while
+`core/00-version.js` says 0.3.0).
 
 The build checks it as it checks a show's facts and fails on a bad one.
 Its snow caps are its show's. In the core the entry is a season of its own
