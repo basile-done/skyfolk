@@ -107,10 +107,11 @@ describe("natal-pt: the pictures", () => {
     assert.deepEqual([PAN_EMPTY, FRYING, LEFTOVERS, FRIED], [0, 1, 2, 3]);
     assert.equal(new Set(FOGAO.map((f) => f.join("|"))).size, 4);
     assert.deepEqual([BARE, WHEAT, ORANGES_ON], [0, 1, 2]);
+    assert.ok(FOGAO.every((f) => f.length === 14 && f.every((r) => r.length === 20) && f.join("").includes("O")), "the fire shows in every frame");
     assert.ok(!ESCADA[BARE].join("").includes("G") && ESCADA[WHEAT].join("").includes("G") && ESCADA[ORANGES_ON].join("").includes("O"));
     for (const f of ESCADA) assert.ok(/^[.WNJPGDO]+$/.test(f.join("")), "steps, saucers, wheat and oranges only");
   });
-  test("four people, each with walk, jump, slip, stand and give frames, and a snow strip", () => {
+  test("four people, each with walk, jump, slip, stand and give frames, a snow strip and sunglasses", () => {
     assert.deepEqual(PEOPLE, ["avo", "mae", "pai", "crianca"]);
     assert.equal(POSES.length, 8);
     assert.deepEqual([STAND, GIVE], [6, 7]);
@@ -121,6 +122,8 @@ describe("natal-pt: the pictures", () => {
       assert.ok(f.every((x) => x.length === h && x.every((r) => r.length === w)), who);
       assert.ok(w >= 10 && w <= 18 && h >= 14 && h <= 24, `${who} ${w}×${h}`);
       assert.equal(ART[`${who}Snow`].ring, false);
+      assert.equal(ART[`${who}Shades`].ring, false);
+      assert.ok(ART[`${who}Shades`].frames.every((x) => x.join("").includes("k")), `${who}: sunglasses on every frame`);
     }
   });
   test("content: only the show's own cast and props; nothing written; the tree's lights and balls, no topper", () => {
@@ -128,7 +131,7 @@ describe("natal-pt: the pictures", () => {
     const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
     assert.doesNotMatch(code, /sleighPass|sleighAway|sleighArt|churchRows|plainCross|textOn|fillText/);
     const PROPS = ["pires", "laranja", "doces", "bolo", "bacalhau", "assado", "tapado", "galheta", "mesa", "fogao", "escada"];
-    assert.deepEqual(Object.keys(ART).sort(), [...PEOPLE, ...PEOPLE.map((w) => `${w}Snow`), ...PROPS].sort());
+    assert.deepEqual(Object.keys(ART).sort(), [...PEOPLE, ...PEOPLE.map((w) => `${w}Snow`), ...PEOPLE.map((w) => `${w}Shades`), ...PROPS].sort());
     assert.equal(NT_TREE.topper, "none");
   });
 });

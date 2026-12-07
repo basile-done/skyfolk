@@ -1,17 +1,17 @@
 22 Dec, afternoon: the wheat and the oranges on the stand | natal-pt:lead,sunny,afternoon,mild,14
 22 Dec, small hours: the father walks past the lit tree | natal-pt:lead,clear-night,night,rising,cold,4
-22 Dec, frost: a slip on the way to the tree | natal-pt:lead,sunny,morning,freezing,-3
+22 Dec, frost: breath on the way to the tree (a slip on one long walk, if the cards give one) | natal-pt:lead,sunny,morning,freezing,-3
 23 Dec, morning: the sweets fried and dusted | natal-pt:lead:1,cloudy,morning,cool,10
 23 Dec, evening, rain: umbrellas to the stove | natal-pt:lead:1,rainy,night,rising:0,cool,9
 24 Dec, morning: the bolo-rei and the sweets to the table | natal-pt:day,partlycloudy,morning,mild,13
 24 Dec, dusk: the consoada, cod and cruet | natal-pt:day,clear-night,dusk,cold,6
 24 Dec, evening, snow: the dish under a lid | natal-pt:day,snowy,night,rising:0,freezing,-2
 24 Dec, evening, storm: a hurry with the lid | natal-pt:day,lightning-rainy,night,rising:0,cool,10
-24 Dec, fog: the tree lit by day | natal-pt:day,fog,afternoon,cool,8
-25 Dec, small hours: the father walks past the tree, the supper's table still out | natal-pt:day:1,clear-night,night,rising,cold,3
+24 Dec, fog: the tree lit by day, the walkers in a glow | natal-pt:day,fog,afternoon,cool,8
+25 Dec, small hours: the father walks past the tree, the supper's table still out, no presents yet | natal-pt:day:1,clear-night,night,rising,cold,3
 25 Dec, dawn: the child takes a present | natal-pt:day:1,sunny,dawn,cold,5
 25 Dec, morning: roupa-velha at the stove | natal-pt:day:1,cloudy,morning,mild,12
 25 Dec, afternoon: the roast to the table | natal-pt:day:1,sunny,afternoon,mild,15
-25 Dec, heat: the roast in the southern summer | natal-pt:day:1,sunny,afternoon,hot,33
+25 Dec, heat: the roast in the southern summer, sunglasses and sweat | natal-pt:day:1,sunny,afternoon,hot,33
 26 Dec, afternoon: the wrappings, the last sweets | natal-pt:after,partlycloudy,afternoon,mild,13
 26 Dec, evening: the tree and the wheat still up | natal-pt:after,clear-night,night,rising:0,cold,4

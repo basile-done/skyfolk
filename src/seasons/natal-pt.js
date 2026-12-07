@@ -33,7 +33,7 @@
 //     last sweets back to the table, the child walks by with a present.
 // Weather (LOOKS on every walker, weatherOf() for the rest): umbrellas in
 // rain and storm, snow on heads and on the fir, a lantern glow at night and
-// in fog, a hurry in storms, one slip on ice, breath in a frost, sweat in
+// in fog, a hurry in storms, one slip on ice, breath in a frost, sunglasses and sweat in
 // the heat; the cod and the roast carried under a lid in rain, storm and
 // snow; the tree's lights glow at dusk, at night and in fog.
 
@@ -142,13 +142,13 @@ const mesaOf = (list) => list.reduce((rows, k) => stamp(rows, MESA_AT[k][0], MES
 const MESA = [[], ["bolo"], ["bolo", "doces"], ["bolo", "doces", "bacalhau"], ["bolo", "doces", "bacalhau", "galheta"], ["bolo", "doces"], ["bolo", "doces", "assado"]].map(mesaOf);
 const LAID = 0, BOLO_ON = 1, SWEETS_ON = 2, COD_ON = 3, CRUET_ON = 4, CLEARED = 5, ROAST_ON = 6;
 
-// The stove, 20 × 14: an iron range, the frying pan on its top, a plate
-// beside it. Frames: 0 the pan empty, 1 the sweets frying and a plate of
+// The stove, 20 × 14: an iron range, the fire showing in its firebox door,
+// the oven door beside it, the frying pan on its top, a plate beside it. Frames: 0 the pan empty, 1 the sweets frying and a plate of
 // sugared ones, 2 the leftovers in the pan, 3 the leftovers fried brown.
 const FOGAO_BASE = [
   ...blank(20, 3), "Z...Z...............", "aaaaZZZZZZZZZ.......",
-  "ZZZZZZZZZZZZZZZZZZZZ", "ZMMMMMMMMMMMMMMMMMMZ", "ZMZZZZZZZZZZZZZZZZMZ", "ZMZMMMMMMMMMMMMMMZMZ",
-  "ZMZMMMMMyyMMMMMMMZMZ", "ZMZMMMMMMMMMMMMMMZMZ", "ZMZZZZZZZZZZZZZZZZMZ", "ZMMMMMMMMMMMMMMMMMMZ", "Z.Z..............Z.Z",
+  "ZZZZZZZZZZZZZZZZZZZZ", "ZMMMMMMMMMMMMMMMMMMZ", "ZMZZZZZZMMZZZZZZZZMZ", "ZMZOyOyZMMZMMMMMMZMZ",
+  "ZMZyOyOZMMZMMPPMMZMZ", "ZMZOyOyZMMZMMMMMMZMZ", "ZMZZZZZZMMZZZZZZZZMZ", "ZMMMMMMMMMMMMMMMMMMZ", "Z.Z..............Z.Z",
 ].map((r) => r.slice(0, 20));
 const FOGAO_PAN = [[], [["YTYYTYY", 5, 3]], [["XeXlXeX", 5, 3]], [["l.T.e", 6, 2], ["lXeYlXR", 5, 3]]];
 const FOGAO = FOGAO_PAN.map((bits, f) => {
@@ -180,7 +180,8 @@ const PEOPLE = ["avo", "mae", "pai", "crianca"];
 const ART = {
   ...Object.fromEntries(PEOPLE.flatMap((who) => {
     const f = FRAMES_OF(who);
-    return [[who, { frames: f, pal: ntPal(who) }], [`${who}Snow`, { frames: snowTop(f, { rel: true }), pal: ntPal(who), ring: false }]];
+    return [[who, { frames: f, pal: ntPal(who) }], [`${who}Snow`, { frames: snowTop(f, { rel: true }), pal: ntPal(who), ring: false }],
+      [`${who}Shades`, { frames: shadesOn(f, shadesAt([], true)), pal: ntPal(who), ring: false }]];
   })),
   pires: NT([PIRES]), laranja: NT([LARANJA]), doces: NT([DOCES]), bolo: NT([BOLO]), bacalhau: NT([BACALHAU]), assado: NT([ASSADO]), tapado: NT([TAPADO]), galheta: NT([GALHETA]),
   mesa: NT(MESA), fogao: NT(FOGAO), escada: NT(ESCADA),
@@ -223,7 +224,7 @@ function scenery(run, ctx, p) {
   const under = tree ? giftsUnder(run, tree, row(S, p.stand, p.gifts), { room: row(S, ORANGES_ON, 3) }) : null;
   run.ntUnder = under && !under.dead ? under : null;
   const keep = [tree, run.ntUnder].filter(Boolean).map((d) => d.data.el);
-  if (p.wraps && tree) wrapsOn(run, { tree, cards: run.ntUnder && run.ntUnder.data.el !== tree.data.el ? 1 : 2 });
+  if (p.wraps && tree) wrapsOn(run, { tree, cards: 1 }); // on the tree's own card, where the presents were opened
   if (p.table != null) keep.push(...onceStop(run, { sprite: S.mesa, id: "mesa", from: p.table, avoid: keep.slice() }, p.table, S.pai.h));
   if (p.stove != null) onceStop(run, { sprite: S.fogao, id: "fogao", from: p.stove, avoid: keep.slice() }, p.stove, S.mae.h);
 }
@@ -243,14 +244,22 @@ function rowStop(run) {
 const underIs = (run, s, k) => { if (run.ntTree) giftsUnder(run, run.ntTree, row(sprites(), s, k)); };
 
 // ---- the walkers
-const FIT = { kid: { umbrella: [2, -18], mouth: [4, 10], glow: 70, hold: [10, 8] }, adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80, hold: [12, 12] } };
+const FIT = { kid: { umbrella: [2, -18], mouth: [6, 9], brow: [2, 2], glow: 70, hold: [10, 8] }, adult: { umbrella: [4, -16], mouth: [8, 11], brow: [2, 3], glow: 80, hold: [12, 12] } };
+// The breath in a frost and the drops in the heat, fuller and more often
+// than the shared puff so that they read over light cards.
+const frostBreath = { every: 800, puff: { n: 5, spread: 10, colour: "#9fb4d2", ms: 900, dy: 3 } };
+const drop3 = (run, x, y, o) => puff(run, x, y, { n: 3, spread: 6, colour: "#4f9fe0", ms: 700, dy: 14, ...o });
 function walker(run, ctx, who, o = {}) {
   const S = sprites(), look = LOOKS.of(ctx), fit = who === "crianca" ? FIT.kid : FIT.adult;
   return bringerPass(run, {
     sprite: S[who], name: o.name || who, look, side: run.ntSide, speed: o.speed, frames: { walk: 4, jump: 4, slip: 5, stand: STAND, give: GIVE },
     stops: o.stops, onStop: o.onStop,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: fit.umbrella, strips: { snow: S[`${who}Snow`] }, glow: fit.glow, mouth: fit.mouth });
+      const fog = ctx.family === "fog";
+      LOOKS.dress(run, el, look, { umbrella: fit.umbrella, strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: fog ? fit.glow * 1.6 : fit.glow, sweat: false });
+      if (fog) run.glow(el, fit.glow, parseFloat(el.style.width) / 2, parseFloat(el.style.height) / 2); // a lantern's warmth that reads in a grey sky
+      if (look.breath) follow(run, el, breather(run, fit.mouth, frostBreath), 150);
+      if (look.sweat) follow(run, el, breather(run, fit.brow, { every: 700, fx: drop3 }), 150);
       if (o.prop) run.wear(el, o.prop, ...fit.hold, "prop");
     },
   });
