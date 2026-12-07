@@ -1,9 +1,6 @@
 # Changelog
 
-## 0.2.9
-
-**Manual install: copy the new `skyfolk-about-<id>.js` files with the
-others.** A Marketplace install gets them by itself.
+## Unreleased
 
 The Romanian holidays have new ids: each one's name plus `-ro`, like every
 other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
@@ -27,6 +24,26 @@ ids keep working.
   (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
   every file of the release and remove the old `skyfolk-show-christmas.js`,
   `skyfolk-about-christmas.js` and the other files named by the old ids.
+
+The release also carries `skyfolk.zip`, every file of the card in one
+download.
+
+- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
+  download; 2026.11 takes the separate files as before. Nothing to do on
+  your side.
+- Manual install: you can download `skyfolk.zip` and unpack it into the
+  card's folder instead of downloading every `.js` file.
+
+Fixed:
+
+- In Home Assistant's dark mode the weather strip now has its dark,
+  see-through background, as it was meant to; it stayed light, under the
+  dark mode's light text.
+
+## 0.2.9
+
+**Manual install: copy the new `skyfolk-about-<id>.js` files with the
+others.** A Marketplace install gets them by itself.
 
 The visual editor, laid out again: the same settings, easier to use.
 
@@ -62,7 +79,7 @@ The visual editor, laid out again: the same settings, easier to use.
   their counts, and a button removes the country. "Add a country" is under
   them. "Show in list" is gone: the list opens on the countries you follow.
 - **The search finds holidays by their names in their own language:**
-  "revelion" finds Anul Nou, "pasti" finds Paște, "fasching" finds Karneval,
+  "craciun" finds Christmas, "pasti" finds Paște, "fasching" finds Karneval,
   "Божић" finds Božić. A hyphen counts as a space.
 - **"Reset all" is at the end of Advanced** and goes back to what a new card
   gets: the calendar of your home's country, not Romania's.
@@ -110,15 +127,6 @@ The "what's on today" card tells more about each show.
   each a link that opens in a new tab when you tap it.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
-
-The release also carries `skyfolk.zip`, every file of the card in one
-download.
-
-- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
-  download; 2026.11 takes the separate files as before. Nothing to do on
-  your side.
-- Manual install: you can download `skyfolk.zip` and unpack it into the
-  card's folder instead of downloading every `.js` file.
 
 ## 0.2.8
 

@@ -1,6 +1,7 @@
 // Theme of the demo dashboards: Home Assistant's light-theme metrics and
-// colours (frontend source, `dev` branch, read on 2026-11-30). Strings only.
-// A dark variant would be one more block of the same variables.
+// colours (frontend source, `dev` branch, read on 2026-11-30), and its dark
+// variant (theme=dark in the mock's query: DARK below, the same variables;
+// `color.globals.ts`, `darkColorStyles`, read on 2026-12-07). Strings only.
 
 // No web font is loaded: Roboto (HA's font) where installed, then common
 // system faces that fall back cleanly.
@@ -18,6 +19,30 @@ export const color = (token) => `var(--${token})`;
 const VARS = Object.entries(COLORS).map(([k, v]) => `--${k}:${v};`).join("");
 const ELLIPSIS = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 
+// The dark variant: the same variables with Home Assistant's dark-mode values
+// (page #111111, cards #1c1c1c, text #e1e1e1 and #9b9b9b, dividers at 12 %;
+// the fill of tile features is neutral-20, about #363636). The top bar takes
+// the sidebar's colours, which follow the cards (assumed: not read in the
+// source). The mock sets the page and the top bar's colours on <html>, and Home Assistant's
+// --primary-text-color and --secondary-text-color, which the weather card uses.
+export const DARK = {
+  page: "#111111", text: "#e1e1e1", text2: "#9b9b9b", header: "#1c1c1c", headerText: "#e1e1e1", headerLine: "rgba(225,225,225,.12)",
+  css: ":host{--d-text:#e1e1e1;--d-text2:#9b9b9b;--d-divider:rgba(225,225,225,.12);--d-card:#1c1c1c;--d-fill:#363636}",
+};
+
+// Headings (heading=… in the mock's query). demo (default): a fixed 26 px row,
+// as the README pictures were taken. ha: Home Assistant's own heading card
+// (hui-heading-card.ts, dev branch, read on 2026-12-07): rows "auto",
+// min-height 24 px, the title at 16 px with a normal (1.6) line height
+// (typography.globals.ts), the badges in one row that never wraps: 25.6 px.
+// big: the same with the title at 24 px, as a theme's
+// --ha-heading-card-title-font-size can set it (a 38.4 px row).
+export const HEADINGS = {
+  demo: { wrap: "height:26px", css: "" },
+  ha: { wrap: "", css: "ha-card.hd{height:100%;min-height:24px}.hd .ti{line-height:1.6}" },
+  big: { wrap: "", css: "ha-card.hd{height:100%;min-height:24px}.hd .ti{font-size:24px;line-height:1.6}" },
+};
+
 // hui-sections-view: wrapper and grid of sections (3 columns from 1088 px, 4 from 1440 px).
 export const VIEW_CSS = `:host{display:grid;align-items:start;margin:0 auto;box-sizing:content-box;padding:24px 32px;gap:24px 32px;
   --cols:1;grid-template-columns:repeat(var(--cols),minmax(0,1fr));max-width:calc(var(--cols) * 500px + (var(--cols) - 1) * 32px)}
@@ -31,7 +56,8 @@ export const SECTION_CSS = ":host{display:grid;grid-template-columns:repeat(12,m
 
 // The top bar (inside hui-root's shadow root). Only currentColor inside, so the card's night colours apply.
 export const HEADER_CSS = `.header{position:fixed;top:0;left:0;right:0;height:56px;z-index:4;box-sizing:border-box;display:flex;align-items:center;
-  padding:0 16px;background:var(--app-header-background-color,#fff);color:var(--app-header-text-color,#141414);border-bottom:1px solid rgba(0,0,0,.12);
+  padding:0 16px;background:var(--app-header-background-color,var(--d-header,#fff));color:var(--app-header-text-color,var(--d-header-text,#141414));
+  border-bottom:1px solid var(--d-header-line,rgba(0,0,0,.12));
   font-size:14px;font-weight:500;-webkit-font-smoothing:antialiased}
 .header svg{display:block;flex:none}
 .header .tabs{display:flex;height:100%;margin-left:20px}
@@ -52,9 +78,9 @@ ha-card{display:block;box-sizing:border-box;height:100%;background:var(--d-card)
 
 /* heading */
 ha-card.hd{background:none;border:none;border-radius:0;height:26px;display:flex;align-items:center;gap:8px;padding:0 4px;
-  color:var(--ha-heading-card-title-color,#141414)}
+  color:var(--ha-heading-card-title-color,var(--d-text))}
 .hd .ti{font-size:16px;font-weight:400;line-height:26px;flex:1;min-width:0;${ELLIPSIS}}
-.hd .bd{display:flex;gap:8px;color:var(--ha-heading-card-subtitle-color,#5e5e5e);font-size:12px;font-weight:500}
+.hd .bd{display:flex;gap:8px;color:var(--ha-heading-card-subtitle-color,var(--d-text2));font-size:12px;font-weight:500}
 .hd .bd span{display:flex;align-items:center;gap:3px;white-space:nowrap}
 
 /* tile */
@@ -72,10 +98,10 @@ ha-card.tile{display:flex;flex-direction:column}
 .f.sl .fill{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
 .f.sl .kn{position:absolute;top:12px;width:4px;height:18px;border-radius:2px;background:#fff}
 .f.md{display:flex;background:var(--d-fill)}
-.f.md span{flex:1;display:grid;place-items:center;border-radius:12px;color:#141414}
+.f.md span{flex:1;display:grid;place-items:center;border-radius:12px;color:var(--d-text)}
 .f.md span.on{background:color-mix(in srgb,var(--c) 50%,transparent)}
 .f.bt{display:flex;gap:12px;border-radius:0}
-.f.bt span{flex:1;display:grid;place-items:center;border-radius:12px;background:var(--d-fill);color:#141414}
+.f.bt span{flex:1;display:grid;place-items:center;border-radius:12px;background:var(--d-fill);color:var(--d-text)}
 .f.tg{display:flex;align-items:center;background:var(--d-fill)}
 .f.tg .b{width:42px;height:42px;display:grid;place-items:center}
 .f.tg .v{flex:1;text-align:center;font-size:16px;font-weight:500}
@@ -98,7 +124,7 @@ ha-card.tile{display:flex;flex-direction:column}
 .dial .tt{font-size:40px;font-weight:400;line-height:48px;color:var(--d-text)}
 .dial .tt sup{font-size:16px;font-weight:400;vertical-align:top;position:relative;top:4px;margin-left:1px}
 .dial .cu{display:flex;justify-content:center;align-items:center;gap:2px;font-size:14px;color:var(--d-text2)}
-.dial .bn{position:absolute;top:180px;width:36px;height:36px;border-radius:50%;border:1px solid var(--d-divider);display:grid;place-items:center;color:var(--d-text);background:#fff}
+.dial .bn{position:absolute;top:180px;width:36px;height:36px;border-radius:50%;border:1px solid var(--d-divider);display:grid;place-items:center;color:var(--d-text);background:var(--d-card)}
 
 /* gauge */
 ha-card.gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:2px}

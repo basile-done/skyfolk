@@ -86,7 +86,7 @@ class SkyfolkCard extends HTMLElement {
           :host{display:block}
           ha-card{display:flex;align-items:center;gap:10px;padding:8px 14px;height:100%;box-sizing:border-box;cursor:pointer;
             background:rgba(255,255,255,.55);backdrop-filter:blur(6px);color:var(--primary-text-color)}
-          :host-context(html[data-theme=dark]) ha-card,.dark ha-card{background:rgba(30,30,30,.55)}
+          :host-context(html[data-theme=dark]) ha-card,ha-card.dark{background:rgba(30,30,30,.55)}
           ha-icon{--mdc-icon-size:26px;color:var(--state-icon-color,var(--primary-text-color))}
           .t{font-size:15px;font-weight:500}
           .s{font-size:13px;color:var(--secondary-text-color);margin-left:auto;white-space:nowrap}
