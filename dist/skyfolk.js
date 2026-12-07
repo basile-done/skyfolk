@@ -84,7 +84,7 @@
  *   nicolinas-pt, noel-fr, nova-godina-rs, opt-martie-ro, ostern-de,
  *   oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pasen-nl,
  *   paste-ro, poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs,
- *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro,
+ *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro, santo-amaro-pt,
  *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
  *   senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro, sf-maria-ro,
  *   siebenschlaefer-de, silvester-de, snowman, sretenje-rs, tanjaua-ro,
@@ -117,8 +117,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.2.9") and exposes it as SkyfolkCard.version.
-const VERSION = "0.2.9";
+// ("Skyfolk 0.3.0") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.0";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -3736,6 +3736,7 @@ const SHOW_FACTS = [
   {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"rusalii-ro","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sambra-oilor-ro","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"santo-amaro-pt","name":"Santo Amaro","date":["fixed",1,15,1,15],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.3.0"},
   {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
   {"id":"sanziene-ro","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},
@@ -5056,7 +5057,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5197,7 +5198,8 @@ function editorPanels() {
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
-// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
+// dialog counts until its own dialog-closed, DIALOG.edit); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -5207,12 +5209,12 @@ function editorPanels() {
 // (played, expired, cancelled or replaced), so the editor can clear its line.
 // gen counts the calls: a try started for an earlier call (even of the same
 // pick) that resolves late is ignored, so it can never leave a timer behind.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, seen: 0, WAIT: 120000, AGAIN: 10000, EDIT_MAX: 600000, onEnd: null };
 function editorPreview(pick, onEnd = null) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  Object.assign(P, { pick: id, timer: 0, next: 0, seen: Date.now(), until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
   if (end && was) {
     try {
       end(was);
@@ -5222,7 +5224,15 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; } // the clock starts when they close
+    // the clock starts when they close. DIALOG.edit too: Home Assistant's card
+    // dialog may still be open after a dialog it opened on top has closed
+    // (dialog-closed clears DIALOG.open), and its code editor removes ours
+    // (#58). That flag alone holds the pick for at most EDIT_MAX after the
+    // last dialog or editor was seen, in case it was never cleared: then the
+    // pick plays.
+    const now = Date.now();
+    if (DIALOG.open || EDITOR.shells.size) P.seen = now;
+    if (DIALOG.open || EDITOR.shells.size || (DIALOG.edit && now - P.seen < P.EDIT_MAX)) { until = P.until = now + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs

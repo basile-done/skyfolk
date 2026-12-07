@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, helper file "fireworks": built from src/helpers/fireworks.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, helper file "fireworks": built from src/helpers/fireworks.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const family = "fireworks";
 export default function (K) {
 "use strict";
