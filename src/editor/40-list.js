@@ -61,6 +61,7 @@ button:disabled{opacity:.5;cursor:default}
 ul,.empty{border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-md,8px)}
 ul{list-style:none;margin:0;padding:0}
 .empty{margin:0;padding:8px 10px;color:var(--secondary-text-color,GrayText)}
+.empty.note{border:0;padding:6px 2px 0;font-size:var(--ha-font-size-s,12px)}
 li{padding:8px 10px;border-top:1px solid var(--divider-color,GrayText)}
 li,.pk,.op,.cp{scroll-margin-top:var(--sf-flt-h,0px)}
 li:first-child{border-top:0}
@@ -211,10 +212,12 @@ class SfShowList extends HTMLElement {
     return rows.sort(this.sort === "name" || !this._dated ? byName : (a, b) => (a.next == null) - (b.next == null) || a.next - b.next || byName(a, b));
   }
   // The line shown when no row is left: none followed at all, none of those
-  // followed matches, or nothing matches.
-  _emptyText() {
-    if (this.f.country !== FOLLOWED) return tr("noMatch");
-    return this._rows.some((x) => x.state !== "off") ? tr("noMatchFollowed") : tr("noneFollowed");
+  // followed matches, or nothing matches. other: only the picked row is
+  // shown, outside the filters, so the line speaks of the other holidays.
+  _emptyText(other = false) {
+    if (this.f.country !== FOLLOWED) return tr(other ? "noOtherMatch" : "noMatch");
+    if (!this._rows.some((x) => x.state !== "off")) return tr("noneFollowed");
+    return tr(other ? "noOtherMatchFollowed" : "noMatchFollowed");
   }
   // The count line: "The next 8 of 16 holidays" while the list is short, else "16 holidays".
   _countText(shown, all) {
@@ -247,7 +250,10 @@ class SfShowList extends HTMLElement {
     clr.textContent = n === 1 ? tr("clear1") : tr("clearN", { n });
     ask.hidden = !n || !this.asking;
     ask.firstElementChild.textContent = n === 1 ? tr("clearAsk1") : tr("clearAsk", { n });
-    const count = $(".count"), text = this._countText(first.length, vis.length);
+    // the picked row shown although the filters leave it out (#78): the
+    // count line says so, and the line for no match reads as a note under it
+    const outside = !!pr && !vis.some((x) => x.id === pr.id);
+    const count = $(".count"), text = outside ? (vis.length ? tr("countAndPicked", { count: this._countText(first.length, vis.length) }) : tr("countPickedOnly")) : this._countText(first.length, vis.length);
     if (searched || count.textContent !== text) count.textContent = text;
     // "Show all n" / "Show fewer"
     const more = $(".more");
@@ -258,7 +264,8 @@ class SfShowList extends HTMLElement {
     const ul = $("ul"), empty = $(".empty"), none = dated && !vis.length;
     ul.hidden = !shown.length;
     empty.hidden = !none;
-    empty.textContent = none ? this._emptyText() : "";
+    empty.classList.toggle("note", none && outside);
+    empty.textContent = none ? this._emptyText(outside) : "";
     // the rows: kept by id, updated in place, in order
     const many = this._rows.length > MANY, show = new Set(shown.map((x) => x.id));
     for (const [id, li] of this._li) if (!this._rows.some((x) => x.id === id) || (many && !show.has(id))) { li.remove(); this._li.delete(id); }
@@ -374,7 +381,14 @@ class SfShowList extends HTMLElement {
     set(".ab", ab && ab.summary);
     if (!ab && this._ab !== row.id) {
       this._ab = row.id;
-      ABOUT.load(row.id).then((d) => { if (d && this.open === row.id && li.isConnected) set(".ab", d.summary); });
+      // the summary arriving makes the opened row taller: kept wholly in
+      // sight while some of it is on screen (it was just opened in sight)
+      ABOUT.load(row.id).then((d) => {
+        if (!d || this.open !== row.id || !li.isConnected) return;
+        set(".ab", d.summary);
+        const b = op.getBoundingClientRect();
+        if (!op.hidden && b.bottom > 0 && b.top < (window.innerHeight || 0) && op.scrollIntoView) this._into(op);
+      });
     }
     set(".tn", row.turnsText);
     const ds = op.querySelector(".ds");

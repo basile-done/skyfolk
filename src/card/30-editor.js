@@ -144,7 +144,8 @@ function editorPanels() {
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
-// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
+// dialog counts until its own dialog-closed, DIALOG.edit); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -169,7 +170,10 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; } // the clock starts when they close
+    // the clock starts when they close. DIALOG.edit too: Home Assistant's card
+    // dialog may still be open after a dialog it opened on top has closed
+    // (dialog-closed clears DIALOG.open), and its code editor removes ours (#58)
+    if (DIALOG.open || DIALOG.edit || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs
