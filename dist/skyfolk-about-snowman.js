@@ -1,5 +1,5 @@
-// Skyfolk 0.2.9, about file "snowman": built from src/about/snowman.json by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, about file "snowman": built from src/about/snowman.json by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder only when the "what's on today" card's dialog opens on a day the show is due, or the visual editor opens its row (docs/DECISIONS.md, "About files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "snowman";
 export default {"id":"snowman","summary":"The snowman is an everyday show, not a holiday. It plays whenever it is really snowing where you live and no holiday show is on: a snowman is built on one of the cards, step by step, for as long as the snow keeps falling, and it melts when the snow stops. Nothing is remembered from one snowfall to the next, so every snowfall starts a new snowman.","days":[{"match":{"part":"day"},"title":"While it snows","phases":{"all":"build"}}],"scenes":{"build":"A snowman grows on a card in eight steps: the base, the middle, the head, coal eyes, a carrot nose, stick arms, a scarf and at last a hat. Snow caps lie on the cards around it. If the snowfall lasts long enough a second snowman starts on another card. When the snow stops, they melt. This is the show's own idea: the real weather builds it."},"weather":{"snow":"It plays only while it snows: the longer the snowfall, the further the snowman gets, and a long one brings a second."}};

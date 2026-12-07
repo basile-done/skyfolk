@@ -84,7 +84,7 @@
  *   nicolinas-pt, noel-fr, nova-godina-rs, opt-martie-ro, ostern-de,
  *   oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pasen-nl,
  *   paste-ro, poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs,
- *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro,
+ *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro, santo-amaro-pt,
  *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
  *   senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro, sf-maria-ro,
  *   siebenschlaefer-de, silvester-de, snowman, sretenje-rs, tanjaua-ro,
@@ -117,8 +117,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.2.9") and exposes it as SkyfolkCard.version.
-const VERSION = "0.2.9";
+// ("Skyfolk 0.3.0") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.0";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -3543,6 +3543,7 @@ const SHOW_FACTS = [
   {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"rusalii-ro","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sambra-oilor-ro","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"santo-amaro-pt","name":"Santo Amaro","date":["fixed",1,15,1,15],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.3.0"},
   {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
   {"id":"sanziene-ro","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},

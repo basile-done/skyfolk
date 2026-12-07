@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, show file "paparuda-ro": built from src/seasons/paparuda-ro.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "paparuda-ro": built from src/seasons/paparuda-ro.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "paparuda-ro";
 export const helpers = ["route","spots"];
 export default function (K) {
