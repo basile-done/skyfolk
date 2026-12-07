@@ -2,26 +2,6 @@
 
 ## Unreleased
 
-- **Visual editor:** with a preview picked and a search that leaves out
-  its row, the line above the list no longer says "No holiday" over that
-  row: it says "Only the preview you picked" (or "16 holidays, and the
-  preview you picked"), and "No other holiday matches." stands as a note
-  under it (#78).
-- **Visual editor:** a picked preview no longer plays under Home
-  Assistant's still-open card dialog after a dialog on top of it closed
-  and you switched to the code editor; it plays once the card dialog
-  closes (#58).
-- **Visual editor:** a holiday opened at the bottom of the dialog stays
-  wholly in sight when its description arrives a moment later.
-- **Visual editor:** Tab from "Shows on" now goes on to the first
-  country's button (or the next button); the focus no longer drops to
-  the page there (#107).
-
-## 0.2.9
-
-**Manual install: copy the new `skyfolk-about-<id>.js` files with the
-others.** A Marketplace install gets them by itself.
-
 The Romanian holidays have new ids: each one's name plus `-ro`, like every
 other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
 ids keep working.
@@ -44,6 +24,40 @@ ids keep working.
   (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
   every file of the release and remove the old `skyfolk-show-christmas.js`,
   `skyfolk-about-christmas.js` and the other files named by the old ids.
+
+The release also carries `skyfolk.zip`, every file of the card in one
+download.
+
+- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
+  download; 2026.11 takes the separate files as before. Nothing to do on
+  your side.
+- Manual install: you can download `skyfolk.zip` and unpack it into the
+  card's folder instead of downloading every `.js` file.
+
+Fixed:
+
+- In Home Assistant's dark mode the weather strip now has its dark,
+  see-through background, as it was meant to; it stayed light, under the
+  dark mode's light text.
+- **Visual editor:** with a preview picked and a search that leaves out
+  its row, the line above the list no longer says "No holiday" over that
+  row: it says "Only the preview you picked" (or "16 holidays, and the
+  preview you picked"), and "No other holiday matches." stands as a note
+  under it (#78).
+- **Visual editor:** a picked preview no longer plays under Home
+  Assistant's still-open card dialog after a dialog on top of it closed
+  and you switched to the code editor; it plays once the card dialog
+  closes (#58).
+- **Visual editor:** a holiday opened at the bottom of the dialog stays
+  wholly in sight when its description arrives a moment later.
+- **Visual editor:** Tab from "Shows on" now goes on to the first
+  country's button (or the next button); the focus no longer drops to
+  the page there (#107).
+
+## 0.2.9
+
+**Manual install: copy the new `skyfolk-about-<id>.js` files with the
+others.** A Marketplace install gets them by itself.
 
 The visual editor, laid out again: the same settings, easier to use.
 
@@ -79,7 +93,7 @@ The visual editor, laid out again: the same settings, easier to use.
   their counts, and a button removes the country. "Add a country" is under
   them. "Show in list" is gone: the list opens on the countries you follow.
 - **The search finds holidays by their names in their own language:**
-  "revelion" finds Anul Nou, "pasti" finds Paște, "fasching" finds Karneval,
+  "craciun" finds Christmas, "pasti" finds Paște, "fasching" finds Karneval,
   "Божић" finds Božić. A hyphen counts as a space.
 - **"Reset all" is at the end of Advanced** and goes back to what a new card
   gets: the calendar of your home's country, not Romania's.
@@ -127,15 +141,6 @@ The "what's on today" card tells more about each show.
   each a link that opens in a new tab when you tap it.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
-
-The release also carries `skyfolk.zip`, every file of the card in one
-download.
-
-- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
-  download; 2026.11 takes the separate files as before. Nothing to do on
-  your side.
-- Manual install: you can download `skyfolk.zip` and unpack it into the
-  card's folder instead of downloading every `.js` file.
 
 ## 0.2.8
 

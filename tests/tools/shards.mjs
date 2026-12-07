@@ -73,11 +73,15 @@ export const START = 30, SHARD_START = 60;
 // Seconds per file: its tests' own time, from a full local run (Node 24,
 // --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
 // included: their entries apply once they are merged). Rough is fine: they
-// only balance the shards. Not here: whats-on.test.mjs and
+// only balance the shards. tv.test.mjs: a first measurement of the whole
+// file alone, 7 December 2026 (440 s with its 6× CPU throttling: 410 s
+// here plus START), until a full run measures it. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
+// demo.test.mjs and demo-screens.test.mjs: timed alone (7 December 2026),
+// after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 23, "demo.test.mjs": 15, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
+  "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
   "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
@@ -111,7 +115,7 @@ export const FILE_SECONDS = {
   "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
   "seasons/ziua-nationala-ro.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
-  "tree.test.mjs": 22, "url-preview.test.mjs": 39,
+  "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
