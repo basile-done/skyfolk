@@ -144,6 +144,34 @@ describe("anul-nou-ro", () => {
     await until(p, (n) => [...document.querySelectorAll('#skyfolk-decor [data-sf-decor="confetti"] rect')].filter((r) => r.style.display !== "none").length < n, before, 30000);
   }, { mode: "window", cfg: cfg("after", "windy", "afternoon"), timeout: 90000 });
 
+  h.test("1 Jan in the small hours: still the fireworks, the clock standing past twelve (no strike)", async (p) => {
+    await until(p, () => T.decor("clock").length === 1, null, 15000);
+    assert.deepEqual(await ctx(p), ["day", 1, "night", "clear"]);
+    await until(p, (s) => document.querySelector(s), fw("rocket"), 40000);
+    assert.equal(await clockAt(p), 2, "the clock past twelve");
+    await until(p, (s) => document.querySelectorAll(s).length >= 8, fw("spark"), 20000);
+  }, { mode: "window", cfg: { ...only(ID), seasonal_preview: `${ID}:day:1`, preview: { condition: "clear-night", phase: "night", rising: true } }, timeout: 120000 });
+
+  // A bottle on a card near the strip has no room for the family's shortest
+  // climb: it keeps its rocket (none is emptied for nothing), and when no
+  // bottle's rocket can go up the town's go up instead.
+  h.test("1 Jan in the evening, one row of cards under the strip: rockets still go up, and no bottle is emptied without its rocket", async (p) => {
+    await until(p, () => T.decor("rockets").length >= 1, null, 15000);
+    assert.deepEqual((await ctx(p)).slice(0, 3), ["day", 1, "night"]);
+    const r = await p.evaluate(() => new Promise((done) => {
+      const ids = new Set(), t0 = performance.now();
+      let firstAt = 0, emptied = 0;
+      const tick = setInterval(() => {
+        for (const e of document.querySelectorAll('#skyfolk-show [data-fw="rocket"]')) ids.add(e.dataset.fwId);
+        if (ids.size && !firstAt) firstAt = performance.now();
+        emptied = Math.max(emptied, T.decor("rockets").filter((b) => /translateX\(-/.test(b.querySelector("img").style.transform) && Math.round(-parseFloat(/translateX\((-?[\d.]+)px\)/.exec(b.querySelector("img").style.transform)[1]) / parseFloat((b.querySelector("div") || b).style.width)) === 3).length);
+        if ((firstAt && performance.now() - firstAt > 8000) || performance.now() - t0 > 60000) { clearInterval(tick); done({ rockets: ids.size, emptied }); }
+      }, 50);
+    }));
+    assert.ok(r.rockets >= 1, `a rocket went up: ${JSON.stringify(r)}`);
+    assert.ok(r.emptied <= r.rockets, `every emptied bottle's rocket went up: ${JSON.stringify(r)}`);
+  }, { mode: "window", query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, cfg: cfg("day:1", "clear-night", "night"), timeout: 120000 });
+
   h.test("on its real dates: 31 Dec is the first day, 3 Jan the last afterglow (no glass left, less confetti)", async (p) => {
     await until(p, () => T.stage() && T.decor("leftovers").length === 1, null, 15000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex, c.daysFromDay]; }), [ID, "after", 1, 2]);

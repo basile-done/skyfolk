@@ -210,10 +210,12 @@ describe("tree: on the cards", () => {
     }
   });
   test("keep-clear (issue #108): the glow, seen at its fullest, and every drop-in stay inside their boxes, so a box lowered to the line never reaches over it", () => {
-    // the core's lantern glow: seen to 0.35 of its size from its middle, pulsing up to 1.06 times
+    // the core's lantern glow: a round element, its gradient (a bare `circle`, to the
+    // farthest corner) fading out at 0.495 of its size, so seen to its edge
+    // (0.5 of its size from its middle), pulsing up to 1.06 times
     const seenTop = (html) => {
       const m = html.match(/class="glow" style="width:(\d+)px;height:(\d+)px;left:(-?\d+)px;top:(-?\d+)px/);
-      return m && +m[4] + +m[2] / 2 - +m[2] * 0.35 * 1.06;
+      return m && +m[4] + +m[2] / 2 - +m[2] * 0.5 * 1.06;
     };
     for (const opts of [{}, { lights: "candles" }, T.season("christmas-us").internals.XU_TREE]) {
       const run = fakeRun(CARDS), d = K.treeOn(run, { ...opts, stage: 3 }), box = boxOf(d, CARDS[1], { phase: "night", family: "clear" });

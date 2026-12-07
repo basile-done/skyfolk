@@ -12,7 +12,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("anul-nou-ro");
 const {
   ART, BOY_TOP, GIRL_TOP, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, SPARKS, SHAPES, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-  boy, girl, ploughKid, plan, windy, fountainCards, padCards, clockCard, KIDS, PROPS,
+  boy, girl, ploughKid, plan, windy, fountainCards, padCards, clockCard, bottleTop, KIDS, PROPS,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -133,6 +133,18 @@ describe("Anul Nou: where things go", () => {
     assert.ok(pads.every((c) => c.top === 300), "below the first row");
     assert.ok(pads.every((c) => !cones.includes(c.el)));
     assert.ok(Math.max(...pads.map((c) => c.left)) - Math.min(...pads.map((c) => c.left)) >= 400, "spread across the width");
+  });
+  test("rockets: only on cards from where a rocket can climb, when there are any; a bottle too near the strip keeps its rocket", () => {
+    const near = [0, 160, 320].map((x) => k(x, 150, 146)), far = [480, 640].map((x) => k(x, 330, 146));
+    assert.deepEqual(padCards([...near, ...far], 2, [], 300).map((c) => c.left), [480, 640], "the cards with room to climb");
+    assert.equal(padCards(near, 2, [], 300).length, 2, "none with room: the others (their rockets stay in the bottles)");
+    const room = { y0: 140, y1: 400, bottom: 806 }, min = T.TOOLKIT.FW_CLIMB_MIN;
+    assert.equal(min, 60);
+    for (const y0 of [140, 160, 199]) assert.equal(bottleTop(room, y0, () => 0.5), null, `a bottle at ${y0}: no climb of ${min} px`);
+    for (const y0 of [200, 260, 500, 700]) for (const r of [0, 0.5, 0.999]) {
+      const y = bottleTop(room, y0, () => r);
+      assert.ok(y >= room.y0 && y <= room.y1 && y0 - y >= min, `a bottle at ${y0}: opens at ${y}`);
+    }
   });
 });
 

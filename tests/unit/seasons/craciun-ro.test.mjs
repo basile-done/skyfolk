@@ -302,7 +302,7 @@ describe("sprite data of the Romanian Christmas", () => {
   });
   test("the tree (the tree family's fir): 8 frames of 15 × 21 (bare, lights, baubles, star; two twinkle frames each), dressed in the show's colours", () => {
     const F = K.treeFrames(I.XM_TREE), T8 = F.frames, has = (f, chars) => f.join("").split("").some((c) => chars.includes(c));
-    assert.equal(T8.length, 2 * I.TREE_STAGES);
+    assert.equal(T8.length, 2 * K.TREE_STAGES);
     for (const f of [...T8, ...F.snow]) { assert.equal(f.length, 21); assert.ok(f.every((r) => r.length === 15)); }
     assert.deepEqual(T8[0], T8[1], "bare: nothing twinkles");
     assert.ok(!has(T8[0], "yrvi"), "bare: no lights");

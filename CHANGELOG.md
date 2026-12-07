@@ -45,7 +45,8 @@ Fixed:
   and wrappings settle in place instead of dropping in from above (#108).
 - Crăciun: the Capra's head reads as a goat's (short horns swept back, a
   beard, a shorter muzzle); the tree, the presents, the wrappings, Santa's
-  walk and the sleigh are now the ones the other Christmas shows share.
+  walk and the sleigh are now the ones the other Christmas shows share; the
+  wrappings lie on two cards.
 - 1 Decembrie: the fly-past's planes are larger, with thicker, longer blue,
   yellow and red smoke trails; the night fireworks are the shared fireworks
   (soft glows in fog, some rockets fizzle in rain, none in a storm), each
@@ -55,7 +56,9 @@ Fixed:
 - Anul Nou: the fireworks are the shared fireworks, readable and frequent on
   New Year's Eve (the bottles' rockets, then the town's, a burst every few
   seconds; soft glows in fog, some fizzle in rain, none in a storm); the
-  clock, the confetti and the sweeping are the shared midnight ones.
+  clock, the confetti and the sweeping are the shared midnight ones. The
+  clock strikes twelve once a window; the small hours of 31 Dec play
+  Plugușorul, and those of 1 Jan the fireworks with the clock past twelve.
 
 ## 0.2.9
 

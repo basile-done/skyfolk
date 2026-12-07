@@ -536,7 +536,7 @@ const LAP_SPARKLE = ["#ffd84a", "#f4a7b9"];
 function sparkles(run, el) {
   let k = 0;
   return follow(run, el, (p) => {
-    const line = keepClear(run.owner).y + 24;
+    const line = KEEP.y + 24; // the line as last measured: no layout read every half second
     for (let i = 0; i < 3; i++) {
       const s = document.createElement("div"), x = p.x - p.d * (p.w / 2 - 4) + (Math.random() - 0.5) * 14, y = Math.max(line, p.top + 2 + Math.random() * 8);
       s.className = "pt";

@@ -262,6 +262,8 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     }
     for (const k of ["actor", "flyby"]) if (st[k]) {
       assert.equal(typeof st[k].name, "string");
+      // a flyby may be the fireworks family's rocket (fixed to the screen, on the show's stage)
+      if (k === "flyby" && st[k].select === '[data-fw="rocket"]') { assert.ok(/\bfw(Rocket|Volley)\(/.test(src), "flyby: the season sends up the fireworks family's rockets"); continue; }
       assert.match(st[k].select, /^\[data-sf-actor="[a-z0-9-]+"\]$/, `${k}.select`);
       assert.ok(src.includes(`name: "${/"([a-z0-9-]+)"/.exec(st[k].select)[1]}"`), `${k}: the season names an actor "${st[k].select}"`);
     }

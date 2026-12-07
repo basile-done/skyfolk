@@ -125,7 +125,7 @@ describe("craciun-ro: the afterglow, the dancers", () => {
     await onCard(p, "capra");
     assert.deepEqual(await ctxOf(p), ["craciun-ro", "after", 0, 0, 1]);
     assert.deepEqual(await names(p).then((n) => n.filter((x) => x !== "note")), ["capra", "drum"]);
-    await until(p, () => T.decor("gift-wraps").length >= 1 && T.decor("xmas-tree").length === 1, null, 10000);
+    await until(p, () => T.decor("gift-wraps").length === 2 && T.decor("xmas-tree").length === 1, null, 10000);
     assert.equal(await treeStage(p), 3);
     // the jaw: the goat's frame strip steps through the open-mouth frames while it walks or dances
     const frames = await p.evaluate(async () => {
@@ -159,7 +159,7 @@ describe("craciun-ro: the afterglow, the dancers", () => {
 
 describe("craciun-ro: the beat follows the clock", () => {
   h.test("the date moves past the afterglow mid-sequence: the tree and the wrappings leave at once", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("gift-wraps").length >= 1, null, 15000);
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("gift-wraps").length === 2, null, 15000);
     await p.evaluate(() => wb.setPreview({ date: "2026-12-29", condition: "cloudy", phase: "afternoon" }));
     await until(p, () => !T.decor("xmas-tree").length && !T.decor("gift-wraps").length, null, 3000);
   }, { mode: "window", cfg: cfg("2026-12-28", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
