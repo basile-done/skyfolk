@@ -12,7 +12,7 @@ import { T } from "../env.mjs";
 const ID = "vrbica-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { plan, ART, VR_PAL, CH_PAL, K, SH, SHELF, CHURCH, DING, kidFrame, kidSheet, adultSheet, BELL_CX, BELL_Y } = I;
+const { plan, ART, VR_PAL, CH_PAL, RIBBON, CHURCH_H, ROOM, K, A, SH, SHELF, CHURCH, DING, kidFrame, kidSheet, adultSheet, BELL_CX, BELL_Y } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -97,11 +97,11 @@ describe("vrbica-rs: sprites and content", () => {
       assert.equal(ART[k].frames.length, 8, k);
       for (const f of ART[k].frames) { assert.equal(f.length, 19, k); for (const r of f) assert.equal(r.length, 12, k); }
     }
-    assert.equal(SHELF.length, 4);
+    assert.equal(SHELF.length, 6);
     for (const f of SHELF) { assert.equal(f.length, 16); for (const r of f) assert.equal(r.length, 24); }
     assert.equal(CHURCH.length, 4);
-    for (const f of CHURCH) { assert.equal(f.length, 24); for (const r of f) assert.equal(r.length, 21); }
-    assert.deepEqual([DING.length, DING[0].length], [4, 7]);
+    for (const f of CHURCH) { assert.equal(f.length, CHURCH_H); for (const r of f) assert.equal(r.length, 21); }
+    assert.deepEqual([DING.length, DING[0].length], [4, 9]);
   });
   test("the bell hangs from the green ribbon at the neck on every belled frame, and only there; the twig only on the twig sheets", () => {
     for (const kind of ["girl", "boy"]) for (let f = 0; f < 9; f++) {
@@ -132,12 +132,52 @@ describe("vrbica-rs: sprites and content", () => {
         assert.ok(!red(hex) && !blue(hex), `${k}: ${ch} ${hex} is a red or a blue`);
       }
     }
+    assert.equal(VR_PAL.G, RIBBON);
     assert.ok(!red(VR_PAL.G) && !blue(VR_PAL.G) && hue(VR_PAL.G).h > 90 && hue(VR_PAL.G).h < 150, "the ribbon: green");
     assert.ok(!red(CH_PAL.V) && !blue(CH_PAL.V), "the church roof");
   });
-  test("the parents: the mother's scarf and the father's cap, their sheets the same size frame to frame", () => {
-    assert.ok(adultSheet("mother")[0][0].includes("z"));
-    assert.ok(adultSheet("father")[0][0].includes("k"));
-    assert.equal(K.STAND, 6);
+  test("the parents: 12 × 19 on every frame, the reaching hand at the frame's edge, the white collar kept under the arms, the father bareheaded", () => {
+    for (const who of ["mother", "father"]) {
+      const S = adultSheet(who), collar = [];
+      S[A.STAND].forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "w" && y < 15) collar.push([x, y]); }));
+      assert.ok(collar.length >= 2, `${who}: a collar`);
+      S.forEach((f, i) => {
+        assert.deepEqual([f.length, ...new Set(f.map((r) => r.length))], [19, 12], `${who} ${i}: 12 × 19`);
+        for (const [x, y] of collar) assert.equal(f[y][x], "w", `${who} ${i}: the collar at ${x},${y}`);
+      });
+      assert.ok(S[A.REACH].some((r) => r.endsWith("ss")), `${who}: the hand out at the edge`);
+    }
+    assert.ok(adultSheet("mother")[0][0].includes("z"), "the mother's scarf");
+    for (const f of adultSheet("father")) assert.ok(!/k/.test(f[0] + f[1]) && f[0].includes("a"), "the father: hair, no cap");
+  });
+  test("the church is tall enough that the tower's roof and cross stand clear over a grown-up at its door; the cards it uses have room for it", () => {
+    const roofLow = CHURCH[0].reduce((y, r, i) => (/V/.test(r.slice(0, 8)) && i < 12 ? i : y), 0); // the tower roof's lowest row
+    const clear = (CHURCH_H - 1 - roofLow) * 2, head = 19 * 2;
+    assert.ok(clear >= head + 4, `the roof's foot ${clear} px up, a head ${head} px`);
+    assert.ok(ROOM >= (CHURCH_H + 2) * 2);
+  });
+  test("the willow: catkins of two pixels and more on alternate sides of the twig, in hand and in the jar", () => {
+    for (const kind of ["girl", "boy"]) for (let f = 0; f < 9; f++) {
+      const g = kidFrame(kind, f, { bell: true, twig: true }), rows = g.map((r, y) => [y, [...r].flatMap((ch, x) => (ch === "C" ? [x] : []))]).filter(([, xs]) => xs.length);
+      assert.ok(rows.filter(([, xs]) => xs.length >= 2).length >= 3, `${kind} ${f}: ${JSON.stringify(rows)}`);
+    }
+    const cats = (f) => SHELF[f].join("").split("").filter((ch) => ch === "C").length;
+    assert.ok(cats(SH.TWIGS) > cats(SH.ONE) && cats(SH.ONE) >= 5, "one twig, then two");
+    assert.ok(cats(SH.TWIGS) > SHELF[SH.TWIGS].join("").split("").filter((ch) => ch === "t").length, "more catkin than stem");
+  });
+  test("the shelf one step at a time: one bell and wreath left, then none; one twig, then two", () => {
+    const n = (f, re) => (SHELF[f].join("").match(re) || []).length;
+    assert.ok(n(SH.LAID, /c/g) > n(SH.HALF, /c/g) && n(SH.HALF, /c/g) > 0 && n(SH.LAMP, /c/g) === 0, "bells");
+    assert.ok(n(SH.LAID, /e/g) > n(SH.HALF, /e/g) && n(SH.HALF, /e/g) > 0, "wreaths");
+    assert.ok(n(SH.TWIGS, /t/g) > n(SH.ONE, /t/g) && n(SH.ONE, /t/g) > 0, "twigs");
+  });
+  test("the children's snow leaves the wreath showing: none of its pixels is covered on any belled frame", () => {
+    for (const kind of ["girl", "boy"]) {
+      const snow = ART[`${kind}Snow`].frames, belled = kidSheet(kind, { bell: true });
+      snow.forEach((g, f) => {
+        assert.ok(g.join("").includes("n"), `${kind} ${f}: some snow`);
+        g.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "n") assert.equal((belled[f][y - 1] || "")[x - 1] || ".", ".", `${kind} ${f} at ${x},${y}`); }));
+      });
+    }
   });
 });

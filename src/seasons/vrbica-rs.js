@@ -1,19 +1,21 @@
 // vrbica-rs: Vrbica (Serbia, Lazarus Saturday, Orthodox Easter − 8), the children's day: two children in their best clothes wear small brass bells on plain green ribbons and wreaths, and the bells swing and ring as they walk; in the small hours the mother lays the bells out beside the oil lamp on the home shelf, at dawn and in the morning she hangs them on the children, in the afternoon the family walks over the cards to a small church and comes out with pussy-willow twigs, at dusk the twigs go into a jar by the lamp, and in the evening the girl lays her bell beside them
 //
-// Only what the sources record (ids in the show's research notes): Lazarus
-// Saturday is called Vrbica, the children's day (s26, s27); children, in
-// their best, are given a wreath and a small bell on a ribbon round the
-// neck and taken to church in the afternoon, where young willow twigs are
-// handed out (s26, s27); the twigs are kept at home beside the oil lamp
-// (s26 only). The show's own, not the sources': the family as drawn, the
-// bells laid out in the small hours, the dressing at dawn, who walks where,
-// the shelf, the jar, the bell laid by the twigs in the evening.
+// Only what the sources record (N1 Srbija and Danas, as named in the about
+// file): Lazarus Saturday is called Vrbica, the children's day (both);
+// children, in their best, are given a wreath and a small bell on a ribbon
+// round the neck and taken to church in the afternoon, where young willow
+// twigs are handed out (both); the twigs are kept at home beside the oil
+// lamp (N1 Srbija only). The show's own, not the sources': the family as
+// drawn, the bells laid out in the small hours, the dressing at dawn, who
+// walks where, the shelf, the jar, the bell laid by the twigs in the evening.
 //
 // Left out: Lazarus and Christ (nobody plays either), any priest, the
 // procession round the church and anyone leading it, banners, icons. The
-// church is a small outline with its plain cross; nobody is seen inside,
-// and the twigs are in the children's hands as they come out. The ribbon,
-// in the national colours in life, is drawn one plain green, and no figure
+// church is a small outline with its plain cross; the family goes in at its
+// door and comes out again a few seconds later (the father bareheaded, as a
+// man goes into church), nobody is seen inside, and the twigs are in the
+// children's hands as they come out. The ribbon, in the national colours in
+// life, is drawn one plain green (RIBBON, below), and no figure
 // of the show wears red or blue, so red, blue and white never stand
 // together (the Serbian set's rule). Lazarice, the girls' house-to-house
 // singing, is a regional holiday of its own, not part of this show.
@@ -35,11 +37,14 @@
 // storm; snow on the church roofs; the lamp glows from dusk and in fog.
 
 // ---- palette: PAL plus the show's own colours (no red, no blue)
+// The bells' ribbon: one plain green (the Serbian set draws no national
+// colours). Its colour is this one line.
+const RIBBON = "#3f8f3a";
 const VR_PAL = {
   ...PAL,
-  c: "#e8b830", h: "#9c6a14", G: "#3f8f3a", q: "#7b4aa0", j: "#7a5634", m: "#b5832f", z: "#6f7240",
-  f: "#f08cb4", t: "#8a4a2c", C: "#bfc5b8", L: "#f6e7a8", x: "#8a6a4a", X: "#5a4636",
-}; // c brass, h its shade, G ribbon, q violet dress, j brown jacket, m mustard skirt, z olive scarf and cardigan, f flowers, t willow stem, C catkins, L lamp glass, x wood, X dark wood and roof
+  c: "#e8b830", h: "#9c6a14", G: RIBBON, q: "#7b4aa0", j: "#7a5634", m: "#b5832f", z: "#6f7240",
+  f: "#f08cb4", t: "#8a4a2c", C: "#e6dfcb", L: "#f6e7a8", x: "#8a6a4a", X: "#5a4636",
+}; // c brass, h its shade, G ribbon, q violet dress, j brown jacket, m mustard skirt, z olive scarf and cardigan, f flowers, t willow stem, C catkins (a light, warm silver), L lamp glass, x wood, X dark wood and roof
 const CH_PAL = { ...VR_PAL, U: "#f1ece2", V: "#5a4636", K: "#3a2f2a", L: "#f6d27a", C: "#e8b830" }; // the church: walls, roof, openings, a lit window, the cross
 
 // ---- the children, 12 × 15, facing right. Role letters: H hair, J clothes,
@@ -78,10 +83,12 @@ function kidFrame(kind, f, o = {}) {
     P(cx, BELL_Y, "c"); for (let x = cx - 1; x <= cx + 1; x++) P(x, BELL_Y + 1, "c");
     P(cx - 1, BELL_Y + 2, "h"); P(cx, BELL_Y + 2, "k"); P(cx + 1, BELL_Y + 2, "h");
   }
-  if (o.twig) { // a pussy-willow twig held up in the front hand
-    const [hx, hy] = HAND[f];
-    for (let y = hy - 1; y >= Math.max(0, hy - 8); y--) P(hx, y, "t");
-    [[hx, Math.max(0, hy - 8)], [hx + 1, hy - 6], [hx - 1, hy - 4], [hx + 1, hy - 3]].forEach(([x, y]) => { if (x < 12 && y >= 0 && (x !== hx - 1 || g[y][x] === ".")) P(x, y, "C"); });
+  if (o.twig) { // a pussy-willow twig held up in the front hand: three catkins on alternate sides
+    const [hx, hy] = HAND[f], top = Math.max(0, hy - 8), side = (v) => (hx + v < 12 ? v : -v); // at the frame's edge, all on the inner side
+    for (let y = hy - 1; y >= top; y--) P(hx, y, "t");
+    [[1, top, 2], [-1, top + 3, 2], [1, top + 6, 1]].forEach(([v, y0, n]) => {
+      for (let y = y0; y < y0 + n && y < hy - 1; y++) { P(hx, y, "C"); P(hx + side(v), y, "C"); }
+    });
   }
   return g.map((r) => r.join(""));
 }
@@ -90,13 +97,13 @@ const tint = (frames, map) => frames.map((rows) => rows.map((r) => r.replace(/[H
 const kidSheet = (kind, o) => tint(Array.from({ length: 9 }, (_, f) => kidFrame(kind, f, o)), KIDS[kind]);
 
 // ---- the parents, 12 × 19, facing right: the mother (olive scarf and
-// cardigan, a white collar, a mustard skirt) and the father (a cap, a brown
-// jacket, a white shirt, dark trousers). Frames: walk 0–3, jump 4, slip 5,
+// cardigan, a white collar, a mustard skirt) and the father (bareheaded,
+// dark hair, a brown jacket, a white shirt, dark trousers). Frames: walk 0–3, jump 4, slip 5,
 // stand 6, reach 7.
 const A = { JUMP: 4, SLIP: 5, STAND: 6, REACH: 7 };
 const ADULT_TOP = {
   mother: ["...zzzzz....", "..zzzzzzz...", "..zzsssss...", "..zzsssks...", "..zzzssss...", "...zz.ss....", "...zzzwzz...", "..zzzzwzzz..", "..zzzzzzzz..", "..szzzzzzzs.", "...zzzzzzz..", "..mmmmmmmm..", "..mmmmmmmm..", ".mmmmmmmmmm.", ".mmmmmmmmmm."],
-  father: ["...kkkkk....", "..kkkkkkkk..", "..aasssss...", "..aasssks...", "...a.ssss...", "....sss.....", "...jjwwjj...", "..jjjwwjjj..", "..jjjjjjjj..", "..sjjjjjjjs.", "..jjjjjjjj..", "...kkkkkk...", "...kkkkkk...", "...kkkkkk...", "...kkkkkk..."],
+  father: ["...aaaaa....", "..aaaaaaa...", "..aasssss...", "..aasssks...", "...a.ssss...", "....sss.....", "...jjwwjj...", "..jjjwwjjj..", "..jjjjjjjj..", "..sjjjjjjjs.", "..jjjjjjjj..", "...kkkkkk...", "...kkkkkk...", "...kkkkkk...", "...kkkkkk..."],
 };
 const ADULT_LEGS = [
   ["...kk..kk...", "..kk....kk..", "..kk....kk..", ".aa......aaa"], ["....kkkk....", "....kkk.....", "....kk......", "....aaa....."],
@@ -112,33 +119,42 @@ const adultSheet = (who) => ADULT_ARMS.map((arms, f) => {
   return [...rows, ...ADULT_LEGS[f]];
 });
 
-// ---- the ring marks: two small brackets either side of the bell, 7 × 4
-const DING = [".c...c.", "c.....c", "c.....c", ".c...c."];
+// ---- the ring marks: two small pale brackets either side of the bell, 9 × 4
+// (wide enough to stand out past the chest, pale enough to read on a brown
+// jacket and on a dark card)
+const DING = [".L.....L.", "L.......L", "L.......L", ".L.....L."];
 
 // ---- the shelf, 24 × 16: a small wooden shelf on two legs, the oil lamp on
 // its left. Frames: 0 the lamp alone, 1 the bells and wreaths laid out, 2
-// two willow twigs in a jar, 3 the twigs and one bell at their foot.
-const SH = { LAMP: 0, LAID: 1, TWIGS: 2, BELL: 3 };
+// two willow twigs in a jar, 3 the twigs and one bell at their foot, 4 one
+// bell and wreath left (one child dressed), 5 one twig in the jar.
+const SH = { LAMP: 0, LAID: 1, TWIGS: 2, BELL: 3, HALF: 4, ONE: 5 };
 function shelfFrame(f) {
   const g = grid(24, 16), [P, H, V] = pen(g);
   H(0, 23, 11, "x"); H(0, 23, 12, "X"); V(2, 13, 15, "X"); V(21, 13, 15, "X");
   P(4, 4, "y"); P(4, 5, "y"); H(2, 6, 6, "L"); H(3, 5, 7, "L"); P(4, 8, "X"); P(4, 9, "X"); H(3, 5, 10, "X"); // the lamp
   const bell = (cx, y) => { P(cx, y, "c"); H(cx - 1, cx + 1, y + 1, "c"); P(cx - 1, y + 2, "h"); P(cx, y + 2, "k"); P(cx + 1, y + 2, "h"); P(cx - 2, y + 2, "G"); P(cx + 2, y + 2, "G"); };
   const wreath = (x, y) => { H(x + 1, x + 4, y, "E"); P(x + 2, y, "F"); P(x + 4, y, "Y"); P(x, y + 1, "E"); P(x + 5, y + 1, "E"); H(x + 1, x + 4, y + 1, "."); };
-  if (f === SH.LAID) { wreath(8, 9); wreath(8, 7); bell(16, 8); bell(20, 8); }
-  if (f >= SH.TWIGS) {
+  if (f === SH.LAID || f === SH.HALF) { wreath(8, 9); bell(16, 8); }
+  if (f === SH.LAID) { wreath(8, 7); bell(20, 8); }
+  // a twig: its stem from the jar, then catkins (x, y, w, h) along it
+  const twig = (x0, y0, x1, y1, cats) => { line(g, x0, y0, x1, y1, "t"); cats.forEach(([x, y, w, h]) => { for (let i = 0; i < w; i++) V(x + i, y, y + h - 1, "C"); }); };
+  if (f === SH.TWIGS || f === SH.BELL || f === SH.ONE) {
     P(15, 7, "l"); P(18, 7, "l"); H(15, 18, 8, "l"); H(15, 18, 9, "l"); H(15, 18, 10, "l"); // the jar
-    line(g, 16, 7, 14, 0, "t"); line(g, 17, 7, 19, 1, "t");
-    [[14, 0], [13, 2], [15, 3], [19, 1], [20, 3], [18, 4]].forEach(([x, y]) => P(x, y, "C"));
+    twig(16, 7, 13, 1, [[12, 0, 2, 2], [15, 2, 1, 2], [14, 4, 1, 2]]); // the catkins beside the stem, on alternate sides
   }
+  if (f === SH.TWIGS || f === SH.BELL) twig(17, 7, 20, 1, [[20, 0, 2, 2], [18, 2, 1, 2], [19, 4, 1, 2]]);
   if (f === SH.BELL) bell(21, 8);
   return out(g).map((r) => r.replace(/E/g, "e").replace(/F/g, "f").replace(/Y/g, "y"));
 }
-const SHELF = [0, 1, 2, 3].map(shelfFrame);
+const SHELF = [0, 1, 2, 3, 4, 5].map(shelfFrame);
 const LAMP_AT = [11, 11]; // the flame's centre in the painted picture (px)
 
-// ---- the church (helper family church), 21 × 24, the door at the tower's foot
-const CHURCH0 = churchRows(21, 24, { nave: 6 }), CHURCH_LIT = churchRows(21, 24, { nave: 6, lit: 1 });
+// ---- the church (helper family church), 21 × 34, the door at the tower's
+// foot: tall enough that the tower's roof and cross stand clear above a
+// grown-up at the door
+const CHURCH_H = 34;
+const CHURCH0 = churchRows(21, CHURCH_H, { nave: 7 }), CHURCH_LIT = churchRows(21, CHURCH_H, { nave: 7, lit: 1 });
 const CHURCH = [CHURCH0, CHURCH_LIT, roofSnow(CHURCH0, "V", 3), roofSnow(CHURCH_LIT, "V", 3)];
 const DOOR_X = (4 + 1) * 2 + 1; // the door's centre in the painted picture (px, unmirrored)
 const PAST = (21 + 2) * 2 - DOOR_X + 10; // from the door to clear of the church's far end (px)
@@ -146,10 +162,17 @@ const PAST = (21 + 2) * 2 - DOOR_X + 10; // from the door to clear of the church
 // ---- the sprites
 const KID_ROLE = (kind) => (o) => ({ frames: kidSheet(kind, o), pal: { ...VR_PAL, E: VR_PAL.e, F: VR_PAL.f, Y: VR_PAL.y } });
 const snowOf = (frames) => ({ frames: snowTop(frames, { rel: true }), ring: false, pal: VR_PAL });
+// The children's snow: on the outline row over the head only, so that the
+// wreath's flowers show under it (the strip stays when a sheet is swapped,
+// and every child's sheet has the same head).
+const kidSnowOf = (frames) => ({
+  frames: snowTop(frames, { rel: true, thick: 2 }).map((g, f) => g.map((r, y) => [...r].map((ch, x) => (ch === "n" && ((frames[f][y - 1] || "")[x - 1] || ".") !== "." ? "." : ch)).join(""))),
+  ring: false, pal: VR_PAL,
+});
 const ART = {
   girl: KID_ROLE("girl")({}), girlBell: KID_ROLE("girl")({ bell: true }), girlTwig: KID_ROLE("girl")({ bell: true, twig: true }),
   boy: KID_ROLE("boy")({}), boyBell: KID_ROLE("boy")({ bell: true }), boyTwig: KID_ROLE("boy")({ bell: true, twig: true }),
-  girlSnow: snowOf(kidSheet("girl", {})), boySnow: snowOf(kidSheet("boy", {})),
+  girlSnow: kidSnowOf(kidSheet("girl", {})), boySnow: kidSnowOf(kidSheet("boy", {})),
   mother: { frames: adultSheet("mother"), pal: VR_PAL }, father: { frames: adultSheet("father"), pal: VR_PAL },
   motherSnow: snowOf(adultSheet("mother")), fatherSnow: snowOf(adultSheet("father")),
   ding: { frames: [DING], pal: VR_PAL },
@@ -180,7 +203,7 @@ function plan(ctx) {
 
 // ---- the things on the cards
 const live = (d) => (d && !d.dead ? d : null);
-const ROOM = 70; // px over a card for a grown-up with an umbrella
+const ROOM = (CHURCH_H + 2) * 2 + 4; // px over a card for the church (and a grown-up with an umbrella)
 // The cards of the window: the shelf's and the church's, chosen once (by
 // card element) among the cards a family can walk on.
 function places(run) {
@@ -191,35 +214,41 @@ function places(run) {
   return { shelf: W.shelfEl, church: W.churchEl };
 }
 const PAD_TOP = 4; // room over the shelf for the lamp's glow
-function shelfOn(run, el, f) {
+// A decoration's pick: the card in its data.el (places() may choose another
+// card; setDecor(d, "el", …) then redraws it there).
+const onItsCard = (cards, d) => onCardEl(d.data.el)(cards);
+// A live decoration, moved to card el (redrawn there when it changed), or null.
+const moved = (d, el) => { if (!live(d)) return null; setDecor(d, "el", el); return d; };
+function shelfOn(run, el, f, glow) {
   const W = run.vr;
-  if (live(W.shelf)) return W.shelf;
+  if (moved(W.shelf, el)) return W.shelf;
   const sp = sprites().shelf;
   return (W.shelf = run.decorate({
-    id: "shelf", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h + PAD_TOP, inset: 12, sink: 2, data: { el, f },
-    pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    id: "shelf", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h + PAD_TOP, inset: 12, sink: 2, data: { el, f, glow },
+    pick: onItsCard,
     draw(box) {
-      const x = box.ctx || run.ctx(), glow = lampsLit(x) ? 40 : 0;
-      box.el.innerHTML = frameHtml(sp, box.data.f, 0, PAD_TOP, { attrs: `data-shelf="${box.data.f}"` }) + (glow ? steadyGlowHtml(glow, LAMP_AT[0], LAMP_AT[1] + PAD_TOP, { opacity: 0.8, attrs: "data-lamp" }) : "");
+      const { f, glow } = box.data;
+      box.el.innerHTML = frameHtml(sp, f, 0, PAD_TOP, { attrs: `data-shelf="${f}"` }) + (glow ? steadyGlowHtml(glow, LAMP_AT[0], LAMP_AT[1] + PAD_TOP, { opacity: 0.8, attrs: "data-lamp" }) : "");
     },
     grow: (box) => fadeIn(box, 900),
   }));
 }
+const churchFrame = (p, lit) => (p.snow ? 2 : 0) + (lit || p.lit ? 1 : 0);
 function churchOn(run, el, p, flip) {
-  const W = run.vr, f = (p.snow ? 2 : 0) + (p.lit ? 1 : 0);
-  if (live(W.church)) { setDecor(W.church, "flip", flip); setDecor(W.church, "f", f); return W.church; }
+  const W = run.vr, f = churchFrame(p);
+  if (moved(W.church, el)) { setDecor(W.church, "flip", flip); setDecor(W.church, "f", f); return W.church; }
   const sp = sprites().church;
   return (W.church = run.decorate({
     id: "church", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 10, sink: 2, data: { el, f, flip },
-    pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
+    pick: onItsCard,
     draw(box) { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { flip: box.data.flip, attrs: `data-church="${box.data.f}"` }); },
     grow: (box) => fadeIn(box, 1200),
-    keep: () => run.ctx().phase === "afternoon",
+    keep: () => cell(run.ctx()) === 3, // the plan's afternoon, read the plan's way
   }));
 }
 // The middle of a thing's box, or its door (viewport px) → { el, x } or null.
 function thingAt(d, door) {
-  const b = live(d) && firstBox(d);
+  const b = firstBox(d);
   if (!b) return null;
   return { el: b.card.el, x: door ? b.x + (b.data.flip ? b.w - DOOR_X : DOOR_X) : b.x + b.w / 2 };
 }
@@ -238,12 +267,12 @@ function member(run, C, p, look, who) {
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: fit.umbrella, strips: { snow: S[`${kind}Snow`] }, glow: p.lantern === who ? fit.glow : 0, mouth: fit.mouth }),
   });
   a.el.dataset.who = kind;
-  return { a, who, kind, kid: isKid(who) };
+  return { a, who, kind, kid: isKid(who), sheet: (who.match(/(Bell|Twig)$/) || ["", ""])[1] };
 }
 // The bell rings: the brackets open round it n times, each soft.
 function ring(run, C, m, n) {
   const sp = sprites().ding;
-  if (!m.kid || !m.a.el.isConnected) return;
+  if (!m.kid || m.sheet === "" || !m.a.el.isConnected) return; // no bell, no ring
   if (!m.ding) { m.ding = wearFrame(m.a.el, sp, (BELL_CX + 1) * 2 + 1 - sp.w / 2, (BELL_Y + 2) * 2 + 1 - sp.h / 2, "ring", 0); m.ding.style.opacity = "0"; }
   for (let i = 0; i < n; i++) run.fx(m.ding, [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1)", offset: 0.35 }, { opacity: 0, transform: "scale(1.2)" }], { duration: 650, delay: i * 430, easing: "ease-out" });
 }
@@ -253,7 +282,7 @@ async function hopRing(run, C, m, p, d) {
   if (!p.hop) return C.hold([[m.a, K.STAND, d]], 900);
   for (let i = 0; i < 2; i++) {
     C.pose(m.a, K.HOP, d);
-    run.fx(m.a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(-6px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 380, easing: "ease-out" });
+    bob(run, m.a, [0, -6, 0], { duration: 380, easing: "ease-out" });
     if (!(await C.wait(430))) return false;
   }
   C.pose(m.a, K.STAND, d);
@@ -291,13 +320,17 @@ async function toThing(run, ctx, p, el, where, beat) {
     if (!ok.every(Boolean)) return;
     await $(beat(C, L, k, M, d));
     const front = [...M].sort((q, r) => (r.a.x - q.a.x) * d); // the one furthest ahead leaves first
-    await Promise.all(front.map((m, i) => C.wait(i * 450).then((go) => go && walkOff(C, L, m, { speed: m.kid && p.scene === "dress" && p.hop ? 90 : p.speed, frame: m.kid ? K.JUMP : A.JUMP }))));
+    const runs = (m) => m.kid && p.scene === "dress"; // the children run off ahead, ringing as they go
+    await Promise.all(front.map((m, i) => C.wait(i * 450).then((go) => {
+      if (go && runs(m)) ring(run, C, m, p.hop ? p.rings : 1);
+      return go && walkOff(C, L, m, { speed: runs(m) && p.hop ? 90 : p.speed, frame: m.kid ? K.JUMP : A.JUMP });
+    })));
   });
 }
 // No cards: the cast walks along the bottom of the screen in the scene's
 // last dress, the children hopping and ringing once on the way.
 async function stroll(run, C, M, p, side) {
-  const end = { dress: "Bell", church: "Twig", home: "Bell", rest: "" }[p.scene];
+  const end = { dress: "Bell", church: "Twig", home: "Bell", rest: "Bell" }[p.scene];
   M.forEach((m) => { if (m.kid && end != null) swapTo(C, m, end); });
   await Promise.all(M.map((m, i) => C.wait(i * 900).then((go) => {
     if (!go) return false;
@@ -319,33 +352,45 @@ const ready = (run, D) => async (C, L, k, M, d) => {
   stand(C, mo, d);
   return C.wait(1400);
 };
-// Dawn and morning: the mother hangs a bell on each child in turn.
+// Where the i-th child waits once done: ahead past the shelf (near px from x
+// on leg G facing d, step px apart), or, when the card ends first, behind
+// the line (back px from x) instead of bunched at the leg's end.
+function aside(G, x, d, near, back, step, i) {
+  const want = x + d * (near + step * i), at = onLeg(G, want);
+  return Math.abs(at - want) <= 4 ? at : onLeg(G, x - d * (back + step * i));
+}
+// Dawn and morning: the mother takes one bell and wreath from the shelf at a
+// time and hangs it on a child.
 const dress = (run, D, p) => async (C, L, k, M, d) => {
-  const [mo, ...kids] = M;
-  reach(C, mo, d);
-  if (!(await C.wait(800))) return false;
-  fadeFrame(run, D, SH.LAMP, 600);
-  if (!(await C.wait(600))) return false;
-  for (const kd of kids) {
-    const back = -d;
-    if (!(await C.walk(kd.a, L[k], onLeg(L[k], mo.a.x + back * 20)))) return false;
+  const [mo, ...kids] = M, G = L[k], back = -d;
+  for (const [i, kd] of kids.entries()) {
+    if (!(await C.walk(kd.a, G, onLeg(G, mo.a.x + back * 20)))) return false;
     stand(C, kd, d);
+    reach(C, mo, d);
+    if (!(await C.wait(700))) return false;
+    fadeFrame(run, D, i ? SH.LAMP : SH.HALF, 600);
+    if (!(await C.wait(600))) return false;
     reach(C, mo, back);
     if (!(await C.wait(700))) return false;
     swapTo(C, kd, "Bell");
     stand(C, mo, back);
     if (!(await hopRing(run, C, kd, p, d))) return false;
-    if (!(await C.walk(kd.a, L[k], onLeg(L[k], mo.a.x + d * (72 + 22 * kids.indexOf(kd)))))) return false;
+    if (!(await C.walk(kd.a, G, aside(G, mo.a.x, d, 72, 24 * M.length, 22, i)))) return false;
     stand(C, kd, back);
   }
   return C.wait(500);
 };
-// The afternoon: in at the church door one by one, out with willow twigs;
-// the children run a little way and back, ringing.
+// The afternoon: in at the church door one by one; a visit of some seconds,
+// the window lit; out with willow twigs; the children run a little way and
+// back, ringing.
+const VISIT = 4500;
 const church = (run, D, p, door) => async (C, L, k, M, d) => {
-  const G = L[k];
+  const G = L[k], ch = run.vr.church;
   const go = await Promise.all(M.map((m, i) => C.wait(i * 500).then((ok) => ok && throughDoor(C, m.a, door, false, { L: G, stand: m.kid ? K.STAND : A.STAND }))));
-  if (!go.every(Boolean) || !(await C.wait(2000))) return false;
+  if (!go.every(Boolean)) return false;
+  fadeFrame(run, ch, churchFrame(p, true), 900);
+  if (!(await C.wait(VISIT))) return false;
+  fadeFrame(run, ch, churchFrame(p), 1500);
   for (const [i, m] of M.entries()) {
     if (m.kid) swapTo(C, m, "Twig");
     if (!(await throughDoor(C, m.a, door, true, { d, stand: m.kid ? K.STAND : A.STAND }))) return false;
@@ -366,17 +411,18 @@ const church = (run, D, p, door) => async (C, L, k, M, d) => {
 };
 // Dusk: home, each child stands its twig in the jar by the lamp.
 const home = (run, D, p) => async (C, L, k, M, d) => {
-  const kids = kidsOf(M), x0 = kids[0].a.x;
+  const kids = kidsOf(M), x0 = kids[0].a.x, G = L[k];
   for (const [i, kd] of kids.entries()) {
-    if (i && !(await C.walk(kd.a, L[k], x0))) return false;
+    if (i && !(await C.walk(kd.a, G, x0))) return false;
     reach(C, kd, d);
     if (!(await C.wait(700))) return false;
     swapTo(C, kd, "Bell");
-    if (!i) fadeFrame(run, D, SH.TWIGS, 600);
+    fadeFrame(run, D, i ? SH.TWIGS : SH.ONE, 600);
     stand(C, kd, d);
     ring(run, C, kd, 1);
     if (!(await C.wait(600))) return false;
-    if (!(await C.walk(kd.a, L[k], onLeg(L[k], x0 + d * (40 + 20 * i))))) return false;
+    // clear of the shelf and its jar
+    if (!(await C.walk(kd.a, G, aside(G, x0, d, 72, 24 * M.length, 22, i)))) return false;
     stand(C, kd, -d);
   }
   return C.wait(900);
@@ -402,8 +448,9 @@ async function vrbica(run, ctx) {
   // the shelf stays on its card all day, but for the afternoon when the church needs that card
   const shared = p.scene === "church" && at.church === at.shelf;
   if (shared && live(W.shelf)) DECOR.retire(W.shelf);
-  const D = at.shelf && !shared ? shelfOn(run, at.shelf, p.shelf[0]) : null;
-  if (D) await fadeFrame(run, D, p.shelf[0], 900); // the scene's first picture, never a cut
+  const D = at.shelf && !shared ? shelfOn(run, at.shelf, p.shelf[0], p.glow) : null;
+  // the scene's first picture and the lamp as the plan has it, never a cut
+  if (D) await Promise.all([fadeFrame(run, D, p.shelf[0], 900), fadeFrame(run, D, p.glow, 1500, "glow")]);
   const isChurch = p.scene === "church", el = isChurch ? at.church : D && at.shelf;
   // the church faces the family: its door (the tower's) towards where they come from
   const where = async (d) => {
@@ -437,5 +484,5 @@ defineSeason({
     actor: { name: "a child with a bell", select: '[data-sf-actor="child"]' },
     decor: { name: "the church", id: "church", min: 1 },
   },
-  internals: { plan, ART, VR_PAL, CH_PAL, K, A, SH, SHELF, CHURCH, DING, KIDS, kidFrame, kidSheet, adultSheet, SCENE_OF, SHELF_OF, CAST_OF, RINGS, SHEET, BELL_CX, BELL_Y, DOOR_X, sprites },
+  internals: { plan, RIBBON, CHURCH_H, ROOM, ART, VR_PAL, CH_PAL, K, A, SH, SHELF, CHURCH, DING, KIDS, kidFrame, kidSheet, adultSheet, SCENE_OF, SHELF_OF, CAST_OF, RINGS, SHEET, BELL_CX, BELL_Y, DOOR_X, sprites },
 });

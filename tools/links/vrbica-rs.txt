@@ -1,7 +1,7 @@
 Lazarus Saturday, small hours: the mother lays the bells and wreaths by the glowing lamp | vrbica-rs:day,clear-night,night,rising,cool,6
 Dawn: the children come without bells; the mother hangs a bell on each, they hop and ring, then run ahead | vrbica-rs:day,sunny,dawn,cool,8
 Morning: the dressing at the shelf, the bells swinging as the children walk | vrbica-rs:day,partlycloudy,morning,mild,14
-Afternoon: the family walks to the church, goes in, comes out with willow twigs; the children run and ring | vrbica-rs:day,sunny,afternoon,mild,16
+Afternoon: the family walks to the church, goes in (the window lit while they are inside), comes out with willow twigs; the children run and ring | vrbica-rs:day,sunny,afternoon,mild,16
 Afternoon, rain: umbrellas over the family, the bells ring less | vrbica-rs:day,rainy,afternoon,cool,10
 Afternoon, storm: a hurry, nobody hops, the church window lit | vrbica-rs:day,lightning-rainy,afternoon,mild,14
 Afternoon, snow: snow on the church roofs and on heads, caps on the cards | vrbica-rs:day,snowy,afternoon,freezing,-2
