@@ -4,7 +4,7 @@
  *   - open the dashboard with ?sf_selftest=1 in the URL (or =force to also
  *     play the show when the device asks for reduced motion), plus
  *     &sf_season=<id> to test one season (default: the season active now,
- *     else christmas), or
+ *     else Crăciun, craciun-ro), or
  *   - call card.runSelfTest({ season: "snowman" }) in the browser console.
  * It checks the deployed card on the real page, shows a results panel
  * (PASS / FAIL / SKIP per check, "Copy report" for the JSON) and resolves
@@ -56,7 +56,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MORE_INFO = /[?&]more-info-entity-id=/;
 
 // Which season to test: the requested id, else the one active for the card
-// now, else christmas, else the first one. → { season, how } or { error }.
+// now, else Crăciun (craciun-ro), else the first one. → { season, how } or { error }.
 export function chooseSeason(api, card, requested) {
   const all = api.SEASONS;
   if (requested) {
@@ -66,7 +66,7 @@ export function chooseSeason(api, card, requested) {
   let now = null;
   try { now = card._config ? api.seasonFor(card) : null; } catch (e) { now = null; }
   if (now) return { season: now.season, how: "active now" };
-  const x = all.find((s) => s.id === "christmas") || all[0];
+  const x = all.find((s) => s.id === "craciun-ro") || all[0];
   return x ? { season: x, how: "default" } : { error: "no seasons in this file" };
 }
 // A local date (YYYY-MM-DD) on which the season resolves by itself: for a

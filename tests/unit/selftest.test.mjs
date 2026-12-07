@@ -21,9 +21,7 @@ test("chooseSeason: the requested one, else the one active now, else craciun-ro"
   assert.deepEqual([chooseSeason(T, snow).season.id, chooseSeason(T, snow).how], ["snowman", "active now"]);
 });
 
-// The self-test's own default still names the id Crăciun had before 0.3.0;
-// it is a hand-written file in dist/ and changes with the next self-test edit.
-test("chooseSeason: with nothing requested and nothing active, Crăciun", { todo: "dist/skyfolk-selftest.js: its default id christmas becomes craciun-ro" }, () => {
+test("chooseSeason: with nothing requested and nothing active, Crăciun", () => {
   const el = card({ ...only("craciun-ro", "snowman"), preview: { date: "2026-07-01" } });
   assert.deepEqual([chooseSeason(T, el).season.id, chooseSeason(T, el).how], ["craciun-ro", "default"]);
 });
