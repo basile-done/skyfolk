@@ -17,7 +17,10 @@
  * card.
  *
  * The basics (versions, configuration, sky layer and its visibility, the
- * view variables, reduced motion) are the same for every season; the season
+ * view variables, reduced motion) are the same for every season; on a card
+ * with the sky off (sky: false, or a preview's sky:0) the layer, sky and
+ * variable checks turn round: no layer and none of the view variables the
+ * sky sets, and the "covers the sky" check is skipped. The season
  * checks come from the season's own `selftest` descriptor (in its file under
  * src/seasons/), so a new holiday brings its live checks
  * without an edit here (from API 5 a show may be listed but not loaded yet:
@@ -46,7 +49,7 @@
  */
 
 export const API = 6; // must equal SELFTEST_API in skyfolk.js
-export const VERSION = "6.0.0";
+export const VERSION = "6.1.0";
 
 // The page names of the card under test, set by run() from __test (the
 // release names when a card passes none).
@@ -203,6 +206,14 @@ export async function run(card, api, options = {}) {
   // ("sanziene-ro, for ivanjdan-rs").
   const showOf = (s) => (s.show ? `${s.show}, for ${s.id}` : s.id);
 
+  // ---- the sky off (sky: false, or a preview's sky:0): no layer, and none of
+  // the view variables the sky sets, unless another card on the page has
+  // the sky on (the layer is that card's). Read when the checks run.
+  const skyOff = () => typeof api.skyOn === "function" && !api.skyOn(card);
+  const otherSky = () => !!(api.SkyfolkCard && [...api.SkyfolkCard._live].some((c) => c !== card && !c._off && api.skyOn(c)));
+  // The values only the sky sets on <html> (its own text colours).
+  const SKY_VALUES = { "--app-header-text-color": "#f2f5f8", "--app-header-background-color": "rgba(10,16,26,.35)" };
+
   // ---- the checks: [id, name, timeout ms, needs, fn(w)]; fn returns a detail
   // string (PASS), or throws fail(...) / skip(...). w(fn, ms) waits for fn().
   const checks = [
@@ -223,7 +234,13 @@ export async function run(card, api, options = {}) {
       const wx = st[entity];
       return `${entity}${cfg.entity ? "" : " (first weather entity)"} = ${wx.state} ${wx.attributes.temperature ?? "?"}${wx.attributes.temperature_unit || ""}; ${cfg.sun} elevation ${st[cfg.sun].attributes.elevation}; seasonal ${cfg.seasonal !== false}`;
     }],
-    ["layer", "Sky layer present", 6000, ["card"], async (w) => {
+    ["layer", skyOff() ? "No sky layer (the sky is off)" : "Sky layer present", 6000, ["card"], async (w) => {
+      if (skyOff()) {
+        if (otherSky()) throw skip("the sky is off on this card; another Skyfolk card on the page draws it");
+        const gone = await w(() => !document.getElementById(ids.LAYER_ID) && !document.getElementById(`${ids.LAYER_ID}-style`), 3000);
+        if (!gone) throw fail(`#${ids.LAYER_ID} is on the page with the sky off`);
+        return "the sky is off: no layer, the dashboard keeps its own background";
+      }
       const L = await w(() => { const l = document.getElementById(ids.LAYER_ID); return l && l.isConnected && l.dataset.key ? l : null; }, 5000);
       if (!L) throw fail(`#${ids.LAYER_ID} missing`);
       const cs = getComputedStyle(L), r = L.getBoundingClientRect();
@@ -236,9 +253,19 @@ export async function run(card, api, options = {}) {
       if (L.dataset.key !== card._key) throw fail(`layer painted for ${L.dataset.key}, card is ${card._key}`);
       return `${L.dataset.key} (${L.querySelectorAll(".l").length} layers, ${Math.round(r.width)}×${Math.round(r.height)})`;
     }],
-    ["sky", "Sky actually visible (nothing opaque covers it)", 8000, ["layer"], async () => skyVisible(card, api)],
-    ["vars", "View background variables applied", 2000, ["layer"], async () => {
-      const s = document.documentElement.style, bad = ["--lovelace-background", "--ha-panel-background"].filter((k) => s.getPropertyValue(k).trim() !== "transparent");
+    ["sky", "Sky actually visible (nothing opaque covers it)", 8000, ["layer"], async () => {
+      if (skyOff()) throw skip("the sky is off: nothing to see");
+      return skyVisible(card, api);
+    }],
+    ["vars", skyOff() ? "View variables untouched (the sky is off)" : "View background variables applied", 2000, ["layer"], async () => {
+      const s = document.documentElement.style;
+      if (skyOff()) {
+        const set = ["--lovelace-background", "--ha-panel-background"].filter((k) => s.getPropertyValue(k).trim() === "transparent")
+          .concat(Object.keys(SKY_VALUES).filter((k) => s.getPropertyValue(k).trim() === SKY_VALUES[k]));
+        if (set.length) throw fail(`set with the sky off: ${set.join(", ")}`);
+        return "--lovelace-background, --ha-panel-background and the top bar's colours left to the theme";
+      }
+      const bad = ["--lovelace-background", "--ha-panel-background"].filter((k) => s.getPropertyValue(k).trim() !== "transparent");
       if (bad.length) throw fail(`not transparent: ${bad.join(", ")}`);
       return "--lovelace-background and --ha-panel-background are transparent";
     }],

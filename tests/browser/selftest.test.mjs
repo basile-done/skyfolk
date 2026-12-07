@@ -78,6 +78,33 @@ describe("live self-test on the mock dashboard", () => {
     assert.equal(s.dialog, false);
   }, { mode: "window", cfg: { preview: { condition: "rainy" } }, timeout: 180000 });
 
+  // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
+  h.test("the sky off: no layer and the view variables untouched PASS, the sky check SKIPS, every show check PASSES", async (p) => {
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
+    assert.deepEqual(rep.checks.map((c) => c.id), ALL);
+    assert.deepEqual(failures(rep), ["sky: SKIP the sky is off: nothing to see"]);
+    const by = Object.fromEntries(rep.checks.map((c) => [c.id, c]));
+    assert.equal(by.layer.name, "No sky layer (the sky is off)");
+    assert.match(by.layer.detail, /no layer/);
+    assert.equal(by.vars.name, "View variables untouched (the sky is off)");
+    assert.equal(rep.ok, true);
+    assert.equal(await p.evaluate(() => !!T.layer()), false, "still no layer after the run");
+  }, { mode: "window", cfg: { sky: false }, timeout: 180000 });
+
+  h.test("the sky off on this card, on on another: the layer is the other card's (SKIP); a layer with no card wanting it FAILS", async (p) => {
+    await p.evaluate(() => wb2.setConfig({ ...wb2._raw, sky: true }));
+    await until(p, () => !!T.layer() && T.layer().dataset.key === wb2._key);
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
+    const st = statuses(rep);
+    assert.deepEqual([st.layer, st.sky, st.vars], ["SKIP", "SKIP", "SKIP"]);
+    assert.match(rep.checks.find((c) => c.id === "layer").detail, /another Skyfolk card on the page draws it/);
+    // a stray layer (another card that is gone): the check names it
+    const bad = await p.evaluate(() => { wb2.setConfig({ ...wb2._raw, sky: false }); const l = document.createElement("div"); l.id = "skyfolk-layer"; document.body.appendChild(l); return wb.runSelfTest({ panel: false, season: "craciun-ro" }); });
+    const layer = bad.checks.find((c) => c.id === "layer");
+    assert.equal(layer.status, "FAIL");
+    assert.match(layer.detail, /#skyfolk-layer is on the page with the sky off/);
+  }, { mode: "window", reduced: true, cfg: { sky: false }, query: { tag2: "skyfolk-card" }, timeout: 120000 });
+
   h.test("an opaque backdrop over the sky: the sky check FAILS naming the element and the variable; other checks carry on", async (p) => {
     const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep), sky = rep.checks.find((c) => c.id === "sky");
