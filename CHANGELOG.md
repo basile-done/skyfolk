@@ -24,10 +24,6 @@ ids keep working.
   (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
   every file of the release and remove the old `skyfolk-show-christmas.js`,
   `skyfolk-about-christmas.js` and the other files named by the old ids.
-- Anul Nou: the fireworks are the shared fireworks, readable and frequent on
-  New Year's Eve (the bottles' rockets, then the town's, a burst every few
-  seconds; soft glows in fog, some fizzle in rain, none in a storm); the
-  clock, the confetti and the sweeping are the shared midnight ones.
 
 The release also carries `skyfolk.zip`, every file of the card in one
 download.
@@ -56,6 +52,10 @@ Fixed:
   burst in two of the flag's colours, so all three are seen.
 - Ignat: the pig's victory lap is a real lap, there and back across the
   screen in about 10 s, with a few sparkles behind him.
+- Anul Nou: the fireworks are the shared fireworks, readable and frequent on
+  New Year's Eve (the bottles' rockets, then the town's, a burst every few
+  seconds; soft glows in fog, some fizzle in rain, none in a storm); the
+  clock, the confetti and the sweeping are the shared midnight ones.
 
 ## 0.2.9
 
