@@ -1,0 +1,14 @@
+15 Jan, small hours: the host looks in on the full cupboard, the lapinha still dressed | santo-amaro-pt:day,clear-night,night,rising,11
+15 Jan, dawn: the full cupboard, the dressed lapinha | santo-amaro-pt:day,sunny,dawn,rising,11
+15 Jan, morning: the lapinha taken down, oranges, wheat and greenery into the box | santo-amaro-pt:day,sunny,morning,16
+15 Jan, afternoon: the neighbour with the broom knocks, the broas go one by one, then the cake | santo-amaro-pt:day,partlycloudy,afternoon,18
+15 Jan, dusk: the last broa, both reach, the tin tipped over and empty, the crumbs swept off | santo-amaro-pt:day,sunny,dusk,14
+15 Jan, evening: the doors shut, the broom leaned by them, the lit window | santo-amaro-pt:day,clear-night,night,rising:0,12
+15 Jan, afternoon, rain: an umbrella beside the broom, shaken at the door | santo-amaro-pt:day,rainy,afternoon,13
+15 Jan, afternoon, snow: snow on the cap, the window misted | santo-amaro-pt:day,snowy,afternoon,freezing,-2
+15 Jan, evening, cold: the window misted and lit | santo-amaro-pt:day,clear-night,night,rising:0,cold,4
+15 Jan, afternoon, fog: the neighbour out of the fog by the cupboard, the window lit | santo-amaro-pt:day,fog,afternoon,10
+15 Jan, afternoon, storm: a short visit, one broa | santo-amaro-pt:day,lightning-rainy,afternoon,14
+15 Jan, afternoon, hot: sunglasses | santo-amaro-pt:day,sunny,afternoon,hot,32
+15 Jan, morning, ice: the box carried in, a slip on a long walk | santo-amaro-pt:day,sunny,morning,freezing,-3
+15 Jan, phone: the visit on one card | santo-amaro-pt:day,partlycloudy,afternoon,17

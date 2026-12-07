@@ -1,0 +1,56 @@
+{
+  "id": "santo-amaro-pt",
+  "summary": "Santo Amaro, 15 January, is Saint Amaro's day, and in Madeira it closes the Christmas season. Families, friends and neighbours go from house to house to sweep the cupboards: to finish the last broas (honey biscuits), cakes and liqueurs of the Festa, in the afternoon and on into the night. The nativity and the lapinha, kept up until then, come down that day. The feast at Santa Cruz is the best known, but the custom is kept across the island.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "15 January, Saint Amaro's day: varrer os armários (sweeping the cupboards)",
+      "phases": {
+        "small": "espreitar",
+        "dawn": "espreitar",
+        "morning": "desmanchar",
+        "afternoon": "visita",
+        "dusk": "ultima",
+        "night": "fechar"
+      }
+    }
+  ],
+  "scenes": {
+    "espreitar": "The host opens the cupboard on a tin of broas, a dark honey cake, a plain bottle and two tiny glasses, looks, and shuts it again; on the same card the lapinha still stands dressed with oranges, saucers of green wheat and greenery. It is the last morning of the Festa. A quiet start of the show's own.",
+    "desmanchar": "The host comes with a cardboard box and takes the lapinha down: the oranges, then the saucers of wheat, then the greenery go into the box one by one, and the box is shut beside a bare stand. The nativity and the lapinha, kept up all through the Festa, come down on Santo Amaro's day. The small Child of the nativity is not drawn in this show.",
+    "visita": "A neighbour walks over the cards with a broom on the shoulder and knocks; the host opens the cupboard, the broom sweeps the shelf, and the broas go one by one, then the cake. This is varrer os armários: going from house to house to finish the last of the Festa. One local paper has people go broom in hand, and gives the reason: people used to visit each other a great deal, with no television; today it also remembers grandparents and old neighbours.",
+    "ultima": "Only one broa is left. Host and neighbour reach for it together, the broom gets there first, the tin is tipped over empty and the crumbs are swept off the edge of the card. The last broa and the empty tin are the show's own joke on the custom. The bottle and the tiny glasses stay on the shelf: nobody drinks on screen.",
+    "fechar": "A last caller finds the tin already empty. The doors close, the broom is leaned against the cupboard, and the neighbour waves and goes home under the lit window. The visits go on into the night; the leaning broom and the walk home are the show's own."
+  },
+  "weather": {
+    "rain": "In rain the neighbour carries an umbrella beside the broom and shakes it at the door.",
+    "storm": "In a storm the visit is short and hurried: one broa, and the cake is left for later.",
+    "snow": "In snow the window beside the cupboard is misted and snow settles on the neighbour's cap.",
+    "fog": "In fog the neighbour comes out of the fog close to the cupboard, and the window is lit by day.",
+    "freezing": "When it is freezing the window beside the cupboard is misted and breath shows in the air.",
+    "cold": "When it is cold the window beside the cupboard is misted."
+  },
+  "sources": [
+    {
+      "publisher": "Diário de Notícias da Madeira",
+      "title": "Conheça a tradição do varrer dos armários na Madeira (11 January 2024)",
+      "url": "https://www.dnoticias.pt/2024/1/11/389682-conheca-a-tradicao-do-varrer-dos-armarios-na-madeira/"
+    },
+    {
+      "publisher": "Diário de Notícias da Madeira",
+      "title": "Armários já começam a ser varridos esta noite (12 January 2024)",
+      "url": "https://www.dnoticias.pt/2024/1/12/389713-armarios-ja-comecam-a-ser-varridos-esta-noite/"
+    },
+    {
+      "publisher": "RTP Madeira",
+      "url": "https://madeira.rtp.pt/?p=7895"
+    },
+    {
+      "publisher": "Visit Madeira (Associação de Promoção da Madeira)",
+      "title": "Santo Amaro Chapel",
+      "url": "https://visitmadeira.com/en/where-to-go/madeira/east-coast/santa-cruz/santo-amaro-chapel/"
+    }
+  ]
+}
