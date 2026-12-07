@@ -833,7 +833,6 @@ defineSeason({
   id: "reis-pt",
   name: "Dia de Reis",
   since: "0.2.8",
-  about: "In early January neighbours sing the Janeiras door to door, wishing each house a good year. On 6 January families share the king cake; whoever finds the bean brings next year's.",
   cultures: ["portugal"],
   date: DATE.fixed(1, 6),
   region: "nationwide",

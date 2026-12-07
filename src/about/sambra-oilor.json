@@ -1,0 +1,164 @@
+{
+  "id": "sambra-oilor",
+  "summary": "Sâmbra oilor, the measuring of the milk, opens the shepherds' summer in northern Romania, here on the first Sunday of May. The owners bring their ewes to one fold, and the sâmbră is their agreement: after the first milking each owner's milk is measured, and that measure decides how much cheese each household gets for the whole season. The count is cut as notches on a stick. Then the women bring food laid on woven towels, fiddlers play and people dance, and the flock goes up the mountain until autumn. The show follows one head shepherd, his dog and the flock through all five days.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Friday: the fold goes up",
+      "phases": {
+        "all": "fold"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Saturday: the eve",
+      "phases": {
+        "small": "fire",
+        "dawn": "eve",
+        "morning": "eve",
+        "afternoon": "eve",
+        "dusk": "fire",
+        "night": "fire"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Sunday: the measuring of the milk",
+      "phases": {
+        "small": [
+          "measure",
+          "supper"
+        ],
+        "dawn": "measure",
+        "morning": [
+          "measure",
+          "meal"
+        ],
+        "afternoon": [
+          "meal",
+          "measure"
+        ],
+        "dusk": [
+          "meal",
+          "measure"
+        ],
+        "night": [
+          "measure",
+          "supper"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 1
+      },
+      "title": "Monday: up the mountain",
+      "phases": {
+        "all": "climb"
+      }
+    },
+    {
+      "match": {
+        "part": "after",
+        "fromDay": 2
+      },
+      "title": "Tuesday: on the mountain",
+      "phases": {
+        "small": "camp",
+        "dawn": "pasture",
+        "morning": "pasture",
+        "afternoon": "pasture",
+        "dusk": "pasture",
+        "night": "camp"
+      }
+    }
+  ],
+  "scenes": {
+    "fold": "The head shepherd walks over the cards with a fence rail on his shoulder, a few ewes and the dog behind him. On a wide card he sets the rail into the fence, turns a wooden pail over to dry, and the ewes graze. The men set up the fold before the measuring; the pail left to dry is the show's own detail.",
+    "eve": "The fence is up. He sits and cuts a notch in his stick, the dog makes its round of the fold, and he tries the narrow gate by sending one ewe through it. A fire is laid but not lit. The tally stick is recorded in the custom; trying the gate and the dog's round are the show's own.",
+    "fire": "At dusk he lights the fire by the fold, and at night he feeds it and sits beside it with the dog. A quiet night before the measuring, the show's own scene.",
+    "measure": "He brings the flock with the bellwether ram in front. The ewes go through the gap in the fence one at a time and are milked into a wooden pail; he dips the stick, reads it, and cuts a notch in the tally. At dawn he first blows the horn. This is the heart of the day: each owner's milk is measured after the first milking, and the measure sets that household's share of cheese for the season.",
+    "meal": "A woman lays a towel on the grass with cheese, bread and onions, a fiddler plays, and they dance. The dog eyes the cheese, or the lamb hops about. After the measuring the women bring food laid on woven towels, the fiddlers play and people dance; the dog and the lamb are the show's own.",
+    "supper": "At night the towel is still laid by the fire and he sits by it alone; now and then a few notes of the fiddle are heard. The show's own quiet end of the feast.",
+    "climb": "He leads the whole flock away over the cards, the dog last, and sometimes the lamb lags behind and runs to catch up. At the fold the woman waves and the fire is down to embers. After the measuring the sheep go up the mountain and stay there until autumn.",
+    "pasture": "The fold is on the mountain now. The sheep graze, he leans on his staff, and a cheese drains in its cloth; at dawn and at dusk he blows the horn. The dog trots over the cards on its own. Cheese-making is what the measured milk is for; the scene itself is the show's own.",
+    "camp": "At night a small fire burns by the fold on the mountain and he sits by it with his lantern. The show's own night scene."
+  },
+  "weather": {
+    "rain": "In rain he pulls his cloak up as a hood, holds his hat over the pail during the measuring, and the meal moves under the lean-to with no dancing.",
+    "storm": "In a storm the flock closes up, the dog barks, and the measuring is done quickly with little milk; the meal waits.",
+    "snow": "In snow he wears his cloak, the sheep carry snow on their backs and the dog paws at it.",
+    "fog": "In fog he carries a lantern, the ram's bell sounds, the fire glows all day, and one ewe comes late.",
+    "freezing": "In a frost everyone's breath shows and the milk steams in the pail.",
+    "cold": "In the cold he wears his grey cloak and his breath shows.",
+    "warm": "In warm weather the dog pants.",
+    "hot": "In the heat he wears dark glasses and the dog pants; in the afternoon the flock rests and a branch shades the cheese on the towel."
+  },
+  "sources": [
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/satu-mare/sambra-oilor-una-dintre-cele-mai-vechi-traditii-1531365.html"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/duminica-are-loc-sambra-oilor-se-asteapta-o-participare-record-la-cea-mai-mare-sarbatoare-campeneasca-din-judetul-satu-mare"
+    },
+    {
+      "publisher": "europeana.eu",
+      "url": "https://europeana.eu/item/936/Culturalia_72b6ad19_1842_4d0d_9804_755b8ce56a1a"
+    },
+    {
+      "publisher": "library.hungaricana.hu",
+      "url": "https://library.hungaricana.hu/hu/view/SzatmariMuzeumKiadvanyai_Ghiduri_Patrimoniul_Multietnic/?pg=121"
+    },
+    {
+      "publisher": "observatornews.ro",
+      "url": "https://observatornews.ro/social/masurisul-oilor-si-ruptul-sterpelor-cele-mai-vechi-obiceiuri-pastorale-din-maramures-bucatele-traditionale-nelipsite-de-la-sarbatoare-522516.html"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/videoreportaj-sambra-oilor-intre-traditie-si-spectacol-este-despre-comunitate-doar-asa-putem-convietui-impreuna"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/satu-mare/sambrele-o-traditie-pe-cale-de-disparitie-oile-1857445.html"
+    },
+    {
+      "publisher": "zilesinopti.ro",
+      "url": "https://zilesinopti.ro/2023/05/19/tipicuri-datini-eresuri-sambra-oilor/"
+    },
+    {
+      "publisher": "teofil-ivanciuc.weebly.com",
+      "url": "https://teofil-ivanciuc.weebly.com/elemente-preistorice-prezente-in-pacuraritul-maramuresean.html"
+    },
+    {
+      "publisher": "ceeol.com",
+      "url": "https://www.ceeol.com/search/article-detail?id=1390575"
+    },
+    {
+      "publisher": "memoria-ethnologica.ro",
+      "url": "https://www.memoria-ethnologica.ro/articol/pastoritul-la-botiza/"
+    },
+    {
+      "publisher": "negresti-oas.ro",
+      "url": "https://www.negresti-oas.ro/urcatu-oilor-la-munte-in-tara-oasului-duminica-la-negresti-oas/"
+    },
+    {
+      "publisher": "presasm.ro",
+      "url": "https://www.presasm.ro/s-a-stabilit-data-pentru-sambra-oilor-cand-va-avea-loc-cea-mai-mare-sarbatoare-din-judetul-satu-mare"
+    },
+    {
+      "publisher": "adevarul.ro",
+      "url": "https://adevarul.ro/stiri-locale/targoviste/ruptul-sterpelor-experienta-autentica-la-o-stana-2355287.html"
+    }
+  ]
+}

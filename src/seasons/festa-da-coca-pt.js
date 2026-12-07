@@ -737,7 +737,6 @@ defineSeason({
   id: "festa-da-coca-pt",
   name: "Festa da Coca",
   since: "0.2.8",
-  about: "On Corpus Christi the town of Monção stages a fight between a knight on a white horse and the Coca, a great green dragon. If the knight wins, the farm year will be good.",
   cultures: ["portugal"],
   date: DATE.westernEaster(60),
   region: "Alto Minho",

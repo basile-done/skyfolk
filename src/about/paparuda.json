@@ -1,0 +1,108 @@
+{
+  "id": "paparuda",
+  "summary": "Paparuda is a rain-calling dance of the south of Romania, most often kept on the third Thursday after Easter and today whenever a summer drought sets in. A group of children forms by a well or a stream, and one of them is dressed in green leaves, most often of dwarf elder, tied with the tips down so the water runs off. The group goes from yard to yard: the dancer whirls, the others clap in time, and at each gate the householders throw cold water over the dancer, often from a bucket. Gifts follow: bread, eggs, flour or a coin, put into small pails. The show's dancer is a plain village child.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "Wednesday: leaves and buckets",
+      "phases": {
+        "small": "lantern",
+        "dawn": "cut",
+        "morning": [
+          "cut",
+          "fill"
+        ],
+        "afternoon": "fill",
+        "dusk": "ready",
+        "night": "lantern"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Thursday: the dance",
+      "phases": {
+        "small": "night",
+        "dawn": "dress",
+        "morning": "dance",
+        "afternoon": "dance",
+        "dusk": "undress",
+        "night": "night"
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "Friday: the gifts are shared",
+      "phases": {
+        "all": "share"
+      }
+    }
+  ],
+  "scenes": {
+    "cut": "Green leafy plants stand on two card corners and empty buckets on other cards. A child and a friend with a small pail go round cutting the leaves, and in the morning begin to fill the buckets. The leaves are those of dwarf elder, the plant most often named for the dancer's dress. The sources have everything made on the day itself, by the water; a day of getting ready is the show's own.",
+    "fill": "The child and the friend go from bucket to bucket filling them with water, one after another. The show's own preparation; the buckets are what the householders will throw from tomorrow.",
+    "ready": "At dusk the leaves are cut and every bucket is full, and the two walk home. The show's own scene.",
+    "lantern": "At night the child walks the cards alone with a lantern and looks down into a full bucket. The show's own scene.",
+    "dress": "At dawn the friends dress the dancer: a crown of leaves and a smock of leaves over a white shirt. Then they set off. One child of the group is dressed in greenery from head to knee before the round begins.",
+    "dance": "Villagers stand on the cards with buckets. The dancer in leaves leads two or three clapping friends from one to the next; at each house the dancer whirls, the villager swings the bucket and throws, a small slow splash, the dancer shakes the water off and the friends cheer. Now and then a gift goes into a friend's pail. This is the custom itself: the whirl, the clapping, the cold water at every gate, and gifts of food or coins afterwards.",
+    "undress": "At dusk the leaves come off the dancer and float away along the bottom of the screen. In the full form of the custom the leaf costume is taken off at the end and thrown onto running water.",
+    "night": "After dark the group goes by lantern to one last house for one last dousing. The show's own night scene.",
+    "share": "Buckets dry upside down and day-old leaves lie on the cards. The child, one leaf still in the hair, and a friend share out the gifts from the pail; at dawn and dusk the last leaves float by. In the full custom the group ends with a shared meal from the gifts, on the same day; the day after is the show's own."
+  },
+  "weather": {
+    "rain": "In real rain it has worked: nothing is thrown, the villagers wear their buckets as rain hats, and the dancer, alone without an umbrella, dances a thank-you.",
+    "storm": "In a storm no villagers stand out, everyone hurries, and nobody stops.",
+    "snow": "In snow the buckets hold snow, and a white puff lands on the dancer.",
+    "freezing": "When it is freezing the water comes out of the bucket as a block of ice.",
+    "cold": "When it is cold the dancer gets only a sprinkle, and shivers.",
+    "hot": "When it is hot the dancer gets a second bucket.",
+    "fog": "In fog lamps stand at the villagers' feet."
+  },
+  "sources": [
+    {
+      "publisher": "romaniaregional.ro",
+      "url": "https://www.romaniaregional.ro/2017/08/21/paparuda-2/"
+    },
+    {
+      "publisher": "voci.ro",
+      "url": "https://www.voci.ro/paparudele/"
+    },
+    {
+      "publisher": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Dodola_and_Perperuna"
+    },
+    {
+      "publisher": "rvdu.substack.com",
+      "url": "https://rvdu.substack.com/p/paparuda"
+    },
+    {
+      "publisher": "dexonline.ro",
+      "url": "https://dexonline.ro/definitie/paparud%C4%83"
+    },
+    {
+      "publisher": "mesagerulneamt.ro",
+      "url": "https://mesagerulneamt.ro/2021/05/saptamana-caloianului-si-a-paparudelor/"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/calendar/paparudele-si-caloianul-643356.html"
+    },
+    {
+      "publisher": "jurnalul.ro",
+      "url": "https://jurnalul.ro/timp-liber/culinar/ritualuri-care-aduc-ploaia-315217.html"
+    },
+    {
+      "publisher": "mesagerulneamt.ro",
+      "url": "https://mesagerulneamt.ro/2018/04/traditii-a-treia-joi-dupa-paste-sau-joia-manioasa/"
+    },
+    {
+      "publisher": "radioconstanta.ro",
+      "url": "https://radioconstanta.ro/?p=210351"
+    }
+  ]
+}

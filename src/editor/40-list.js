@@ -105,6 +105,7 @@ class SfShowList extends HTMLElement {
     this.f = { q: "", country: FOLLOWED, kind: "", state: "" };
     this.sort = "date";
     this.open = null; // the row opened by its ▶
+    this._ab = null; // the row whose about file this opening asked for
     this.all = false; // "Show all": the whole list, not the first CAP rows
     this.asking = false; // "Clear my changes" waits for its confirm
     this._li = new Map(); // id → its <li>, kept between draws (focus stays)
@@ -295,6 +296,7 @@ class SfShowList extends HTMLElement {
         if (!r) return;
         if (!this._dated || !r.parts.length) return this._fire("sf-preview", { id: r.id, part: "day" }); // an everyday show: picked at once
         this.open = this.open === r.id ? null : r.id;
+        this._ab = null; // an opening asks for its about file again if it is not here
         for (const [id, x] of this._li) this._opened(x, this._rows.find((y) => y.id === id));
         const op = li.querySelector(".op");
         if (this.open && !op.hidden && op.scrollIntoView) this._into(op); // the opened row in sight in the dialog
@@ -364,7 +366,16 @@ class SfShowList extends HTMLElement {
     else { pv.removeAttribute("aria-expanded"); pv.removeAttribute("aria-controls"); }
     if (!open) return;
     const set = (cls, text) => { const el = op.querySelector(cls); el.textContent = text || ""; el.hidden = !text; };
-    set(".ab", row.about);
+    // what it is: the summary of its about file (docs/DECISIONS.md, "About
+    // files"), asked for when the row opens, for this holiday only, once per
+    // page (the core's ABOUT keeps it); nothing in its place while it loads
+    // or when it cannot be loaded (tried again at the row's next opening)
+    const ab = ABOUT.get(row.id);
+    set(".ab", ab && ab.summary);
+    if (!ab && this._ab !== row.id) {
+      this._ab = row.id;
+      ABOUT.load(row.id).then((d) => { if (d && this.open === row.id && li.isConnected) set(".ab", d.summary); });
+    }
     set(".tn", row.turnsText);
     const ds = op.querySelector(".ds");
     ds.replaceChildren(...row.dates.map((d) => Object.assign(document.createElement("p"), { textContent: d })));

@@ -12,7 +12,7 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { T } from "./env.mjs";
-import { coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { aboutFiles, coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
 
 const KB = 1024;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sf-files-"));
@@ -41,7 +41,8 @@ describe("size budget", () => {
 
 describe("the files of a build", () => {
   test("names: the core, the editor, the today card, then skyfolk-show-<id>.js per show, then skyfolk-helpers-<family>.js per family; the dev build's own names and version", () => {
-    const rel = buildFiles(), dev = buildFiles({ dev: true, stamp: "+abc" });
+    // (the about files come last, after the helper files: about.test.mjs)
+    const rel = buildFiles().filter((f) => !f.about), dev = buildFiles({ dev: true, stamp: "+abc" }).filter((f) => !f.about);
     assert.deepEqual([rel[1].name, dev[1].name], ["skyfolk-editor.js", "skyfolk-dev-editor.js"]);
     assert.deepEqual([rel[2].name, dev[2].name, rel[2].today, dev[2].today], ["skyfolk-today.js", "skyfolk-dev-today.js", true, true]);
     const fams = helperFiles().map((h) => h.family);
@@ -121,10 +122,11 @@ describe("the files of a build", () => {
     assert.doesNotMatch(src, /^(const|let|var)\s*[[{]/m, "no destructuring at the core's top level");
     assert.doesNotMatch(src, /^(const|let|var)\s*$/m, "no declaration split over lines at the core's top level");
   });
-  test("the test builds are folders like an install: core, show and helper files and the self-test", () => {
+  test("the test builds are folders like an install: core, show, helper and about files and the self-test", () => {
     const here = fs.readdirSync(path.dirname(fileURLToPath(T.url)));
     for (const s of seasonFiles()) assert.ok(here.includes(`skyfolk-show-${s.id}.js`), s.id);
     for (const h of helperFiles()) assert.ok(here.includes(`skyfolk-helpers-${h.family}.js`), h.family);
+    for (const a of aboutFiles()) assert.ok(here.includes(`skyfolk-about-${a.id}.js`), a.id);
     assert.ok(here.includes("skyfolk-selftest.js"));
     assert.ok(here.includes("skyfolk-editor.js"));
     assert.ok(here.includes("skyfolk-today.js"));

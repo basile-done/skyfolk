@@ -1,0 +1,105 @@
+{
+  "id": "maias-pt",
+  "summary": "The first of May is the day of the Maias in Portugal. On the night before, sprigs of flowering yellow broom are fixed to doors, windows and latches, to carts and stable gates, and today even to buses and fishing boats. In parts of the north girls hang crowns of paper flowers high on the house front, and boys try to steal them before morning. The flowers are said to keep out 'the May', a bringer of fevers that arrives at daybreak, so everyone gets up early and eats first thing: chestnuts in the north-east. Elsewhere a boy dressed in broom goes round for coins. Nothing is taken down afterwards.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "30 April: the broom is cut and tied",
+      "phases": {
+        "small": "cut",
+        "dawn": "cut",
+        "morning": "carry",
+        "afternoon": [
+          "tie",
+          "crown"
+        ],
+        "dusk": [
+          "crown",
+          "tie"
+        ],
+        "night": [
+          "tie",
+          "steal"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "1 May: every door in bloom",
+      "phases": {
+        "small": [
+          "tie",
+          "steal"
+        ],
+        "dawn": [
+          "wake",
+          "first"
+        ],
+        "morning": "round",
+        "afternoon": [
+          "round",
+          "share"
+        ],
+        "dusk": "stroll",
+        "night": "left"
+      }
+    }
+  ],
+  "scenes": {
+    "cut": "Doors stand on the cards, each card a house. A girl and a boy cut flowering broom from a bush, by lantern before first light. The broom flowers yellow on the hills at this time of year; cutting it by day is the show's own way of getting it home.",
+    "carry": "The two carry armfuls of broom along the cards and lay them in a bundle by the girl's door. She sits down on the step and begins a crown of paper flowers while he goes back for more. The crown is a custom of parts of the north.",
+    "tie": "The girl takes an armful from the bundle and ties a sprig of broom to the latch of the next bare door, the boy behind her with more; one door each time, by lantern once it is dark, until the last door, the boy's own, is done before dawn. On the night before 1 May broom is fixed to doors, windows and latches.",
+    "crown": "She finishes the crown of paper flowers sitting by her door, and at dusk hops up and hangs it on a nail above the door, where it swings. Girls hang crowns of paper flowers and ribbons high on the house front for the night.",
+    "steal": "The boy comes on tiptoe to stand under the crown and hops for it twice, falling short each time. Most often the door opens and the girl stands there with her hands on her hips. Boys try to steal the crown of the girl they like before morning; in the show he never gets it.",
+    "wake": "At dawn the girl leads a donkey with a cowbell to the last door, where a sleeper's Zs still rise. The donkey lifts its head, the bell rings three times, and the door opens. On 1 May everyone rises early, and in one town a late sleeper gets a donkey with a cowbell at the door. That the sleeper is the boy is the show's own.",
+    "first": "A bowl of chestnuts stands on the girl's step and the two eat the first ones of the day. The first food of 1 May is fixed by custom: chestnuts in the north-east.",
+    "round": "The boy walks the doors covered from head to foot in a cone of broom, the girl singing behind him with a basket. At a door he bows, it opens a crack, and a chestnut or a coin is tossed into the basket. In the north-east a boy dressed in broom goes at the head of singing children on a morning round for coins.",
+    "share": "The boy leans his cone of broom against the door frame, and the two sit by the bowl on the step and share the chestnuts. The show's own rest after the round.",
+    "stroll": "At dusk the two walk past the doors once more, every one in bloom and lit. The show's own evening scene.",
+    "left": "In the evening the doors are closed, with the sprigs and the crown where they hang. The girl walks the row once with her lantern and goes in. Nothing is taken down: the flowers stay and fade through the year."
+  },
+  "weather": {
+    "rain": "In rain the broom and the paper crown hang wet, the round makes one stop, and nobody sits on the step.",
+    "storm": "In a storm nobody sings or stops at a door; the two go round tying the loosened sprigs back on.",
+    "snow": "In snow there is snow on the sprigs and the crown, and nobody sits on the step.",
+    "fog": "In fog the lamps at the doors are lit by day.",
+    "hot": "When it is hot the round makes one stop, and in the afternoon the two only sit and share the chestnuts.",
+    "freezing": "When it is freezing nobody sits down on the step."
+  },
+  "sources": [
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "As Maias (chapter 9)",
+      "url": "https://books.openedition.org/etnograficapress/5958"
+    },
+    {
+      "publisher": "Etnográfica Press (CRIA), OpenEdition Books; Ernesto Veiga de Oliveira, Festividades cíclicas em Portugal (1995 edition of studies from 1952 to 1963)",
+      "title": "O Primeiro de Maio (chapter 8)",
+      "url": "https://books.openedition.org/etnograficapress/5953"
+    },
+    {
+      "publisher": "Postal do Algarve",
+      "title": "Maias embelezam ruas de Vila do Bispo (4 May 2018)",
+      "url": "https://postal.pt/cultura/cultura-sul/maias-embelezam-ruas-de-vila-do-bispo-com-fotogaleria/"
+    },
+    {
+      "publisher": "Santo Tirso TV",
+      "title": "'Maias', o ritual antigo que marca o início deste mês (undated)",
+      "url": "https://www.santo-tirso.tv/amp/artigo/2/5443/maias-o-ritual-antigo-que-marca-o-inicio-deste-mes"
+    },
+    {
+      "publisher": "Câmara Municipal de Vila Verde",
+      "title": "Traditions: Maios (intangible heritage pages)",
+      "url": "https://www.cm-vilaverde.pt/visitar/cultura/patrimonio-imaterial/lendas-e-tradicoes/tradicoes/?lang=en"
+    }
+  ]
+}

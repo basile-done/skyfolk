@@ -985,7 +985,6 @@ defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
   since: "0.1.0",
-  about: "On 15 August Romania keeps the feast of the Virgin Mary, with walks to the monasteries. The same day is Navy Day on the coast, with ships dressed in flags.",
   aka: ["Adormirea Maicii Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(8, 15),

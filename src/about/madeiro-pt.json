@@ -1,0 +1,139 @@
+{
+  "id": "madeiro-pt",
+  "summary": "The Madeiro de Natal is the Christmas fire of the towns and villages of Beira Interior, in inland Portugal. In the days before, the young men of the village fetch great trunks, the church bell announces their arrival, and the villagers come out to help stack the pile in the churchyard. It is lit in the night of 24 to 25 December and burns all night, in places for days, with people keeping watch round it with stories and songs. What is left is kept and used through the winter, and the ashes were spread on the fields or kept at home against thunderstorms. The show draws embers and a steady glow.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "22 December: the trunk is fetched",
+      "phases": {
+        "small": "cedo",
+        "dawn": "sair",
+        "morning": "puxar",
+        "afternoon": "puxar",
+        "dusk": "puxar",
+        "night": "serao"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "23 December: the great root",
+      "phases": {
+        "small": "cedo",
+        "dawn": "sair",
+        "morning": "puxar",
+        "afternoon": "puxar",
+        "dusk": "puxar",
+        "night": "serao"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "24 December: the pile and the lighting",
+      "phases": {
+        "small": "guardar",
+        "dawn": "empilhar",
+        "morning": "empilhar",
+        "afternoon": "empilhar",
+        "dusk": "esperar",
+        "night": "acender"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "25 December: round the fire",
+      "phases": {
+        "small": "vigilia",
+        "dawn": "aurora",
+        "morning": "visita",
+        "afternoon": "alimentar",
+        "dusk": "roda",
+        "night": "roda"
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "26 December: what the fire leaves",
+      "phases": {
+        "small": "ultimos",
+        "dawn": "brasas",
+        "morning": "brasas",
+        "afternoon": "cinzas",
+        "dusk": "cinza",
+        "night": "cinza"
+      }
+    }
+  ],
+  "scenes": {
+    "cedo": "Before dawn a lone young man comes to the place where the fire will be, stands a moment and looks up at the sky, then goes. The show's own quiet start to the day's hauling.",
+    "sair": "Two young men set off with the empty cart, one pulling and one pushing. By custom the wood is fetched by the young men of the village, traditionally the unmarried ones.",
+    "puxar": "The young men haul the cart in with its load, a trunk on the 22nd and a great root on the 23rd, while the church bell rings and villagers wait to meet them. The bell announces the group's arrival and the village comes out to help build the pile.",
+    "serao": "In the evening the hauling goes on by lamplight or, when it is done, a young man and a child keep an eye on the wood. The show's own evening beat.",
+    "guardar": "A young man and a child stand by the wood in the small hours; he bends to check it, and the child looks round. Keeping watch over the pile is the show's own scene.",
+    "empilhar": "Three young men carry logs to the pile one after another and a child adds a stick; the pile grows through the day until it is fully laid. The pile is built in the churchyard and can be very tall.",
+    "esperar": "The village gathers and waits: a woman sets a clay jug on the step, an old man and a child wrapped in a blanket take their places, and everyone looks at the sky. The fire is lit at midnight, so the evening is for waiting. Nobody drinks in the show.",
+    "acender": "A young man bends to the pile and tries until it catches; flames rise for a while and settle to embers, and the ring of villagers hold out their palms to it. By custom the Madeiro is lit at midnight, outside, as the Christmas mass begins inside. The mass is not shown.",
+    "vigilia": "A smaller, quieter ring keeps the fire through the small hours, the child asleep in its blanket, and a young man brings another log. Some keep a vigil by the fire until morning.",
+    "aurora": "At dawn the old man gets up and takes the child home; a young man and a woman stay, warming their hands. The night's vigil is over and the fire is still burning.",
+    "visita": "A young man minds the fire while visitors come by in turn, a woman with a child, the old man with a child, or two young men; they warm their hands, nod to him and go on. The fire in the churchyard is the village's meeting place on Christmas Day.",
+    "alimentar": "Two young men haul one more load in on the cart and feed the fire with it, while a woman and a child wait. In places the Madeiro is fed for days.",
+    "roda": "The whole ring stands round the embers: the old man tells the child a story, there is a song, hands are held out to the warmth. The vigil is kept with stories and songs. The jug stands on the step.",
+    "ultimos": "In the small hours of the 26th the last two, a young man and a woman, warm their hands at what is left and look at the sky.",
+    "brasas": "A woman fills a pan with embers at the fire and carries it home, and a young man takes a charred piece away to another card. The remains of the Madeiro are carefully kept and used through the winter.",
+    "cinzas": "The fire turns to ash. A woman fills her pan with it, crosses to another card and scatters it there in three throws. The ashes of the Madeiro were spread on the fields.",
+    "cinza": "The old man and a child stand by the grey ash, look over to where the charred piece is kept, and he nods. The show's own ending: the fire is out and its remains are put by."
+  },
+  "weather": {
+    "rain": "In rain the glow is dimmer, the pile needs a second try to catch, and nobody sits down.",
+    "storm": "In a storm the scenes are cut short, and on the 25th and 26th someone carries a charred piece home: the remains were kept at home against thunderstorms.",
+    "snow": "In snow the pile needs a second try to catch and the ring stands close to the fire.",
+    "fog": "In fog the fire's glow is wider.",
+    "freezing": "When it is freezing one more villager joins the ring.",
+    "hot": "When it is hot the fire is smaller, the ring stands further back, and nobody holds out their hands."
+  },
+  "sources": [
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Natal português: as principais tradições nas diferentes regiões do país",
+      "url": "https://24noticias.sapo.pt/atualidade/artigos/natal-portugues-estas-sao-as-principais-tradicoes-nas-diferentes-regioes-do-pais"
+    },
+    {
+      "publisher": "RFM",
+      "title": "Os costumes escondidos e únicos do Natal português",
+      "url": "https://rfm.pt/atualidade/21863/descobre-os-costumes-escondidos-e-unicos-que-fazem-do-natal-portugues-um-dos-mais-ricos-do-mundo"
+    },
+    {
+      "publisher": "E-konomista",
+      "title": "Madeiro de Natal",
+      "url": "https://www.e-konomista.pt/madeiro-de-natal/"
+    },
+    {
+      "publisher": "Observador Lab",
+      "title": "Natal e passagem de ano no Centro de Portugal (sponsored by Turismo Centro de Portugal)",
+      "url": "https://observador.pt/especiais/natal-e-passagem-de-ano-no-centro-de-portugal-temos/"
+    },
+    {
+      "publisher": "Turismo Centro de Portugal",
+      "title": "Christmas bonfires",
+      "url": "https://centerofportugal.com/article/christmas-bonfires"
+    }
+  ]
+}

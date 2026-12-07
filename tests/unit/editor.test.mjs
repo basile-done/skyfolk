@@ -664,11 +664,12 @@ describe("the rows", () => {
     assert.equal(row("paste", 2027, 5, 3).next, T.CALENDAR.orthodoxEaster(2027), "Easter Monday: still this Easter's days");
     assert.notEqual(T.CALENDAR.orthodoxEaster(2027), T.CALENDAR.westernEaster(2027));
   });
-  test("the row: its second line (countries, kind, by you), the next date short; opened: about, the full dates in the viewer's language, phases in words", () => {
+  test("the row: its second line (countries, kind, by you), the next date short; opened: the full dates in the viewer's language, phases in words (what it is: its about file, not the row)", () => {
     const m = row("mos-nicolae", 2026, 12, 1);
     assert.equal(m.sub, "Romania · National");
     assert.equal(m.short, "6 Dec");
-    assert.equal(m.about, T.season("mos-nicolae").about, "what it is: the core's facts");
+    assert.equal(m.about, undefined, "what it is comes from the about file, loaded when the row opens");
+    assert.equal(T.season("mos-nicolae").about, undefined, "no season carries it");
     assert.deepEqual(m.dates.map((d) => d.replace(/,/g, "").replace(/\s+/g, " ")), ["Lead-up: Fri 4 Dec – Sat 5 Dec 2026 (2 days)", "The day: Sun 6 Dec 2026", "Afterglow: Mon 7 Dec – Tue 8 Dec 2026 (2 days)"]);
     assert.match(row("christmas", 2026, 12, 1).dates[0], /^Lead-up: .*21.*24 Dec 2026 \(4 days\)$/);
     assert.equal(row("rusalii", 2027, 1, 1).short, "20 Jun – 21 Jun", "a day part of two days is a range");
@@ -868,7 +869,14 @@ describe("the editor file", () => {
   });
   test("the toolkit handed to the editor has every core name it uses", () => {
     const kit = T.editorKit();
-    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsReadable", "showsCanonical", "showsFollow", "showsSet", "showsClear", "settingsGate", "versionsFor", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard"]) assert.ok(n in kit, n);
+    for (const n of ["SEASONS", "CULTURES", "seasonOn", "preselected", "showsReadable", "showsCanonical", "showsFollow", "showsSet", "showsClear", "settingsGate", "versionsFor", "CONFIG_DEFAULTS", "editorPreview", "NAMES", "DAY", "resolveAll", "SkyfolkCard", "ABOUT"]) assert.ok(n in kit, n);
+    assert.equal(kit.ABOUT, T.ABOUT, "the core's own loader of about files (one cache per page)");
+  });
+  test("what a holiday is: its about file's summary, asked for only when its row opens (never by a row's data)", () => {
+    const uses = ed.text.split("\n").filter((l) => /ABOUT\.(load|get)\(/.test(l) && !/^\s*\/\//.test(l));
+    assert.ok(uses.length >= 2, "read and loaded in the list");
+    for (const l of uses) assert.match(l, /ABOUT\.(load|get)\(row\.id\)/, "for that holiday only");
+    assert.doesNotMatch(ed.text, /\bs\.about\b/, "no season carries an about");
   });
 });
 

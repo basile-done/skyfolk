@@ -2,7 +2,8 @@
 # every dist/*.js file attached: the core dist/skyfolk.js, the visual
 # editor dist/skyfolk-editor.js, the "what's on today" card
 # dist/skyfolk-today.js, one dist/skyfolk-show-<id>.js per show, one
-# dist/skyfolk-helpers-<family>.js per helper family and
+# dist/skyfolk-helpers-<family>.js per helper family, one
+# dist/skyfolk-about-<id>.js per show that has its about file and
 # dist/skyfolk-selftest.js. The
 # Marketplace takes the card from the latest release's assets (before the
 # repository root and dist/) together with the files next to it, so every
@@ -10,7 +11,7 @@
 #
 # The job "check" refuses the tag when a file of dist/ is not what src/
 # builds, when the .js files of dist/ are not exactly the build's files
-# (buildFiles(): the core, the editor, the today card, the show and the helper files) and the self-test,
+# (buildFiles(): the core, the editor, the today card, the show, helper and about files) and the self-test,
 # when the tag (without "v") differs from the version in package.json or
 # src/core/00-version.js, when CHANGELOG.md has no section
 # for that version, or when no successful run of

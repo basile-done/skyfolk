@@ -3,8 +3,8 @@
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, the show and helper files'
-// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// self-test file, its global and its panel ids, the show, helper and about
+// files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
 // "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
@@ -25,7 +25,7 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-", aboutFile: "skyfolk-about-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
@@ -37,7 +37,7 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-", aboutFile: "skyfolk-dev-about-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",

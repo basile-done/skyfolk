@@ -1,0 +1,103 @@
+{
+  "id": "new-year-us",
+  "summary": "New Year in the United States is 31 December and 1 January, and what sets it apart is how the last minute is kept. In New York a lit ball has been lowered down a pole at midnight since 1907, an idea taken from the time balls that once dropped at noon so that ships could set their clocks, and many other towns lower something of their own. The crowd waits for hours in the cold in paper hats; when the ball reaches the bottom the year has begun, confetti falls, and people cheer and blow horns. The first of January is a quiet public holiday.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "31 December: New Year's Eve",
+      "phases": {
+        "small": "quiet",
+        "dawn": "quiet",
+        "morning": "quiet",
+        "afternoon": "gather",
+        "dusk": [
+          "lit",
+          "drop",
+          "late"
+        ],
+        "night": [
+          "drop",
+          "late"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "1 January: New Year's Day",
+      "phases": {
+        "small": "home",
+        "dawn": "newday",
+        "morning": "newday",
+        "afternoon": "newday",
+        "dusk": "stroll",
+        "night": "stroll"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "Every card is a stretch of street. On one stands a pole with a plain, dark ball at its top, and a passer-by stops and looks up at it. The ball waits all day for midnight. The passer-by is the show's own.",
+    "gather": "A small crowd in winter coats, three grown-ups and a child, gathers by the pole and waits in the cold. The crowd at a ball drop waits for hours before midnight.",
+    "lit": "At dusk the ball lights up with a steady glow and the crowd puts on paper hats. The ball is lit in the early evening, hours before it comes down, and paper hats are part of the night.",
+    "drop": "The lit ball slides slowly down its pole. When it reaches the bottom, confetti falls, horns and rattles sound, the child cheers, and a volley of small fireworks goes up above the cards. The ball's slide is the countdown: the year begins when it touches the bottom. The show uses no numbers, and its ball stands in no particular town.",
+    "late": "The ball rests lit at the foot of the pole, the crowd is still under it with horns and rattles, confetti lies on the cards, and a late rocket or two goes up. The show's own minutes after midnight.",
+    "home": "In the small hours the ball still glows at the foot of its pole and two of the crowd walk home in their paper hats, over cards covered in confetti. The show's own way home.",
+    "newday": "The pole is gone. Confetti lies along the card tops and a parent and the child walk slowly over them. The confetti left lying after the night is recorded from the very first ball drop; 1 January is a quiet public holiday.",
+    "stroll": "In the evening a parent and the child walk slowly over the cards, where only a little confetti is left. The show's own quiet end to the day."
+  },
+  "weather": {
+    "rain": "In rain the crowd stands under umbrellas and every third rocket fizzles.",
+    "storm": "In a storm there are no rockets; the horns and rattles still sound, and everyone hurries.",
+    "exceptional": "In exceptional weather there are no rockets; the horns and rattles still sound.",
+    "fog": "In fog the fireworks become soft glows.",
+    "snow": "In snow there is snow on heads and the confetti lies on the snow.",
+    "freezing": "When it is freezing you can see breath, and a walker slips once on the ice."
+  },
+  "sources": [
+    {
+      "publisher": "U.S. Office of Personnel Management",
+      "title": "Federal Holidays (2026 to 2030)",
+      "url": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+    },
+    {
+      "publisher": "Legal Information Institute, Cornell Law School",
+      "title": "5 U.S. Code § 6103, Holidays",
+      "url": "https://www.law.cornell.edu/uscode/text/5/6103"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Times Square Ball",
+      "url": "https://en.wikipedia.org/wiki/Times_Square_Ball"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Hoppin' John",
+      "url": "https://en.wikipedia.org/wiki/Hoppin%27_John"
+    },
+    {
+      "publisher": "Times Square Alliance (the event organiser)",
+      "title": "History of New Year's Eve and the Times Square Ball",
+      "url": "https://timessquarenyc.org/nye/nye-history-times-square-ball"
+    },
+    {
+      "publisher": "Times Square Alliance (the event organiser)",
+      "title": "New Year's Eve Schedule (for 31 December 2025)",
+      "url": "https://www.timessquarenyc.org/nye/nye-live"
+    },
+    {
+      "publisher": "Smithsonian Magazine (Smithsonian Institution)",
+      "title": "The First-Ever Times Square Ball Drop Was Held Atop the New York Times Headquarters on This Day in 1907",
+      "url": "https://www.smithsonianmag.com/smart-news/the-first-ever-times-square-ball-drop-was-held-atop-the-new-york-times-headquarters-on-this-day-in-1907-starting-a-cherished-tradition-180985753/"
+    },
+    {
+      "publisher": "New York Public Library",
+      "title": "New Year's Eve Ball Drop in Times Square (2011)",
+      "url": "https://www.nypl.org/blog/2011/12/27/new-years-eve-ball-drop-times-square"
+    }
+  ]
+}

@@ -857,7 +857,6 @@ defineSeason({
   id: "sao-joao-pt",
   name: "São João",
   since: "0.2.8",
-  about: "Saint John's night, 23 June, is the great night of the Portuguese June. Porto and Braga party in the streets till morning, with fires, pots of basil, paper balloons and squeaking hammers.",
   cultures: ["portugal"],
   date: DATE.fixed(6, 23, 6, 24),
   region: ["Norte", "Porto"],

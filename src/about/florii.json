@@ -1,0 +1,86 @@
+{
+  "id": "florii",
+  "summary": "Florii is Palm Sunday in the Orthodox calendar, one week before Easter, and the feast that opens Holy Week. In Romania willow takes the place of palm: people carry branches of willow to church in the morning, where they are blessed, and bring them home to put at the icons, the door and the windows, kept through the year for health and luck. It is also the name day of everyone named after a flower, more than a million people, Viorica and Florin first among them. The show draws what people do with the willow and one name-day greeting; the service and the blessing are not shown.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "Friday: the willow buds",
+      "phases": {
+        "small": "twigs",
+        "dawn": "gather",
+        "morning": "gather",
+        "afternoon": "gather",
+        "dusk": "gather",
+        "night": "twigs"
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "Saturday: catkins",
+      "phases": {
+        "small": "twigs",
+        "dawn": "gather",
+        "morning": "gather",
+        "afternoon": "gather",
+        "dusk": "gather",
+        "night": "twigs"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Florii, Palm Sunday",
+      "phases": {
+        "small": "night",
+        "dawn": "tuck",
+        "morning": "church",
+        "afternoon": "tuck",
+        "dusk": "tuck",
+        "night": "night"
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "Holy Week begins",
+      "phases": {
+        "all": "rest"
+      }
+    }
+  ],
+  "scenes": {
+    "gather": "Willow twigs bud on the corners of the cards and fatten into silver catkins, fuller on Saturday than on Friday. A willow leans in at the edge of the screen, and under it a grandmother and her grandchild gather branches. Willow with its catkins stands in for palm in Romania. Gathering it two days ahead is the show's own.",
+    "twigs": "At night the willow twigs rest on the corners of the cards and nobody is out gathering. The show's own night scene.",
+    "church": "In the morning two families walk over the cards with their willow to a small church far off on a card and come back with the same branches while its bell swings. At home the bundle is put up behind a small gold-framed picture on a shelf. People take willow to church on the morning of Florii and bring it home to put at the icons. The church is a plain outline; nothing inside it is shown, and the picture is too small to read.",
+    "tuck": "A child goes from card to card tucking a small bundle of catkin willow onto each, then hands the grandmother a violet: it is her name day. The blessed branches are put at the door and the windows as well as at the icons, and everyone named after a flower keeps a name day on Florii. The violet is the show's choice of flower.",
+    "night": "After dark the bundles of willow rest on the cards, and anyone still walking carries a lantern glow. The show's own night scene.",
+    "rest": "Only the bundles of willow stay on the cards, still and quiet; nobody comes by. The Monday and Tuesday after Florii are in Holy Week, so the show plays nothing more. The branches themselves are kept in the house through the year."
+  },
+  "weather": {
+    "rain": "In rain the walkers share an umbrella and beads of rain sit on the catkins.",
+    "storm": "In a storm the walkers share an umbrella and beads of rain sit on the catkins.",
+    "snow": "In snow there is a pinch of snow on the catkins and on the walkers' heads.",
+    "freezing": "When it is freezing the walkers' breath shows.",
+    "clear": "On a bright, mild day bees come to the catkins and a butterfly passes; swallows fly over on the day itself.",
+    "partly": "On a bright, mild day bees come to the catkins and a butterfly passes; swallows fly over on the day itself."
+  },
+  "sources": [
+    {
+      "publisher": "Digi24",
+      "title": "Semnificație, tradiții și obiceiuri pentru Duminica Floriilor"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Tradiții în Duminica Floriilor",
+      "url": "https://adevarul.ro/stiri-interne/societate/traditii-in-duminica-floriilor-ce-nu-se-face-2520401.html"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 export const version = "0.2.8";
 export default function (K) {
 "use strict";
-const { $, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -732,8 +732,9 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // What a holiday's row shows on day n: its state (rowState), the second
 // line (its countries, its kind as plain text, "switched off by you" or
 // "added by you"), the next main day(s) short, ON NOW, "New in <release>";
-// opened: what it is (about), the full dates, the "take turns" note and
-// the preview's parts; hay: what the search looks in (the name, the id,
+// opened: the full dates, the "take turns" note and
+// the preview's parts (what it is comes from its about file, loaded by the
+// list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
 // the countries, the region names, its other names in its own language),
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
@@ -744,7 +745,7 @@ function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playi
   return {
     id: s.id, name: s.name || s.id, state, on, countries, tags, kind: holidayKind(s), kindText: kindText(s), sub,
     now: playing.includes(s.id), turns, fresh: newIn(s), next: o ? o.start : null, short: o ? shortDate(o.start, o.end, locale, sfmt) : "",
-    about: s.about || "", dates: datesOf(s, o, locale, fmt),
+    dates: datesOf(s, o, locale, fmt),
     // a row that is not on does not take turns yet: what ticking it would share
     turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
     parts: partsOf(s),
@@ -837,7 +838,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, gated(cfg));
-  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", about: s.about || "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // ---- the "what's on today" card's editor
@@ -1175,6 +1176,7 @@ class SfShowList extends HTMLElement {
     this.f = { q: "", country: FOLLOWED, kind: "", state: "" };
     this.sort = "date";
     this.open = null; // the row opened by its ▶
+    this._ab = null; // the row whose about file this opening asked for
     this.all = false; // "Show all": the whole list, not the first CAP rows
     this.asking = false; // "Clear my changes" waits for its confirm
     this._li = new Map(); // id → its <li>, kept between draws (focus stays)
@@ -1365,6 +1367,7 @@ class SfShowList extends HTMLElement {
         if (!r) return;
         if (!this._dated || !r.parts.length) return this._fire("sf-preview", { id: r.id, part: "day" }); // an everyday show: picked at once
         this.open = this.open === r.id ? null : r.id;
+        this._ab = null; // an opening asks for its about file again if it is not here
         for (const [id, x] of this._li) this._opened(x, this._rows.find((y) => y.id === id));
         const op = li.querySelector(".op");
         if (this.open && !op.hidden && op.scrollIntoView) this._into(op); // the opened row in sight in the dialog
@@ -1434,7 +1437,16 @@ class SfShowList extends HTMLElement {
     else { pv.removeAttribute("aria-expanded"); pv.removeAttribute("aria-controls"); }
     if (!open) return;
     const set = (cls, text) => { const el = op.querySelector(cls); el.textContent = text || ""; el.hidden = !text; };
-    set(".ab", row.about);
+    // what it is: the summary of its about file (docs/DECISIONS.md, "About
+    // files"), asked for when the row opens, for this holiday only, once per
+    // page (the core's ABOUT keeps it); nothing in its place while it loads
+    // or when it cannot be loaded (tried again at the row's next opening)
+    const ab = ABOUT.get(row.id);
+    set(".ab", ab && ab.summary);
+    if (!ab && this._ab !== row.id) {
+      this._ab = row.id;
+      ABOUT.load(row.id).then((d) => { if (d && this.open === row.id && li.isConnected) set(".ab", d.summary); });
+    }
     set(".tn", row.turnsText);
     const ds = op.querySelector(".ds");
     ds.replaceChildren(...row.dates.map((d) => Object.assign(document.createElement("p"), { textContent: d })));

@@ -690,7 +690,6 @@ defineSeason({
   id: "premier-mai-fr",
   name: "Le 1er mai",
   since: "0.2.6",
-  about: "On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street.",
   aka: ["Fête du Travail"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["france"],
   region: "nationwide",

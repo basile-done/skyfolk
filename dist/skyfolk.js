@@ -121,8 +121,8 @@ const VERSION = "0.2.8";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, the show and helper files'
-// prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// self-test file, its global and its panel ids, the show, helper and about
+// files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
 // "what's on today" card's element, picker entry and file.
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
@@ -143,7 +143,7 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-", aboutFile: "skyfolk-about-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
@@ -155,7 +155,7 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-", aboutFile: "skyfolk-dev-about-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
@@ -3388,7 +3388,6 @@ function makeSeason(spec) {
   }
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
-  if (s.about !== undefined && typeof s.about !== "string") throw new Error(`${NAMES.log}: season ${s.id}: about: plain text`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
@@ -3396,9 +3395,9 @@ function makeSeason(spec) {
 }
 // The calendar facts of a season: what the core knows of a show without its
 // code (id, name, date rule as data, parts, default, snow caps, region,
-// the release it first shipped in, what it is in a sentence or two). A
-// show's other names (`aka`) are not among them: only the editor's search
-// reads them, so the build writes them into the editor file (SHOW_AKA).
+// the release it first shipped in). A show's other names (`aka`) are not
+// among them: only the editor's search reads them, so the build writes them
+// into the editor file (SHOW_AKA).
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
@@ -3412,7 +3411,6 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
-    ...(s.about ? { about: s.about } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -3439,82 +3437,82 @@ function defineSeason(spec) {
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
-  {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8","about":"In Madeira Christmas is simply the Feast, and it lasts a month: nine masses before dawn, and on the night of the 23rd all Funchal at the market buying fruit and flowers and singing."},
-  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Romania sees the old year out on 31 December. Children go from house to house with Plugușorul, a wish for a rich harvest, and on 1 January they bring good luck with the sorcova, a stick of paper flowers."},
-  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2","about":"On 1 May villages across Romania keep Armindeni, the welcome of summer. A green branch or pole is set up at the gate, and people go out into the fields to eat, drink and dance."},
-  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Boboteaza, on 6 January, is the Orthodox Epiphany and often the coldest time of the year. Young men dive into icy water for a wooden cross, and the next day everyone named Ion has a name day."},
-  {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Serbian Christmas falls on 7 January. A young oak branch is brought into the house with straw for the floor, and the first visitor of the morning stirs the fire for luck."},
-  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2","about":"Caloianul is an old rain custom of the south. Girls shape a small clay doll, bury it under flowers and later set it on the water, so that the rain will come for the crops."},
-  {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8","about":"In the village of Podence, carnival belongs to the Caretos: masked figures in suits of red, yellow and green wool fringes, swinging belts of cowbells as they run through the streets."},
-  {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"La Chandeleur, on 2 February, is crêpe day in France. Tradition says to toss the first crêpe with a coin in the other hand for a good year, and the day's sky is read for the rest of winter."},
-  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Romanian Christmas is the season of carols. Children carry a paper star from door to door, Santa brings the gifts, and after the day the goat and the bear dance their way through the village."},
-  {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"American children hang stockings by the fireplace on Christmas Eve and leave cookies and milk for Santa Claus. In the morning the stockings are full and the presents wait by the tree."},
-  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2","about":"Cucii opens Lent in a village of Muntenia. Young men in tall flowered masks run through the streets with bells on their belts to chase winter away and wish everyone health."},
-  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On Ascension Day many Dutch people get up before sunrise to walk or cycle through the dewy fields, often ending with breakfast outdoors."},
-  {"id":"dia-da-espiga-pt","name":"Dia da Espiga","date":["westernEaster",39,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On Ascension Thursday people pick a small bunch in the fields: wheat for bread, olive for peace, poppies for love, daisies for gold and silver. It hangs indoors for a year."},
-  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 4 October the Dutch spoil their pets: a bone for the dog, fish for the cat, an extra carrot for the rabbit and a longer walk."},
-  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Dragobete, on 24 February, is the Romanian day of love. Folk belief says the birds choose their mates on this day, and young people pick the first snowdrops for each other."},
-  {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On Easter morning American children find baskets of coloured eggs and sweets from the Easter Bunny, then hunt for eggs hidden in the grass."},
-  {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8","about":"On Corpus Christi the town of Monção stages a fight between a knight on a white horse and the Coca, a great green dragon. If the knight wins, the farm year will be good."},
-  {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 21 June, the longest day, anyone in France may play music in the street. Bands and singers of every kind fill squares and corners until late at night."},
-  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1","about":"An everyday show: on a clear, mild night without a holiday, fireflies drift over the dashboard while a cat tries to catch one."},
-  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Florii is Palm Sunday in the Orthodox calendar, one week before Easter. Willow twigs with fresh catkins are taken home, and everyone named after a flower celebrates a name day."},
-  {"id":"fogaceiras-pt","name":"Festa das Fogaceiras","date":["fixed",1,20,1,20],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Aveiro","Santa Maria da Feira"],"since":"0.2.8","about":"Every 20 January Santa Maria da Feira keeps a vow made against the plague. Girls in white carry sweet loaves shaped like the castle's towers on trays on their heads."},
-  {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 2 February a groundhog comes out of its burrow to judge the season. If it sees its shadow, there are six more weeks of winter; if not, spring comes early."},
-  {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On the evening of 31 October American children dress up in costumes and go from door to door asking \"Trick or treat?\" past carved pumpkins lit by candles."},
-  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Ignat, on 20 December, is when Romanian farm households start getting the Christmas table ready. In this show the pig sees the plan coming and always gets away."},
-  {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"The Fourth of July is the national holiday of the United States. Towns hold a parade in the morning, families have a cookout in the afternoon, and fireworks start when it gets dark."},
-  {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"The French see the year out with a long supper on 31 December and a kiss under the mistletoe at midnight. Good wishes for the new year go on all through January."},
-  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2","about":"On the Sunday after Easter the Junii of Brașov ride out in their old costumes. Seven groups of young men parade on horseback with their banners and dance the hora below the rocks."},
-  {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Karneval is the last fling before Lent, biggest in the Rhineland. For six days people go out in costume, parades throw sweets to the crowd, and a straw doll takes the blame at the end."},
-  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"The Netherlands keeps two Christmas days. The first is for a long family dinner at home, the second for visits and a second dinner."},
-  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"King's Day is the Dutch king's birthday and the whole country dresses in orange. Anyone may sell on the street that day, and children sell their old toys from a blanket."},
-  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2","about":"On the Saturday before Palm Sunday, girls in Dobrogea go from house to house singing the song of Lazarus. They dance in a chain and are given eggs, flour or a coin."},
-  {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8","about":"In the hill towns near the Spanish border, young men haul tree trunks into the village for Christmas Eve. The pile is lit at midnight and burns through the night."},
-  {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On the night before 1 May, yellow broom goes on doors and windows to keep out 'the May', a bringer of fevers that comes at daybreak. Everyone rises early and eats first thing."},
-  {"id":"maios-pt","name":"Os Maios","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Algarve"],"since":"0.2.8","about":"On 1 May the eastern Algarve wakes to life-size straw dolls, the maios, posed at doors and along the road in scenes of everyday life, each with a verse poking fun at the year."},
-  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On the evening of 11 November children walk through the dark with paper lanterns, singing, behind a rider in a red cloak who plays St Martin. The walk ends at a bonfire with sweet bread."},
-  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On 1 March Romanians give each other a mărțișor, a small token on a red-and-white cord, to welcome spring. The first nine days belong to Baba Dochia, an old woman of legend who sheds a coat a day."},
-  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2","about":"Maslenița is the pancake week of the Lipovan Russians of Dobrogea, the last week before Lent. It ends on a Sunday when everyone asks each other for forgiveness."},
-  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On the night before 6 December, Romanian children polish their boots and set them out. In the morning Moș Nicolae has filled them with sweets, and sometimes leaves a twig as a gentle warning."},
-  {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Americans count down the last minute of the year together. At midnight there are cheers, horns, confetti and paper hats, and in the South a plate of black-eyed peas for luck."},
-  {"id":"nicolinas-pt","name":"Nicolinas","date":["fixed",11,29,12,7],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Guimarães"],"since":"0.2.8","about":"The students of Guimarães keep their own festival for Saint Nicholas. Thousands with drums follow a tall pine trunk pulled by oxen; later boys lift apples on lances to balconies."},
-  {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"French Christmas centres on a long supper on the evening of 24 December, ending with a log-shaped cake. Children leave their shoes by the tree for Père Noël to fill."},
-  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"New Year is the first holiday of the Serbian year and the feast of the decorated tree. Deda Mraz brings children a packet of sweets and a toy, and towns count down to midnight."},
-  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"8 March is Women's Day in Romania. Children bring flowers and cards to their mothers, grandmothers and teachers."},
-  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"At German Easter a hare is said to hide painted eggs in the garden for the children to hunt. Fires of pruned branches are lit on the evening before."},
-  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"The Dutch see the year out with oliebollen, round doughnuts fried in oil. On New Year's Day thousands run into the cold North Sea."},
-  {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On All Saints' Day, 1 November, children go door to door with cloth bags asking for Pão-por-Deus, bread for God's sake: small cakes, figs, walnuts or chestnuts."},
-  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2","about":"Paparuda is a rain-calling dance of the south. A child dressed in green leaves dances from house to house and the hosts pour water over them, so that the summer rain will come."},
-  {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"In France the church bells fall silent before Easter and are said to fly to Rome. On Easter morning they return and drop eggs in the gardens for the children to find."},
-  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Dutch Easter is a spring feast of eggs. Painted and chocolate eggs are hidden for the children, said to be brought by the Easter hare, and a sweet Easter loaf is on the table."},
-  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Paște, Orthodox Easter, is the biggest feast of the Romanian year. Eggs are dyed red, the light is carried home from the midnight service, and at the table everyone knocks eggs to see whose holds."},
-  {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 1 April French children stick paper fish on people's backs without being noticed. When the fish is found, everyone shouts \"Poisson d'avril!\""},
-  {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street."},
-  {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"On 1 May Serbians go out early to the parks, woods and lakes for the May Day outing. Families set up tents, spread blankets and light the grill."},
-  {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"14 July is France's national day. Towns hold a ball on the eve, often at the fire station, then long tables, a torchlit walk and fireworks after dark."},
-  {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"In early January neighbours sing the Janeiras door to door, wishing each house a good year. On 6 January families share the king cake; whoever finds the bean brings next year's."},
-  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Rusalii is the Orthodox Pentecost, fifty days after Easter. Green branches hang at the gates, and troupes of Călușari dance their leaping dance with bells and sticks."},
-  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2","about":"Sâmbra oilor is the shepherds' spring feast of Maramureș and Oaș. The flocks gather before going up to the summer pasture, and the milk of each owner's ewes is measured on a notched stick."},
-  {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8","about":"On 12 June Lisbon's old quarters eat grilled sardines under paper garlands, and each sends a troupe with arches and lanterns down the Avenida. Children build little doorstep altars."},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sânziene, on 24 June, is midsummer in Romania. Girls weave wreaths of yellow bedstraw and toss them onto the roofs, and legend says the Sânziene fairies dance on that night."},
-  {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8","about":"Saint John's night, 23 June, is the great night of the Portuguese June. Porto and Braga party in the streets till morning, with fires, pots of basil, paper balloons and squeaking hammers."},
-  {"id":"sao-martinho-pt","name":"São Martinho","date":["fixed",11,11,11,11],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On 11 November friends roast chestnuts on an open fire and taste the new wine, smudging each other with soot. The mild, bright days around it are Saint Martin's summer."},
-  {"id":"senhora-da-agonia-pt","name":"Romaria da Senhora d'Agonia","date":["fixed",8,20,8,20],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Viana do Castelo"],"since":"0.2.8","about":"In Viana do Castelo the fishermen's families lay carpets of coloured salt along their streets the night before 20 August. Next day decorated boats follow their patroness to sea."},
-  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sfântul Andrei, on 30 November, is a night of old beliefs in Romania. Garlic is hung to keep wolves and spirits away, and wheat is sown in a dish to foretell the coming year."},
-  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"Sfântul Ilie, on 20 July, is the day of Elijah, who in folk belief drives the thunder across the sky in a fiery cart. It is also when beekeepers take the first honey of the summer."},
-  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"On 15 August Romania keeps the feast of the Virgin Mary, with walks to the monasteries. The same day is Navy Day on the coast, with ships dressed in flags."},
-  {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Siebenschläfertag, on 27 June, is Germany's best-known weather day. The saying goes that the weather of this day stays for the next seven weeks."},
-  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Germans call New Year's Eve Silvester. Friends share small charms for luck such as pigs and clover, read fortunes in melted metal, and greet the new year at midnight."},
-  {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0","about":"An everyday show: whenever it snows on a day without a holiday, a snowman is built on the cards and melts when the snow stops."},
-  {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Sretenje, on 15 February, is Serbia's Statehood Day and an old weather day. Folk belief says a bear that sees its shadow goes back to sleep, and winter lasts longer."},
-  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2","about":"Tânjaua de pe Mara, in Maramureș, honours the first farmer to go out ploughing in spring. The village pulls him to the stream on a decorated cart and splashes him for a rich year."},
-  {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6","about":"Thanksgiving, on the fourth Thursday of November, is the great American family meal. People travel home for roast turkey with all the trimmings and pumpkin pie."},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"1 June is Children's Day in Romania, a day off school for play outdoors. Kites, balloons, soap bubbles and chalk drawings fill the streets."},
-  {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"Vaskrs, Orthodox Easter, is the biggest feast of the Serbian year. Eggs are dyed red, the first one is kept all year for the house, and at breakfast everyone taps eggs to see whose holds."},
-  {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"On 25 April an almost bloodless coup ended Portugal's dictatorship, and soldiers put red carnations in their rifles. Each year crowds walk through Lisbon with a carnation on the lapel."},
-  {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8","about":"German Christmas is prepared through four weeks of Advent. On the evening of 24 December the children wait outside a closed door until the tree is lit, then the presents are opened."},
-  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0","about":"1 December is Romania's National Day. Houses hang the flag, people dance the hora in folk costume, and a pot of beans with smoked meat is shared."},
+  {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
+  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
+  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8"},
+  {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2"},
+  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"dia-da-espiga-pt","name":"Dia da Espiga","date":["westernEaster",39,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
+  {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
+  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"fogaceiras-pt","name":"Festa das Fogaceiras","date":["fixed",1,20,1,20],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Aveiro","Santa Maria da Feira"],"since":"0.2.8"},
+  {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
+  {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8"},
+  {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"maios-pt","name":"Os Maios","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Algarve"],"since":"0.2.8"},
+  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"nicolinas-pt","name":"Nicolinas","date":["fixed",11,29,12,7],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Guimarães"],"since":"0.2.8"},
+  {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
+  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},
+  {"id":"sao-martinho-pt","name":"São Martinho","date":["fixed",11,11,11,11],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"senhora-da-agonia-pt","name":"Romaria da Senhora d'Agonia","date":["fixed",8,20,8,20],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Viana do Castelo"],"since":"0.2.8"},
+  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
+  {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2"},
+  {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -4806,7 +4804,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5007,7 +5005,7 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, dashReadOnly, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, todaySource });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
   failed: (e) => (e && e.sfVersion
@@ -5114,6 +5112,60 @@ if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
 }
 
+// ==== card/41-about.js ====
+// ---------------------------------------------------------------- "what's on today" card: the about files
+// A show's "About today" text (docs/DECISIONS.md, "About files"):
+// skyfolk-about-<id>.js (NAMES.aboutFile) next to this file like a show
+// file, built from src/about/<id>.json; every show has one (the build fails
+// otherwise). A module: `export const version`, `export const id` and the
+// data as the default export. Asked for only by the today card's dialog when
+// it opens, for the shows of that day, and by the visual editor when the
+// user opens a holiday's row, for that holiday only (its summary); once per
+// page per show, kept in memory. A failure (not fetched, another version or
+// show) leaves the dialog's short view (the row: no text), says so once per
+// show per page in the console, and is tried again, at another address, at
+// the next opening. Nothing is stored.
+// An about file's URL (as showUrl).
+const aboutUrl = (moduleUrl, id, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.aboutFile}${id}.js`);
+const ABOUT = {
+  base: import.meta.url,
+  importer: (url) => import(url), // replaced by the unit tests
+  // id → { data (once loaded), p (pending Promise), failed (the last try
+  // failed), tries, said (a failure was logged) }
+  state: new Map(),
+  st(id) {
+    if (!this.state.has(id)) this.state.set(id, { data: null, p: null, failed: false, tries: 0, said: false });
+    return this.state.get(id);
+  },
+  // The show's about data, if it is here (else null).
+  get(id) { const st = this.state.get(id); return (st && st.data) || null; },
+  // Did the last try for this show fail (and none is under way)?
+  failed(id) { const st = this.state.get(id); return !!(st && st.failed && !st.p); },
+  // Load one show's about file → Promise<the data>, or null (it failed).
+  load(id) {
+    const st = this.st(id);
+    if (st.data) return Promise.resolve(st.data);
+    if (st.p) return st.p;
+    const file = `${NAMES.aboutFile}${id}.js`, want = VERSION + NAMES.stamp;
+    st.p = Promise.resolve()
+      .then(() => this.importer(aboutUrl(this.base, id, st.tries++)))
+      .then((m) => {
+        if (!m || m.version !== want) throw new Error(`${file} is from version ${m && m.version}, this card is ${want}`);
+        if (m.id !== id || !m.default || typeof m.default !== "object") throw new Error(`${file} is not the about file of ${id}`);
+        st.data = m.default;
+        st.failed = false;
+        return st.data;
+      })
+      .catch((e) => {
+        st.failed = true;
+        if (!st.said) st.said = true, console.warn(`${NAMES.log}: could not load ${file} (next to the card): ${e && e.message}; the "what's on today" card shows its short text (the editor's row, none) and tries again when it is next opened`);
+        return null;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
+};
+
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
 // For the tests and the self-test only (HA never imports it). Not an API.
@@ -5133,5 +5185,6 @@ export const __test = Object.freeze({
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  ABOUT, aboutUrl,
   PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
 });

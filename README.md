@@ -124,7 +124,9 @@ show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
 only some shows use, loaded once with the first show that needs one;
 `skyfolk-editor.js`, the visual editor, loaded only when you
 open the card's editor; `skyfolk-today.js`, the optional "what's on today"
-card, loaded only where that card is placed; and `skyfolk-selftest.js`, loaded only when you run
+card, loaded only where that card is placed; `skyfolk-about-<id>.js` files,
+the text that card shows about each show, loaded only when you open it on
+the show's day (or open that holiday's row in the visual editor); and `skyfolk-selftest.js`, loaded only when you run
 the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
 
@@ -154,8 +156,8 @@ new release and changes the version tag itself.
 
 1. Download every `.js` file of the release (from the release's assets, or
    from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`, every
-   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js` and
-   `skyfolk-selftest.js`.
+   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js`,
+   every `skyfolk-about-<id>.js` and `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
    `/local/`, so the folder is `/local/skyfolk/`).
@@ -206,7 +208,9 @@ differs from the defaults; options it has no control for (`bands`,
   morning, afternoon, dusk, night): the show or the shows taking turns,
   whether it is the day itself, a lead-up or an afterglow, the everyday
   shows on a day without a holiday, the weather now, and a few words on
-  what each show is about. It reads the
+  what each show is about: what the holiday is and what each scene on the
+  cards shows, with the phases that play the same scene together, and the
+  sources of its facts. It reads the
   Skyfolk card on the same page (its shows, its date, its weather); on a
   page without one it takes the same keys from its own configuration
   (`entity`, `sun`, `shows`, `seasonal`). It needs no options:
@@ -507,8 +511,8 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Contributing
 
-- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is three files:
-  the show and its two tests).
+- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is four files:
+  the show, its two tests and its text for the "what's on today" card).
 - [dev/DEVELOPER.md](dev/DEVELOPER.md): the build, the developer options, the
   shared machinery.
 - [tests/README.md](tests/README.md): running the unit and browser tests, and

@@ -984,7 +984,6 @@ defineSeason({
   id: "martisor",
   name: "Mărțișor",
   since: "0.1.0",
-  about: "On 1 March Romanians give each other a mărțișor, a small token on a red-and-white cord, to welcome spring. The first nine days belong to Baba Dochia, an old woman of legend who sheds a coat a day.",
   aka: ["1 Martie"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),

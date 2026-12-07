@@ -13,6 +13,7 @@
 // open. And the dev build's editor with its own names.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
@@ -20,6 +21,10 @@ import { until, SOON, LATER, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "lib", "instrument.js");
+// A show's summary, as its about file has it (src/about/<id>.json).
+const summaryOf = (id) => JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "about", `${id}.json`), "utf8")).summary;
+// The about files a page asked for (path and query).
+const aboutReqs = (p) => p.reqs.filter((r) => /skyfolk-about-/.test(r.url)).map((r) => new URL(r.url).pathname + new URL(r.url).search);
 
 // A page of the mock editor. o: { haform, cfg, query, reduced, src, tag,
 // route(context) (to answer the editor file's requests), missing (a 404 in
@@ -906,17 +911,22 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.equal((await look()).more === null, reg <= 10);
   }, DLG);
 
-  edTest("a row opened by ▶: what the holiday is, its full dates, the parts to preview and the link; one open at a time", async (p) => {
+  edTest("a row opened by ▶: what the holiday is (its about file, fetched then), its full dates, the parts to preview and the link; one open at a time", async (p) => {
     await ready(p);
     await helpers(p);
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    assert.deepEqual(aboutReqs(p), [], "no about file while no row is open");
     await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    // what it is: the summary of its about file, shown once it is here
+    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
     const got = await p.evaluate(() => {
       const li = $li("mos-nicolae"), o = li.querySelector(".op"), pv = li.querySelector(".pv");
-      return { open: !o.hidden, expanded: pv.getAttribute("aria-expanded"), controls: pv.getAttribute("aria-controls") === o.id, label: o.getAttribute("aria-label"), about: o.querySelector(".ab").textContent, dates: [...o.querySelectorAll(".ds p")].map((x) => x.textContent.split(":")[0]), buttons: [...o.querySelectorAll("button")].map((b) => b.textContent), about0: sfTest.SEASONS.find((s) => s.id === "mos-nicolae").about };
+      return { open: !o.hidden, expanded: pv.getAttribute("aria-expanded"), controls: pv.getAttribute("aria-controls") === o.id, label: o.getAttribute("aria-label"), about: o.querySelector(".ab").textContent, shown: !o.querySelector(".ab").hidden, dates: [...o.querySelectorAll(".ds p")].map((x) => x.textContent.split(":")[0]), buttons: [...o.querySelectorAll("button")].map((b) => b.textContent) };
     });
     assert.deepEqual([got.open, got.expanded, got.controls, got.label], [true, "true", true, "More about Moș Nicolae"]);
-    assert.equal(got.about, got.about0, "its about, from the core's facts");
+    assert.equal(got.about, summaryOf("mos-nicolae"), "its about file's summary");
+    assert.equal(got.shown, true);
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test"], "that holiday's file only, next to the card, with its query string");
     assert.deepEqual(got.dates, ["Lead-up", "The day", "Afterglow"]);
     assert.deepEqual(got.buttons, ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
     // another row opened: the first closes
@@ -924,9 +934,35 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.evaluate(() => $all());
     await p.locator('li[data-id="ignat"] .pv').click();
     assert.deepEqual(await p.evaluate(() => [$li("mos-nicolae").querySelector(".op").hidden, $li("ignat").querySelector(".op").hidden]), [true, false], "one open at a time");
+    await until(p, () => !!$li("ignat").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".ab").textContent), summaryOf("ignat"));
     await p.locator('li[data-id="ignat"] .pv').click();
     assert.equal(await p.evaluate(() => $li("ignat").querySelector(".op").hidden), true, "▶ again closes it");
+    // opened again: the text at once, nothing fetched again (once per page)
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test", "/tests/.build/skyfolk-about-ignat.js?v=test"]);
   }, DLG);
+
+  edTest("a row whose about file cannot be loaded opens all the same, without the text; one console line; the next opening tries again", async (p) => {
+    const warns = [];
+    p.on("console", (m) => { if (m.type() === "warning") warns.push(m.text()); });
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await until(p, () => !$li("mos-nicolae").querySelector(".op").hidden);
+    for (let i = 0; i < 100 && !warns.length; i++) await p.waitForTimeout(50); // the failure, said in the console
+    const got = await p.evaluate(() => { const o = $li("mos-nicolae").querySelector(".op"); return { ab: o.querySelector(".ab").textContent, hidden: o.querySelector(".ab").hidden, dates: o.querySelectorAll(".ds p").length }; });
+    assert.deepEqual(got, { ab: "", hidden: true, dates: 3 }, "no text, no empty gap; the rest of the row is there");
+    assert.equal(warns.filter((w) => /could not load skyfolk-about-mos-nicolae\.js/.test(w)).length, 1, "one console line");
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
+    assert.equal(aboutReqs(p).length, 2, "tried again (at another address) at the next opening");
+    assert.match(aboutReqs(p)[1], /sf_retry=1/);
+  }, { ...DLG, missing: true, route: (ctx) => { let n = 0; return ctx.route("**/tests/.build/skyfolk-about-mos-nicolae.js*", (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue())); } });
 
   edTest("▶ stays on the name's line, in the dialog's editor column (415 px) and on a 390 px phone", async (p) => {
     await ready(p);

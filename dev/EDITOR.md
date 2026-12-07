@@ -31,7 +31,10 @@ Contents: [Rules](#rules-the-editor-keeps) ·
   no history, no forecast. It reads only the `hass` object it is handed
   (the states, the locale, the country) and, from the today card, the
   dashboard's configuration. The one request is the dashboard save the user
-  starts (see "The today card's editor").
+  starts (see "The today card's editor"). Besides it, it fetches only the
+  card's own files: the editor file, and the about file of a holiday whose
+  row the user opens (that holiday only, once per page; never while the
+  dashboard just shows; docs/DECISIONS.md, "About files").
 - **The card stores nothing, and neither does the editor.** No browser
   storage, no memory between two openings. The only thing that persists is
   the card's configuration in the dashboard, which Home Assistant saves when
@@ -281,7 +284,11 @@ warning opens it again. The controls inside are as before.
     installed) over it; and ▶, fixed at the right. A long name wraps; ▶
     never does.
   - **A row, opened by ▶** (`aria-expanded`, one at a time): what the
-    holiday is (its `about`, from the core's facts); its full dates, one
+    holiday is (the `summary` of its about file, `skyfolk-about-<id>.js`,
+    fetched through the core's `ABOUT.load(id)` when the row opens, for
+    that holiday only, once per page, still user-triggered, never while
+    the dashboard just shows; nothing in its place while it loads or when
+    it cannot be loaded, and the next opening tries again); its full dates, one
     line per part ("Lead-up: Fri 4 – Sat 5 Dec 2026 (2 days)", "The day:
     Sun 6 Dec 2026", "Afterglow: …"; a part limited to some phases says
     "dusk, night only"); the "take turns" note (a row whose next main day
@@ -625,8 +632,9 @@ components.
 ### The list element
 
 `sf-show-list` takes `rows` (id, name, state, countries, kind, the second
-line `sub`, the short date `short`, `on`, `now`, `fresh`; opened: `about`,
-`dates`, `turnsText`, `parts`, `off`), `picked` (`{ id, text }`: the
+line `sub`, the short date `short`, `on`, `now`, `fresh`; opened: `dates`,
+`turnsText`, `parts`, `off`; what the holiday is, the list reads itself
+from the core's `ABOUT` when a row opens), `picked` (`{ id, text }`: the
 preview picked, drawn in its row with "Cancel preview" and a filled ▶) and
 `copied` (`{ id, text, link }`: the copy of a link, on the opened row's
 copy button; `link` only when copying failed, in a read-only field on a
@@ -666,7 +674,7 @@ Everything is in the core already or becomes a calendar fact
 | --- | --- |
 | name, id | `name`, `id` |
 | next main day | the date rule (`date`) through the core's calendar; from the card's effective date when a Skyfolk card is on the page, else the clock's date |
-| what it is (opened row) | `about`, a calendar fact |
+| what it is (opened row) | the `summary` of its about file (`src/about/<id>.json`), loaded by the core's `ABOUT` when the row opens; not a calendar fact |
 | other names for the search | `aka` in the show file, written into the editor file by the build (`SHOW_AKA`), not a calendar fact of the core |
 | days before, days after, phases | `parts` |
 | "while it snows …" | `weather`, turned into words by a small table in the editor (family, band, phase) |
@@ -992,7 +1000,8 @@ In both: the search (with accents and regions), the Country (opening on
 Followed), Kind and State dropdowns, the group line, the four checkbox states, "Clear my changes",
 the countries, the summary; the whole-number fields; every checkbox has a name and works from
 the keyboard; the editor file is requested exactly once, only after the
-shell was connected, and from the card's folder; no other request, no
+shell was connected, and from the card's folder; no other request (an
+about file only for a row the user opens, see the dialog-sized cases), no
 storage; with reduced motion emulated the note shows and the preview
 buttons are off; a preview pick plays one window on the mock dashboard
 after the mock's dialog-closed event and never while it is open; removing
@@ -1013,8 +1022,9 @@ its time once closed, with no stale line in an editor opened afterwards;
 the Followed list, All countries, a row changed by hand kept in view, the
 line for nothing followed and for no match; no scroll box, the short list
 with "Show all" and "Show fewer", the sticky filters, a row opened at the
-dialog's edge brought into sight; the opened row (about, dates, parts, the
-link; one at a time); ▶ on the name's line at 415 px and 390 px; Escape
+dialog's edge brought into sight; the opened row (its about file's summary,
+fetched then and once per page, none in its place when that file fails and
+fetched again at the next opening; dates, parts, the link; one at a time); ▶ on the name's line at 415 px and 390 px; Escape
 closing the row and not reaching the dialog.
 
 With `dialog=1&preview=1` the mock page draws the dialog's two halves as
@@ -1131,9 +1141,11 @@ the build order.
     first-line summaries are written for developers and are too long.
     *Recommendation:* later, as a short `about` text in each show's file
     that the build puts into the editor file only, never the core.
-    *Built (0.2.8):* `about` is a calendar fact in the core (the "what's on
-    today" card shows it, and the core is where the today card reads its
-    facts); the editor's list does not show it.
+    *Built (0.2.8):* `about` was a calendar fact in the core (the "what's on
+    today" card showed it); the editor's list does not show it. Since every
+    show has its about file (`src/about/<id>.json`, docs/DECISIONS.md, "About
+    files"), its summary takes that place and `about` is gone from the core;
+    the editor's opened row shows that summary, fetched when the row opens.
 11. **`bands` in the editor?** Five temperature limits are a rare need.
     *Recommendation:* YAML only for now; the Advanced part lists it when
     set. *Agreed (5 December 2026):* the five bands move into Advanced as

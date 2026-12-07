@@ -399,7 +399,6 @@ defineSeason({
   id: "nova-godina-rs",
   name: "Nova godina",
   since: "0.2.8",
-  about: "New Year is the first holiday of the Serbian year and the feast of the decorated tree. Deda Mraz brings children a packet of sweets and a toy, and towns count down to midnight.",
   aka: ["Нова година"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(12, 31, 1, 2),

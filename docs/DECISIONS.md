@@ -38,14 +38,21 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   folder; the visual editor's file is fetched the same way, only when
   somebody opens a Skyfolk editor (see "Visual editor"), and the "what's on
   today" card's file only where that card is placed (see "The 'what's on
-  today' card"), both decided 5 December 2026;
+  today' card"), both decided 5 December 2026; and a show's about file
+  (`skyfolk-about-<id>.js`), only when the today card's dialog is opened,
+  for the shows due that day, and when the user opens a holiday's row in
+  the visual editor, for that holiday only; still user-triggered, once per
+  page, never while the dashboard just shows (see "About files", decided 6
+  December 2026);
+  A link in the today card's dialog (its sources line, see "The 'what's on today' card") is not a request by the card: it is fetched only if the user follows it, in a new tab, like any link the user clicks on the dashboard.
   One exception, for puddles: once per page load the card asks Home Assistant for the history of its weather entity over the last 4 hours (`history/history_during_period` through `hass.callWS`: that one entity, state changes only, no attributes). It is one request, never repeated, retried or polled, and it is not made with reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab hidden at load asks when it is first shown). It never blocks: everything else starts without waiting, and an answer that is slow (over 10 seconds), failed, empty or missing only means no puddles from before the page loaded.
 - nothing stored (no browser storage, no memory of earlier days: no "first snow");
 - **Why "no extra requests"** (the maintainer, 4 December 2026): the rule exists so that a page never breaks because some combination of files or answers was not downloaded. Everything the card needs ships together in one release, so a page has all of it or none. It does not forbid a save the user starts in an editor: an editor that writes the dashboard's own configuration when the user presses Save (for example the "what's on today" card's editor writing the background card's options) is the dashboard's ordinary save, not a request the card makes on its own.
 - everything ships in one release and one folder: a core file
-  (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`) and one file
+  (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`), one file
   per family of shared helpers that only some shows use
-  (`skyfolk-helpers-<family>.js`, see "Helper files"). No external
+  (`skyfolk-helpers-<family>.js`, see "Helper files") and one about file
+  per show (`skyfolk-about-<id>.js`, see "About files"). No external
   assets, no other hosts, no CDN. All pixel art is embedded in the show's
   file.
 
@@ -56,12 +63,16 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   shared by several cultures exists once.
 - **The core knows every show's calendar facts** (id, name, date rule or,
   for an everyday show, its weather condition, lead and afterglow days,
-  phases, default, snow caps, `since`, and `about`: one or two sentences
-  on what the day is, for the "what's on today" card) without loading the
-  show, so snow caps come with the weather at once. The build takes them
-  from the show's own source file. About 24 KB with `about` (13.5 KB
-  before, December 2026); when they outgrow 30 KB they move to one
-  calendar file per culture (a unit test watches the limit).
+  phases, default, snow caps, `since`) without loading the show, so snow
+  caps come with the weather at once. The build takes them from the show's
+  own source file. About 17 KB; when they outgrow 30 KB they move to one
+  calendar file per culture (a unit test watches the limit). They held a
+  short `about` (one or two sentences on what the day is, about 13 KB of
+  the 30 KB they had reached) for the "what's on today" card until every
+  show had its about file
+  (below, "About files"; the maintainer, 6 December 2026): the about
+  file's summary replaces it, and a season that still sets `about` fails
+  the build.
 - **Found next to the card:** same folder and same query string as
   `skyfolk.js`, from `import.meta.url`, like the self-test. YAML-mode
   dashboards need no extra resource entries.
@@ -79,8 +90,17 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   file is already loaded.
 - **Size budget:** core at most 900 KB raw, with no gzipped limit (a unit
   test); a warning for a show file above 100 KB (70 KB until 6 December
-  2026, when Božić and Martinstag passed it: the maintainer's choice), and
-  for the editor file above 500 KB. The editor's budget is its own: the
+  2026, when Božić and Martinstag passed it: the maintainer's choice), for
+  the editor file above 500 KB, for the today card's file above 32 KB and
+  for an about file above 10 KB (a warning in the build and the unit
+  tests alike). The today card's line was 20 KB until the about files (6
+  December 2026): reading them (matching the day, each scene once under
+  the phases it plays in, the sources line, the closing note) took the file
+  from about 18.6 KB to about 31 KB, and like the editor's it is fetched only
+  where the card is placed, so its weight is the browser's, never the
+  host's; nothing was moved out for it. An about file is 2 to 7 KB for
+  most shows, 376 KB for all 76; Nicolinas, the largest (17 scenes over
+  nine days), is about 9 KB. The editor's budget is its own: the
   file is fetched only when somebody opens the card's editor by hand,
   which is rare, so it can be much bigger than the core (the maintainer, 6
   December 2026; it was 60 KB, then 100 KB when the editor took the
@@ -91,6 +111,58 @@ The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfol
   and the editor's shell came together (about 211 KB and 71 KB), then to
   900 KB with the gzipped limit dropped (December 2026, the maintainer's
   choice): a bigger core costs the browser a little, never the host.
+
+### About files
+
+Decided by the maintainer on 6 December 2026: each show gets a text that
+says what the holiday is and what each scene shows, loaded only when
+somebody reads it.
+
+- **A fourth file per show:** `src/about/<id>.json`, pure data, no code
+  (dev/SEASONS.md, "The about file"): the show's summary, which scene plays
+  on which day and phase (`days`), each scene's paragraph (`scenes`, under
+  the text's own scene names, mapped to the code's scenes in the unit
+  test), optionally one sentence on what each kind of weather changes
+  (`weather`, for the whole file or for one entry of `days`), and the
+  sources the facts were read in (`sources`: publisher, title, url). English
+  only for now; a language later is a second file beside it. One file per
+  show, not per country, so only the text of the day's shows is fetched.
+- **Every show has one:** the build fails when a show of `src/seasons/`
+  has no about file, so the core asks for any show's file without a list
+  and never for one that does not exist. A test-only season (`--extra`)
+  has none.
+- **Shipped like a show file:** the build checks each file (its keys,
+  lengths, plain text, every scene it names exists and every scene is
+  used, a source's url is `https://`; a file whose id is not a show fails
+  the build) and writes `dist/skyfolk-about-<id>.js` (dev
+  `skyfolk-dev-about-<id>.js`, the test builds under `tests/.build/`), a
+  module stating the version and the id, the data its default export, so
+  the core's version check and `import()` are reused. `--check`, the
+  release's file list and the Marketplace take them like every other file
+  of `dist/`.
+- **Fetched only when read:** when the today card's dialog opens, for the
+  shows due that day (those taking turns and those hidden behind them; on
+  a day without a holiday, the everyday shows switched on), and by the
+  visual editor when the user opens a holiday's row (its summary is what
+  the holiday is), for that holiday only; from next to the core like a
+  show file. Still user-triggered: once per page per show, kept in memory
+  for the page's life, shared by both. Nothing is fetched while the
+  dashboard just shows (the today card sitting on it included), and the
+  Skyfolk card itself never fetches one. With reduced
+  motion the text loads all the same: it is text, not a show.
+- **The page never depends on it:** the dialog opens at once with what the
+  core knows (the short view: each show's name, part and phases, phase by
+  phase) and fills in the text when the file arrives. A file that cannot
+  be fetched, or is of another version, leaves the short view with one
+  quiet line ("More about today could not be loaded") and one console line
+  per show per page, and is tried again (at another address, as a browser
+  keeps a failed import) the next time the dialog opens.
+- **The texts are held against the code:** a unit test checks, for every
+  about file, that its `days` give the scenes the show's code plays for
+  every part, day and phase its date rule can produce (in an even and an
+  odd year), through per-show maps from the code's scenes to the text's,
+  so a change to a show's scenes fails until its text follows. A known
+  disagreement is listed with its cell and fails once it no longer occurs.
 
 ### Helper files
 
@@ -161,7 +233,7 @@ split, the harder it gets.
   a show's code uses (a name only in a comment line, or one the show
   declares itself, does not count) and writes them into the show file
   (`export const helpers = ["route", "wind"]`). A builder still writes
-  the show as if every name were in scope; a show stays three files.
+  the show as if every name were in scope; a show stays four files.
 - **Loaded once, shared, before the show runs.** The loader imports the
   show file, then each family it names that is not here yet (same folder
   and query string as the core, like a show file), then runs the show with
@@ -310,13 +382,13 @@ shows:
 **Decided by the maintainer on 5 December 2026** (plan of 5 December 2026, section 6, as amended; it replaces the proposal of #9 and its working answers). Built as described in `dev/EDITOR.md`; the stored shape is that of "Choosing shows".
 
 - **A separate file, never downloaded by viewers.** The editor is `skyfolk-editor.js`, next to the core like the show files and the self-test (same folder, same query string, from `import.meta.url`), fetched only when somebody opens a Skyfolk editor. The core carries a small shell element, which `getConfigElement()` returns and which loads the file, and the preview hook. The file states its version and the core refuses another, as for show files. If it cannot be loaded the shell says so and the card is unaffected; Home Assistant's code editor remains.
-- **The editor keeps the host idle and stores nothing.** It reads only the `hass` object and the dashboard configuration it is handed: no request to Home Assistant, no browser storage. The only request is the dashboard save the user starts (Save in Home Assistant's dialog, and from the today card's editor the one save that follows it, see below).
+- **The editor keeps the host idle and stores nothing.** It reads only the `hass` object and the dashboard configuration it is handed: no request to Home Assistant, no browser storage. The only request is the dashboard save the user starts (Save in Home Assistant's dialog, and from the today card's editor the one save that follows it, see below). Besides it, the editor fetches only files of the card: its own, and the about file of a holiday whose row the user opens (that holiday only, once per page, see "About files").
 - **It writes the smallest YAML.** A value equal to its default is left out; `shows` holds only choices (the core's `showsCanonical`); `versions` only for settings above version 1; a card straight from the picker keeps its starting config as it is (`type`, the weather entity and, outside Romania, `shows.cultures`: "A new card writes down a weather entity" below). The same choices always give the same text, keys in the README's order. Unknown keys, unknown show ids and calendars, `preview` and Home Assistant's own keys are kept untouched. The old `seasons:` moves into `shows`, and `seasonal_run` and `seasonal_pause` (no longer read) are dropped, the first time the editor writes; opening and closing without a change writes nothing.
 - **One function says which shows are on,** in the core, used by the card, the editor and the today card (`seasonOn`).
 - **A custom element with forms inside.** The plain options use Home Assistant's form with selector schemas (a weather entity picker, switches, sliders); the countries, the list and the number fields are the editor's own, built from native controls, because Home Assistant's list components changed three times in 2026. Where Home Assistant's form is not there after 2 seconds, the editor draws the same schema with a small form of its own.
 - **One column, the most used first, one scroll** (the editor's layout, decided by the maintainer on 6 December 2026): Shows with its switch and summary line, Countries, Holidays and Everyday shows first; then four fold-away sections of one look, native `<details>`, in this order: Rhythm, Weather, Sky, Advanced, each header led by a chevron that points down while the section is open (the header's own layout hides the browser's marker, so the editor draws one). Each closed header says what is set ("Plays without a pause", "Home (weather.home) · feels-like colours on", "Default strengths", "sun.sun · default temperature bands"). A section with a warning (no weather entity, a weather entity that is missing or does not give what the card reads, no sun entity) shows the warning in its header and opens by itself, once per warning; the user can close it again. No box scrolls inside the dialog's editor column, which is already one; the answer to a click appears where the click was, and the card in the dialog's preview repeats it ("With these settings", below). The reduced-motion note stays last.
 - **Countries** (the heading; the YAML key stays `cultures`). One compact row per followed country: its name, two toggle buttons "National n" and "Regional n" (pressed: that half is followed; both on when the country is added; both off removes the country, as before) and a remove button. "Add a country" is a native dropdown (typing a name finds it) of the calendars not followed yet, drawn as a dashed pill under the rows. "Show in list" is gone: the list opens on the followed countries and its Country dropdown does the rest. The focus stays on the button pressed (on "Add a country" when the country went). No region chips: a region is never selected, filtered by for the choice, or stored.
-- **One list of every holiday,** of every calendar, with a search field (64 characters at most, case and accents ignored, a hyphen read as a space, matching names, ids, countries, regions and **the holiday's other names in its own country's language**, so "craciun" finds Christmas and "pasti" finds Paște: each show's `aka`, a list in the show file, `dev/SEASONS.md`; decided by the maintainer on 6 December 2026; never stored) and one line of three dropdowns that name themselves, "Followed countries" (then "All countries", then each country), "Any kind" (national, regional) and "On and off" (on, off), with no labels beside them (`aria-label` keeps "Country", "Kind", "State"). The search and the dropdowns stick to the top of the editor column while the list scrolls by. **The list opens on "Followed countries"** (decided by the maintainer on 6 December 2026): the holidays of the followed countries and halves, those ticked by hand, and those "switched off by you" (so they stay findable); "All countries" lists every holiday of every country, and each country can be chosen alone. Under them, the count line: "The next 8 of 16 holidays" (or "16 holidays"), "Clear my 2 changes" only when there are any, and the sort ("By next date", "By name"). **The list is short:** when more than 10 rows match, the first 8 show (by next date, the next 8 holidays) and a full-width button "Show all 16" opens the rest, in the dialog's own scroll; it then reads "Show fewer". The choice lasts while the editor is open and is never stored. With nothing followed and nothing ticked, the list says so in one line ("No holiday followed yet. Add a country above, or choose All countries."); a search that finds nothing says "No holiday matches." instead of showing an empty box. A row ticked or unticked by hand stays in view until the filters or any other setting change (a country followed or removed, the group's switch, Clear my changes, Reset all, an entry removed), so a mis-click can be undone where it was made. The row of the preview picked is always shown, even beyond the first 8 or outside the filters, so its line and "Cancel preview" stay in reach; a row or its line scrolled into sight stops below the search and the dropdowns. **A row, closed,** is a grid of four cells: the checkbox; the name, with a grey second line (its countries, the kind as plain text, "Regional · Muntenia, Dobrogea", and "switched off by you" or "added by you"); the next main day(s) short ("24 Dec – 26 Dec") with "ON NOW" and "New in <release>" (while that release is installed) over it; and ▶, fixed at the right (a long name wraps, ▶ never does). **▶ opens the row in place,** one at a time: what the holiday is (its `about`, from the core's facts), its full dates with the lead-up and afterglow, the "take turns" note (a row that is not on says which shows it "would share its day with", never that they take turns), then "Preview" with Lead-up, The day and Afterglow, and "Copy preview link". Nothing floats over the list, so nothing is clipped; an opened row at the edge of the column is scrolled into sight; Escape closes it and stays in the row. An everyday show has the same row, with the weather it needs as its second line, and its ▶ picks it at once (it has no parts). No "Check all" or "Uncheck all": the country buttons are the bulk controls.
+- **One list of every holiday,** of every calendar, with a search field (64 characters at most, case and accents ignored, a hyphen read as a space, matching names, ids, countries, regions and **the holiday's other names in its own country's language**, so "craciun" finds Christmas and "pasti" finds Paște: each show's `aka`, a list in the show file, `dev/SEASONS.md`; decided by the maintainer on 6 December 2026; never stored) and one line of three dropdowns that name themselves, "Followed countries" (then "All countries", then each country), "Any kind" (national, regional) and "On and off" (on, off), with no labels beside them (`aria-label` keeps "Country", "Kind", "State"). The search and the dropdowns stick to the top of the editor column while the list scrolls by. **The list opens on "Followed countries"** (decided by the maintainer on 6 December 2026): the holidays of the followed countries and halves, those ticked by hand, and those "switched off by you" (so they stay findable); "All countries" lists every holiday of every country, and each country can be chosen alone. Under them, the count line: "The next 8 of 16 holidays" (or "16 holidays"), "Clear my 2 changes" only when there are any, and the sort ("By next date", "By name"). **The list is short:** when more than 10 rows match, the first 8 show (by next date, the next 8 holidays) and a full-width button "Show all 16" opens the rest, in the dialog's own scroll; it then reads "Show fewer". The choice lasts while the editor is open and is never stored. With nothing followed and nothing ticked, the list says so in one line ("No holiday followed yet. Add a country above, or choose All countries."); a search that finds nothing says "No holiday matches." instead of showing an empty box. A row ticked or unticked by hand stays in view until the filters or any other setting change (a country followed or removed, the group's switch, Clear my changes, Reset all, an entry removed), so a mis-click can be undone where it was made. The row of the preview picked is always shown, even beyond the first 8 or outside the filters, so its line and "Cancel preview" stay in reach; a row or its line scrolled into sight stops below the search and the dropdowns. **A row, closed,** is a grid of four cells: the checkbox; the name, with a grey second line (its countries, the kind as plain text, "Regional · Muntenia, Dobrogea", and "switched off by you" or "added by you"); the next main day(s) short ("24 Dec – 26 Dec") with "ON NOW" and "New in <release>" (while that release is installed) over it; and ▶, fixed at the right (a long name wraps, ▶ never does). **▶ opens the row in place,** one at a time: what the holiday is (the summary of its about file, fetched when the row opens, for that holiday only, once per page, see "About files"; nothing in its place while it loads or when it cannot be loaded, and the next opening tries again), its full dates with the lead-up and afterglow, the "take turns" note (a row that is not on says which shows it "would share its day with", never that they take turns), then "Preview" with Lead-up, The day and Afterglow, and "Copy preview link". Nothing floats over the list, so nothing is clipped; an opened row at the edge of the column is scrolled into sight; Escape closes it and stays in the row. An everyday show has the same row, with the weather it needs as its second line, and its ▶ picks it at once (it has no parts). No "Check all" or "Uncheck all": the country buttons are the bulk controls.
 - **Four checkbox states:** a grey tick (on because a followed group contains it; a click unticks it by hand, "switched off by you"); an empty box with "switched off by you" (a click gives it back to its group); a coloured tick (on by hand, outside the followed groups; a click turns it off); an empty box (off; a click ticks it by hand).
 - **A group line over the list** when the filters name exactly one group (a country and a kind): a switch "Follow every national holiday of Serbia (n), also those added later". A kind alone names no group.
 - **"Clear my changes"** (the hand ticks and unticks) and **"Reset all"** each ask first, inline, in the editor; nothing is stored until Save. "Reset all" sits at the end of Advanced and gives what a new card from the picker gets (decided by the maintainer on 6 December 2026): `type`, Home Assistant's layout keys (`grid_options`, `layout_options`, `view_layout` and `visibility`, kept), a weather entity, and the calendar of the home's country (`stubConfig`: the entity as below; `stubShows` from `hass.config.country`, `CULTURE_COUNTRY`: nothing for Romania, which no `shows.cultures` means; `cultures: []` for a country without a calendar).
@@ -340,9 +412,11 @@ shows:
 **Decided by the maintainer on 5 December 2026,** as built in 2.2.3 (#29) and amended in 0.2.8:
 
 - **A second, optional card** (`custom:skyfolk-today-card`, dev `custom:skyfolk-today-card-dev`), listed in the card picker as "Skyfolk: what's on today" with a one-line description, the stub config `{}` and no live preview. It has no sky of its own and needs no options.
-- **Its code is a file of its own,** `skyfolk-today.js`, next to the core like the editor's, fetched only when the card is placed on a dashboard. About 16 KB; the build warns above 20 KB.
-- **It reads only what the Skyfolk card already knows:** the first Skyfolk card drawing on the page, else a stand-in made from its own config and `hass`, which draws nothing. Today's shows come from the core's `agenda`. No entity, no request to Home Assistant, nothing stored.
-- **Tapped, it explains the day** phase by phase, as before, and **what each show is:** "About today" gives each show's `about`, a calendar fact of one or two sentences in the show's own file, written in our own words.
+- **Its code is a file of its own,** `skyfolk-today.js`, next to the core like the editor's, fetched only when the card is placed on a dashboard. About 30 KB; the build warns above 32 KB (see "Size budget").
+- **It reads only what the Skyfolk card already knows:** the first Skyfolk card drawing on the page, else a stand-in made from its own config and `hass`, which draws nothing. Today's shows come from the core's `agenda`. No entity, no request to Home Assistant, nothing stored; the only files it has fetched are its own and, when its dialog opens, the about files of the day's shows (see "About files"; the visual editor also fetches one, for a holiday whose row the user opens, never while the dashboard just shows).
+- **Tapped, it explains the day** (decided 6 December 2026 with the about files, see "About files"). Status lines (reduced motion on this device, how to set Skyfolk up on a YAML or generated dashboard, no country chosen) come first. "About today" then opens with each show's name and the summary of its about file (who keeps the holiday, where, when, what it is for), then one line on where today sits ("Today, day 8 of 9", "Today, the lead-up, 2 days before") with the day's title where the show has one. Then the scenes: **each scene's paragraph is printed once per show, under one heading that lists every phase it plays in**, in the day's order ("Before dawn, dawn and morning", "Morning, afternoon, dusk and night (now)"; decided 6 December 2026 after a visual check, replacing neighbouring phases merged and "As told under … above" cross-references, which read as a puzzle on Nicolinas's 30 November). The paragraphs follow the phase each scene first plays in, then its place in that phase's list; scenes that play in exactly the same phases, one after the other, share a heading. The phase now is marked "(now)" in every heading that holds it; a phase that plays nothing has no heading, except the phase now ("Nothing plays then."). The night before dawn (the code's `rising`) is "Before dawn" when the file gives it; when the file leaves it out the small hours are the evening's, part of "Night". An entry may name the scene of the hour after solar noon (`noon`, the core's `ctx.noon`): in that hour only its heading is marked. **The weather now comes once, after the shows' blocks** ("Weather now: partly cloudy, feels freezing.", without "feels" when the feel band is unknown): with one show its sentence for that weather family or feel band follows on the line (an entry of `days` may carry its own, which wins key by key); with several shows (taking turns, or the everyday shows of a day without a holiday) the line stands alone and each show's sentence follows it under the show's name, since a sentence such as "It plays only while it snows" names no show; without one, the bare line. Several shows taking turns each get their own block, in the agenda's order; a show whose file is not here keeps its short line (its part and the phases it plays in); a show hidden by the overlap rule is named with its part ("Ignat (afterglow)") and its summary. A day without a holiday gives each everyday show switched on its block the same way (its file's first entry, whatever its `match`, and its condition's phases), then whether the weather now fits one. While no show of the day has its file here (it is loading, missing or failed) the dialog shows the short view: the day phase by phase, one line per show.
+- **The sources line** (decided 6 December 2026): above the closing note, one small line, "Sources:" and the publishers of the shows shown (hidden ones included), each once, comma-separated; a publisher with a url is a link (`target="_blank" rel="noopener noreferrer"`, the source's title as the link's title), one without is plain text. Everything is escaped, and only an `https://` url becomes a link. The texts are our own wording; the line credits where the facts were read. A link opens only when the user taps it, in a new tab: it is not a request by the card (see "Design principle: the host stays idle"). Everyday shows have no sources.
+- **A closing note, always,** at the bottom of the dialog above Close, small and in the secondary colour, says where the shows are chosen: "To choose which holidays and everyday shows you see, edit this card."; on a YAML dashboard "… set them in the Skyfolk card's YAML."; on a generated or a strategy's dashboard "… take control of this dashboard, then edit this card." (the mode as below, `todayMode`). "Everyday shows", not "themes": the editor's word.
 - **No country chosen** (`cultures: []` and no holiday ticked by hand, Shows on): its line says "No country chosen: edit this card to pick one", and the dialog says how.
 - **Where no card editor can save** the card reads the dashboard's mode (`lovelaceOf(card).lovelace`, `dashReadOnly`) and says so itself, because its editor may never open there: Home Assistant refuses edit mode on a YAML dashboard (`hui-root` shows `yaml_unsupported`), and a strategy's or a generated dashboard has to be taken over first. On a YAML dashboard the line says "No country chosen: add one in the Skyfolk card's YAML" and the dialog says how to set the Skyfolk card's YAML (`shows:` with `cultures: [...]`, the calendars by id); on a strategy's or a generated dashboard, to take control first.
 - **Its editor is the whole Skyfolk editor,** editing the Skyfolk card's options; the today card stores nothing of its own. How the options reach the Skyfolk card, from Home Assistant's frontend as it is in 2026.11 and 2026.12 (`hui-dialog-edit-card.ts`, `hui-view.ts` `saveCardConfig`, `hui-element-editor.ts`, `ha-panel-lovelace.ts` `saveConfig`): the dialog saves only the card it edits, and only when that card's config changed. So the editor hands the dialog the today card's config with a transient key, `save_to_skyfolk_card: { id, path, config }`; Save writes it with the dialog's own save. After the dialog has closed, the page that made the key (its id is kept in memory only) moves the config into the Skyfolk card's entry and removes the key, in one more save of the dashboard (`lovelace.saveConfig`, on the dashboard as the page holds it after the first save). Cancel discards everything. A page that did not make the key never writes: on another device the today card only says that settings are waiting.
@@ -363,9 +437,9 @@ shows:
 
 - **Source of truth is `src/`;** the layout is described in `dev/SEASONS.md`.
 - **Holiday research lives in `research/<country>/`** (decided 6 December 2026): `holidays.json` (the sourced data a show is built from: date rules, customs, timelines, sensitivity notes), `report.md` (the summary and the open questions) and, where there is one, `decisions.md` (the maintainer's decisions on that country's shows). It is source material, never built or shipped. A show that cites a research entry or source id (`noel-provencal`, `s51`) means the file of that country.
-- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
+- **Shipped files live in `dist/`:** `dist/skyfolk.js` (the core, built), `dist/skyfolk-show-<id>.js` for every show (built), `dist/skyfolk-helpers-<family>.js` for every helper family (built from `src/helpers/`, see "Helper files"), `dist/skyfolk-about-<id>.js` for every show (built from `src/about/`, see "About files"), `dist/skyfolk-editor.js` (the visual editor, built from `src/editor/`), `dist/skyfolk-today.js` (the "what's on today" card, built from `src/today/`) and `dist/skyfolk-selftest.js` (hand-written, not built), side by side; the Marketplace takes every `.js` file of `dist/`.
 - **`npm run build`** (`dev/build.mjs`, no dependencies, deterministic) assembles the shipped files. Never edit a built file by hand; a unit test fails when one is not what the build produces.
-- **A holiday is exactly three files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs`, discovered automatically.
+- **A holiday is exactly four files:** `src/seasons/<id>.js`, `tests/unit/seasons/<id>.test.mjs`, `tests/browser/seasons/<id>.test.mjs` and its text, `src/about/<id>.json` (see "About files"), discovered automatically. It was three until the about files (6 December 2026, the maintainer's decision); the build fails on a show without its about file.
 - **Decorations** (snow caps, puddles, bunting, gifts, flowers) share one overlay layer; the snow caps and the puddles are the weather's two clients of it, drawn by the core.
 
 ## Options and developer switches
@@ -400,7 +474,7 @@ shows:
 
 ## How the work is done
 
-- One builder per holiday, touching only that holiday's three files, and a reviewer who merges (see `dev/SEASONS.md`).
+- One builder per holiday, touching only that holiday's four files, and a reviewer who merges (see `dev/SEASONS.md`).
 - Visual review: check the code before calling a short beat missing.
 - Changes to shared code are made once in the core or toolkit, not per season.
 - **Every push goes through the privacy check, test branches included** (`tools/README.md`, "Privacy check"). It runs locally, not on CI, because the private word list never leaves the machine. The word list is always the repository's own `.privacy-local` (or one named with `--local`), whatever folder is checked, and a missing list stops every mode of the check (exit 2) unless `SF_PRIVACY_NO_LOCAL=1` asks for the generic rules only (December 2026; before, checking another folder silently skipped the word list). Sprites (a PNG or GIF of at most 128×128 pixels) and `docs/images/*.png` pass once their metadata text is clean; any other binary or image file the check blocks is inspected before anyone approves it: for an image, the picture itself (no visible host names, URLs, device, entity or dashboard names) and its metadata; for another binary, what the file is. The inspection is reported to the maintainer, who then approves that one file for that one push (`SF_PRIVACY_ALLOW_BINARY`). Accepted exception: the first public commit (`11e78c8`) keeps a co-author trailer in its message; history is not rewritten for it, and the check leaves that commit out.
@@ -447,7 +521,7 @@ Every published release becomes an update offer in each user's Home Assistant (a
 
 Decided 4 December 2026, for release 0.2.7, which was never published: these shows first ship in 0.2.8. Each decision below can be reopened; the reason is written next to it so that a change knows what it changes.
 
-- **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly three files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
+- **One show per country and feast.** France, Germany, the Netherlands and the USA each get their own Christmas, New Year and Easter show; Serbia gets its New Year and its Easter (Božić is built). A show stays exactly four files and holds only what is that country's: its people, its table, its props, its story and its date rule. Reason: the same feast is kept differently in each country (who brings the presents, whether there are fireworks, who hides the eggs), and a shared show would have to carry every country's exceptions. This replaces two earlier ideas: one Western Easter show for every Western calendar (#28), and one show played on a second date for another calendar.
 - **A holiday's id is `<its own name>-<country>`.** The name is what people in that country call the day, in their language; the country is its two-letter ISO code in lower case (`fr`, `de`, `nl`, `us`, `rs`, `ro`): `christmas-us`, `noel-fr`, `weihnachten-de`, `kerst-nl`, `vaskrs-rs`. The rule, for every country:
   1. The suffix is always there, not only when two ids clash: Austria and Switzerland also say Weihnachten, Belgium and Canada say Noël, and Canada has a Thanksgiving on another date. A suffix added only at the second country would leave the first one odd for good.
   2. Lower-case ASCII letters and digits, words joined by hyphens, starting with a letter (as before). Accents are dropped (`paques`, `bozic`); where the language has its own plain spelling it is used (`siebenschlaefer` for ä, `djurdjevdan` for đ). Numbers are written as words (`quatorze-juillet`, `unu-iunie`). Leading articles are left out.

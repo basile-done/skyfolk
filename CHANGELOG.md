@@ -66,6 +66,27 @@ The visual editor, laid out again: the same settings, easier to use.
 - In the "what's on today" card's editor, the line saying where the settings
   go is one small grey line when all is well.
 
+The "what's on today" card tells more about each show.
+
+- The "what's on today" card's dialog tells more about every show: what
+  the holiday is, where today sits in it with the day's own name, and what
+  the scene on the cards shows in each part of the day, neighbouring parts
+  that play the same scene together under one heading, each scene told
+  once. Under the part of the day now, the weather line can say what this
+  weather changes in the show. The everyday shows get the same. The text
+  of a show is a small file of its own, `skyfolk-about-<id>.js`, fetched
+  only when you open the dialog on that show's day; if it cannot be loaded,
+  the dialog shows the day phase by phase and says so in one line.
+- In the visual editor, a holiday's opened row says what the holiday is
+  from that same file, fetched when you open the row, for that holiday
+  only.
+- A small "Sources:" line under the text names where its facts were read,
+  each a link that opens in a new tab when you tap it.
+- The dialog now always ends with a note on where to choose the holidays
+  and everyday shows you see.
+- Manual install: copy the new `skyfolk-about-<id>.js` files with the
+  others.
+
 ## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour

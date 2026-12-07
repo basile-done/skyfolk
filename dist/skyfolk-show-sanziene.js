@@ -683,7 +683,6 @@ defineSeason({
   id: "sanziene",
   name: "Sânziene",
   since: "0.1.0",
-  about: "Sânziene, on 24 June, is midsummer in Romania. Girls weave wreaths of yellow bedstraw and toss them onto the roofs, and legend says the Sânziene fairies dance on that night.",
   aka: ["Drăgaica"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(6, 24),

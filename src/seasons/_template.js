@@ -4,10 +4,11 @@
 // seasons/<id>.js, rename every "my-holiday" to your id (= the file name:
 // lowercase letters, digits, hyphens) and replace the first line: the build
 // puts its summary into the header comment of dist/skyfolk.js.
-// Full guide: dev/SEASONS.md. Your branch adds exactly three files:
+// Full guide: dev/SEASONS.md. Your branch adds exactly four files:
 //   src/seasons/<id>.js         this file
 //   tests/unit/seasons/<id>.test.mjs               the story's pure logic
 //   tests/browser/seasons/<id>.test.mjs            the story on the mock dashboard
+//   src/about/<id>.json                            its text for the "what's on today" card
 // The generic conformance suite runs against your season automatically.
 //
 // This file is wrapped in a block by the build, so the names you declare here
@@ -79,7 +80,6 @@ defineSeason({
   id: "my-holiday",
   name: "My holiday",
   since: "0.2.8", // the release this show first ships in (dev/SEASONS.md, "since")
-  about: "What the holiday is, in one or two short plain sentences of your own.", // shown by the "what's on today" card (dev/SEASONS.md, "about")
   // aka: ["Other name"], // other names it is known by in its own country's language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"], // the calendars that preselect it (keys of CULTURES in core/80-seasons.js)
   date: DATE.fixed(6, 15), // or DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.nthWeekday(5, 0, 2), …

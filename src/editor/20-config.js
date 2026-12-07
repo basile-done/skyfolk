@@ -474,8 +474,9 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // What a holiday's row shows on day n: its state (rowState), the second
 // line (its countries, its kind as plain text, "switched off by you" or
 // "added by you"), the next main day(s) short, ON NOW, "New in <release>";
-// opened: what it is (about), the full dates, the "take turns" note and
-// the preview's parts; hay: what the search looks in (the name, the id,
+// opened: the full dates, the "take turns" note and
+// the preview's parts (what it is comes from its about file, loaded by the
+// list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
 // the countries, the region names, its other names in its own language),
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
@@ -486,7 +487,7 @@ function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playi
   return {
     id: s.id, name: s.name || s.id, state, on, countries, tags, kind: holidayKind(s), kindText: kindText(s), sub,
     now: playing.includes(s.id), turns, fresh: newIn(s), next: o ? o.start : null, short: o ? shortDate(o.start, o.end, locale, sfmt) : "",
-    about: s.about || "", dates: datesOf(s, o, locale, fmt),
+    dates: datesOf(s, o, locale, fmt),
     // a row that is not on does not take turns yet: what ticking it would share
     turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
     parts: partsOf(s),
@@ -579,7 +580,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, gated(cfg));
-  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", about: s.about || "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // ---- the "what's on today" card's editor

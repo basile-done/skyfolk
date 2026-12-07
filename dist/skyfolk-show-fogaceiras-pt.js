@@ -674,7 +674,6 @@ defineSeason({
   id: "fogaceiras-pt",
   name: "Festa das Fogaceiras",
   since: "0.2.8",
-  about: "Every 20 January Santa Maria da Feira keeps a vow made against the plague. Girls in white carry sweet loaves shaped like the castle's towers on trays on their heads.",
   cultures: ["portugal"],
   date: DATE.fixed(1, 20),
   region: ["Aveiro", "Santa Maria da Feira"],

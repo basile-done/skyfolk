@@ -810,7 +810,6 @@ defineSeason({
   id: "maias-pt",
   name: "As Maias",
   since: "0.2.8",
-  about: "On the night before 1 May, yellow broom goes on doors and windows to keep out 'the May', a bringer of fevers that comes at daybreak. Everyone rises early and eats first thing.",
   cultures: ["portugal"],
   date: DATE.fixed(5, 1),
   region: "nationwide",

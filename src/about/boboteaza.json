@@ -1,0 +1,113 @@
+{
+  "id": "boboteaza",
+  "summary": "Boboteaza, on 6 January, is the Orthodox feast of the baptism of Jesus in the Jordan, and it falls at the time of the year's proverbial frost. In towns and villages by the water a wooden cross is thrown into the cold river and young men dive in after it; the one who brings it out is said to have luck all year. In some villages of Olt county the horses are blessed, judged and raced the same day. The next day, 7 January, is St John's day, the name day of every Ion and Ioana. The show draws the swimmers, the riders and the villagers; the priest and the blessing itself are not acted out.",
+  "days": [
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 2
+      },
+      "title": "4 January: the frost comes",
+      "phases": {
+        "all": [
+          "check",
+          "groom"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "lead",
+        "toDay": 1
+      },
+      "title": "5 January: the eve",
+      "phases": {
+        "all": [
+          "check",
+          "groom"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "6 January: Boboteaza",
+      "phases": {
+        "all": [
+          "dive",
+          "race"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "7 January: St John",
+      "phases": {
+        "all": [
+          "splash",
+          "trot"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "title": "After the feast",
+      "phases": {
+        "all": [
+          "tea",
+          "stroll"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "check": "Frost settles on the cards and icicles grow under them, longer on the eve than the day before. A villager in a lambskin cap climbs onto a card, crouches and knocks on the ice to see if it holds; chips fly and the frost tightens. Romanians speak of the frost of Boboteaza as the hardest of the winter, and of the day as the turning point after which winter starts to leave. The villager testing the ice is the show's own way to show it.",
+    "groom": "On one card a villager brushes a chestnut horse, up and down, and on the eve ties a ribbon into its mane. In villages of Olt county the horses are brought out on Boboteaza, and one of the contests is for the best groomed and best turned-out horse, so the work starts before the day. The ribbons are the show's own detail.",
+    "dive": "A river runs along the bottom of the screen with a small wooden cross floating on it. Three swimmers race over the cards and dive in; the first to reach the cross holds it up, the others clap, and all three climb out wrapped in blankets, the winner carrying the cross home in his. In places by the water a wooden cross is thrown into the cold river on Boboteaza and men dive for it; the one who brings it out is said to have luck all year. The show starts with the cross already on the water.",
+    "race": "Two riders, one on a chestnut horse and one on a grey, race each other over the cards, jumping from one to the next; the winner's horse rears up at the end. In Olt county, after the service on Boboteaza, the horses are blessed and then compete, for looks, for strength and for speed: the fastest horses of the area are settled on this day.",
+    "splash": "Ion walks along a card and his neighbour waits for him with a bucket: he gets the water over his head, drips, and both laugh before he shakes it off and walks on. 7 January is St John's day, and in Transylvania and Bucovina the men called Ion are taken to the river and 'baptised' for their name day. The bucket is the show's smaller version of that.",
+    "trot": "The two horses come by again, this time at an easy trot with nobody racing. The show's own quiet scene for the day after the contest.",
+    "tea": "Sprigs of basil tied with red thread hang on the cards, two on the 8th and four on the 9th, and the icicles drip and get shorter. One of the swimmers still sits on a card in his blanket and sips from a steaming mug. Basil from Boboteaza is kept: girls tie it with a red silk thread and put it under the pillow to dream of the man they will marry. The swimmer warming up is the show's own.",
+    "stroll": "Ion walks slowly over the cards under the dripping icicles, with nothing left to do. The show's own closing scene: the feast is over and the frost lets go."
+  },
+  "weather": {
+    "freezing": "When it is freezing the ice is thicker and lasts, breath shows, the swimmers shiver more and the splash freezes into crystals.",
+    "snow": "In snow the cards wear snow caps instead of frost and the villagers and horses carry snow on their hats and backs.",
+    "mild": "In a mild winter there is no ice: the villager finds only water, the swimmers come out relieved, and afterwards one sunbathes on a towel.",
+    "warm": "In a mild winter there is no ice: the villager finds only water, the swimmers come out relieved, and afterwards one sunbathes on a towel.",
+    "rain": "In rain the villagers carry an umbrella; the swimmers do not mind.",
+    "fog": "In fog the horses come out of it as dark shapes first, and the lanterns are lit by day."
+  },
+  "sources": [
+    {
+      "publisher": "Digi24",
+      "title": "Tradiții de Bobotează",
+      "url": "https://www.digi24.ro/stiri/traditii-de-boboteaza-ce-reprezinta-botezul-domnului-pentru-ortodocsi-2637925"
+    },
+    {
+      "publisher": "Mediafax",
+      "title": "De Bobotează, fetele își visează alesul",
+      "url": "https://www.mediafax.ro/main-story/de-boboteaza-fetele-isi-viseaza-alesul-iar-barbatii-se-intrec-sa-scoata-crucea-din-apa-9128680"
+    },
+    {
+      "publisher": "Adevărul",
+      "title": "Botezul cailor, tradiția minunată de Bobotează",
+      "url": "https://adevarul.ro/stiri-locale/slatina/botezul-cailor-traditia-minunata-de-boboteaza-1678404.html"
+    },
+    {
+      "publisher": "G4Media",
+      "title": "Olt: circa 2000 de persoane au asistat la Botezul cailor de la Slătioara"
+    },
+    {
+      "publisher": "BZI",
+      "title": "Tradiții și obiceiuri de Bobotează"
+    }
+  ]
+}

@@ -635,7 +635,6 @@ defineSeason({
   id: "thanksgiving-us",
   name: "Thanksgiving",
   since: "0.2.6",
-  about: "Thanksgiving, on the fourth Thursday of November, is the great American family meal. People travel home for roast turkey with all the trimmings and pumpkin pie.",
   cultures: ["usa"],
   date: DATE.nthWeekday(11, 4, 4),
   region: "nationwide",

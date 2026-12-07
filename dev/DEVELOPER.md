@@ -7,9 +7,12 @@ when the show is due (see "Show files" below), one helper file per family
 of shared helpers that only some shows use, `dist/skyfolk-helpers-<family>.js`,
 loaded once with the first show that names it (see "Helper files"), the
 visual editor `dist/skyfolk-editor.js`, loaded only when somebody opens the
-card's editor (dev/EDITOR.md), plus the hand-written
-`dist/skyfolk-selftest.js`. The core, the editor, the show files and the
-helper files are **built** from
+card's editor (dev/EDITOR.md), the "what's on today" card
+`dist/skyfolk-today.js` with one about file per show,
+`dist/skyfolk-about-<id>.js`, loaded only when that card's dialog opens on
+the show's day, plus the hand-written
+`dist/skyfolk-selftest.js`. The core, the editor, the today card, the show,
+helper and about files are **built** from
 `src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
 hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
 the season contract, the toolkit, the parallel-development rules). This page
@@ -26,11 +29,11 @@ deterministic) writes the shipped files into `dist/`:
 
 - `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
   `src/card/*.js`, concatenated in file-name order. The header lists the
-  show ids. Three lines are written by the build: `SHOW_FACTS`
+  show ids. Four lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
   "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
   and helper files use, `editorKit()` (`card/30-editor.js`), the core
-  names the editor uses, and `todayKit()` (`card/40-today.js`), the core
+  names the editor uses, `todayKit()` (`card/40-today.js`), the core
   names the "what's on today" card uses.
 - `dist/skyfolk-editor.js`, the visual editor: `src/editor/*.js`,
   concatenated in file-name order as the body of one function of the
@@ -38,11 +41,24 @@ deterministic) writes the shipped files into `dist/`:
   another). The build warns above 500 KB; the core's budget does not move.
 - `dist/skyfolk-today.js`, the "what's on today" card (`docs/DECISIONS.md`):
   `src/today/*.js`, built the same way (its code defines `TODAY_API`,
-  `{ mount, pure }`). The core keeps only the card's shell element
+  `{ mount, pure }`, in `today/90-api.js`, last, so every name before it is
+  defined; `today/20-about.js` turns a show's about file into the dialog's
+  text). The core keeps only the card's shell element
   (`card/40-today.js`, `skyfolk-today-card`, dev `skyfolk-today-card-dev`),
   its picker entry and the loader it shares with the editor
   (`lazyModule`), which fetches the file next to the card once per page when
-  the card is first placed. The build warns above 20 KB.
+  the card is first placed. The build warns above 32 KB.
+- `dist/skyfolk-about-<id>.js` for every `src/about/<id>.json`, a show's
+  text for the today card's dialog (dev/SEASONS.md, "The about file";
+  docs/DECISIONS.md, "About files"): a module stating the version and the
+  show's id, the data as its default export. The build checks each file
+  (`aboutProblems`: keys, lengths, plain text, scenes named and used,
+  sources, an entry's own weather), fails on one whose id is not a show
+  and on a show of `src/seasons/` without one; it warns above 10 KB. The
+  core's `ABOUT` (`card/41-about.js`) loads one only when the today card's
+  dialog opens on a day the show is due, once per page; since every show
+  has one, the core keeps no list of them.
+  Left-over about files are deleted like show files.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.
@@ -105,7 +121,10 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
 at most 900 KB raw (no gzipped limit), a failing test; a show file above
-100 KB is a warning in the test output, not a failure.
+100 KB is a warning in the test output, not a failure. The build also warns
+for the editor's file above 500 KB, the today card's above 32 KB, a helper
+file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
+budget").
 
 ## Testing options (YAML)
 

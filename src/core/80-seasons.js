@@ -93,7 +93,6 @@ function makeSeason(spec) {
   }
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
-  if (s.about !== undefined && typeof s.about !== "string") throw new Error(`${NAMES.log}: season ${s.id}: about: plain text`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
@@ -101,9 +100,9 @@ function makeSeason(spec) {
 }
 // The calendar facts of a season: what the core knows of a show without its
 // code (id, name, date rule as data, parts, default, snow caps, region,
-// the release it first shipped in, what it is in a sentence or two). A
-// show's other names (`aka`) are not among them: only the editor's search
-// reads them, so the build writes them into the editor file (SHOW_AKA).
+// the release it first shipped in). A show's other names (`aka`) are not
+// among them: only the editor's search reads them, so the build writes them
+// into the editor file (SHOW_AKA).
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
@@ -117,7 +116,6 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
-    ...(s.about ? { about: s.about } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its

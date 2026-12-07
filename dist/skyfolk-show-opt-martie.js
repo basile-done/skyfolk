@@ -613,7 +613,6 @@ defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
   since: "0.1.0",
-  about: "8 March is Women's Day in Romania. Children bring flowers and cards to their mothers, grandmothers and teachers.",
   aka: ["Ziua Femeii"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(3, 8),

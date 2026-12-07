@@ -842,7 +842,6 @@ defineSeason({
   id: "koningsdag-nl",
   name: "Koningsdag",
   since: "0.2.6",
-  about: "King's Day is the Dutch king's birthday and the whole country dresses in orange. Anyone may sell on the street that day, and children sell their old toys from a blanket.",
   cultures: ["netherlands"],
   date: DATE.fixedMoved(4, 27, 0, -1), // 27 April; the 26th when the 27th is a Sunday
   region: "nationwide",
