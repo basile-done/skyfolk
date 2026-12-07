@@ -140,14 +140,15 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   characters, or does not decode) is a binary file;
 - the structure of the images allowed in `docs/images/*.png`, and of
   sprites: a PNG or GIF of **at most 128×128 pixels** (read from its header)
-  passes without approval when it holds only what draws the picture. A PNG
+  and at most 64 KB passes without approval when it holds only what draws
+  the picture. A PNG
   may hold only the `IHDR`, `PLTE`, `tRNS`, `IDAT` and `IEND` chunks: text
   (`tEXt`, `iTXt`, `zTXt`, compressed or not), `eXIf`, content credentials
   (`caBX`) and any other chunk block, so strip them before committing. A GIF
   may hold only frames inside its own size, colour tables, graphic control
   extensions and the `NETSCAPE2.0` looping extension: a comment, a plain text
-  or any other extension blocks. A truncated image, or data after its end,
-  blocks too. The README animations, `docs/images/*.webp`, are judged the
+  or any other extension blocks. A truncated image, data after its end, or a
+  symbolic link where an image belongs blocks too. The README animations, `docs/images/*.webp`, are judged the
   same way (above, "README screenshots") and also need approval.
 
 **Any other binary file** (a larger image included) added or changed by the new commits blocks the
@@ -171,7 +172,8 @@ Known and deliberate:
 - The PGP or SSH signature block of a tag message is not searched (it is not text anyone wrote).
 - `tools/privacy-check.sh` does not search its own contents (its rules would match themselves); its changes are read in review.
 - A commit message trailer that carries an e-mail address other than a noreply address blocks the push, by design.
-- The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
+- The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`, and image names such as `icon@2x.png`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
+- `SF_PRIVACY_ALLOW_BINARY` is split at blanks, so a binary whose path holds a blank cannot be approved: rename it.
 - A hit prints at most the first 200 characters of its line, and only the first 1000 bytes of a line are kept while checking: on a very long line (a minified file) the hit may be further along than what is printed.
 - Exit status: 1 means the check ran and found something; 2 means it could not run (a bad range, an unreadable file or blob, counts that do not agree, an invalid word list). The hook blocks on both, and says "could not run (exit 2)" for the second.
 

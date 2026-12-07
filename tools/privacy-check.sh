@@ -221,12 +221,14 @@ on() { local s="$SRC" w="$WHAT"; SRC="$1" WHAT="$2"; shift 2; for f in "$@"; do 
 line_rules() {
   # network: private IPv4 ranges, MAC addresses, local host names
   G '\b(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}\b|([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b'
-  EX=':localhost\.[a-z]+(:[0-9]+)?/$' Gi -o '[a-z0-9-]+\.(local|lan|home|internal)\b(:[0-9]+)?/'
+  # (a host label is at most 63 characters: the bound keeps -o linear on a
+  # long run of letters, such as inline base64 data)
+  EX=':localhost\.[a-z]+(:[0-9]+)?/$' Gi -o '[a-z0-9-]{1,63}\.(local|lan|home|internal)(:[0-9]+)?/'
   # e-mail addresses, any case (GitHub noreply addresses and the
   # documentation domains are fine; the address itself is judged, not its
   # line)
-  EX=':[A-Za-z0-9._%+-]*@users\.noreply\.github\.com$|:noreply@github\.com$|:[^:]*@example\.(com|org|net)$' \
-    G -o '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+  EX=':[A-Za-z0-9._%+-]*@users\.noreply\.github\.com$|:noreply@github\.com$|:[^:]*@example\.(com|org|net)$|:[^:]*@[0-9]+(\.[0-9]+)?x\.(png|jpe?g|gif|webp|svg|avif)$' \
+    G -o '[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}'
   # paths on somebody's machine
   G '\b[A-Za-z]:\\\\?Users\\|/Users/[A-Za-z]|/home/[a-z][a-z0-9_-]*/|/root/|\b[A-Z]:\\\\[A-Za-z]'
   # secrets
@@ -257,7 +259,9 @@ fails() {
   exit 2
 }
 # located list <name>, from "<location>\t<text>" lines on stdin
-located() { awk -F'\t' -v t="$TMP/$1" -v l="$TMP/$1.loc" '{ loc = $1; sub(/^[^\t]*\t/, ""); print >> t; print loc >> l }' || die "could not build the list $1"; : >> "$TMP/$1"; : >> "$TMP/$1.loc"; }
+# (it often runs at the end of a pipeline, in a subshell: a failure is
+# recorded in $FAILS, which stops the check at its end, never swallowed)
+located() { awk -F'\t' -v t="$TMP/$1" -v l="$TMP/$1.loc" '{ loc = $1; sub(/^[^\t]*\t/, ""); print >> t; print loc >> l }' || { echo "privacy-check: could not build the list $1" >> "$FAILS"; return 1; }; : >> "$TMP/$1"; : >> "$TMP/$1.loc"; }
 
 if [ -z "$COMMIT" ]; then
   echo "== MUST BE EMPTY =="
@@ -301,6 +305,16 @@ AWKLIB='
   function allowed(p) { return p ~ /^docs\/images\/[^\/]*\.png$/ }
   function webp(p) { return p ~ /^docs\/images\/[^\/]*\.webp$/ }
   function approved(p,   l) { if (!aploaded) { while ((getline l < ENVIRON["SF_APPROVED"]) > 0) if (l != "") ap[l] = 1; aploaded = 1 } return p in ap }
+  # a path of a diff header as --raw and --numstat write it: without its
+  # a/ or b/ prefix, still C-quoted when git quotes it (a quote, a backslash,
+  # a control character), and without the tab git adds after a name with a
+  # blank
+  function gitpath(s, pre) {
+    sub(/\t$/, "", s)
+    if (substr(s, 1, 3) == "\"" pre) return "\"" substr(s, 4)
+    if (substr(s, 1, 2) == pre) return substr(s, 3)
+    return s
+  }
   function skip(p) { return p == ".privacy-local" || p == "tools/privacy-check.sh" || allowed(p) || webp(p) }
 '
 
@@ -354,8 +368,8 @@ MAILOK="$MAILOK" awk -v m="$SEP" -v fs="$US" -v d="$TMP/" '
 LC_ALL=C awk -v m="$SEP" -v d="$TMP/" "$AWKLIB"'
   index($0, m) == 1 { c = substr($0, 2, 10); h = 0; k++; next }
   /^diff / { h = 0; p = ""; old = ""; files++; next }
-  !h && /^--- / { old = substr($0, 5); sub(/^"?a\//, "", old); next }
-  !h && /^\+\+\+ / { p = substr($0, 5); if (p == "/dev/null") p = old; else sub(/^"?b\//, "", p); next }
+  !h && /^--- / { old = gitpath(substr($0, 5), "a/"); next }
+  !h && /^\+\+\+ / { p = gitpath(substr($0, 5), "b/"); if (p == "/dev/null") p = old; next }
   /^@@/ { h = 1; next }
   h && /^\+/ {
     if (!skip(p)) { print substr($0, 2) >> (d "added"); print "added in " c " " p >> (d "added.loc"); n++ }
@@ -382,8 +396,9 @@ awk -F'\t' -v m="$SEP" -v d="$TMP/" "$AWKLIB"'
     if (substr(a[5], 1, 1) != "D") {
       print $2 >> (d "paths"); print "path in " c >> (d "paths.loc")
       st[$2] = 1; bl[$2] = a[4]
-      # a symbolic link or a submodule: its target was read with the added lines
-      if (a[2] !~ /^100/) next
+      # a symbolic link or a submodule: its target was read with the added
+      # lines, unless it sits where an image belongs (those are not searched)
+      if (a[2] !~ /^100/) { if (allowed($2) || webp($2)) print "not a regular file: " $2 " (in " c "), where an image belongs: " ENVIRON["INSPECT"] >> (d "hits"); next }
       if (allowed($2)) print a[4] "\t" $2 " (in " c ")\timage" >> (d "blobs")
       else if (webp($2)) print a[4] "\t" $2 " (in " c ")\t" (approved($2) ? "webp-approved" : "webp") >> (d "blobs")
       else if ((c "\t" $2) in ctl) print a[4] "\t" $2 " (in " c ")\t" (approved($2) ? "approved" : "binary") >> (d "blobs")
@@ -504,7 +519,7 @@ rm -f "$TMP/blob" "$TMP/dec"
 if [ -s "$TMP/images" ]; then
   awk -F'\t' '!seen[$1]++ { print $1 }' "$TMP/images" | git cat-file --batch > "$TMP/batch" || die "git cat-file failed (images)"
   LC_ALL=C od -An -v -tu1 "$TMP/batch" | LC_ALL=C awk -v list="$TMP/images" -v d="$TMP/" '
-    BEGIN { FS = "\t"; while ((getline l < list) > 0) { split(l, f, "\t"); if (!(f[1] in where)) { where[f[1]] = f[2]; mode[f[1]] = f[3] } }; FS = " "
+    BEGIN { FS = "\t"; while ((getline l < list) > 0) { split(l, f, "\t"); if (!(f[1] in where) || (f[3] == "sprite" && mode[f[1]] != "sprite")) { where[f[1]] = f[2]; mode[f[1]] = f[3] } }; FS = " "
             for (i = 32; i < 127; i++) chr[i] = sprintf("%c", i) }
     function bad(why) { print "image " where[sha] ": " why ": " ENVIRON["INSPECT"] >> (d "hits") }
     function sized(w, h) { if (mode[sha] == "sprite" && (w > 128 || h > 128)) bad(w "x" h " pixels, larger than a 128x128 sprite") }
@@ -518,6 +533,7 @@ if [ -s "$TMP/images" ]; then
       for (p = 8; p + 12 <= n; p += len + 12) {
         len = u32(p); type = name(p + 4)
         if (p + 12 + len > n) { bad("truncated"); return }
+        if ((type == "PLTE" && len > 768) || (type == "tRNS" && len > 256) || (type == "IHDR" && len != 13)) bad("a " type " chunk of " len " bytes, larger than it can be")
         if (type !~ /^(IHDR|PLTE|tRNS|IDAT|IEND)$/ && !(type in seen)) { seen[type] = 1; bad("a " type " chunk (only IHDR, PLTE, tRNS, IDAT and IEND are allowed: strip the others)") }
         if (type == "IEND") { if (p + 12 != n) bad("data after the end of the image"); return }
       }
@@ -534,8 +550,11 @@ if [ -s "$TMP/images" ]; then
         if (b[p] == 59) { if (p + 1 != n) bad("data after the end of the image"); return }
         if (b[p] == 33) {
           lab = b[p + 1]
-          if (lab == 255 && b[p + 2] == 11 && p + 14 <= n && name(p + 3) name(p + 7) == "NETSCAPE" && b[p + 11] == 50 && b[p + 12] == 46 && b[p + 13] == 48) ;
-          else if (lab != 249) bad("an extension block of type " lab " (only graphic control and the NETSCAPE2.0 looping extension are allowed: strip the others, comments included)")
+          # the looping extension: "NETSCAPE2.0", then exactly 03 01 <count> 00;
+          # graphic control: exactly 04 <4 bytes> 00
+          if (lab == 255 && b[p + 2] == 11 && name(p + 3) name(p + 7) == "NETSCAPE" && b[p + 11] == 50 && b[p + 12] == 46 && b[p + 13] == 48 && b[p + 14] == 3 && b[p + 15] == 1 && b[p + 18] == 0) ;
+          else if (lab == 249 && b[p + 2] == 4 && b[p + 7] == 0) ;
+          else bad("an extension block of type " lab " (only graphic control and the NETSCAPE2.0 looping extension are allowed: strip the others, comments included)")
           p += 2; blocks(); continue
         }
         if (b[p] == 44) {
@@ -562,7 +581,8 @@ if [ -s "$TMP/images" ]; then
           if (int(fl / 32) % 2 || int(fl / 8) % 2 || int(fl / 4) % 2) bad("its header announces an ICC profile, EXIF or XMP metadata (strip them)")
         } else if (type == "ANMF") {
           if (len < 16) { bad("truncated"); return }
-          if (W >= 0 && (le(p + 8, 3) * 2 + le(p + 14, 3) + 1 > W || le(p + 11, 3) * 2 + le(p + 17, 3) + 1 > H)) bad("a frame outside its " W "x" H " canvas")
+          if (W < 0) { bad("a frame before its VP8X header"); return }
+          if ((le(p + 8, 3) * 2 + le(p + 14, 3) + 1 > W || le(p + 11, 3) * 2 + le(p + 17, 3) + 1 > H)) bad("a frame outside its " W "x" H " canvas")
           end = p + 8 + len
           for (q = p + 24; q < end; q += 8 + sl + sl % 2) {
             if (q + 8 > end) { bad("truncated"); return }
@@ -574,6 +594,8 @@ if [ -s "$TMP/images" ]; then
       }
     }
     function image() {
+      judged++
+      if (mode[sha] == "sprite" && n > 65536) bad(n " bytes, more than a 64 KB sprite")
       if (mode[sha] == "webp") { if (n >= 4 && name(0) == "RIFF") webpimg(); else bad("not a WebP file") }
       else if (n >= 8 && b[0] == 137 && b[1] == 80 && b[2] == 78 && b[3] == 71) png()
       else if (mode[sha] == "sprite" && n >= 6 && b[0] == 71 && b[1] == 73 && b[2] == 70 && b[3] == 56) gif()
@@ -594,7 +616,10 @@ if [ -s "$TMP/images" ]; then
         else state = 0
       }
     }
-  ' || die "could not read the images (awk failed)"
+    END { if (state == 1 || hdr != "") exit 1; print judged + 0 > (d "images.count") }
+  '
+  [ "${PIPESTATUS[0]}${PIPESTATUS[1]}" = 00 ] || die "could not read the images (od or awk failed)"
+  [ "$(cat "$TMP/images.count" 2>/dev/null)" = "$(awk -F'\t' '!seen[$1]++' "$TMP/images" | wc -l | tr -d ' ')" ] || die "the images could not all be read"
   rm -f "$TMP/batch"
 fi
 

@@ -430,18 +430,19 @@ test("a PNG may hold only IHDR, PLTE, tRNS, IDAT and IEND: text, compressed text
   assert.match(p4.out, /data after the end of the image/);
 });
 
-// a GIF of w x h with the given extension blocks (label, bytes) before one
+// a GIF of w x h with the given extension blocks (label, first sub-block,
+// raw bytes after it) before one
 // frame [x, y, fw, fh]
 function gif(w, h, { ext = [], frame = [0, 0, w, h], trailer = true } = {}) {
   const u16 = (v) => [v & 255, v >> 8];
   const bytes = [...Buffer.from("GIF89a", "latin1"), ...u16(w), ...u16(h), 0x80, 0, 0, 0, 0, 0, 255, 255, 255];
-  for (const [label, data] of ext) bytes.push(0x21, label, data.length, ...data, 0);
+  for (const [label, data, tail = []] of ext) bytes.push(0x21, label, data.length, ...data, ...tail, 0);
   const [x, y, fw, fh] = frame;
   bytes.push(0x2c, ...u16(x), ...u16(y), ...u16(fw), ...u16(fh), 0, 2, 2, 0x4c, 0x01, 0);
   if (trailer) bytes.push(0x3b);
   return Buffer.from(bytes);
 }
-const NETSCAPE = [...Buffer.from("NETSCAPE2.0", "latin1")];
+const NETSCAPE = [...Buffer.from("NETSCAPE2.0", "latin1")], LOOP = [3, 1, 0, 0];
 
 test("a sprite of at most 128x128 passes elsewhere; a larger image, a frame outside it or a GIF comment blocks", { skip }, () => {
   const r1 = repo();
@@ -451,7 +452,7 @@ test("a sprite of at most 128x128 passes elsewhere; a larger image, a frame outs
   blocked(p2);
   assert.match(p2.out, /image src\/sprites\/big\.png .*200x200 pixels.*inspect this file/);
   // a GIF with a graphic control extension and the looping extension passes
-  const ok = gif(16, 16, { ext: [[0xf9, [4, 0, 10, 0, 0]], [0xff, NETSCAPE]] });
+  const ok = gif(16, 16, { ext: [[0xf9, [0, 10, 0, 0]], [0xff, NETSCAPE, LOOP]] });
   const r3 = repo();
   assert.equal(r3.push(branch(r3, r3.commit("src/sprites/cat.gif", ok))).status, 0, "a clean GIF");
   for (const [name, data, re] of [
@@ -603,8 +604,78 @@ test("a hit on a very long line is quick and printed short", { skip }, () => {
   assert.ok(secs < 60, `${secs} s`);
 });
 
+test("odd file names: a blank, a quote or a backslash do not hide a binary", { skip }, () => {
+  const late = Buffer.concat([Buffer.from("x".repeat(9000) + "\n"), Buffer.from([1, 2, 3, 10])]);
+  for (const f of ["data/la te.bin", 'data/la"te.bin', "data/la\\te.bin"]) {
+    if (process.platform === "win32" && /["\\]/.test(f)) continue;
+    const r = repo();
+    const p = r.push(branch(r, r.commit(f, late)));
+    blocked(p);
+    assert.match(p.out, /binary file: .*inspect this file/, f);
+  }
+  const r = repo();
+  r.commit(".gitattributes", "*.dat diff\n");
+  blocked(r.push(branch(r, r.commit("a b.dat", Buffer.from([0, 1, 2, 0])))));
+  // an image name with a blank is still judged as an image
+  const r2 = repo();
+  const p2 = r2.push(branch(r2, r2.commit("docs/images/a b.png", png([["tEXt", "x\0y"]]))));
+  blocked(p2);
+  assert.match(p2.out, /a tEXt chunk/);
+});
+
+test("a symbolic link where an image belongs blocks, even added and removed again", { skip }, () => {
+  for (const f of ["docs/images/shot.webp", "docs/images/shot.png"]) {
+    const r = repo();
+    const link = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.dir, input: "/somewhere/else.png", env: baseEnv() }).toString().trim();
+    r.git(["update-index", "--add", "--cacheinfo", `120000,${link},${f}`]);
+    r.git(["commit", "-q", "-m", "link"]);
+    const head = r.commit(f, null, "unlink");
+    const p = r.push(branch(r, head));
+    blocked(p);
+    assert.match(p.out, new RegExp(`not a regular file: ${f.replace(".", "\\.")} .*where an image belongs`));
+  }
+});
+
+test("sprites are small in bytes too, and GIF extensions have their exact shape", { skip }, () => {
+  for (const [name, data, re] of [
+    ["fat.png", png([["tRNS", "\0".repeat(300)]], 1), /a tRNS chunk of 300 bytes/],
+    ["huge.png", png([["IDAT", "PK\x03\x04" + "x".repeat(70000)]], 1), /more than a 64 KB sprite/],
+    ["gce.gif", gif(16, 16, { ext: [[0xf9, Array(200).fill(7)]] }), /an extension block of type 249/],
+    ["loop.gif", gif(16, 16, { ext: [[0xff, NETSCAPE, [200, ...Array(200).fill(7)]]] }), /an extension block of type 255/],
+  ]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit(`src/sprites/${name}`, data)));
+    blocked(p);
+    assert.match(p.out, new RegExp(`image src/sprites/${name.replace(".", "\\.")} .*${re.source}`), name);
+  }
+  // the same blob in docs/images and as a sprite: judged as a sprite
+  const r = repo();
+  r.write("docs/images/a.png", png([], 300));
+  r.git(["add", "docs/images/a.png"]);
+  const p = r.push(branch(r, r.commit("src/sprites/a.png", png([], 300))));
+  blocked(p);
+  assert.match(p.out, /300x300 pixels, larger than a 128x128 sprite/);
+});
+
+test("a WebP frame before its VP8X header blocks", { skip }, () => {
+  const w = webp(64, 32);
+  // move VP8X (18 bytes after "WEBP") behind the ANIM and ANMF chunks
+  const vp8x = w.subarray(12, 30), rest = w.subarray(30);
+  const r = repo();
+  const p = r.push(branch(r, r.commit("docs/images/x.webp", Buffer.concat([w.subarray(0, 12), rest, vp8x]))), { SF_PRIVACY_ALLOW_BINARY: "docs/images/x.webp" });
+  blocked(p);
+  assert.match(p.out, /a frame before its VP8X header/);
+});
+
+test("an image pass that cannot read its input stops the check (exit 2)", { skip }, () => {
+  const r = repo({ check: (t) => { assert.ok(t.includes('LC_ALL=C od -An -v -tu1 "$TMP/batch"')); return t.replace('LC_ALL=C od -An -v -tu1 "$TMP/batch"', 'LC_ALL=C od -An -v -tu1 "$TMP/nowhere"'); } });
+  crashed(r.push(branch(r, r.commit("docs/images/b.png", "not an image\n"))), /could not read the images/);
+  const r2 = repo({ check: (t) => t.replace('LC_ALL=C od -An -v -tu1 "$TMP/batch"', 'head -c 40 "$TMP/batch" | LC_ALL=C od -An -v -tu1') });
+  crashed(r2.push(branch(r2, r2.commit("docs/images/c.png", png()))), /the images could not all be read/);
+});
+
 test("exemptions are judged per address, any case; only the documentation example domains", { skip }, () => {
-  const ok = ["docs@example.com and x@example.org", `${NOREPLY} and noreply@github.com`, "@media print { a { color: red } }", "@import url(a.css);"];
+  const ok = ["docs@example.com and x@example.org", `${NOREPLY} and noreply@github.com`, "@media print { a { color: red } }", "@import url(a.css);", "icon@2x.png and shot@1.5x.webp"];
   const r = repo();
   assert.equal(r.push(branch(r, r.commit("a.txt", ok.join("\n") + "\n"))).status, 0);
   for (const line of [`${NOREPLY} ${BADMAIL}`, `@media x ${BADMAIL}`, ["ana", "media.ro"].join("@"), ["x", "import.com"].join("@"), BADMAIL.toUpperCase(), ["x", "example.io"].join("@"), `localhost and http://${["nas", "lan"].join(".")}/`]) {
