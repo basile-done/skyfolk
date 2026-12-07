@@ -67,10 +67,29 @@ describe("ignat-ro", () => {
     await until(p, () => { const e = document.querySelector('#skyfolk-show [data-sf-actor="pig-lap"]'); return e && e.offsetWidth === 52 && "sfFixed" in e.dataset; }, null, 40000);
   }, { mode: "window", cfg: { seasonal_preview: "ignat-ro:day" }, timeout: 90000 });
 
-  h.test("the day on its real date, clear: the chase, then the plain trot lap (with the bundle)", async (p) => {
+  h.test("the day on its real date, clear: the chase, then the plain trot lap (with the bundle), there and back over 8 s or more, with sparkles", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="pig"]'), null, 15000);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.id, sfTest.SHOW.run.pick.part]), ["ignat-ro", "day"]);
     await until(p, () => { const e = document.querySelector('#skyfolk-show [data-sf-actor="pig-lap"]'); return e && e.offsetWidth === 40; }, null, 45000);
+    const lap = await p.evaluate(async () => {
+      const q = () => document.querySelector('#skyfolk-show [data-sf-actor="pig-lap"]'), dirs = [], t0 = performance.now();
+      let last = t0, sparkles = 0;
+      while (performance.now() - last < 1500 && performance.now() - t0 < 20000) {
+        const e = q();
+        if (e) {
+          last = performance.now();
+          const d = e.fl.style.transform.includes("-1") ? -1 : 1;
+          if (dirs[dirs.length - 1] !== d) dirs.push(d);
+          sparkles = Math.max(sparkles, document.querySelectorAll("#skyfolk-show .pt[data-sf-fixed]").length);
+        }
+        await T.sleep(60);
+      }
+      return { dirs, ms: last - t0, sparkles };
+    });
+    assert.equal(lap.dirs.length, 2, `there and back: ${lap.dirs}`);
+    assert.notEqual(lap.dirs[0], lap.dirs[1]);
+    assert.ok(lap.ms >= 7500, `on the screen for ${Math.round(lap.ms)} ms (from the first sighting)`);
+    assert.ok(lap.sparkles > 0, "sparkles behind him");
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2026-12-20", condition: "sunny", phase: "afternoon", band: "mild" } }, timeout: 90000 });
 
   h.test("fog: the farmer searches with a lantern, the pig tiptoes right behind him and leaps over him when he turns", async (p) => {

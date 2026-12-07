@@ -46,6 +46,12 @@ Fixed:
 - Crăciun: the Capra's head reads as a goat's (short horns swept back, a
   beard, a shorter muzzle); the tree, the presents, the wrappings, Santa's
   walk and the sleigh are now the ones the other Christmas shows share.
+- 1 Decembrie: the fly-past's planes are larger, with thicker, longer blue,
+  yellow and red smoke trails; the night fireworks are the shared fireworks
+  (soft glows in fog, some rockets fizzle in rain, none in a storm), each
+  burst in two of the flag's colours, so all three are seen.
+- Ignat: the pig's victory lap is a real lap, there and back across the
+  screen in about 10 s, with a few sparkles behind him.
 
 ## 0.2.9
 

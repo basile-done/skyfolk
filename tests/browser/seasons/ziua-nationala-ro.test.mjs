@@ -51,15 +51,32 @@ describe("1 Decembrie", () => {
     assert.ok(deco.strings <= 8 && deco.onCards && deco.kid && deco.pot && deco.apart, JSON.stringify(deco));
     await onCard(p, "hora", 15000);
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="plane"]').length === 3, null, 45000);
+    // large enough to read (16 × 7 art at 3 px, with the outline: 54 × 27 px)
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="plane"] img.st')].map((i) => i.height)), [27, 27, 27]);
     // smoke in the three colours follows them
-    await until(p, () => document.querySelectorAll("#skyfolk-show .pt").length > 10, null, 5000);
+    const smoke = await until(p, () => {
+      const c = new Set([...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => e.offsetWidth === 10).map((e) => getComputedStyle(e).backgroundColor));
+      return c.size === 3 && [...c];
+    }, null, 5000).then((hd) => hd.jsonValue());
+    assert.deepEqual(smoke.sort(), ["rgb(224, 56, 63)", "rgb(255, 216, 74)", "rgb(58, 111, 208)"]);
   }, { mode: "window", cfg: cfg(`${ID}:day`), timeout: 120000 });
 
-  h.test("the day at night: fireworks instead of the fly-past; the dancers carry a glow", async (p) => {
+  h.test("the day at night: the fireworks family's volley instead of the fly-past, its bursts in all three colours; the dancers carry a glow", async (p) => {
     await onCard(p, "hora", 20000);
     assert.ok(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="hora"] .glow')));
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="firework"]'), null, 45000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-fw="rocket"]'), null, 45000);
+    // the sparks' colours over the volley: blue, yellow and red all seen, nothing else
+    const seen = await p.evaluate(async () => {
+      const out = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 25000 && out.size < 3) {
+        for (const e of document.querySelectorAll('#skyfolk-show [data-fw="spark"]')) out.add(getComputedStyle(e).backgroundColor);
+        await T.sleep(100);
+      }
+      return [...out];
+    });
+    assert.deepEqual(seen.sort(), ["rgb(255, 224, 102)", "rgb(255, 74, 80)", "rgb(90, 140, 255)"], seen.join(" "));
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="plane"]').length), 0);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="firework"]').length), 0, "no show-local rockets");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "clear-night", phase: "night" }), timeout: 120000 });
 
   h.test("the day in rain: the dancers share two umbrellas; in snow: snow on their heads and caps on the cards", async (p) => {
