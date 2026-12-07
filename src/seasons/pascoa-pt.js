@@ -1,4 +1,4 @@
-// pascoa-pt: Páscoa, Easter in Portugal on the Western date, Good Friday to Easter Monday (Good Friday: a quiet day, the householder lays a salt cod on the table; Holy Saturday: she whitewashes the house front, then dresses the table with the lace cloth, the eggs dyed brown-red in onion skins and a vase of flowers; Easter Sunday: at dawn she strews petals, rosemary and mint before the door; in the morning the Easter visit comes by, a boy with a hand bell and a man with a basket, and is given an egg at the door; then a godmother brings her godchild the folar, the loaf with a whole egg baked on top; at dusk and in the evening the child carries it home; Easter Monday: the visit goes on to the next houses)
+// pascoa-pt: Páscoa, Easter in Portugal on the Western date, Good Friday to Easter Monday (Good Friday: a quiet day, the householder lays a salt cod on the table; Holy Saturday: she whitewashes the house front, then dresses the table with the lace cloth, the eggs dyed brown-red in onion skins and a vase of flowers; Easter Sunday: at dawn she strews petals, rosemary and mint before the door; in the morning the Easter visit comes by, a boy with a hand bell and a man with a basket, and is given an egg at the door; then a godmother brings her godchild the folar, the loaf with a whole egg baked on top; at dusk and in the evening the child carries it home; Easter Monday: the visit goes on to the next houses and in the evening walks home)
 //
 // A household story on the cards: one house front and its best table.
 // Only what the sources record (their ids in the show's research notes):
@@ -11,12 +11,13 @@
 // rosemary and mint are strewn before the door (s15, s40); the Easter
 // visit goes from house to house, a boy ringing a hand bell in front and
 // a basket carried for the eggs (s15, s41); the table waits with a lace
-// cloth, a coin stuck into an orange, a dish of eggs, a sweet loaf and a
-// vase of flowers (s15); on Monday the visit goes on where the parish is
+// cloth, a coin stuck into an orange, a dish of eggs, a sponge cake and
+// a vase of flowers (s15); on Monday the visit goes on where the parish is
 // large (s15). The show's own: the one household and its order of the
 // day, the strewing in three handfuls, the egg put into the basket from
 // the doorway, the godchild holding the folar up, the walk home with it,
-// the lit pane at night, a ring of the bell on Monday's way. One folar
+// the lit pane at night, a ring of the bell on Monday's way, the two of
+// the visit walking home on Monday evening. One folar
 // is drawn, the egg loaf. No greeting, no text.
 //
 // The story, by day and phase (plan() decides; the unit tests pin it down):
@@ -30,15 +31,15 @@
 //   Easter Sunday: small hours calm; at dawn she strews the doorstep; in
 //     the morning the visit first, then the folar; in the afternoon the
 //     folar; at dusk and in the evening the godchild carries it home.
-//   Easter Monday: by day the visit passes on, ringing on its way; at
-//     night calm.
+//   Easter Monday: small hours calm; by day the visit passes on, ringing
+//     on its way; in the evening the two of it walk home, the basket full.
 // The date keeps what it has seen (the cod laid, the house white, the
 // table's steps, the doorstep's handfuls, the visit), marked the moment
 // it happens: nothing goes back.
 // Weather: LOOKS on every figure (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, breath in a
-// frost, sweat or sunglasses in the heat; one slip on ice for the
-// householder and the godmother, never in the visit); snow on the roof
+// frost, sweat in the heat; one slip on ice for the godmother, and for
+// the householder except on quiet Good Friday; never in the visit); snow on the roof
 // and the table while it snows; the petals drift with the wind.
 
 // ---- art
@@ -48,7 +49,7 @@ const PT_PAL = {
   p: "#efe7d4", // her apron
   m: "#2c2830", // the godmother's black dress
   c: "#7a4a6e", // her plum shawl
-  F: "#c9863a", f: "#ecbe66", Z: "#8f531f", // the folar: crust, its light, the dough strips
+  F: "#c9863a", f: "#ecbe66", Z: "#764119", // the folar: crust, its light, the dough strips
   C: "#ece2c6", q: "#b9aa86", // the salt cod and its shade
   x: "#d6a03c", z: "#94631f", // the hand bell's brass and its shade
   h: "#7a6f66", // grey trousers
@@ -134,11 +135,13 @@ const PROP = {
     if (pose === "carry" || pose === "down" || pose === "jump" || pose === "slip") { H(hx - 4, hx, hy + 1, "b"); [..."PyGPe"].forEach((ch, i) => P(hx - 4 + i, hy, ch)); return; }
     P(hx, hy + 2, "P"); P(hx + 1, hy + 4, "G"); P(hx - 1, hy + 5, "y"); P(hx, hy + 7, "P");
   },
-  // the folar: a sweet loaf, one white egg held on top by two strips of dough
+  // the folar: a sweet loaf, one whole egg (shaded under) held on top by two strips of dough
   folar: (P, H, hx, hy) => {
     const x = hx - 4, y = hy - 4;
-    H(x + 2, x + 4, y, "n"); P(x + 1, y + 1, "f"); P(x + 2, y + 1, "n"); P(x + 3, y + 1, "Z"); P(x + 4, y + 1, "n"); P(x + 5, y + 1, "f");
-    P(x, y + 2, "f"); P(x + 1, y + 2, "F"); H(x + 2, x + 4, y + 2, "Z"); P(x + 5, y + 2, "F"); P(x + 6, y + 2, "f");
+    H(x + 2, x + 4, y - 1, "w");
+    P(x + 1, y, "f"); H(x + 2, x + 4, y, "w"); P(x + 5, y, "f");
+    P(x, y + 1, "f"); P(x + 1, y + 1, "Z"); H(x + 2, x + 4, y + 1, "q"); P(x + 5, y + 1, "Z"); P(x + 6, y + 1, "f");
+    H(x, x + 6, y + 2, "F"); P(x + 2, y + 2, "Z"); P(x + 4, y + 2, "Z");
     H(x, x + 6, y + 3, "F"); H(x + 1, x + 5, y + 4, "F");
   },
   // the hand bell, hanging by its handle and swung (tilt)
@@ -199,7 +202,7 @@ const STREW = STREW_N.map((n) => {
 });
 // The best table, 34 × 16: 0 bare, 1 the salt cod on a plate, 2 the pot of
 // onion skins, 3 the lace cloth and the dish (the eggs are the eggs
-// family's), 4 the vase of flowers, 5 Easter: the sweet loaf and the
+// family's), 4 the vase of flowers, 5 Easter: the sponge cake and the
 // orange with a silver coin stuck in it.
 const T_BARE = 0, T_COD = 1, T_POT = 2, T_CLOTH = 3, T_VASE = 4, T_EASTER = 5;
 const MESA_PAL = { ...PT_PAL, g: "#e3e8ec", T: "#9a5530", t: "#6e3a20", O: "#b56a2a", Y: "#dca24a", R: "#ee8a1e", i: "#d4d8de", w: "#d6cfbe" };
@@ -269,9 +272,9 @@ function plan(ctx, st = {}) {
     if (c === 2) return { ...P, scene: "folar", strew: 3, ...(!st.visited && { opener: "visit" }) };
     return { ...P, scene: c === 3 ? "folar" : "home", strew: 3 };
   }
-  return { day, scene: c === 0 || c === 5 ? "calm" : "onward", white: 1, strew: 2, table: T_EASTER };
+  return { day, scene: c === 0 ? "calm" : c === 5 ? "homeward" : "onward", white: 1, strew: 2, table: T_EASTER };
 }
-const SCENE_NAMES = ["calm", "cod", "whitewash", "dress", "strew", "visit", "folar", "home", "onward"];
+const SCENE_NAMES = ["calm", "cod", "whitewash", "dress", "strew", "visit", "folar", "home", "onward", "homeward"];
 
 // ---- the scenery: the house front on the first upper card, the table on the next
 const live = (d) => (d && !d.dead ? d : null);
@@ -333,9 +336,10 @@ const dress = (run, el, look, sheet) => {
 const see = (D, k, v = true) => { D.st = { ...D.st, [k]: v }; };
 const speedOf = (look, v) => (look.hurry ? v * LOOKS.HURRY : v);
 // The householder walks to a thing (eggVisit) with a sheet and does her
-// beat there; no such thing on the cards: she walks over them.
+// beat there; no such thing on the cards: she walks over them. On quiet
+// Good Friday she never slips.
 async function visitThing(run, ctx, sheet, d, beat, more) {
-  const S = sprites(), lk = LOOKS.of(ctx), t = target(d, more);
+  const S = sprites(), lk = { ...LOOKS.of(ctx), ...(dayOf(ctx) === "fri" && { slip: false }) }, t = target(d, more);
   const o = { sprite: S[sheet], name: "dona", side: run.ptSide, look: lk, speed: 42, frames: FRAMES, dress: (el) => dress(run, el, lk, sheet) };
   const r = t ? await eggVisit(run, { ...o, reach: t.reach }, [t], (x, a, C) => safe(() => beat(a, C))) : null;
   if (!r) await cardPass(run, o);
@@ -457,7 +461,7 @@ async function visit(run, ctx, p, D) {
     if (L && legOnCard(L, casa.data.el) >= 0) { legs = L; side = sd; break; }
   }
   let door = false;
-  await castPass(run, { side, legs, speed: speedOf(lk, 40), cycle: 520, stand: STAND }, async (C, legs) => {
+  await castPass(run, { side, legs: legs || undefined, speed: speedOf(lk, 40), cycle: 520, stand: STAND }, async (C, legs) => {
     const M = visitors(run, C, lk, 2), b = casa && firstBox(casa), g = legs && b ? legOnCard(legs, casa.data.el) : -1;
     const cx = b ? b.x + b.w / 2 : 0;
     door = g >= 0;
@@ -467,12 +471,14 @@ async function visit(run, ctx, p, D) {
   if (!door) see(D, "visited"); // no door this dashboard can reach: the story goes on
   await run.sleep(1200);
 }
-// Easter Monday by day: the visit passes on to the next houses, ringing once on its way.
-async function onward(run, ctx) {
+// Easter Monday by day: the visit passes on to the next houses, ringing
+// once on its way; in the evening the two walk home, the basket full, the
+// bell quiet.
+async function onward(run, ctx, p) {
   if (!(await run.settle(1500))) return;
-  const lk = LOOKS.of(ctx), side = run.ptSide;
+  const lk = LOOKS.of(ctx), side = run.ptSide, home = p && p.scene === "homeward";
   await castPass(run, { side, speed: speedOf(lk, 40), cycle: 520, stand: STAND }, async (C, legs) => {
-    const M = visitors(run, C, lk, 4), g = legs ? Math.min(1, legs.length - 1) : -1;
+    const M = visitors(run, C, lk, home ? 5 : 4), g = legs && !home ? Math.min(1, legs.length - 1) : -1;
     const stops = g >= 0 ? [{ ...lineAt(legs, g, (legs[g].x0 + legs[g].x1) / 2, 0, 2, 26), action: () => safe(() => ring(C, M[0].a, legDir(legs[g]), 2000)) }] : [];
     return groupPass(C, legs, M, { side, gap: 26, formation: "line", beat: "all", stops, stand: STAND });
   });
@@ -514,7 +520,7 @@ async function home(run, ctx) {
   await cardPass(run, { sprite: S.afilhadaFolar, name: "afilhada", side: run.ptSide, look: lk, speed: 52, dress: (el) => dress(run, el, lk, "afilhadaFolar") });
   await run.sleep(1400);
 }
-const SCENES = { calm, cod, whitewash, dress: dressTable, strew, visit, folar, home, onward };
+const SCENES = { calm, cod, whitewash, dress: dressTable, strew, visit, folar, home, onward, homeward: onward };
 
 // ---- one sequence
 // What this date has seen, kept on the card for the windows that follow

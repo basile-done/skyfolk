@@ -6,8 +6,10 @@
 // Sunday at dawn the doorstep is strewn in handfuls; in the morning the
 // visit (the boy with the hand bell and the man with the basket) stops at
 // the door, which opens, and an egg goes into the basket, then the
-// godmother brings the folar and the child takes it; on Monday the visit
-// passes on and the door stays shut; and on its real dates. Scrolling,
+// godmother brings the folar and the child takes it; in the rain the visit
+// walks under umbrellas; at dusk the child carries the folar home; on
+// Monday the visit passes on and the door stays shut, and in the evening
+// the two of it walk home; and on its real dates. Scrolling,
 // dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -104,6 +106,23 @@ describe("pascoa-pt", () => {
     });
     assert.deepEqual(out, { kid: 2, god: 2 }, "the folar changes hands");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 60000 });
+
+  h.test("Easter Sunday morning in the rain: the visit walks under umbrellas", async (p) => {
+    await seen(p, actor("sineta"));
+    await seen(p, `${actor("sineta")} [data-look="umbrella"]`, 5000);
+    await seen(p, `${actor("cesteiro")} [data-look="umbrella"]`, 15000);
+  }, { mode: "window", cfg: cfg("day", "rainy", "morning"), timeout: 60000 });
+
+  h.test("Easter Sunday at dusk: the girl carries the folar home, alone", async (p) => {
+    await seen(p, actor("afilhada"));
+    const out = await watch(p, 4000, {});
+    assert.deepEqual(out.actors, ["afilhada"]);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "dusk"), timeout: 60000 });
+
+  h.test("Easter Monday evening: the boy with the bell and the man with the basket walk home", async (p) => {
+    await seen(p, actor("sineta"));
+    await seen(p, actor("cesteiro"));
+  }, { mode: "window", cfg: cfg("after", "clear-night", "night", { rising: false }), timeout: 60000 });
 
   h.test("Easter Monday: the visit passes on; the door stays shut and the doorstep keeps some petals", async (p) => {
     await until(p, () => document.querySelector('[data-pt="casa"]'), null, 15000);

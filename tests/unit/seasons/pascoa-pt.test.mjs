@@ -3,7 +3,7 @@
 // afterglow, on the Western date; nothing on Maundy Thursday or the
 // Tuesday), the scene each day and phase plays (Good Friday the salt cod,
 // Saturday the whitewash and the table dressed, Sunday the doorstep, the
-// visit once, the folar, the walk home; Monday the visit going on),
+// visit once, the folar, the walk home; Monday the visit going on, and home in the evening),
 // decided by what the date has seen; the house, the doorstep and the
 // table each day shows; polar day and night; and the sprite and content
 // rules (the eggs family's brown-red eggs and plain basket, nothing
@@ -100,14 +100,15 @@ describe("pascoa-pt: the scene per day and phase", () => {
       assert.deepEqual([p.white, p.table], [1, T_EASTER], `${ph} ${rising}`);
     }
   });
-  test("Easter Monday: the visit goes on by day; calm at night; the doorstep thinner", () => {
+  test("Easter Monday: the visit goes on by day and walks home in the evening; calm in the small hours; the doorstep thinner", () => {
     for (const ph of ["dawn", "morning", "afternoon", "dusk"]) assert.deepEqual([mon(ph).scene, mon(ph).strew, mon(ph).table], ["onward", 2, T_EASTER], ph);
     assert.equal(mon("night", SMALL).scene, "calm");
-    assert.equal(mon("night", EVE).scene, "calm");
+    assert.equal(mon("night", EVE).scene, "homeward");
+    assert.equal(mon("night").scene, "homeward", "a night with no sunrise to come");
   });
   test("every day type plays something with a figure: polar night (the evening), a day of morning and afternoon only, polar day", () => {
     const figure = (p) => p.scene !== "calm" || !!p.opener;
-    assert.ok([fri("night", EVE), sat("night", EVE), sun("night", EVE)].every(figure), "an all-night day: the evening has the cod, the table, the walk home");
+    for (const day of [fri, sat, sun, mon]) for (const rising of [false, null]) assert.ok(figure(day("night", { rising })), "an all-night day: the evening has the cod, the table, the walk home, the visit going home");
     for (const day of [fri, sat, sun, mon]) assert.ok(["morning", "afternoon"].every((ph) => figure(day(ph))), "morning and afternoon only");
   });
   test("every scene is named, and the plan never throws in any weather, phase or memory", () => {
