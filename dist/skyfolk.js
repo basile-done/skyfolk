@@ -1556,7 +1556,7 @@ const DECOR = {
     this._off.forEach((f) => f());
     this._off = [];
     const el = this.el, list = this.list;
-    Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [] });
+    Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [], _out: null });
     CAPS.deco = null;
     PUDDLES.deco = null;
     for (const d of list) { d.dead = true; if (d.gone) safely(() => d.gone(d)); }
@@ -1564,17 +1564,35 @@ const DECOR = {
     else el.remove();
   },
   fade(to, ms) {
-    this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
+    const a = this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
     if (!to) for (const i of this.el.querySelectorAll(".rp img")) i.getAnimations().forEach((a) => a.pause()); // the next build redraws them
+    return a;
+  },
+  // Fade out (scroll, resize, a dialog), kept so settle() can wait for its end.
+  fadeOut() {
+    this._out = this.fade(0, 150);
+    this._outAt = performance.now();
+    this.state = "faded";
   },
   // Scroll or resize: fade out at once, re-measure when quiet. No layout reads here.
   moved() {
-    if (this.state === "shown") { this.fade(0, 150); this.state = "faded"; }
+    if (this.state === "shown") this.fadeOut();
     clearTimeout(this._q);
     this._q = setTimeout(() => this.settle(), 280);
   },
+  // Re-measure and fade back in, once the fade out has ended: drawing with
+  // a GPU, a fade's start can wait on the compositor for 100 ms or more, and
+  // fading back on the 280 ms clock alone would cut it short, the old boxes
+  // still faintly there (#77). Waits at most 1 s past the fade's start.
   settle() {
     if (!this.on || this.dialog) return;
+    const out = this._out;
+    if (out && !["finished", "idle"].includes(out.playState) && performance.now() - this._outAt < 1000) {
+      clearTimeout(this._q);
+      this._q = setTimeout(() => this.settle(), 30);
+      return;
+    }
+    this._out = null;
     this.build(false);
     this.fade(1, 200);
   },
@@ -1587,7 +1605,7 @@ const DECOR = {
     this.dialog = open;
     if (!this.on) return;
     clearTimeout(this._q);
-    if (open) { if (this.state === "shown") this.fade(0, 150); this.state = "faded"; }
+    if (open) { if (this.state === "shown") this.fadeOut(); this.state = "faded"; }
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
