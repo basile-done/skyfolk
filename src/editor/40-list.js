@@ -97,6 +97,17 @@ const MANY = 300; // above this, only the visible rows are drawn
 const CAP = 8; // the short list: the first rows shown …
 const OVER = 10; // … when more than this many match
 const FILTERS = ["country", "kind", "state"];
+// Is el wholly inside the visible area of every box that scrolls around it
+// (across shadow roots: the list, Home Assistant's dialog) and of the window?
+const wholly = (el) => {
+  const r = el.getBoundingClientRect(), inside = (b) => r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
+  if (el.hidden || (!r.width && !r.height)) return false;
+  for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) {
+    if (n.nodeType !== 1) continue;
+    if (/auto|scroll|hidden/.test(getComputedStyle(n).overflowY) && !inside(n.getBoundingClientRect())) return false;
+  }
+  return inside({ top: 0, bottom: window.innerHeight || 0 });
+};
 
 class SfShowList extends HTMLElement {
   constructor() {
@@ -252,8 +263,9 @@ class SfShowList extends HTMLElement {
     ask.firstElementChild.textContent = n === 1 ? tr("clearAsk1") : tr("clearAsk", { n });
     // the picked row shown although the filters leave it out (#78): the
     // count line says so, and the line for no match reads as a note under it
+    // (also when it is among the matches but after the first 8: one row more)
     const outside = !!pr && !vis.some((x) => x.id === pr.id);
-    const count = $(".count"), text = outside ? (vis.length ? tr("countAndPicked", { count: this._countText(first.length, vis.length) }) : tr("countPickedOnly")) : this._countText(first.length, vis.length);
+    const count = $(".count"), text = pr ? (vis.length ? tr("countAndPicked", { count: this._countText(first.length, vis.length) }) : tr("countPickedOnly")) : this._countText(first.length, vis.length);
     if (searched || count.textContent !== text) count.textContent = text;
     // "Show all n" / "Show fewer"
     const more = $(".more");
@@ -385,9 +397,9 @@ class SfShowList extends HTMLElement {
       // sight while some of it is on screen (it was just opened in sight)
       ABOUT.load(row.id).then((d) => {
         if (!d || this.open !== row.id || !li.isConnected) return;
+        const seen = wholly(op);
         set(".ab", d.summary);
-        const b = op.getBoundingClientRect();
-        if (!op.hidden && b.bottom > 0 && b.top < (window.innerHeight || 0) && op.scrollIntoView) this._into(op);
+        if (seen && op.scrollIntoView) this._into(op);
       });
     }
     set(".tn", row.turnsText);

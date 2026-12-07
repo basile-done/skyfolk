@@ -908,11 +908,22 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("sanz");
     const some = await look();
     assert.ok(some.rows.includes("mos-nicolae-ro") && some.rows.length > 1, "the pick and the matches");
-    assert.match(some.count, /^(\d+ holidays?|1 holiday), and the preview you picked$/);
+    assert.match(some.count, /^\d+ holidays?, and the preview you picked$/);
     assert.equal(some.empty, null);
     // one that finds the pick itself: counted as before
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
     assert.equal((await look()).count, "1 holiday");
+    // no search, the list short: the pick after the first 8 is one row more, and named
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
+    await p.evaluate(() => { const m = $list(0).querySelector(".more"); if (m.getAttribute("aria-expanded") === "true") m.click(); });
+    const short = await look();
+    assert.deepEqual([short.rows.length, short.rows.indexOf("mos-nicolae-ro")], [9, 8], "the first 8, then the pick");
+    assert.match(short.count, /^The next 8 of \d+ holidays, and the preview you picked$/);
+    // nothing followed: that line, as a note under the pick
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("followed");
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No holiday followed yet. Add a country above, or choose All countries.", note: true, below: true, ul: true });
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
     // cancelled: the plain line again
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
     await p.locator('li[data-id="mos-nicolae-ro"] .pk button').click();
@@ -1335,8 +1346,15 @@ describe("a preview picked in the editor", () => {
     });
     assert.deepEqual(await p.evaluate(() => [sfTest.DIALOG.open, sfTest.DIALOG.edit]), [false, true], "the card dialog is still open");
     await p.waitForTimeout(1500); // the pick is looked at every 0.4 s
-    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, sfTest.EDITOR_PICK.pick]), [null, "mos-nicolae-ro:day"], "nothing plays under the open card dialog");
-    // the card dialog closes (Save from the code editor, or Cancel): one window
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, sfTest.EDITOR_PICK.pick, Number.isFinite(sfTest.EDITOR_PICK.until), sfTest.EDITOR_PICK.timer !== 0]), [null, "mos-nicolae-ro:day", true, true], "nothing plays under the open card dialog, and no try has started");
+    // a card dialog whose closing was never heard: after EDIT_MAX the pick plays
+    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 500; });
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
+    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
+    // again, and this time the card dialog closes (Save from the code editor, or Cancel): one window
+    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 600000; sfTest.editorPreview("mos-nicolae-ro:day"); });
+    await p.waitForTimeout(1500);
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, Number.isFinite(sfTest.EDITOR_PICK.until)]), [null, true], "held by the card dialog alone");
     await p.evaluate(() => window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "hui-dialog-edit-card" } })));
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });

@@ -155,12 +155,12 @@ function editorPanels() {
 // (played, expired, cancelled or replaced), so the editor can clear its line.
 // gen counts the calls: a try started for an earlier call (even of the same
 // pick) that resolves late is ignored, so it can never leave a timer behind.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, seen: 0, WAIT: 120000, AGAIN: 10000, EDIT_MAX: 600000, onEnd: null };
 function editorPreview(pick, onEnd = null) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  Object.assign(P, { pick: id, timer: 0, next: 0, seen: Date.now(), until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
   if (end && was) {
     try {
       end(was);
@@ -172,8 +172,13 @@ function editorPreview(pick, onEnd = null) {
     if (P.gen !== gen) return;
     // the clock starts when they close. DIALOG.edit too: Home Assistant's card
     // dialog may still be open after a dialog it opened on top has closed
-    // (dialog-closed clears DIALOG.open), and its code editor removes ours (#58)
-    if (DIALOG.open || DIALOG.edit || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; }
+    // (dialog-closed clears DIALOG.open), and its code editor removes ours
+    // (#58). That flag alone holds the pick for at most EDIT_MAX after the
+    // last dialog or editor was seen, in case it was never cleared: then the
+    // pick plays.
+    const now = Date.now();
+    if (DIALOG.open || EDITOR.shells.size) P.seen = now;
+    if (DIALOG.open || EDITOR.shells.size || (DIALOG.edit && now - P.seen < P.EDIT_MAX)) { until = P.until = now + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs
