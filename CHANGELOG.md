@@ -87,6 +87,14 @@ The "what's on today" card tells more about each show.
 - Manual install: copy the new `skyfolk-about-<id>.js` files with the
   others.
 
+- Portugal's own Christmas, New Year and Easter, three new national
+  shows: **Natal** (the consoada, the fried sweets, the wheat sprouting in
+  saucers), **Passagem de Ano** (the twelve raisins at the twelve strokes,
+  the step into the year with the right foot, a few soft rockets) and
+  **Páscoa** (on the Western date: the godparent's folar, the flowers
+  strewn before the door). Following Portugal plays them with its other
+  national shows.
+
 ## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour
