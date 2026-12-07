@@ -19,20 +19,29 @@
 #         a leak added and removed again within the range, or on a merged
 #         side branch, or in a merge itself, is found too), and each commit's
 #         file list;
-#       - text files in UTF-16 (a byte-order mark, or NUL bytes between the
-#         characters), decoded with iconv, in the tree and in the range;
+#       - text files in UTF-16 or UTF-32 (a byte-order mark, or NUL bytes
+#         between the characters), decoded with iconv, in the tree and in
+#         the range; one that decodes to control characters is a binary file;
 #       - (the tree search above skips docs/images/*.png and *.webp: their
 #         bytes are not text; a WebP is judged when it is added or changed,
-#         as a binary file of the range, below)
-#       - the text chunks (tEXt, iTXt, zTXt; their ASCII strings) of the
-#         images allowed in the repository, docs/images/*.png, and of the
-#         sprites (a PNG or GIF of at most 128x128 pixels, from its header;
-#         GIF: comment and application extensions) of the range;
-#       - any other binary file added or changed in the range, a larger
-#         image included, blocks, naming it, unless its path is listed
-#         (separated by blanks) in
-#         SF_PRIVACY_ALLOW_BINARY for that one push, for example
-#         SF_PRIVACY_ALLOW_BINARY="docs/a.pdf" git push ...;
+#         below)
+#       - the structure of the images allowed in the repository,
+#         docs/images/*.png, and of the sprites (a PNG or GIF of at most
+#         128x128 pixels, from its header) of the range: a PNG may hold only
+#         IHDR, PLTE, tRNS, IDAT and IEND chunks; a GIF only frames inside its
+#         size, colour tables, graphic control and NETSCAPE2.0 looping
+#         extensions; anything else (text, metadata, comments), a truncated
+#         image or data after its end blocks;
+#       - a new or changed docs/images/*.webp: only the VP8X, ANIM, ANMF,
+#         VP8, VP8L and ALPH chunks, every frame inside its canvas, and it
+#         needs approval (below) like a binary file; its bytes are not
+#         searched as text;
+#       - any other binary file added or changed in the range (a control
+#         byte anywhere in it, whatever .gitattributes says), a larger image
+#         included, blocks, naming it, unless its path is listed (separated
+#         by blanks) in SF_PRIVACY_ALLOW_BINARY for that one push, for
+#         example SF_PRIVACY_ALLOW_BINARY="docs/a.pdf" git push ...; an
+#         approved file is still searched as text;
 #       - the messages, author and committer names and e-mails of those
 #         commits; every e-mail must be a GitHub noreply address
 #         (...@users.noreply.github.com, or noreply@github.com for commits
@@ -177,14 +186,16 @@ fi
 # check fail: it never counts as "no hit". With EX set (an extended regular
 # expression), the hits that end in a match of EX are dropped: the rules
 # that set it search with -o, so each match is judged on its own, not the
-# whole line.
+# whole line. Only the first 1000 bytes of a hit are kept (the first 200
+# are printed): a minified file's line of several megabytes is never held
+# in a shell variable.
 G() {
   local out st
   case "$SRC" in
-    tree) out=$(git grep --no-column -naE "$@" "$COMMIT" -- . ':!.privacy-local' ':!tools/privacy-check.sh' ':(exclude,glob)docs/images/*.png' ':(exclude,glob)docs/images/*.webp' 2>/dev/null); st=$? ;;
-    work) out=$(grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude=.privacy-local --exclude=privacy-check.sh "$@" . 2>/dev/null); st=$?
+    tree) out=$(git grep --no-column -naE "$@" "$COMMIT" -- . ':!.privacy-local' ':!tools/privacy-check.sh' ':(exclude,glob)docs/images/*.png' ':(exclude,glob)docs/images/*.webp' 2>/dev/null | cut -b1-1000; exit "${PIPESTATUS[0]}"); st=$? ;;
+    work) out=$(grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude=.privacy-local --exclude=privacy-check.sh "$@" . 2>/dev/null | cut -b1-1000; exit "${PIPESTATUS[0]}"); st=$?
           [ -n "$SELF" ] && [ -n "$out" ] && out=$(printf '%s\n' "$out" | SELF="$SELF:" awk 'index($0, ENVIRON["SELF"]) != 1') ;;
-    *) out=$(grep -naE "$@" "$TMP/$SRC" 2>/dev/null); st=$? ;;
+    *) out=$(grep -naE "$@" "$TMP/$SRC" 2>/dev/null | cut -b1-1000; exit "${PIPESTATUS[0]}"); st=$? ;;
   esac
   if [ "$st" -gt 1 ]; then
     if [ "$CUR" = "a built-in rule" ]; then
@@ -214,7 +225,7 @@ line_rules() {
   # e-mail addresses, any case (GitHub noreply addresses and the
   # documentation domains are fine; the address itself is judged, not its
   # line)
-  EX=':[A-Za-z0-9._%+-]*@users\.noreply\.github\.com$|:noreply@github\.com$|:[^:]*@(example\.(com|org|net)|(media|keyframes|font-face|supports|import|param|returns?|type)\.[^:]*)$' \
+  EX=':[A-Za-z0-9._%+-]*@users\.noreply\.github\.com$|:noreply@github\.com$|:[^:]*@example\.(com|org|net)$' \
     G -o '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
   # paths on somebody's machine
   G '\b[A-Za-z]:\\\\?Users\\|/Users/[A-Za-z]|/home/[a-z][a-z0-9_-]*/|/root/|\b[A-Z]:\\\\[A-Za-z]'
@@ -276,18 +287,21 @@ US=$(printf '\037')
 EMPTY=$(git hash-object -t tree /dev/null) || exit 2
 BAD="$TMP/badmail"; : > "$BAD"
 HITS="$TMP/hits"; : > "$HITS"
-for f in msgs names added paths utf16 pngtext; do : > "$TMP/$f"; : > "$TMP/$f.loc"; done
+for f in msgs names added paths utf16; do : > "$TMP/$f"; : > "$TMP/$f.loc"; done
 # the paths approved for this push only, one per line
 read -r -a approved <<< "$SF_PRIVACY_ALLOW_BINARY"
 printf '%s\n' "${approved[@]}" > "$TMP/approved" || die "could not write the approved paths"
 export SF_APPROVED="$TMP/approved"
-# shared by the awk programs: the allowed images, and the files whose
-# contents are not searched as they are (the list itself, the check itself,
-# the images, the approved binaries)
+# shared by the awk programs: the allowed images (judged by their structure,
+# docs/images/*.png), the README animations (docs/images/*.webp: judged by
+# their structure too, and a new or changed one needs approval), and the
+# files whose contents are not searched as they are (the list itself, the
+# check itself, those images). An approved binary is still searched.
 AWKLIB='
   function allowed(p) { return p ~ /^docs\/images\/[^\/]*\.png$/ }
+  function webp(p) { return p ~ /^docs\/images\/[^\/]*\.webp$/ }
   function approved(p,   l) { if (!aploaded) { while ((getline l < ENVIRON["SF_APPROVED"]) > 0) if (l != "") ap[l] = 1; aploaded = 1 } return p in ap }
-  function skip(p) { return p == ".privacy-local" || p == "tools/privacy-check.sh" || allowed(p) || approved(p) }
+  function skip(p) { return p == ".privacy-local" || p == "tools/privacy-check.sh" || allowed(p) || webp(p) }
 '
 
 # annotated tags (a tag of a tag too): message, tagger, name
@@ -347,30 +361,39 @@ LC_ALL=C awk -v m="$SEP" -v d="$TMP/" "$AWKLIB"'
     if (!skip(p)) { print substr($0, 2) >> (d "added"); print "added in " c " " p >> (d "added.loc"); n++ }
     # a UTF-16 byte-order mark without NUL bytes: decoded below
     if (/^\+(\377\376|\376\377)/) print c "\t" p >> (d "bom")
+    # a control byte (a NUL included) anywhere in the file, whatever its
+    # .gitattributes say: judged as a binary file below
+    if (/[\000-\010\016-\037\177]/ && !((c "\t" p) in ctl)) { ctl[c "\t" p] = 1; print c "\t" p >> (d "ctl") }
   }
   END { print k + 0, files + 0, n + 0 > (d "diff.count") }
 ' "$TMP/diff" || die "could not read the added lines (awk failed)"
 rm -f "$TMP/diff"
-: >> "$TMP/bom"
+: >> "$TMP/bom"; : >> "$TMP/ctl"
 
 # 3. each commit's file list, its binary files and the blobs to decode
 "${LOG[@]}" --raw --numstat --no-abbrev --format="%x01%H" "${RANGE[@]}" > "$TMP/files" || die "git log failed (file lists)"
 awk -F'\t' -v m="$SEP" -v d="$TMP/" "$AWKLIB"'
-  BEGIN { while ((getline l < (d "bom")) > 0) bom[l] = 1 }
+  BEGIN { while ((getline l < (d "bom")) > 0) bom[l] = 1; while ((getline l < (d "ctl")) > 0) ctl[l] = 1 }
   index($0, m) == 1 { c = substr($0, 2, 10); full = substr($0, 2); split("", st); split("", bl); k++; next }
   /^:/ {
-    raw++; split($1, a, " ")
+    # a type change (a file to a symbolic link, say) is a deletion and an
+    # addition in the diffs: two of them
+    raw++; split($1, a, " "); if (substr(a[5], 1, 1) == "T") raw++
     if (substr(a[5], 1, 1) != "D") {
       print $2 >> (d "paths"); print "path in " c >> (d "paths.loc")
       st[$2] = 1; bl[$2] = a[4]
+      # a symbolic link or a submodule: its target was read with the added lines
+      if (a[2] !~ /^100/) next
       if (allowed($2)) print a[4] "\t" $2 " (in " c ")\timage" >> (d "blobs")
+      else if (webp($2)) print a[4] "\t" $2 " (in " c ")\t" (approved($2) ? "webp-approved" : "webp") >> (d "blobs")
+      else if ((c "\t" $2) in ctl) print a[4] "\t" $2 " (in " c ")\t" (approved($2) ? "approved" : "binary") >> (d "blobs")
       if ((c "\t" $2) in bom) print a[4] "\t" $2 " (in " c ")\ttext" >> (d "blobs")
     }
     next
   }
   NF == 3 && $1 ~ /^([0-9]+|-)$/ && $2 ~ /^([0-9]+|-)$/ {
     if (!($3 in st)) next
-    if ($1 == "-") { if (!allowed($3)) print bl[$3] "\t" $3 " (in " c ")\t" (approved($3) ? "approved" : "binary") >> (d "blobs") }
+    if ($1 == "-") { if (!allowed($3) && !webp($3)) print bl[$3] "\t" $3 " (in " c ")\t" (approved($3) ? "approved" : "binary") >> (d "blobs") }
     else if (!skip($3)) want += $1
   }
   END { print k + 0, raw + 0, want + 0 > (d "files.count") }
@@ -389,46 +412,76 @@ if [ "$(git rev-parse "$COMMIT^{tree}")" != "$EMPTY" ] && [ ! -s "$TMP/tree" ]; 
 awk -F'\t' -v d="$TMP/" -v c="${COMMIT:0:10}" "$AWKLIB"'
   NR == FNR { split($1, a, " "); if (a[2] == "blob") { bl[$2] = a[3]; if (allowed($2)) print a[3] "\t" $2 " (in the tree of " c ")\timage" >> (d "blobs") }
               print $2 >> (d "paths"); print "path in " c >> (d "paths.loc"); next }
-  $1 == "-" && ($3 in bl) && !allowed($3) { print bl[$3] "\t" $3 " (in the tree of " c ")\ttree" >> (d "blobs") }
+  $1 == "-" && ($3 in bl) && !allowed($3) && !webp($3) { print bl[$3] "\t" $3 " (in the tree of " c ")\ttree" >> (d "blobs") }
 ' "$TMP/tree" "$TMP/treebin" || die "could not read the tree (awk failed)"
 : >> "$TMP/blobs"
-LC_ALL=C git grep -I -l -E $'^(\xff\xfe|\xfe\xff)' "$COMMIT" -- . ':!.privacy-local' 2>/dev/null | sed "s/^$COMMIT://" > "$TMP/treebom"
-awk -F'\t' -v d="$TMP/" -v c="${COMMIT:0:10}" 'NR == FNR { bl[$2] = substr($1, index($1, "blob ") + 5); next } $0 in bl { print bl[$0] "\t" $0 " (in the tree of " c ")\ttext" >> (d "blobs") }' "$TMP/tree" "$TMP/treebom" || die "could not read the tree (awk failed)"
+# the tree's text files with a UTF-16 byte-order mark or a control byte: a
+# file that is UTF-16 or UTF-32 without NUL bytes is decoded and searched
+LC_ALL=C git grep -I -l -E $'^(\xff\xfe|\xfe\xff)|[\x01-\x08\x0e-\x1f\x7f]' "$COMMIT" -- . ':!.privacy-local' > "$TMP/treebom" 2>/dev/null
+[ $? -le 1 ] || die "git grep failed (the tree's UTF-16 files)"
+sed -i "s/^$COMMIT://" "$TMP/treebom" || die "could not read the tree's UTF-16 files"
+awk -F'\t' -v d="$TMP/" -v c="${COMMIT:0:10}" "$AWKLIB"'NR == FNR { bl[$2] = substr($1, index($1, "blob ") + 5); next } ($0 in bl) && !allowed($0) && !webp($0) { print bl[$0] "\t" $0 " (in the tree of " c ")\ttree" >> (d "blobs") }' "$TMP/tree" "$TMP/treebom" || die "could not read the tree (awk failed)"
 
-# 5. the blobs found above, once each: UTF-16 text is decoded and searched;
-# the images' text chunks are searched; any other binary file of the range
-# blocks unless it is approved for this push
-# kind <blob>: utf16 (with the iconv encoding), text, or binary
+# 5. the blobs found above, once each: UTF-16 and UTF-32 text is decoded and
+# searched; the images are judged by their structure; any other binary file
+# of the range blocks unless it is approved for this push
+# kind <blob>: sets KIND to utf (with the iconv encoding), text, or binary
+# (with its first four bytes); the whole blob is read, so a control byte late
+# in a file counts too. A blob that cannot be read stops the check (kind runs
+# in this shell, never in a subshell, so its die ends the check).
 kind() {
-  git cat-file blob "$1" 2>/dev/null | head -c 8000 > "$TMP/head" || true
-  local b; b=$(head -c 4 "$TMP/head" | od -An -tx1 | tr -d ' \n')
+  git cat-file blob "$1" > "$TMP/blob" 2>/dev/null || die "could not read the blob $1"
+  local b; b=$(head -c 4 "$TMP/blob" | od -An -tx1 | tr -d ' \n')
   case "$b" in
-    fffe*|feff*) echo "utf16 UTF-16"; return;;
-    ??00??00|??00) [ "${b:0:2}" != 00 ] && { echo "utf16 UTF-16LE"; return; };;
-    00??00??|00??) [ "${b:2:2}" != 00 ] && { echo "utf16 UTF-16BE"; return; };;
+    fffe0000) KIND="utf UTF-32LE"; return;;
+    0000feff) KIND="utf UTF-32BE"; return;;
+    fffe*) KIND="utf UTF-16LE"; return;;
+    feff*) KIND="utf UTF-16BE"; return;;
+    ??000000) [ "${b:0:2}" != 00 ] && { KIND="utf UTF-32LE"; return; };;
+    000000??) [ "${b:6:2}" != 00 ] && { KIND="utf UTF-32BE"; return; };;
   esac
-  if [ "$(LC_ALL=C tr -d '\000' < "$TMP/head" | wc -c)" -eq "$(wc -c < "$TMP/head")" ]; then echo text; else echo "binary $b"; fi
+  case "$b" in
+    ??00??00|??00) [ "${b:0:2}" != 00 ] && { KIND="utf UTF-16LE"; return; };;
+    00??00??|00??) [ "${b:2:2}" != 00 ] && { KIND="utf UTF-16BE"; return; };;
+  esac
+  if plain "$TMP/blob"; then KIND=text; else KIND="binary ${b:-empty}"; fi
 }
+# plain <file>: true when it has no control byte other than tab, line feed,
+# vertical tab, form feed and carriage return (and no NUL)
+plain() { [ "$(LC_ALL=C tr -d '\000-\010\016-\037\177' < "$1" | wc -c)" -eq "$(wc -c < "$1")" ]; }
 INSPECT="inspect this file and get the maintainer's approval before allowing it (then SF_PRIVACY_ALLOW_BINARY=\"<path>\" for that one push)"
 export INSPECT
 awk -F'\t' '!seen[$1 FS $3]++' "$TMP/blobs" > "$TMP/blobs1"
 : > "$TMP/images"
 while IFS="$TAB" read -r blob where how; do
-  if [ "$how" = image ]; then printf '%s\t%s\timage\n' "$blob" "$where" >> "$TMP/images"; continue; fi
-  set -- $(kind "$blob")
+  case "$how" in
+    image) printf '%s\t%s\timage\n' "$blob" "$where" >> "$TMP/images"; continue;;
+    webp|webp-approved)
+      # a README animation: its structure is judged (below), and a new or
+      # changed one needs approval
+      printf '%s\t%s\twebp\n' "$blob" "$where" >> "$TMP/images"
+      if [ "$how" = webp ]; then echo "binary file: $where: $INSPECT" >> "$HITS"
+      else echo "(binary file approved for this push by SF_PRIVACY_ALLOW_BINARY: $where)" >&2; fi
+      continue;;
+  esac
+  kind "$blob"; set -- $KIND
+  if [ "$1" = utf ]; then
+    # decoded, BOM dropped; text that decodes to control bytes is not text
+    if command -v iconv > /dev/null && iconv -f "$2" -t UTF-8 < "$TMP/blob" 2>/dev/null | LC_ALL=C sed '1s/^\xef\xbb\xbf//' > "$TMP/dec" && [ "${PIPESTATUS[0]}" -eq 0 ] && plain "$TMP/dec"; then
+      awk -v w="$where" -v e="${2%[LB]E}" -v d="$TMP/" '{ sub(/\r$/, ""); print >> (d "utf16"); print e " text of " w >> (d "utf16.loc") }' "$TMP/dec" || die "could not read a decoded file (awk failed)"
+      continue
+    fi
+    # not UTF-16 or UTF-32 after all: a binary file like any other
+    [ "$how" = text ] && how=binary
+    set -- binary "$(head -c 4 "$TMP/blob" | od -An -tx1 | tr -d ' \n')"
+  fi
   case "$1" in
-    utf16)
-      if command -v iconv > /dev/null && git cat-file blob "$blob" | iconv -f "$2" -t UTF-8 > "$TMP/dec" 2>/dev/null; then
-        awk -v w="$where" -v d="$TMP/" '{ sub(/\r$/, ""); print >> (d "utf16"); print "UTF-16 text of " w >> (d "utf16.loc") }' "$TMP/dec" || die "could not read a decoded file (awk failed)"
-      else
-        echo "UTF-16 text that could not be decoded (save it as UTF-8): $where" >> "$HITS"
-      fi;;
     text) ;; # marked binary by .gitattributes, but text: searched with the added lines
     *)
       case "$how" in
         binary)
           case "$2" in
-            # a PNG or GIF: a sprite of at most 128x128 pixels passes after its text scan (below)
+            # a PNG or GIF: a sprite of at most 128x128 pixels passes after its check (below)
             89504e47|47494638) printf '%s\t%s\tsprite\n' "$blob" "$where" >> "$TMP/images";;
             *) echo "binary file: $where: $INSPECT" >> "$HITS";;
           esac;;
@@ -436,49 +489,93 @@ while IFS="$TAB" read -r blob where how; do
       esac;;
   esac
 done < "$TMP/blobs1"
-# the images: the printable runs of each PNG tEXt, iTXt and zTXt chunk and of
-# each GIF comment and application extension (XMP), one per line, without
-# decompressing anything; a PNG or GIF outside docs/images must also be a
-# sprite of at most 128x128 pixels
+rm -f "$TMP/blob" "$TMP/dec"
+# the images, judged by their structure without decompressing anything:
+# - a PNG may hold only the IHDR, PLTE, tRNS, IDAT and IEND chunks (text,
+#   metadata and any other chunk blocks: strip it);
+# - a GIF only image frames inside its own size, colour tables, graphic
+#   control extensions and the looping extension (comments, plain text and
+#   any other extension block);
+# - a WebP (docs/images/*.webp) only the VP8, VP8L, VP8X, ALPH, ANIM and ANMF
+#   chunks, its frames inside its canvas (EXIF, XMP, ICC profiles and any
+#   other chunk block);
+# - a PNG or GIF outside docs/images must also be a sprite of at most
+#   128x128 pixels.
 if [ -s "$TMP/images" ]; then
   awk -F'\t' '!seen[$1]++ { print $1 }' "$TMP/images" | git cat-file --batch > "$TMP/batch" || die "git cat-file failed (images)"
   LC_ALL=C od -An -v -tu1 "$TMP/batch" | LC_ALL=C awk -v list="$TMP/images" -v d="$TMP/" '
     BEGIN { FS = "\t"; while ((getline l < list) > 0) { split(l, f, "\t"); if (!(f[1] in where)) { where[f[1]] = f[2]; mode[f[1]] = f[3] } }; FS = " "
-            for (i = 32; i < 256; i++) chr[i] = sprintf("%c", i); chr[127] = "" }
-    function out(s) { if (s != "") { print s >> (d "pngtext"); print "text of the image " where[sha] >> (d "pngtext.loc") } }
+            for (i = 32; i < 127; i++) chr[i] = sprintf("%c", i) }
     function bad(why) { print "image " where[sha] ": " why ": " ENVIRON["INSPECT"] >> (d "hits") }
     function sized(w, h) { if (mode[sha] == "sprite" && (w > 128 || h > 128)) bad(w "x" h " pixels, larger than a 128x128 sprite") }
-    # the printable runs of b[from..to), carried on in s
-    function runs(from, to,   i, v) { for (i = from; i < to; i++) { v = b[i]; if (v >= 32 && v != 127) s = s chr[v]; else { out(s); s = "" } } }
-    function png(   p, len, type) {
-      if (n < 24) { bad("truncated"); return }
-      sized(b[16] * 16777216 + b[17] * 65536 + b[18] * 256 + b[19], b[20] * 16777216 + b[21] * 65536 + b[22] * 256 + b[23])
+    function u32(p) { return b[p] * 16777216 + b[p + 1] * 65536 + b[p + 2] * 256 + b[p + 3] }
+    function le(p, k,   v, i) { v = 0; for (i = k - 1; i >= 0; i--) v = v * 256 + b[p + i]; return v }
+    function name(p,   i, s) { s = ""; for (i = p; i < p + 4; i++) s = s ((b[i] in chr) ? chr[b[i]] : "?"); return s }
+    function png(   p, len, type, seen) {
+      if (n < 33) { bad("truncated"); return }
+      if (name(12) != "IHDR") { bad("its first chunk is not IHDR"); return }
+      sized(u32(16), u32(20))
       for (p = 8; p + 12 <= n; p += len + 12) {
-        len = b[p] * 16777216 + b[p + 1] * 65536 + b[p + 2] * 256 + b[p + 3]
-        type = chr[b[p + 4]] chr[b[p + 5]] chr[b[p + 6]] chr[b[p + 7]]
+        len = u32(p); type = name(p + 4)
         if (p + 12 + len > n) { bad("truncated"); return }
-        if (type == "tEXt" || type == "iTXt" || type == "zTXt") { s = ""; runs(p + 8, p + 8 + len); out(s) }
+        if (type !~ /^(IHDR|PLTE|tRNS|IDAT|IEND)$/ && !(type in seen)) { seen[type] = 1; bad("a " type " chunk (only IHDR, PLTE, tRNS, IDAT and IEND are allowed: strip the others)") }
         if (type == "IEND") { if (p + 12 != n) bad("data after the end of the image"); return }
       }
       bad("truncated (no IEND chunk)")
     }
     # flag byte -> the size of the colour table that follows it
     function table(f) { return f >= 128 ? 3 * 2 ^ (f % 8 + 1) : 0 }
-    function blocks(text) { s = ""; while (p < n && b[p] != 0) { if (text) runs(p + 1, p + 1 + b[p]); p += b[p] + 1 } if (text) out(s); p++ }
-    function gif(   lab) {
+    function blocks() { while (p < n && b[p] != 0) p += b[p] + 1; p++ }
+    function gif(   lab, W, H, x, y, w, h) {
       if (n < 13) { bad("truncated"); return }
-      sized(b[6] + 256 * b[7], b[8] + 256 * b[9])
+      W = le(6, 2); H = le(8, 2); sized(W, H)
       p = 13 + table(b[10])
       while (p < n) {
         if (b[p] == 59) { if (p + 1 != n) bad("data after the end of the image"); return }
-        if (b[p] == 33) { lab = b[p + 1]; p += 2; blocks(lab == 254 || lab == 255); continue }
-        if (b[p] == 44) { p += 10 + table(b[p + 9]) + 1; blocks(0); continue }
+        if (b[p] == 33) {
+          lab = b[p + 1]
+          if (lab == 255 && b[p + 2] == 11 && p + 14 <= n && name(p + 3) name(p + 7) == "NETSCAPE" && b[p + 11] == 50 && b[p + 12] == 46 && b[p + 13] == 48) ;
+          else if (lab != 249) bad("an extension block of type " lab " (only graphic control and the NETSCAPE2.0 looping extension are allowed: strip the others, comments included)")
+          p += 2; blocks(); continue
+        }
+        if (b[p] == 44) {
+          if (p + 10 > n) break
+          x = le(p + 1, 2); y = le(p + 3, 2); w = le(p + 5, 2); h = le(p + 7, 2)
+          if (x + w > W || y + h > H) bad("a frame of " w "x" h " at " x "," y ", outside its " W "x" H " size")
+          p += 10 + table(b[p + 9]) + 1; blocks(); continue
+        }
         bad("not a valid GIF file"); return
       }
       bad("truncated (no trailer)")
     }
+    function webpimg(   p, len, type, end, q, sl, W, H, fl, seen) {
+      if (n < 20 || name(8) != "WEBP") { bad("not a WebP file"); return }
+      if (le(4, 4) + 8 != n) { bad(le(4, 4) + 8 < n ? "data after the end of the image" : "truncated"); return }
+      W = -1
+      for (p = 12; p < n; p += 8 + len + len % 2) {
+        if (p + 8 > n) { bad("truncated"); return }
+        type = name(p); len = le(p + 4, 4)
+        if (p + 8 + len > n) { bad("truncated"); return }
+        if (type == "VP8X") {
+          if (len < 10) { bad("truncated"); return }
+          fl = b[p + 8]; W = le(p + 12, 3) + 1; H = le(p + 15, 3) + 1
+          if (int(fl / 32) % 2 || int(fl / 8) % 2 || int(fl / 4) % 2) bad("its header announces an ICC profile, EXIF or XMP metadata (strip them)")
+        } else if (type == "ANMF") {
+          if (len < 16) { bad("truncated"); return }
+          if (W >= 0 && (le(p + 8, 3) * 2 + le(p + 14, 3) + 1 > W || le(p + 11, 3) * 2 + le(p + 17, 3) + 1 > H)) bad("a frame outside its " W "x" H " canvas")
+          end = p + 8 + len
+          for (q = p + 24; q < end; q += 8 + sl + sl % 2) {
+            if (q + 8 > end) { bad("truncated"); return }
+            sl = le(q + 4, 4)
+            if (q + 8 + sl > end) { bad("truncated"); return }
+            if (name(q) !~ /^(VP8 |VP8L|ALPH)$/ && !(("frame " name(q)) in seen)) { seen["frame " name(q)] = 1; bad("a " name(q) " chunk in a frame (only VP8, VP8L and ALPH are allowed)") }
+          }
+        } else if (type !~ /^(VP8 |VP8L|ALPH|ANIM)$/ && !(type in seen)) { seen[type] = 1; bad("a " type " chunk (only VP8, VP8L, VP8X, ALPH, ANIM and ANMF are allowed: strip the others)") }
+      }
+    }
     function image() {
-      if (n >= 8 && b[0] == 137 && b[1] == 80 && b[2] == 78 && b[3] == 71) png()
+      if (mode[sha] == "webp") { if (n >= 4 && name(0) == "RIFF") webpimg(); else bad("not a WebP file") }
+      else if (n >= 8 && b[0] == 137 && b[1] == 80 && b[2] == 78 && b[3] == 71) png()
       else if (mode[sha] == "sprite" && n >= 6 && b[0] == 71 && b[1] == 73 && b[2] == 70 && b[3] == 56) gif()
       else bad("not a PNG file")
       split("", b)
@@ -487,7 +584,7 @@ if [ -s "$TMP/images" ]; then
       for (j = 1; j <= NF; j++) {
         v = $j
         if (state == 0) {
-          if (v != 10) { hdr = hdr chr[v]; continue }
+          if (v != 10) { hdr = hdr sprintf("%c", v); continue }
           split(hdr, h, " "); sha = h[1]; size = h[3] + 0; hdr = ""; n = 0
           if (h[2] != "blob") bad("could not be read")
           else if (size == 0) { image(); state = 2 }
@@ -505,7 +602,6 @@ check() {
   on tree "the tree of ${COMMIT:0:10}" line_rules own_words
   on added "the added lines" line_rules own_words
   on utf16 "the UTF-16 files" line_rules own_words
-  on pngtext "the image text chunks" line_rules own_words
   on msgs "the messages" line_rules own_words
   on paths "the file paths" name_rules own_words
   on names "the names" own_words

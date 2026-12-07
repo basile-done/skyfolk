@@ -89,11 +89,14 @@ better than the whole screen scaled down, since the pixel art stays sharp.
 The scripts never write into `docs/images/` by themselves: an approved frame or
 loop is copied there by hand, then `bash tools/privacy-check.sh` must print
 nothing under "MUST BE EMPTY". A `.webp` is not one of the image kinds the
-check passes on its own, so each new or changed loop is inspected (its frames
-and its chunks: only `VP8X`, `ANIM`, `ANMF`, no `EXIF` or `XMP`) and approved
-for its push (`SF_PRIVACY_ALLOW_BINARY`). Once in the repository, the
-check's tree search skips `docs/images/*.webp`, as it skips the PNGs, so
-random bytes in a loop cannot match a word of `.privacy-local`.
+check passes on its own, so each new or changed loop is inspected (its
+frames, by eye) and approved for its push (`SF_PRIVACY_ALLOW_BINARY`). The
+check itself reads its chunks, approved or not: only `VP8X`, `ANIM`, `ANMF`
+(holding `VP8 `, `VP8L`, `ALPH`), `VP8 `, `VP8L` and `ALPH` pass, every frame
+inside the canvas; `EXIF`, `XMP `, `ICCP` or any other chunk blocks, so strip
+them. Its compressed frame data is never searched as text, so random bytes in
+a loop cannot match a word of `.privacy-local`; once in the repository, the
+tree search skips `docs/images/*.webp` as it skips the PNGs.
 
 The same tokens work on a real dashboard: open it with
 `#sf_preview=<tokens>` at the end of the address.
@@ -132,21 +135,35 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
 - for an annotated tag, its message, tagger name and tagger e-mail (the same
   rules);
 - the pushed ref names (against your own words, below);
-- text in UTF-16 (decoded with `iconv`) as text, and the metadata text of
-  the images (PNG `tEXt`, `iTXt`, `zTXt` chunks; GIF comment and
-  application extensions; their ASCII strings) allowed in
-  `docs/images/*.png`, and of sprites: a PNG or GIF of **at most 128×128
-  pixels** (read from its header) passes without approval once that scan
-  is clean.
+- text in UTF-16 or UTF-32 (with or without a byte-order mark; decoded with
+  `iconv`) as text; a file that only looks like it (it decodes to control
+  characters, or does not decode) is a binary file;
+- the structure of the images allowed in `docs/images/*.png`, and of
+  sprites: a PNG or GIF of **at most 128×128 pixels** (read from its header)
+  passes without approval when it holds only what draws the picture. A PNG
+  may hold only the `IHDR`, `PLTE`, `tRNS`, `IDAT` and `IEND` chunks: text
+  (`tEXt`, `iTXt`, `zTXt`, compressed or not), `eXIf`, content credentials
+  (`caBX`) and any other chunk block, so strip them before committing. A GIF
+  may hold only frames inside its own size, colour tables, graphic control
+  extensions and the `NETSCAPE2.0` looping extension: a comment, a plain text
+  or any other extension blocks. A truncated image, or data after its end,
+  blocks too. The README animations, `docs/images/*.webp`, are judged the
+  same way (above, "README screenshots") and also need approval.
 
 **Any other binary file** (a larger image included) added or changed by the new commits blocks the
-push, naming it. It is inspected before anyone approves it: for an image,
+push, naming it. A file is binary when it holds a control byte (a NUL, or
+any other below a space except tab, line feed, vertical tab, form feed and
+carriage return, or DEL) anywhere in it, whatever `.gitattributes` says
+and however late in the file. It is inspected before anyone approves it: for an image,
 the picture itself (no visible host names, URLs, device, entity or dashboard
 names) and its metadata; for another binary, what the file is. The
 inspection is reported to the maintainer, who then approves that file for
 that one push only, by listing its path (blank-separated) in
 `SF_PRIVACY_ALLOW_BINARY`, for example
 `SF_PRIVACY_ALLOW_BINARY="docs/guide.pdf" git push`. There is no blanket switch.
+An approved file is still searched as text, like any added line (only the
+images above are judged by their structure instead), so a word of yours in it
+still blocks.
 
 Known and deliberate:
 
@@ -154,6 +171,9 @@ Known and deliberate:
 - The PGP or SSH signature block of a tag message is not searched (it is not text anyone wrote).
 - `tools/privacy-check.sh` does not search its own contents (its rules would match themselves); its changes are read in review.
 - A commit message trailer that carries an e-mail address other than a noreply address blocks the push, by design.
+- The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
+- A hit prints at most the first 200 characters of its line, and only the first 1000 bytes of a line are kept while checking: on a very long line (a minified file) the hit may be further along than what is printed.
+- Exit status: 1 means the check ran and found something; 2 means it could not run (a bad range, an unreadable file or blob, counts that do not agree, an invalid word list). The hook blocks on both, and says "could not run (exit 2)" for the second.
 
 Deleting a remote branch is not checked. An invalid regular expression in
 `.privacy-local` blocks the push (the message names its line number). A

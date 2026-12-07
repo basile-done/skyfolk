@@ -92,7 +92,10 @@ function repo({ local = LOCAL, stub = false, first = "a clean start\n", check = 
   return r;
 }
 const branch = (r, sha, name = "main") => `refs/heads/${name} ${sha} refs/heads/${name} ${r.base}\n`;
-const blocked = (p) => { assert.equal(p.status, 1, p.out); assert.match(p.out, /BLOCKED/); };
+// blocked: the check ran and found something (exit 1); crashed: the check
+// could not run (exit 2), which blocks the push too but is not a finding
+const blocked = (p) => { assert.equal(p.status, 1, p.out); assert.match(p.out, /BLOCKED/); assert.doesNotMatch(p.out, /could not run/, p.out); };
+const crashed = (p, re) => { assert.equal(p.status, 1, p.out); assert.match(p.out, /could not run \(exit 2\)/, p.out); if (re) assert.match(p.out, re); };
 
 // ---- the hook's ranges (stand-in check) ----
 
@@ -397,33 +400,214 @@ function png(chunks = [], size = 1) {
     chunk("IDAT", zlib.deflateSync(Buffer.from([0, 0]))), chunk("IEND", Buffer.alloc(0))]);
 }
 
-test("the images in docs/images: their text chunks are checked", { skip }, () => {
+// the images in docs/images and the sprites: only the chunks that draw the
+// picture; everything else (text, metadata, comments) blocks
+test("a PNG may hold only IHDR, PLTE, tRNS, IDAT and IEND: text, compressed text and metadata chunks block", { skip }, () => {
   const r1 = repo();
-  assert.equal(r1.push(branch(r1, r1.commit("docs/images/a.png", png([["tEXt", "Software\0painter"]])))).status, 0);
-  const r2 = repo();
-  const p2 = r2.push(branch(r2, r2.commit("docs/images/a.png", png([["tEXt", `Author\0Ana ${WORD}`]]))));
-  blocked(p2);
-  assert.match(p2.out, /text of the image docs\/images\/a\.png .*: Ana /);
+  assert.equal(r1.push(branch(r1, r1.commit("docs/images/a.png", png([["PLTE", "\0\0\0"], ["tRNS", "\0"]])))).status, 0);
+  for (const [type, data] of [["tEXt", "Software\0painter"], ["zTXt", "Author\0\0" + zlib.deflateSync(Buffer.from(WORD)).toString("latin1")],
+    ["iTXt", "Author\x00\x01\x00\x00\x00" + zlib.deflateSync(Buffer.from(WORD)).toString("latin1")], ["caBX", "made by some tool"], ["eXIf", "MM\0*"]]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("docs/images/a.png", png([[type, data]]))));
+    blocked(p);
+    assert.match(p.out, new RegExp(`image docs/images/a\\.png .*a ${type} chunk \\(only IHDR, PLTE, tRNS, IDAT and IEND`), type);
+  }
   const r3 = repo();
   const p3 = r3.push(branch(r3, r3.commit("docs/images/b.png", "not an image\n")));
   blocked(p3);
   assert.match(p3.out, /image docs\/images\/b\.png .*not a PNG file/);
+  // truncated: cut inside the IDAT chunk, or without its IEND chunk
+  const whole = png();
+  for (const [cut, re] of [[whole.length - 16, /truncated/], [whole.length - 12, /truncated \(no IEND chunk\)/]]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("docs/images/c.png", whole.subarray(0, cut))));
+    blocked(p);
+    assert.match(p.out, new RegExp(`image docs/images/c\\.png .*${re.source}`));
+  }
+  const r4 = repo();
+  const p4 = r4.push(branch(r4, r4.commit("docs/images/d.png", Buffer.concat([whole, Buffer.from("extra")]))));
+  blocked(p4);
+  assert.match(p4.out, /data after the end of the image/);
 });
 
-test("a sprite of at most 128x128 passes elsewhere; a larger image blocks", { skip }, () => {
+// a GIF of w x h with the given extension blocks (label, bytes) before one
+// frame [x, y, fw, fh]
+function gif(w, h, { ext = [], frame = [0, 0, w, h], trailer = true } = {}) {
+  const u16 = (v) => [v & 255, v >> 8];
+  const bytes = [...Buffer.from("GIF89a", "latin1"), ...u16(w), ...u16(h), 0x80, 0, 0, 0, 0, 0, 255, 255, 255];
+  for (const [label, data] of ext) bytes.push(0x21, label, data.length, ...data, 0);
+  const [x, y, fw, fh] = frame;
+  bytes.push(0x2c, ...u16(x), ...u16(y), ...u16(fw), ...u16(fh), 0, 2, 2, 0x4c, 0x01, 0);
+  if (trailer) bytes.push(0x3b);
+  return Buffer.from(bytes);
+}
+const NETSCAPE = [...Buffer.from("NETSCAPE2.0", "latin1")];
+
+test("a sprite of at most 128x128 passes elsewhere; a larger image, a frame outside it or a GIF comment blocks", { skip }, () => {
   const r1 = repo();
   assert.equal(r1.push(branch(r1, r1.commit("src/sprites/cat.png", png([], 16)))).status, 0);
   const r2 = repo();
   const p2 = r2.push(branch(r2, r2.commit("src/sprites/big.png", png([], 200))));
   blocked(p2);
   assert.match(p2.out, /image src\/sprites\/big\.png .*200x200 pixels.*inspect this file/);
+  // a GIF with a graphic control extension and the looping extension passes
+  const ok = gif(16, 16, { ext: [[0xf9, [4, 0, 10, 0, 0]], [0xff, NETSCAPE]] });
+  const r3 = repo();
+  assert.equal(r3.push(branch(r3, r3.commit("src/sprites/cat.gif", ok))).status, 0, "a clean GIF");
+  for (const [name, data, re] of [
+    ["big", gif(200, 16), /200x16 pixels, larger than a 128x128 sprite/],
+    ["frame", gif(16, 16, { frame: [0, 0, 400, 400] }), /a frame of 400x400 at 0,0, outside its 16x16 size/],
+    ["shifted", gif(16, 16, { frame: [10, 10, 16, 16] }), /a frame of 16x16 at 10,10, outside its 16x16 size/],
+    ["comment", gif(16, 16, { ext: [[0xfe, [...Buffer.from(`by ${WORD}`)]]] }), /an extension block of type 254/],
+    ["xmp", gif(16, 16, { ext: [[0xff, [...Buffer.from("XMP DataXMP")]]] }), /an extension block of type 255/],
+    ["cut", gif(16, 16, { trailer: false }), /truncated \(no trailer\)/],
+  ]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit(`src/sprites/${name}.gif`, data)));
+    blocked(p);
+    assert.match(p.out, new RegExp(`image src/sprites/${name}\\.gif .*${re.source}`), name);
+  }
+});
+
+// an animated WebP of w x h: VP8X, ANIM, then one ANMF frame [x, y, fw, fh]
+// holding the given sub-chunks, then any extra top-level chunks
+function webp(w, h, { frame = [0, 0, w, h], sub = [["VP8 ", "frame data"]], extra = [], flags = 0x12 } = {}) {
+  const u24 = (v) => [v & 255, (v >> 8) & 255, v >> 16];
+  const chunk = (type, data) => {
+    const b = Buffer.from(data);
+    const head = Buffer.alloc(8); head.write(type, 0, "latin1"); head.writeUInt32LE(b.length, 4);
+    return Buffer.concat([head, b, Buffer.alloc(b.length % 2)]);
+  };
+  const [x, y, fw, fh] = frame;
+  const anmf = Buffer.concat([Buffer.from([...u24(x / 2), ...u24(y / 2), ...u24(fw - 1), ...u24(fh - 1), 100, 0, 0, 0]),
+    ...sub.map(([t, d]) => chunk(t, d))]);
+  const body = Buffer.concat([Buffer.from("WEBP", "latin1"), chunk("VP8X", [flags, 0, 0, 0, ...u24(w - 1), ...u24(h - 1)]),
+    chunk("ANIM", [0, 0, 0, 0, 0, 0]), chunk("ANMF", anmf), ...extra.map(([t, d]) => chunk(t, d))]);
+  const head = Buffer.alloc(8); head.write("RIFF", 0, "latin1"); head.writeUInt32LE(body.length, 4);
+  return Buffer.concat([head, body]);
+}
+
+test("a README WebP: a new or changed one needs approval, and only the chunks that draw it pass even then", { skip }, () => {
+  // random-looking frame data that happens to hold a word is not text
+  const clean = webp(64, 32, { sub: [["ALPH", "alpha"], ["VP8 ", `frame ${WORD} data`]] });
+  const r1 = repo();
+  const h1 = r1.commit("docs/images/loop.webp", clean);
+  const p1 = r1.push(branch(r1, h1));
+  blocked(p1);
+  assert.match(p1.out, /binary file: docs\/images\/loop\.webp .*inspect this file/);
+  assert.doesNotMatch(p1.out, /added in/);
+  const ok = r1.push(branch(r1, h1), { SF_PRIVACY_ALLOW_BINARY: "docs/images/loop.webp" });
+  assert.equal(ok.status, 0, ok.out);
+  // once in the tree, an unchanged WebP is neither searched nor judged again
+  const h2 = r1.commit("README.md", "more\n");
+  const p2 = r1.push(`refs/heads/main ${h2} refs/heads/main ${h1}\n`);
+  assert.equal(p2.status, 0, p2.out);
+  for (const [name, data, re] of [
+    ["exif", webp(64, 32, { extra: [["EXIF", `Make ${WORD}`]] }), /a EXIF chunk \(only VP8, VP8L, VP8X, ALPH, ANIM and ANMF/],
+    ["xmp", webp(64, 32, { extra: [["XMP ", "<x:xmpmeta/>"]], flags: 0x16 }), /announces an ICC profile, EXIF or XMP/],
+    ["iccp", webp(64, 32, { extra: [["ICCP", "profile"]] }), /a ICCP chunk/],
+    ["inframe", webp(64, 32, { sub: [["VP8 ", "x"], ["EXIF", "y"]] }), /a EXIF chunk in a frame/],
+    ["outside", webp(64, 32, { frame: [32, 0, 64, 32] }), /a frame outside its 64x32 canvas/],
+    ["cut", clean.subarray(0, clean.length - 4), /truncated/],
+    ["tail", Buffer.concat([clean, Buffer.from("tail")]), /data after the end of the image/],
+    ["notwebp", Buffer.from("RIFF\0\0\0\0AVI LIST"), /not a WebP file/],
+  ]) {
+    const r = repo();
+    const f = `docs/images/${name}.webp`;
+    const p = r.push(branch(r, r.commit(f, data)), { SF_PRIVACY_ALLOW_BINARY: f });
+    blocked(p);
+    assert.match(p.out, new RegExp(`image docs/images/${name}\\.webp .*${re.source}`), name);
+  }
+});
+
+test("binaries git would call text: a diff attribute, or a control byte after the first 8000 bytes, still block", { skip }, () => {
+  const r = repo();
+  r.commit(".gitattributes", "*.dat diff\n");
+  const p = r.push(branch(r, r.commit("data/a.dat", Buffer.from([0, 1, 2, 3, 0, 255, 0]))));
+  blocked(p);
+  assert.match(p.out, /binary file: data\/a\.dat .*inspect this file/);
+  const r2 = repo();
+  const late = Buffer.concat([Buffer.from("x".repeat(9000) + "\n"), Buffer.from([1, 2, 3, 0x7f, 10])]);
+  const p2 = r2.push(branch(r2, r2.commit("data/late.bin", late)));
+  blocked(p2);
+  assert.match(p2.out, /binary file: data\/late\.bin .*inspect this file/);
+});
+
+test("an approved binary is still searched as text", { skip }, () => {
+  const r = repo();
+  const head = r.commit("docs/guide.bin", Buffer.concat([Buffer.from([0, 1, 2, 0]), Buffer.from(`\nby ${WORD}\n`)]));
+  const p = r.push(branch(r, head), { SF_PRIVACY_ALLOW_BINARY: "docs/guide.bin" });
+  blocked(p);
+  assert.match(p.out, /added in [0-9a-f]{10} docs\/guide\.bin: by zarnokwip/);
+  assert.match(p.out, /approved for this push/);
+});
+
+test("UTF-32 is decoded and checked; text that only looks like UTF-16 or UTF-32 is a binary file", { skip }, () => {
+  const utf32 = (s, le, bom) => {
+    const cps = [...(bom ? "﻿" : ""), ...s].map((c) => c.codePointAt(0));
+    const b = Buffer.alloc(cps.length * 4);
+    cps.forEach((v, i) => (le ? b.writeUInt32LE(v, i * 4) : b.writeUInt32BE(v, i * 4)));
+    return b;
+  };
+  for (const [le, bom] of [[true, true], [false, true], [true, false], [false, false]]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("notes.txt", utf32(`see ${WORD}\n`, le, bom))));
+    blocked(p);
+    assert.match(p.out, /UTF-32 text of notes\.txt .*: see zarnokwip/, `le ${le}, bom ${bom}`);
+  }
+  // a byte-order mark, then bytes that decode to control characters
+  for (const data of [Buffer.from([0xff, 0xfe, 1, 0, 2, 0, 3, 0]), Buffer.from([0x41, 0, 1, 0, 2, 0]), Buffer.from([0xff, 0xfe, 0, 0, 1, 0, 0, 0])]) {
+    const r = repo();
+    const p = r.push(branch(r, r.commit("data/fake.bin", data)));
+    blocked(p);
+    assert.match(p.out, /binary file: data\/fake\.bin .*inspect this file/, data.toString("hex"));
+  }
+  // UTF-16 text in the tree only, without a NUL byte (every character above U+00FF)
+  const r2 = repo();
+  const cyr = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("Привет", "utf16le")]);
+  const h1 = r2.commit("notes.txt", cyr);
+  r2.git(["update-ref", "refs/remotes/origin/main", h1]);
+  const p2 = r2.push(`refs/heads/main ${r2.commit("b.txt", "clean\n")} refs/heads/main ${h1}\n`);
+  assert.equal(p2.status, 0, p2.out);
+});
+
+test("a file that becomes a symbolic link passes; a change in the counts stops the check (exit 2)", { skip }, () => {
+  const r = repo();
+  r.commit("a.txt", "clean\n");
+  const link = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.dir, input: "README.md", env: baseEnv() }).toString().trim();
+  r.git(["update-index", "--cacheinfo", `120000,${link},a.txt`]);
+  r.git(["commit", "-q", "-m", "a.txt becomes a link"]);
+  const head = r.git(["rev-parse", "HEAD"]);
+  const p = r.push(branch(r, head));
+  assert.equal(p.status, 0, p.out);
+  // the same push with the check counting one diff too many
+  const r2 = repo({ check: (t) => { assert.ok(t.includes("raw++; split")); return t.replace("raw++; split", "raw += 2; split"); } });
+  crashed(r2.push(branch(r2, r2.commit("a.txt", "clean\n"))), /do not agree/);
+});
+
+test("a blob that cannot be read stops the check (exit 2), never passes as text", { skip }, () => {
+  const r = repo({ check: (t) => { assert.ok(t.includes('git cat-file blob "$1" >')); return t.replace('git cat-file blob "$1" >', 'git cat-file blob "0000000000000000000000000000000000000001" >'); } });
+  crashed(r.push(branch(r, r.commit("data/a.bin", Buffer.from([0, 1, 2])))), /could not read the blob/);
+});
+
+test("a hit on a very long line is quick and printed short", { skip }, () => {
+  const r = repo();
+  const line = "var a=1;".repeat(400000) + ` ${WORD}\n`;
+  const t0 = Date.now();
+  const p = r.push(branch(r, r.commit("dist/big.js", line)));
+  const secs = (Date.now() - t0) / 1000;
+  blocked(p);
+  const hits = p.out.split("\n").filter((l) => l.startsWith("added in") || l.startsWith("dist/big.js"));
+  assert.ok(hits.length >= 1 && hits.every((l) => l.length <= 200), hits.map((l) => l.length).join());
+  console.log(`# a 3.2 MB line checked in ${secs.toFixed(1)} s`);
+  assert.ok(secs < 60, `${secs} s`);
 });
 
 test("exemptions are judged per address, any case; only the documentation example domains", { skip }, () => {
-  const ok = ["docs@example.com and x@example.org", `${NOREPLY} and noreply@github.com`, "@media print { a { color: red } }"];
+  const ok = ["docs@example.com and x@example.org", `${NOREPLY} and noreply@github.com`, "@media print { a { color: red } }", "@import url(a.css);"];
   const r = repo();
   assert.equal(r.push(branch(r, r.commit("a.txt", ok.join("\n") + "\n"))).status, 0);
-  for (const line of [`${NOREPLY} ${BADMAIL}`, `@media x ${BADMAIL}`, BADMAIL.toUpperCase(), ["x", "example.io"].join("@"), `localhost and http://${["nas", "lan"].join(".")}/`]) {
+  for (const line of [`${NOREPLY} ${BADMAIL}`, `@media x ${BADMAIL}`, ["ana", "media.ro"].join("@"), ["x", "import.com"].join("@"), BADMAIL.toUpperCase(), ["x", "example.io"].join("@"), `localhost and http://${["nas", "lan"].join(".")}/`]) {
     const r2 = repo();
     const p = r2.push(branch(r2, r2.commit("a.txt", `${line}\n`)));
     blocked(p);
