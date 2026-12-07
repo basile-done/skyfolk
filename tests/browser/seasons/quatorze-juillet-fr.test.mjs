@@ -81,27 +81,27 @@ describe("Le 14 juillet", () => {
 
   h.test("day, night: soft fireworks; never more than two bursts, slow sparks, a faint bloom, all under the weather strip", async (p) => {
     await until(p, () => T.decor("crowd").length >= 1, null, 15000);
-    await until(p, () => document.querySelector('#skyfolk-show [data-qj="spark"]'), null, 30000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-fw="spark"]'), null, 30000);
     const r = await p.evaluate(async () => {
       const out = { most: 0, short: 0, bloom: 0, above: 0, sparks: 0, loose: 0, fast: 0 };
       const t0 = performance.now();
       while (performance.now() - t0 < 20000) {
-        const line = sfTest.KEEP.y, sparks = [...document.querySelectorAll('#skyfolk-show [data-qj="spark"]')];
+        const line = sfTest.KEEP.y, sparks = [...document.querySelectorAll('#skyfolk-show [data-fw="spark"]')];
         out.sparks += sparks.length;
-        out.most = Math.max(out.most, new Set(sparks.map((s) => s.dataset.b)).size);
+        out.most = Math.max(out.most, new Set(sparks.map((s) => s.dataset.fwId)).size);
         for (const s of sparks) {
           for (const a of s.getAnimations()) if (a.effect.getTiming().duration < 1500) out.short++;
           if (+getComputedStyle(s).opacity > 0.05 && __rect(s).top < line) out.above++;
         }
-        for (const b of document.querySelectorAll('#skyfolk-show [data-qj="bloom"]')) for (const a of b.getAnimations()) {
+        for (const b of document.querySelectorAll('#skyfolk-show [data-fw="bloom"]')) for (const a of b.getAnimations()) {
           const ks = a.effect.getKeyframes(), d = a.effect.getTiming().duration;
           out.bloom = Math.max(out.bloom, ...ks.map((k) => +k.opacity));
           for (let i = 1; i < ks.length; i++) if (Math.abs(ks[i].opacity - ks[i - 1].opacity) > 0.05 && (ks[i].computedOffset - ks[i - 1].computedOffset) * d < 400) out.fast++;
         }
-        // Every piece of the fireworks (rocket, trail, bloom, spark, tail) under the line and fixed to the screen.
-        for (const e of document.querySelectorAll("#skyfolk-show [data-qj]")) {
+        // Every piece of the shared fireworks (rocket, trail, bloom, spark, tail, puff) under the line and fixed to the screen.
+        for (const e of document.querySelectorAll("#skyfolk-show [data-fw]")) {
           if (!("sfFixed" in e.dataset)) out.loose++;
-          if (e.dataset.qj !== "spark" && +getComputedStyle(e).opacity > 0.05 && __rect(e).top < line) out.above++;
+          if (e.dataset.fw !== "spark" && +getComputedStyle(e).opacity > 0.05 && __rect(e).top < line) out.above++;
         }
         await new Promise((res) => setTimeout(res, 100));
       }
@@ -120,18 +120,18 @@ describe("Le 14 juillet", () => {
     await until(p, () => T.decor("crowd").length >= 1, null, 15000);
     assert.equal(await p.evaluate(async () => {
       let n = 0;
-      for (let i = 0; i < 120; i++) { n += document.querySelectorAll("#skyfolk-show [data-qj]").length; await new Promise((r) => setTimeout(r, 100)); }
+      for (let i = 0; i < 120; i++) { n += document.querySelectorAll("#skyfolk-show [data-fw]").length; await new Promise((r) => setTimeout(r, 100)); }
       return n;
     }), 0);
   }, { mode: "window", cfg: cfg("day", { condition: "lightning-rainy", phase: "night", rising: false }), timeout: T_OUT });
 
   h.test("day, night in fog: soft glows instead of sparks", async (p) => {
-    await until(p, () => document.querySelector('#skyfolk-show [data-qj="glow"]'), null, 30000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-fw="glow"]'), null, 30000);
     const r = await p.evaluate(async () => {
       const out = { sparks: 0, peak: 0, fast: 0 };
       for (let i = 0; i < 60; i++) {
-        out.sparks += document.querySelectorAll('#skyfolk-show [data-qj="spark"]').length;
-        for (const g of document.querySelectorAll('#skyfolk-show [data-qj="glow"]')) for (const a of g.getAnimations()) {
+        out.sparks += document.querySelectorAll('#skyfolk-show [data-fw="spark"]').length;
+        for (const g of document.querySelectorAll('#skyfolk-show [data-fw="glow"]')) for (const a of g.getAnimations()) {
           const ks = a.effect.getKeyframes(), d = a.effect.getTiming().duration;
           out.peak = Math.max(out.peak, ...ks.map((k) => +k.opacity));
           for (let j = 1; j < ks.length; j++) if (Math.abs(ks[j].opacity - ks[j - 1].opacity) > 0.05 && (ks[j].computedOffset - ks[j - 1].computedOffset) * d < 400) out.fast++;
@@ -162,7 +162,7 @@ describe("Le 14 juillet", () => {
   h.test("day, night at 390 px without cards: the watchers stand at the bottom edge and the sparks still open", async (p) => {
     await install(p);
     await until(p, () => __seen("man").length > 0, null, 15000);
-    await until(p, () => document.querySelector('#skyfolk-show [data-qj="spark"]'), null, 30000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-fw="spark"]'), null, 30000);
     assert.equal(await p.evaluate(() => T.decor("crowd").length), 0);
   }, { mode: "window", viewport: PHONE, query: { tiles: "0" }, cfg: cfg("day", { condition: "clear-night", phase: "night", rising: false }), timeout: T_OUT });
 
