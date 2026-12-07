@@ -158,14 +158,25 @@ const SEAT_ROW = 5;
 // The beach in a card's corner, 36 × 10: sand on the left, then the sea;
 // calm (0), rough (1), grey in fog (2). The water starts at SAND; it stands
 // as high as the swimmer's waist line (WAIST) when the swimmer is in it.
-const SAND = 10, BEACH_H = 10;
+// The rough sea: tall peaked waves with white caps and spray, a dark body
+// streaked with foam, and surf breaking on the sand.
+const SAND = 10, BEACH_H = 10, CREST = [3, 2, 1, 0, 1, 2];
 const BEACH = [0, 1, 2].map((f) => Array.from({ length: BEACH_H }, (_, y) => Array.from({ length: 36 }, (_, x) => {
   const bottom = BEACH_H - 1;
   if (x < SAND) return y >= bottom - Math.floor((SAND - 1 - x) / 4) ? (y === bottom || (x + y) % 5 ? "t" : "T") : ".";
-  const top = f === 1 ? 1 : 3, light = f === 2 ? "F" : "v", deep = f === 2 ? "f" : "u";
-  if (y < top) return f === 1 && y === top - 1 && x % 7 === 3 ? "n" : ".";
-  if (y === top) return (x + 2 * f) % 5 === 0 ? "n" : f === 1 && x % 4 === 1 ? "." : light;
-  if (f === 1 && y === top + 1 && x % 6 === 2) return "n";
+  if (f === 1) {
+    const i = x - SAND, top = CREST[i % 6];
+    if (y < top) return ".";
+    if (y === top) return top <= 1 ? "n" : "g";
+    if (y === top + 1) return top === 0 ? "n" : "v";
+    if (y === top + 2 && top <= 1) return "v";
+    if (i < 2 && y >= bottom - 2) return "n"; // surf on the sand
+    if ((y === 5 && (i + 1) % 9 < 3) || (y === 7 && (i + 5) % 9 < 2)) return "g";
+    return "u";
+  }
+  const top = 3, light = f === 2 ? "F" : "v", deep = f === 2 ? "f" : "u";
+  if (y < top) return ".";
+  if (y === top) return (x + 2 * f) % 5 === 0 ? "n" : light;
   return y >= bottom - 1 ? deep : y === top + 1 ? light : f === 2 ? "F" : "g";
 }).join("")));
 // The broom, 7 × 16, leaning on the wall: the stick, then the bristles.
@@ -355,7 +366,7 @@ async function walkPast(run, ctx, lead, follow, o = {}) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), look = LOOKS.of(ctx), cycle = o.cycle || 480;
   const p = cardPass(run, { sprite: S[lead], name: WHO[lead].name, side: run.pdaSide, look, speed: o.speed || 48, cycle, dress: (el) => dress(run, el, look, lead) });
-  const rockets = o.rockets ? volley(run, ctx, [actorNamed(run, WHO[lead].name)], { n: o.rockets, wait: 2600 }) : null;
+  const rockets = o.rockets ? volley(run, ctx, [actorNamed(run, WHO[lead].name)], { n: o.rockets, wait: 2600, ...o.fw }) : null;
   if (!follow) { await Promise.all([p, rockets]); return true; }
   const el = run.actor(S[follow], WHO[follow].name);
   dress(run, el, look, follow);
@@ -487,8 +498,10 @@ async function noise(run, ctx, p) {
   await run.sleep(1200);
   return true;
 }
-// 1 Jan, small hours: the guest walks home; one rocket in the window's first walk.
-const home = (run, ctx, p) => walkPast(run, ctx, "guest", null, { rockets: p.rockets });
+// 1 Jan, small hours: the guest walks home; one rocket in the window's first
+// walk, a late one: a soft willow in pale blue and lilac, quieter than midnight's.
+const LATE_SKY = [["#7bc8f6", "#b9a6e0"]];
+const home = (run, ctx, p) => walkPast(run, ctx, "guest", null, { rockets: p.rockets, fw: { colours: LATE_SKY, shape: ["willow"] } });
 // 1 Jan in the morning: the child waits with the towel; the swimmer runs
 // into the sea, splashes, runs out and is wrapped up; in a storm only to
 // the knees and straight back; a shiver in the cold.
@@ -521,7 +534,8 @@ async function swim(run, ctx) {
     if (sw.shiver) {
       if (!(await C.hold([[kid, STAND, 1], [s, [TOWEL, SHIVER], -1]], 1600, 110))) return;
     } else if (!(await C.hold([[kid, STAND, 1], [s, TOWEL, -1]], 1400))) return;
-    await Promise.all([kid, s].map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, g, g.x0)).then((ok) => ok && (C.pose(a, a === s ? TOWEL : STAND, -1), C.exit(a, -1)))));
+    // back along the card and off it with the shared hop out, the swimmer still in the towel
+    await Promise.all([kid, s].map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, g, g.x0)).then((ok) => ok && (a === s ? C.jump(a, -a.w, a.y + 100, 90, TOWEL) : C.exit(a, -1)))));
   });
   await run.sleep(1200);
   return true;
@@ -575,7 +589,7 @@ defineSeason({
     decor: { name: "the table", id: "pda-table", min: 1 },
   },
   internals: {
-    ART, PDA_PAL, PEOPLE, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, BROOM, WISH, RAISIN_AT, PDA_SKY, SAND, SEAT_ROW,
+    ART, PDA_PAL, PEOPLE, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, BROOM, WISH, RAISIN_AT, PDA_SKY, LATE_SKY, SAND, SEAT_ROW,
     JUMP, SLIP, STAND, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, WAIST, BEACH_H, ROCKETS,
     plan, marks, played, swimOf, spots, tableFrame, people, sprites,
   },

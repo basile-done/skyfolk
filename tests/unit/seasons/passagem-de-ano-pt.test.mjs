@@ -13,7 +13,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "passagem-de-ano-pt";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, PDA_PAL, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, RAISIN_AT, PDA_SKY, SAND, SEAT_ROW, WAIST, BEACH_H, ROCKETS, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, plan, marks, played, swimOf, spots, tableFrame, people } = I;
+const { ART, PDA_PAL, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, RAISIN_AT, PDA_SKY, LATE_SKY, SAND, SEAT_ROW, WAIST, BEACH_H, ROCKETS, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, plan, marks, played, swimOf, spots, tableFrame, people } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const day = (dayIndex, phase, o = {}, st = {}, w = {}) => plan({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex, daysToDay: 0, daysFromDay: 0, partDays: 2, ...o }, st, w);
 // A window of n sequences at one phase, each played through (or, did(i) false, cut short). → their plans
@@ -181,12 +181,22 @@ describe("passagem-de-ano-pt: the art", () => {
     for (const f of BEACH) { assert.equal(f.length, BEACH_H); assert.equal(f[BEACH_H - 1][0], "t"); assert.notEqual(f[BEACH_H - 1][SAND], "t"); }
     const calm = BEACH[0], waterRows = calm.filter((row) => row[SAND + 1] !== ".").length;
     assert.equal(waterRows, 17 - WAIST, "the sea comes up to the swimmer's waist line");
+    const count = (f, chs) => f.join("").split("").filter((ch) => chs.includes(ch)).length;
+    assert.ok(count(BEACH[1], "n") >= 2 * count(BEACH[0], "n"), "the rough sea has far more white caps");
+    assert.ok(count(BEACH[1], "u") >= 2 * count(BEACH[0], "u"), "the rough sea is darker");
+    assert.ok(BEACH[1].slice(0, 2).some((row) => row.slice(SAND).includes("n")), "its crests rise above the calm sea's surface");
   });
   test("the fireworks' colours: pairs of #rrggbb, never near white", () => {
-    for (const pair of PDA_SKY) for (const c of pair) {
+    for (const pair of [...PDA_SKY, ...LATE_SKY]) for (const c of pair) {
       assert.match(c, /^#[0-9a-f]{6}$/);
       const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
       assert.ok(Math.min(...v) < 200, c);
     }
+  });
+  test("the small hours' lone rocket is no louder than midnight's", () => {
+    const lum = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const sat = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return Math.max(...v) - Math.min(...v); };
+    const most = (f) => Math.max(...PDA_SKY.flat().map(f));
+    for (const c of LATE_SKY.flat()) { assert.ok(lum(c) <= most(lum), c); assert.ok(sat(c) < most(sat), c); }
   });
 });
