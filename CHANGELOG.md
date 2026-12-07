@@ -54,8 +54,12 @@ Fixed:
 - **Sf. Andrei:** the wolves leave pairs of paw prints in the snow on the
   cards; breath in the frost is a small outlined cloud that shows on a white
   card too; on 2 December the last ghost really waves goodbye.
-- **Moș Nicolae:** on 4 December the child goes straight to the boots and
-  polishes a pair on every walk, with gold sparkles.
+- **Moș Nicolae:** on 4 December the child drops in at the end of a card
+  nearer a pair of boots still to polish, so a walk reaches one whenever a
+  pair stands within its first stretch, and polishes it with gold sparkles.
+- **Boboteaza under a weather card low on the screen:** the swim across the
+  river comes only where the swimmers fit under the card (else no river at
+  all), and the bank lanterns only where they and their glow fit too.
 
 ## 0.2.9
 

@@ -196,8 +196,8 @@ describe("sf-andrei-ro", () => {
     await setup(p);
     await until(p, () => T.decor("peek").length, null, 15000);
     const r = await p.evaluate(async () => {
-      const { WAVE, ART } = sfTest.season("sf-andrei-ro").internals, w = (ART.ghost.frames[0][0].length + 2) * 2, seen = [];
-      while (T.decor("peek").length) {
+      const { WAVE, ART } = sfTest.season("sf-andrei-ro").internals, w = (ART.ghost.frames[0][0].length + 2) * 2, seen = [], t0 = performance.now();
+      while (T.decor("peek").length && performance.now() - t0 < 30000) {
         const img = T.decor("peek")[0].querySelector("img");
         if (img) {
           const m = new DOMMatrixReadOnly(getComputedStyle(img).transform), f = Math.round(-m.m41 / w);

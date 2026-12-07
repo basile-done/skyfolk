@@ -177,11 +177,26 @@ function bootsFor(run, p) {
 
 // The spot an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
-// A test for cardPass's start: a card holding a pair of boots (in frame f, or any).
-const bootsStart = (d, f) => {
-  const els = d && !d.dead ? new Set(d.data.spots.filter((s) => s.top != null && (f == null || s.frame === f)).map((s) => s.el)) : new Set();
-  return els.size ? (c) => els.has(c.el) : null;
-};
+// Where the child's walk may drop in to reach a pair. cardPass enters a card
+// at its end on the entry side and walks its first leg at least 110 px (the
+// route's shortest walk) towards the other end, so a pair whose middle is at
+// most NEAR from that end is always reached. The pairs to aim for: those in
+// frame f (any if none is). → { side, start } for the next pass: the entry
+// side (the usual turn, or the other one when only that side has a pair in
+// reach) and a test for cardPass's start that accepts the cards whose pair is
+// in reach from that side, or, with none in reach, any card with a pair.
+// Measured from the boots' own boxes (their card as last drawn), no layout read.
+const NEAR = 110;
+const reach = (s, card, side) => (side > 0 ? s.cx - card.l : card.r - s.cx);
+function bootsStart(d, f, side) {
+  const all = d && !d.dead ? d.data.spots.filter((s) => s.top != null && s.cx != null && d.boxes.get(s.el)) : [];
+  const want = f != null && all.some((s) => s.frame === f) ? all.filter((s) => s.frame === f) : all;
+  const near = (sd) => want.filter((s) => reach(s, d.boxes.get(s.el).card, sd) <= NEAR);
+  if (!want.length) return { side, start: null };
+  if (!near(side).length && near(-side).length) side = -side;
+  const els = new Set((near(side).length ? near(side) : want).map((s) => s.el));
+  return { side, start: (c) => els.has(c.el) };
+}
 // The shine of a pair just polished: gold and white sparkles (they read on a
 // white card face and on the sky alike).
 const shine = (run, d, s) => {
@@ -257,8 +272,11 @@ async function mosNicolae(run, ctx) {
       if (!(await peek(run, ctx)) || !(await run.settle(1500))) return;
     }
     // By day the child walks past, giving each pair a last shine; at dusk on the eve it tiptoes.
-    // It drops in on a card with a pair still to shine (any pair at dusk), so every pass reaches one.
-    const done = new Set(), start = bootsStart(d, p.scene === "polish" ? PLAIN : null);
+    // It drops in at the end of a card nearer a pair still to shine (any pair
+    // at dusk): a pass reaches one whenever such a pair stands within NEAR of a
+    // card's end; with none, it drops in on a card with such a pair.
+    const done = new Set(), aim = bootsStart(d, p.scene === "polish" ? PLAIN : null, -(run.mnSide || -1)), start = aim.start;
+    run.mnSide = -aim.side; // pass() turns it round to aim.side
     await pass(run, ctx, "child", {
       pass: { ...(p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {}), ...(start ? { start } : {}) },
       tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); shine(run, d, s); } },

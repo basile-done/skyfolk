@@ -119,6 +119,25 @@ describe("the story's choices", () => {
   });
 });
 
+describe("wolf tracks", () => {
+  test("a print where one already is (within PRINT_NEAR px) is not added again", () => {
+    const { list, added } = I.addPrints([10, 16], [11, 16 + I.PRINT_NEAR, 30]);
+    assert.deepEqual(added, [16 + I.PRINT_NEAR, 30]);
+    assert.deepEqual(list, [10, 16, 16 + I.PRINT_NEAR, 30]);
+    assert.deepEqual(I.addPrints([10], [10, 12]).added, [], "both on the one already there");
+  });
+  test("a card keeps its last PRINT_MAX prints however many passes walk it", () => {
+    let list = [];
+    for (let pass = 0; pass < 20; pass++) for (let x = 4; x < 400; x += I.PRINT_GAP) list = I.addPrints(list, [x + pass * 0.5, x + pass * 0.5 - I.PAW]).list;
+    assert.ok(I.PRINT_MAX >= 20 && list.length === I.PRINT_MAX, `bounded: ${list.length}`);
+    for (const v of list) assert.ok(list.every((o) => o === v || Math.abs(o - v) >= I.PRINT_NEAR), "no two on one spot");
+    // the same walk again adds nothing
+    const again = I.addPrints(list, list.slice(0, 2));
+    assert.deepEqual(again.added, []);
+    assert.equal(again.list.length, I.PRINT_MAX);
+  });
+});
+
 describe("sprite data", () => {
   const size = (f) => [f[0].length, f.length];
   const ink = (f, re = /[^.]/g) => (f.join("").match(re) || []).length;

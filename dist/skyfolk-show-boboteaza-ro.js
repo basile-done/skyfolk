@@ -26,7 +26,9 @@ const { $, DATE, DECOR, LOOKS, PAL, SEASONS, boxesOf, breath, cardPass, cast, ca
 // actors at once, castPass, card-tied like cardPass) and the decorations
 // (icicles and frost, the grooming, the basil, the swimmer with the mug).
 // Fixed to the screen: the river along the bottom of the viewport on the day
-// (it carries no data-sf-* tag: it is scenery for the dive, removed with it).
+// (it carries no data-sf-* tag: it is scenery for the dive, removed with it);
+// under a weather strip low on the screen it comes only where the swimmers
+// and the lanterns fit under the strip (riverFit), else not at all.
 // Weather: freezing (thicker ice, breath puffs, more shivering, the splash
 // freezes into ice crystals, an icy river), snow (caps, footprints, snow on the
 // hats), a mild winter (no ice; the swimmers come out relieved and sunbathe
@@ -373,7 +375,7 @@ function spray(run, parent, x0, y0, x1, y1, o = {}) {
 function splashAt(run, parent, sp, x, y, frozen) {
   const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h + 4);
   parent.appendChild(el);
-  run.fx(el.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-3 * sp.w}px)` }], { duration: 720, easing: "steps(3)", fill: "forwards" });
+  run.fx(el.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 720, easing: "steps(3, jump-none)", fill: "forwards" });
   run.fx(el, [{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
   for (const s of [-1, 1]) spray(run, parent, x, y, x + s * 26, y - 4, { n: 9, lift: 36, spread: 20, frozen, every: 12, size: 4 });
 }
@@ -507,13 +509,24 @@ function teaSpot(run, c, at, sun) {
 
 // ---- the river (the day): fixed to the bottom of the screen
 // (data-sf-fixed, with its splashes and lanterns), scenery for the dive,
-// 44 px tall, drawn over the swimmers from the waist down so they are in
-// the water; lanterns on the banks after dark. Never over a weather strip
-// that sits low on the screen.
-function riverOn(run, ctx) {
+// up to 44 px tall, drawn over the swimmers from the waist down so they are
+// in the water; lanterns on the banks after dark. Never over a weather strip
+// that sits low on the screen: under one the river is only as tall as
+// leaves a swimmer's head and shoulders clear of the strip (none under 30 px:
+// then there is no river and no swim), and the lanterns come only where
+// they and their glow are clear of it too.
+const SWIM_OVER = 2 * (SWIM_WET + 1), STRIP_GAP = 6, LAMP_GLOW = 110;
+// What fits under the strip (no drawing): { sp, H (the river's height), swim, lamps }.
+function riverFit(run, ctx) {
   const S = sprites(), sp = chill(ctx) === 2 ? S.wavesIce : S.waves, k = keepClear(run.owner);
-  // under a weather strip low on the screen: no higher than the room under it
-  const H = k.strip ? Math.max(0, Math.min(sp.h, Math.floor(innerHeight - k.strip.bottom) - 4)) : sp.h;
+  const room = k.strip ? Math.floor(innerHeight - k.strip.bottom) : Infinity;
+  const H = Math.max(0, Math.min(sp.h, room - SWIM_OVER - STRIP_GAP));
+  // the lantern stands on the bank (its foot 4 px into the river), its glow round its middle
+  const lamps = lampOn(ctx) && room - (H - 4) - S.lantern.h / 2 - LAMP_GLOW / 2 >= STRIP_GAP;
+  return { sp, H, swim: H >= 30, lamps };
+}
+function riverOn(run, ctx, fit = riverFit(run, ctx)) {
+  const S = sprites(), { sp, H } = fit;
   const el = document.createElement("div");
   el.className = "bb-river";
   el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
@@ -522,7 +535,7 @@ function riverOn(run, ctx) {
   fxl.style.cssText = "position:absolute;inset:0;z-index:3";
   el.dataset.sfFixed = fxl.dataset.sfFixed = "";
   run.stage.append(el, fxl);
-  if (lampOn(ctx)) for (const u of [0.06, 0.94]) {
+  if (fit.lamps) for (const u of [0.06, 0.94]) {
     const L = document.createElement("div");
     L.style.cssText = `position:absolute;left:calc(${u * 100}vw - ${S.lantern.w / 2}px);bottom:${H - 4}px;width:${S.lantern.w}px;height:${S.lantern.h}px`;
     L.dataset.sfFixed = "";
@@ -639,9 +652,14 @@ async function groomBeat(run, ctx, S, st) {
 // and steaming, the cross wrapped in the winner's blanket; in a mild winter
 // they come out relieved, the winner holding it. When the
 // weather card sits lower down (the shows play above it), the river at the
-// bottom of the screen is beyond the strip: they only swim across.
+// bottom of the screen is beyond the strip: they only swim across, and only
+// where the river and their heads above it fit under the strip (riverFit);
+// with no room there is no river and no swim.
 async function dive(run, ctx, S, look, side) {
-  const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx), first = run.pass % 3;
+  // under a low strip with no room for the swim: no river either (it would only fade in empty)
+  const fit = riverFit(run, ctx);
+  if (!fit.swim) return void (await run.sleep(1500));
+  const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx, fit), first = run.pass % 3;
   try {
     let cross = null; // on a halt it goes quietly with the rest (no hop of its own)
     await castPass(run, { side, legs: keepClear(run.owner).floor < Infinity ? null : undefined, halt: () => { if (cross) cross.el.style.opacity = "0"; } }, async (C, legs, cards) => {
@@ -650,8 +668,7 @@ async function dive(run, ctx, S, look, side) {
       const runners = ids.map((id) => C.actor(S[`swimHat${id}`], ACT.swimmer.name, { speed: (105 + Math.random() * 35) * k, cycle: 300 / k, dress: glow }));
       runners.forEach((a, i) => { a.id = ids[i]; });
       const swimY = surf - 2 * (SWIM_WET + 1) + S.swim0.h - 2; // feet line of the swim sprite: its rows from SWIM_WET on under the water line
-      if (!legs) { // no cards: they just swim across (when the river has room under a low strip)
-        if (R.H < 30) return;
+      if (!legs) { // no cards: they just swim across (riverFit made room for it under a low strip)
         const sw = runners.map((a) => C.actor(S[`swim${a.id}`], ACT.swimmer.name, { n: 2, cycle: 520 }));
         runners.forEach((a) => { a.el.style.opacity = "0"; });
         await Promise.all(sw.map(async (a, i) => {

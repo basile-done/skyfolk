@@ -470,9 +470,10 @@ function dressSailor(run, S, look) {
 
 // ---- decorations
 // Claims: one card per single-card decoration, so they do not pile up.
+// fits(card, cards) with the cards the pick is handed.
 function claimPick(st, id, max, fits) {
   return (cards, d) => {
-    const vis = keepChoice(cards, d.data.cards, max, (c) => fits(c) && (!st.claim.has(c.el) || st.claim.get(c.el) === id));
+    const vis = keepChoice(cards, d.data.cards, max, (c) => fits(c, cards) && (!st.claim.has(c.el) || st.claim.get(c.el) === id));
     for (const c of vis) st.claim.set(c.el, id);
     return vis;
   };
@@ -527,12 +528,13 @@ async function takeDown(run, d, el) {
   d.data.taking.delete(el);
   DECOR.redraw(d);
 }
-// One thing standing on one card (the paper boat, the offering, the lighthouse).
+// One thing standing on one card (the paper boat, the offering, the lighthouse);
+// fits(card, cards): the pick's cards, for a choice that weighs the others.
 function standOn(run, st, id, w, h, zone, at, fits, draw, o = {}) {
   return run.decorate({
     id, zone, at, w, h, inset: o.inset != null ? o.inset : 12, sink: o.sink != null ? o.sink : 2,
     data: { cards: new Set() },
-    pick: claimPick(st, id, 1, (c) => c.width >= w + 40 && fits(c)),
+    pick: claimPick(st, id, 1, (c, cards) => c.width >= w + 40 && fits(c, cards)),
     draw, keep: o.keep,
     grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
   });
@@ -645,8 +647,12 @@ function beamHtml(sp, h, l) {
 }
 function lighthouseDecor(run, S, st) {
   const sp = S.lighthouse;
-  const roomy = (c) => beamRoom(c.top, sp, keepClear(run.owner).y) >= BEAM.h;
-  const fits = (c) => roomy(c) || !DECOR.forDecor(run.owner).some(roomy);
+  // From the measurement the pick is handed (no layout read): the card's room
+  // under the keep-clear line. Any card will do when no roomy card is free
+  // for it (wide enough, and not claimed by another decoration).
+  const roomy = (c) => beamRoom(c.room != null ? c.room : c.top - KEEP.y, sp, 0) >= BEAM.h;
+  const free = (c) => c.width >= sp.w + 40 && (!st.claim.has(c.el) || st.claim.get(c.el) === "lighthouse");
+  const fits = (c, cards) => roomy(c) || !cards.some((k) => roomy(k) && free(k));
   return standOn(run, st, "lighthouse", sp.w, sp.h, "top-left", null, fits, (box) => {
     const h = Math.max(0, Math.min(BEAM.h, Math.floor(2 * (box.y + BEAM.lamp - keepClear(run.owner).y - 2))));
     box.el.innerHTML = (h >= 8 ? beamHtml(sp, h, Math.round(Math.min(BEAM.l, innerWidth * BEAM.vw))) : "") + imgHtml(sp);

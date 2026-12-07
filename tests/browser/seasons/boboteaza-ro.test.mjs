@@ -9,7 +9,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, prepareShow } from "../lib/helpers.mjs";
 
 const h = harness();
 const ALONE = only("boboteaza-ro");
@@ -191,4 +191,40 @@ describe("boboteaza-ro", () => {
     await until(p, () => T.capsEl().querySelector('[data-sf-decor="ice"] .pt'), null, 15000); // a drop falling from an icicle
     await until(p, () => T.capsEl().querySelector('[data-sf-decor="warm-up"] .pt'), null, 15000); // steam
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-08", condition: "cloudy", phase: "afternoon", band: "cold" } }, timeout: 60000 });
+  // A weather card low on the dashboard (the mock's 16 tiles above it, its
+  // bottom at 507 px): the dive is a swim across the river under it. 600 px
+  // tall leaves 93 px under the strip: the river and the swimmers' heads fit,
+  // the bank lanterns with their glow do not. 570 px leaves 63 px: no river
+  // and no swim. Either way nothing comes over the strip.
+  const lowStrip = (height, swim) => h.test(`under a low weather strip with ${swim ? "room for the swim" : "too little room"} (${height} px tall, at night): ${swim ? "a river and swimmers, no lanterns" : "no river, no swimmers"}; nothing over the strip`, async (p) => {
+    await prepareShow(p, "boboteaza-ro", "day", { weather: { condition: "clear-night", phase: "night", band: "freezing" } });
+    const lantern = await url(p, "lantern");
+    const r = await p.evaluate(async (src) => {
+      const out = { low: sfTest.keepClear(wb).floor < Infinity, river: 0, swimmers: 0, lanterns: 0, hits: new Set(), samples: 0 };
+      let done = false;
+      const pr = wb.playSeasonal("boboteaza-ro:day").then((v) => { done = true; return v; });
+      const t0 = performance.now();
+      while (!done && performance.now() - t0 < 60000) {
+        const s = __rect(wb.shadowRoot.querySelector("ha-card")), zone = { bottom: 56, under: s.top, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } };
+        for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name} at ${Math.round(x.t)}`);
+        const river = document.querySelector("#skyfolk-show .bb-river");
+        if (river) out.river = Math.max(out.river, __rect(river).height);
+        out.swimmers = Math.max(out.swimmers, document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]').length);
+        out.lanterns = Math.max(out.lanterns, [...document.querySelectorAll("#skyfolk-show img")].filter((i) => i.src === src).length);
+        out.samples++;
+        await T.sleep(100);
+      }
+      out.v = done ? await pr : "timeout";
+      out.hits = [...out.hits];
+      return out;
+    }, lantern);
+    assert.ok(r.low, "the shows play above the strip");
+    assert.equal(r.v, true, "played to the end");
+    assert.deepEqual(r.hits, [], "nothing over the strip");
+    assert.equal(r.lanterns, 0, `no bank lanterns: ${JSON.stringify(r)}`);
+    if (swim) assert.ok(r.river >= 30 && r.swimmers >= 3, `a river and the swimmers: ${JSON.stringify(r)}`);
+    else assert.deepEqual([r.river, r.swimmers], [0, 0], "no river fades in empty, no swimmers");
+  }, { mode: "window", query: { above: "16" }, viewport: { width: 1280, height }, timeout: 120000 });
+  lowStrip(600, true);
+  lowStrip(570, false);
 });

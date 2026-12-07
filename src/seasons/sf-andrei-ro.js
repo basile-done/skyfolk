@@ -264,7 +264,16 @@ async function girlPass(run, ctx, look, side, garlic) {
 // the white snow over a white card as well as against the night sky. The
 // marks are a decoration on the cards walked (data.prints: card element →
 // offsets from its left edge), so they follow the cards; gone with the snow.
-const TRACK_INK = "#5d7194";
+// A print where one already is (within PRINT_NEAR px) is not added again, and
+// a card keeps its last PRINT_MAX: a snowy night of passes stays bounded.
+const TRACK_INK = "#5d7194", PRINT_NEAR = 3, PRINT_MAX = 40;
+// The prints of a card after adding fresh ones (pure): those close to one
+// already there are dropped, then only the last PRINT_MAX kept. → { list, added }.
+function addPrints(list, fresh) {
+  const added = [];
+  for (const v of fresh) if (![...list, ...added].some((o) => Math.abs(o - v) < PRINT_NEAR)) added.push(v);
+  return { list: [...list, ...added].slice(-PRINT_MAX), added };
+}
 function printHtml(box, ox) {
   const k = box.card.cap;
   if (!k) return "";
@@ -272,22 +281,40 @@ function printHtml(box, ox) {
   if (lx < 4 || lx > k.W - 4) return "";
   return `<div class="sfa-print" style="position:absolute;left:${Math.round(x - box.x - 2)}px;top:${Math.round(box.h - k.shape(lx) + 1)}px;width:4px;height:2px;border-radius:1px;background:${TRACK_INK}"></div>`;
 }
+// The notch of a print in its card's cap, once per cap (a redraw of the
+// caps makes a new cap, so the notches of the prints kept are made again).
+const notched = new WeakMap();
+function notch(c, ox) {
+  const k = c.cap;
+  if (!k) return;
+  let done = notched.get(k);
+  if (!done) notched.set(k, (done = new Set()));
+  if (done.has(ox)) return;
+  done.add(ox);
+  CAPS.dent(c, c.l + ox);
+}
 function pawPrints(run, c, x, d) {
   const st = run.sfa;
   if (!st.tracks || st.tracks.dead) {
     st.tracks = run.decorate({
       id: "wolf-tracks", zone: "top", inset: 3, sink: 3, h: 13, data: { prints: new Map() },
       pick: (cards, t) => cards.filter((k) => t.data.prints.has(k.el)),
-      draw(box) { box.el.innerHTML = (box.data.prints.get(box.card.el) || []).map((ox) => printHtml(box, ox)).join(""); },
+      draw(box) {
+        const list = box.data.prints.get(box.card.el) || [];
+        for (const ox of list) notch(box.card, ox);
+        box.el.innerHTML = list.map((ox) => printHtml(box, ox)).join("");
+      },
       keep: () => run.ctx().family === "snow",
     });
   }
-  const t = st.tracks, list = t.data.prints.get(c.el) || [], fresh = [x, x - d * PAW].map((v) => v - c.l);
-  for (const v of [x, x - d * PAW]) CAPS.dent(c, v);
-  t.data.prints.set(c.el, [...list, ...fresh]);
+  const t = st.tracks, old = t.data.prints.get(c.el) || [], { list, added } = addPrints(old, [x, x - d * PAW].map((v) => v - c.l));
+  if (!added.length) return;
+  t.data.prints.set(c.el, list);
   const box = t.boxes.get(c.el);
-  if (box && list.length) box.el.insertAdjacentHTML("beforeend", fresh.map((ox) => printHtml(box, ox)).join(""));
-  else DECOR.redraw(t);
+  if (box && old.length && list.length > old.length) {
+    for (const ox of added) notch(c, ox);
+    box.el.insertAdjacentHTML("beforeend", added.map((ox) => printHtml(box, ox)).join(""));
+  } else DECOR.redraw(t); // the card's first prints, or the oldest dropped
 }
 
 // ---- a wolf on the card tops (the grey one or the pale one); in a snow cap
@@ -580,8 +607,9 @@ async function peek(run, ctx) {
     return run.sleep(1);
   };
   const shy = braids(run).length > 0;
-  // On the last day it rises and waves goodbye: the arm up and down, three times.
-  const wave = ctx.dayIndex > 0 ? [0, 1, 2, 3, 4, 5].flatMap((i) => [() => to("up", 1, WAVE[i % 2]), 300]) : [];
+  // On the last day it rises with the arm up and waves goodbye: out and up
+  // again, three times (it rose in the first frame, so the list starts at 1).
+  const wave = ctx.dayIndex > 0 ? [1, 2, 3, 4, 5].flatMap((i) => [() => to("up", 1, WAVE[i % 2]), 300]) : [];
   const steps = [() => to("peek", 900), 1400, () => to("peek", 1, shy ? 2 : 0), 900, () => to("up", 600, ctx.dayIndex > 0 ? WAVE[0] : 0), ...wave, ctx.dayIndex > 0 ? 500 : 400, () => to("gone", 1500, 0)];
   const ok = await run.beats(...steps);
   if (!d.dead) DECOR.remove(d, false);
@@ -650,5 +678,5 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, PEEK, WAVE, BREATH, PRINT_GAP, PAW, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, PEEK, WAVE, BREATH, PRINT_GAP, PAW, PRINT_NEAR, PRINT_MAX, addPrints, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });
