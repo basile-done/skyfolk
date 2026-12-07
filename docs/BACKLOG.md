@@ -213,6 +213,7 @@ Built on `test/portugal` (`DECISIONS.md`, "The Portugal calendar"): 16 shows, si
 - **Optional, undecided:** moon phase in the sky; zodiac sign of the date.
 - **Birthdays and family occasions:** other projects have them; not decided here.
 - **Visual editor: a switch to turn off the background sky and the weather, keeping only the shows' sprites** (the maintainer, 6 December 2026). Not designed yet.
+- **Visual editor: the count line under a kept picked row** (#78). A row with a preview waiting stays in the list even when the search or filters hide it; when it is the only row left, the count line says "No holiday" and the empty-list line appears under it. Count the rows shown, or say that the picked row is kept.
 
 ## Tests
 
