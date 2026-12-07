@@ -3,7 +3,7 @@
 export const version = "0.2.9";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -300,7 +300,8 @@ const SEARCH_MAX = 64;
 
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
-const byId = (id) => SEASONS.find((s) => s.id === id) || null;
+// A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
+const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
 // calendar of a newer release, kept), alphabetically; each once.
@@ -468,7 +469,7 @@ const CHANGE = {
     if (!Object.keys(b).length) delete c.bands;
     return canonical(c, Object.keys(cfg));
   },
-  // Switches by id: { rusalii: false, snowman: true }. Unknown ids are ignored.
+  // Switches by id: { "rusalii-ro": false, snowman: true }. Unknown ids are ignored.
   shows(cfg, set) {
     if (!readable(cfg)) return cfg;
     return canonical(showsSet(gated(cfg), set), Object.keys(cfg));
@@ -630,9 +631,9 @@ function advancedValue(cfg) {
 
 // ---- rows of the lists
 // The other names of each show in the language of its own country
-// ({ christmas: ["Crăciun", "Crăciunul"] }), which the search finds: each
+// ({ "paste-ro": ["Paști"] }), which the search finds: each
 // show file's `aka` (dev/SEASONS.md), written here by the build.
-const SHOW_AKA = {"anul-nou":["Revelion"],"boboteaza":["Botezul Domnului"],"bozic-rs":["Божић"],"christmas":["Crăciun"],"florii":["Duminica Floriilor"],"independence-day-us":["Fourth of July","July 4th"],"jour-de-l-an-fr":["Nouvel An"],"karneval-de":["Fasching","Fastnacht"],"kerst-nl":["Kerstmis"],"martinstag-de":["Sankt Martin","Sint-Maarten"],"martisor":["1 Martie"],"mos-nicolae":["Sfântul Nicolae"],"nova-godina-rs":["Нова година"],"opt-martie":["Ziua Femeii"],"oud-en-nieuw-nl":["Oudejaarsavond","Nieuwjaar"],"paste":["Paști"],"premier-mai-fr":["Fête du Travail"],"prvi-maj-rs":["Praznik rada","Први мај","Празник рада"],"quatorze-juillet-fr":["Fête nationale"],"rusalii":["Cincizecimea"],"sanziene":["Drăgaica"],"sao-martinho-pt":["Magusto"],"sf-maria":["Adormirea Maicii Domnului"],"sretenje-rs":["Dan državnosti","Сретење","Дан државности"],"unu-iunie":["Ziua Copilului"],"vaskrs-rs":["Uskrs","Васкрс","Ускрс"],"vinte-e-cinco-de-abril-pt":["Dia da Liberdade"],"weihnachten-de":["Heiligabend"],"ziua-nationala":["Ziua Națională"]};
+const SHOW_AKA = {"anul-nou-ro":["Revelion"],"boboteaza-ro":["Botezul Domnului"],"bozic-rs":["Божић"],"florii-ro":["Duminica Floriilor"],"independence-day-us":["Fourth of July","July 4th"],"jour-de-l-an-fr":["Nouvel An"],"karneval-de":["Fasching","Fastnacht"],"kerst-nl":["Kerstmis"],"martinstag-de":["Sankt Martin","Sint-Maarten"],"martisor-ro":["1 Martie"],"mos-nicolae-ro":["Sfântul Nicolae"],"nova-godina-rs":["Нова година"],"opt-martie-ro":["Ziua Femeii"],"oud-en-nieuw-nl":["Oudejaarsavond","Nieuwjaar"],"paste-ro":["Paști"],"premier-mai-fr":["Fête du Travail"],"prvi-maj-rs":["Praznik rada","Први мај","Празник рада"],"quatorze-juillet-fr":["Fête nationale"],"rusalii-ro":["Cincizecimea"],"sanziene-ro":["Drăgaica"],"sao-martinho-pt":["Magusto"],"sf-maria-ro":["Adormirea Maicii Domnului"],"sretenje-rs":["Dan državnosti","Сретење","Дан државности"],"unu-iunie-ro":["Ziua Copilului"],"vaskrs-rs":["Uskrs","Васкрс","Ускрс"],"vinte-e-cinco-de-abril-pt":["Dia da Liberdade"],"weihnachten-de":["Heiligabend"],"ziua-nationala-ro":["Ziua Națională"]};
 // Text folded for the search: lower case, accents dropped, a hyphen read as
 // a space ("Sânziene" → "sanziene", "Oud-en-Nieuw" → "oud en nieuw").
 const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/-/g, " ").toLowerCase();
@@ -735,7 +736,8 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // opened: the full dates, the "take turns" note and
 // the preview's parts (what it is comes from its about file, loaded by the
 // list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
-// the countries, the region names, its other names in its own language),
+// the countries, the region names, its other names in its own language,
+// its ids from before 0.3.0 (christmas for craciun-ro: SHOW_ALIASES)),
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
@@ -750,7 +752,7 @@ function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playi
     turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
     parts: partsOf(s),
     off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || [])].join(" ")),
+    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || []), ...showIds(s.id).slice(1)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
@@ -1725,7 +1727,7 @@ class Editor {
     const live = editorPicked(this.ended);
     if (live) {
       const [id, part = "day"] = live.split(":"), s = byId(id);
-      if (s) this.pick = { id, key: live, ...this.pickText(s, part) };
+      if (s) this.pick = { id: s.id, key: live, ...this.pickText(s, part) };
     }
     formTag().then((tag) => this.makeForms(tag));
   }

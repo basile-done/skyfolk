@@ -36,10 +36,10 @@
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
  *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
- *     holidays: { rusalii: false }    #   single holidays off or on by hand
+ *     holidays: { rusalii-ro: false } #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
- *     christmas: true                 #   (the older form; shows: wins where both name one)
+ *     craciun-ro: true                #   (the older form; shows: wins where both name one)
  *     snowman: false
  *   breaks: false                     # optional; true = rest between windows (default: continuous play)
  *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
@@ -73,21 +73,23 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   a-festa-pt, anul-nou, armindeni, boboteaza, bozic-rs, caloianul,
- *   caretos-pt, chandeleur-fr, christmas, christmas-us, cucii, dauwtrappen-nl,
- *   dia-da-espiga-pt, dierendag-nl, dragobete, easter-us, festa-da-coca-pt,
- *   fete-de-la-musique-fr, fireflies, florii, fogaceiras-pt, groundhog-day-us,
- *   halloween-us, ignat, independence-day-us, jour-de-l-an-fr,
- *   junii-brasovului, karneval-de, kerst-nl, koningsdag-nl, lazarelul,
- *   madeiro-pt, maias-pt, maios-pt, martinstag-de, martisor, maslenita,
- *   mos-nicolae, new-year-us, nicolinas-pt, noel-fr, nova-godina-rs,
- *   opt-martie, ostern-de, oud-en-nieuw-nl, pao-por-deus-pt, paparuda,
- *   paques-fr, pasen-nl, paste, poisson-d-avril-fr, premier-mai-fr,
- *   prvi-maj-rs, quatorze-juillet-fr, reis-pt, rusalii, sambra-oilor,
- *   santo-antonio-pt, sanziene, sao-joao-pt, sao-martinho-pt,
- *   senhora-da-agonia-pt, sf-andrei, sf-ilie, sf-maria, siebenschlaefer-de,
- *   silvester-de, snowman, sretenje-rs, tanjaua, thanksgiving-us, unu-iunie,
- *   vaskrs-rs, vinte-e-cinco-de-abril-pt, weihnachten-de, ziua-nationala
+ *   a-festa-pt, anul-nou-ro, armindeni-ro, boboteaza-ro, bozic-rs,
+ *   caloianul-ro, caretos-pt, chandeleur-fr, christmas-us, craciun-ro,
+ *   cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl, dragobete-ro,
+ *   easter-us, festa-da-coca-pt, fete-de-la-musique-fr, fireflies, florii-ro,
+ *   fogaceiras-pt, groundhog-day-us, halloween-us, ignat-ro,
+ *   independence-day-us, jour-de-l-an-fr, junii-brasovului-ro, karneval-de,
+ *   kerst-nl, koningsdag-nl, lazarelul-ro, madeiro-pt, maias-pt, maios-pt,
+ *   martinstag-de, martisor-ro, maslenita-ro, mos-nicolae-ro, new-year-us,
+ *   nicolinas-pt, noel-fr, nova-godina-rs, opt-martie-ro, ostern-de,
+ *   oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pasen-nl,
+ *   paste-ro, poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs,
+ *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro,
+ *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
+ *   senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro, sf-maria-ro,
+ *   siebenschlaefer-de, silvester-de, snowman, sretenje-rs, tanjaua-ro,
+ *   thanksgiving-us, unu-iunie-ro, vaskrs-rs, vinte-e-cinco-de-abril-pt,
+ *   weihnachten-de, ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -97,15 +99,18 @@
  * usable cards characters walk along the bottom of the screen.
  *
  * ---- Developer / testing options (dev/DEVELOPER.md, dev/SEASONS.md) ----
- *   seasonal_preview: christmas       # play this season whatever the date; also
+ *   seasonal_preview: craciun-ro      # play this season whatever the date; also
  *                                     #   :lead / :day / :after and a day index,
- *                                     #   e.g. christmas:lead:1
+ *                                     #   e.g. craciun-ro:lead:1
  *   preview: { condition, phase, temperature, band, date, … }   # force inputs
- * From the page address: ?sf_preview=paste:day:1,snowy,night,-5 or sf_season,
+ * From the page address: ?sf_preview=paste-ro:day:1,snowy,night,-5 or sf_season,
  *   sf_weather, sf_phase, sf_band, sf_temp, sf_date (sf_preview=off clears).
  * Card methods: setPreview({...}) / clearPreview(), playSeasonal(id?),
  *   runSelfTest() (also ?sf_selftest=1, &sf_season=<id> for one season;
  *   needs skyfolk-selftest.js next to this file).
+ * Show ids: a holiday's is its name plus its country's code (craciun-ro,
+ *   koningsdag-nl). The Romanian holidays' ids before 0.3.0 (christmas,
+ *   paste, rusalii, …) still work everywhere an id is given, as their new ones.
  */
 
 // ==== core/00-version.js ====
@@ -954,7 +959,7 @@ function forcedBeat(s, n, part, index) {
   const day = part === "lead" ? o.start - partDays + i : part === "day" ? o.start + i : o.end + 1 + i;
   return beatIn(s, o, day);
 }
-// "christmas", "christmas:lead", "christmas:lead:1" → { id, part, index }
+// "craciun-ro", "craciun-ro:lead", "craciun-ro:lead:1" → { id, part, index }
 function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
@@ -2991,9 +2996,10 @@ function storedVersion(cfg, name) {
 }
 // The setting an id of the old `seasons:` belongs to: shows.everyday for an
 // everyday show, else shows.holidays (also for an id this build does not
-// know). `seasons:` was written only under version 1 of both.
+// know; an old id is its new show's). `seasons:` was written only under
+// version 1 of both.
 const seasonsSetting = (id) => {
-  const s = SEASONS.find((x) => x.id === id);
+  const s = showById(id);
   return s && isEveryday(s) ? "shows.everyday" : "shows.holidays";
 };
 // The stored configuration with every value whose recorded version is not
@@ -3296,8 +3302,8 @@ async function dashMoveAll(tries = 0) {
 // ---------------------------------------------------------------- season registry
 // Every season file calls defineSeason({...}) once (dev/SEASONS.md has the
 // full contract). Fields:
-//   id          "christmas" (= the file name; lowercase, digits, hyphens)
-//   name        "Christmas" (for people: self-test, docs)
+//   id          "craciun-ro" (= the file name; lowercase, digits, hyphens; never an old id of SHOW_ALIASES)
+//   name        "Crăciun" (for people: self-test, docs)
 //   date        a DATE rule for the day(s) of a dated season, or
 //   weather     the condition of a weather moment (no date; plays only when
 //               no dated season is active on the date), as data:
@@ -3342,6 +3348,30 @@ async function dashMoveAll(tries = 0) {
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
+// ---- old ids (docs/DECISIONS.md, "A holiday's id is its own name plus its
+// country's code"): the 26 Romanian holidays shipped before 0.3.0 under ids
+// without the country's code; 0.3.0 gave them the -ro form. An old id is read
+// as its new one wherever an id comes from outside: the card's seasons: and
+// shows.holidays / shows.everyday (seasonOn; the editor shows it ticked and
+// writes the new id on Save, showsCanonical), sf_preview and sf_season
+// (parseUrlPreview), seasonal_preview and playSeasonal (seasonFor), the
+// loader (it loads the new id's file), the self-test (sf_season) and the
+// test hook. One table, here only; an id in it is never a show's own.
+const SHOW_ALIASES = Object.freeze({
+  "anul-nou": "anul-nou-ro", armindeni: "armindeni-ro", boboteaza: "boboteaza-ro", caloianul: "caloianul-ro",
+  christmas: "craciun-ro", cucii: "cucii-ro", dragobete: "dragobete-ro", florii: "florii-ro", ignat: "ignat-ro",
+  "junii-brasovului": "junii-brasovului-ro", lazarelul: "lazarelul-ro", martisor: "martisor-ro", maslenita: "maslenita-ro",
+  "mos-nicolae": "mos-nicolae-ro", "opt-martie": "opt-martie-ro", paparuda: "paparuda-ro", paste: "paste-ro",
+  rusalii: "rusalii-ro", "sambra-oilor": "sambra-oilor-ro", sanziene: "sanziene-ro", "sf-andrei": "sf-andrei-ro",
+  "sf-ilie": "sf-ilie-ro", "sf-maria": "sf-maria-ro", tanjaua: "tanjaua-ro", "unu-iunie": "unu-iunie-ro",
+  "ziua-nationala": "ziua-nationala-ro",
+});
+// A show id as given (any value) → the id it names now: the new id for an
+// old one, anything else as it is.
+const showId = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOW_ALIASES, id) ? SHOW_ALIASES[id] : id);
+// The ids a show may be named by in a config, its own first: ["craciun-ro",
+// "christmas"].
+const showIds = (id) => [id, ...Object.keys(SHOW_ALIASES).filter((k) => SHOW_ALIASES[k] === id)];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
 // A key a context may leave out, and what that means (a test's context).
@@ -3360,6 +3390,7 @@ const newIn = (s, version = VERSION) => (s && s.since && s.since === releaseOf(v
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
   if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if (showId(s.id) !== s.id) throw new Error(`${NAMES.log}: season id ${s.id} is the old id of ${showId(s.id)} (SHOW_ALIASES): pick another`);
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
@@ -3438,81 +3469,81 @@ function defineSeason(spec) {
 // core knows when every show is due without loading it.
 const SHOW_FACTS = [
   {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
-  {"id":"anul-nou","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"armindeni","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
-  {"id":"boboteaza","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"armindeni-ro","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
+  {"id":"boboteaza-ro","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"caloianul","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"caloianul-ro","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
   {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8"},
   {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"christmas","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"christmas-us","name":"Christmas (United States)","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"cucii","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2"},
+  {"id":"christmas-us","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"craciun-ro","name":"Crăciun","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"cucii-ro","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2"},
   {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"dia-da-espiga-pt","name":"Dia da Espiga","date":["westernEaster",39,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"dragobete","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"dragobete-ro","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
   {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
-  {"id":"florii","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"florii-ro","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"fogaceiras-pt","name":"Festa das Fogaceiras","date":["fixed",1,20,1,20],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Aveiro","Santa Maria da Feira"],"since":"0.2.8"},
   {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"ignat","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ignat-ro","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"junii-brasovului","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
+  {"id":"junii-brasovului-ro","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
   {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"lazarelul","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"lazarelul-ro","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
   {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8"},
   {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"maios-pt","name":"Os Maios","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Algarve"],"since":"0.2.8"},
   {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"martisor","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"maslenita","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
-  {"id":"mos-nicolae","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"martisor-ro","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"maslenita-ro","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
+  {"id":"mos-nicolae-ro","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"nicolinas-pt","name":"Nicolinas","date":["fixed",11,29,12,7],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Guimarães"],"since":"0.2.8"},
   {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"opt-martie","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"opt-martie-ro","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"paparuda","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
+  {"id":"paparuda-ro","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
   {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"paste","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"paste-ro","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"rusalii","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sambra-oilor","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"rusalii-ro","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sambra-oilor-ro","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
   {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
-  {"id":"sanziene","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sanziene-ro","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},
   {"id":"sao-martinho-pt","name":"São Martinho","date":["fixed",11,11,11,11],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"senhora-da-agonia-pt","name":"Romaria da Senhora d'Agonia","date":["fixed",8,20,8,20],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Viana do Castelo"],"since":"0.2.8"},
-  {"id":"sf-andrei","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sf-ilie","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sf-maria","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-andrei-ro","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-ilie-ro","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"sf-maria-ro","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
   {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"tanjaua","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2"},
+  {"id":"tanjaua-ro","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2"},
   {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"unu-iunie","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"unu-iunie-ro","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"ziua-nationala","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ziua-nationala-ro","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -3587,14 +3618,17 @@ const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.som
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? groupHas(groupsOf(cultures), s) : s.defaultOn !== false);
 // Is a show switched on for this card? The one rule, in this order:
 // shows.holidays (shows.everyday for an everyday show) names it: that
-// value; the old seasons: names it: anything but false is on; a followed
+// value; the old seasons: names it: anything but false is on (an old id,
+// SHOW_ALIASES, counts as its show's, the show's own id first); a followed
 // group contains it (an everyday show: its default): on; else off.
 // (seasonal: false is the scheduler's.) cfg: the configuration as the card
 // plays it, gated by settings version (settingsGate: card._config is).
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
-  if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
-  if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
+  const ids = showIds(s.id), on = ids.find((id) => hasOwn(m, id) && typeof m[id] === "boolean"); // its own id first, then an old one
+  if (on) return m[on];
+  const old = ids.find((id) => hasOwn(cfg && cfg.seasons, id));
+  if (old) return cfg.seasons[old] !== false;
   return preselected(s, culturesOf(cfg));
 }
 // What is wrong with a card's shows: (a message), or null.
@@ -3634,7 +3668,8 @@ function groupsText(list) {
 }
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const showById = (id) => SEASONS.find((s) => s.id === id) || null;
+// The show an id names (an old id: its new show, showId), or null.
+const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
 // key). cfg: as the card plays it (gated by version). Rules:
 //   - cultures in groupsText's form, left out when it is the default;
@@ -3706,14 +3741,14 @@ function showsFollow(cfg, calendar, half, on) {
   const cultures = groupsText([...Object.entries(g).flatMap(([c, v]) => HALVES.filter((h) => v[h]).map((h) => `${c}/${h}`)), ...kept]);
   return rebuilt(cfg, cultures, handChanges(cfg));
 }
-// Switch shows by id, { rusalii: false, snowman: true } (ids this build
+// Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
 // entry. → the new config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
-  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on; }
+  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
   return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
@@ -3761,11 +3796,11 @@ function takeTurn(list, o, ok = () => true) {
 // from the page address (sf_preview), else its seasonal_preview, else what
 // is due on its effective date (dueBeats), the one whose turn it is when
 // several take turns (takeTurn; ok as there).
-// id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
+// id / seasonal_preview: "craciun-ro", "craciun-ro:lead", "craciun-ro:lead:1" (an old id, SHOW_ALIASES, names its new show).
 function seasonFor(o, id, ok) {
   const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
-    const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
+    const p = parsePick(want), s = showById(p.id);
     return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
   return takeTurn(dueBeats(o), o, ok);
@@ -3937,11 +3972,11 @@ const LOADER = {
   },
   // Load one show's file, and the helper files it names → Promise<true> once
   // its code is here, false when it is not (failed, refused, waiting for a
-  // retry, or not a known show).
-  load(id, now = Date.now()) {
-    const s = SEASONS.find((x) => x.id === id);
+  // retry, or not a known show). An old id is its new show's.
+  load(given, now = Date.now()) {
+    const s = showById(given); // an old id (SHOW_ALIASES) loads its new show's file
     if (!s) return Promise.resolve(false);
-    const st = this.st(id);
+    const id = s.id, st = this.st(id);
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
     if (st.p) return st.p;
@@ -4290,8 +4325,8 @@ function parseUrlPreview(search, hash, seasonIds) {
       if (SF.FAMILY[t]) return ["condition", t];
       if (SF.PHASE[t]) return ["phase", t];
       if (SF.BAND[t]) return ["band", t];
-      const p = parsePick(t), n = t.split(":");
-      if (ids.includes(p.id) && p.part !== "?" && n.length <= 3 && Number.isInteger(p.index) && p.index >= 0 && (n.length < 3 || n[2] !== "")) return ["season", t];
+      const p = parsePick(t), n = t.split(":"), id = showId(p.id); // an old id (SHOW_ALIASES) names its new show
+      if (ids.includes(id) && p.part !== "?" && n.length <= 3 && Number.isInteger(p.index) && p.index >= 0 && (n.length < 3 || n[2] !== "")) return ["season", [id, ...n.slice(1)].join(":")];
       return null;
     };
     const seen = new Set();
@@ -4804,7 +4839,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -4944,7 +4979,7 @@ function editorPanels() {
   for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
 }
 
-// A preview picked in the editor ("mos-nicolae:day"), in memory: played as
+// A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
@@ -5176,7 +5211,7 @@ export const __test = Object.freeze({
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
-  SEASONS, season: (id) => SEASONS.find((s) => s.id === id) || null, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
+  SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
