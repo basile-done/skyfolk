@@ -1,6 +1,6 @@
-// Skyfolk 0.2.8, show file "poisson-d-avril-fr": built from src/seasons/poisson-d-avril-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.9, show file "poisson-d-avril-fr": built from src/seasons/poisson-d-avril-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.8";
+export const version = "0.2.9";
 export const id = "poisson-d-avril-fr";
 export const helpers = ["route","spots"];
 export default function (K) {

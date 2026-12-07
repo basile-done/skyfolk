@@ -1,6 +1,6 @@
-// Skyfolk 0.2.8, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.9, show file "maslenita": built from src/seasons/maslenita.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.8";
+export const version = "0.2.9";
 export const id = "maslenita";
 export const helpers = ["route"];
 export default function (K) {

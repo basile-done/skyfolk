@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.9
+
+**Manual install: copy the new `skyfolk-about-<id>.js` files with the
+others.** A Marketplace install gets them by itself.
 
 The visual editor, laid out again: the same settings, easier to use.
 
@@ -84,8 +87,6 @@ The "what's on today" card tells more about each show.
   each a link that opens in a new tab when you tap it.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
-- Manual install: copy the new `skyfolk-about-<id>.js` files with the
-  others.
 
 ## 0.2.8
 

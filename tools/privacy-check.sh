@@ -21,6 +21,9 @@
 #         file list;
 #       - text files in UTF-16 (a byte-order mark, or NUL bytes between the
 #         characters), decoded with iconv, in the tree and in the range;
+#       - (the tree search above skips docs/images/*.png and *.webp: their
+#         bytes are not text; a WebP is judged when it is added or changed,
+#         as a binary file of the range, below)
 #       - the text chunks (tEXt, iTXt, zTXt; their ASCII strings) of the
 #         images allowed in the repository, docs/images/*.png, and of the
 #         sprites (a PNG or GIF of at most 128x128 pixels, from its header;
@@ -178,7 +181,7 @@ fi
 G() {
   local out st
   case "$SRC" in
-    tree) out=$(git grep --no-column -naE "$@" "$COMMIT" -- . ':!.privacy-local' ':!tools/privacy-check.sh' ':(exclude,glob)docs/images/*.png' 2>/dev/null); st=$? ;;
+    tree) out=$(git grep --no-column -naE "$@" "$COMMIT" -- . ':!.privacy-local' ':!tools/privacy-check.sh' ':(exclude,glob)docs/images/*.png' ':(exclude,glob)docs/images/*.webp' 2>/dev/null); st=$? ;;
     work) out=$(grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude=.privacy-local --exclude=privacy-check.sh "$@" . 2>/dev/null); st=$?
           [ -n "$SELF" ] && [ -n "$out" ] && out=$(printf '%s\n' "$out" | SELF="$SELF:" awk 'index($0, ENVIRON["SELF"]) != 1') ;;
     *) out=$(grep -naE "$@" "$TMP/$SRC" 2>/dev/null); st=$? ;;
