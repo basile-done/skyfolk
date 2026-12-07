@@ -1033,7 +1033,8 @@ const DATE = {
 //     the part), partDays, daysToDay (lead: days until the day, else 0),
 //     daysFromDay (after: days since the last day, else 0), start, end (day
 //     numbers of the day part), which (the occurrence's: DATE.weekdaysBefore;
-//     else null), kind: "date" | "weather", phases }
+//     else null), show, entry, variant (beatShow), kind: "date" | "weather",
+//     phases }
 const RANK = { day: 3, lead: 2, after: 1 };
 function beatIn(s, o, n) {
   const lead = s.parts.lead.days, after = s.parts.after.days;
@@ -1042,8 +1043,12 @@ function beatIn(s, o, n) {
   else if (n < o.start && n >= o.start - lead) { part = "lead"; dayIndex = n - (o.start - lead); partDays = lead; toDay = o.start - n; }
   else if (n > o.end && n <= o.end + after) { part = "after"; dayIndex = n - o.end - 1; partDays = after; fromDay = n - o.end; }
   else return null;
-  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
+  return { season: s, id: s.id, ...beatShow(s), kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
 }
+// What a beat of season s plays: show (the show whose code runs: its own
+// id, or an entry's show), entry (an entry's id, else null) and variant (an
+// entry's variant, else null) (docs/DECISIONS.md, "Entries").
+const beatShow = (s) => ({ show: s.show || s.id, entry: s.show ? s.id : null, variant: s.show && s.variant != null ? s.variant : null });
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
@@ -1114,7 +1119,7 @@ function nearestOcc(s, n) {
 // A forced beat (seasonal_preview / playSeasonal): part and index given, or
 // the real beat if n is in the season's window, else its day (index 0).
 function forcedBeat(s, n, part, index) {
-  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
+  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, ...beatShow(s), kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
   if (!part) { const real = beatOn(s, n); if (real) return real; part = "day"; }
   const o = nearestOcc(s, n), len = o.end - o.start + 1;
   const partDays = part === "day" ? len : s.parts[part].days;
@@ -3527,6 +3532,13 @@ async function dashMoveAll(tries = 0) {
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// An entry (docs/DECISIONS.md, "Entries"; src/entries/<id>.json) is a
+// holiday of its own that plays another show's code: a dated season with
+//   show        the id of the show whose code it plays
+//   variant     a short text that show reads (ctx.variant), or none
+// and the facts of its own (id, name, date, parts, cultures, region, since).
+// It is known from its facts only; when its show's file defines the show,
+// the entry is filled in with the show's code (fillEntries).
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
@@ -3602,6 +3614,8 @@ function makeSeason(spec) {
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
+  if (s.show !== undefined && (s.kind !== "date" || typeof s.show !== "string" || s.show === s.id)) throw new Error(`${NAMES.log}: season ${s.id}: show: an entry is a dated holiday that names another show`);
+  if (s.variant !== undefined && (!s.show || typeof s.variant !== "string")) throw new Error(`${NAMES.log}: season ${s.id}: variant: a text, on an entry only`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
@@ -3624,6 +3638,7 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
+    ...(s.show ? { show: s.show } : {}), ...(s.show && s.variant !== undefined ? { variant: s.variant } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -3644,11 +3659,24 @@ function defineSeason(spec) {
   if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
   const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
   Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  fillEntries(out);
   return out;
+}
+// The fields of a season that are its facts (an entry keeps its own).
+const FACT_FIELDS = ["id", "name", "date", "weather", "when", "kind", "cultures", "parts", "defaultOn", "snowCaps", "caps", "region", "since", "aka", "show", "variant", "loaded"];
+// Every entry of show s takes the show's code (play, art, selftest,
+// internals and anything else that is not a fact) and is loaded. Its
+// painted art stays the show's (LOADER.release).
+function fillEntries(s) {
+  for (const e of SEASONS) if (e.show === s.id && e !== s) {
+    for (const [k, v] of Object.entries(s)) if (!FACT_FIELDS.includes(k)) e[k] = v;
+    e.loaded = true;
+  }
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it.
+// core knows when every show is due without loading it; then those of every
+// entry (src/entries/, by id).
 const SHOW_FACTS = [
   {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
   {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
@@ -4030,7 +4058,7 @@ function wetOf(o) {
 function beatCtx(o, b) {
   const c = seasonCtx(o);
   if (!b) return c;
-  return { ...c, season: b.id, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+  return { ...c, season: b.id, show: b.show || b.id, entry: b.entry || null, variant: b.variant == null ? null : b.variant, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
 }
 
 // ==== core/85-loader.js ====
@@ -4048,6 +4076,9 @@ function beatCtx(o, b) {
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
 //     show they name, first.
+// An entry (docs/DECISIONS.md, "Entries") has no file: asking for it loads
+// its show's file, once for both (its state is the show's), and the show's
+// defineSeason fills in the entry too (fillEntries).
 // Nothing is requested with reduced motion or seasonal: false. A file that
 // cannot be fetched is skipped silently (one console line names it) and
 // tried again at later looks, with growing gaps and a slightly different
@@ -4114,8 +4145,8 @@ const LOADER = {
   // May show files be requested for this card? Not with seasonal: false,
   // reduced motion (unless forced) or a hidden tab.
   wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced() && !document.hidden),
-  // Is this season's code here and usable?
-  ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
+  // Is this season's code here and usable? (An entry: its show's.)
+  ready(s) { return !!(s && s.loaded && !this.st(s.show || s.id).off); },
   once(key, text) {
     if (this.told.has(key)) return;
     this.told.add(key);
@@ -4158,6 +4189,7 @@ const LOADER = {
   load(given, now = Date.now()) {
     const s = showById(given); // an old id (SHOW_ALIASES) loads its new show's file
     if (!s) return Promise.resolve(false);
+    if (s.show) return this.load(s.show, now).then((ok) => ok && !!s.loaded); // an entry: its show's file
     const id = s.id, st = this.st(id);
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
@@ -4238,9 +4270,11 @@ const LOADER = {
     this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
-  // Release the painted sprites of every show not in keep.
+  // Release the painted sprites of every show not in keep (ids; an entry
+  // keeps its show's: the art is the show's own).
   release(keep) {
-    for (const s of SEASONS) if (!keep.has(s.id) && s.arts) for (const a of s.arts) a.release();
+    const shows = new Set([...keep].map((id) => { const s = showById(id); return s ? s.show || s.id : id; }));
+    for (const s of SEASONS) if (!s.show && !shows.has(s.id) && s.arts) for (const a of s.arts) a.release();
   },
 };
 

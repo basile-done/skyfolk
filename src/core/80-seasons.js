@@ -44,6 +44,13 @@
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// An entry (docs/DECISIONS.md, "Entries"; src/entries/<id>.json) is a
+// holiday of its own that plays another show's code: a dated season with
+//   show        the id of the show whose code it plays
+//   variant     a short text that show reads (ctx.variant), or none
+// and the facts of its own (id, name, date, parts, cultures, region, since).
+// It is known from its facts only; when its show's file defines the show,
+// the entry is filled in with the show's code (fillEntries).
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
@@ -119,6 +126,8 @@ function makeSeason(spec) {
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
+  if (s.show !== undefined && (s.kind !== "date" || typeof s.show !== "string" || s.show === s.id)) throw new Error(`${NAMES.log}: season ${s.id}: show: an entry is a dated holiday that names another show`);
+  if (s.variant !== undefined && (!s.show || typeof s.variant !== "string")) throw new Error(`${NAMES.log}: season ${s.id}: variant: a text, on an entry only`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
@@ -141,6 +150,7 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
+    ...(s.show ? { show: s.show } : {}), ...(s.show && s.variant !== undefined ? { variant: s.variant } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -161,11 +171,24 @@ function defineSeason(spec) {
   if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
   const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
   Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  fillEntries(out);
   return out;
+}
+// The fields of a season that are its facts (an entry keeps its own).
+const FACT_FIELDS = ["id", "name", "date", "weather", "when", "kind", "cultures", "parts", "defaultOn", "snowCaps", "caps", "region", "since", "aka", "show", "variant", "loaded"];
+// Every entry of show s takes the show's code (play, art, selftest,
+// internals and anything else that is not a fact) and is loaded. Its
+// painted art stays the show's (LOADER.release).
+function fillEntries(s) {
+  for (const e of SEASONS) if (e.show === s.id && e !== s) {
+    for (const [k, v] of Object.entries(s)) if (!FACT_FIELDS.includes(k)) e[k] = v;
+    e.loaded = true;
+  }
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it.
+// core knows when every show is due without loading it; then those of every
+// entry (src/entries/, by id).
 const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -470,5 +493,5 @@ function wetOf(o) {
 function beatCtx(o, b) {
   const c = seasonCtx(o);
   if (!b) return c;
-  return { ...c, season: b.id, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+  return { ...c, season: b.id, show: b.show || b.id, entry: b.entry || null, variant: b.variant == null ? null : b.variant, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
 }

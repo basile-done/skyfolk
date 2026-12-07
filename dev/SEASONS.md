@@ -511,6 +511,53 @@ How to write it:
 Size: 2 to 7 KB for most shows; the build and the unit tests warn above
 10 KB.
 
+## An entry: your show on another holiday
+
+An **entry** lists an existing show again in a calendar under its own name,
+date and parts: a holiday of its own that plays the show's code
+(docs/DECISIONS.md, "Entries"). Ivanjdan over Sânziene, Bogojavljenje over
+Boboteaza. It is two new files and nothing else, never an edit of the
+show's file:
+
+| File | What |
+| --- | --- |
+| `src/entries/<id>.json` | the entry: its facts and the show it plays |
+| `src/about/<id>.json` | its about file, as for a show (above); its scenes are its show's, mapped as the show's are in `tests/unit/about.test.mjs` |
+
+```json
+{
+  "id": "ivanjdan-rs",
+  "show": "sanziene-ro",
+  "name": "Ivanjdan",
+  "aka": ["Ивањдан"],
+  "cultures": ["serbia"],
+  "region": "nationwide",
+  "date": ["fixed", 7, 7],
+  "parts": { "lead": 1, "after": 0 },
+  "since": "0.3.0",
+  "variant": "ivanjdan"
+}
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | the file's name; its own name plus its country's code, as a show's (`ivanjdan-rs`); never a show's id or an old id of `SHOW_ALIASES` |
+| `show` | yes | the show whose code it plays: a holiday of `src/seasons/` (not an everyday show, not another entry) |
+| `name`, `aka`, `cultures`, `region`, `since` | `aka` no, the others yes | as a show's (above, "The season object"); the entry is chosen, tagged and found by these, not by its show's |
+| `date` | yes | its date rule as data, `[rule, ...arguments]`, the arguments of `DATE.<rule>`: `["fixed", 7, 7]`, `["orthodoxEaster", -7]`, `["islamic", 10, 1, 3, { … }]` |
+| `parts` | no | as a show's; without it, its show's parts (lengths and phases) |
+| `variant` | no | a short word (lower-case letters, digits, hyphens) your show may read as `ctx.variant` to draw this holiday its way |
+
+The build checks it as it checks a show's facts and fails on a bad one.
+Its snow caps are its show's. In the core the entry is a season of its own
+(`SEASONS`, `shows.holidays`, the overlap rule, the agenda, the editor's
+row, the "what's on today" card, `seasonal_preview` and `#sf_preview=<id>`)
+that the show's file fills in when it loads; `ctx.season` is the entry's
+id, `ctx.show` your show's, `ctx.entry` the entry's and `ctx.variant` its
+variant. So a show that has entries compares `ctx.show`, never
+`ctx.season`, with its own id. The entry and its show due on one day take
+turns like any two holidays.
+
 ## The context (`ctx`) and the run
 
 `play(run, ctx)` gets a fresh `ctx` per sequence (`run.ctx()` gives one at
@@ -523,6 +570,7 @@ any moment, e.g. between steps):
 | `daysToDay` | lead-up: days until the day (1 = tomorrow); else 0 |
 | `daysFromDay` | afterglow: days since the (last) day (1 = yesterday); else 0 |
 | `season`, `kind` | your id; `"date"` or `"weather"` |
+| `show`, `entry`, `variant` | the show whose code runs (your id), the entry being played (its id, else `null`) and that entry's `variant` (else `null`); for an entry, `season` is the entry's id (below, "An entry") |
 | `which` | for a date rule with several days a year (`DATE.weekdaysBefore`): which one this is (Materice: 3 Detinjci, 2 Materice, 1 Oci); else `null` |
 | `family` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional` |
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |

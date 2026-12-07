@@ -41,6 +41,10 @@ Groundwork for the next holidays (nothing new plays yet):
   days of 2027–2035, then the Umm al-Qura calendar your browser carries)
   and several Sundays before a date (Materice). Worked out on your device,
   nothing is fetched.
+- **One show, several holidays:** a show can now be listed again under
+  another country's name and date (an "entry"), with its own row and
+  switch in the editor, so later releases can bring, for example, Ivanjdan
+  on 7 July with the Sânziene show.
 
 Fixed:
 

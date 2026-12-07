@@ -287,7 +287,8 @@ const DATE = {
 //     the part), partDays, daysToDay (lead: days until the day, else 0),
 //     daysFromDay (after: days since the last day, else 0), start, end (day
 //     numbers of the day part), which (the occurrence's: DATE.weekdaysBefore;
-//     else null), kind: "date" | "weather", phases }
+//     else null), show, entry, variant (beatShow), kind: "date" | "weather",
+//     phases }
 const RANK = { day: 3, lead: 2, after: 1 };
 function beatIn(s, o, n) {
   const lead = s.parts.lead.days, after = s.parts.after.days;
@@ -296,8 +297,12 @@ function beatIn(s, o, n) {
   else if (n < o.start && n >= o.start - lead) { part = "lead"; dayIndex = n - (o.start - lead); partDays = lead; toDay = o.start - n; }
   else if (n > o.end && n <= o.end + after) { part = "after"; dayIndex = n - o.end - 1; partDays = after; fromDay = n - o.end; }
   else return null;
-  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
+  return { season: s, id: s.id, ...beatShow(s), kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
 }
+// What a beat of season s plays: show (the show whose code runs: its own
+// id, or an entry's show), entry (an entry's id, else null) and variant (an
+// entry's variant, else null) (docs/DECISIONS.md, "Entries").
+const beatShow = (s) => ({ show: s.show || s.id, entry: s.show ? s.id : null, variant: s.show && s.variant != null ? s.variant : null });
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
@@ -368,7 +373,7 @@ function nearestOcc(s, n) {
 // A forced beat (seasonal_preview / playSeasonal): part and index given, or
 // the real beat if n is in the season's window, else its day (index 0).
 function forcedBeat(s, n, part, index) {
-  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
+  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, ...beatShow(s), kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
   if (!part) { const real = beatOn(s, n); if (real) return real; part = "day"; }
   const o = nearestOcc(s, n), len = o.end - o.start + 1;
   const partDays = part === "day" ? len : s.parts[part].days;

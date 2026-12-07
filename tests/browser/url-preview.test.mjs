@@ -1,5 +1,6 @@
 // Preview from the page address (?sf_preview=… / #sf_preview=…) on the mock
-// dashboard: season + weather, hash (with an old id), weather-only, the tag text, precedence
+// dashboard: season + weather, hash (with an old id), an entry's id (the
+// fixtures build), weather-only, the tag text, precedence
 // over the YAML and setPreview(), "force" under reduced motion, remembered
 // across a SPA navigation that drops the query, "off", and the self-test
 // still owning a sf_selftest page.
@@ -32,6 +33,20 @@ describe("preview from the page address", () => {
     assert.deepEqual((await pick(p)).slice(0, 2), ["craciun-ro", "day"]);
     assert.equal(await p.evaluate(() => sfTest.season("christmas") === sfTest.season("craciun-ro") && sfTest.season("craciun-ro").loaded), true);
   }, { mode: "window", query: { lazy: "1" }, hash: "sf_preview=christmas:day,sunny,afternoon" }); // lazy: no show file loaded before the page asks
+
+  h.test("an entry: #sf_preview=test-sundays-rs:day plays its show's code (test-hello's) from the show's file, with the entry's ctx", async (p) => {
+    assert.equal((await tag(p)).text, "PREVIEW test-sundays-rs:day · sunny · afternoon");
+    await until(p, () => !!sfTest.SHOW.run, null, LATER);
+    const got = await p.evaluate(() => {
+      const r = sfTest.SHOW.run, c = r.ctx(), e = sfTest.season("test-sundays-rs"), s = sfTest.season("test-hello");
+      return [r.pick.id, r.pick.part, c.season, c.show, c.entry, c.variant, s.loaded && e.loaded, e.play === s.play];
+    });
+    assert.deepEqual(got, ["test-sundays-rs", "day", "test-sundays-rs", "test-hello", "test-sundays-rs", "sundays", true, true]);
+    await until(p, () => !!document.querySelector('[data-sf-actor="blob"]'), null, LATER); // test-hello's day: the blob walks the cards
+    const files = p.asked.filter((u) => /skyfolk-show-/.test(u)).map((u) => /skyfolk-show-[a-z0-9-]+\.js/.exec(u)[0]);
+    assert.equal(files.filter((f) => f === "skyfolk-show-test-hello.js").length, 1, "the show's file, once");
+    assert.ok(!files.includes("skyfolk-show-test-sundays-rs.js"), "the entry has none");
+  }, { mode: "window", query: { lazy: "1", src: "/tests/.build/fixtures/skyfolk.js?v=test" }, hash: "sf_preview=test-sundays-rs:day,sunny,afternoon", onPage: (p) => { p.asked = []; p.on("request", (r) => p.asked.push(r.url())); } });
 
   h.test("weather only: the sky is forced, the season comes from the real date", async (p) => {
     assert.match(await key(p), /^fog\|morning\|/);

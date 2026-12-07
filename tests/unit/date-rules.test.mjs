@@ -84,7 +84,7 @@ describe("DATE.weekdaysBefore: Materice, the three Sundays before Orthodox Chris
     assert.deepEqual([b.part, b.which], ["day", 1]);
     assert.equal(T.CALENDAR.beatOn(s, DAY.num(2028, 12, 24)).which, 2);
     const ctx = T.beatCtx({ _sc: {}, _date: () => DAY.date(DAY.num(2028, 12, 17)) }, T.CALENDAR.beatOn(s, DAY.num(2028, 12, 17)));
-    assert.deepEqual([ctx.which, ctx.season], [3, "zz-materice"]);
+    assert.deepEqual([ctx.which, ctx.season, ctx.show, ctx.entry, ctx.variant], [3, "zz-materice", "zz-materice", null, null]);
     const { pure: P } = await T.TODAY.load();
     const data = { days: [{ match: { part: "day", which: 3 }, title: "Detinjci" }, { match: { part: "day", which: [1, 2] }, title: "Materice or Oci" }, { match: {}, title: "other" }] };
     assert.equal(P.aboutDay(data, { part: "day", dayIndex: 0, which: 3 }, 2028).title, "Detinjci");
