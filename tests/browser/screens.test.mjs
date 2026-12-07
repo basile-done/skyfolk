@@ -102,7 +102,7 @@ const christmas = (p) => p.evaluate(async ({ spriteScalesSrc }) => {
   const cards = T.cards(), vw = innerWidth, vh = innerHeight;
   const q = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
   const out = { walk: [], offCard: [], outside: [], sleigh: [], hits: new Map(), scales: new Map(), frames: [], visited: new Set() };
-  wb.playSeasonal("christmas:day");
+  wb.playSeasonal("craciun-ro:day");
   const t0 = performance.now();
   let last = t0, n = 0, sleighSeen = false, flight = 0;
   const legs = new Map();
@@ -255,7 +255,7 @@ describe("screen sizes", () => {
 
       if (BUNTING.has(s.name)) {
         // 1 Decembrie's lead-up: bunting strung from card to card
-        const zn = await watchShow(p, "ziua-nationala:lead", `() => { const d = (${decorPlaced("bunting")})(); return d && d.n >= 2 ? d : null; }`, 60000);
+        const zn = await watchShow(p, "ziua-nationala-ro:lead", `() => { const d = (${decorPlaced("bunting")})(); return d && d.n >= 2 ? d : null; }`, 60000);
         assert.ok(zn.ok, "bunting on two cards or more");
         assert.deepEqual(zn.ok.bad, [], "the bunting on cards, inside the viewport");
         assert.deepEqual(zn.hits, [], "1 Decembrie: nothing in the zone");
@@ -297,7 +297,7 @@ describe("screen sizes", () => {
         try {
           await p.waitForTimeout(1500);
           const r = await p.evaluate(async () => {
-            const v = await wb.playSeasonal("christmas:day");
+            const v = await wb.playSeasonal("craciun-ro:day");
             await T.sleep(500);
             return { v, stage: !!T.stage(), decor: !!T.capsEl(), layer: !!T.layer(), running: document.getAnimations().filter((a) => a.playState === "running").length };
           });

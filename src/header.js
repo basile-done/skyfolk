@@ -36,10 +36,10 @@
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
  *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
- *     holidays: { rusalii: false }    #   single holidays off or on by hand
+ *     holidays: { rusalii-ro: false } #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
- *     christmas: true                 #   (the older form; shows: wins where both name one)
+ *     craciun-ro: true                #   (the older form; shows: wins where both name one)
  *     snowman: false
  *   breaks: false                     # optional; true = rest between windows (default: continuous play)
  *   play_minutes: 1                   # optional 1–99 (whole), with breaks: minutes a show keeps looping
@@ -83,13 +83,16 @@
  * usable cards characters walk along the bottom of the screen.
  *
  * ---- Developer / testing options (dev/DEVELOPER.md, dev/SEASONS.md) ----
- *   seasonal_preview: christmas       # play this season whatever the date; also
+ *   seasonal_preview: craciun-ro      # play this season whatever the date; also
  *                                     #   :lead / :day / :after and a day index,
- *                                     #   e.g. christmas:lead:1
+ *                                     #   e.g. craciun-ro:lead:1
  *   preview: { condition, phase, temperature, band, date, … }   # force inputs
- * From the page address: ?sf_preview=paste:day:1,snowy,night,-5 or sf_season,
+ * From the page address: ?sf_preview=paste-ro:day:1,snowy,night,-5 or sf_season,
  *   sf_weather, sf_phase, sf_band, sf_temp, sf_date (sf_preview=off clears).
  * Card methods: setPreview({...}) / clearPreview(), playSeasonal(id?),
  *   runSelfTest() (also ?sf_selftest=1, &sf_season=<id> for one season;
  *   needs skyfolk-selftest.js next to this file).
+ * Show ids: a holiday's is its name plus its country's code (craciun-ro,
+ *   koningsdag-nl). The Romanian holidays' ids before 0.3.0 (christmas,
+ *   paste, rusalii, …) still work everywhere an id is given, as their new ones.
  */

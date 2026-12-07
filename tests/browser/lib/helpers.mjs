@@ -1,10 +1,10 @@
 // Small shared helpers for the browser suites.
 import { seasonFiles } from "../../../dev/build.mjs";
 
-export const XMAS = { seasonal_preview: "christmas:day" }; // the day part (Santa); a plain "christmas" follows the real date and would show carollers or dancers on some days
+export const XMAS = { seasonal_preview: "craciun-ro:day" }; // the day part (Santa); a plain "craciun-ro" follows the real date and would show carollers or dancers on some days
 // Card config that switches every season of the build off except these, so
 // a test of one season's dates does not depend on which other holidays exist
-// (merge it into cfg: { ...only("christmas"), preview: {...} }).
+// (merge it into cfg: { ...only("craciun-ro"), preview: {...} }).
 export const only = (...ids) => ({ seasons: Object.fromEntries(seasonFiles().map((s) => [s.id, ids.includes(s.id)])) });
 // The card's rhythm with breaks, for a test: windows of `run` minutes and
 // rests of `pause` minutes (default 3). The card takes whole minutes from 1

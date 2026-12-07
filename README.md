@@ -243,7 +243,7 @@ entity: weather.home
 sun: sun.sun
 intensity: 80
 shows:
-  holidays: { rusalii: false }
+  holidays: { rusalii-ro: false }
   everyday: { snowman: false }
 versions: { intensity: 2 }
 ```
@@ -260,13 +260,13 @@ All options:
 | `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ rusalii-ro: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
 | `break_minutes` | `3` | With breaks: minutes of rest between two runs, a whole number from 1 to 99. |
 | `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
-| `seasonal_preview` | none | For trying things out: play this show whatever the date (`christmas`, `christmas:lead`, `christmas:after:1`). |
+| `seasonal_preview` | none | For trying things out: play this show whatever the date (`craciun-ro`, `craciun-ro:lead`, `craciun-ro:after:1`). |
 | `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4), `noon` (the hour after solar noon). |
 | `versions` | none | The version of each setting chosen under a version above 1, written by the visual editor. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. The sky's three strengths are at version 2 since 0.2.8 (whole percents; they were decimals before): when you set one by hand, give its entry too, e.g. `versions: { intensity: 2, phase_strength: 2 }`; nothing else needs one by hand. |
 
@@ -291,36 +291,40 @@ calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
 
-**Romania** (`romania`, the calendar a card plays without `shows:`):
+**Romania** (`romania`, the calendar a card plays without `shows:`). Until
+0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
+…); the old ids still work wherever you give an id (`shows:`, `seasons:`,
+`seasonal_preview`, preview links), and the visual editor writes the new
+ones when you save.
 
 | Id | Show | When |
 | --- | --- | --- |
-| `sf-andrei` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
-| `ziua-nationala` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
-| `mos-nicolae` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
-| `ignat` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
-| `christmas` | Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
-| `anul-nou` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
-| `dragobete` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
-| `martisor` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
-| `opt-martie` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
-| `maslenita` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
-| `cucii` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
-| `lazarelul` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
-| `florii` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
-| `junii-brasovului` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
-| `caloianul` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
-| `paparuda` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
-| `armindeni` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
-| `sambra-oilor` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
-| `tanjaua` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
-| `unu-iunie` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
-| `rusalii` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
-| `sanziene` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
+| `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
+| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
+| `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
+| `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
+| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
+| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
+| `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
+| `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
+| `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
+| `lazarelul-ro` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
+| `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste-ro` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
+| `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
+| `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
+| `armindeni-ro` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
+| `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
+| `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
+| `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
+| `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
+| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 **France** (`france`):
 
 | Id | Show | When |
@@ -454,12 +458,12 @@ Add `sf_preview` to the dashboard address (the hash form is safer, because
 Home Assistant sometimes rewrites the query):
 
 ```
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas:day,snowy,night,-8
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste:day:1,sunny,morning
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=craciun-ro:day,snowy,night,-8
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=paste-ro:day:1,sunny,morning
 ```
 
 The tokens are comma-separated: a show and beat (`<id>`, `<id>:lead`,
-`<id>:day`, `<id>:after`, plus a day index such as `christmas:lead:1`), a
+`<id>:day`, `<id>:after`, plus a day index such as `craciun-ro:lead:1`), a
 weather state, a time of day, a temperature band, a temperature, a date
 (`YYYY-MM-DD`), and `force` to play even when the device asks for reduced
 motion. `#sf_preview=off` or a reload without it returns to normal; nothing

@@ -34,10 +34,10 @@ describe("fireflies: when", () => {
     assert.equal(Object.keys(T.SF.FAMILY).length, 15);
   });
   test("not on a holiday's dates (lead-up and afterglow too): Sânziene's window has no fireflies", () => {
-    const both = only("fireflies", "sanziene");
-    for (const date of ["2027-06-22", "2027-06-24", "2027-06-26"]) assert.equal(due(both, date, NIGHT), "sanziene", date);
+    const both = only("fireflies", "sanziene-ro");
+    for (const date of ["2027-06-22", "2027-06-24", "2027-06-26"]) assert.equal(due(both, date, NIGHT), "sanziene-ro", date);
     assert.equal(due(both, "2027-06-27", NIGHT), "fireflies");
-    assert.equal(due({ seasons: { ...both.seasons, sanziene: false } }, "2027-06-24", NIGHT), "fireflies", "Sânziene off");
+    assert.equal(due({ seasons: { ...both.seasons, "sanziene-ro": false } }, "2027-06-24", NIGHT), "fireflies", "Sânziene off");
   });
   test("never with the snowman: their conditions cannot both hold", () => {
     const both = only("fireflies", "snowman");

@@ -143,7 +143,7 @@ function editorPanels() {
   for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
 }
 
-// A preview picked in the editor ("mos-nicolae:day"), in memory: played as
+// A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one

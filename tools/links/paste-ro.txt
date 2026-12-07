@@ -1,0 +1,13 @@
+Good Friday: eggs turn red, no characters | paste-ro:lead:0,cloudy,afternoon
+Saturday: painting eggs, cozonac rises | paste-ro:lead:1,sunny,afternoon
+Sunday: knocking eggs, the lamb | paste-ro:day:0,sunny,morning,mild,12
+Monday, morning: egg hunt by sight | paste-ro:day:1,sunny,morning,mild,12
+Monday, dusk: eggs glint, slower hunt | paste-ro:day:1,cloudy,dusk
+Monday, night: hare sleeps, eggs glow | paste-ro:day:1,clear-night,night
+Tuesday, rain: eggs under the cards, umbrella | paste-ro:day:2,rainy,morning
+Hunt in fog: he bumps into the eggs | paste-ro:day:1,fog,morning
+Hunt in snow | paste-ro:day:1,snowy,morning,freezing,-8
+Hunt in heat: burdock-leaf sunshade | paste-ro:day:1,sunny,afternoon,hot,33
+Hunt in wind: ears stream back | paste-ro:day:1,windy,afternoon
+Wednesday: nap by the full basket | paste-ro:after:0,sunny,afternoon
+Thursday: hare and lamb walk off | paste-ro:after:1,sunny,afternoon

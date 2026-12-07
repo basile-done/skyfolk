@@ -29,8 +29,8 @@ function parseUrlPreview(search, hash, seasonIds) {
       if (SF.FAMILY[t]) return ["condition", t];
       if (SF.PHASE[t]) return ["phase", t];
       if (SF.BAND[t]) return ["band", t];
-      const p = parsePick(t), n = t.split(":");
-      if (ids.includes(p.id) && p.part !== "?" && n.length <= 3 && Number.isInteger(p.index) && p.index >= 0 && (n.length < 3 || n[2] !== "")) return ["season", t];
+      const p = parsePick(t), n = t.split(":"), id = showId(p.id); // an old id (SHOW_ALIASES) names its new show
+      if (ids.includes(id) && p.part !== "?" && n.length <= 3 && Number.isInteger(p.index) && p.index >= 0 && (n.length < 3 || n[2] !== "")) return ["season", [id, ...n.slice(1)].join(":")];
       return null;
     };
     const seen = new Set();

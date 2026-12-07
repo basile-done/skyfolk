@@ -211,9 +211,9 @@ describe("fireflies", () => {
 
   h.test("not while a holiday is on: on Sânziene's night Sânziene plays", async (p) => {
     await until(p, () => T.stage(), null, 10000);
-    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "sanziene");
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "sanziene-ro");
     assert.equal(await p.evaluate(() => T.decor("fireflies-cat").length), 0);
-  }, { mode: "window", cfg: { ...only("fireflies", "sanziene"), preview: { ...PREVIEW, date: "2027-06-24" } } });
+  }, { mode: "window", cfg: { ...only("fireflies", "sanziene-ro"), preview: { ...PREVIEW, date: "2027-06-24" } } });
 
   h.test("no cards: the swarm plays; the cat sits on the bottom edge, fixed to the screen, and stays through a scroll", async (p) => {
     await until(p, (s) => document.querySelectorAll(s).length === 8, FLIES, 15000);

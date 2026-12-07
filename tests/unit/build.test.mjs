@@ -41,7 +41,7 @@ describe("build", () => {
   });
   test("seasons are discovered from seasons/*.js, sorted; _template.js and the fixtures are not shipped", () => {
     const ids = seasonFiles().map((s) => s.id);
-    assert.ok(ids.includes("christmas") && ids.includes("snowman"), ids.join());
+    assert.ok(ids.includes("craciun-ro") && ids.includes("snowman"), ids.join());
     assert.deepEqual(ids, ids.slice().sort(), "sorted");
     const s = build();
     assert.doesNotMatch(s, /season _template|test-eggs|test-hello|test-midnight-fireworks|test-tree-sleigh/);
@@ -54,7 +54,7 @@ describe("build", () => {
     assert.deepEqual(list.split("\n").slice(3).join(" ").replace(/[ *,]+/g, " ").trim().split(" "), seasonFiles([FIXTURE_SEASONS]).map((s) => s.id));
     assert.doesNotMatch(build().split("*/")[0], /test-hello/);
     assert.match(head, /seasons: +# optional; turn single seasons on or off by id/);
-    assert.match(head, /christmas:lead:1/);
+    assert.match(head, /craciun-ro:lead:1/);
     assert.match(head, /sf_season=<id>/);
     for (const line of list.split("\n")) assert.ok(line.length <= 79, `show list line too long: ${line}`);
   });
@@ -73,13 +73,13 @@ describe("build", () => {
       assert.ok(f.text.endsWith("} // end of the show's own code\n}\n"), f.name);
     }
     const sprites = shows.filter((f) => /^const sprites = lazyArt\(ART\);$/m.test(f.text)).map((f) => f.id);
-    assert.ok(sprites.includes("christmas") && sprites.includes("snowman"), "christmas and snowman both declare ART and sprites");
+    assert.ok(sprites.includes("craciun-ro") && sprites.includes("snowman"), "craciun-ro and snowman both declare ART and sprites");
   });
   test("--single (for dev/preview.html only): one file with every season inside, each a block", () => {
     const [one, ...more] = buildFiles({ single: true });
     assert.equal(more.length, 0);
-    assert.match(one.text, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ christmas:/);
-    assert.ok((one.text.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "christmas and snowman both declare ART and sprites");
+    assert.match(one.text, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ craciun-ro:/);
+    assert.ok((one.text.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "craciun-ro and snowman both declare ART and sprites");
   });
   test("adding a season = adding one file: a new folder of seasons is built and registered with no other edit", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));

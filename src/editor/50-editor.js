@@ -253,7 +253,7 @@ class Editor {
     const live = editorPicked(this.ended);
     if (live) {
       const [id, part = "day"] = live.split(":"), s = byId(id);
-      if (s) this.pick = { id, key: live, ...this.pickText(s, part) };
+      if (s) this.pick = { id: s.id, key: live, ...this.pickText(s, part) };
     }
     formTag().then((tag) => this.makeForms(tag));
   }

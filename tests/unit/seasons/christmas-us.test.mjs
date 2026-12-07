@@ -117,9 +117,9 @@ describe("christmas-us: sprites and content", () => {
   test("the tree's lights are never the fir's own green (they would vanish in turn as they chase)", () => {
     assert.ok(!I.XU_TREE.lightColours.some((c) => c === "e" || c === "j"));
   });
-  test("a name for people that is not the Romanian show's", () => {
-    assert.equal(S.name, "Christmas (United States)");
-    assert.notEqual(S.name, T.season("christmas").name);
+  test("a name for people without brackets, now that the Romanian show is Crăciun", () => {
+    assert.equal(S.name, "Christmas");
+    assert.equal(T.season("craciun-ro").name, "Crăciun");
   });
   test("Santa in the sleigh's seat fits the family's rider (up to 7 × 10)", () => {
     assert.ok(SANTA_RIDER.length <= 7 && SANTA_RIDER.every((r) => r.length <= 10));

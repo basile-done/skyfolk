@@ -22,7 +22,7 @@ import { seen, demoFont } from "./shot-info.mjs";
 
 const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 800 }, WIDE = { width: 1440, height: 900 };
 const HD = { width: 1920, height: 1080 }, PHONE_HD = { width: 390, height: 844 };
-const XMAS = "christmas:day,snowy,night,freezing,-8", DAY = "partlycloudy,afternoon,17";
+const XMAS = "craciun-ro:day,snowy,night,freezing,-8", DAY = "partlycloudy,afternoon,17";
 const QUIET = { seasonal: false };
 // name: the docs/images file it would replace (or what it is); show: what the chosen frame must show.
 // The README gallery (design: desktop 1080p and a phone; see tools/README.md, "README screenshots").
@@ -32,12 +32,12 @@ const QUIET = { seasonal: false };
 export const IMAGES = [
   { name: "christmas-night-loop", demo: "home", viewport: HD, tokens: XMAS, hideTag: true, loop: { from: 3, seconds: 40 }, show: "snow falling, the sleigh crossing, Santa on the card tops" },
   { name: "new-year-midnight", demo: "outside", viewport: HD, tokens: "new-year-us:day:0,clear-night,night,rising:0,-3", hideTag: true, loop: { from: 3, seconds: 45 }, show: "the ball drop, confetti, then the volley and the gold finale" },
-  { name: "sf-ilie-storm", demo: "outside", viewport: HD, tokens: "sf-ilie:day,lightning,afternoon,22", hideTag: true, loop: { from: 3, seconds: 50 }, show: "the fire chariot crossing a thunderstorm, rain over the cards" },
+  { name: "sf-ilie-storm", demo: "outside", viewport: HD, tokens: "sf-ilie-ro:day,lightning,afternoon,22", hideTag: true, loop: { from: 3, seconds: 50 }, show: "the fire chariot crossing a thunderstorm, rain over the cards" },
   { name: "phone-koningsdag", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: "koningsdag-nl:day,sunny,afternoon,18", hideTag: true, show: "sellers at blankets on the card tops, a trade" },
   { name: "phone-halloween", demo: "home", viewport: PHONE_HD, scale: 2, tokens: "halloween-us:day,clear-night,dusk,12", hideTag: true, show: "children in costume at glowing jack-o'-lanterns" },
   { name: "phone-martinstag", demo: "outside", viewport: PHONE_HD, scale: 2, tokens: "martinstag-de:day,clear-night,night,rising:0,7", hideTag: true, loop: { from: 3, seconds: 40 }, show: "St Martin on the white horse leading the lantern line" },
   { name: "christmas-snow-night", demo: "home", viewport: HD, scale: 2, tokens: XMAS, hideTag: true, every: 0.8, show: "the sleigh over snow-capped cards, Santa or the tree; crop 720×405" },
-  { name: "junii-ride", demo: "outside", viewport: HD, scale: 2, tokens: "junii-brasovului:day:0,sunny,morning,cool,10", hideTag: true, every: 0.8, show: "the Junii riding past the gate; crop 720×405" },
+  { name: "junii-ride", demo: "outside", viewport: HD, scale: 2, tokens: "junii-brasovului-ro:day:0,sunny,morning,cool,10", hideTag: true, every: 0.8, show: "the Junii riding past the gate; crop 720×405" },
   { name: "sao-joao-night", demo: "home", viewport: HD, scale: 2, tokens: "sao-joao-pt:day:0,clear-night,night,rising:0,20", hideTag: true, every: 0.8, show: "revellers at the fire, the hill, a balloon; crop 720×405" },
   // design pass for the README targets: desktop 1080p and a phone, first screen and full page, no show
   { name: "frame-home-1080p", demo: "home", viewport: HD, tokens: DAY, cfg: QUIET, times: [3], show: "the first screen of the Home view at 1920×1080" },

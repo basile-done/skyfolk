@@ -133,7 +133,7 @@ describe("demo dashboards", () => {
     });
     assert.ok(r.cls.includes("garden") && r.cls.includes("night") && r.cls.includes("snow"), r.cls.join(" "));
     assert.equal(r.temp, "−8.0 °C");
-  }, { mode: "window", cfg: QUIET, query: { demo: "outside" }, hash: "sf_preview=christmas:day,snowy,night,freezing,-8" });
+  }, { mode: "window", cfg: QUIET, query: { demo: "outside" }, hash: "sf_preview=craciun-ro:day,snowy,night,freezing,-8" });
 
   h.test("the mock API works on the demo", async (p) => {
     const want = VIEWS.home.sections.reduce((n, s) => n + s.cards.length, 0);

@@ -88,12 +88,12 @@ describe("the files of a build", () => {
     try {
       const files = buildFiles();
       writeFiles(dir, files);
-      fs.appendFileSync(path.join(dir, "skyfolk-show-christmas.js"), "\n");
+      fs.appendFileSync(path.join(dir, "skyfolk-show-craciun-ro.js"), "\n");
       fs.rmSync(path.join(dir, "skyfolk-show-snowman.js"));
       fs.writeFileSync(path.join(dir, "skyfolk-show-gone.js"), "old");
       fs.rmSync(path.join(dir, "skyfolk-helpers-wind.js"));
       fs.writeFileSync(path.join(dir, "skyfolk-helpers-gone.js"), "old");
-      assert.deepEqual(staleFiles(dir, files).sort(), ["skyfolk-helpers-gone.js (not built any more)", "skyfolk-helpers-wind.js", "skyfolk-show-christmas.js", "skyfolk-show-gone.js (not built any more)", "skyfolk-show-snowman.js"]);
+      assert.deepEqual(staleFiles(dir, files).sort(), ["skyfolk-helpers-gone.js (not built any more)", "skyfolk-helpers-wind.js", "skyfolk-show-craciun-ro.js", "skyfolk-show-gone.js (not built any more)", "skyfolk-show-snowman.js"]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

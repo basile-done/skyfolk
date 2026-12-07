@@ -134,7 +134,7 @@ test("shows that take turns: none is starved, in any phase of the day (2026–20
   } finally {
     T.TURN.at = at0;
   }
-  if (!process.env.SF_SEASON) assert.ok(met.has("martisor+opt-martie") && met.has("rusalii+unu-iunie"), "the shipped shows that meet are seen");
+  if (!process.env.SF_SEASON) assert.ok(met.has("martisor-ro+opt-martie-ro") && met.has("rusalii-ro+unu-iunie-ro"), "the shipped shows that meet are seen");
 });
 
 for (const s of SEASONS) describe(`season ${s.id}`, () => {

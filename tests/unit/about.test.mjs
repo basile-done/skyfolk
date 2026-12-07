@@ -98,7 +98,7 @@ const marking = (id, n) => (ctx) => {
 };
 const CALLS = Object.freeze({
   "a-festa-pt": seqs(2),
-  "armindeni": (ctx) => [[ctx, { laid: false }], [ctx, { laid: true, up: true }]],
+  "armindeni-ro": (ctx) => [[ctx, { laid: false }], [ctx, { laid: true, up: true }]],
   "bozic-rs": (ctx) => [[ctx, 0, null], [ctx, 1, { cut: true, lit: true }], [ctx, 2, { cut: true, lit: true }]],
   "dauwtrappen-nl": steps(3),
   // the noon hour (ctx.noon) starts at solar noon, when the sun stops rising: the afternoon;
@@ -116,7 +116,7 @@ const CALLS = Object.freeze({
   "paques-fr": chain("paques-fr", { leave: { gone: true }, return: { back: true }, hunt: { found: true } }),
   "pasen-nl": chain("pasen-nl", { paint: { painted: 99 }, hide: { hidden: true }, breakfast: { sliced: true }, hunt: { found: true } }),
   "poisson-d-avril-fr": seqs(2),
-  "sambra-oilor": steps(2),
+  "sambra-oilor-ro": steps(2),
   "santo-antonio-pt": seqs(2),
   "silvester-de": marking("silvester-de", 3),
   // Easter Sunday's dawn and morning: the washing, then, once st.washed, the
@@ -125,29 +125,29 @@ const CALLS = Object.freeze({
   "weihnachten-de": chain("weihnachten-de", { wreath: { wreathLit: true }, door: { opened: true } }),
 });
 const RENAME = Object.freeze({
-  "armindeni": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold", wait: "wilt" },
+  "armindeni-ro": { carry: (p) => (p.sprigsGrow ? "sprigs" : "carry"), pass: (p) => (p.sprigsGrow ? "sprigs" : "carry"), feast: (p, ctx) => (ctx.phase === "night" ? "nightrest" : p.dew ? "dew" : "feast"), home: "fold", wait: "wilt" },
   "caretos-pt": { scrollHome: "home", outDoor: "out", knockOut: "out", run2: "run", visitIn: "visit", leapIn: "visit", lastRound: "visit", glow: "lamps", gathering: "scroll", pegQuiet: "rest" },
   "dia-da-espiga-pt": { hora: "hour" },
   "dierendag-nl": { wake: "treats", home: "dinner" },
-  "dragobete": { court: (p) => (p.sing ? "court" : "roost") },
+  "dragobete-ro": { court: (p) => (p.sing ? "court" : "roost") },
   "easter-us": { calm: "hats", look: "nests", watch: "leave", basket: "hunt", evening: "hare", night: "hare" },
   "festa-da-coca-pt": { fightHome: "home" },
-  "florii": { gather: (p) => (p.gather ? "gather" : "twigs"), tuck: (p) => (p.greet ? "tuck" : "night") },
+  "florii-ro": { gather: (p) => (p.gather ? "gather" : "twigs"), tuck: (p) => (p.greet ? "tuck" : "night") },
   "fogaceiras-pt": { firstLoaf: "bake" },
   "groundhog-day-us": { day: (p) => (p.dusk ? "bed" : "day") },
   "independence-day-us": { string: "bunting", wait: "blanket", check: (p, ctx) => (ctx.rising === true ? "lantern" : "check"), parade: (p, ctx) => (ctx.phase === "dawn" ? "forms" : "parade") },
   "karneval-de": { ties: (p) => (p.home ? "home" : "ties"), parade: (p) => ({ small: "float", great: "great" })[p.float] || "parade", "last-parade": "last", "take-down": "takedown", purse: (p) => (p.fish ? "fish" : "purse") },
   "maios-pt": { last: "cards" },
   "martinstag-de": { quiet: "ready", making: "make", oven: "bake", groom: "horse", chase: "runaway", walk: (p, ctx) => (ctx.phase === "afternoon" ? "small" : "walk") },
-  "opt-martie": { draw: (p) => (p.hide ? "hide" : "draw"), "vase-night": "vaseNight" },
+  "opt-martie-ro": { draw: (p) => (p.hide ? "hide" : "draw"), "vase-night": "vaseNight" },
   "ostern-de": { light: "fire", bread: "fire", watch: "hide", basket: "hunt", evening: "hare", night: "hare" },
   "pao-por-deus-pt": { dough: "knead", leaves: "knead", hang: "bags", home: "lastdoor" },
   "paques-fr": { calm: (p, ctx) => (ctx.part !== "lead" || ctx.daysToDay < 2 ? "empty" : p.belfry === I("paques-fr").BELLS ? "bells" : "away"), leave: "away", return: "back", basket: "hunt" },
   "pasen-nl": { dry: "paint", watch: "hide", breakfast: "loaf", basket: "hunt", evening: "hare", night: "hare" },
-  "paste": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (p.characters ? "knock" : "table"), "hunt-night": "huntNight" },
+  "paste-ro": { paint: (p) => (p.characters ? "paint" : "quiet"), knock: (p) => (p.characters ? "knock" : "table"), "hunt-night": "huntNight" },
   "premier-mai-fr": { home: "glass", stall: "seller", last: "lastSprig" },
   "prvi-maj-rs": { pitch: (p) => (p.goIn ? "tent" : "pitch"), neighbours: (p) => (p.goIn ? "tent" : "pitch"), feast: (p, ctx) => (ctx.dayIndex >= 1 ? "slow" : "feast"), quiet: "camp", pack: "strike", home: "strike" },
-  "sambra-oilor": { build: "fold", eve: (p) => (p.eve === "gate" ? "eve" : "fire"), meal: (p) => (p.quiet ? "supper" : "meal"), pasture: (p) => (p.beat === "camp" ? "camp" : "pasture") },
+  "sambra-oilor-ro": { build: "fold", eve: (p) => (p.eve === "gate" ? "eve" : "fire"), meal: (p) => (p.quiet ? "supper" : "meal"), pasture: (p) => (p.beat === "camp" ? "camp" : "pasture") },
   "santo-antonio-pt": { olhar: "look", medir: "altar", forrar: "altar", flores: "altar", pires: "saucer", primeira: "saucer", chegada: "street", festoes: "street", mesa: "street", pao: "street", brasas: "grill", arraial: "grill", almoco: "grill", caminho: "brides", noivos: "brides", manjerico: "basil", cheirar: "basil", juntar: "gather", marcha: "march", regresso: "march", contar: "count", feriado: "count", fim: "end" },
   "sao-martinho-pt": { decorate: "score", lastWarm: "ash" },
   "sao-joao-pt": { moss: "build", casas: "build", figuras: "build", agua: "water", vespera: "water", ervas: "herbs", feira: "taps", toques: "taps", manjerico: "fire", noite: "night", madrugada: "still", nascer: "sunrise", manha: "home", visita: "home", casa: "home", depois: "after" },
@@ -160,13 +160,13 @@ const ADAPT = Object.freeze({
   // hand map: one scene for the window, the cat with the fireflies, while the show fits (plan's beat); none otherwise
   "fireflies": (ctx) => (I("fireflies").plan(ctx).beat ? "cat" : null),
   // hand map: the eve's show, Santa, then the dancers of the day (and the far sleigh going home on the 26th)
-  "christmas": (ctx) => { const p = I("christmas").plan(ctx); return p.show === "dancers" ? [...p.team.filter((w) => w === "capra" || w === "ursul"), ...(p.far ? ["home"] : [])] : p.show; },
+  "craciun-ro": (ctx) => { const p = I("craciun-ro").plan(ctx); return p.show === "dancers" ? [...p.team.filter((w) => w === "capra" || w === "ursul"), ...(p.far ? ["home"] : [])] : p.show; },
   // hand map: the plan's parts (making, the bed, the nod, the raft) by day
-  "caloianul": (ctx) => { const p = I("caloianul").plan(ctx); return p.making ? "make" : p.raft ? (ctx.part === "after" ? "pie" : "float") : p.nod ? "wait" : p.bed ? "lay" : undefined; },
+  "caloianul-ro": (ctx) => { const p = I("caloianul-ro").plan(ctx); return p.making ? "make" : p.raft ? (ctx.part === "after" ? "pie" : "float") : p.nod ? "wait" : p.bed ? "lay" : undefined; },
   // hand map: the scene, and on the day the phase's beat (extra) in its place
-  "cucii": (ctx) => { const p = I("cucii").plan(ctx, () => 0.5); return typeof p.extra === "string" ? p.extra : p.scene; },
+  "cucii-ro": (ctx) => { const p = I("cucii-ro").plan(ctx, () => 0.5); return typeof p.extra === "string" ? p.extra : p.scene; },
   // hand map: the beat (chance at its middle); coil-try is the text's try
-  "lazarelul": (ctx) => { const b = I("lazarelul").plan(ctx, () => 0.5).beat; return b === "coil-try" ? "try" : b; },
+  "lazarelul-ro": (ctx) => { const b = I("lazarelul-ro").plan(ctx, () => 0.5).beat; return b === "coil-try" ? "try" : b; },
   // hand map: the sprigs and the crown (weave, and the hanging at dusk on the eve: crownAt) over the
   // flowers' stages (bloomAt: none and all tied) and two sequences
   "maias-pt": (ctx) => {
@@ -176,12 +176,12 @@ const ADAPT = Object.freeze({
     return { scenes: out, turns: true };
   },
   // hand map: the cord (tie on the eve), the swallow and the coat on 1 March, the coats, the last on the 9th, the stork
-  "martisor": (ctx) => { const p = I("martisor").plan(ctx); return p.part === "lead" ? (p.tie ? "tie" : "twist") : p.part === "day" ? (p.martisor ? ["swallow", "coat"] : p.mucenici ? "last" : "coat") : "stork"; },
+  "martisor-ro": (ctx) => { const p = I("martisor-ro").plan(ctx); return p.part === "lead" ? (p.tie ? "tie" : "twist") : p.part === "day" ? (p.martisor ? ["swallow", "coat"] : p.mucenici ? "last" : "coat") : "stork"; },
   // hand map: the day's beat (chance at its middle)
-  "maslenita": (ctx) => I("maslenita").plan(ctx, () => 0.5).beat,
+  "maslenita-ro": (ctx) => I("maslenita-ro").plan(ctx, () => 0.5).beat,
   // hand map: the eve's beats (cut, fill, the ready bundle, the lantern at night), the smock on the day, the share-out
-  "paparuda": (ctx) => {
-    const p = I("paparuda").plan(ctx), ph = ctx.phase;
+  "paparuda-ro": (ctx) => {
+    const p = I("paparuda-ro").plan(ctx), ph = ctx.phase;
     if (ctx.part === "lead") return ph === "night" ? "lantern" : p.bundle ? "ready" : [...(p.cut ? ["cut"] : []), ...(p.fill ? ["fill"] : [])];
     if (ctx.part === "day") return ph === "night" ? "night" : { "leaves-on": "dress", "leaves-off": "undress" }[p.smock] || "dance";
     return "share";
@@ -189,23 +189,23 @@ const ADAPT = Object.freeze({
   // hand map: the table's scene; the litter crosses once a window, then the boats (play: P.scene "cross" with st.crossed)
   "senhora-da-agonia-pt": (ctx) => { const k = I("senhora-da-agonia-pt").plan(ctx).scene; return k === "cross" ? ["cross", "boats"] : { nightdrum: "parade", stencil: "lay", tidy: "watch" }[k] || k; },
   // hand map: the hives, the cloud on the eve, the chariot and the shared honey, the scorch, the hives taken away
-  "sf-ilie": (ctx) => { const p = I("sf-ilie").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
+  "sf-ilie-ro": (ctx) => { const p = I("sf-ilie-ro").plan(ctx); return ctx.part === "lead" ? (p.cloud ? "cloud" : "bees") : ctx.part === "day" ? ["chariot", ...(p.share ? ["honey"] : [])] : p.scorch ? "trail" : "away"; },
   // hand map: no verdict at night; the look on the first day, again on the second
   "sretenje-rs": (ctx) => { const p = I("sretenje-rs").plan(ctx); return p.verdict === "none" ? "night" : p.entry === "second" ? "again" : "look"; },
   // hand map: the furrow, the gate's poles on the eve, the procession and the dance, the poles home
-  "tanjaua": (ctx) => { const p = I("tanjaua").plan(ctx); return ctx.part === "lead" ? (p.gate ? "dress" : "furrow") : ctx.part === "day" ? [...(p.procession ? ["procession"] : []), ...(p.dance ? ["dance"] : [])] : "home"; },
+  "tanjaua-ro": (ctx) => { const p = I("tanjaua-ro").plan(ctx); return ctx.part === "lead" ? (p.gate ? "dress" : "furrow") : ctx.part === "day" ? [...(p.procession ? ["procession"] : []), ...(p.dance ? ["dance"] : [])] : "home"; },
   // hand map: the kite (drag, hop) on the eve, the play, the fetch on the last day
-  "unu-iunie": (ctx) => { const p = I("unu-iunie").plan(ctx); return ctx.part === "lead" ? p.kite : ctx.part === "day" ? "play" : p.show.includes("fetch") ? ["after", "fetch"] : "after"; },
+  "unu-iunie-ro": (ctx) => { const p = I("unu-iunie-ro").plan(ctx); return ctx.part === "lead" ? p.kite : ctx.part === "day" ? "play" : p.show.includes("fetch") ? ["after", "fetch"] : "after"; },
 });
 const HAND = Object.freeze({
   // hand map: sceneFor(ctx, pass), the part's two scenes taking turns from one pass to the next
-  "boboteaza": (ctx) => ({ scenes: [1, 2].map((pass) => I("boboteaza").sceneFor(ctx, pass)), turns: true }),
+  "boboteaza-ro": (ctx) => ({ scenes: [1, 2].map((pass) => I("boboteaza-ro").sceneFor(ctx, pass)), turns: true }),
   // hand map: play() by part; the eve by eveBeat, the day's chase (the tiptoe gag only in fog), the afterglow by afterFood
-  "ignat": (ctx) => { const { eveBeat, afterFood } = I("ignat"); return ctx.part === "lead" ? eveBeat(ctx) : ctx.part === "day" ? "chase" : afterFood(ctx); },
+  "ignat-ro": (ctx) => { const { eveBeat, afterFood } = I("ignat-ro"); return ctx.part === "lead" ? eveBeat(ctx) : ctx.part === "day" ? "chase" : afterFood(ctx); },
   // hand map: play(); Friday's toss, Saturday's meadow; on Sunday a group's ride and the phase's
   // favoured closing beat (beatFor, three times in five), at dawn the gathering under the tower first (decorPlan's church)
-  "junii-brasovului": (ctx) => {
-    const { decorPlan, beatFor } = I("junii-brasovului");
+  "junii-brasovului-ro": (ctx) => {
+    const { decorPlan, beatFor } = I("junii-brasovului-ro");
     if (ctx.part === "lead") return ctx.dayIndex === 0 ? "toss" : "meadow";
     if (decorPlan(ctx).church) return ["gathering", "ride"];
     const beat = beatFor(ctx, 0);
@@ -214,16 +214,16 @@ const HAND = Object.freeze({
   // hand map: scene(ctx), one cell per day and phase, the eve's preparations folded into prepare and the lighting into ball
   "quatorze-juillet-fr": (ctx) => { const k = I("quatorze-juillet-fr").scene(ctx); return { polish: "prepare", bunting: "prepare", lanterns: "prepare", lighting: "ball", lastWaltz: "lastwaltz" }[k] || k; },
   // hand map: troupePlan and flagPlanted; practice, then the planted flag; the dance, with the Mut on the second day; home, then rest
-  "rusalii": (ctx) => {
-    const { troupePlan, flagPlanted } = I("rusalii");
+  "rusalii-ro": (ctx) => {
+    const { troupePlan, flagPlanted } = I("rusalii-ro");
     if (ctx.part === "lead") return flagPlanted(ctx) ? "flag" : "practise";
     if (ctx.part === "day") return troupePlan(ctx).members.includes("mut") ? ["dance", "mut"] : "dance";
     return ctx.dayIndex >= 1 ? "rest" : "leave";
   },
   // hand map: play(); the garlic by day on the eve, the wolf from dusk (spooky), and on the second
   // day of the lead-up the first ghost after it (night); the day's night of the wolves and its wheat by day; the afterglow by day
-  "sf-andrei": (ctx) => {
-    const { spooky } = I("sf-andrei");
+  "sf-andrei-ro": (ctx) => {
+    const { spooky } = I("sf-andrei-ro");
     if (ctx.part === "lead") return !spooky(ctx) ? "garlic" : ctx.dayIndex > 0 ? ["wolf", "night"] : "wolf";
     if (ctx.part === "day") return spooky(ctx) ? "night" : "wheat";
     return ctx.dayIndex >= 1 ? "goodbye" : "sprouts";
@@ -232,17 +232,17 @@ const HAND = Object.freeze({
   "snowman": () => "build",
   // hand map: play(); the walk, the candles (candleTime: dusk and night on the eve and the day), the ship, the
   // quiet evening of the day (quiet), the days after
-  "sf-maria": (ctx) => { const { candleTime, quiet } = I("sf-maria"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
+  "sf-maria-ro": (ctx) => { const { candleTime, quiet } = I("sf-maria-ro"); return quiet(ctx) ? "evening" : candleTime(ctx) ? "candles" : { lead: "walk", day: "ship", after: "after" }[ctx.part]; },
   // hand map: play(); the bunting strung on the eve, the hora with the fly-past by day and the fireworks
   // at night (skyShow), the sagging bunting, then the last pennant (buntingPlan's lone)
-  "ziua-nationala": (ctx) => {
-    const { skyShow, buntingPlan } = I("ziua-nationala");
+  "ziua-nationala-ro": (ctx) => {
+    const { skyShow, buntingPlan } = I("ziua-nationala-ro");
     if (ctx.part === "lead") return "bunting";
     if (ctx.part === "day") return skyShow(ctx) === "fireworks" ? "fireworks" : "hora";
     return buntingPlan(ctx).lone ? "last" : "sag";
   },
 });
-const NO_PLAN = ["boboteaza", "ignat", "junii-brasovului", "quatorze-juillet-fr", "rusalii", "sf-andrei", "sf-maria", "snowman", "ziua-nationala"];
+const NO_PLAN = ["boboteaza-ro", "ignat-ro", "junii-brasovului-ro", "quatorze-juillet-fr", "rusalii-ro", "sf-andrei-ro", "sf-maria-ro", "snowman", "ziua-nationala-ro"];
 // Where an about file disagrees with its show's code (not a matter of
 // names): the cell ("part dayIndex cell"), the text's scenes, the code's,
 // and what differs. The guard lets exactly these pass and fails once one
@@ -474,7 +474,7 @@ describe("the core's loader of about files (ABOUT)", () => {
     assert.equal(ABOUT.get(ID), null);
     assert.equal(ABOUT.failed(ID), true);
     assert.equal(await ABOUT.load(ID), null, "tried again");
-    ABOUT.importer = () => Promise.resolve(mod({ id: "christmas" }));
+    ABOUT.importer = () => Promise.resolve(mod({ id: "craciun-ro" }));
     assert.equal(await ABOUT.load(ID), null);
     assert.equal(lines.length, 1, "said once for this show");
     assert.match(lines[0], /is from version 0\.0\.1/);
@@ -782,7 +782,7 @@ describe("what the dialog makes of an about file", () => {
     assert.deepEqual(keyed(on.data, s), [["Before dawn", ["quiet"]], ["Dawn and morning", ["stall"]], ["Afternoon", ["plate"]], ["Dusk (now) and night", ["oliebollen", "midnight"]]]);
   });
   test("Moș Nicolae on 6 December at night: the filling, before dawn and again at night, is one heading marked now", () => {
-    const mn = FILES.find((a) => a.id === "mos-nicolae");
+    const mn = FILES.find((a) => a.id === "mos-nicolae-ro");
     const w = P.whatsOn(DAY.num(2026, 12, 6), {}, { phase: "night", rising: false, family: "snow", band: "freezing" });
     const s = P.aboutView(w, (id) => (id === mn.id ? mn.data : null)).shows.find((x) => x.id === mn.id);
     assert.deepEqual(keyed(mn.data, s), [["Before dawn, dawn and night (now)", ["fill"]], ["Morning, afternoon and dusk", ["joy"]]]);

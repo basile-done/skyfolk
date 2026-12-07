@@ -11,7 +11,7 @@ import { until, only } from "./lib/helpers.mjs";
 
 const h = harness();
 const BASICS = ["module", "card", "layer", "sky", "vars", "motion", "season", "preview"];
-const ALL = [...BASICS, "caps", "scroll", "actor", "hop", "flyby", "return", "clear", "dialog", "cleanup", "errors"]; // christmas
+const ALL = [...BASICS, "caps", "scroll", "actor", "hop", "flyby", "return", "clear", "dialog", "cleanup", "errors"]; // craciun-ro
 const SNOWMAN = [...BASICS, "caps", "scroll", "decor", "clear", "dialog", "cleanup", "errors"];
 const statuses = (rep) => Object.fromEntries(rep.checks.map((c) => [c.id, c.status]));
 const failures = (rep) => rep.checks.filter((c) => c.status !== "PASS").map((c) => `${c.id}: ${c.status} ${c.detail}`);
@@ -30,7 +30,7 @@ const state = (p) => p.evaluate(() => ({
 }));
 
 describe("live self-test on the mock dashboard", () => {
-  h.test("inner scroller, ?sf_selftest=1&sf_season=christmas: every check PASSES, a panel shows the results, the page is restored", async (p) => {
+  h.test("inner scroller, ?sf_selftest=1&sf_season=craciun-ro: every check PASSES, a panel shows the results, the page is restored", async (p) => {
     await guard(p);
     await until(p, () => !!window.skyfolkSelfTest, null, 10000);
     const rep = await p.evaluate(() => window.skyfolkSelfTest);
@@ -43,7 +43,7 @@ describe("live self-test on the mock dashboard", () => {
     assert.deepEqual({ run: s.run, stage: s.stage, timer: s.timer }, { run: false, stage: false, timer: true }, "show stopped, the usual pause armed");
     assert.deepEqual({ dialog: s.dialog, open: s.dialogOpen, url: s.moreInfoInUrl }, { dialog: false, open: false, url: false }, "dialog closed (history.back(): the URL is back too)");
     assert.match(rep.checks.find((c) => c.id === "dialog").detail, /URL has more-info-entity-id\), closed by history\.back\(\)/);
-    assert.equal(rep.season, "christmas");
+    assert.equal(rep.season, "craciun-ro");
     assert.equal(s.scroll, 0, "scroll position restored");
     assert.equal(s.clicks, 0, "it never clicks");
     assert.equal(s.pill, false);
@@ -55,14 +55,14 @@ describe("live self-test on the mock dashboard", () => {
     await p.getByRole("button", { name: "Copy report" }).click();
     await p.getByRole("button", { name: "Close" }).click();
     assert.equal(await p.evaluate(() => !!document.getElementById("sf-selftest-panel")), false);
-  }, { mode: "inner", query: { sf_selftest: "1", sf_season: "christmas" }, timeout: 180000 });
+  }, { mode: "inner", query: { sf_selftest: "1", sf_season: "craciun-ro" }, timeout: 180000 });
 
   h.test("window scroller, runSelfTest({panel:false}) with a YAML preview: all PASS, YAML preview back in effect", async (p) => {
     const requests = [];
     p.on("request", (r) => requests.push(new URL(r.url()).pathname + new URL(r.url()).search));
     await p.evaluate(() => { scroller().scrollTop = 40; });
     await guard(p);
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     assert.deepEqual(failures(rep), []);
     assert.deepEqual(rep.checks.map((c) => c.id), ALL);
     assert.ok(requests.includes("/tests/.build/skyfolk-selftest.js?v=test"), "loaded next to the card with the same ?v=");
@@ -79,7 +79,7 @@ describe("live self-test on the mock dashboard", () => {
   }, { mode: "window", cfg: { preview: { condition: "rainy" } }, timeout: 180000 });
 
   h.test("an opaque backdrop over the sky: the sky check FAILS naming the element and the variable; other checks carry on", async (p) => {
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep), sky = rep.checks.find((c) => c.id === "sky");
     assert.equal(st.sky, "FAIL");
     assert.match(sky.detail, /partial-panel-resolver::before covers the sky/);
@@ -95,13 +95,13 @@ describe("live self-test on the mock dashboard", () => {
     const full = await p.evaluate(() => window.skyfolkSelfTest); // the URL run: force
     assert.deepEqual(failures(full), []);
     assert.match(full.checks.find((c) => c.id === "motion").detail, /overridden for this run/);
-    const quick = await p.evaluate(() => wb.runSelfTest({ panel: false, force: false, season: "christmas" }));
+    const quick = await p.evaluate(() => wb.runSelfTest({ panel: false, force: false, season: "craciun-ro" }));
     assert.match(quick.checks.find((c) => c.id === "motion").detail, /reduce: the show checks are skipped/);
     assert.equal(statuses(quick).actor, "SKIP");
     assert.equal(quick.ok, true, "SKIP is not a failure");
-    const after = await p.evaluate(async () => ({ reduced: sfTest.SHOW.reduced(), play: await wb.playSeasonal("christmas") }));
+    const after = await p.evaluate(async () => ({ reduced: sfTest.SHOW.reduced(), play: await wb.playSeasonal("craciun-ro") }));
     assert.deepEqual(after, { reduced: true, play: false }, "reduced motion respected again afterwards");
-  }, { mode: "window", reduced: true, query: { sf_selftest: "force", sf_season: "christmas" }, timeout: 180000 });
+  }, { mode: "window", reduced: true, query: { sf_selftest: "force", sf_season: "craciun-ro" }, timeout: 180000 });
 
   h.test("no sf_season: the season active now is tested (the snowman in snow on a plain date): its descriptor's checks all PASS", async (p) => {
     await guard(p);
@@ -131,7 +131,7 @@ describe("live self-test on the mock dashboard", () => {
         st.appendChild(el);
       }, 50);
     });
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     await p.evaluate(() => clearInterval(T.intr));
     const clear = rep.checks.find((c) => c.id === "clear");
     assert.equal(clear.status, "FAIL");

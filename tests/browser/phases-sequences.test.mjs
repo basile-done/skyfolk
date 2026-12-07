@@ -14,16 +14,16 @@ const h = harness();
 // come, what plays instead, and that choice read from the show's own pure
 // helper: [name, key of its result or null, value]]
 const TIED = [
-  ["christmas", "2026-12-24", AFTERNOON, "no dusk or evening (day b): no Santa; the carollers", ["plan", "show", "carols"]],
-  ["mos-nicolae", "2026-12-05", AFTERNOON, "no dusk or night (day b): no tiptoeing; the boots polished", ["plan", "scene", "polish"]],
-  ["mos-nicolae", "2026-12-06", AFTERNOON, "no night or dawn (day b): the boots are not filled; the joy over full boots", ["plan", "scene", "joy"]],
-  ["anul-nou", "2026-12-31", AFTERNOON, "no dusk or night (day b): no setup, no rockets; Plugușorul", ["plan", "scene", "plugusor"]],
-  ["anul-nou", "2027-01-01", AFTERNOON, "no night (day b): no late night; the sorcova", ["plan", "scene", "sorcova"]],
-  ["sf-andrei", "2026-11-30", AFTERNOON, "no dusk or night (day b): no wolves or ghosts; the girl sows wheat", ["spooky", null, false]],
-  ["ziua-nationala", "2026-12-01", AFTERNOON, "no night (day b): no fireworks; the fly-past", ["skyShow", null, "flypast"]],
-  ["sanziene", "2027-06-24", AFTERNOON, "no dusk or night (day b): no night dance; wreaths tossed on the roofs", ["plan", "scene", "toss"]],
-  ["sf-maria", "2027-08-15", AFTERNOON, "no dusk or night (day b): no quiet beat; the day's walkers and ship", ["quiet", null, false]],
-  ["paste", "2027-05-03", N1, "no daylight (day a): no hunt by sight; the hare asleep by his basket", ["plan", "scene", "hunt-night"]],
+  ["craciun-ro", "2026-12-24", AFTERNOON, "no dusk or evening (day b): no Santa; the carollers", ["plan", "show", "carols"]],
+  ["mos-nicolae-ro", "2026-12-05", AFTERNOON, "no dusk or night (day b): no tiptoeing; the boots polished", ["plan", "scene", "polish"]],
+  ["mos-nicolae-ro", "2026-12-06", AFTERNOON, "no night or dawn (day b): the boots are not filled; the joy over full boots", ["plan", "scene", "joy"]],
+  ["anul-nou-ro", "2026-12-31", AFTERNOON, "no dusk or night (day b): no setup, no rockets; Plugușorul", ["plan", "scene", "plugusor"]],
+  ["anul-nou-ro", "2027-01-01", AFTERNOON, "no night (day b): no late night; the sorcova", ["plan", "scene", "sorcova"]],
+  ["sf-andrei-ro", "2026-11-30", AFTERNOON, "no dusk or night (day b): no wolves or ghosts; the girl sows wheat", ["spooky", null, false]],
+  ["ziua-nationala-ro", "2026-12-01", AFTERNOON, "no night (day b): no fireworks; the fly-past", ["skyShow", null, "flypast"]],
+  ["sanziene-ro", "2027-06-24", AFTERNOON, "no dusk or night (day b): no night dance; wreaths tossed on the roofs", ["plan", "scene", "toss"]],
+  ["sf-maria-ro", "2027-08-15", AFTERNOON, "no dusk or night (day b): no quiet beat; the day's walkers and ship", ["quiet", null, false]],
+  ["paste-ro", "2027-05-03", N1, "no daylight (day a): no hunt by sight; the hare asleep by his basket", ["plan", "scene", "hunt-night"]],
 ];
 describe("a part whose phase does not come: the rest plays a whole sequence", () => {
   for (const [id, date, st, what, [fn, key, want]] of TIED) h.test(`${id}, ${date}: ${what}`, async (p) => {

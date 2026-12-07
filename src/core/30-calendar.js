@@ -213,7 +213,7 @@ function forcedBeat(s, n, part, index) {
   const day = part === "lead" ? o.start - partDays + i : part === "day" ? o.start + i : o.end + 1 + i;
   return beatIn(s, o, day);
 }
-// "christmas", "christmas:lead", "christmas:lead:1" → { id, part, index }
+// "craciun-ro", "craciun-ro:lead", "craciun-ro:lead:1" → { id, part, index }
 function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };

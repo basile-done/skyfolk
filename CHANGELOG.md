@@ -5,6 +5,29 @@
 **Manual install: copy the new `skyfolk-about-<id>.js` files with the
 others.** A Marketplace install gets them by itself.
 
+The Romanian holidays have new ids: each one's name plus `-ro`, like every
+other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
+ids keep working.
+
+- **New ids:** `anul-nou-ro`, `armindeni-ro`, `boboteaza-ro`,
+  `caloianul-ro`, `craciun-ro` (was `christmas`), `cucii-ro`,
+  `dragobete-ro`, `florii-ro`, `ignat-ro`, `junii-brasovului-ro`,
+  `lazarelul-ro`, `martisor-ro`, `maslenita-ro`, `mos-nicolae-ro`,
+  `opt-martie-ro`, `paparuda-ro`, `paste-ro`, `rusalii-ro`,
+  `sambra-oilor-ro`, `sanziene-ro`, `sf-andrei-ro`, `sf-ilie-ro`,
+  `sf-maria-ro`, `tanjaua-ro`, `unu-iunie-ro` and `ziua-nationala-ro`.
+  `snowman` and `fireflies` are unchanged.
+- **The old ids still work** wherever you give one: `shows: holidays:`,
+  the older `seasons:`, `seasonal_preview`, and preview links
+  (`#sf_preview=christmas:day` plays Crăciun). The visual editor shows
+  them as they are set and writes the new ids when you save.
+- **Crăciun is called Crăciun** in the editor and the "what's on today"
+  card, and the American show is plain "Christmas".
+- Manual install: the show and about files are named by the new ids
+  (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
+  every file of the release and remove the old `skyfolk-show-christmas.js`,
+  `skyfolk-about-christmas.js` and the other files named by the old ids.
+
 The visual editor, laid out again: the same settings, easier to use.
 
 - **Most used first, one scroll.** Shows, Countries, Holidays and Everyday
@@ -39,7 +62,7 @@ The visual editor, laid out again: the same settings, easier to use.
   their counts, and a button removes the country. "Add a country" is under
   them. "Show in list" is gone: the list opens on the countries you follow.
 - **The search finds holidays by their names in their own language:**
-  "craciun" finds Christmas, "pasti" finds Paște, "fasching" finds Karneval,
+  "revelion" finds Anul Nou, "pasti" finds Paște, "fasching" finds Karneval,
   "Божић" finds Božić. A hyphen counts as a space.
 - **"Reset all" is at the end of Advanced** and goes back to what a new card
   gets: the calendar of your home's country, not Romania's.

@@ -13,7 +13,7 @@ const NOV = "2026-11-28T10:00:00";
 // The mock snows; the snowman (a weather moment) would play on every date
 // without a holiday, and other holidays may border Christmas: the Christmas
 // date tests switch every other season off.
-const NO_SNOWMAN = only("christmas");
+const NO_SNOWMAN = only("craciun-ro");
 
 describe("seasons and dates (fake clock)", () => {
   for (const [d, on] of [["2026-11-28", false], ["2026-12-20", false], ["2026-12-21", true], ["2026-12-25", true], ["2026-12-28", true], ["2026-12-29", false], ["2027-01-01", false]]) {
@@ -25,7 +25,7 @@ describe("seasons and dates (fake clock)", () => {
       assert.equal(await p.evaluate(() => !!T.capsEl()), on, "snow caps (it snows) only in season");
       await p.clock.runFor(4000);
       assert.equal(await p.evaluate(() => !!T.stage()), on);
-      if (on) assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "christmas");
+      if (on) assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "craciun-ro");
     }, { clock: `${d}T12:00:00`, mode: "window", cfg: NO_SNOWMAN });
   }
 
@@ -59,7 +59,7 @@ describe("seasons and dates (fake clock)", () => {
       wb.setPreview({ date: new Date(2026, 11, 24) });
       { const pr = wb.playSeasonal(); out.dateObject = !!T.stage(); T.hide(true); await pr; T.hide(false); }
       wb.setPreview({ date: "2026-12-29" });
-      { const pr = wb.playSeasonal("christmas"); out.forced = !!T.stage(); T.hide(true); out.forcedResult = await pr; T.hide(false); }
+      { const pr = wb.playSeasonal("craciun-ro"); out.forced = !!T.stage(); T.hide(true); out.forcedResult = await pr; T.hide(false); }
       out.unknown = await wb.playSeasonal("easter");
       return out;
     });
@@ -80,7 +80,7 @@ describe("seasons and dates (fake clock)", () => {
     await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "easter" }));
     assert.equal(await p.evaluate(() => !!T.stage()), true, "a running window is not stopped by a config change alone");
     assert.equal(await p.evaluate(() => wb.playSeasonal()), false);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas" } });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
 });
 
 describe("scheduler rhythm", () => {
@@ -94,7 +94,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, SOON);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd < 10000, `the next window ${t2 - tEnd} ms later, no rest`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", breaks: false }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", breaks: false }, timeout: 150000 });
 
   h.test("with breaks and the default minutes: windows of ~1 min, then 3 min of rest (fake clock)", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
@@ -116,7 +116,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, LATER);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd >= 180000 && t2 - tEnd < 195000, `pause ${t2 - tEnd} ms`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", breaks: true }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", breaks: true }, timeout: 150000 });
 
   h.test("windows of 30 s: the window loops (≥2 Santa, ≥2 sleighs), ends after ~30 s; the rest is quiet; the next window after the rest", async (p) => {
     const r = await p.evaluate(async () => {
@@ -155,7 +155,7 @@ describe("scheduler rhythm", () => {
     await until(p, () => !!T.stage(), null, LATER);
     const t2 = await p.evaluate(() => Date.now());
     assert.ok(t2 - tEnd >= 28000 && t2 - tEnd < 34000, `pause ${t2 - tEnd} ms`);
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", ...rhythm(0.5, 0.5) }, timeout: 150000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.5, 0.5) }, timeout: 150000 });
 
   h.test("tab back mid-window: a fresh window ~1.8 s later; right after a window ended: no replay within the 60 s cool-down", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
@@ -174,40 +174,40 @@ describe("scheduler rhythm", () => {
     assert.equal(await p.evaluate(() => !!T.stage()), false, "no replay within the cool-down");
     await p.clock.runFor(57000);
     assert.equal(await p.evaluate(() => !!T.stage()), true, "after the cool-down (not the 10 min pause) a window starts");
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", ...rhythm(0.25, 10) }, timeout: 120000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.25, 10) }, timeout: 120000 });
 
   h.test("playSeasonal() ends a pause at once and resolves true when its window ends", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
     await p.clock.fastForward(16000);
     await until(p, () => !T.stage(), null, 30000);
-    const now = await p.evaluate(() => { T.pr = wb.playSeasonal("christmas"); return !!T.stage(); });
+    const now = await p.evaluate(() => { T.pr = wb.playSeasonal("craciun-ro"); return !!T.stage(); });
     assert.equal(now, true, "started at once");
     await p.clock.fastForward(16000);
     const r = await p.evaluate(async () => ({ v: await T.pr, after: !!T.stage() }));
     assert.deepEqual(r, { v: true, after: false });
-  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "christmas", ...rhythm(0.25, 10) }, timeout: 120000 });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro", ...rhythm(0.25, 10) }, timeout: 120000 });
 
   h.test("playSeasonal() during a window replaces it (one window at a time)", async (p) => {
     await until(p, () => !!T.santa(), null, LATER);
     const r = await p.evaluate(async () => {
       const first = T.stage();
-      const pr = wb.playSeasonal("christmas");
+      const pr = wb.playSeasonal("craciun-ro");
       return { replaced: T.stage() !== first && !first.isConnected, count: document.querySelectorAll("#skyfolk-show").length, pending: await Promise.race([pr.then(() => "done"), T.sleep(300).then(() => "running")]) };
     });
     assert.deepEqual(r, { replaced: true, count: 1, pending: "running" });
-  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
 
   h.test("seasonal: false: no show, no caps; switching it off mid-window stops the show", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
-    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "christmas", seasonal: false }));
+    await p.evaluate(() => wb.setConfig({ entity: "weather.home", seasonal_preview: "craciun-ro", seasonal: false }));
     await until(p, () => !T.stage() && !T.capsEl(), null, SOON);
     assert.equal(await p.evaluate(() => __count_by("run") + __count_by("caps")), 0);
     await p.waitForTimeout(2500);
     assert.equal(await p.evaluate(() => !!T.stage() || !!T.capsEl()), false);
-  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
 
   h.test("two card instances: one show, one caps overlay", async (p) => {
-    await p.evaluate(() => mock.addCard({ seasonal_preview: "christmas" }));
+    await p.evaluate(() => mock.addCard({ seasonal_preview: "craciun-ro" }));
     const r = await p.evaluate(async () => {
       let maxStage = 0, maxCaps = 0;
       const t0 = performance.now();
@@ -219,7 +219,7 @@ describe("scheduler rhythm", () => {
       return { maxStage, maxCaps, layers: document.querySelectorAll("#skyfolk-layer").length };
     });
     assert.deepEqual(r, { maxStage: 1, maxCaps: 1, layers: 1 });
-  }, { mode: "window", cfg: { seasonal_preview: "christmas" } });
+  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
 });
 
 describe("an idle card reacts at once (fake clock)", () => {
@@ -244,26 +244,26 @@ describe("an idle card reacts at once (fake clock)", () => {
     assert.equal(await run(p), null, "no state update yet: still idle");
     await p.evaluate(() => mock.setSun({ elevation: -40, rising: true, next_midnight: new Date(2026, 11, 22).toISOString() })); // what HA does at solar midnight
     await p.clock.runFor(2500);
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
-  }, { clock: "2026-12-20T23:50:00", mode: "window", cfg: { ...only("christmas"), ...IDLE }, wx: CLOUDY, timeout: 120000 });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead" });
+  }, { clock: "2026-12-20T23:50:00", mode: "window", cfg: { ...only("craciun-ro"), ...IDLE }, wx: CLOUDY, timeout: 120000 });
 
   h.test("idle on 24 Dec in the afternoon, then dusk: Christmas's dusk part (Santa) starts once the cool-down is over", async (p) => {
     await p.clock.runFor(2500);
-    const first = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, show: sfTest.season("christmas").internals.plan(r.ctx()).show }; });
-    assert.deepEqual(first, { id: "christmas", show: "carols" }, "the afternoon: the carollers");
+    const first = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, show: sfTest.season("craciun-ro").internals.plan(r.ctx()).show }; });
+    assert.deepEqual(first, { id: "craciun-ro", show: "carols" }, "the afternoon: the carollers");
     await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
     await until(p, () => !sfTest.SHOW.run, null, LATER);
     await p.evaluate(() => mock.setSun({ elevation: 2, rising: false })); // dusk
     await p.clock.runFor(5000);
     assert.equal(await run(p), null, "not within the 60 s cool-down");
     await p.clock.runFor(60000);
-    const r = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, phase: r.ctx().phase, show: sfTest.season("christmas").internals.plan(r.ctx()).show }; });
-    assert.deepEqual(r, { id: "christmas", phase: "dusk", show: "santa" }, "dusk: Santa, well before the 30 min pause");
-  }, { clock: "2026-12-24T15:00:00", mode: "window", cfg: { ...only("christmas"), ...rhythm(0.25, 30) }, wx: CLOUDY, query: { sun: JSON.stringify({ elevation: 20, rising: false }) }, timeout: 150000 });
+    const r = await p.evaluate(() => { const r = sfTest.SHOW.run; return r && { id: r.pick.id, phase: r.ctx().phase, show: sfTest.season("craciun-ro").internals.plan(r.ctx()).show }; });
+    assert.deepEqual(r, { id: "craciun-ro", phase: "dusk", show: "santa" }, "dusk: Santa, well before the 30 min pause");
+  }, { clock: "2026-12-24T15:00:00", mode: "window", cfg: { ...only("craciun-ro"), ...rhythm(0.25, 30) }, wx: CLOUDY, query: { sun: JSON.stringify({ elevation: 20, rising: false }) }, timeout: 150000 });
 
   h.test("idle, a weather change that leaves the same show due: no early window (the pause stays)", async (p) => {
     await p.clock.runFor(2500);
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead" });
     await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
     await until(p, () => !sfTest.SHOW.run, null, LATER);
     await p.clock.runFor(61000); // past the cool-down
@@ -273,7 +273,7 @@ describe("an idle card reacts at once (fake clock)", () => {
       assert.equal(await run(p), null, `${cond} ${temp}: no window`);
     }
     assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() > 20 * 60000), "the next look still after the pause");
-  }, { clock: "2026-12-21T12:00:00", mode: "window", cfg: { ...only("christmas"), ...rhythm(0.25, 30) }, wx: CLOUDY, timeout: 120000 });
+  }, { clock: "2026-12-21T12:00:00", mode: "window", cfg: { ...only("craciun-ro"), ...rhythm(0.25, 30) }, wx: CLOUDY, timeout: 120000 });
 
   h.test("the date moves into a holiday during a snowman window: the window ends, and the holiday comes after the cool-down, not after the pause", async (p) => {
     await p.clock.runFor(2500);
@@ -283,19 +283,19 @@ describe("an idle card reacts at once (fake clock)", () => {
     await until(p, () => !sfTest.SHOW.run, null, LATER); // its sequence ends early (the snowman leaves), and the window with it
     assert.ok(await p.evaluate(() => sfTest.SHOW.at - Date.now() <= 61000), "the next look after the cool-down, not the 30 min pause");
     await p.clock.runFor(62000);
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
-  }, { clock: "2026-12-20T12:00:00", mode: "window", cfg: { ...only("snowman", "christmas"), ...IDLE, play_minutes: 2 }, timeout: 150000 });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead" });
+  }, { clock: "2026-12-20T12:00:00", mode: "window", cfg: { ...only("snowman", "craciun-ro"), ...IDLE, play_minutes: 2 }, timeout: 150000 });
 
   h.test("a change while a window runs does not start a second window", async (p) => {
     await p.clock.runFor(2500);
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead" });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead" });
     await p.evaluate(() => { T.r = sfTest.SHOW.run; });
     await p.evaluate(() => mock.setWeather("rainy", { temperature: 12 }));
     await p.evaluate(() => mock.setSun({ elevation: 2, rising: false }));
     await p.evaluate(() => wb.setPreview({ date: "2026-12-23" }));
     await p.clock.runFor(5000);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run === T.r, document.querySelectorAll("#skyfolk-show").length, !!sfTest.SHOW.timer]), [true, 1, false], "the same window, one stage, no look pending");
-  }, { clock: "2026-12-22T12:00:00", mode: "window", cfg: { ...only("christmas"), ...IDLE, play_minutes: 2 }, wx: CLOUDY });
+  }, { clock: "2026-12-22T12:00:00", mode: "window", cfg: { ...only("craciun-ro"), ...IDLE, play_minutes: 2 }, wx: CLOUDY });
 });
 
 describe("shows that share a day take turns (fake clock)", () => {
@@ -308,7 +308,7 @@ describe("shows that share a day take turns (fake clock)", () => {
     for (let i = 0; i < 4; i++) {
       await until(p, () => !!sfTest.SHOW.run, null, i ? 60000 : LATER);
       const r = await p.evaluate(() => ({ id: sfTest.SHOW.run.pick.id, turns: sfTest.SHOW.run.pick.turns, at: Date.now() }));
-      assert.deepEqual(r.turns, ["martisor", "opt-martie"], "the window knows the shows taking turns");
+      assert.deepEqual(r.turns, ["martisor-ro", "opt-martie-ro"], "the window knows the shows taking turns");
       played.push(r);
       await p.clock.fastForward(16000); // the window's 15 s are up; its sequence finishes
       await until(p, () => !sfTest.SHOW.run, null, 60000);
@@ -316,7 +316,7 @@ describe("shows that share a day take turns (fake clock)", () => {
       await p.clock.fastForward(29000);
     }
     const ids = played.map((r) => r.id);
-    assert.deepEqual([...new Set(ids)].sort(), ["martisor", "opt-martie"], ids.join());
+    assert.deepEqual([...new Set(ids)].sort(), ["martisor-ro", "opt-martie-ro"], ids.join());
     assert.deepEqual([ids[2], ids[3]], [ids[0], ids[1]], "window by window, in turn");
-  }, { clock: "2027-03-08T12:00:00", mode: "window", cfg: { ...only("martisor", "opt-martie"), ...rhythm(0.25, 0.5) }, timeout: 240000 });
+  }, { clock: "2027-03-08T12:00:00", mode: "window", cfg: { ...only("martisor-ro", "opt-martie-ro"), ...rhythm(0.25, 0.5) }, timeout: 240000 });
 });

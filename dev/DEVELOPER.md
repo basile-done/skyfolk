@@ -133,8 +133,8 @@ Both options are for testing and demos. Leave them out in normal use.
 ```yaml
 type: custom:skyfolk-card
 entity: weather.home          # optional: without it, the first weather.* entity
-seasonal_preview: christmas   # play this season's show whatever the date
-                              # (christmas:lead, christmas:after:1 … pick a beat, see SEASONS.md)
+seasonal_preview: craciun-ro   # play this season's show whatever the date
+                              # (craciun-ro:lead, craciun-ro:after:1 … pick a beat, see SEASONS.md)
 seasons: { snowman: false }   # (not a test option) switch single seasons off
 preview:                      # force any subset of the inputs
   condition: snowy            # any weather state, see below
@@ -344,8 +344,8 @@ Console lines (`console.warn`, once each per page; the dev build's prefix is
 `Skyfolk dev:`):
 
 ```
-skyfolk: could not load skyfolk-show-christmas.js (next to the card); that show is skipped and tried again later
-skyfolk: skyfolk-show-christmas.js is from version 0.1.0, this card is 0.1.2: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)
+skyfolk: could not load skyfolk-show-craciun-ro.js (next to the card); that show is skipped and tried again later
+skyfolk: skyfolk-show-craciun-ro.js is from version 0.1.0, this card is 0.1.2: shows from other versions stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)
 ```
 
 Test hook: `__test.LOADER`, `__test.showUrl`, `__test.helperUrl`,
@@ -400,8 +400,8 @@ skyfolk: could not load skyfolk-helpers-route.js (next to the card); the shows t
 | --- | --- |
 | `setPreview(overrides)` | Same keys as `preview:`. Takes effect at once and wins over the YAML block while set. It replaces the YAML block; the two are not merged. `null` or `{}` clears it. |
 | `clearPreview()` | Same as `setPreview(null)`. The YAML `preview:` (if any) or the live data applies again. |
-| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"christmas"`, or a beat: `"christmas:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or the date of the solar day running now, see "Schedule"). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
-| `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else christmas). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
+| `playSeasonal(id?)` | Starts one full active window now, ending a pause or replacing a running window. With an id (`"craciun-ro"`, or a beat: `"craciun-ro:lead:1"`), that season plays whatever the date and the `seasons:` switches. Without an id, the `seasonal_preview` season plays, or else the season active on the effective date (the preview `date`, or the date of the solar day running now, see "Schedule"). Returns a Promise: `true` when that window ends (or is stopped), `false` if nothing played. Nothing plays when the device asks for reduced motion or the tab is hidden. The show's file is loaded first, except on a card with `seasonal: false`: there only a show whose file is already loaded plays. After the window, the normal pause follows. |
+| `runSelfTest(options?)` | Runs the live self-test on this page (see `tests/README.md`): loads `skyfolk-selftest.js` from the card's folder with the same query string (cache tag), loads the show file of the season it tests, shows a results panel and resolves with the JSON report (also `window.skyfolkSelfTest`). `{ panel: false }` skips the panel, `{ force: true }` runs the show checks despite reduced motion, `{ season: "snowman" }` tests that season (default: the one active now, else craciun-ro). Same as opening the dashboard with `?sf_selftest=1` (or `=force`, plus `&sf_season=<id>`). |
 
 A `setPreview()` override lives on that element only. Home Assistant
 re-creates card elements when you edit the dashboard or reload, and the
@@ -415,15 +415,15 @@ to the dashboard address, in the query or in the hash (Home Assistant
 sometimes rewrites the query, so `#sf_preview=…` is the safer form):
 
 ```
-http://<your-home-assistant>/<dashboard>/<view>?sf_preview=paste:day:1,snowy,night,-5
-http://<your-home-assistant>/<dashboard>/<view>#sf_preview=christmas:lead:1,force
+http://<your-home-assistant>/<dashboard>/<view>?sf_preview=paste-ro:day:1,snowy,night,-5
+http://<your-home-assistant>/<dashboard>/<view>#sf_preview=craciun-ro:lead:1,force
 ```
 
 The value is comma-separated tokens in any order (case does not matter):
 
 | Token | Means |
 | --- | --- |
-| `<id>[:lead\|day\|after[:index]]` | the season and beat, same grammar as `seasonal_preview`; at most one; optional (without it the effective date decides) |
+| `<id>[:lead\|day\|after[:index]]` | the season and beat, same grammar as `seasonal_preview`; at most one; optional (without it the effective date decides). A Romanian holiday's id from before 0.3.0 (`christmas`, `paste`) names its new show (`craciun-ro`, `paste-ro`), here and wherever the card takes an id: one table, `SHOW_ALIASES` in `core/80-seasons.js` |
 | a weather state | `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`, `rainy`, `pouring`, `snowy`, `snowy-rainy`, `hail`, `lightning`, `lightning-rainy`, `windy`, `windy-variant`, `exceptional` |
 | a phase | `night`, `dawn`, `morning`, `afternoon`, `dusk` |
 | a band | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` |
@@ -455,7 +455,7 @@ parameter. Unknown or repeated tokens are ignored and listed once in a
   drops the query), in a module variable only: a full reload without the
   parameter is back to normal, `sf_preview=off` clears it at once.
 - **On screen:** the strip's tag reads `PREVIEW <spec>`, e.g.
-  `PREVIEW paste:day:1 · snowy · night · -5°`, cut with an ellipsis on a
+  `PREVIEW paste-ro:day:1 · snowy · night · -5°`, cut with an ellipsis on a
   narrow card (the full text is the tag's tooltip).
 - With `sf_selftest` in the address the self-test owns the page: `sf_season`
   picks its season and the URL preview is ignored (and cleared).
@@ -482,8 +482,8 @@ const card = skyfolkFind()[0];
 card.setPreview({ condition: "snowy", phase: "night", band: "freezing" }); // force a sky
 card.setPreview({ temperature: 34, humidity: 70, wind_speed: 5 });         // test feels-like
 card.setPreview({ date: "2026-12-24" });   // Christmas's lead-up: the show starts in ~2 s
-card.playSeasonal("christmas");            // a full active window now, whatever the date
-card.playSeasonal("christmas:after:2");    // the last afterglow day
+card.playSeasonal("craciun-ro");            // a full active window now, whatever the date
+card.playSeasonal("craciun-ro:after:2");    // the last afterglow day
 card.setPreview({ condition: "snowy", date: "2026-11-29" });   // no holiday, snow: the snowman
 card.setPreview({ condition: "snowy", date: "2026-12-24" });   // snow caps on every card
 card.setPreview({ condition: "sunny", band: "freezing" });     // Santa slips on the ice
@@ -495,7 +495,7 @@ card.clearPreview();                       // back to live data
 `dev/preview.html` is a mock dashboard that loads the real card, with a
 control sheet (condition, time of day, temperature, humidity, wind, options,
 dark mode, a **Christmas preview** checkbox that sets
-`seasonal_preview: christmas`, and **Play show now**, which starts a
+`seasonal_preview: craciun-ro`, and **Play show now**, which starts a
 Christmas window; other seasons from the console, see dev/SEASONS.md).
 The mock tiles carry `data-sf-perch`, so Santa treats them as cards. The
 season context follows the mock weather, so every look below can be tried
@@ -828,7 +828,7 @@ also still matched after the move to `src/` and the season refactor.
   install bump `?v=`).
 - The basics are the same for every season; the season checks come from the
   season's `selftest` descriptor (dev/SEASONS.md), for the season given by
-  `&sf_season=<id>` (default: the one active now, else christmas). Checks a
+  `&sf_season=<id>` (default: the one active now, else craciun-ro). Checks a
   descriptor does not ask for are left out (not SKIP).
 - Real-HA lessons (HA 2026.11.2, desktop Chrome), each reproduced by a mock
   mode in `tests/browser/selftest-real-ha.test.mjs`: the layer is compared

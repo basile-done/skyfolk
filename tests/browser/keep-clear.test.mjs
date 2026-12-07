@@ -225,7 +225,7 @@ describe("the keep-clear zone", () => {
   // the stand-ins carry their decorations (the lit fire's glow too, under
   // the line), never a character.
   const ROW = { sections: "4", tiles: "2", stack: "0" }, WIDE_ROW = { sections: "4", tiles: "1", cols: "1", stack: "0" }; // a row of tiles; a row of wide cards (room for the fire)
-  for (const [id, beat, phase, query] of [["paste", "day:2", "afternoon", ROW], ["unu-iunie", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) h.test(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
+  for (const [id, beat, phase, query] of [["paste-ro", "day:2", "afternoon", ROW], ["unu-iunie-ro", "after:2", "afternoon", ROW], ["ostern-de", "lead:1", "dusk", WIDE_ROW]]) h.test(`one row of cards under the strip: ${id} (${beat}, ${phase}) puts no character on those cards`, async (p) => {
     await prepare(p, id, beat.split(":")[0]);
     const r = await p.evaluate(async ([id, beat, phase]) => {
       wb.setPreview({ condition: "sunny", temperature: 18, phase });

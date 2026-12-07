@@ -55,7 +55,7 @@ describe("the \"what's on today\" card", () => {
     assert.deepEqual(face, ["What's on today", "Moș Nicolae · the day"]);
     assert.deepEqual(p.reqs.map((u) => new URL(u).pathname + new URL(u).search), ["/tests/.build/skyfolk-today.js?v=test"], "its own file, from the card's folder, once");
     await p.evaluate((s) => window.today.shadowRoot.querySelector(s).click(), "ha-card");
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector('.show[data-show="mos-nicolae"]'));
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector('.show[data-show="mos-nicolae-ro"]'));
     const got = await p.evaluate(() => {
       const r = window.today.shadowRoot;
       return {
@@ -74,7 +74,7 @@ describe("the \"what's on today\" card", () => {
     assert.equal(got.modal, true);
     await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
-    assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae.js"], "no other request but the day's about file");
+    assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js"], "no other request but the day's about file");
     assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".note").textContent), "To choose which holidays and everyday shows you see, edit this card.");
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, DAY6);

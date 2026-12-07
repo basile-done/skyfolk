@@ -62,8 +62,8 @@ describe("snowman", () => {
 
   h.test("not while a holiday is on: on 25 Dec in snow Christmas plays", async (p) => {
     await until(p, () => T.stage(), null, 8000);
-    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "christmas");
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.id), "craciun-ro");
     await p.waitForTimeout(3000);
     assert.equal(await p.evaluate(() => T.decor("snowman").length), 0);
-  }, { mode: "window", cfg: { ...only("snowman", "christmas"), preview: { date: "2026-12-25" } } });
+  }, { mode: "window", cfg: { ...only("snowman", "craciun-ro"), preview: { date: "2026-12-25" } } });
 });

@@ -42,7 +42,8 @@ const SEARCH_MAX = 64;
 
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
-const byId = (id) => SEASONS.find((s) => s.id === id) || null;
+// A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
+const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
 // calendar of a newer release, kept), alphabetically; each once.
@@ -210,7 +211,7 @@ const CHANGE = {
     if (!Object.keys(b).length) delete c.bands;
     return canonical(c, Object.keys(cfg));
   },
-  // Switches by id: { rusalii: false, snowman: true }. Unknown ids are ignored.
+  // Switches by id: { "rusalii-ro": false, snowman: true }. Unknown ids are ignored.
   shows(cfg, set) {
     if (!readable(cfg)) return cfg;
     return canonical(showsSet(gated(cfg), set), Object.keys(cfg));
@@ -372,7 +373,7 @@ function advancedValue(cfg) {
 
 // ---- rows of the lists
 // The other names of each show in the language of its own country
-// ({ christmas: ["Crăciun", "Crăciunul"] }), which the search finds: each
+// ({ "paste-ro": ["Paști"] }), which the search finds: each
 // show file's `aka` (dev/SEASONS.md), written here by the build.
 const SHOW_AKA = {};
 // Text folded for the search: lower case, accents dropped, a hyphen read as

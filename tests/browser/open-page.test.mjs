@@ -21,16 +21,16 @@ describe("an open dashboard", () => {
     await p.clock.runFor(27 * 60000); // 00:37:30
     assert.equal(await run(p), null, "00:37: still the 20th");
     await p.clock.runFor(7 * 60000); // past solar midnight and the next look (every 3 min)
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead", stage: true });
-  }, { clock: "2026-12-20T23:58:30", mode: "window", cfg: only("christmas"), wx: CLOUDY, query: { solar: "40" }, timeout: 180000 });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead", stage: true });
+  }, { clock: "2026-12-20T23:58:30", mode: "window", cfg: only("craciun-ro"), wx: CLOUDY, query: { solar: "40" }, timeout: 180000 });
 
   h.test("solar midnight before the clock's (23:30) into Christmas's lead-up: the show starts on the clock's 20 Dec", async (p) => {
     await p.clock.runFor(3000);
     assert.equal(await run(p), null, "23:20 on 20 Dec: nothing");
     await p.clock.runFor(14 * 60000); // past solar midnight and the next look
-    assert.deepEqual(await run(p), { id: "christmas", part: "lead", stage: true });
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "lead", stage: true });
     assert.equal(await p.evaluate(() => new Date().getDate()), 20, "the clock still says 20 Dec");
-  }, { clock: "2026-12-20T23:20:00", mode: "window", cfg: only("christmas"), wx: CLOUDY, query: { solar: "-30" } });
+  }, { clock: "2026-12-20T23:20:00", mode: "window", cfg: only("craciun-ro"), wx: CLOUDY, query: { solar: "-30" } });
 
   h.test("snow starts: snow caps at once, the snowman soon after; snow stops: it melts away", async (p) => {
     await p.clock.runFor(3000);

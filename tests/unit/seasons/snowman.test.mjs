@@ -7,14 +7,14 @@ import { T, card, only } from "../env.mjs";
 const SNOWMAN = T.season("snowman");
 const { MAN, STAGES } = SNOWMAN.internals;
 // Only the snowman and Christmas switched on: independent of other holidays.
-const at = (date, condition) => { const el = card({ ...only("snowman", "christmas"), preview: { date } }); el._sc = { condition, band: "cold", phase: "afternoon" }; const b = T.seasonFor(el); return b && b.id; };
+const at = (date, condition) => { const el = card({ ...only("snowman", "craciun-ro"), preview: { date } }); el._sc = { condition, band: "cold", phase: "afternoon" }; const b = T.seasonFor(el); return b && b.id; };
 
 describe("snowman: when", () => {
   test("a weather moment: whenever it snows and no dated season is on", () => {
     assert.equal(SNOWMAN.kind, "weather");
     assert.equal(at("2026-11-29", "snowy"), "snowman");
     assert.equal(at("2027-02-10", "snowy"), "snowman");
-    assert.equal(at("2026-12-23", "snowy"), "christmas", "Christmas's lead-up wins");
+    assert.equal(at("2026-12-23", "snowy"), "craciun-ro", "Christmas's lead-up wins");
     assert.equal(at("2026-12-29", "snowy"), "snowman", "the day after Christmas's afterglow");
     for (const c of ["snowy-rainy", "rainy", "sunny", "cloudy", "fog", "hail"]) assert.equal(at("2026-11-29", c), null, c);
   });

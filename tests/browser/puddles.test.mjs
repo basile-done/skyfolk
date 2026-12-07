@@ -69,7 +69,7 @@ describe("puddles: the history request", () => {
   }, base({ clock: "2026-11-30T12:00:00", query: q("slow:3000:rain:10") }));
 
   h.test("never: the sky and a show play before any answer; after the timeout nothing, and no second call", async (p) => {
-    await p.evaluate(() => { wb.playSeasonal("christmas:day"); });
+    await p.evaluate(() => { wb.playSeasonal("craciun-ro:day"); });
     await until(p, () => T.acts().length > 0, null, LATER);
     await p.clock.fastForward(11000);
     assert.deepEqual(await p.evaluate(() => [T.puddles().length, mock.ws.length]), [0, 1]);
@@ -299,7 +299,7 @@ describe("puddles: with snow caps, other decorations and characters", () => {
     const cols = Object.values(sfTest.PUD_PAL).map((x) => x.p).map((h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`);
     const splash = () => [...document.querySelectorAll("#skyfolk-show .pt")].filter((e) => cols.includes(getComputedStyle(e).backgroundColor));
     const z = { decor: +getComputedStyle(document.getElementById("skyfolk-decor")).zIndex };
-    wb.playSeasonal("christmas:day");
+    wb.playSeasonal("craciun-ro:day");
     let first = [], santa = 0;
     const t0 = performance.now();
     while (performance.now() - t0 < ms && !first.length) { first = splash(); if (T.santa()) santa++; await T.sleep(30); }

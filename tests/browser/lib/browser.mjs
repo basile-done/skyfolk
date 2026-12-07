@@ -49,7 +49,7 @@ export async function launch(o = {}) {
 async function warmPage(env) {
   let p;
   try {
-    p = await openMock(env, { cfg: { seasonal_preview: "christmas:day" } });
+    p = await openMock(env, { cfg: { seasonal_preview: "craciun-ro:day" } });
     await p.waitForFunction(() => T.capOpacity() > 0.99, null, { timeout: 10000, polling: 50 });
     await p.evaluate(() => Promise.race([
       T.capsEl().animate([{ opacity: 1 }, { opacity: 0 }], { duration: 50 }).finished,

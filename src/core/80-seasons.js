@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------- season registry
 // Every season file calls defineSeason({...}) once (dev/SEASONS.md has the
 // full contract). Fields:
-//   id          "christmas" (= the file name; lowercase, digits, hyphens)
-//   name        "Christmas" (for people: self-test, docs)
+//   id          "craciun-ro" (= the file name; lowercase, digits, hyphens; never an old id of SHOW_ALIASES)
+//   name        "Crăciun" (for people: self-test, docs)
 //   date        a DATE rule for the day(s) of a dated season, or
 //   weather     the condition of a weather moment (no date; plays only when
 //               no dated season is active on the date), as data:
@@ -47,6 +47,30 @@
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
+// ---- old ids (docs/DECISIONS.md, "A holiday's id is its own name plus its
+// country's code"): the 26 Romanian holidays shipped before 0.3.0 under ids
+// without the country's code; 0.3.0 gave them the -ro form. An old id is read
+// as its new one wherever an id comes from outside: the card's seasons: and
+// shows.holidays / shows.everyday (seasonOn; the editor shows it ticked and
+// writes the new id on Save, showsCanonical), sf_preview and sf_season
+// (parseUrlPreview), seasonal_preview and playSeasonal (seasonFor), the
+// loader (it loads the new id's file), the self-test (sf_season) and the
+// test hook. One table, here only; an id in it is never a show's own.
+const SHOW_ALIASES = Object.freeze({
+  "anul-nou": "anul-nou-ro", armindeni: "armindeni-ro", boboteaza: "boboteaza-ro", caloianul: "caloianul-ro",
+  christmas: "craciun-ro", cucii: "cucii-ro", dragobete: "dragobete-ro", florii: "florii-ro", ignat: "ignat-ro",
+  "junii-brasovului": "junii-brasovului-ro", lazarelul: "lazarelul-ro", martisor: "martisor-ro", maslenita: "maslenita-ro",
+  "mos-nicolae": "mos-nicolae-ro", "opt-martie": "opt-martie-ro", paparuda: "paparuda-ro", paste: "paste-ro",
+  rusalii: "rusalii-ro", "sambra-oilor": "sambra-oilor-ro", sanziene: "sanziene-ro", "sf-andrei": "sf-andrei-ro",
+  "sf-ilie": "sf-ilie-ro", "sf-maria": "sf-maria-ro", tanjaua: "tanjaua-ro", "unu-iunie": "unu-iunie-ro",
+  "ziua-nationala": "ziua-nationala-ro",
+});
+// A show id as given (any value) → the id it names now: the new id for an
+// old one, anything else as it is.
+const showId = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOW_ALIASES, id) ? SHOW_ALIASES[id] : id);
+// The ids a show may be named by in a config, its own first: ["craciun-ro",
+// "christmas"].
+const showIds = (id) => [id, ...Object.keys(SHOW_ALIASES).filter((k) => SHOW_ALIASES[k] === id)];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
 // A key a context may leave out, and what that means (a test's context).
@@ -65,6 +89,7 @@ const newIn = (s, version = VERSION) => (s && s.since && s.since === releaseOf(v
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
   if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if (showId(s.id) !== s.id) throw new Error(`${NAMES.log}: season id ${s.id} is the old id of ${showId(s.id)} (SHOW_ALIASES): pick another`);
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
@@ -215,14 +240,17 @@ const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.som
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? groupHas(groupsOf(cultures), s) : s.defaultOn !== false);
 // Is a show switched on for this card? The one rule, in this order:
 // shows.holidays (shows.everyday for an everyday show) names it: that
-// value; the old seasons: names it: anything but false is on; a followed
+// value; the old seasons: names it: anything but false is on (an old id,
+// SHOW_ALIASES, counts as its show's, the show's own id first); a followed
 // group contains it (an everyday show: its default): on; else off.
 // (seasonal: false is the scheduler's.) cfg: the configuration as the card
 // plays it, gated by settings version (settingsGate: card._config is).
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
-  if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
-  if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
+  const ids = showIds(s.id), on = ids.find((id) => hasOwn(m, id) && typeof m[id] === "boolean"); // its own id first, then an old one
+  if (on) return m[on];
+  const old = ids.find((id) => hasOwn(cfg && cfg.seasons, id));
+  if (old) return cfg.seasons[old] !== false;
   return preselected(s, culturesOf(cfg));
 }
 // What is wrong with a card's shows: (a message), or null.
@@ -262,7 +290,8 @@ function groupsText(list) {
 }
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const showById = (id) => SEASONS.find((s) => s.id === id) || null;
+// The show an id names (an old id: its new show, showId), or null.
+const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
 // key). cfg: as the card plays it (gated by version). Rules:
 //   - cultures in groupsText's form, left out when it is the default;
@@ -334,14 +363,14 @@ function showsFollow(cfg, calendar, half, on) {
   const cultures = groupsText([...Object.entries(g).flatMap(([c, v]) => HALVES.filter((h) => v[h]).map((h) => `${c}/${h}`)), ...kept]);
   return rebuilt(cfg, cultures, handChanges(cfg));
 }
-// Switch shows by id, { rusalii: false, snowman: true } (ids this build
+// Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
 // entry. → the new config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
-  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on; }
+  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
   return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
@@ -389,11 +418,11 @@ function takeTurn(list, o, ok = () => true) {
 // from the page address (sf_preview), else its seasonal_preview, else what
 // is due on its effective date (dueBeats), the one whose turn it is when
 // several take turns (takeTurn; ok as there).
-// id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
+// id / seasonal_preview: "craciun-ro", "craciun-ro:lead", "craciun-ro:lead:1" (an old id, SHOW_ALIASES, names its new show).
 function seasonFor(o, id, ok) {
   const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
-    const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
+    const p = parsePick(want), s = showById(p.id);
     return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
   return takeTurn(dueBeats(o), o, ok);

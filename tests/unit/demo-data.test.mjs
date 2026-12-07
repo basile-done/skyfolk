@@ -90,10 +90,10 @@ test("data strings are escaped in the HTML", () => {
 
 test("ambience() from the preview tokens, the hash, the amb override and the weather", () => {
   assert.deepEqual(ambience("", "", null), { night: false, snow: false, temp: null });
-  assert.deepEqual(ambience("?sf_preview=christmas:day,snowy,night,freezing,-8", ""), { night: true, snow: true, temp: -8 });
-  assert.deepEqual(ambience("?mode=window", "#sf_preview=christmas:day,snowy,night,freezing,-8"), { night: true, snow: true, temp: -8 });
+  assert.deepEqual(ambience("?sf_preview=craciun-ro:day,snowy,night,freezing,-8", ""), { night: true, snow: true, temp: -8 });
+  assert.deepEqual(ambience("?mode=window", "#sf_preview=craciun-ro:day,snowy,night,freezing,-8"), { night: true, snow: true, temp: -8 });
   assert.deepEqual(ambience("?sf_preview=lightning-rainy,dusk,14,2026-10-15", ""), { night: true, snow: false, temp: 14 });
-  assert.deepEqual(ambience("?sf_preview=christmas:day,snowy,night,-8&amb=day", ""), { night: false, snow: false, temp: -8 });
+  assert.deepEqual(ambience("?sf_preview=craciun-ro:day,snowy,night,-8&amb=day", ""), { night: false, snow: false, temp: -8 });
   assert.deepEqual(ambience("?sf_preview=sunny,afternoon&amb=night-snow", ""), { night: true, snow: true, temp: null });
   const hass = { states: { "weather.home": { entity_id: "weather.home", state: "snowy", attributes: { temperature: -2 } }, "sun.sun": { state: "below_horizon" } } };
   assert.deepEqual(ambience("", "", hass), { night: true, snow: true, temp: -2 });

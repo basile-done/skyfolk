@@ -1,0 +1,13 @@
+22 Jun: gathering flowers | sanziene-ro:lead:0,sunny,afternoon,warm,24
+23 Jun: weaving wreaths | sanziene-ro:lead:1,sunny,afternoon,warm,24
+The day, afternoon: tossing wreaths onto the cards | sanziene-ro:day,sunny,afternoon,warm,24
+The day, wind: wreaths roll | sanziene-ro:day,windy,afternoon
+The day, heat: fanning, drooping flowers | sanziene-ro:day,sunny,afternoon,hot,33
+The day, rain: she keeps the wreath dry | sanziene-ro:day,rainy,afternoon
+Clear night: fairies, fireflies, shooting stars | sanziene-ro:day,clear-night,night
+Foggy night: halos | sanziene-ro:day,fog,night
+Rainy night: fireflies shelter | sanziene-ro:day,rainy,night
+Storm at night: lights peek from behind cards | sanziene-ro:day,lightning,night
+Snow (the known gap: no caps yet) | sanziene-ro:day,snowy,afternoon,freezing,-8
+25 Jun: "it stayed" | sanziene-ro:after:0,sunny,afternoon
+26 Jun, night: dry wreaths, herbs | sanziene-ro:after:1,clear-night,night

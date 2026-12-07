@@ -16,8 +16,8 @@ The label says what the moment should show; the tokens go into
 (needs `npm ci` once, for Playwright):
 
 ```sh
-node tools/shoot.mjs "christmas:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
-node tools/shoot.mjs "unu-iunie:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
+node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
+node tools/shoot.mjs "unu-iunie-ro:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
 ```
 
 Arguments: the tokens, an output folder, then optionally the width (default
@@ -36,8 +36,8 @@ anywhere:
 An unknown flag or value stops the helper with a message.
 
 ```sh
-node tools/shoot.mjs "unu-iunie:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
-node tools/shoot.mjs "christmas:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
+node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
+node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
 ```
 
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,

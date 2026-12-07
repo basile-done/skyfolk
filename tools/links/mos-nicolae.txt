@@ -1,8 +1,0 @@
-4 Dec: polishing the boots | mos-nicolae:lead:0,cloudy,morning
-5 Dec, dusk: the child peeks and tiptoes | mos-nicolae:lead:1,cloudy,dusk
-6 Dec, snowy night: he fills the boots | mos-nicolae:day,snowy,night,freezing,-8
-6 Dec, morning: the child finds them | mos-nicolae:day,sunny,morning
-6 Dec, rainy night: umbrella | mos-nicolae:day,rainy,night
-6 Dec, heat: coat over his arm | mos-nicolae:day,clear-night,night,hot,33
-7 Dec: the orange and the wrappers | mos-nicolae:after:0,cloudy,afternoon
-8 Dec: only the twig | mos-nicolae:after:1,cloudy,afternoon

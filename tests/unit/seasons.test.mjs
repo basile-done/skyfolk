@@ -1,16 +1,16 @@
 // Season selection: the effective date (preview `date`), seasonal_preview /
 // playSeasonal(id) selection, the seasons: switches, weather moments, the
 // season context and the scheduler's early exits. (Christmas's own window:
-// tests/unit/seasons/christmas.test.mjs; the calendar: calendar.test.mjs.)
+// tests/unit/seasons/craciun-ro.test.mjs; the calendar: calendar.test.mjs.)
 import { test, describe, mock, after } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only, hass } from "./env.mjs";
 
 // Is Christmas the season resolved on this local date (any part)? Christmas
 // alone, so the test does not depend on other holidays.
-const xmas = (d) => { const b = T.resolveDate(T.DAY.of(d), [T.season("christmas")]); return !!b && b.id === "christmas"; };
+const xmas = (d) => { const b = T.resolveDate(T.DAY.of(d), [T.season("craciun-ro")]); return !!b && b.id === "craciun-ro"; };
 // Only the shipped seasons this file is about (other holidays switched off).
-const X = only("christmas", "snowman").seasons;
+const X = only("craciun-ro", "snowman").seasons;
 const TZ0 = process.env.TZ;
 after(() => { if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0; });
 
@@ -162,22 +162,22 @@ describe("which season plays (seasonFor)", () => {
   const SNOW = { condition: "snowy", band: "cold", phase: "afternoon" };
   const id = (s) => (s ? s.id : null);
   test("by the effective date", () => {
-    assert.equal(id(T.seasonFor(owner({}, DEC))), "christmas");
+    assert.equal(id(T.seasonFor(owner({}, DEC))), "craciun-ro");
     assert.equal(id(T.seasonFor(owner({}, NOV))), null);
   });
   test("seasonal_preview plays its season whatever the date", () => {
-    assert.equal(id(T.seasonFor(owner({ seasonal_preview: "christmas" }, NOV))), "christmas");
+    assert.equal(id(T.seasonFor(owner({ seasonal_preview: "craciun-ro" }, NOV))), "craciun-ro");
   });
   test("an unknown seasonal_preview plays nothing, even in season", () => {
     assert.equal(id(T.seasonFor(owner({ seasonal_preview: "no-such-season" }, DEC))), null);
   });
   test("playSeasonal(id): the id wins over seasonal_preview and the date", () => {
-    assert.equal(id(T.seasonFor(owner({}, NOV), "christmas")), "christmas");
-    assert.equal(id(T.seasonFor(owner({ seasonal_preview: "no-such-season" }, NOV), "christmas")), "christmas");
+    assert.equal(id(T.seasonFor(owner({}, NOV), "craciun-ro")), "craciun-ro");
+    assert.equal(id(T.seasonFor(owner({ seasonal_preview: "no-such-season" }, NOV), "craciun-ro")), "craciun-ro");
     assert.equal(id(T.seasonFor(owner({}, DEC), "no-such-season")), null);
   });
-  test("the shipped seasons include christmas (dated) and snowman (a weather moment), in file order", () => {
-    assert.equal(T.season("christmas").kind, "date");
+  test("the shipped seasons include craciun-ro (dated) and snowman (a weather moment), in file order", () => {
+    assert.equal(T.season("craciun-ro").kind, "date");
     assert.equal(T.season("snowman").kind, "weather");
     const ids = T.SEASONS.map((s) => s.id);
     assert.deepEqual(ids, ids.slice().sort(), "sorted by file name");
@@ -185,17 +185,17 @@ describe("which season plays (seasonFor)", () => {
   test("a weather moment plays when its weather holds and no dated season is on", () => {
     assert.equal(id(T.seasonFor(owner({}, NOV, SNOW))), "snowman");
     assert.equal(id(T.seasonFor(owner({}, NOV, { ...SNOW, condition: "rainy" }))), null);
-    assert.equal(id(T.seasonFor(owner({}, DEC, SNOW))), "christmas", "a dated season wins");
+    assert.equal(id(T.seasonFor(owner({}, DEC, SNOW))), "craciun-ro", "a dated season wins");
     const b = T.seasonFor(owner({}, NOV, SNOW));
     assert.deepEqual([b.kind, b.part, b.dayIndex], ["weather", "day", 0]);
   });
   test("seasons: switches single seasons off (and on); seasonal_preview still forces one", () => {
-    assert.equal(id(T.seasonFor(owner({ seasons: { christmas: false } }, DEC))), null);
-    assert.equal(id(T.seasonFor(owner({ seasons: { christmas: false } }, DEC, SNOW))), "snowman", "Christmas off: the snowman may play in its place");
+    assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": false } }, DEC))), null);
+    assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": false } }, DEC, SNOW))), "snowman", "Christmas off: the snowman may play in its place");
     assert.equal(id(T.seasonFor(owner({ seasons: { snowman: false } }, NOV, SNOW))), null);
-    assert.equal(id(T.seasonFor(owner({ seasons: { christmas: true } }, DEC))), "christmas");
-    assert.equal(id(T.seasonFor(owner({ seasons: { christmas: false }, seasonal_preview: "christmas" }, NOV))), "christmas");
-    assert.equal(id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC })), "christmas", "junk means the defaults");
+    assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": true } }, DEC))), "craciun-ro");
+    assert.equal(id(T.seasonFor(owner({ seasons: { "craciun-ro": false }, seasonal_preview: "craciun-ro" }, NOV))), "craciun-ro");
+    assert.equal(id(T.seasonFor({ _config: { seasons: null }, _date: () => DEC })), "craciun-ro", "junk means the defaults");
   });
   test("defaultOn: every shipped season is on by default in its own calendar; false is off unless switched on", () => {
     for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), true, s.id);
@@ -216,7 +216,7 @@ describe("season context", () => {
     const d = new Date(2026, 11, 23, 12), o = { _config: { seasons: X }, _sc: { condition: "snowy", band: "cold", phase: "night" }, _date: () => d };
     const ctx = T.beatCtx(o, T.seasonFor(o));
     assert.deepEqual({ season: ctx.season, kind: ctx.kind, part: ctx.part, dayIndex: ctx.dayIndex, partDays: ctx.partDays, daysToDay: ctx.daysToDay, daysFromDay: ctx.daysFromDay, family: ctx.family, phase: ctx.phase },
-      { season: "christmas", kind: "date", part: "lead", dayIndex: 2, partDays: 4, daysToDay: 2, daysFromDay: 0, family: "snow", phase: "night" });
+      { season: "craciun-ro", kind: "date", part: "lead", dayIndex: 2, partDays: 4, daysToDay: 2, daysFromDay: 0, family: "snow", phase: "night" });
   });
   test("afterNoon: the hour after solar noon from next_noon, else next_midnight − 12 h; stale values roll on; null without a usable value", () => {
     const H = 36e5, noon = Date.UTC(2027, 5, 10, 12, 20), iso = (t) => new Date(t).toISOString();
@@ -267,13 +267,13 @@ describe("playSeasonal() exits early when nothing may play", () => {
     const mm = window.matchMedia;
     window.matchMedia = () => ({ matches: true });
     try {
-      assert.equal(await T.SHOW.play("christmas", owner({})), false);
+      assert.equal(await T.SHOW.play("craciun-ro", owner({})), false);
     } finally {
       window.matchMedia = mm;
     }
     document.hidden = true;
     try {
-      assert.equal(await T.SHOW.play("christmas", owner({})), false);
+      assert.equal(await T.SHOW.play("craciun-ro", owner({})), false);
     } finally {
       document.hidden = false;
     }
@@ -301,7 +301,7 @@ describe("an idle card reacts at once (SHOW.nudge)", () => {
   function setup(t0 = new Date(2026, 10, 28, 12).getTime(), preview, rhythm = { breaks: true, break_minutes: 30 }) {
     mock.timers.enable({ apis: ["Date", "setTimeout"], now: t0 });
     T.DECOR.sync = () => {}; // no decorations here (snow would put caps up)
-    const el = card({ ...only("snowman", "christmas"), ...rhythm, ...(preview ? { preview } : {}) }, states("cloudy", 3, sun(30, false)));
+    const el = card({ ...only("snowman", "craciun-ro"), ...rhythm, ...(preview ? { preview } : {}) }, states("cloudy", 3, sun(30, false)));
     el._connected = true;
     T.SHOW.owner = () => el; // it owns the schedule (not in the live set; no snow: no decorations here)
     T.SHOW.stop();

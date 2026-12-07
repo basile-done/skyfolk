@@ -31,9 +31,10 @@ function storedVersion(cfg, name) {
 }
 // The setting an id of the old `seasons:` belongs to: shows.everyday for an
 // everyday show, else shows.holidays (also for an id this build does not
-// know). `seasons:` was written only under version 1 of both.
+// know; an old id is its new show's). `seasons:` was written only under
+// version 1 of both.
 const seasonsSetting = (id) => {
-  const s = SEASONS.find((x) => x.id === id);
+  const s = showById(id);
   return s && isEveryday(s) ? "shows.everyday" : "shows.holidays";
 };
 // The stored configuration with every value whose recorded version is not

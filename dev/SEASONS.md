@@ -92,8 +92,11 @@ Nothing else. In particular:
   is block-scoped there), use it, and list it under "Promote" in your report.
   The reviewer moves it to `core/70-toolkit.js` or, when only some shows
   use it, to a helper family in `src/helpers/` later.
-- The id is the file name: lowercase letters, digits and hyphens
-  (`st-andrew`, `martisor`, `orthodox-easter`). The **first line** of the file
+- The id is the file name: lowercase letters, digits and hyphens; a
+  holiday's is its own name plus its country's code (`martisor-ro`,
+  `koningsdag-nl`), an everyday show's a plain English noun (`fireflies`),
+  never an old id the core still reads (`SHOW_ALIASES` in
+  `core/80-seasons.js`; the build refuses one). The **first line** of the file
   must be `// <id>: <one-line summary>` (the build checks it). The core's
   header lists the show ids only; the summary line stays at the top of your
   show's code in its show file.
@@ -1489,15 +1492,15 @@ puddles.
 ### seasonal_preview and the preview date
 
 ```yaml
-seasonal_preview: martisor            # the real beat if the date is in its window, else its day
-seasonal_preview: martisor:lead       # the first lead-up day
-seasonal_preview: martisor:lead:1     # the second lead-up day (index clamped)
-seasonal_preview: martisor:after
+seasonal_preview: martisor-ro            # the real beat if the date is in its window, else its day
+seasonal_preview: martisor-ro:lead       # the first lead-up day
+seasonal_preview: martisor-ro:lead:1     # the second lead-up day (index clamped)
+seasonal_preview: martisor-ro:after
 preview: { date: 2027-03-01, condition: rainy, phase: dusk }   # through the real resolver
-seasons: { martisor: false }          # switch one season off
+seasons: { martisor-ro: false }          # switch one season off
 ```
 
-`card.playSeasonal("martisor:after:1")` starts a window now with the same
+`card.playSeasonal("martisor-ro:after:1")` starts a window now with the same
 syntax. Forced (`seasonal_preview`, `playSeasonal(id)`) beats ignore the
 `seasons:` switches.
 
@@ -1550,16 +1553,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
-const S = T.season("martisor");
+const S = T.season("martisor-ro");
 // your season alone: other holidays (also future ones) must not change your test
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-// through the card: card({ ...only("martisor"), preview: { date: "2027-03-01" } })
+// through the card: card({ ...only("martisor-ro"), preview: { date: "2027-03-01" } })
 
 test("lead-up 27–28 Feb, the day 1 Mar, afterglow 2–3 Mar", () => {
   assert.equal(beat(2027, 2, 26), null);
-  assert.deepEqual(beat(2027, 2, 27), ["martisor", "lead", 0]);
-  assert.deepEqual(beat(2027, 3, 1), ["martisor", "day", 0]);
-  assert.deepEqual(beat(2027, 3, 3), ["martisor", "after", 1]);
+  assert.deepEqual(beat(2027, 2, 27), ["martisor-ro", "lead", 0]);
+  assert.deepEqual(beat(2027, 3, 1), ["martisor-ro", "day", 0]);
+  assert.deepEqual(beat(2027, 3, 3), ["martisor-ro", "after", 1]);
 });
 test("the story picks the right beat per part", () => { /* S.internals.… */ });
 ```
@@ -1573,12 +1576,12 @@ import { harness } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
-describe("martisor", () => {
+describe("martisor-ro", () => {
   h.test("lead-up: the vendor sets up on a card", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="vendor"]'), null, 10000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "lead");
-  }, { mode: "window", cfg: { seasonal_preview: "martisor:lead" } });
-  h.test("on its real dates", async (p) => { /* … */ }, { mode: "window", cfg: { ...only("martisor"), preview: { date: "2027-02-28" } } });
+  }, { mode: "window", cfg: { seasonal_preview: "martisor-ro:lead" } });
+  h.test("on its real dates", async (p) => { /* … */ }, { mode: "window", cfg: { ...only("martisor-ro"), preview: { date: "2027-02-28" } } });
 });
 ```
 

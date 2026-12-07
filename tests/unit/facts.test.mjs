@@ -36,7 +36,7 @@ describe("calendar facts", () => {
   });
   test("a region for every holiday, as a list of names; the nationwide holidays say so, the regional ones name their regions, everyday shows have none", () => {
     // Armindeni is kept across the countryside, so it is "nationwide" too.
-    const REGIONAL = new Set(["maslenita", "cucii", "lazarelul", "junii-brasovului", "caloianul", "paparuda", "sambra-oilor", "tanjaua"]);
+    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "sambra-oilor-ro", "tanjaua-ro"]);
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);
@@ -83,7 +83,8 @@ describe("calendar facts", () => {
     const aka = seasonFacts(seasonFiles()).aka;
     assert.ok(Object.keys(aka).length > 0);
     for (const [id, names] of Object.entries(aka)) assert.deepEqual(T.season(id).aka, names, `${id}: the season carries it too`);
-    assert.deepEqual(aka.christmas, ["Crăciun"]);
+    assert.deepEqual(aka["paste-ro"], ["Paști"]);
+    assert.equal(aka["craciun-ro"], undefined, "Crăciun is the show's own name, so it has no other");
     assert.deepEqual(aka["bozic-rs"], ["Божић"], "Serbian names in Cyrillic too");
     assert.ok(FACTS.every((f) => !("aka" in f)), "not a calendar fact of the core");
     const ed = await T.EDITOR.load();

@@ -208,9 +208,9 @@ for (const haform of [true, false]) {
       const n = await counts(p);
       const search = p.getByRole("searchbox", { name: "Search holidays" });
       await search.fill("SANZ");
-      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene"], "1 holiday", "polite"]);
+      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene-ro"], "1 holiday", "polite"]);
       await search.fill("maramures");
-      assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), ["sambra-oilor", "tanjaua"], "a region's name finds its holidays");
+      assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), ["sambra-oilor-ro", "tanjaua-ro"], "a region's name finds its holidays");
       assert.equal(await search.evaluate((s) => s.maxLength), 64);
       await search.fill("");
       // the dropdowns; one group named: its switch over the list
@@ -233,26 +233,26 @@ for (const haform of [true, false]) {
       await p.evaluate(() => $all());
       // the four states: a grey tick unticked → "switched off by you" → back; an empty box → coloured tick → off
       const look = (id) => p.evaluate((x) => { const li = $list(0).querySelector(`li[data-id="${x}"]`), b = li.querySelector("input"); return [li.dataset.state, b.checked, b.classList.contains("inh"), li.querySelector(".sub").textContent.split(" · ").slice(2).join(" · ")]; }, id);
-      assert.deepEqual(await look("paste"), ["inherited", true, true, ""]);
+      assert.deepEqual(await look("paste-ro"), ["inherited", true, true, ""]);
       assert.deepEqual(await look("paques-fr"), ["off", false, false, ""]);
       await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
       await p.evaluate(() => window.ed.setConfig($last().config));
-      assert.deepEqual(await look("paste"), ["excluded", false, false, "switched off by you"]);
+      assert.deepEqual(await look("paste-ro"), ["excluded", false, false, "switched off by you"]);
       await p.getByRole("checkbox", { name: "Pâques", exact: true }).click();
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.deepEqual(await look("paques-fr"), ["added", true, false, "added by you"]);
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"], holidays: { "paques-fr": true, paste: false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"], holidays: { "paques-fr": true, "paste-ro": false } });
       assert.equal(await p.evaluate(() => $ed(".lbl").textContent), `Romania · Serbia national · 1 added · 1 off · ${n.romania + sr.length} holidays on`);
       // Clear my changes, with an inline confirm
       await p.getByRole("button", { name: "Clear my 2 changes" }).click();
       assert.equal(await p.evaluate(() => $list(0).querySelector(".ask span").textContent), "Clear 2 changes made by hand?");
       await p.getByRole("button", { name: "Keep", exact: true }).first().click();
-      assert.deepEqual(await p.evaluate(() => $last().config.shows.holidays), { "paques-fr": true, paste: false }, "Keep: nothing changes");
+      assert.deepEqual(await p.evaluate(() => $last().config.shows.holidays), { "paques-fr": true, "paste-ro": false }, "Keep: nothing changes");
       await p.getByRole("button", { name: "Clear my 2 changes" }).click();
       await p.getByRole("button", { name: "Clear", exact: true }).click();
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"] });
       // the row's text: country, kind as plain text, the next date, short
-      const row = await p.evaluate(() => { const li = $list(0).querySelector('li[data-id="caloianul"]'); return { sub: li.querySelector(".sub").textContent, short: li.querySelector(".nx").textContent }; });
+      const row = await p.evaluate(() => { const li = $list(0).querySelector('li[data-id="caloianul-ro"]'); return { sub: li.querySelector(".sub").textContent, short: li.querySelector(".nx").textContent }; });
       assert.equal(row.sub, "Romania · Regional · Muntenia, Dobrogea");
       assert.match(row.short, /^\d{1,2} \w{3}/);
     }, { haform });
@@ -293,12 +293,12 @@ for (const haform of [true, false]) {
       assert.equal(await box.evaluate((b) => b.getRootNode().getElementById(b.getAttribute("aria-describedby")).textContent), "Romania · National");
       await box.focus();
       await p.keyboard.press("Space");
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae": false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await box.evaluate((b) => b.getRootNode().activeElement === b), true, "the focus stays on the checkbox");
       // everyday shows: a short list of switches
       await p.getByRole("switch", { name: "Snowman" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae": false }, everyday: { snowman: false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false }, everyday: { snowman: false } });
     }, { haform });
 
     edTest("the editor file is requested once, only after the shell is shown, from the card's folder; nothing else; no storage; nothing left behind", async (p) => {
@@ -384,9 +384,9 @@ describe("the editor, other cases", () => {
     await helpers(p);
     assert.deepEqual(await p.evaluate(() => [$ed(".bad").hidden, $ed(".bad").textContent, $ed(".lists").hidden, $ed(".lbl").textContent]), [false, "This part was written by hand in a form the editor does not know; edit it in YAML.", true, ""]);
     await p.evaluate(() => haForm("sky").fire({ intensity: 50, band_strength: 100, phase_strength: 100 }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 50, shows: { holidays: { christmas: "no" } }, preview: { phase: "night" }, versions: { intensity: 2 } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 50, shows: { holidays: { "craciun-ro": "no" } }, preview: { phase: "night" }, versions: { intensity: 2 } });
     assert.equal(await p.evaluate(() => $ed(".also").textContent), "Also set in YAML: preview");
-  }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { christmas: "no" } }, preview: { phase: "night" } } });
+  }, { haform: true, cfg: { type: "custom:skyfolk-card", shows: { holidays: { "craciun-ro": "no" } }, preview: { phase: "night" } } });
 
   edTest("not in this version: listed with a remove button; reset by an update: named, and dropped with the first change so that Save drops it (opening hands the dialog nothing); Reset all with an inline confirm", async (p) => {
     await ready(p);
@@ -420,7 +420,7 @@ describe("the editor, other cases", () => {
     await p.getByRole("button", { name: "Reset all settings" }).click();
     assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard", shows: { cultures: ["portugal"] } });
     assert.deepEqual(await p.evaluate(() => $last().config), await p.evaluate(() => ({ type: "custom:skyfolk-card", ...customElements.get("skyfolk-card").getStubConfig(window.hass) })), "the picker's stub");
-  }, { haform: true, query: { later: "1" }, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 }, shows: { cultures: ["france"], holidays: { paste: true } } } });
+  }, { haform: true, query: { later: "1" }, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 }, shows: { cultures: ["france"], holidays: { "paste-ro": true } } } });
 
   edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong, in its section, which opens by itself and says so in its header", async (p) => {
     const warn = () => p.evaluate(() => [".weather .nw", ".adv .ns"].map((s) => { const w = window.ed.shadowRoot.querySelector(s); return w.hidden ? null : w.textContent; }));
@@ -469,21 +469,21 @@ describe("the editor, other cases", () => {
     await helpers(p);
     const look = () => p.evaluate(() => {
       const row = (id) => $list(0).querySelector(`li[data-id="${id}"]`);
-      if (row("opt-martie").querySelector(".pv").getAttribute("aria-expanded") !== "true") row("opt-martie").querySelector(".pv").click();
+      if (row("opt-martie-ro").querySelector(".pv").getAttribute("aria-expanded") !== "true") row("opt-martie-ro").querySelector(".pv").click();
       return {
         now: [...$list(0).querySelectorAll("li")].filter((li) => !li.querySelector(".now").hidden).map((li) => li.dataset.id).sort(),
-        note: row("opt-martie").querySelector(".op .tn").textContent,
-        why: row("opt-martie").querySelector(".why").hidden,
+        note: row("opt-martie-ro").querySelector(".op .tn").textContent,
+        why: row("opt-martie-ro").querySelector(".why").hidden,
       };
     });
     const a = await look();
-    assert.deepEqual(a.now, ["martisor", "opt-martie"], "ON NOW marks every show that takes turns today");
+    assert.deepEqual(a.now, ["martisor-ro", "opt-martie-ro"], "ON NOW marks every show that takes turns today");
     assert.equal(a.note, "shares its day with Mărțișor: they take turns");
     assert.equal(a.why, true, "an enabled ▶ has no reason under it");
     // Mărțișor unticked: 8 Martie plays alone, the note follows at once
-    await p.evaluate(() => { const b = $list(0).querySelector('li[data-id="martisor"] input'); b.click(); window.ed.setConfig($last().config); });
+    await p.evaluate(() => { const b = $list(0).querySelector('li[data-id="martisor-ro"] input'); b.click(); window.ed.setConfig($last().config); });
     const b = await look();
-    assert.deepEqual(b.now, ["opt-martie"]);
+    assert.deepEqual(b.now, ["opt-martie-ro"]);
     assert.equal(b.note, "");
   }, { haform: true, route: (ctx) => ctx.clock.setFixedTime(new Date(2027, 2, 8, 12)) });
 
@@ -677,16 +677,16 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   edTest("a preview picked: the row closes and says so on a line of its own, inside the dialog's visible area, ▶ filled; one polite announcement; an everyday show too", async (p) => {
     await ready(p);
     await helpers(p);
-    await pick(p, "mos-nicolae", "day");
-    const a = await row(p, "mos-nicolae");
+    await pick(p, "mos-nicolae-ro", "day");
+    const a = await row(p, "mos-nicolae-ro");
     const said = "Moș Nicolae, the day, plays on the dashboard when you close this dialog.";
     assert.deepEqual([a.pick, a.pickSeen, a.cancel, a.filled, a.focusPv, a.open], ["Plays the day on the dashboard when you close this dialog.", true, true, true, true, false], "seen where the user clicked, the row closed, the focus back on ▶");
     assert.deepEqual([a.say, a.sayRole], [said, "status"]);
-    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day");
     assert.equal(await p.evaluate(() => $ed(".pend")), null, "no line far from the row");
     // an everyday show (no menu): the same in its row; the holiday's line goes
     await pick(p, "snowman");
-    const b = await row(p, "snowman"), c = await row(p, "mos-nicolae");
+    const b = await row(p, "snowman"), c = await row(p, "mos-nicolae-ro");
     assert.equal(b.pick, "Plays on the dashboard when you close this dialog.");
     assert.equal(b.say, "Snowman plays on the dashboard when you close this dialog.");
     assert.deepEqual([b.pickSeen, b.filled], [true, true]);
@@ -698,17 +698,17 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await ready(p);
     await helpers(p);
     assert.equal(await p.evaluate(() => navigator.clipboard), undefined);
-    await copyLink(p, "mos-nicolae");
-    const link = await p.evaluate(() => $link("mos-nicolae:day"));
+    await copyLink(p, "mos-nicolae-ro");
+    const link = await p.evaluate(() => $link("mos-nicolae-ro:day"));
     assert.deepEqual(await p.evaluate(() => window.__copies), [link], "the link, selected in a field, copied");
-    const a = await row(p, "mos-nicolae");
+    const a = await row(p, "mos-nicolae-ro");
     assert.deepEqual([a.copy, a.copySeen, a.field, a.focusCopy, a.say], ["Preview link copied.", true, null, true, "Preview link copied."], "on the copy button, which keeps the focus");
     assert.equal(await p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll("textarea")].length), 0, "the field used for the copy is gone");
-    await until(p, () => $li("mos-nicolae").querySelector(".cl").textContent === "Copy preview link", null, LATER); // for a few seconds only
+    await until(p, () => $li("mos-nicolae-ro").querySelector(".cl").textContent === "Copy preview link", null, LATER); // for a few seconds only
     // both ways fail: the link in a field of the row, selected
     await p.evaluate(() => { window.__copyOk = false; });
-    await copyLink(p, "mos-nicolae");
-    const b = await row(p, "mos-nicolae");
+    await copyLink(p, "mos-nicolae-ro");
+    const b = await row(p, "mos-nicolae-ro");
     assert.equal(b.copy, "Copying did not work here. Copy the link from this field:");
     assert.deepEqual(b.field, { value: link, all: true, focused: true, seen: true, readOnly: true });
     assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "nothing written");
@@ -717,33 +717,33 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   edTest("copy link with a clipboard: the link without edit mode, said in the row", async (p) => {
     await ready(p);
     await helpers(p);
-    await copyLink(p, "ignat");
-    const want = await p.evaluate(() => $link("ignat:day"));
+    await copyLink(p, "ignat-ro");
+    const want = await p.evaluate(() => $link("ignat-ro:day"));
     assert.doesNotMatch(want, /edit=1/);
-    assert.match(want, /#sf_preview=ignat:day$/);
-    await until(p, () => $li("ignat").querySelector(".cl").textContent === "Preview link copied.");
+    assert.match(want, /#sf_preview=ignat-ro:day$/);
+    await until(p, () => $li("ignat-ro").querySelector(".cl").textContent === "Preview link copied.");
     assert.equal(await p.evaluate(() => navigator.clipboard.readText()), want);
-    const a = await row(p, "ignat");
+    const a = await row(p, "ignat-ro");
     assert.deepEqual([a.copy, a.copySeen], ["Preview link copied.", true]);
   }, { ...DLG, query: { dialog: "1", edit: "1" }, route: (ctx) => ctx.grantPermissions(["clipboard-read", "clipboard-write"]) });
 
   edTest("copy link when the clipboard refuses: the fallback copies it", async (p) => {
     await ready(p);
     await helpers(p);
-    await copyLink(p, "ignat");
+    await copyLink(p, "ignat-ro");
     await until(p, () => window.__copies.length === 1);
-    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("ignat:day"))]);
-    await until(p, () => $li("ignat").querySelector(".cl").textContent === "Preview link copied.");
-    assert.equal((await row(p, "ignat")).copy, "Preview link copied.");
+    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("ignat-ro:day"))]);
+    await until(p, () => $li("ignat-ro").querySelector(".cl").textContent === "Preview link copied.");
+    assert.equal((await row(p, "ignat-ro")).copy, "Preview link copied.");
   }, { ...DLG, route: clipboard("reject") });
 
   edTest("copy link when the browser's own clipboard refuses: the browser's copy command, read back from the clipboard", async (p) => {
     await ready(p);
     await helpers(p);
-    const link = await p.evaluate(() => $link("ignat:day"));
-    await copyLink(p, "ignat");
-    await until(p, () => /copied|did not work/.test($li("ignat").querySelector(".cl").textContent + $li("ignat").querySelector(".cp").textContent));
-    const a = await row(p, "ignat");
+    const link = await p.evaluate(() => $link("ignat-ro:day"));
+    await copyLink(p, "ignat-ro");
+    await until(p, () => /copied|did not work/.test($li("ignat-ro").querySelector(".cl").textContent + $li("ignat-ro").querySelector(".cp").textContent));
+    const a = await row(p, "ignat-ro");
     if (a.copy === "Preview link copied.") assert.equal(await p.evaluate(() => navigator.clipboard.readText()), link, "the real clipboard holds the link");
     else {
       // this browser refused the copy command after the clipboard's refusal (the gesture over): the field shows
@@ -758,13 +758,13 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   edTest("pick, then copy: the pick's line and its Cancel stay; Cancel forgets the pick", async (p) => {
     await ready(p);
     await helpers(p);
-    await pick(p, "mos-nicolae", "lead");
-    await copyLink(p, "mos-nicolae");
-    const a = await row(p, "mos-nicolae");
+    await pick(p, "mos-nicolae-ro", "lead");
+    await copyLink(p, "mos-nicolae-ro");
+    const a = await row(p, "mos-nicolae-ro");
     assert.deepEqual([a.pick, a.cancel, a.copy, a.filled], ["Plays the lead-up on the dashboard when you close this dialog.", true, "Preview link copied.", true]);
-    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("mos-nicolae:day"))]);
-    await p.locator('li[data-id="mos-nicolae"] .pk button').click();
-    const b = await row(p, "mos-nicolae");
+    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("mos-nicolae-ro:day"))]);
+    await p.locator('li[data-id="mos-nicolae-ro"] .pk button').click();
+    const b = await row(p, "mos-nicolae-ro");
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null);
     assert.deepEqual([b.pick, b.filled, b.focusPv, b.say], [null, false, true, "Preview cancelled."], "the focus goes back to ▶");
   }, { ...DLG, route: clipboard("none") });
@@ -772,11 +772,11 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   edTest("the pick does not expire while the editor is open; once closed it expires, and an editor opened afterwards promises nothing; one opened before shows the pick still waiting", async (p) => {
     await ready(p);
     await helpers(p);
-    await pick(p, "mos-nicolae", "day");
+    await pick(p, "mos-nicolae-ro", "day");
     await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 1000; });
     await p.waitForTimeout(2500);
-    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day", "kept while the editor is open");
-    assert.equal((await row(p, "mos-nicolae")).pick !== null, true);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day", "kept while the editor is open");
+    assert.equal((await row(p, "mos-nicolae-ro")).pick !== null, true);
     // closed: no card here to play on, so after its time it is forgotten
     await p.evaluate(() => { window.old = window.ed; window.ed.remove(); });
     await until(p, () => sfTest.EDITOR_PICK.pick === null, null, LATER);
@@ -784,32 +784,32 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.evaluate(() => window.openEditor());
     await ready(p);
     await helpers(p);
-    await until(p, () => !!$li("mos-nicolae"));
+    await until(p, () => !!$li("mos-nicolae-ro"));
     const gone = await p.evaluate(() => [$ed(".say").textContent, [$list(0), $list(1)].every((l) => [...l.querySelectorAll(".pk")].every((x) => x.hidden)), [...$list(0).querySelectorAll(".pv.on")].length]);
     assert.deepEqual(gone, ["", true, 0], "no stale promise");
     // a pick still waiting when the editor opens again: shown in its row,
     // a row far beyond the first 8 (Sânziene, in June), the list short
     await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 120000; });
-    await pick(p, "sanziene", "after");
+    await pick(p, "sanziene-ro", "after");
     await p.evaluate(() => { window.ed.remove(); window.openEditor(); });
     await ready(p);
     await helpers(p);
-    await until(p, () => !!$li("sanziene") && !$li("sanziene").querySelector(".pk").hidden);
-    const shown = () => p.evaluate(() => ({ hidden: $li("sanziene").hidden, short: $list(0).querySelector(".more").getAttribute("aria-expanded") === "false", first8: $rows(0).slice(0, 8).includes("sanziene"), pick: $li("sanziene").querySelector(".pk").hidden ? null : $li("sanziene").querySelector(".pk span").textContent }));
+    await until(p, () => !!$li("sanziene-ro") && !$li("sanziene-ro").querySelector(".pk").hidden);
+    const shown = () => p.evaluate(() => ({ hidden: $li("sanziene-ro").hidden, short: $list(0).querySelector(".more").getAttribute("aria-expanded") === "false", first8: $rows(0).slice(0, 8).includes("sanziene-ro"), pick: $li("sanziene-ro").querySelector(".pk").hidden ? null : $li("sanziene-ro").querySelector(".pk span").textContent }));
     const want = { hidden: false, short: true, first8: false, pick: "Plays the afterglow on the dashboard when you close this dialog." };
     assert.deepEqual(await shown(), want, "the picked row is shown after the first 8, without Show all");
     // outside the filters (a search that does not find it): still shown, with its line
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
-    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("sanziene"), $rows(0).includes("mos-nicolae"), $li("sanziene").querySelector(".pk").hidden]), [true, true, false], "outside the search too");
+    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("sanziene-ro"), $rows(0).includes("mos-nicolae-ro"), $li("sanziene-ro").querySelector(".pk").hidden]), [true, true, false], "outside the search too");
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
     // Show all, then Show fewer: still there
     await p.evaluate(() => $all());
     await p.evaluate(() => $list(0).querySelector(".more").click());
     assert.deepEqual(await shown(), want, "after Show fewer");
-    assert.equal((await row(p, "sanziene")).pick, want.pick);
-    await p.locator('li[data-id="sanziene"] .pk button').click();
+    assert.equal((await row(p, "sanziene-ro")).pick, want.pick);
+    await p.locator('li[data-id="sanziene-ro"] .pk button').click();
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "and can be cancelled there");
-    assert.equal(await p.evaluate(() => $li("sanziene").hidden), true, "once cancelled, the short list as before");
+    assert.equal(await p.evaluate(() => $li("sanziene-ro").hidden), true, "once cancelled, the short list as before");
   }, DLG);
 
   edTest("the Country filter opens on Followed: the followed countries' holidays and the hand ticks; All lists every holiday; a row changed by hand stays in view until the filters change; nothing followed: a line says how", async (p) => {
@@ -831,14 +831,14 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
     await p.evaluate(() => window.ed.setConfig($last().config));
     await country.selectOption("followed");
-    assert.ok((await p.evaluate(() => $rows(0))).includes("paste"), "a hand tick is followed too");
+    assert.ok((await p.evaluate(() => $rows(0))).includes("paste-ro"), "a hand tick is followed too");
     // unticked again under Followed: it stays until the filters change (a mis-click can be undone)
     await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
     await p.evaluate(() => window.ed.setConfig($last().config));
-    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("paste"), $li("paste").dataset.state]), [true, "off"]);
+    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("paste-ro"), $li("paste-ro").dataset.state]), [true, "off"]);
     await country.selectOption("");
     await country.selectOption("followed");
-    assert.equal(await p.evaluate(() => $rows(0).includes("paste")), false, "gone once the filters changed");
+    assert.equal(await p.evaluate(() => $rows(0).includes("paste-ro")), false, "gone once the filters changed");
     // nothing followed, nothing ticked
     await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
     const none = await p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [$rows(0).length, e.hidden, e.textContent, inView(e) || e.getBoundingClientRect().height > 0, $list(0).querySelector("ul").hidden]; });
@@ -916,32 +916,32 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await helpers(p);
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
     assert.deepEqual(aboutReqs(p), [], "no about file while no row is open");
-    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await p.locator('li[data-id="mos-nicolae-ro"] .pv').click();
     // what it is: the summary of its about file, shown once it is here
-    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
+    await until(p, () => !!$li("mos-nicolae-ro").querySelector(".ab").textContent);
     const got = await p.evaluate(() => {
-      const li = $li("mos-nicolae"), o = li.querySelector(".op"), pv = li.querySelector(".pv");
+      const li = $li("mos-nicolae-ro"), o = li.querySelector(".op"), pv = li.querySelector(".pv");
       return { open: !o.hidden, expanded: pv.getAttribute("aria-expanded"), controls: pv.getAttribute("aria-controls") === o.id, label: o.getAttribute("aria-label"), about: o.querySelector(".ab").textContent, shown: !o.querySelector(".ab").hidden, dates: [...o.querySelectorAll(".ds p")].map((x) => x.textContent.split(":")[0]), buttons: [...o.querySelectorAll("button")].map((b) => b.textContent) };
     });
     assert.deepEqual([got.open, got.expanded, got.controls, got.label], [true, "true", true, "More about Moș Nicolae"]);
-    assert.equal(got.about, summaryOf("mos-nicolae"), "its about file's summary");
+    assert.equal(got.about, summaryOf("mos-nicolae-ro"), "its about file's summary");
     assert.equal(got.shown, true);
-    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test"], "that holiday's file only, next to the card, with its query string");
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js?v=test"], "that holiday's file only, next to the card, with its query string");
     assert.deepEqual(got.dates, ["Lead-up", "The day", "Afterglow"]);
     assert.deepEqual(got.buttons, ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
     // another row opened: the first closes
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
     await p.evaluate(() => $all());
-    await p.locator('li[data-id="ignat"] .pv').click();
-    assert.deepEqual(await p.evaluate(() => [$li("mos-nicolae").querySelector(".op").hidden, $li("ignat").querySelector(".op").hidden]), [true, false], "one open at a time");
-    await until(p, () => !!$li("ignat").querySelector(".ab").textContent);
-    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".ab").textContent), summaryOf("ignat"));
-    await p.locator('li[data-id="ignat"] .pv').click();
-    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".op").hidden), true, "▶ again closes it");
+    await p.locator('li[data-id="ignat-ro"] .pv').click();
+    assert.deepEqual(await p.evaluate(() => [$li("mos-nicolae-ro").querySelector(".op").hidden, $li("ignat-ro").querySelector(".op").hidden]), [true, false], "one open at a time");
+    await until(p, () => !!$li("ignat-ro").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("ignat-ro").querySelector(".ab").textContent), summaryOf("ignat-ro"));
+    await p.locator('li[data-id="ignat-ro"] .pv').click();
+    assert.equal(await p.evaluate(() => $li("ignat-ro").querySelector(".op").hidden), true, "▶ again closes it");
     // opened again: the text at once, nothing fetched again (once per page)
-    await p.locator('li[data-id="mos-nicolae"] .pv').click();
-    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
-    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test", "/tests/.build/skyfolk-about-ignat.js?v=test"]);
+    await p.locator('li[data-id="mos-nicolae-ro"] .pv').click();
+    assert.equal(await p.evaluate(() => $li("mos-nicolae-ro").querySelector(".ab").textContent), summaryOf("mos-nicolae-ro"));
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js?v=test", "/tests/.build/skyfolk-about-ignat-ro.js?v=test"]);
   }, DLG);
 
   edTest("a row whose about file cannot be loaded opens all the same, without the text; one console line; the next opening tries again", async (p) => {
@@ -950,19 +950,19 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await ready(p);
     await helpers(p);
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
-    await p.locator('li[data-id="mos-nicolae"] .pv').click();
-    await until(p, () => !$li("mos-nicolae").querySelector(".op").hidden);
+    await p.locator('li[data-id="mos-nicolae-ro"] .pv').click();
+    await until(p, () => !$li("mos-nicolae-ro").querySelector(".op").hidden);
     for (let i = 0; i < 100 && !warns.length; i++) await p.waitForTimeout(50); // the failure, said in the console
-    const got = await p.evaluate(() => { const o = $li("mos-nicolae").querySelector(".op"); return { ab: o.querySelector(".ab").textContent, hidden: o.querySelector(".ab").hidden, dates: o.querySelectorAll(".ds p").length }; });
+    const got = await p.evaluate(() => { const o = $li("mos-nicolae-ro").querySelector(".op"); return { ab: o.querySelector(".ab").textContent, hidden: o.querySelector(".ab").hidden, dates: o.querySelectorAll(".ds p").length }; });
     assert.deepEqual(got, { ab: "", hidden: true, dates: 3 }, "no text, no empty gap; the rest of the row is there");
-    assert.equal(warns.filter((w) => /could not load skyfolk-about-mos-nicolae\.js/.test(w)).length, 1, "one console line");
-    await p.locator('li[data-id="mos-nicolae"] .pv').click();
-    await p.locator('li[data-id="mos-nicolae"] .pv').click();
-    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
-    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
+    assert.equal(warns.filter((w) => /could not load skyfolk-about-mos-nicolae-ro\.js/.test(w)).length, 1, "one console line");
+    await p.locator('li[data-id="mos-nicolae-ro"] .pv').click();
+    await p.locator('li[data-id="mos-nicolae-ro"] .pv').click();
+    await until(p, () => !!$li("mos-nicolae-ro").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("mos-nicolae-ro").querySelector(".ab").textContent), summaryOf("mos-nicolae-ro"));
     assert.equal(aboutReqs(p).length, 2, "tried again (at another address) at the next opening");
     assert.match(aboutReqs(p)[1], /sf_retry=1/);
-  }, { ...DLG, missing: true, route: (ctx) => { let n = 0; return ctx.route("**/tests/.build/skyfolk-about-mos-nicolae.js*", (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue())); } });
+  }, { ...DLG, missing: true, route: (ctx) => { let n = 0; return ctx.route("**/tests/.build/skyfolk-about-mos-nicolae-ro.js*", (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue())); } });
 
   edTest("▶ stays on the name's line, in the dialog's editor column (415 px) and on a 390 px phone", async (p) => {
     await ready(p);
@@ -985,14 +985,14 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await ready(p);
     await helpers(p);
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
-    const pv = p.locator('li[data-id="mos-nicolae"] .pv');
+    const pv = p.locator('li[data-id="mos-nicolae-ro"] .pv');
     await pv.focus();
     await p.keyboard.press("Enter");
-    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".op").hidden), false);
+    assert.equal(await p.evaluate(() => $li("mos-nicolae-ro").querySelector(".op").hidden), false);
     await p.keyboard.press("Tab");
     assert.equal(await p.evaluate(() => $focus().dataset.part), "lead");
     await p.keyboard.press("Escape");
-    const got = await p.evaluate(() => [$li("mos-nicolae").querySelector(".op").hidden, $focus() === $li("mos-nicolae").querySelector(".pv"), $li("mos-nicolae").querySelector(".pv").getAttribute("aria-expanded"), window.escapes.length]);
+    const got = await p.evaluate(() => [$li("mos-nicolae-ro").querySelector(".op").hidden, $focus() === $li("mos-nicolae-ro").querySelector(".pv"), $li("mos-nicolae-ro").querySelector(".pv").getAttribute("aria-expanded"), window.escapes.length]);
     assert.deepEqual(got, [true, true, "false", 0]);
     await p.keyboard.press("Escape");
     assert.equal(await p.evaluate(() => window.escapes.length), 1, "with no menu open, Escape is the dialog's");
@@ -1021,24 +1021,24 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
     const a = await panelOf(p);
     assert.deepEqual([a.title, a.mark, a.head, a.below], ["With these settings", "shown only while you edit", "Coming up, the next 30 days", true]);
-    assert.deepEqual(a.rows.slice(0, 3), ["ziua-nationala", "sf-andrei", "mos-nicolae"]);
-    assert.equal(a.cells["mos-nicolae"].split(" ").slice(0, 8).join(" "), "- - near near day near near -", "solid the day, pale its lead-up and afterglow");
-    assert.match(a.cells["sf-andrei"], /^behind/, "outlined: behind 1 Decembrie");
-    assert.match(a.said["mos-nicolae"].replace(/\s+/g, " "), /^Moș Nicolae: .*4 Dec.*5 Dec lead-up · .*6 Dec the day · .*afterglow$/);
+    assert.deepEqual(a.rows.slice(0, 3), ["ziua-nationala-ro", "sf-andrei-ro", "mos-nicolae-ro"]);
+    assert.equal(a.cells["mos-nicolae-ro"].split(" ").slice(0, 8).join(" "), "- - near near day near near -", "solid the day, pale its lead-up and afterglow");
+    assert.match(a.cells["sf-andrei-ro"], /^behind/, "outlined: behind 1 Decembrie");
+    assert.match(a.said["mos-nicolae-ro"].replace(/\s+/g, " "), /^Moș Nicolae: .*4 Dec.*5 Dec lead-up · .*6 Dec the day · .*afterglow$/);
     assert.match(a.ev, /^Everyday shows \(.*\) can play on the \d+ days left free, when their weather comes\.$/);
     assert.equal(await p.evaluate(() => window.changes.length), 0, "drawing it writes nothing");
     // an unsaved change: Moș Nicolae unticked; the strip follows at once
     await p.getByRole("checkbox", { name: "Moș Nicolae" }).click();
-    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !r.querySelector('.st li[data-id="mos-nicolae"]'); });
+    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !r.querySelector('.st li[data-id="mos-nicolae-ro"]'); });
     // the pick, with Cancel
     await p.getByRole("checkbox", { name: "Moș Nicolae" }).click();
-    await p.locator('li[data-id="ignat"] .pv').click();
-    await p.locator('li[data-id="ignat"] .op button[data-part="lead"]').click();
+    await p.locator('li[data-id="ignat-ro"] .pv').click();
+    await p.locator('li[data-id="ignat-ro"] .op button[data-part="lead"]').click();
     assert.equal((await panelOf(p)).pick, "Ignat, the lead-up, plays on the dashboard when you close this dialog.");
     await p.evaluate(() => window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".pk button").click());
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "Cancel there cancels the pick");
     assert.equal((await panelOf(p)).pick, null);
-    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".pk").hidden), true, "and its row says so");
+    assert.equal(await p.evaluate(() => $li("ignat-ro").querySelector(".pk").hidden), true, "and its row says so");
     // Shows off
     await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", seasonal: false }));
     const off = await panelOf(p);
@@ -1130,7 +1130,7 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     assert.equal(a.title, "With these settings");
     assert.equal(await panelOf(p, "today"), null, "the today card on the dashboard: none");
     await p.getByLabel("Add a country").selectOption("france");
-    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !!r.querySelector('.st li[data-id="ziua-nationala"]'); });
+    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !!r.querySelector('.st li[data-id="ziua-nationala-ro"]'); });
     assert.ok((await panelOf(p)).rows.length > 0, "the Skyfolk card's settings as edited, before Save");
   }, { ...PV, query: { ...PV.query, today: "1" }, route: (ctx) => ctx.clock.setFixedTime(new Date(2026, 11, 2, 12)) });
 
@@ -1177,9 +1177,9 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     await helpers(p);
     const search = p.getByRole("searchbox", { name: "Search holidays" });
     await search.fill("craciun");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["christmas"]);
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"]);
     await search.fill("PAȘTI");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste"]);
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste-ro"]);
     await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
     await search.fill("weihnachten");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["weihnachten-de"]);
@@ -1207,7 +1207,7 @@ describe("the editor's settings saved and read back (mock dashboard)", () => {
     assert.deepEqual(a.cals, ["portugal"], "one block");
     assert.ok(a.add.includes("romania"), "Romania offered under Add a country");
     assert.match(a.label, /^Portugal · \d+ holidays on$/);
-    assert.ok(a.rows.length > 0 && !a.rows.includes("paste"));
+    assert.ok(a.rows.length > 0 && !a.rows.includes("paste-ro"));
     // no country at all
     await p.getByRole("button", { name: /^National \d+, Portugal$/ }).click();
     await p.getByRole("button", { name: /^Regional \d+, Portugal$/ }).click();
@@ -1233,18 +1233,18 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
-    assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae"] .op button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
-    assert.equal(await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pk span').textContent), "Plays the day on the dashboard when you close this dialog.");
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
+    assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae-ro"] .op button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
+    assert.equal(await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pk span').textContent), "Plays the day on the dashboard when you close this dialog.");
     // nothing plays while the dialog is open (the pick is looked at every 0.4 s)
     await p.waitForTimeout(1500);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run), null);
-    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day");
     // closed: the editor goes, then one window of the pick
     await p.evaluate(() => mock.closeDialog());
-    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 
@@ -1259,14 +1259,14 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
     await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 1000; });
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
     await p.waitForTimeout(2500);
-    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day", "kept while the dialog is open");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day", "kept while the dialog is open");
     await p.evaluate(() => mock.closeDialog());
-    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 
   h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {
@@ -1280,13 +1280,13 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
     assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
     await p.evaluate(() => mock.closeDialog());
-    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
     assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), false, "forced while the preview runs");
     await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
     assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), true, "reduced motion rules again once it has played");

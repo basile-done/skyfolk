@@ -1,0 +1,15 @@
+Friday: the blanket toss, three claps at the top | junii-brasovului-ro:lead:0,sunny,afternoon,mild,16
+Friday, dusk: the toss by lantern light | junii-brasovului-ro:lead:0,partlycloudy,dusk
+Friday, storm: two low tosses, the blanket over their heads | junii-brasovului-ro:lead:0,lightning,afternoon
+Saturday: sweeping, the table laid, a horse groomed | junii-brasovului-ro:lead:1,sunny,afternoon,mild,16
+Saturday, dusk: the banner planted by the rocks | junii-brasovului-ro:lead:1,partlycloudy,dusk
+The day, morning: the ride past the gate | junii-brasovului-ro:day:0,sunny,morning,cool,10
+The day, afternoon: the hora and the mace by the rocks | junii-brasovului-ro:day:0,sunny,afternoon,mild,18
+The day, dusk: the feast, the mace passed on | junii-brasovului-ro:day:0,partlycloudy,dusk
+The day, night: horses dozing by the lantern | junii-brasovului-ro:day:0,clear-night,night
+The day, rain: cloaks, but not on the Tineri | junii-brasovului-ro:day:0,rainy,afternoon
+The day, wind: the banner streams | junii-brasovului-ro:day:0,windy,afternoon
+The day, storm: sheltering by the covered table (no flash) | junii-brasovului-ro:day:0,lightning,afternoon
+The day, snow: snow on the caps and the horses' backs | junii-brasovului-ro:day:0,snowy,afternoon,freezing,-3
+The day, heat: a bucket by the rocks, a short hora | junii-brasovului-ro:day:0,sunny,afternoon,hot,33
+The day, exceptional: they lead their horses on foot | junii-brasovului-ro:day:0,exceptional,afternoon

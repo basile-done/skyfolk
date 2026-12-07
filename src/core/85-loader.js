@@ -118,11 +118,11 @@ const LOADER = {
   },
   // Load one show's file, and the helper files it names → Promise<true> once
   // its code is here, false when it is not (failed, refused, waiting for a
-  // retry, or not a known show).
-  load(id, now = Date.now()) {
-    const s = SEASONS.find((x) => x.id === id);
+  // retry, or not a known show). An old id is its new show's.
+  load(given, now = Date.now()) {
+    const s = showById(given); // an old id (SHOW_ALIASES) loads its new show's file
     if (!s) return Promise.resolve(false);
-    const st = this.st(id);
+    const id = s.id, st = this.st(id);
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
     if (st.p) return st.p;
