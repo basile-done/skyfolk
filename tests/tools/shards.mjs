@@ -76,8 +76,10 @@ export const START = 30, SHARD_START = 60;
 // only balance the shards. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
+// demo.test.mjs and demo-screens.test.mjs: timed alone (7 December 2026),
+// after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 23, "demo.test.mjs": 15, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
+  "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
   "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,

@@ -86,6 +86,9 @@ The "what's on today" card tells more about each show.
   and everyday shows you see.
 - Manual install: copy the new `skyfolk-about-<id>.js` files with the
   others.
+- In Home Assistant's dark mode the weather strip now has its dark,
+  see-through background, as it was meant to; it stayed light, under the
+  dark mode's light text.
 
 ## 0.2.8
 
