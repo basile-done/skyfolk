@@ -39,6 +39,9 @@ Fixed:
 - In Home Assistant's dark mode the weather strip now has its dark,
   see-through background, as it was meant to; it stayed light, under the
   dark mode's light text.
+- **Decorations on a scroll:** with a GPU, their fade out could start late and
+  be cut short by the return, leaving them faintly in place; they now fade
+  out fully before coming back (#77).
 - **Visual editor:** with a preview picked and a search that leaves out
   its row, the line above the list no longer says "No holiday" over that
   row: it says "Only the preview you picked" (or "16 holidays, and the

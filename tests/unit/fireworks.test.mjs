@@ -288,7 +288,10 @@ function fakeRun(strip) {
     run.maxAlive = Math.max(run.maxAlive, run.fwAlive || 0);
     if (el.dataset.fwId) run.ids.add(el.dataset.fwId);
     el.kf = kf; el.o = o;
-    return { finished: new Promise((res) => setTimeout(res, 15)) };
+    // an animation ends after 20 turns of the event loop, not after a time:
+    // a rocket's climb (one turn per run.sleep) then always drops its trail,
+    // however busy the machine (a 15 ms timer could end it before the first)
+    return { finished: new Promise((res) => { let n = 0; const tick = () => (++n >= 20 ? res() : setImmediate(tick)); tick(); }) };
   };
   run.sleep = () => new Promise((res) => setImmediate(() => res(!run.dead)));
   return run;
