@@ -73,7 +73,9 @@ export const START = 30, SHARD_START = 60;
 // Seconds per file: its tests' own time, from a full local run (Node 24,
 // --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
 // included: their entries apply once they are merged). Rough is fine: they
-// only balance the shards. Not here: whats-on.test.mjs and
+// only balance the shards. tv.test.mjs: a first measurement of the whole
+// file alone, 7 December 2026 (440 s with its 6× CPU throttling: 410 s
+// here plus START), until a full run measures it. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
 export const FILE_SECONDS = {
@@ -111,7 +113,7 @@ export const FILE_SECONDS = {
   "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
   "seasons/ziua-nationala.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
-  "tree.test.mjs": 22, "url-preview.test.mjs": 39,
+  "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the

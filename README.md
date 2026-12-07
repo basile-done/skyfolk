@@ -504,8 +504,11 @@ clicks nothing and calls no Home Assistant API. Details in
   card lower on the page, on the cards above it); with a single row of cards
   in view, characters walk along the bottom of the screen.
 - **Tested:** Home Assistant 2026.11; the automated tests run in Chromium at a
-  desktop width (1280 px) and a phone width (390 px). Safari, iPhones and
-  tablets are covered only by the live self-test.
+  desktop width (1280 px) and a phone width (390 px), and in an emulated
+  Android TV (960 × 540 at ratio 2 and 4, CPU 6× slower, keyboard only:
+  Tab, Enter and Escape; a remote's arrow keys are not tested yet). Safari,
+  iPhones and tablets are covered only by the live self-test, and a real
+  television not yet.
 
 More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 

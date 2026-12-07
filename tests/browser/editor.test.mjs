@@ -17,33 +17,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
-import { until, SOON, LATER, only, rhythm } from "./lib/helpers.mjs";
+import { until, LATER, only, rhythm } from "./lib/helpers.mjs";
+import { openEditorPage, editorReady as ready } from "./lib/editor.mjs";
 
 const h = harness();
-const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "lib", "instrument.js");
 // A show's summary, as its about file has it (src/about/<id>.json).
 const summaryOf = (id) => JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "about", `${id}.json`), "utf8")).summary;
 // The about files a page asked for (path and query).
 const aboutReqs = (p) => p.reqs.filter((r) => /skyfolk-about-/.test(r.url)).map((r) => new URL(r.url).pathname + new URL(r.url).search);
 
-// A page of the mock editor. o: { haform, cfg, query, reduced, src, tag,
-// route(context) (to answer the editor file's requests), missing (a 404 in
-// the console is expected) }.
-async function openEditor(o = {}) {
-  const ctx = await h.env.browser.newContext({ viewport: { width: 700, height: 900 }, reducedMotion: o.reduced ? "reduce" : "no-preference" });
-  if (o.route) await o.route(ctx);
-  const p = await ctx.newPage();
-  p.errs = [];
-  p.reqs = [];
-  p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
-  p.on("console", (m) => { if (m.type() === "error" && !(o.missing && /Failed to load resource|Failed to fetch dynamically imported module/.test(m.text()))) p.errs.push(`console: ${m.text()}`); });
-  p.on("request", (r) => p.reqs.push({ url: r.url(), at: Date.now() }));
-  await p.addInitScript({ path: INSTRUMENT });
-  const q = new URLSearchParams({ ...(o.haform ? { haform: "1" } : {}), ...(o.cfg ? { cfg: JSON.stringify(o.cfg) } : {}), ...(o.src ? { src: o.src, tag: o.tag } : {}), ...(o.query || {}) });
-  await p.goto(`${h.env.url}/tests/browser/mock/editor.html?${q}`);
-  await p.waitForFunction(() => window.mockReady === true, null, { timeout: SOON });
-  return p;
-}
+// A page of the mock editor (openEditorPage in lib/editor.mjs).
+const openEditor = (o = {}) => openEditorPage(h.env, o);
 // A test on a fresh editor page; fails on any page error.
 const edTest = (name, fn, o = {}) => test(name, { timeout: 120000 }, async () => {
   const p = await openEditor(o);
@@ -57,11 +41,6 @@ const edTest = (name, fn, o = {}) => test(name, { timeout: 120000 }, async () =>
     await p.context().close();
   }
 });
-// The editor has drawn its forms (ha-form at once; its own after the 2 s wait).
-const ready = (p) => until(p, () => {
-  const r = window.ed && window.ed.shadowRoot;
-  return !!(r && r.querySelector(".ed") && r.querySelector('[data-slot="sky"]').firstElementChild);
-}, null, LATER);
 // In-page helpers (run inside p.evaluate).
 const LIST = () => {
   window.$ed = (s) => window.ed.shadowRoot.querySelector(s);

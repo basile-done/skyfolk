@@ -23,18 +23,21 @@ export function rhythm(run, pause = 3) {
 // fade, a dialog's effect, a re-measure); LATER: what comes with the show's
 // own pace (the next pass, a periodic check).
 // In the page: a show ready to play one part by hand (keep-clear.test.mjs,
-// keep-clear-shows.test.mjs): its self-test weather (a phase its part
+// keep-clear-shows.test.mjs, tv.test.mjs): its self-test weather (a phase its part
 // allows), the automatic windows stopped, one sequence per window; the
-// decorations (caps of the weather before) settled.
-export const prepareShow = (p, id, part) => p.evaluate(async ([id, part]) => {
-  const s = sfTest.season(id), w = { ...((s.selftest && s.selftest.weather) || {}) }, ph = s.parts[part] && s.parts[part].phases;
-  if (ph && !ph.includes(w.phase)) w.phase = ph[0];
+// decorations (caps of the weather before) settled. o: { weather (this
+// weather instead, as given), timeout (for the decorations to settle,
+// default 30 s; longer on a throttled page) } → the weather set.
+export const prepareShow = (p, id, part, o = {}) => p.evaluate(async ([id, part, weather, timeout]) => {
+  const s = sfTest.season(id), w = weather || { ...((s.selftest && s.selftest.weather) || {}) }, ph = s.parts[part] && s.parts[part].phases;
+  if (!weather && ph && !ph.includes(w.phase)) w.phase = ph[0];
   sfTest.SHOW.stop();
   sfTest.SHOW.FIRST = 1e9;
   sfTest.SHOW.runMs = () => 1;
   wb.setPreview(w);
-  await T.until(T.decorSettled, 30000, 50);
-}, [id, part]);
+  await T.until(T.decorSettled, timeout, 50);
+  return w;
+}, [id, part, o.weather || null, o.timeout || 30000]);
 export const SOON = 10000, LATER = 30000;
 // Wait for an in-page condition (polls every 50 ms; works with the fake clock).
 export const until = (p, fn, arg, timeout = SOON) => p.waitForFunction(fn, arg, { timeout, polling: 50 });
@@ -79,3 +82,29 @@ export const followerFade = (p, lead, followers, timeout = 60000) => p.evaluate(
   }
   return out;
 }, { lead, followers, timeout });
+
+// The "what's on today" card placed on the mock dashboard's view, as Home
+// Assistant would (whats-on.test.mjs, tv.test.mjs); → the requests
+// made from then on (p.reqs). mode: the card sits under a dashboard object
+// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig });
+// timeout: for its line to show (default SOON).
+export async function placeToday(p, mode = null, timeout = SOON) {
+  p.reqs = [];
+  p.on("request", (r) => p.reqs.push(r.url()));
+  await p.evaluate((mode) => {
+    const tag = window.sfTest.names.todayTag, c = document.createElement(tag);
+    c.setConfig({ type: `custom:${tag}` });
+    c.hass = window.mock.hass;
+    const hc = document.createElement("hui-card");
+    hc.appendChild(c);
+    let at = hc;
+    if (mode) {
+      at = document.createElement("div");
+      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
+      at.appendChild(hc);
+    }
+    window.mock.wb.parentElement.after(at);
+    window.today = c;
+  }, mode);
+  await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent), null, timeout);
+}

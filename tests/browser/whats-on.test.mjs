@@ -14,7 +14,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { until } from "./lib/helpers.mjs";
+import { until, placeToday as place } from "./lib/helpers.mjs";
 
 const h = harness();
 // 6 December 2026, Moș Nicolae's day, in the afternoon.
@@ -23,30 +23,6 @@ const DAY6 = { clock: "2026-12-06T14:00:00" };
 const NICOLINAS = { ...DAY6, cfg: { shows: { cultures: ["portugal"] } } };
 const ABOUT_FILE = /skyfolk-about-([a-z0-9-]+)\.js/;
 const NOT_FOUND = /Failed to load resource: the server responded with a status of 404/;
-
-// Place the today card on the view, as Home Assistant would; → the requests
-// made from then on (p.reqs). mode: the card sits under a dashboard object
-// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig }).
-async function place(p, mode = null) {
-  p.reqs = [];
-  p.on("request", (r) => p.reqs.push(r.url()));
-  await p.evaluate((mode) => {
-    const tag = window.sfTest.names.todayTag, c = document.createElement(tag);
-    c.setConfig({ type: `custom:${tag}` });
-    c.hass = window.mock.hass;
-    const hc = document.createElement("hui-card");
-    hc.appendChild(c);
-    let at = hc;
-    if (mode) {
-      at = document.createElement("div");
-      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
-      at.appendChild(hc);
-    }
-    window.mock.wb.parentElement.after(at);
-    window.today = c;
-  }, mode);
-  await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent));
-}
 
 describe("the \"what's on today\" card", () => {
   h.test("renders its one line, fetches only its own file, opens on a tap with the day's about file, hides card-tied things while open, stores nothing", async (p) => {
