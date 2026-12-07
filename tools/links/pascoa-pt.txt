@@ -1,0 +1,18 @@
+Good Friday, small hours: calm, the house front dull, the table bare | pascoa-pt:lead:0,clear-night,night,rising:1,cool,8
+Good Friday, morning: the householder brings the salt cod to the table, slowly | pascoa-pt:lead:0,sunny,morning,mild,14
+Good Friday, evening in fog: the same walk with a lantern glow, the pane lit | pascoa-pt:lead:0,fog,night,rising:0,cool,8
+Holy Saturday, small hours: calm, the house still dull | pascoa-pt:lead:1,clear-night,night,rising:1,cool,6
+Holy Saturday, morning: the house front whitewashed, dull to white | pascoa-pt:lead:1,partlycloudy,morning,mild,15
+Holy Saturday, afternoon: the table dressed: onion-skin pot, lace cloth and brown-red eggs, the vase | pascoa-pt:lead:1,cloudy,afternoon,mild,13
+Holy Saturday, evening: the dressed table, the lit pane | pascoa-pt:lead:1,clear-night,night,rising:0,cool,9
+Easter Sunday, small hours: calm, the Easter table set, the doorstep bare | pascoa-pt:day,clear-night,night,rising:1,cool,7
+Easter Sunday, dawn in the wind: petals, rosemary and mint strewn before the door, drifting | pascoa-pt:day,windy,dawn,cool,11
+Easter Sunday, morning: the godmother hands the folar to the girl; then the boy with the hand bell and the man with the basket at the door, an egg into the basket | pascoa-pt:day,sunny,morning,mild,17
+Easter Sunday, morning in rain: the visit under umbrellas | pascoa-pt:day,rainy,morning,cool,12
+Easter Sunday, afternoon: the godmother hands the folar to the girl, who holds it up | pascoa-pt:day,sunny,afternoon,mild,16
+Easter Sunday, afternoon in snow: the folar, snow on heads, roof and table | pascoa-pt:day,snowy,afternoon,freezing,-3
+Easter Sunday, afternoon in heat: the folar, a blue drop of sweat from a brow every second or so | pascoa-pt:day,sunny,afternoon,hot,34
+Easter Sunday, dusk: the girl carries the folar home | pascoa-pt:day,clear-night,dusk,cool,9
+Easter Monday, afternoon: the visit passes on, a ring of the bell on the way; the door shut | pascoa-pt:after,partlycloudy,afternoon,mild,18
+Easter Monday, evening: the boy with the bell and the man with the full basket walk home by lamplight | pascoa-pt:after,clear-night,night,rising:0,cool,8
+Phone, Easter Sunday afternoon: the folar on a narrow screen | pascoa-pt:day,sunny,afternoon,mild,16
