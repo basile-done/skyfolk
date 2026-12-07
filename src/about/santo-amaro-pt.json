@@ -21,16 +21,16 @@
     "espreitar": "The host opens the cupboard on a tin of broas, a dark cake, a plain bottle and two tiny glasses, looks, and shuts it again; on the same card the lapinha still stands dressed with oranges, saucers of green wheat and greenery. It is the last morning of the Festa. A quiet start of the show's own.",
     "desmanchar": "The host comes with a cardboard box and takes the lapinha down: the oranges, then the saucers of wheat, then the greenery go into the box one by one, and the box is shut beside a bare stand. The nativity and the lapinha, kept up all through the Festa, come down on Santo Amaro's day. The stand is shown without its figures.",
     "visita": "A neighbour walks over the cards, broom in hand, and knocks; the host opens the cupboard, the broom sweeps the shelf, and the broas go one by one, then the cake. This is varrer os armários: going from house to house to finish the last of the Festa. One local paper has people go broom in hand, and gives the reason: people used to visit each other a great deal, with no television; today it also remembers grandparents and old neighbours.",
-    "ultima": "Only one broa is left. Host and neighbour reach for it together, the broom gets there first, the tin is tipped over empty and the crumbs are swept off the edge of the card. The last broa and the empty tin are the show's own joke on the custom. The bottle and the tiny glasses stay on the shelf: nobody drinks on screen.",
-    "fechar": "A last caller finds the tin already empty. The doors close, the broom is leaned against the cupboard, and the neighbour waves and goes home under the lit window. One local paper has the visits in the afternoon and on into the night; the leaning broom and the walk home are the show's own."
+    "ultima": "The neighbour is still there at dusk, and only one broa is left. Host and neighbour reach for it together, the broom gets there first, the tin is tipped over empty and the crumbs are swept off the edge of the card. The last broa and the empty tin are the show's own joke on the custom. The bottle and the tiny glasses stay on the shelf: nobody drinks on screen.",
+    "fechar": "The last call: the tin is empty. The doors close, the broom is leaned against the cupboard, and the neighbour waves and goes home under the lit window; the house is left so for the night. One local paper has the visits in the afternoon and on into the night; the leaning broom and the walk home are the show's own."
   },
   "weather": {
-    "rain": "In rain everyone carries an umbrella; the neighbour shakes his at the door before knocking.",
+    "rain": "In rain everyone out of doors carries an umbrella (the host has none at her own cupboard); the neighbour shakes his at the door before knocking.",
     "storm": "In a storm everyone hurries, and the afternoon visit is one broa, the cake left for later.",
     "exceptional": "In exceptional weather the afternoon visit is cut short: one broa, and the cake is left for later.",
     "snow": "In snow the window beside the cupboard is misted and snow settles on the neighbour's cap.",
     "fog": "In fog the neighbour comes out of the fog close to the cupboard, and the window is lit by day.",
-    "freezing": "When it is freezing the window beside the cupboard is misted and breath shows in the air.",
+    "freezing": "When it is freezing the window beside the cupboard is misted and breath shows in the air; on ice the host slips with her box on the way to the stand, and keeps hold of it.",
     "cold": "When it is cold the window beside the cupboard is misted."
   },
   "sources": [

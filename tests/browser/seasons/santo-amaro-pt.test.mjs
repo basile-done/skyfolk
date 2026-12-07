@@ -53,6 +53,11 @@ describe("Santo Amaro", () => {
     assert.deepEqual(r.props, ["laranja", "pires", "rama"]);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
 
+  h.test("morning on ice: the host slips with the box on her way to the stand", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dona").some((a) => __frameOf(a.querySelector("img.st")) === sfTest.season("santo-amaro-pt").internals.DF.slip), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true, temperature: -3 }), timeout: 90000 });
+
   h.test("afternoon: the neighbour with the broom knocks, the cupboard opens and the broas go one by one, then the cake; the doors shut", async (p) => {
     await install(p);
     await until(p, () => __decoF("armario", "armario") === 0 && __seen("dona").length === 1, null, 20000);

@@ -102,16 +102,16 @@ describe("the pictures", () => {
     }
     assert.ok(broas(A[1]) > broas(A[2]) && broas(A[2]) > broas(A[3]));
     assert.match(chars(A[3]), /E{5}/, "the cake on its plate"); assert.doesNotMatch(chars(A[4]), /E{2}/, "only crumbs of it");
-    assert.match(chars(A[5]), /k/, "the empty tin's dark inside"); assert.doesNotMatch(chars(A[5]), /B{3}/, "no broa left");
+    assert.match(chars(A[5]), /k/, "the empty tin's dark inside"); assert.match(chars(A[5]), /I{10}/, "the tin lies long on its side"); assert.doesNotMatch(chars(A[5]), /B{3}/, "no broa left");
     for (const i of [0, 6, 7]) assert.doesNotMatch(chars(A[i]), /[mVgBE]/, `frame ${i} is shut`);
     assert.match(chars(A[6]), /Y/); assert.match(chars(A[7]), /Y/, "the broom leans by the doors");
     assert.ok(A[6].every((r) => !/[Yh]/.test(r.slice(0, 13))) && A[7].every((r) => !/[Yh]/.test(r.slice(13))), "on the right, then on the left");
   });
-  test("the people: the broom in the neighbour's hand in every frame, the sweep included, gone from the free sheet; the host carries the box only in her carrying frames", () => {
+  test("the people: the broom in the neighbour's hand in every frame, the sweep included, gone from the free sheet; the host carries the box only in her carrying frames and her slip with it", () => {
     const has = (f, c) => chars(f).includes(c);
     I.VIZ.frames.forEach((f, i) => assert.ok(has(f, "Y") && has(f, "h"), `broom in frame ${i}`));
     I.VIZ_FREE.frames.forEach((f, i) => assert.ok(!has(f, "Y") && !has(f, "h"), `no broom in frame ${i}`));
-    I.DONA.frames.forEach((f, i) => assert.equal(has(f, "X"), i === 7 || i === 8, `box in frame ${i}`));
+    I.DONA.frames.forEach((f, i) => assert.equal(has(f, "X"), [7, 8, I.DF.slip].includes(i), `box in frame ${i}`));
     assert.equal(I.VIZ.frames.length, I.VIZ_FREE.frames.length, "the broom set down: the same frames without it");
     for (const [k, frames] of Object.entries({ vizinho: I.VIZ.frames, dona: I.DONA.frames })) assert.ok(frames.every((f) => !/[Vg]/.test(chars(f))), `${k} never holds the bottle or a glass`);
   });
