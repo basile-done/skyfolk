@@ -251,9 +251,16 @@ warning opens it again. The controls inside are as before.
     The row of the preview picked is always among those shown (after the
     first 8, or outside the filters), so its line and "Cancel preview"
     stay in reach. A row, its opened part or its line scrolled into sight
-    stops below the sticky block (`scroll-margin-top`, its height).
+    stops below the sticky block (`scroll-margin-top`, its height). An
+    opened row that was wholly in sight when its about file's summary
+    arrives is scrolled into sight again (the summary makes it taller); one
+    the user has scrolled away from is left where it is.
   - **The count line:** "The next 8 of 16 holidays" ("The first 8 …" by
-    name), or "16 holidays" when all show; "Clear my 2 changes" only when
+    name), or "16 holidays" when all show; with the picked row shown
+    beside them (after the first 8, or outside the filters) ", and the
+    preview you picked" is added ("16 holidays, and the preview you
+    picked"), and "Only the preview you picked" when it is the only row
+    (#78); "Clear my 2 changes" only when
     there are any; the sort, "By next date" (default) or "By name".
   - **The short list:** when more than 10 rows match (`OVER`), the first 8
     show (`CAP`; by next date, the next 8 holidays) and a full-width button
@@ -264,7 +271,10 @@ warning opens it again. The controls inside are as before.
     matches."; under Followed "No holiday you follow matches. Choose All
     countries to look in every country.", or, with nothing followed and
     nothing ticked, "No holiday followed yet. Add a country above, or
-    choose All countries."
+    choose All countries." When only the picked row is shown, the line is
+    a small note under it, about the other holidays: "No other holiday
+    matches." or "No other holiday you follow matches. Choose All
+    countries to look in every country."
   - **The group line:** when the filters name exactly one group (a country
     and a kind), a switch over the list follows or stops following it
     ("Follow every national holiday of Serbia (6), also those added
@@ -723,7 +733,12 @@ only and, when the dialogs have closed, plays it exactly as
 can be previewed before it is ticked or saved. It is forgotten after it
 played, on Cancel, or two minutes **after the last dialog and editor
 closed**: while one is open the pick waits without expiring (a user who
-picks and goes on configuring still gets it). `editorPreview(pick, onEnd)`
+picks and goes on configuring still gets it). Home Assistant's card dialog
+counts until its own `dialog-closed` (`DIALOG.edit`), also when a dialog it
+opened on top has closed and its code editor has taken our editor out of
+the page (#58); that flag alone holds the pick for at most 10 minutes
+(`EDITOR_PICK.EDIT_MAX`) after the last dialog or editor was seen, so a
+closing that was never heard cannot hold it for ever: then it plays. `editorPreview(pick, onEnd)`
 calls `onEnd` once when the pick ends (played, expired, cancelled or
 replaced), and the editor clears its line then (an editor no longer on
 the page clears only its lists' line, without a full draw). Each call
