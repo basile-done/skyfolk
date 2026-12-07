@@ -1,0 +1,15 @@
+18 Dec morning: the woman of the house puts a braid, a dove and a wheat ear on the dough, bakes it in the stove, sets the golden bread on the board | nikoljdan-rs:lead,cloudy,morning,cool,4
+18 Dec evening: the same by the stove's light, the stove's glow larger | nikoljdan-rs:lead,clear-night,night,rising:0,cold,-1
+18 Dec, wind: the stove's smoke leans | nikoljdan-rs:lead,windy,afternoon,cool,5
+19 Dec small hours: the bread and the bowl of wheat carried to the bare table; the candle not lit | nikoljdan-rs:day,clear-night,night,rising:1,cold,-1
+19 Dec dawn: the table laid | nikoljdan-rs:day,partlycloudy,dawn,cold,0
+19 Dec morning: the host lights the candle, he and the eldest guest turn the bread and break it, a nod | nikoljdan-rs:day,sunny,morning,cool,3
+19 Dec afternoon: two guests over the cards to the door, a spoonful of wheat each from the host, in | nikoljdan-rs:day,sunny,afternoon,cool,5
+19 Dec afternoon, rain: umbrellas folded at the door before it opens | nikoljdan-rs:day,rainy,afternoon,cool,6
+19 Dec afternoon, storm: a hurry, umbrellas folded quickly | nikoljdan-rs:day,lightning-rainy,afternoon,mild,9
+19 Dec afternoon, snow: snow on the guests and the roof, brushed off at the door | nikoljdan-rs:day,snowy,afternoon,freezing,-3
+19 Dec frost: breath, feet stamped at the door, one slip on the way | nikoljdan-rs:day,clear-night,dusk,freezing,-7
+19 Dec heat: the door ajar, the guests sweat | nikoljdan-rs:day,sunny,afternoon,hot,32
+19 Dec fog: lantern glows on the guests, the candle and the door glow | nikoljdan-rs:day,fog,afternoon,cool,4
+19 Dec dusk: the guests at the door by its warm light, the candle burning | nikoljdan-rs:day,cloudy,dusk,cold,1
+19 Dec evening: the guests step out of the door, nod, the host waves, they walk away | nikoljdan-rs:day,clear-night,night,rising:0,cold,-1
