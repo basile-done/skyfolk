@@ -76,7 +76,7 @@ describe("eggs: the family", () => {
     assert.doesNotMatch(src, /^let\s/m);
     assert.doesNotMatch(src, /\bgetHours\b|\bgetUTCHours\b|new Date\(|Date\.now/);
     assert.doesNotMatch(src, /\.animate\(|setTimeout|setInterval|addEventListener/);
-    assert.doesNotMatch(src, /\b(Saturday|Sunday|Romania|Paște|paste-ro|Ostern|Pasen|Pâques|Vaskrs)\b/i, "no day rule or custom of one country");
+    assert.doesNotMatch(src, /\b(Saturday|Sunday|Romania|Paște|paste(-ro)?|Ostern|Pasen|Pâques|Vaskrs)\b/i, "no day rule or custom of one country");
     assert.match(src, /p === "dawn" \|\| p === "dusk"/);
   });
 });

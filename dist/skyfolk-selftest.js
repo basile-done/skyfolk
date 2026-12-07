@@ -55,12 +55,14 @@ let PAGE = RELEASE;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MORE_INFO = /[?&]more-info-entity-id=/;
 
-// Which season to test: the requested id, else the one active for the card
-// now, else Crăciun (craciun-ro), else the first one. → { season, how } or { error }.
+// Which season to test: the requested id (an old id from before 0.3.0,
+// such as christmas, names its new show through the card's own lookup,
+// api.season), else the one active for the card now, else Crăciun
+// (craciun-ro), else the first one. → { season, how } or { error }.
 export function chooseSeason(api, card, requested) {
   const all = api.SEASONS;
   if (requested) {
-    const id = String(requested).split(":")[0], s = all.find((x) => x.id === id);
+    const id = String(requested).split(":")[0], s = api.season(id);
     return s ? { season: s, how: "requested" } : { error: `no season "${id}" in this file (${all.map((x) => x.id).join(", ")})` };
   }
   let now = null;
@@ -68,6 +70,21 @@ export function chooseSeason(api, card, requested) {
   if (now) return { season: now.season, how: "active now" };
   const x = all.find((s) => s.id === "craciun-ro") || all[0];
   return x ? { season: x, how: "default" } : { error: "no seasons in this file" };
+}
+// The season asked for: run()'s { season }, else &sf_season=<id>[:<part>]
+// in the page address (where: its search and hash; the colon may come
+// encoded, %3A), else "".
+export function requestedSeason(options, where) {
+  if (options && options.season) return options.season;
+  const raw = (/[?&#]sf_season=([\w:%-]+)/.exec(where || "") || [])[1] || "";
+  try { return decodeURIComponent(raw); } catch (e) { return raw; }
+}
+// What the run plays: the season under test (by its own id, also when an old
+// id was asked for) with the part asked for, else its descriptor's, else day
+// (a weather moment always plays its day).
+export function playIdOf(season, requested) {
+  const part = String(requested || "").split(":")[1] || (season.selftest && season.selftest.part) || "day";
+  return `${season.id}:${season.kind === "weather" ? "day" : part}`;
 }
 // A local date (YYYY-MM-DD) on which the season resolves by itself: for a
 // dated season the first of its main days this year that it has to itself
@@ -109,14 +126,13 @@ export async function run(card, api, options = {}) {
   const pill = progress();
 
   // ---- the season under test and what it says to look for
-  const requested = options.season || decodeURIComponent((/[?&#]sf_season=([\w:-]+)/.exec(where) || [])[1] || "");
+  const requested = requestedSeason(options, where);
   const pick = chooseSeason(api, card, requested);
   // The card loads a show's file only when the show is due: load the one under
   // test, unless shows may not play here (reduced motion without force).
   const shown = pick.season && !pick.season.loaded && api.loadShow && (force || !SHOW.reduced()) ? await api.loadShow(pick.season.id) : null;
   const season = pick.season || null, desc = (season && season.selftest) || {};
-  const part = String(requested || "").split(":")[1] || desc.part || "day";
-  const playId = season ? `${season.id}:${season.kind === "weather" ? "day" : part}` : null;
+  const playId = season ? playIdOf(season, requested) : null;
 
   // ---- saved state, restored in finally
   const saved = { preview: card._preview ? { ...card._preview } : null, reduced: SHOW.reduced, scroll: null, moreInfo: MORE_INFO.test(location.search) };

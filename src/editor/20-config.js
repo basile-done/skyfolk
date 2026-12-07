@@ -478,7 +478,8 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // opened: the full dates, the "take turns" note and
 // the preview's parts (what it is comes from its about file, loaded by the
 // list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
-// the countries, the region names, its other names in its own language),
+// the countries, the region names, its other names in its own language,
+// its ids from before 0.3.0 (christmas for craciun-ro: SHOW_ALIASES)),
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
@@ -493,7 +494,7 @@ function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playi
     turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
     parts: partsOf(s),
     off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || [])].join(" ")),
+    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || []), ...showIds(s.id).slice(1)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {

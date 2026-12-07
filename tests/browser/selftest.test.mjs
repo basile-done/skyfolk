@@ -142,8 +142,17 @@ describe("live self-test on the mock dashboard", () => {
     const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "no-such-season" }));
     const st = statuses(rep);
     assert.equal(st.season, "FAIL");
-    assert.match(rep.checks.find((c) => c.id === "season").detail, /no season "no-such-season" in this file \((?=[^)]*\bchristmas\b)(?=[^)]*\bsnowman\b)[^)]*\)/);
+    assert.match(rep.checks.find((c) => c.id === "season").detail, /no season "no-such-season" in this file \((?=[^)]*\bcraciun-ro\b)(?=[^)]*\bsnowman\b)[^)]*\)/);
     for (const id of ["module", "card", "layer", "sky", "vars", "motion", "errors"]) assert.equal(st[id], "PASS", id);
     assert.equal(st.preview, "SKIP");
   }, { mode: "window", reduced: true, timeout: 60000 });
+
+  h.test("an old id (before 0.3.0): &sf_season=christmas:lead and runSelfTest({ season: \"christmas\" }) test craciun-ro, the part kept", async (p) => {
+    const fromUrl = await p.evaluate(() => wb.runSelfTest({ panel: false }));
+    assert.equal(fromUrl.season, "craciun-ro");
+    assert.match(fromUrl.checks.find((c) => c.id === "season").detail, /^craciun-ro \(requested\), playing craciun-ro:lead\b/);
+    const fromOptions = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    assert.equal(fromOptions.season, "craciun-ro");
+    assert.equal(statuses(fromOptions).season, "PASS");
+  }, { mode: "window", reduced: true, query: { sf_season: "christmas:lead" }, timeout: 60000 });
 });

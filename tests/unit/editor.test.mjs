@@ -618,7 +618,7 @@ describe("what the editor writes back", () => {
     assert.equal(P.bandsOutOfOrder({ ...S, bands: { freezing: -5, cold: 2 } }), false);
     assert.ok(P.TEXT.bandsOrder.length > 20);
   });
-  test("the YAML to paste-ro quotes every text YAML could read as something else", () => {
+  test("the YAML to paste quotes every text YAML could read as something else", () => {
     const y = (v) => P.yamlText({ k: v });
     for (const v of ["custom:skyfolk-card", "weather.home", "romania/national", "sun.sun", "http://x/y"]) assert.equal(y(v), `k: ${v}`, v);
     for (const v of ["foo:", "a: b", "true", "No", "null", "~", "y", "12", "0.5", "1e3", "-x", "?x", "&a", "*a", "!t", "|", ">", "%x", "@x", "`x", "#x", "'x", '"x', "[x]", "{x}", " x", "x ", "", ".inf", "0x1F", "1:20"]) {
@@ -790,7 +790,14 @@ describe("the rows", () => {
     assert.deepEqual(rows.filter((r) => r.hay.includes(P.fold("SANZ"))).map((r) => r.id), ["sanziene-ro"]);
     assert.ok(rows.filter((r) => r.hay.includes("romania")).length === ROMANIA.length, "the calendar's name is searched too");
   });
-  test("the search finds a holiday by its other names in its own language (aka): \"craciun\" finds Christmas, \"pasti\" Paște", () => {
+  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US), \"paste\" Paște", () => {
+    const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
+    assert.deepEqual(find("christmas").sort(), ["christmas-us", "craciun-ro"]);
+    assert.deepEqual(find("paste"), ["paste-ro"]);
+    assert.deepEqual(find("mos-nicolae"), ["mos-nicolae-ro"]);
+    assert.ok(!rows.find((r) => r.id === "christmas-us").hay.includes("craciun"), "an alias belongs to its own show only");
+  });
+  test("the search finds a holiday by its other names in its own language (aka): \"pasti\" finds Paște, \"revelion\" Anul Nou", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
     assert.deepEqual(find("craciun"), ["craciun-ro"]);
     assert.deepEqual(find("CRĂCIUN"), ["craciun-ro"], "case and accents ignored");

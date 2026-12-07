@@ -332,7 +332,7 @@ export function noAbout(spec) {
 }
 // A season's `aka` (dev/SEASONS.md, "aka"): the other names the holiday is
 // known by in its own country's language, which the editor's search finds
-// ("Crăciun" for Christmas in Romania). Optional: 1 to 6 names of 2 to 40
+// ("Revelion" for Anul Nou in Romania). Optional: 1 to 6 names of 2 to 40
 // characters, plain text, none twice and none the show's own name; none for
 // an everyday show. → the list, or undefined
 export function akaOf(spec) {

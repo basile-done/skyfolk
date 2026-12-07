@@ -21,11 +21,6 @@ function selfTestUrl(moduleUrl, file = NAMES.selfTestFile) {
   return url.href;
 }
 
-// The show asked for ({ season } or &sf_season=, as the self-test reads it)
-// is handed over by its new id when it is an old one (SHOW_ALIASES).
 function selfTest(card, options) {
-  const o = { ...(options || {}) }, where = typeof location === "object" && location ? location.search + location.hash : "";
-  const asked = o.season || decodeURIComponent((/[?&#]sf_season=([\w:-]+)/.exec(where) || [])[1] || "");
-  if (asked) { const [id, ...rest] = String(asked).split(":"); o.season = [showId(id), ...rest].join(":"); }
-  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, o)));
+  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
 }

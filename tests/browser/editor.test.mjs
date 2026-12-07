@@ -812,6 +812,17 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.equal(await p.evaluate(() => $li("sanziene-ro").hidden), true, "once cancelled, the short list as before");
   }, DLG);
 
+  edTest("a pick still waiting under an id from before 0.3.0 (christmas:lead) when the editor opens: shown in Crăciun's row", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.evaluate(() => { window.ed.remove(); sfTest.EDITOR_PICK.WAIT = 120000; sfTest.editorPreview("christmas:lead"); window.openEditor(); });
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!$li("craciun-ro") && !$li("craciun-ro").querySelector(".pk").hidden);
+    assert.match((await row(p, "craciun-ro")).pick, /lead-up/);
+    await p.evaluate(() => sfTest.editorPreview(null));
+  }, DLG);
+
   edTest("the Country filter opens on Followed: the followed countries' holidays and the hand ticks; All lists every holiday; a row changed by hand stays in view until the filters change; nothing followed: a line says how", async (p) => {
     await ready(p);
     await helpers(p);
@@ -1172,12 +1183,16 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     assert.equal((await heads())[0][2], "Plays 2 min, rests 3 min");
   }, { ...PV, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 } } });
 
-  edTest("the search finds local names: \"craciun\" finds Christmas, \"pasti\" Paște", async (p) => {
+  edTest("the search finds local names and old ids: \"revelion\" finds Anul Nou, \"pasti\" Paște, \"christmas\" Crăciun", async (p) => {
     await ready(p);
     await helpers(p);
     const search = p.getByRole("searchbox", { name: "Search holidays" });
     await search.fill("craciun");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"]);
+    await search.fill("Revelion");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["anul-nou-ro"]);
+    await search.fill("christmas");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"], "its id from before 0.3.0; the Followed countries only");
     await search.fill("PAȘTI");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste-ro"]);
     await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
