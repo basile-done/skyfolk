@@ -31,9 +31,9 @@
     "quiet": "In the small hours a guest walks past an empty table. A quiet start of the show's own.",
     "raisins": "Every card is a room of the house. A child walks to the table and counts twelve raisins into a dish, one by one. The raisins are the heart of the Portuguese New Year: twelve, one for each month of the year to come. Counting them out in the morning is the show's own.",
     "chair": "A grown-up carries a chair through the rooms, the child following, and sets it down by the table, ready for midnight. Climbing a chair to see the year in is a common custom; carrying it in during the afternoon is the show's own.",
-    "midnight": "Three stand by the table, one up on the chair, raisins in hand. The clock strikes twelve and at every stroke they eat a raisin and a small wish rises: one wish per raisin, made in silence. Then the grown-up steps down right foot first with a banknote held up, for luck with money, the lids and a pot are banged and two soft rockets go up.",
-    "noise": "After midnight the child claps two pot lids and a guest bangs a pot with a wooden spoon, while a few slow fireworks open above the cards. The noise is said to chase the old year off; towns add their own fireworks, those over the bay of Funchal in Madeira the best known. The show's bursts are small and never flash.",
-    "home": "In the small hours of the first the guest walks home past the clock, its hands now past twelve, while a last rocket goes up far away.",
+    "midnight": "Three stand by the table, one up on the chair, raisins in hand. The clock strikes twelve and at every stroke they eat a raisin and a small wish rises: one wish per raisin, made in silence. Then the grown-up steps down right foot first with a banknote held up, for luck with money, and the lids and a pot are banged; the first time, two soft rockets go up. All evening the twelve strokes come back with a full dish, the noise in between.",
+    "noise": "After midnight the child claps two pot lids and a guest bangs a pot with a wooden spoon, and once a slow firework opens above the cards. The noise is said to chase the old year off; towns add their own fireworks, those over the bay of Funchal in Madeira the best known. The show's bursts are few and small and never flash.",
+    "home": "In the small hours of the first the guest walks home past the clock, its hands now past twelve, and one last rocket goes up.",
     "swim": "New Year's Day is a public holiday. A strip of beach lies in a card's corner; the child waits with a towel while the swimmer runs into the sea, splashes and runs straight back out to be wrapped up. A dip in the sea on the first of January is kept by the brave.",
     "broom": "A broom leans in a corner. The child reaches for it and a grown-up holds out a hand: not today. Tradition says that sweeping the house on the first of January sweeps the luck of the new year out with the dust.",
     "stroll": "At dusk and in the evening of the first the grown-up and the child stroll past the broom, still leaning where it was all day."
@@ -52,6 +52,6 @@
     { "publisher": "24 Notícias (SAPO)", "title": "Doze passas para dar sorte: como surgiu esta tradição?", "url": "https://24noticias.sapo.pt/vida/artigos/doze-passas-para-dar-sorte-como-surgiu-esta-tradicao" },
     { "publisher": "RFM", "title": "Porque é que seguimos estas tradições na passagem de ano?", "url": "https://rfm.pt/atualidade/3847/porque-e-que-seguimos-estas-tradicoes-na-passagem-de-ano" },
     { "publisher": "Visit Madeira", "title": "Festas de Natal e Fim de Ano", "url": "https://visitmadeira.com/pt/blog/visit-madeira/festas-de-natal-e-fim-de-ano" },
-    { "publisher": "Código do Trabalho, artigo 234.º", "title": "Feriados obrigatórios", "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html" }
+    { "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)", "title": "Feriados obrigatórios", "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html" }
   ]
 }

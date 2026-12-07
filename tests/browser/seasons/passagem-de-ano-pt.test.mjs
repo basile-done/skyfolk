@@ -58,6 +58,23 @@ describe("passagem-de-ano-pt", () => {
     await until(p, () => { const c = document.querySelector("[data-clock]"); return c && c.dataset.clock !== "0"; }, null, 10000);
   }, { mode: "window", cfg: cfg("day:0", "clear-night", "night", { rising: false }), timeout: 120000 });
 
+  h.test("31 Dec in a storm: the raisins are still eaten ring by ring, no rocket goes up", async (p) => {
+    await until(p, () => T.decor("pda-table").length === 1 && T.decor("clock").length === 1, null, 15000);
+    await seen(p, actor("host"));
+    const out = await p.evaluate(async () => {
+      const dish = new Set(), kinds = new Set(), t0 = performance.now();
+      while (performance.now() - t0 < 30000) {
+        const d = document.querySelector('[data-pda="table"]');
+        if (d) dish.add(+d.dataset.frame);
+        for (const e of document.querySelectorAll("#skyfolk-show [data-fw]")) kinds.add(e.dataset.fw);
+        await T.sleep(80);
+      }
+      return { dish: [...dish], kinds: [...kinds] };
+    });
+    assert.ok(out.dish.includes(13) && out.dish.filter((f) => f > 13 && f < 25).length >= 6, `the dish empties ring by ring: ${out.dish.join()}`);
+    assert.equal(out.kinds.includes("rocket"), false, out.kinds.join());
+  }, { mode: "window", cfg: cfg("day:0", "lightning-rainy", "night", { rising: false }), timeout: 120000 });
+
   h.test("1 Jan in the morning: the swimmer runs into the sea, the child waits with the towel", async (p) => {
     await until(p, () => T.decor("pda-beach").length === 1, null, 15000);
     await seen(p, actor("swimmer"));

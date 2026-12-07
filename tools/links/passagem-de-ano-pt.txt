@@ -2,12 +2,12 @@
 31 Dec, morning: the child counts twelve raisins into the dish | passagem-de-ano-pt:day:0,sunny,morning,cool,12
 31 Dec, afternoon: the chair carried to the table, the child following | passagem-de-ano-pt:day:0,partlycloudy,afternoon,mild,15
 31 Dec, dusk: the midnight at the table, raisins at the strokes | passagem-de-ano-pt:day:0,sunny,dusk,cool,11
-31 Dec, evening: twelve strokes, twelve raisins, the chair, the banknote, lids and soft rockets | passagem-de-ano-pt:day:0,clear-night,night,rising:0,cool,9
+31 Dec, evening: twelve strokes, twelve raisins, the chair, the banknote, lids and two soft rockets; later the strokes again with a full dish | passagem-de-ano-pt:day:0,clear-night,night,rising:0,cool,9
 31 Dec, evening in rain: umbrellas at the table, a rocket fizzles | passagem-de-ano-pt:day:0,rainy,night,rising:0,cool,10
 31 Dec, evening in fog: the strokes, glows instead of bursts | passagem-de-ano-pt:day:0,fog,night,rising:0,cold,5
 31 Dec, evening in a storm: the raisins, no rockets, a hurry | passagem-de-ano-pt:day:0,lightning-rainy,night,rising:0,cool,10
 31 Dec, evening in snow: snow on hats and on the table's card | passagem-de-ano-pt:day:0,snowy,night,rising:0,freezing,-3
-1 Jan, small hours: the guest walks home past the clock, a far rocket | passagem-de-ano-pt:day:1,clear-night,night,rising:1,cool,7
+1 Jan, small hours: the guest walks home past the clock, one rocket | passagem-de-ano-pt:day:1,clear-night,night,rising:1,cool,7
 1 Jan, morning: the swimmer runs into the sea, the towel | passagem-de-ano-pt:day:1,sunny,morning,cool,13
 1 Jan, morning, cold: out of the sea shivering into the towel | passagem-de-ano-pt:day:1,sunny,morning,cold,4
 1 Jan, morning in a storm: rough sea, to the knees and straight out | passagem-de-ano-pt:day:1,lightning-rainy,morning,cool,11

@@ -19,17 +19,18 @@
 //     morning the child counts twelve raisins into the dish on the table;
 //     in the afternoon the host carries a chair to the table, the child
 //     following; in the evening (the midnight family's "before": dusk, or
-//     a night whose sun is not rising) the window opens with the midnight
-//     while the date has not had it: three at the table, the host up on
-//     the chair, the clock rings twelve times and at each ring everybody
-//     eats a raisin, the dish loses one and a small wish rises over one
-//     head in turn; then the host steps down right foot first with the
-//     banknote held up, the child claps the lids, the guest bangs the pot,
-//     and two soft rockets go up. The midnight is marked on the card the
-//     moment the twelfth ring is seen; after it the evening is the noise:
-//     lids and pot on a card, a soft volley of three, the clock past twelve.
+//     a night whose sun is not rising) every window opens with the
+//     midnight: three at the table, the host up on the chair, the clock
+//     rings twelve times and at each ring everybody eats a raisin, the dish
+//     loses one and a small wish rises over one head in turn; then the host
+//     steps down right foot first with the banknote held up, the child
+//     claps the lids and the guest bangs the pot. After it comes the noise
+//     (lids and pot on a card, the clock past twelve), then the midnight
+//     again with a full dish, and so on all evening: the raisins come back
+//     every other sequence. The fireworks are few: two soft rockets after
+//     the window's first midnight, one in its first noise, then none.
 //   1 Jan: in the small hours (the "after") the guest walks home past the
-//     clock, one far rocket; at dawn and in the morning the swim (the child
+//     clock, one rocket in the window's first walk; at dawn and in the morning the swim (the child
 //     waits with the towel, the swimmer runs into the sea, splashes, runs
 //     out and is wrapped up); in the afternoon the child reaches for the
 //     broom in its corner and the host holds out a hand: not today; at
@@ -41,8 +42,8 @@
 // in a storm or exceptional weather the sea is rough and the dip is to the
 // knees and straight back out; in the cold and freezing bands the swimmer
 // shivers in the towel; in fog the sea is grey. The fireworks keep the
-// family's rule (none in a storm, glows in fog, fizzles in rain), small and
-// never over the people or the table.
+// family's rule (none in a storm, glows in fog, fizzles in rain), small,
+// few (ROCKETS a window at most) and never over the people or the table.
 
 // ---- art
 const PDA_PAL = {
@@ -116,14 +117,15 @@ const KID_FRAMES = [["w0", "down"], ["w1", "swing"], ["w2", "down"], ["w3", "swi
 const KID = KID_FRAMES.map(([l, a]) => figure(10, 14, KID_HEAD, [2, 5, 9, 6], KID_LEGS[l], KID_ARMS[a]));
 // The swimmer, the guest in a one-piece swimsuit (rows 6–12) and bare
 // feet: walk 0–3, jump 4, slip 5, stand 6, wade 7 (in to the waist: a
-// line of foam, nothing below it, so the beach's sea shows under the
-// body), splash 8 (arms up in the waves), towel 9 (wrapped in the striped
-// towel), shiver 10 (the same, a pixel over: stepped with 9, a shiver).
-const WAVES = [".nvvnvvvnvn.", ...Array(4).fill(".".repeat(12))];
+// line of foam on row WAIST, nothing below it, so the beach's sea shows
+// under the body), splash 8 (arms up in the waves), towel 9 (wrapped in
+// the striped towel), shiver 10 (the same, a pixel over: stepped with 9, a shiver).
+const WAIST = 10;
+const WAVES = [".nvvnvvvnvn.", ...Array(16 - WAIST).fill(".".repeat(12))];
 const SUITED = (f) => f.map((row, y) => [...row].map((ch, x) => (ch === "k" ? (y >= 13 ? "s" : "k") : ch === "B" || ch === "L" ? (y >= 6 && y <= 12 && x >= 3 && x <= 8 ? "U" : "s") : ch)).join(""));
 const SW_BASE = [0, 1, 2, 3, 4, 5, 6].map((i) => SUITED(ADULT[i]));
 const SW_TOWEL = SUITED(figure(12, 17, AD_HEAD, [2, 5, 12, 8], AD_LEGS.stand, [])).map((row, y) => (y >= 5 && y <= 12 ? row.replace(/[sU]/g, y % 2 ? "n" : "r") : row));
-const SWIM = [...SW_BASE, [...SW_BASE[6].slice(0, 12), ...WAVES], [...SUITED(ADULT[4]).slice(0, 12), ...WAVES], SW_TOWEL, SW_TOWEL.map((row) => "." + row.slice(0, -1))];
+const SWIM = [...SW_BASE, [...SW_BASE[6].slice(0, WAIST), ...WAVES], [...SUITED(ADULT[4]).slice(0, WAIST), ...WAVES], SW_TOWEL, SW_TOWEL.map((row) => "." + row.slice(0, -1))];
 const PEOPLE = {
   host: { frames: ADULT, tint: { A: "a", B: "c", L: "h" } },
   guest: { frames: ADULT, tint: { A: "H", B: "m", L: "a" } },
@@ -153,16 +155,18 @@ const tableFrame = (n, glasses) => (glasses ? 13 : 0) + Math.max(0, Math.min(12,
 // The chair, 8 × 10, its back on the left: the seat's top on row 5.
 const CHAIR = ["bb......", "bl......", "bb......", "bl......", "bb......", "llllllll", "bbbbbbbb", "bb....bb", "bb....bb", "bb....bb"];
 const SEAT_ROW = 5;
-// The beach in a card's corner, 36 × 8: sand on the left, then the sea;
-// calm (0), rough (1), grey in fog (2). The water starts at SAND.
-const SAND = 10;
-const BEACH = [0, 1, 2].map((f) => Array.from({ length: 8 }, (_, y) => Array.from({ length: 36 }, (_, x) => {
-  if (x < SAND) return y >= 7 - Math.floor((SAND - 1 - x) / 4) ? (y === 7 || (x + y) % 5 ? "t" : "T") : ".";
+// The beach in a card's corner, 36 × 10: sand on the left, then the sea;
+// calm (0), rough (1), grey in fog (2). The water starts at SAND; it stands
+// as high as the swimmer's waist line (WAIST) when the swimmer is in it.
+const SAND = 10, BEACH_H = 10;
+const BEACH = [0, 1, 2].map((f) => Array.from({ length: BEACH_H }, (_, y) => Array.from({ length: 36 }, (_, x) => {
+  const bottom = BEACH_H - 1;
+  if (x < SAND) return y >= bottom - Math.floor((SAND - 1 - x) / 4) ? (y === bottom || (x + y) % 5 ? "t" : "T") : ".";
   const top = f === 1 ? 1 : 3, light = f === 2 ? "F" : "v", deep = f === 2 ? "f" : "u";
   if (y < top) return f === 1 && y === top - 1 && x % 7 === 3 ? "n" : ".";
   if (y === top) return (x + 2 * f) % 5 === 0 ? "n" : f === 1 && x % 4 === 1 ? "." : light;
   if (f === 1 && y === top + 1 && x % 6 === 2) return "n";
-  return y >= 6 ? deep : y === top + 1 ? light : f === 2 ? "F" : "g";
+  return y >= bottom - 1 ? deep : y === top + 1 ? light : f === 2 ? "F" : "g";
 }).join("")));
 // The broom, 7 × 16, leaning on the wall: the stick, then the bristles.
 const BROOM = (() => {
@@ -189,24 +193,28 @@ const PDA_SKY = [["#e8423f", "#ffc94a"], ["#7bc8f6", "#ffd36a"], ["#f49ac1", "#f
 const CLOCK = { face: "#f4ead2", bells: "#c9a227" };
 
 // ---- the plan (pure; the unit tests pin it down)
+// The most rockets a window sends up: the fireworks stay few.
+const ROCKETS = 3;
 // st: what this date has seen, kept on the card (counted: the twelve
-// raisins in the dish; chair: the chair at the table; struck: the
-// midnight). → { day, scene, opener, again, table, chair, clock, beach,
-// broom, rockets }: opener plays first while the date has not had it;
-// again: the scene's work is done already (a quiet look); table: its
-// frame (null: not drawn); clock: "almost", "past" or null.
-function plan(ctx, st = {}) {
+// raisins in the dish; chair: the chair at the table). w: this window so
+// far (struck: its last evening sequence was a midnight seen to the
+// twelfth ring; fired: the rockets it has sent up). → { day, scene, opener,
+// again, table, chair, clock, beach, broom, rockets }: opener plays in the
+// scene's place; again: the scene's work is done already (a quiet look);
+// table: its frame (null: not drawn); clock: "almost", "past" or null.
+function plan(ctx, st = {}, w = {}) {
   const day = Math.min(1, Math.max(0, ctx.dayIndex || 0)), beat = midnightBeat(ctx, 0), small = smallHours(ctx);
   const none = { day, opener: null, again: false, table: null, chair: false, clock: null, beach: false, broom: false, rockets: 0 };
+  const left = Math.max(0, ROCKETS - (w.fired || 0));
   if (day === 1) {
-    if (beat === "after" || small) return { ...none, scene: "home", table: tableFrame(0, true), chair: true, clock: "past", rockets: 1 };
+    if (beat === "after" || small) return { ...none, scene: "home", table: tableFrame(0, true), chair: true, clock: "past", rockets: w.fired ? 0 : 1 };
     if (evening(ctx)) return { ...none, scene: "stroll", broom: true };
     if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "swim", beach: true };
     return { ...none, scene: "broom", broom: true };
   }
-  if (beat === "before") {
-    return st.struck ? { ...none, scene: "noise", table: tableFrame(0, true), chair: true, clock: "past", rockets: 3 }
-      : { ...none, opener: "midnight", scene: "noise", table: tableFrame(12, true), chair: true, clock: "almost", rockets: 2 };
+  if (beat === "before") { // the raisins every other sequence, the noise between
+    return w.struck ? { ...none, scene: "noise", table: tableFrame(0, true), chair: true, clock: "past", rockets: Math.min(1, left) }
+      : { ...none, opener: "midnight", scene: "noise", table: tableFrame(12, true), chair: true, clock: "almost", rockets: Math.min(2, left) };
   }
   if (small) return { ...none, scene: "quiet", table: tableFrame(0, false) };
   if (ctx.phase === "dawn" || ctx.phase === "morning") return { ...none, scene: "raisins", again: !!st.counted, table: tableFrame(st.counted ? 12 : 0, false), chair: !!st.chair };
@@ -214,8 +222,14 @@ function plan(ctx, st = {}) {
 }
 // What a scene's change leaves for the rest of the date (pure), set the
 // moment it is seen. → the new st
-const MARK = { raisins: "counted", chair: "chair", midnight: "struck" };
+const MARK = { raisins: "counted", chair: "chair" };
 const marks = (st, scene) => (MARK[scene] ? { ...st, [MARK[scene]]: true } : { ...st });
+// What a sequence leaves for the rest of the window (pure): p its plan,
+// did whether its scene played through. → the new w
+const played = (w, p, did) => ({
+  struck: p.opener === "midnight" ? !!did : p.scene === "noise" ? false : !!w.struck,
+  fired: (w.fired || 0) + p.rockets,
+});
 // The swim in this weather (pure): "brief" (a storm or the exceptional:
 // to the knees and straight out) or "swim"; shiver in the cold bands; the sea's frame.
 const WILD_SEA = ["storm", "exceptional"];
@@ -238,13 +252,15 @@ function spots(pass, upper) {
 }
 const THINGS = { table: { id: "pda-table", inset: 14 }, chair: { id: "pda-chair" }, beach: { id: "pda-beach", inset: 0 }, broom: { id: "pda-broom", inset: 18 } };
 // One of the show's things on the main card (made once per window); the
-// chair stands just left of the table, on a card wide enough for both.
+// chair stands left of the table with room between for the host to step
+// down into, on a card wide enough for both.
+const CHAIR_GAP = () => sprites().host.w + 4;
 function prop(run, id) {
   const W = run.pda, S = sprites();
   if (W[id]) return W[id].dead ? null : W[id];
   if (!W.at.main) return null;
   const sp = S[id];
-  const inset = id === "chair" ? THINGS.table.inset + S.table.w + 4 : THINGS[id].inset, need = inset + sp.w + 60;
+  const inset = id === "chair" ? THINGS.table.inset + S.table.w + CHAIR_GAP() : THINGS[id].inset, need = inset + sp.w + 60;
   return (W[id] = run.decorate({
     id: THINGS[id].id, zone: "top-right", w: sp.w, h: sp.h, inset, sink: 2, data: { el: W.at.main, f: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el && k.width >= need),
@@ -265,7 +281,7 @@ function setProp(run, d, f, dip = true) {
 }
 function scenery(run, ctx, p) {
   const W = run.pda;
-  if (!W.at) W.at = spots(DECOR.forPass(run.owner), upperCards(DECOR.forDecor(run.owner), 100, 0.8));
+  if (!W.at || !W.at.main) W.at = spots(DECOR.forPass(run.owner), upperCards(DECOR.forDecor(run.owner), 100, 0.8));
   if (p.table != null) setProp(run, prop(run, "table"), p.table);
   for (const id of ["chair", "beach", "broom"]) if (p[id]) prop(run, id);
   const at = W.at.clock;
@@ -347,7 +363,7 @@ async function walkPast(run, ctx, lead, follow, o = {}) {
   return true;
 }
 // A soft volley that keeps off the people and the show's things.
-const volley = (run, ctx, list, o) => fwVolley(run, ctx, { colours: PDA_SKY, shape: ["ring", "willow", "double"], avoid: () => fwRects([...list, ...["table", "chair", "clock"].map((id) => run.pda[id])], { pad: 12, up: 26 }), ...o });
+const volley = (run, ctx, list, o) => (o.n < 1 ? Promise.resolve(null) : fwVolley(run, ctx, { colours: PDA_SKY, shape: ["ring", "willow", "double"], avoid: () => fwRects([...list, ...["table", "chair", "clock"].map((id) => run.pda[id])], { pad: 12, up: 26 }), ...o }));
 // The noise of a pot lid or a pot: a few grey and gold specks at (x, y).
 const clang = (run, x, y) => { puff(run, x, y, { n: 3, spread: 12, colour: "#c3c7cd" }); puff(run, x, y, { n: 2, spread: 10, colour: "#ffd36a" }); };
 // A wish rising over a head (a, where the cast keeps it).
@@ -385,9 +401,10 @@ async function chair(run, ctx, p, D) {
 }
 // Midnight: three at the table, the host up on the chair; twelve rings,
 // a raisin and a wish at each; the host steps down right foot first with
-// the banknote; lids, pot and two soft rockets. Marked once the twelfth
-// ring is seen (at once without a card to stand on: the strike is the midnight).
-async function midnight(run, ctx, p, D) {
+// the banknote; lids, pot and the plan's rockets (none after the window's
+// first). → true once the twelfth ring is seen (without a card to stand
+// on: the strike is the midnight).
+async function midnight(run, ctx, p) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), look = LOOKS.of(ctx), W = run.pda, table = live(W.table), chairD = live(W.chair), clock = live(W.clock);
   const tb = table && firstBox(table), cb = chairD && firstBox(chairD), up = look.acc === "umbrella" ? 18 : 4;
@@ -406,7 +423,7 @@ async function midnight(run, ctx, p, D) {
       setProp(run, table, tableFrame(11 - i, true), false);
       const ok = clock ? await clockStrike(run, clock, { rings: 1, ms: 380, sparks: false }) : await run.sleep(380);
       if (!ok) return false;
-      if (i === 11 && !run.dead) { see(D, "midnight"); did = true; }
+      if (i === 11 && !run.dead) did = true;
       return true;
     };
     const [h, g, k] = ["host", "guest", "kid"].map((who) => C.actor(S[who], WHO[who].name, { dress: (el) => dress(run, el, look, who) }));
@@ -429,7 +446,7 @@ async function midnight(run, ctx, p, D) {
     for (let i = 0; i < 12; i++) if (!(await ring(i, [h, g, k])) || !(await C.hold(hold, 320))) return;
     clockHands(run, clock, "past");
     if (climb) {
-      if (!(await C.jump(h, at + 24, lg.y, 10, STEP, 520))) return;
+      if (!(await C.jump(h, at + cb.w / 2 + CHAIR_GAP() / 2, lg.y, 10, STEP, 520))) return; // into the room left for it
       C.land(h, lg);
     }
     if (!(await C.hold([[h, STEP], [g, STAND], [k, STAND]], 600)) || !(await C.hold([[h, NOTE]], 700))) return;
@@ -446,7 +463,7 @@ async function midnight(run, ctx, p, D) {
   return did;
 }
 // After midnight: the child and the guest bang the lids and the pot on a
-// card, the specks fly, a soft volley goes up over the cards.
+// card, the specks fly; the plan's rockets (one at most) go up over the cards.
 async function noise(run, ctx, p) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), look = LOOKS.of(ctx), side = run.pdaSide;
@@ -470,7 +487,7 @@ async function noise(run, ctx, p) {
   await run.sleep(1200);
   return true;
 }
-// 1 Jan, small hours: the guest walks home; one far rocket.
+// 1 Jan, small hours: the guest walks home; one rocket in the window's first walk.
 const home = (run, ctx, p) => walkPast(run, ctx, "guest", null, { rockets: p.rockets });
 // 1 Jan in the morning: the child waits with the towel; the swimmer runs
 // into the sea, splashes, runs out and is wrapped up; in a storm only to
@@ -532,9 +549,10 @@ async function passagemDeAno(run, ctx) {
   if (!run.pda) run.pda = {};
   run.pdaSide = -(run.pdaSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, D.st);
+  const D = dateState(run), p = plan(ctx, D.st, run.pda.w);
   scenery(run, ctx, p);
-  await SCENES[p.opener || p.scene](run, ctx, p, D);
+  const did = await SCENES[p.opener || p.scene](run, ctx, p, D);
+  run.pda.w = played(run.pda.w || {}, p, did);
   await run.sleep(800);
 }
 
@@ -558,7 +576,7 @@ defineSeason({
   },
   internals: {
     ART, PDA_PAL, PEOPLE, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, BROOM, WISH, RAISIN_AT, PDA_SKY, SAND, SEAT_ROW,
-    JUMP, SLIP, STAND, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER,
-    plan, marks, swimOf, spots, tableFrame, people, sprites,
+    JUMP, SLIP, STAND, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, WAIST, BEACH_H, ROCKETS,
+    plan, marks, played, swimOf, spots, tableFrame, people, sprites,
   },
 });

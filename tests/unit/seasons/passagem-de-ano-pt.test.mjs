@@ -1,8 +1,8 @@
 // Passagem de Ano, New Year in Portugal: the window on the calendar (31 Dec
 // – 1 Jan, across the year, no lead-up, no afterglow), the scene each day
 // and phase plays (the raisins counted in the morning, the chair in the
-// afternoon, the midnight opening the evening until the date has had it,
-// then the noise; the swim, the broom and the stroll on the 1st), the swim
+// afternoon, the midnight and the noise taking turns all evening, the
+// rockets few in a window; the swim, the broom and the stroll on the 1st), the swim
 // in the weather, where the things go, and the sprite and content rules
 // (twelve raisins, the glasses only from the evening, the banknote only in
 // the host's hand up, the fireworks never white, no text).
@@ -13,9 +13,14 @@ import { T, card, only } from "../env.mjs";
 const ID = "passagem-de-ano-pt";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, PDA_PAL, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, RAISIN_AT, PDA_SKY, SAND, SEAT_ROW, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, plan, marks, swimOf, spots, tableFrame, people } = I;
+const { ART, PDA_PAL, ADULT, KID, SWIM, TABLE, CHAIR, BEACH, RAISIN_AT, PDA_SKY, SAND, SEAT_ROW, WAIST, BEACH_H, ROCKETS, EAT, HOLD, STEP, NOTE, STOP, BANG, LIDS, REACH, WADE, SPLASH, TOWEL, SHIVER, plan, marks, played, swimOf, spots, tableFrame, people } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-const day = (dayIndex, phase, o = {}, st = {}) => plan({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex, daysToDay: 0, daysFromDay: 0, partDays: 2, ...o }, st);
+const day = (dayIndex, phase, o = {}, st = {}, w = {}) => plan({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex, daysToDay: 0, daysFromDay: 0, partDays: 2, ...o }, st, w);
+// A window of n sequences at one phase, each played through (or, did(i) false, cut short). → their plans
+const windowOf = (dayIndex, o, n, did = () => true) => {
+  let w = {};
+  return Array.from({ length: n }, (_, i) => { const p = day(dayIndex, o.phase, o, {}, w); w = played(w, p, did(i)); return p; });
+};
 const EVENING = [{ phase: "dusk" }, { phase: "night", rising: false }, { phase: "night" }];
 const count = (rows, ch) => rows.join("").split(ch).length - 1;
 
@@ -56,18 +61,30 @@ describe("passagem-de-ano-pt: the scene per day and phase", () => {
     assert.deepEqual([day(0, "afternoon", {}, { chair: true }).again, day(0, "afternoon", {}, { chair: true }).chair], [true, true]);
     for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(day(0, phase).rockets, 0, "no fireworks by day");
   });
-  test("31 Dec in the evening: the midnight opens while the date has not had it, the noise follows; then the noise alone", () => {
+  test("31 Dec in the evening: every window opens with the midnight, then the noise and the midnight take turns", () => {
     for (const o of EVENING.slice(0, 2)) {
       const p = day(0, o.phase, o);
       assert.deepEqual([p.opener, p.scene, p.table, p.chair, p.clock, p.rockets], ["midnight", "noise", tableFrame(12, true), true, "almost", 2], o.phase);
-      const q = day(0, o.phase, o, marks({}, "midnight"));
-      assert.deepEqual([q.opener, q.scene, q.table, q.clock, q.rockets], [null, "noise", tableFrame(0, true), "past", 3]);
+      const seq = windowOf(0, o, 8);
+      assert.deepEqual(seq.map((q) => q.opener || q.scene), ["midnight", "noise", "midnight", "noise", "midnight", "noise", "midnight", "noise"], o.phase);
+      const q = seq[1];
+      assert.deepEqual([q.opener, q.scene, q.table, q.clock], [null, "noise", tableFrame(0, true), "past"]);
+      for (const m of seq.filter((x) => x.opener)) assert.deepEqual([m.table, m.clock], [tableFrame(12, true), "almost"], "a full dish and the clock before twelve each time");
+      assert.deepEqual(seq.map((x) => x.rockets), [2, 1, 0, 0, 0, 0, 0, 0], "two after the first midnight, one in the first noise, then none");
     }
     assert.deepEqual(day(0, "night", { rising: null }).opener, "midnight", "a night whose sun is not known to rise is the evening");
+  });
+  test("31 Dec in the evening: a midnight cut short plays again; the rockets of a window never pass ROCKETS", () => {
+    const o = EVENING[1], seq = windowOf(0, o, 5, (i) => i !== 0);
+    assert.deepEqual(seq.map((q) => q.opener || q.scene), ["midnight", "midnight", "noise", "midnight", "noise"]);
+    assert.ok(seq.reduce((n, q) => n + q.rockets, 0) <= ROCKETS);
+    assert.ok(ROCKETS <= 3, "few");
+    assert.deepEqual(played({}, { opener: null, scene: "raisins", rockets: 0 }, true), { struck: false, fired: 0 });
   });
   test("1 Jan: home in the small hours, the swim in the morning, the broom in the afternoon, a stroll from dusk", () => {
     const small = day(1, "night", { rising: true });
     assert.deepEqual([small.scene, small.table, small.clock, small.rockets], ["home", tableFrame(0, true), "past", 1]);
+    assert.deepEqual(windowOf(1, { phase: "night", rising: true }, 6).map((q) => q.rockets), [1, 0, 0, 0, 0, 0], "one rocket in a window of the small hours");
     for (const phase of ["dawn", "morning"]) assert.deepEqual([day(1, phase).scene, day(1, phase).beach, day(1, phase).table], ["swim", true, null]);
     assert.deepEqual([day(1, "afternoon").scene, day(1, "afternoon").broom], ["broom", true]);
     for (const o of EVENING.slice(0, 2)) assert.deepEqual([day(1, o.phase, o).scene, day(1, o.phase, o).broom, day(1, o.phase, o).rockets], ["stroll", true, 0]);
@@ -80,11 +97,11 @@ describe("passagem-de-ano-pt: the scene per day and phase", () => {
       if (p.opener) assert.ok(SCENES.has(p.opener));
     }
   });
-  test("marks: the raisins counted, the chair set, the midnight struck", () => {
+  test("marks: the raisins counted, the chair set; the midnight is the window's, not the date's", () => {
     assert.deepEqual(marks({}, "raisins"), { counted: true });
     assert.deepEqual(marks({ counted: true }, "chair"), { counted: true, chair: true });
-    assert.deepEqual(marks({}, "midnight"), { struck: true });
-    assert.deepEqual(marks({ struck: true }, "noise"), { struck: true });
+    assert.deepEqual(marks({}, "midnight"), {});
+    assert.deepEqual(marks({ counted: true }, "noise"), { counted: true });
   });
 });
 
@@ -155,13 +172,15 @@ describe("passagem-de-ano-pt: the art", () => {
     const sw = people("swimmer");
     assert.equal(count(sw[0].slice(13), "k"), 0, "bare feet");
     assert.ok(count(sw[0], "u") > 0, "the swimsuit");
-    for (const f of [WADE, SPLASH]) assert.ok(count(sw[f].slice(12, 13), "n") > 0 && sw[f].slice(13).every((r) => /^\.+$/.test(r)), `frame ${f}: in to the waist`);
+    for (const f of [WADE, SPLASH]) assert.ok(count(sw[f].slice(WAIST, WAIST + 1), "n") > 0 && sw[f].slice(WAIST + 1).every((r) => /^\.+$/.test(r)), `frame ${f}: in to the waist`);
     for (const f of [TOWEL, SHIVER]) assert.ok(count(sw[f], "r") > 0 && count(sw[f], "n") > 0, `frame ${f}: the striped towel`);
     assert.ok(count(sw[0].slice(0, 5), "k") >= 1, "an eye");
   });
   test("the chair's seat, the beach's sand and sea", () => {
     assert.equal(CHAIR[SEAT_ROW], "llllllll");
-    for (const f of BEACH) { assert.equal(f[7][0], "t"); assert.notEqual(f[7][SAND], "t"); }
+    for (const f of BEACH) { assert.equal(f.length, BEACH_H); assert.equal(f[BEACH_H - 1][0], "t"); assert.notEqual(f[BEACH_H - 1][SAND], "t"); }
+    const calm = BEACH[0], waterRows = calm.filter((row) => row[SAND + 1] !== ".").length;
+    assert.equal(waterRows, 17 - WAIST, "the sea comes up to the swimmer's waist line");
   });
   test("the fireworks' colours: pairs of #rrggbb, never near white", () => {
     for (const pair of PDA_SKY) for (const c of pair) {
