@@ -1,15 +1,18 @@
 // Anul Nou: the window on the calendar (lead-up 29–30 Dec, the days 31 Dec
 // and 1 Jan, afterglow 2–3 Jan, across the turn of the year), the beat each
-// part plays, what happens to the rockets in each weather, the confetti, the
-// cards chosen for fountains and rockets, and the sprite rules.
+// part plays (the midnight family's beat: the evening of the 31st is the eve,
+// the small hours of 1 Jan still the fireworks), the fireworks' colours, the
+// cards chosen for fountains and rockets, and the sprite rules. The bursts,
+// the weather's rule for them, the clock and the confetti are the families'
+// (tests/unit/fireworks.test.mjs, tests/unit/midnight.test.mjs).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("anul-nou-ro");
 const {
-  ART, BOY_TOP, GIRL_TOP, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, CLOCK, ALMOST, MIDNIGHT, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
-  boy, girl, ploughKid, plan, rocketFate, windy, confettiBits, fountainCards, padCards, KIDS, PROPS,
+  ART, BOY_TOP, GIRL_TOP, SORCOVA, MAKING, MAKE_FLOWERS, PAD, EMPTY, FOUNTAIN, UNSET, READY, SPENT, SPARKS, SHAPES, FLOWER, LEFTOVERS, WITH_GLASS, NO_GLASS,
+  boy, girl, ploughKid, plan, windy, fountainCards, padCards, clockCard, KIDS, PROPS,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -56,21 +59,26 @@ describe("Anul Nou: the beat per part", () => {
     assert.deepEqual(c("lead", "afternoon", { daysToDay: 1 }), { scene: "plough", troupe: ["plough", "bell"], making: [3, 5] });
   });
   test("31 Dec: Plugușorul by day (the whole troupe, wheat), rockets set up at dusk, fireworks at night", () => {
-    for (const phase of ["dawn", "morning", "afternoon"]) {
-      const p = c("day", phase);
+    for (const [phase, rising] of [["dawn"], ["morning"], ["afternoon"], ["night", true]]) {
+      const p = c("day", phase, { rising });
       assert.equal(p.scene, "plugusor");
       assert.deepEqual(p.troupe, ["plough", "bell", "whip"]);
       assert.equal(p.grains, true);
       assert.deepEqual(p.making, [5, 5], "the sorcova lies finished");
     }
-    assert.deepEqual(c("day", "dusk"), { scene: "setup", pads: 3, fountains: 2, clock: ALMOST });
-    assert.deepEqual(c("day", "night"), { scene: "fireworks", pads: 3, fountains: 2, clock: MIDNIGHT });
+    assert.deepEqual(c("day", "dusk"), { scene: "setup", pads: 3, fountains: 2, clock: "almost" });
+    for (const rising of [false, null]) {
+      const p = c("day", "night", { rising });
+      assert.deepEqual(p, { scene: "fireworks", pads: 3, fountains: 2, volley: 8, clock: "midnight" }, "the eve's night: the clock strikes, the bottles and then the town's volley");
+    }
   });
-  test("1 Jan: the sorcova among confetti by day; a late rocket or two at night", () => {
+  test("1 Jan: the small hours are still the fireworks (the clock past twelve); the sorcova among confetti by day; a late rocket or two at night", () => {
+    assert.deepEqual(c("day", "night", { dayIndex: 1, rising: true }), { scene: "fireworks", pads: 3, fountains: 2, volley: 6, clock: "past" });
     for (const phase of ["dawn", "morning", "afternoon", "dusk"]) assert.deepEqual(c("day", phase, { dayIndex: 1 }), { scene: "sorcova", confetti: 1 });
     const late = c("day", "night", { dayIndex: 1 });
     assert.equal(late.scene, "late");
     assert.ok(late.pads <= 2 && late.pads >= 1, "a rocket or two");
+    assert.equal(late.volley, undefined, "no volley on the evening of 1 Jan");
   });
   test("afterglow: sweeping; the confetti thins out, the glass is gone on the second day", () => {
     assert.deepEqual(c("after", "afternoon", { daysFromDay: 1 }), { scene: "sweep", confetti: 0.6, leftovers: WITH_GLASS });
@@ -82,40 +90,22 @@ describe("Anul Nou: the beat per part", () => {
   });
 });
 
-describe("Anul Nou: weather", () => {
-  test("rain and storms: every third rocket fizzles, the others fly; fog: soft glows; otherwise bursts", () => {
-    for (const family of ["rain", "storm"]) {
-      const fates = Array.from({ length: 9 }, (_, i) => rocketFate({ family }, i + 1));
-      assert.equal(fates.filter((f) => f === "fizzle").length, 3, family);
-      assert.equal(fates[0], "fizzle", "the first one already shows it");
-      assert.ok(fates.filter((f) => f === "burst").length === 6);
+describe("Anul Nou: weather and the fireworks' colours", () => {
+  test("a pair of \"#rrggbb\" colours per rocket picture (red, blue, green), none whose first colour is near white; the three shapes", () => {
+    assert.equal(SPARKS.length, 3);
+    for (const pair of SPARKS) {
+      assert.equal(pair.length, 2);
+      for (const c of pair) assert.match(c, /^#[0-9a-f]{6}$/i);
+      const v = parseInt(pair[0].slice(1), 16);
+      assert.ok(Math.min(v >> 16, (v >> 8) & 255, v & 255) < 0xc0, `${pair[0]} is not near white`);
     }
-    for (let n = 1; n < 6; n++) {
-      assert.equal(rocketFate({ family: "fog" }, n), "glow");
-      for (const family of ["clear", "partly", "cloudy", "snow"]) assert.equal(rocketFate({ family }, n), "burst");
-    }
+    assert.deepEqual(SHAPES, ["ring", "double", "willow"]);
+    for (const i of [0, 1, 2]) assert.ok(ART[`rocket${i}`], `the rocket picture ${i}`);
   });
   test("wind: the windy conditions", () => {
     assert.equal(windy({ condition: "windy" }), true);
     assert.equal(windy({ condition: "windy-variant" }), true);
     assert.equal(windy({ condition: "sunny" }), false);
-  });
-});
-
-describe("Anul Nou: confetti", () => {
-  test("the same pieces for the same card every time, inside the card's width, in party colours", () => {
-    const a = confettiBits(300, 1, 42), b = confettiBits(300, 1, 42);
-    assert.deepEqual(a, b);
-    assert.notDeepEqual(a, confettiBits(300, 1, 43));
-    for (const p of a) {
-      assert.ok(p.x >= 0 && p.x + p.w <= 300, `x ${p.x}`);
-      assert.ok(p.y <= 0 && p.y >= -8, `y ${p.y}`);
-      assert.match(p.c, /^#[0-9a-f]{6}$/i);
-    }
-  });
-  test("it thins out: less on 2 Jan, less again on 3 Jan", () => {
-    const n = (d) => confettiBits(400, d, 7).length;
-    assert.ok(n(1) > n(0.6) && n(0.6) > n(0.3) && n(0.3) > 0, `${n(1)} ${n(0.6)} ${n(0.3)}`);
   });
 });
 
@@ -126,6 +116,15 @@ describe("Anul Nou: where things go", () => {
   test("fountains: the third card from each end of the first row (the sparkler child walks inwards over them)", () => {
     assert.deepEqual(fountainCards([...lower, ...row], 2).map((c) => c.left), [320, 480]);
     assert.deepEqual(fountainCards([k(0, 120, 300), k(0, 220, 300)], 2).map((c) => c.left), [0], "one card in the first row: one fountain");
+  });
+  test("the clock: a card off the rockets and fountains with nothing just above its top-right corner (#6), else none (the family's first card)", () => {
+    const kk = (left, top, width, height) => ({ ...k(left, top, width), height });
+    const top = [kk(0, 120, 146, 60), kk(160, 120, 146, 60), kk(320, 120, 146, 140)];
+    const under = [kk(0, 188, 146, 100), kk(160, 188, 146, 100), kk(320, 300, 146, 100)];
+    const cards = [...top, ...under], c = clockCard(cards, cards, [top[0].el, top[1].el, top[2].el], 24, 26);
+    assert.equal(c, under[2], "the stacked cards right under another are passed over; the one with a gap above it is taken");
+    assert.equal(clockCard(under.slice(0, 2), cards, [], 24, 26), undefined, "every card has one just above: none");
+    assert.equal(clockCard(cards, cards, [], 24, 26), top[0], "the first card when nothing stands above it");
   });
   test("rockets: lower cards with room above for the burst, spread across, never on a fountain's card", () => {
     const cones = fountainCards([...row, ...lower], 2).map((c) => c.el);
@@ -169,12 +168,6 @@ describe("Anul Nou: sprites", () => {
     assert.deepEqual(FOUNTAIN.map(ink).map((n) => n > 0), [false, true, true]);
     assert.ok(FOUNTAIN[SPENT].join("").includes("x") && !FOUNTAIN[READY].join("").includes("x"), "blackened when spent");
     assert.equal(UNSET, 0);
-  });
-  test("the clock: before twelve and twelve differ only in the hands", () => {
-    assert.deepEqual(size(CLOCK), [11, 12]);
-    const diff = CLOCK[ALMOST].map((r, i) => (r === CLOCK[MIDNIGHT][i] ? 0 : 1)).reduce((a, b) => a + b, 0);
-    assert.ok(diff > 0 && diff <= 3);
-    assert.equal(CLOCK[MIDNIGHT][4][5], "k", "both hands straight up at midnight");
   });
   test("the sorcova being made gains a flower per frame; the one in hand has five flowers on a stick", () => {
     assert.equal(MAKING.length, MAKE_FLOWERS.length);
