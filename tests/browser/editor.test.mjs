@@ -112,6 +112,13 @@ for (const haform of [true, false]) {
       await p.keyboard.press("Tab");
       const f = await p.evaluate(() => { const e = $focus(); return e === document.body ? "page" : e.dataset.half ? `${e.closest("[data-calendar]").dataset.calendar}:${e.dataset.half}` : e.localName; });
       assert.equal(f, "romania:national", "the focus is on the first country's first button, not on the page");
+      // shows off (the country buttons disabled) and an entry this version
+      // does not know: Tab goes to its Remove button
+      await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", seasonal: false, shows: { holidays: { "zz-unknown": true } } }));
+      await until(p, () => !$ed(".unk").hidden);
+      await p.getByLabel("Shows on", { exact: true }).first().focus();
+      await p.keyboard.press("Tab");
+      assert.equal(await p.evaluate(() => { const e = $focus(); return e === document.body ? "page" : e.closest(".unk") ? e.textContent : e.localName; }), "Remove", "the focus is on Remove, not on the page");
     });
 
     edTest("opens, draws the sections and writes nothing until something changes", async (p) => {

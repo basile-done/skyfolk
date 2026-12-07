@@ -547,7 +547,8 @@ class Editor {
       // what this version does not know
       const unk = unknowns(cfg);
       $(".unk").hidden = !unk.length;
-      $(".unk ul").replaceChildren(...unk.map((u) => {
+      const unkKey = JSON.stringify(unk); // rebuilt only when changed (#107, as the countries)
+      if (unkKey !== this.unkKey) this.unkKey = unkKey, $(".unk ul").replaceChildren(...unk.map((u) => {
         const li = document.createElement("li"), b = document.createElement("button");
         b.type = "button";
         b.textContent = tr("remove");
