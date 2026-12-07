@@ -1,4 +1,4 @@
-// ignat-ro: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
+// ignat-ro: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap there and back (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
 // Romanian tradition: on St Ignatius' day (20 Dec) rural households used to
 // get the pig ready for the Christmas table, and folklore says the pig dreams
@@ -514,19 +514,54 @@ async function hideAndSeek(run, ctx, S, side) {
     ]);
   });
 }
-// The victory lap across the screen (fixed to the viewport).
-function victoryLap(run, ctx, S, d) {
-  const kind = lapKind(ctx), u = (t) => (d > 0 ? t : 1 - t), flat = () => 0;
-  const dark = ctx.phase === "night" || ctx.phase === "dusk";
-  const base = { name: "pig-lap", dir: d, glow: null };
-  if (kind === "sled") return flyby(run, { ...base, sprite: S.sled, ms: 3600, path: (t) => ({ u: u(t), yv: 24 + 44 * t }), trail: { colour: "#ffffff", rear: 4 }, glow: dark ? { size: 90, x: 30 } : null });
-  if (kind === "skate") return flyby(run, { ...base, sprite: S.skate, ms: 4200, frames: 2, frameMs: 520, slope: flat, path: (t) => ({ u: u(t), yv: 66 + 3 * Math.sin(t * Math.PI * 2) }), trail: { colour: "#bcd2e6", rear: 4 }, glow: dark ? { size: 90, x: 20 } : null });
+// The victory lap (fixed to the viewport): there and back across the whole
+// screen, about 10 s, so that the escape ends on a headline moment and not
+// a glimpse. The way back is the lap of honour: higher and prouder (bigger,
+// slower hops on foot, a wider curve on skates, a second run down the hill
+// on the sled). A few small gold and pink sparkles rise behind him as he
+// goes (one-off dots that fade: nothing flashes). Pure: the legs for a kind
+// and a first direction d. → [{ dir, ms, yv(t) }]
+const LAP_GAP = 400; // ms off the screen between the legs
+const hops = (y, up, n) => (t) => y - up * Math.abs(Math.sin(t * Math.PI * n));
+function lapLegs(kind, d) {
+  if (kind === "sled") return [{ dir: d, ms: 4800, yv: (t) => 24 + 44 * t }, { dir: -d, ms: 5000, yv: (t) => 30 + 38 * t }];
+  if (kind === "skate") return [{ dir: d, ms: 5000, yv: (t) => 66 + 3 * Math.sin(t * Math.PI * 2) }, { dir: -d, ms: 5200, yv: (t) => 61 + 6 * Math.sin(t * Math.PI * 3) }];
+  return [{ dir: d, ms: 5000, yv: hops(70, 7, 8) }, { dir: -d, ms: 5400, yv: hops(66, 11, 5) }];
+}
+const LAP_SPARKLE = ["#ffd84a", "#f4a7b9"];
+// Three sparkles at a time behind his back: 4 px dots with a soft dark rim
+// (they read on a white card and on the night sky), coming up over 200 ms,
+// rising a little and fading; fixed to the screen like him, and kept under
+// the weather strip.
+function sparkles(run, el) {
+  let k = 0;
+  return follow(run, el, (p) => {
+    const line = keepClear(run.owner).y + 24;
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement("div"), x = p.x - p.d * (p.w / 2 - 4) + (Math.random() - 0.5) * 14, y = Math.max(line, p.top + 2 + Math.random() * 8);
+      s.className = "pt";
+      s.dataset.sfFixed = "";
+      s.style.cssText = `width:4px;height:4px;background:${LAP_SPARKLE[k++ % 2]};box-shadow:0 0 0 1px rgba(46,32,31,.45)`;
+      run.stage.appendChild(s);
+      const at = (dx, dy) => `translate(${Math.round(x - 2 + dx)}px,${Math.round(y - 2 + dy)}px)`;
+      run.fx(s, [{ transform: at(0, 0), opacity: 0 }, { transform: at(-p.d * 2, -4), opacity: 1, offset: 0.2 }, { transform: at(-p.d * 8, -18), opacity: 0 }],
+        { duration: 1000 + Math.random() * 300, easing: "ease-out", fill: "forwards" }).finished.then(() => s.remove(), () => s.remove());
+    }
+  }, 500);
+}
+async function victoryLap(run, ctx, S, d) {
+  const kind = lapKind(ctx), dark = ctx.phase === "night" || ctx.phase === "dusk", flat = () => 0;
   const sprite = { leaf: S.lapLeaf, lantern: S.lapLantern, shades: S.lapShades, plain: S.lapPlain }[kind];
-  return flyby(run, {
-    ...base, sprite, ms: 4300, frames: 4, frameMs: 150, slope: flat,
-    path: (t) => ({ u: u(t), yv: 70 - 7 * Math.abs(Math.sin(t * Math.PI * 6)) }),
-    glow: kind === "lantern" ? { size: 80, x: 35, y: 9 } : null,
-  });
+  for (const [i, leg] of lapLegs(kind, d).entries()) {
+    if (i && !(await run.sleep(LAP_GAP))) return false;
+    const base = { name: "pig-lap", dir: leg.dir, ms: leg.ms, glow: null, path: (t) => ({ u: leg.dir > 0 ? t : 1 - t, yv: leg.yv(t) }) };
+    const fly = kind === "sled" ? flyby(run, { ...base, sprite: S.sled, trail: { colour: "#ffffff", rear: 4 }, glow: dark ? { size: 90, x: 30 } : null })
+      : kind === "skate" ? flyby(run, { ...base, sprite: S.skate, frames: 2, frameMs: 520, slope: flat, trail: { colour: "#bcd2e6", rear: 4 }, glow: dark ? { size: 90, x: 20 } : null })
+      : flyby(run, { ...base, sprite, frames: 4, frameMs: i ? 190 : 150, slope: flat, glow: kind === "lantern" ? { size: 80, x: 35, y: 9 } : null });
+    sparkles(run, actorNamed(run, "pig-lap"));
+    if (!(await fly)) return false;
+  }
+  return true;
 }
 
 // ---- spots on the cards (decorations): the nap, the snack, the farmyard
@@ -775,6 +810,6 @@ defineSeason({
   },
   internals: {
     ART, PIG, PIG_RUN, PIG_BODY, FARMER, FARMER_LAMP, F, DREAM, IG_PAL,
-    eveBeat, napKind, trickFor, TRICKS, lapKind, afterFood, friends, wrongCard, sprites,
+    eveBeat, napKind, trickFor, TRICKS, lapKind, lapLegs, LAP_GAP, afterFood, friends, wrongCard, sprites,
   },
 });
