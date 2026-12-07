@@ -34,6 +34,11 @@ download.
 - Manual install: you can download `skyfolk.zip` and unpack it into the
   card's folder instead of downloading every `.js` file.
 
+- Tests: the emulated television tests now hold each show and weather to
+  a cost ceiling (the animated area, the running animations and the
+  elements drawn), and check that every animation moves or fades only,
+  the cheap kind for a television's graphics chip.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,

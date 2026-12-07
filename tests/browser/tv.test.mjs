@@ -35,13 +35,17 @@
 //      first automatic show would start;
 //   6. a hidden page (the screensaver's stand-in): the show and the
 //      decorations stop at once;
-//   7–9. cost measures, reported (# lines), with no ceiling yet: the
-//      animated area in device pixels, the running animations and the
-//      elements of the overlays at their peak over every frame, the JS heap,
-//      per show and per weather (the sky and the weather's decorations);
+//   7–9. cost measures (# lines) at their peak over every frame, per show
+//      and per weather (the sky and the weather's decorations), each held
+//      to its ceiling (CEILINGS): the animated area in device pixels, the
+//      running animations and the elements of each overlay; at ratio 4 the
+//      area is also reported against its target (TARGETS); every running
+//      animation changes only transform and opacity; the JS heap is
+//      reported only;
 //   10. timing, reported: the frame cadence under throttling (median and
-//      95th percentile) and the time from navigation to the first sky frame;
-//      only a stalled page (a median frame over STALL) fails.
+//      95th percentile, a warning over WARN) and the time from navigation
+//      to the first sky frame; only a stalled page (a median frame over
+//      STALL) fails.
 // Not here: the Android system web view itself, its GPU, its key path and
 // its screensaver (docs/BACKLOG.md, the Android TV emulator and a real
 // television).
@@ -66,16 +70,48 @@ const TV = PROFILES.filter((s) => !s.kiosk), INPUT = PROFILES.filter((s) => s.na
 // The page runs throttled throughout: a stalled page fails, the rest of the
 // timing is reported; a few frames of the walk and of the sleigh are enough.
 const STALL = 1000, FRAMES = { walk: 5, sleigh: 3 };
-// Ceilings for the cost measures, by key: area (animated device pixels),
-// running (running animations), elements (in the three overlays). Empty
-// until the maintainer sets them from the first full run's numbers; a key
-// set here is checked for every show and weather, in costCheck() alone.
-// The area is summed per animated element (its box and its descendants',
-// clipped), so overlapping layers each count and it can pass the
-// viewport's own area. It is a peak over the frames sampled, which varies
-// by a few percent from run to run: a ceiling needs a margin over the
-// largest number seen.
-const CEILINGS = {};
+// Ceilings for the cost measures, per profile and by key (docs/DECISIONS.md,
+// "Television ceilings"): area (animated device pixels), running (running
+// animations), and the elements of each overlay (layer: the sky, decor: the
+// decorations, show: the show). Checked for every show and weather, in
+// costCheck() alone. The area is summed per animated element (its box and
+// its descendants', clipped by the viewport and by ancestors that clip), so
+// overlapping layers each count and it can pass the viewport's own area.
+// Each number is a peak over the frames sampled and varies by a few percent
+// from run to run.
+//   - area at ratio 2: 16 M, a budget (30 frames a second on the commonest
+//     Google TV GPU, with room for the page under the animated layers);
+//   - area at ratio 4: 52 M, no regression only: the GPU pays for absolute
+//     pixels, so the budget there is the same 16 M (TARGETS, reported as
+//     "over target", not failed), which only a lighter sky at high ratios
+//     can reach (docs/BACKLOG.md);
+//   - running animations and each overlay's elements: the first runs' peak
+//     plus 25 %, rounded up to the next ten (two runs on 7 December 2026:
+//     running 42, Crăciun in snow, which varied from 32 to 42 between the
+//     runs; sky 5; decorations 145, Christmas's day in snow; show 57, Reis);
+//     running never above 150.
+// Raise one only with a decision in DECISIONS.md, never to make a run pass.
+const COUNTS = { running: 60, layer: 10, decor: 190, show: 80 };
+const CEILINGS = {
+  "tv 1080p": { area: 16e6, ...COUNTS },
+  "tv 4K": { area: 52e6, ...COUNTS },
+};
+const TARGETS = { "tv 4K": { area: 16e6 } };
+// What a running animation may change: transform and opacity (the
+// individual transform properties too) run on the compositor alone; any
+// other property is drawn on the main thread, the slow part of a TV (the
+// page's __COMPOSITED, in tvInit). Named exceptions ("<element>: <property>",
+// as the failure prints them) would go here; none today. Every finding is
+// gathered over the cost tests (OFF_MAIN: where → what) and checked once,
+// after them, so a finding does not hide the other checks of a show.
+const OFF_MAIN_OK = [], OFF_MAIN = new Map();
+let costsChecked = 0;
+// The frame cadence under throttling: a warning (# line) over these, the
+// lines where Google calls a session slow at 30 and 20 frames a second;
+// a throttled desktop is several times kinder than a TV, so it never
+// fails here (only a stall does). A real TV's target is 33 ms at the 95th
+// percentile, and no frame over 700 ms.
+const WARN = { median: 33, p95: 50 };
 // Pointer: Chrome's DevTools protocol (Emulation.setEmulatedMedia with the
 // features hover: none and pointer: none) was tried: matchMedia("(hover:
 // none)") stays false in Chrome 158, so the media features are not
@@ -87,6 +123,7 @@ const h = harness({ args: ["--enable-spatial-navigation", "--enable-precise-memo
 // Before the page's scripts: the time of the first frame with the sky
 // painted (performance.now(), from navigation), and the cost measure.
 const tvInit = () => {
+  window.__COMPOSITED = /^(transform|translate|rotate|scale|opacity)$/; // COMPOSITED, in the page
   const first = () => {
     const L = document.getElementById("skyfolk-layer");
     if (L && L.querySelector(".l")) requestAnimationFrame(() => { window.__skyFrame = performance.now(); });
@@ -127,18 +164,28 @@ const tvInit = () => {
     }
     const els = new Set();
     let running = 0, css = 0;
+    const props = new Set();
     for (const a of anims) {
       if (a.playState !== "running") continue;
       running++;
       if (a.effect && a.effect.target) els.add(a.effect.target);
+      // the properties its keyframes change, other than transform and opacity
+      const e = a.effect, t = e && e.target;
+      for (const k of (e && e.getKeyframes ? e.getKeyframes() : [])) for (const p of Object.keys(k)) {
+        if (/^(offset|computedOffset|easing|composite)$/.test(p) || __COMPOSITED.test(p)) continue;
+        const who = t ? `${t.localName}${t.id ? "#" + t.id : ""}${t.classList.length ? "." + [...t.classList].join(".") : ""}${a.animationName ? " @" + a.animationName : ""}` : "?";
+        props.add(`${who}: ${p.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}`);
+      }
     }
     for (const el of els) css += clipped(el);
     const count = (id) => { const e = document.getElementById(id); return e ? e.querySelectorAll("*").length : 0; };
     const elements = { layer: count("skyfolk-layer"), decor: count("skyfolk-decor"), show: count("skyfolk-show") };
-    return { area: Math.round(css * devicePixelRatio ** 2), css: Math.round(css), running, animated: els.size, elements: elements.layer + elements.decor + elements.show, parts: elements, heap: performance.memory ? performance.memory.usedJSHeapSize : 0 };
+    return { area: Math.round(css * devicePixelRatio ** 2), css: Math.round(css), running, animated: els.size, elements: elements.layer + elements.decor + elements.show, parts: elements, ...elements, offMain: [...props].sort(), heap: performance.memory ? performance.memory.usedJSHeapSize : 0 };
   };
   // the peak of each measure over the samples taken
-  window.__peak = (a, b) => (!a ? b : Object.fromEntries(Object.keys(b).map((k) => [k, k === "parts" ? (b.elements > a.elements ? b.parts : a.parts) : Math.max(a[k], b[k])])));
+  // (each overlay's elements at its own peak; the parts at the total's;
+  // every off-compositor property seen)
+  window.__peak = (a, b) => (!a ? b : Object.fromEntries(Object.keys(b).map((k) => [k, k === "parts" ? (b.elements > a.elements ? b.parts : a.parts) : k === "offMain" ? [...new Set([...a[k], ...b[k]])].sort() : Math.max(a[k], b[k])])));
   // the cost sampled on every animation frame from now; the function
   // returned stops it → { peak, frames (samples taken) }
   window.__costWatch = () => {
@@ -150,10 +197,16 @@ const tvInit = () => {
 };
 const open = (s, o = {}) => ({ mode: "window", viewport: { width: s.width, height: s.height }, scale: s.scale, query: dashboard(s), throttle: TV_THROTTLE, init: tvInit, ...o });
 const mb = (n) => (n / 1048576).toFixed(1);
-const costLine = (c) => `${(c.area / 1e6).toFixed(2)} M device px animated (${(c.css / 1e3).toFixed(0)} k CSS px over ${c.animated} elements), ${c.running} running animations, ${c.elements} overlay elements (sky ${c.parts.layer}, decorations ${c.parts.decor}, show ${c.parts.show}), heap ${mb(c.heap)} MB`;
-// The ceilings, when set (CEILINGS): one place for every cost check.
-const costCheck = (c, what) => {
-  for (const [k, max] of Object.entries(CEILINGS)) assert.ok(c[k] <= max, `${what}: ${k} ${c[k]} over its ceiling ${max}`);
+const costLine = (c) => `${(c.area / 1e6).toFixed(2)} M device px animated (${(c.css / 1e3).toFixed(0)} k CSS px over ${c.animated} elements), ${c.running} running animations, ${c.elements} overlay elements (peaks: sky ${c.layer}, decorations ${c.decor}, show ${c.show}), heap ${mb(c.heap)} MB`;
+const fmt = (k, n) => (k === "area" ? `${(n / 1e6).toFixed(2)} M device px` : `${n}`);
+// The ceilings (CEILINGS), the targets (TARGETS, reported) and the
+// compositor-only rule at profile s: one place for every cost check.
+const costCheck = (c, what, s) => {
+  for (const [k, max] of Object.entries(TARGETS[s.name] || {})) if (c[k] > max) console.log(`# over target: ${what}: ${k} ${fmt(k, c[k])}, over the target of ${fmt(k, max)} by ${fmt(k, c[k] - max)} (${Math.round((100 * c[k]) / max - 100)} %)`);
+  for (const [k, max] of Object.entries(CEILINGS[s.name])) assert.ok(c[k] <= max, `${what}: ${k} ${fmt(k, c[k])} over its ceiling ${fmt(k, max)}`);
+  costsChecked++;
+  const off = c.offMain.filter((x) => !OFF_MAIN_OK.some((ok) => x.startsWith(ok)));
+  if (off.length) OFF_MAIN.set(what, off);
 };
 
 // A show of each helper family (src/helpers/), named here and checked to
@@ -331,6 +384,7 @@ describe("the television profile", () => {
       const r = await christmas(p);
       const cadence = `median frame ${r.frameMedian.toFixed(1)} ms (p95 ${r.frameP95.toFixed(1)} ms, ${r.frameCount} frames)`;
       console.log(`# ${s.name} @${s.scale}x, CPU ${RATE}×: ${b.columns} columns, ${b.cards} cards; the first sky frame ${Math.round(sky)} ms after navigation (the mock dashboard's own setup included); while Christmas's day plays: ${cadence}`);
+      if (r.frameMedian > WARN.median || r.frameP95 > WARN.p95) console.log(`# warning: ${s.name} @${s.scale}x, CPU ${RATE}×: ${cadence}, over the warning lines (median ${WARN.median} ms, p95 ${WARN.p95} ms)`);
       assert.ok(r.frameMedian <= STALL, `no stall: ${cadence}`);
       if (s.kiosk) return;
       assertChristmas(r, s, FRAMES);
@@ -398,6 +452,12 @@ describe("the television profile", () => {
     assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
   }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } }, todo: "on one row of stand-in cards, Christmas's gifts reach up to about 10 px over the keep-clear line while they drop in, and the tree's glow at night as long as it stands" });
 
+  test("the ceilings keep to their rules", () => {
+    assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);
+    assert.ok(CEILINGS["tv 1080p"].area <= 16e6, "the area at ratio 2: 16 M device px at most");
+    for (const c of Object.values(CEILINGS)) for (const k of ["area", "running", "layer", "decor", "show"]) assert.ok(c[k] > 0, `a ceiling for ${k}`);
+  });
+
   // 2, 7, 8, 9: each show at both TV ratios at once (the same CSS page)
   test("every show measured here uses what it stands for", () => {
     const H = helperNames(), file = (id) => seasonFiles().find((s) => s.id === id);
@@ -418,7 +478,7 @@ describe("the television profile", () => {
           assert.deepEqual(r.outside, [], `${what}: card-tied things inside the viewport's height`);
           assert.deepEqual(r.decorBad, [], `${what}: its decorations inside the viewport`);
           assertScales(r.scales, what);
-          costCheck(r.cost, what);
+          costCheck(r.cost, what, s);
         }
         if (p4.errs.length) throw new Error(`page errors at ratio 4:\n  ${p4.errs.join("\n  ")}`);
       } finally {
@@ -435,7 +495,7 @@ describe("the television profile", () => {
         const [a, b] = await Promise.all([skyCost(p, w), skyCost(p4, w)]);
         for (const [s, c] of [[TV[0], a], [TV[1], b]]) {
           console.log(`# cost the ${name} sky and the weather's decorations at ${s.name}: ${costLine(c)}; ${c.frames} frames measured`);
-          costCheck(c, `the ${name} sky and the weather's decorations at ${s.name}`);
+          costCheck(c, `the ${name} sky and the weather's decorations at ${s.name}`, s);
         }
       }
       for (const name of ["storm", "snow"]) {
@@ -444,7 +504,7 @@ describe("the television profile", () => {
           console.log(`# cost christmas in the ${name} at ${s.name}: ${costLine(r.cost)}; ${r.frames} frames measured; played: ${r.v}`);
           assert.equal(r.v, true, `Christmas's day in the ${name} at ${s.name}: played to the end`);
           assert.deepEqual(r.hits, [], `Christmas's day in the ${name} at ${s.name}: nothing in the zone`);
-          costCheck(r.cost, `Christmas's day in the ${name} at ${s.name}`);
+          costCheck(r.cost, `Christmas's day in the ${name} at ${s.name}`, s);
         }
       }
       if (p4.errs.length) throw new Error(`page errors at ratio 4:\n  ${p4.errs.join("\n  ")}`);
@@ -452,6 +512,17 @@ describe("the television profile", () => {
       await p4.context().close();
     }
   }, open(TV[0], { cfg: XMAS, timeout: 420000 }));
+
+  // A finding of this suite (kept as a todo, the card is not changed here):
+  // the eggs' grow (src/helpers/eggs.js, and the Easter shows that copy it)
+  // puts a constant transformOrigin in its keyframes, which takes the whole
+  // animation off the compositor; setting it on the element instead would
+  // not. The other shows measured here change only transform and opacity.
+  test("every running animation measured above changes only transform and opacity", { todo: "the eggs' grow animates transform-origin (a constant one) besides transform and opacity" }, (t) => {
+    if (!costsChecked) return t.skip("no cost test ran");
+    for (const [what, off] of OFF_MAIN) console.log(`# off the compositor: ${what}: ${off.join("; ")}`);
+    assert.deepEqual(Object.fromEntries(OFF_MAIN), {}, "running animations that change other properties (where: element: property)");
+  });
 
   // 5: reduced motion
   h.test("reduced motion at every TV size: no show, no decorations, nothing animated", async (_p, env) => {
