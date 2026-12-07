@@ -723,6 +723,23 @@ Not yet tried on a real Home Assistant. On the test channel:
    (before taking control): the editor says why and shows no settings.
 8. With no Skyfolk card on the dashboard: the editor says how to add one.
 
+## After a release with skyfolk.zip (manual checklist)
+
+Once, after the first release that carries `skyfolk.zip`, on a Home
+Assistant updated to 2026.12 or later, installed from the Marketplace:
+
+1. The release's assets list `skyfolk.zip` beside every `.js` file.
+2. Update Skyfolk in the Marketplace (or install it). Its log names
+   `skyfolk.zip` as downloaded, with no "is not usable" warning; the
+   install folder holds every `.js` file of the release, no `skyfolk.zip`
+   and no subfolder.
+3. Reload the dashboard: the card draws its sky and `Skyfolk <version>`
+   in the console names the new release.
+4. Open a show with a forced preview link (`#sf_preview=<id>` with `force`):
+   it plays. In the browser's network panel, no request to the install
+   folder answers 404 (core, show, helper and about files).
+5. `?sf_selftest=1`: all PASS.
+
 ## After a Home Assistant update (manual checklist)
 
 1. Open your dashboard with `?sf_selftest=1` in a desktop browser: all PASS?

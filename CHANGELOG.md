@@ -88,6 +88,15 @@ The "what's on today" card tells more about each show.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
 
+The release also carries `skyfolk.zip`, every file of the card in one
+download.
+
+- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
+  download; 2026.11 takes the separate files as before. Nothing to do on
+  your side.
+- Manual install: you can download `skyfolk.zip` and unpack it into the
+  card's folder instead of downloading every `.js` file.
+
 ## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour

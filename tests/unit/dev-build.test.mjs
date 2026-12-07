@@ -149,6 +149,11 @@ describe("dev build", () => {
     assert.doesNotMatch(wf, /dist-dev/);
     assert.match(wf, / dist\/\*\.js\n/, "the release attaches every shipped file of dist/");
     assert.match(wf, /dist\/\*\.js is exactly the build's files and the self-test/, "after checking that list against the build");
+    assert.match(wf, /^ +dist\/\*\.js \\\n +skyfolk\.zip\n/m, "the release attaches skyfolk.zip beside the flat files, which stay");
+    assert.match(wf, /zip -X -D -j -9 skyfolk\.zip dist\/\*\.js\n/, "skyfolk.zip holds every dist/*.js file at its root, no folder entries");
+    const pack = wf.indexOf("zip -X -D -j"), check = wf.indexOf("skyfolk.zip holds exactly the build's files and the self-test"), create = wf.indexOf("gh release create");
+    assert.ok(pack > 0 && pack < check && check < create, "the ZIP is packed, then checked against the build, then attached");
+    assert.match(wf.slice(check, create), /buildFiles\(\)[\s\S]*skyfolk-selftest\.js[\s\S]*unzip", \["-p"[\s\S]*dist\/\$\{f\}/, "the check compares the ZIP's names with the build's and its bytes with dist/");
     const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
     assert.ok(!("filename" in hacs) && !hacs.content_in_root, "the Marketplace looks only in releases and dist/");
     assert.deepEqual(fs.readdirSync(path.join(ROOT, "dist")).filter((f) => f.endsWith(".js")).sort(), ["skyfolk-selftest.js", "skyfolk-editor.js", "skyfolk-today.js", ...seasonFiles().map((s) => `skyfolk-show-${s.id}.js`), ...helperFiles().map((h) => `skyfolk-helpers-${h.family}.js`), ...aboutFiles().map((a) => `skyfolk-about-${a.id}.js`), "skyfolk.js"].sort());

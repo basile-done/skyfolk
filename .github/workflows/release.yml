@@ -9,6 +9,15 @@
 # repository root and dist/) together with the files next to it, so every
 # release carries all of them; the version users see is the tag.
 #
+# Beside those flat files, every release also carries skyfolk.zip: the same
+# dist/*.js files at the ZIP's root, nothing else. Home Assistant 2026.12's
+# Marketplace installs that ZIP when the release has one (named after the
+# card, skyfolk.js -> skyfolk.zip) and falls back to the flat files when the
+# ZIP is unusable; 2026.11 downloads every flat asset as before. The flat
+# files stay for good. The job "publish" packs the ZIP from dist/ and checks
+# that it holds exactly the build's files and the self-test, byte for byte,
+# before it creates the release.
+#
 # The job "check" refuses the tag when a file of dist/ is not what src/
 # builds, when the .js files of dist/ are not exactly the build's files
 # (buildFiles(): the core, the editor, the today card, the show, helper and about files) and the self-test,
@@ -144,7 +153,35 @@ jobs:
             echo "A release for $TAG already exists; it is not overwritten"
             exit 1
           fi
-      - name: Create the release with every dist/*.js file
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+      - name: Pack skyfolk.zip from dist/*.js
+        run: |
+          # -X: no extra attributes (owner, times beyond the DOS one);
+          # -D: no folder entries; -j: every file at the ZIP's root
+          zip -X -D -j -9 skyfolk.zip dist/*.js
+      - name: skyfolk.zip holds exactly the build's files and the self-test
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            import fs from "node:fs";
+            import { buildFiles } from "./dev/build.mjs";
+            const want = [...buildFiles().map((f) => f.name), "skyfolk-selftest.js"].sort();
+            const have = execFileSync("unzip", ["-Z1", "skyfolk.zip"], { encoding: "utf8" }).split("\n").filter(Boolean).sort();
+            console.log(`skyfolk.zip: ${have.length} files`);
+            if (JSON.stringify(have) !== JSON.stringify(want)) {
+              console.log(`missing: ${want.filter((f) => !have.includes(f)).join(", ") || "none"}`);
+              console.log(`not of the build: ${have.filter((f) => !want.includes(f)).join(", ") || "none"}`);
+              process.exit(1);
+            }
+            for (const f of want) {
+              const z = execFileSync("unzip", ["-p", "skyfolk.zip", f], { maxBuffer: 64 << 20 });
+              if (!z.equals(fs.readFileSync(`dist/${f}`))) { console.log(`${f} in skyfolk.zip differs from dist/${f}`); process.exit(1); }
+            }
+          '
+          unzip -tq skyfolk.zip
+      - name: Create the release with every dist/*.js file and skyfolk.zip
         run: |
           v="${TAG#v}"
           awk -v h="## $v" '$0 == h { f = 1; next } /^## / { if (f) exit } f' CHANGELOG.md > notes.md
@@ -155,4 +192,5 @@ jobs:
             $pre \
             --title "Skyfolk $v" \
             --notes-file notes.md \
-            dist/*.js
+            dist/*.js \
+            skyfolk.zip
