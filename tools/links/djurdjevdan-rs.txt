@@ -1,0 +1,17 @@
+5 May, the eve, morning: herbs picked into the basket, a handful for the cow | djurdjevdan-rs:lead,sunny,morning,mild,16
+5 May, the eve, dawn: the gathering in the first light | djurdjevdan-rs:lead,partlycloudy,dawn,cool,9
+5 May, the eve, frost: breath, one slip on the way to the herbs | djurdjevdan-rs:lead,sunny,morning,freezing,-2
+5 May, the eve, dusk: she sits and weaves, the wreath grows in her lap, the cow lies | djurdjevdan-rs:lead,partlycloudy,dusk,mild,14
+5 May, the eve, night: the weaving by lantern | djurdjevdan-rs:lead,clear-night,night,rising:0,cool,10
+6 May, small hours: the wreath on the gate, the other round the cow's neck, by lantern | djurdjevdan-rs:day,clear-night,night,rising,cool,8
+6 May, dawn: the mill wheel turns, the jug under its drops, herb water for her face | djurdjevdan-rs:day,sunny,dawn,cool,10
+6 May, dawn, heat: three splashes, shades | djurdjevdan-rs:day,sunny,dawn,hot,31
+6 May, morning: the swing, she swings and he pushes, then he swings; the willow twig at the waist | djurdjevdan-rs:day,sunny,morning,mild,18
+6 May, afternoon, wind: the swing flies higher, the herbs and wreaths sway | djurdjevdan-rs:day,windy,afternoon,mild,17
+6 May, rain: umbrellas, one short turn on the wet swing | djurdjevdan-rs:day,rainy,afternoon,cool,12
+6 May, storm: no swing, the straw kept since Christmas burned against the hail | djurdjevdan-rs:day,lightning-rainy,afternoon,mild,15
+6 May, hail: the straw too | djurdjevdan-rs:day,hail,morning,cool,6
+6 May, snow: winter and spring meet, snow on the tree and the cow | djurdjevdan-rs:day,snowy,morning,freezing,-1
+6 May, fog: lanterns by day on the swing | djurdjevdan-rs:day,fog,morning,cool,9
+6 May, dusk: the child takes the wreath down from the gate | djurdjevdan-rs:day,sunny,dusk,mild,15
+6 May, evening: the child with a lantern, the cow lying in its wreath | djurdjevdan-rs:day,clear-night,night,rising:0,cool,10
