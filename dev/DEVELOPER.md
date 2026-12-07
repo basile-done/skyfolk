@@ -75,6 +75,12 @@ Node sandbox (`node:vm`) that has the pure parts of the core (names, pixel
 art, calendar, registry), where every other core name is a stand-in that does
 nothing and `defineSeason` records the spec instead of registering it. A
 season file whose top level needs the page fails the build.
+The entries (`src/entries/<id>.json`, dev/SEASONS.md, "An entry") are
+checked in the same sandbox (`entryFacts`: their date rule made through
+`DATE` and `factsOf`, their show a dated show of the build, their id free)
+and written into `SHOW_FACTS` after the shows, with `show` and `variant`;
+their `aka` joins the shows' in the editor's search. An entry has no show
+file: the loader loads its show's.
 
 A show file is a module of its own: `export const version` (the version it
 was built with), `export const id`, `export const helpers` (the helper
@@ -117,6 +123,7 @@ node dev/build.mjs --single --out x.js   # ONE file with every show inside (each
                               #   dev/build-preview.py only; never shipped (without --out: to stdout)
 node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build with extra season
                               #   folders, its show and helper files next to x/skyfolk.js
+                              #   (--entries tests/fixtures/entries: with extra entry folders too)
 ```
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core

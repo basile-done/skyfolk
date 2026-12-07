@@ -34,6 +34,23 @@ download.
 - Manual install: you can download `skyfolk.zip` and unpack it into the
   card's folder instead of downloading every `.js` file.
 
+- Tests: the emulated television tests now hold each show and weather to
+  a cost ceiling (the animated area, the running animations and the
+  elements drawn), and check that every animation moves or fades only,
+  the cheap kind for a television's graphics chip.
+
+Groundwork for the next holidays (nothing new plays yet):
+
+- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
+  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
+  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
+  and several Sundays before a date (Materice). Worked out on your device,
+  nothing is fetched.
+- **One show, several holidays:** a show can now be listed again under
+  another country's name and date (an "entry"), with its own row and
+  switch in the editor, so later releases can bring, for example, Ivanjdan
+  on 7 July with the Sânziene show.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
@@ -42,6 +59,20 @@ Fixed:
 - **Decorations on a scroll:** with a GPU, their fade out could start late and
   be cut short by the return, leaving them faintly in place; they now fade
   out fully before coming back (#77).
+- **Visual editor:** with a preview picked and a search that leaves out
+  its row, the line above the list no longer says "No holiday" over that
+  row: it says "Only the preview you picked" (or "16 holidays, and the
+  preview you picked"), and "No other holiday matches." stands as a note
+  under it (#78).
+- **Visual editor:** a picked preview no longer plays under Home
+  Assistant's still-open card dialog after a dialog on top of it closed
+  and you switched to the code editor; it plays once the card dialog
+  closes (#58).
+- **Visual editor:** a holiday opened at the bottom of the dialog stays
+  wholly in sight when its description arrives a moment later.
+- **Visual editor:** Tab from "Shows on" now goes on to the first
+  country's button (or the next button); the focus no longer drops to
+  the page there (#107).
 - **Boboteaza's dive reads at a glance:** the river is twice as tall, the
   swimmers are in it waist-deep, the wooden cross they race for is bigger,
   and the water splashes up where each one dives in.

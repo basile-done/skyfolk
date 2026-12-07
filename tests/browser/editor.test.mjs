@@ -84,6 +84,22 @@ const clipboard = (kind) => (ctx) => ctx.addInitScript((k) => {
 for (const haform of [true, false]) {
   const kind = haform ? "with a stand-in ha-form" : "without ha-form (the editor's own form)";
   describe(`the editor, ${kind}`, () => {
+    edTest("Tab from \"Shows on\" goes to the first country's button: leaving the form does not redraw the controls the focus moves to (#107)", async (p) => {
+      await ready(p);
+      await helpers(p);
+      await p.getByLabel("Shows on", { exact: true }).first().focus();
+      await p.keyboard.press("Tab");
+      const f = await p.evaluate(() => { const e = $focus(); return e === document.body ? "page" : e.dataset.half ? `${e.closest("[data-calendar]").dataset.calendar}:${e.dataset.half}` : e.localName; });
+      assert.equal(f, "romania:national", "the focus is on the first country's first button, not on the page");
+      // shows off (the country buttons disabled) and an entry this version
+      // does not know: Tab goes to its Remove button
+      await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", seasonal: false, shows: { holidays: { "zz-unknown": true } } }));
+      await until(p, () => !$ed(".unk").hidden);
+      await p.getByLabel("Shows on", { exact: true }).first().focus();
+      await p.keyboard.press("Tab");
+      assert.equal(await p.evaluate(() => { const e = $focus(); return e === document.body ? "page" : e.closest(".unk") ? e.textContent : e.localName; }), "Remove", "the focus is on Remove, not on the page");
+    });
+
     edTest("opens, draws the sections and writes nothing until something changes", async (p) => {
       await ready(p);
       await helpers(p);
@@ -873,6 +889,42 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.deepEqual((await look()).slice(0, 3), [true, "", false]);
   }, DLG);
 
+  edTest("a search that leaves only the picked row: the count line says so, the line for no match is a note under it (#78)", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await pick(p, "mos-nicolae-ro", "day");
+    await p.evaluate(() => $all());
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
+    const look = () => p.evaluate(() => { const e = $list(0).querySelector(".empty"); return { rows: $rows(0), count: $list(0).querySelector(".count").textContent, empty: e.hidden ? null : e.textContent, note: e.classList.contains("note"), below: !!($list(0).querySelector("ul").compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING), ul: !$list(0).querySelector("ul").hidden }; });
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No other holiday you follow matches. Choose All countries to look in every country.", note: true, below: true, ul: true });
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No other holiday matches.", note: true, below: true, ul: true });
+    // a search that finds others, not the pick: they are counted, and the pick is named
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("sanz");
+    const some = await look();
+    assert.ok(some.rows.includes("mos-nicolae-ro") && some.rows.length > 1, "the pick and the matches");
+    assert.match(some.count, /^\d+ holidays?, and the preview you picked$/);
+    assert.equal(some.empty, null);
+    // one that finds the pick itself: counted as before
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    assert.equal((await look()).count, "1 holiday");
+    // no search, the list short: the pick after the first 8 is one row more, and named
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
+    await p.evaluate(() => { const m = $list(0).querySelector(".more"); if (m.getAttribute("aria-expanded") === "true") m.click(); });
+    const short = await look();
+    assert.deepEqual([short.rows.length, short.rows.indexOf("mos-nicolae-ro")], [9, 8], "the first 8, then the pick");
+    assert.match(short.count, /^The next 8 of \d+ holidays, and the preview you picked$/);
+    // nothing followed: that line, as a note under the pick
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("followed");
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No holiday followed yet. Add a country above, or choose All countries.", note: true, below: true, ul: true });
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    // cancelled: the plain line again
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
+    await p.locator('li[data-id="mos-nicolae-ro"] .pk button').click();
+    assert.deepEqual(await look(), { rows: [], count: "No holiday", empty: "No holiday matches.", note: false, below: true, ul: false });
+  }, DLG);
+
   edTest("no box scrolls inside the dialog: the list is short, \"Show all\" and \"Show fewer\"; the search and filters stick to the top; a row opened at the dialog's bottom edge is brought into sight", async (p) => {
     await ready(p);
     await helpers(p);
@@ -885,6 +937,10 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     const last = await p.evaluate(() => $rows(0)[7]);
     await p.evaluate((x) => { $li(x).scrollIntoView({ block: "end" }); $li(x).querySelector(".pv").click(); }, last);
     assert.deepEqual(await p.evaluate((x) => { const o = $li(x).querySelector(".op"); return [o.hidden, inView(o)]; }, last), [false, true], `the opened row ${last} is wholly in sight`);
+    // its about file arrives a moment later and makes it taller: still in sight
+    // (a race on GitHub Actions before 0.3.0: the summary landed after the check)
+    await until(p, (x) => !!$li(x).querySelector(".ab").textContent, last);
+    assert.equal(await p.evaluate((x) => inView($li(x).querySelector(".op")), last), true, `the opened row ${last} is still wholly in sight with its summary`);
     await p.getByRole("button", { name: `Show all ${n.romania}` }).click();
     assert.deepEqual(await look(), { rows: n.romania, count: `${n.romania} holidays`, more: "Show fewer", expanded: "true" });
     assert.equal(await p.evaluate(() => $focus() === $list(0).querySelector(".more")), true, "the focus stays on the button");
@@ -1260,6 +1316,41 @@ describe("a preview picked in the editor", () => {
     await p.waitForTimeout(2500);
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day", "kept while the dialog is open");
     await p.evaluate(() => mock.closeDialog());
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
+  }, { cfg: { ...only(), ...rhythm(0.25) } });
+
+  h.test("after a dialog opened on top has closed and the code editor has replaced ours, the pick still waits for Home Assistant's card dialog to close (#58)", async (p) => {
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("show-dialog", { detail: { dialogTag: "hui-dialog-edit-card" } }));
+      const el = customElements.get("skyfolk-card").getConfigElement();
+      el.hass = mock.hass;
+      el.setConfig({ type: "custom:skyfolk-card", ...JSON.parse(new URLSearchParams(location.search).get("cfg")) });
+      mock.dialog().appendChild(el);
+      window.ed = el;
+    });
+    await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
+    await p.evaluate(LIST);
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae-ro"]'));
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae-ro"] .op button[data-part="day"]').click());
+    // a dialog Home Assistant opened on top closes (its dialog-closed names
+    // itself), then "Show code editor" takes our editor out of the page
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "dialog-box" } }));
+      window.ed.remove();
+    });
+    assert.deepEqual(await p.evaluate(() => [sfTest.DIALOG.open, sfTest.DIALOG.edit]), [false, true], "the card dialog is still open");
+    await p.waitForTimeout(1500); // the pick is looked at every 0.4 s
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, sfTest.EDITOR_PICK.pick, Number.isFinite(sfTest.EDITOR_PICK.until), sfTest.EDITOR_PICK.timer !== 0]), [null, "mos-nicolae-ro:day", true, true], "nothing plays under the open card dialog, and no try has started");
+    // a card dialog whose closing was never heard: after EDIT_MAX the pick plays
+    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 500; });
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
+    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
+    // again, and this time the card dialog closes (Save from the code editor, or Cancel): one window
+    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 600000; sfTest.editorPreview("mos-nicolae-ro:day"); });
+    await p.waitForTimeout(1500);
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, Number.isFinite(sfTest.EDITOR_PICK.until)]), [null, true], "held by the card dialog alone");
+    await p.evaluate(() => window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "hui-dialog-edit-card" } })));
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 

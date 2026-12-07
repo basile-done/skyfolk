@@ -349,6 +349,15 @@ DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox E
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
+                                 //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
+DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
+                                 //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
+DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
+                                 //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
+                                 // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
+                                 //   inside its span has none), any other year the browser's Umm al-Qura calendar
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
@@ -365,6 +374,9 @@ So they must be plain values: a date rule from `DATE.fixed`,
 as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
+The rules of other calendars and of several days a year are data too:
+`weekdaysBefore`, `hebrew`, `lunarNewYear` and `islamic` (docs/DECISIONS.md,
+"Calendar", says how each is computed and where its dates come from).
 
 ## The about file
 
@@ -454,6 +466,7 @@ How the dialog lays out a day:
 | `scenes` | yes | each scene written once, 80 to 500 characters each, under a name of the text's own: a letter, then letters, digits or hyphens. Text scenes are mapped to the code's scenes in the unit test (below); where they are the same, nothing needs mapping. Every scene named in `days` must exist here and every scene here must be used |
 | `days` | yes | which scene plays when: a list of `{ match, title, phases, noon, weather }`; for today, the first entry whose `match` fits wins |
 | `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day. An everyday show's first entry is used whatever it says |
+| `days[].match.which` | no | for a date rule with several days a year (`DATE.weekdaysBefore`): which of them, a number or `[from, to]` (Materice: `{ "part": "day", "which": 3 }` is Detinjci); the beat's and `ctx.which`. A beat of another rule has none, so a `days` entry with `which` never matches it |
 | `days[].title` | no | a day with a name of its own ("29 November: the Pinheiro (the pine)"), up to 200 characters; shown after "Today, day 1 of 9" |
 | `days[].phases` | yes | `small` (the night before dawn: the phase `night` while the sun is rising, your code's `rising`), `dawn`, `morning`, `afternoon`, `dusk`, `night` (the evening), and `all` (every phase at once; a phase named beside it wins). A value is a scene name, a list of names (the first opens, the others follow or take turns: an opener such as Nicolinas's `raise`, then the scene), or `null` (nothing plays then). `small` left out is the same as `night` |
 | `days[].noon` | no | the scene of that entry played in the hour after solar noon (your code's `ctx.noon`), a scene its `phases` play; the dialog marks that scene's heading "(now)" in that hour (above) |
@@ -498,6 +511,59 @@ How to write it:
 Size: 2 to 7 KB for most shows; the build and the unit tests warn above
 10 KB.
 
+## An entry: your show on another holiday
+
+An **entry** lists an existing show again in a calendar under its own name,
+date and parts: a holiday of its own that plays the show's code
+(docs/DECISIONS.md, "Entries"). Ivanjdan over Sânziene, Bogojavljenje over
+Boboteaza. It is two new files and nothing else, never an edit of the
+show's file:
+
+| File | What |
+| --- | --- |
+| `src/entries/<id>.json` | the entry: its facts and the show it plays |
+| `src/about/<id>.json` | its about file, as for a show (above); its scenes are its show's, mapped as the show's are in `tests/unit/about.test.mjs` |
+
+```json
+{
+  "id": "ivanjdan-rs",
+  "show": "sanziene-ro",
+  "name": "Ivanjdan",
+  "aka": ["Ивањдан"],
+  "cultures": ["serbia"],
+  "region": "nationwide",
+  "date": ["fixed", 7, 7],
+  "parts": { "lead": 1, "after": 0 },
+  "since": "0.3.0",
+  "variant": "ivanjdan"
+}
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | the file's name; its own name plus its country's code, as a show's (`ivanjdan-rs`); never a show's id or an old id of `SHOW_ALIASES` |
+| `show` | yes | the show whose code it plays: a holiday of `src/seasons/` (not an everyday show, not another entry) |
+| `name`, `aka`, `cultures`, `region`, `since` | `aka` no, the others yes | as a show's (above, "The season object"); the entry is chosen, tagged and found by these, not by its show's |
+| `date` | yes | its date rule as data, `[rule, ...arguments]`, the arguments of `DATE.<rule>`: `["fixed", 7, 7]`, `["orthodoxEaster", -7]`, `["islamic", 10, 1, 3, { … }]` |
+| `parts` | no | as a show's; without it, its show's parts (lengths and phases) |
+| `variant` | no | a short word (lower-case letters, digits, hyphens) your show may read as `ctx.variant` to draw this holiday its way |
+
+`since` follows the show rule above: the release it is built for, at most
+the next one after the version in `core/00-version.js` (a unit test,
+`tests/unit/shows.test.mjs`, checks it). On a release branch the version
+is already the coming release's, so write that one (`"0.3.0"` while
+`core/00-version.js` says 0.3.0).
+
+The build checks it as it checks a show's facts and fails on a bad one.
+Its snow caps are its show's. In the core the entry is a season of its own
+(`SEASONS`, `shows.holidays`, the overlap rule, the agenda, the editor's
+row, the "what's on today" card, `seasonal_preview` and `#sf_preview=<id>`)
+that the show's file fills in when it loads; `ctx.season` is the entry's
+id, `ctx.show` your show's, `ctx.entry` the entry's and `ctx.variant` its
+variant. So a show that has entries compares `ctx.show`, never
+`ctx.season`, with its own id. The entry and its show due on one day take
+turns like any two holidays.
+
 ## The context (`ctx`) and the run
 
 `play(run, ctx)` gets a fresh `ctx` per sequence (`run.ctx()` gives one at
@@ -510,6 +576,8 @@ any moment, e.g. between steps):
 | `daysToDay` | lead-up: days until the day (1 = tomorrow); else 0 |
 | `daysFromDay` | afterglow: days since the (last) day (1 = yesterday); else 0 |
 | `season`, `kind` | your id; `"date"` or `"weather"` |
+| `show`, `entry`, `variant` | the show whose code runs (your id), the entry being played (its id, else `null`) and that entry's `variant` (else `null`); for an entry, `season` is the entry's id (below, "An entry") |
+| `which` | for a date rule with several days a year (`DATE.weekdaysBefore`): which one this is (Materice: 3 Detinjci, 2 Materice, 1 Oci); else `null` |
 | `family` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional` |
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
@@ -1503,6 +1571,17 @@ seasons: { martisor-ro: false }          # switch one season off
 `card.playSeasonal("martisor-ro:after:1")` starts a window now with the same
 syntax. Forced (`seasonal_preview`, `playSeasonal(id)`) beats ignore the
 `seasons:` switches.
+
+A rule with several days a year (`DATE.weekdaysBefore`, `ctx.which`): a
+forced part plays the occurrence nearest the effective date, so to preview
+each one give its date as well, and the id without a part plays the real
+beat there (Materice 2027: Detinjci, Materice and Oci are the three Sundays
+before 7 January 2028):
+
+```yaml
+seasonal_preview: materice-rs
+preview: { date: 2027-12-19 }            # which 3 (Detinjci); 2027-12-26: 2 (Materice); 2028-01-02: 1 (Oci)
+```
 
 ### The conformance suites (automatic)
 

@@ -12,7 +12,7 @@ const sameScene = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // Does a match field fit x? Left out: always; a number; [from, to].
 const aboutFits = (v, x) => v === undefined || (Array.isArray(v) ? x >= v[0] && x <= v[1] : x === v);
 // The entry of an about file's days for a beat ({ part, dayIndex,
-// daysToDay, daysFromDay }) in the year y: the first whose match fits, or
+// daysToDay, daysFromDay, which }) in the year y: the first whose match fits, or
 // null. An everyday show (b null) has no date: its first entry.
 function aboutDay(data, b, y) {
   const days = (data && data.days) || [];
@@ -24,6 +24,7 @@ function aboutDay(data, b, y) {
     if (m.toDay !== undefined && (b.part !== "lead" || !aboutFits(m.toDay, b.daysToDay))) continue;
     if (m.fromDay !== undefined && (b.part !== "after" || !aboutFits(m.fromDay, b.daysFromDay))) continue;
     if (m.year !== undefined && (m.year === "even") !== (y % 2 === 0)) continue;
+    if (m.which !== undefined && !aboutFits(m.which, b.which)) continue;
     return d;
   }
   return null;

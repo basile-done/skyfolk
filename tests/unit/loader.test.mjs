@@ -340,7 +340,7 @@ describe("when show files are asked for", () => {
 
 describe("shows of this build", () => {
   test("each knows the art its file made (released when the show is not current)", () => {
-    for (const s of SEASONS.filter((x) => x.loaded)) assert.ok(Array.isArray(s.arts) && s.arts.length >= 1 && s.arts.every((a) => typeof a.release === "function"), s.id);
+    for (const s of SEASONS.filter((x) => x.loaded && !x.show)) assert.ok(Array.isArray(s.arts) && s.arts.length >= 1 && s.arts.every((a) => typeof a.release === "function"), s.id);
     assert.ok(!T.season("craciun-ro").arts.includes(T.TOOLKIT.sharedArt), "the core's own art is never released");
   });
   test("the scheduler counts a show as ready only once its code is here and not off", () => {

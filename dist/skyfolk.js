@@ -84,7 +84,7 @@
  *   nicolinas-pt, noel-fr, nova-godina-rs, opt-martie-ro, ostern-de,
  *   oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pasen-nl,
  *   paste-ro, poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs,
- *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro,
+ *   quatorze-juillet-fr, reis-pt, rusalii-ro, sambra-oilor-ro, santo-amaro-pt,
  *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
  *   senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro, sf-maria-ro,
  *   siebenschlaefer-de, silvester-de, snowman, sretenje-rs, tanjaua-ro,
@@ -117,8 +117,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.2.9") and exposes it as SkyfolkCard.version.
-const VERSION = "0.2.9";
+// ("Skyfolk 0.3.0") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.0";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -808,6 +808,126 @@ function westernEaster(y) {
   return DAY.num(y, Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
 }
 
+// ---- other calendars (docs/DECISIONS.md, "Calendar": the Hebrew, Chinese
+// and Islamic dates). Day numbers as everywhere; R.D. (Dershowitz and
+// Reingold's fixed dates, day 1 = 1 January of year 1) is RD_UNIX days
+// before day 0.
+const RD_UNIX = 719163;
+// The Hebrew calendar, by arithmetic (the molad and the postponements of
+// the new year; Dershowitz and Reingold, "Calendrical Calculations"): no
+// table, no Intl. Months from Nisan = 1: Tishrei 7, Heshvan 8, Kislev 9,
+// Tevet 10, Shevat 11, Adar 12 (Adar I in a leap year), Adar II 13.
+const hebrewLeap = (h) => (7 * h + 1) % 19 < 7;
+function hebrewElapsed(h) {
+  const months = Math.floor((235 * h - 234) / 19), days = 29 * months + Math.floor((12084 + 13753 * months) / 25920);
+  return (3 * (days + 1)) % 7 < 3 ? days + 1 : days;
+}
+// 1 Tishrei of Hebrew year h, as a day number.
+function hebrewNewYear(h) {
+  const a = hebrewElapsed(h - 1), b = hebrewElapsed(h), c = hebrewElapsed(h + 1);
+  return -1373427 - RD_UNIX + b + (c - b === 356 ? 2 : b - a === 382 ? 1 : 0);
+}
+function hebrewMonthDays(m, h) {
+  const len = hebrewNewYear(h + 1) - hebrewNewYear(h); // 353–355 or 383–385
+  return [2, 4, 6, 10, 13].includes(m) || (m === 12 && !hebrewLeap(h)) || (m === 8 && len % 10 !== 5) || (m === 9 && len % 10 === 3) ? 29 : 30;
+}
+// Day m/d of Hebrew year h → its day number. Month 13 in a common year is
+// Adar (12), so 14 Adar II is Purim in every year; a day past the month's
+// end runs on into the next month.
+function hebrewDay(h, m, d) {
+  if (m === 13 && !hebrewLeap(h)) m = 12;
+  let n = hebrewNewYear(h) + d - 1;
+  if (m < 7) for (let i = 7; i <= (hebrewLeap(h) ? 13 : 12); i++) n += hebrewMonthDays(i, h);
+  for (let i = m < 7 ? 1 : 7; i < m; i++) n += hebrewMonthDays(i, h);
+  return n;
+}
+// The browser's own calendars (Intl), for the Chinese and the Islamic
+// dates outside their tables: a formatter of calendar `cal` (UTC), or null
+// when the browser does not have it (Intl then falls back to the Gregorian
+// calendar without a word, so that is checked). INTL_CAL.of may be replaced
+// by the tests.
+const INTL_CAL = {
+  made: new Map(),
+  of(cal) {
+    if (!this.made.has(cal)) {
+      let f = null;
+      try {
+        f = new Intl.DateTimeFormat(`en-u-ca-${cal}`, { year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC" });
+        if (f.resolvedOptions().calendar !== cal) f = null;
+      } catch (e) { f = null; }
+      this.made.set(cal, f);
+    }
+    return this.made.get(cal);
+  },
+};
+// Day n in a calendar's formatter → { year, month (text: "1", a Chinese
+// leap month "1bis"), day }.
+function intlDate(f, n) {
+  const p = {};
+  for (const x of f.formatToParts(new Date(n * 864e5 + 432e5))) p[x.type] = x.value;
+  return { year: parseInt(p.relatedYear || p.year, 10), month: String(p.month), day: parseInt(p.day, 10) };
+}
+// The Chinese New Year (the first day of the first month) of 1990–2100:
+// one character per year, base 36, the days after 21 January. The Hong
+// Kong Observatory's calendar; Node's ICU agrees except in 2027 and 2030,
+// where its new moon falls a few minutes on the other side of midnight in
+// Beijing (tests/unit/date-rules.test.mjs).
+const CNY_FROM = 1990;
+const CNY_DAYS = "6pe2kath7qf3mb1j8sh5od2kati7qf4mb1k8rg5nd2lati7pe3mb1k9rg5oc2lbti7pe3mc0j8rf5od2lath6pf3mc1j8rg5od3k9sh6pf4mb0j";
+const CNY_SEEN = new Map(); // year → day (or null), from Intl outside the table
+// The Chinese New Year of year y → a day number: the table, else the
+// browser's chinese calendar, else null.
+function chineseNewYear(y) {
+  const i = y - CNY_FROM;
+  if (i >= 0 && i < CNY_DAYS.length) return DAY.num(y, 1, 21) + parseInt(CNY_DAYS[i], 36);
+  if (!CNY_SEEN.has(y)) {
+    const f = INTL_CAL.of("chinese");
+    let found = null;
+    if (f) for (let n = DAY.num(y, 1, 19); n <= DAY.num(y, 2, 22) && found == null; n++) { const p = intlDate(f, n); if (p.month === "1" && p.day === 1) found = n; }
+    CNY_SEEN.set(y, found);
+  }
+  return CNY_SEEN.get(y);
+}
+// The days of year y whose Umm al-Qura date (the browser's
+// islamic-umalqura calendar) is month/day, found near the arithmetic
+// Islamic calendar's date (within a few days of it), or [] without that
+// calendar. seen: a cache, year → days.
+function ummAlQura(y, month, day, seen) {
+  if (seen.has(y)) return seen.get(y);
+  const f = INTL_CAL.of("islamic-umalqura"), out = [];
+  if (f) {
+    const civil = (h) => day + 29 * (month - 1) + Math.floor((6 * month - 1) / 11) + (h - 1) * 354 + Math.floor((3 + 11 * h) / 30) + 227014 - RD_UNIX;
+    const h0 = Math.floor((DAY.num(y, 1, 1) - civil(1)) / 354.367) + 1;
+    for (let h = h0 - 1; h <= h0 + 2; h++) {
+      const e = civil(h);
+      for (let n = e - 3; n <= e + 3; n++) {
+        if (DAY.ymd(n)[0] !== y) continue;
+        const p = intlDate(f, n);
+        if (p.year === h && p.month === String(month) && p.day === day) { out.push(n); break; }
+      }
+    }
+  }
+  seen.set(y, out);
+  return out;
+}
+// An Islamic rule's table ({ "2027": "2027-03-09", "2033": ["2033-01-02",
+// "2033-12-23"] }) → { from, to, days: Map(year → [day numbers]) }; a key
+// that is not a year, or a date not in its key's year, throws.
+function islamicTable(table) {
+  const days = new Map();
+  for (const [k, v] of Object.entries(table || {})) {
+    const y = Number(k);
+    if (!/^\d{4}$/.test(k)) throw new Error(`DATE.islamic: the table's key ${k} is not a year`);
+    days.set(y, [].concat(v).map((t) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+      if (!m || +m[1] !== y || DAY.iso(DAY.num(+m[1], +m[2], +m[3])) !== t) throw new Error(`DATE.islamic: ${JSON.stringify(t)} under ${k}: a date of that year, "YYYY-MM-DD"`);
+      return DAY.num(+m[1], +m[2], +m[3]);
+    }));
+  }
+  const ys = [...days.keys()];
+  return { from: ys.length ? Math.min(...ys) : Infinity, to: ys.length ? Math.max(...ys) : -Infinity, days };
+}
+
 // Date rules for a season's `day`: rule.occ(year) → [{ start, end }] (day
 // numbers, inclusive) of the occurrences that START in that year. rule.how
 // records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
@@ -858,6 +978,50 @@ const DATE = {
       return [{ start: s, end: s + days - 1 }];
     }, ["fixedMoved", m, d, weekday, by, days]);
   },
+  // The nths weekdays (0 = Sunday) strictly before m/d, each `days` long:
+  // Materice is weekdaysBefore(1, 7, 0, [3, 2, 1]), the third, second and
+  // first Sunday before 7 January (Detinjci, Materice, Oci). Each occurrence
+  // carries which one it is (`which`: 3, 2, 1), handed to the beat and the
+  // show (ctx.which) and matched by an about file (match.which). The ones
+  // that start in the year asked, whichever year's m/d they come before.
+  weekdaysBefore(m, d, weekday, nths, days = 1) {
+    if (!Array.isArray(nths) || !nths.length || !nths.every((k) => Number.isInteger(k) && k >= 1)) throw new Error(`DATE.weekdaysBefore: nths: a list of whole numbers from 1 (which weekdays before ${d}.${m}), not ${JSON.stringify(nths)}`);
+    const ks = [...new Set([].concat(nths))].sort((a, b) => b - a), back = Math.floor((7 * Math.max(...ks)) / 365) + 1;
+    return rule(`weekday ${weekday} #${ks.join(",")} before ${d}.${m}`, (y) => {
+      const out = [];
+      for (let yy = y; yy <= y + back; yy++) {
+        const t = DAY.num(yy, m, d) - 1, last = t - ((DAY.weekday(t) - weekday + 7) % 7);
+        for (const k of ks) { const s = last - 7 * (k - 1); if (DAY.ymd(s)[0] === y) out.push({ start: s, end: s + days - 1, which: k }); }
+      }
+      return out;
+    }, ["weekdaysBefore", m, d, weekday, ks, days]);
+  },
+  // Day d of month m of the Hebrew calendar (from Nisan = 1: Kislev 9,
+  // Adar 12, Adar II 13; 13 is Adar in a common year), `days` long:
+  // Hanukkah is hebrew(9, 25, 8). Pure arithmetic (hebrewDay).
+  hebrew(m, d, days = 1) {
+    return rule(`Hebrew ${d}.${m}`, (y) => [y + 3760, y + 3761].map((h) => hebrewDay(h, m, d)).filter((s) => DAY.ymd(s)[0] === y).map((s) => ({ start: s, end: s + days - 1 })), ["hebrew", m, d, days]);
+  },
+  // The Chinese New Year + offset days, `days` long: the table of 1990–2100
+  // (CNY_DAYS), else the browser's chinese calendar, else no occurrence.
+  lunarNewYear(offset = 0, days = 1) {
+    return rule(`Chinese New Year${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+      const out = [];
+      for (const yy of [y - 1, y, y + 1]) { const n = chineseNewYear(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
+      return out;
+    }, ["lunarNewYear", offset, days]);
+  },
+  // Day d of month m of the Islamic calendar, `days` long: Ramazanski
+  // bajram is islamic(10, 1, 3, table). table: the first days as published,
+  // { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"], … }; for
+  // a year from its first to its last it decides (a year it leaves out has
+  // none). Any other year: the Umm al-Qura calendar the browser carries
+  // (Intl, islamic-umalqura), else no occurrence.
+  islamic(m, d, days = 1, table = null) {
+    const t = islamicTable(table), seen = new Map();
+    return rule(`Islamic ${d}.${m}${t.days.size ? `, table ${t.from}–${t.to}` : ""}`, (y) => (y >= t.from && y <= t.to ? t.days.get(y) || [] : ummAlQura(y, m, d, seen)).map((s) => ({ start: s, end: s + days - 1 })),
+      ["islamic", m, d, days, ...(table ? [table] : [])]);
+  },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
     return rule(label, (y) => fn(y).map(([yy, m, d, days = 1]) => { const s = DAY.num(yy, m, d); return { start: s, end: s + days - 1 }; }));
@@ -869,7 +1033,9 @@ const DATE = {
 //   { season, id, part: "lead" | "day" | "after", dayIndex (0-based within
 //     the part), partDays, daysToDay (lead: days until the day, else 0),
 //     daysFromDay (after: days since the last day, else 0), start, end (day
-//     numbers of the day part), kind: "date" | "weather", phases }
+//     numbers of the day part), which (the occurrence's: DATE.weekdaysBefore;
+//     else null), show, entry, variant (beatShow), kind: "date" | "weather",
+//     phases }
 const RANK = { day: 3, lead: 2, after: 1 };
 function beatIn(s, o, n) {
   const lead = s.parts.lead.days, after = s.parts.after.days;
@@ -878,8 +1044,12 @@ function beatIn(s, o, n) {
   else if (n < o.start && n >= o.start - lead) { part = "lead"; dayIndex = n - (o.start - lead); partDays = lead; toDay = o.start - n; }
   else if (n > o.end && n <= o.end + after) { part = "after"; dayIndex = n - o.end - 1; partDays = after; fromDay = n - o.end; }
   else return null;
-  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, phases: s.parts[part].phases || null };
+  return { season: s, id: s.id, ...beatShow(s), kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
 }
+// What a beat of season s plays: show (the show whose code runs: its own
+// id, or an entry's show), entry (an entry's id, else null) and variant (an
+// entry's variant, else null) (docs/DECISIONS.md, "Entries").
+const beatShow = (s) => ({ show: s.show || s.id, entry: s.show ? s.id : null, variant: s.show && s.variant != null ? s.variant : null });
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
 // when no dated season is on.) The main day beats a lead-up, which beats an
@@ -950,7 +1120,7 @@ function nearestOcc(s, n) {
 // A forced beat (seasonal_preview / playSeasonal): part and index given, or
 // the real beat if n is in the season's window, else its day (index 0).
 function forcedBeat(s, n, part, index) {
-  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, phases: s.parts.day.phases || null };
+  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, ...beatShow(s), kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
   if (!part) { const real = beatOn(s, n); if (real) return real; part = "day"; }
   const o = nearestOcc(s, n), len = o.end - o.start + 1;
   const partDays = part === "day" ? len : s.parts[part].days;
@@ -964,7 +1134,7 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, hebrewDay, chineseNewYear, INTL_CAL, CNY_FROM, CNY_DAYS, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
 
 // ==== core/40-cards.js ====
 // ---------------------------------------------------------------- cards
@@ -3363,6 +3533,13 @@ async function dashMoveAll(tries = 0) {
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// An entry (docs/DECISIONS.md, "Entries"; src/entries/<id>.json) is a
+// holiday of its own that plays another show's code: a dated season with
+//   show        the id of the show whose code it plays
+//   variant     a short text that show reads (ctx.variant), or none
+// and the facts of its own (id, name, date, parts, cultures, region, since).
+// It is known from its facts only; when its show's file defines the show,
+// the entry is filled in with the show's code (fillEntries).
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
@@ -3438,6 +3615,8 @@ function makeSeason(spec) {
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
+  if (s.show !== undefined && (s.kind !== "date" || typeof s.show !== "string" || s.show === s.id)) throw new Error(`${NAMES.log}: season ${s.id}: show: an entry is a dated holiday that names another show`);
+  if (s.variant !== undefined && (!s.show || typeof s.variant !== "string")) throw new Error(`${NAMES.log}: season ${s.id}: variant: a text, on an entry only`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
@@ -3450,7 +3629,7 @@ function makeSeason(spec) {
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
-  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday or weekdayOnOrAfter (the core keeps it as data)`);
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear or islamic (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
@@ -3460,6 +3639,7 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
+    ...(s.show ? { show: s.show } : {}), ...(s.show && s.variant !== undefined ? { variant: s.variant } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -3480,11 +3660,24 @@ function defineSeason(spec) {
   if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
   const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
   Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  fillEntries(out);
   return out;
+}
+// The fields of a season that are its facts (an entry keeps its own).
+const FACT_FIELDS = ["id", "name", "date", "weather", "when", "kind", "cultures", "parts", "defaultOn", "snowCaps", "caps", "region", "since", "aka", "show", "variant", "loaded"];
+// Every entry of show s takes the show's code (play, art, selftest,
+// internals and anything else that is not a fact) and is loaded. Its
+// painted art stays the show's (LOADER.release).
+function fillEntries(s) {
+  for (const e of SEASONS) if (e.show === s.id && e !== s) {
+    for (const [k, v] of Object.entries(s)) if (!FACT_FIELDS.includes(k)) e[k] = v;
+    e.loaded = true;
+  }
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it.
+// core knows when every show is due without loading it; then those of every
+// entry (src/entries/, by id).
 const SHOW_FACTS = [
   {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
   {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
@@ -3543,6 +3736,7 @@ const SHOW_FACTS = [
   {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"rusalii-ro","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sambra-oilor-ro","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
+  {"id":"santo-amaro-pt","name":"Santo Amaro","date":["fixed",1,15,1,15],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.3.0"},
   {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
   {"id":"sanziene-ro","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},
@@ -3866,7 +4060,7 @@ function wetOf(o) {
 function beatCtx(o, b) {
   const c = seasonCtx(o);
   if (!b) return c;
-  return { ...c, season: b.id, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+  return { ...c, season: b.id, show: b.show || b.id, entry: b.entry || null, variant: b.variant == null ? null : b.variant, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
 }
 
 // ==== core/85-loader.js ====
@@ -3884,6 +4078,9 @@ function beatCtx(o, b) {
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
 //     show they name, first.
+// An entry (docs/DECISIONS.md, "Entries") has no file: asking for it loads
+// its show's file, once for both (its state is the show's), and the show's
+// defineSeason fills in the entry too (fillEntries).
 // Nothing is requested with reduced motion or seasonal: false. A file that
 // cannot be fetched is skipped silently (one console line names it) and
 // tried again at later looks, with growing gaps and a slightly different
@@ -3950,8 +4147,8 @@ const LOADER = {
   // May show files be requested for this card? Not with seasonal: false,
   // reduced motion (unless forced) or a hidden tab.
   wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced() && !document.hidden),
-  // Is this season's code here and usable?
-  ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
+  // Is this season's code here and usable? (An entry: its show's.)
+  ready(s) { return !!(s && s.loaded && !this.st(s.show || s.id).off); },
   once(key, text) {
     if (this.told.has(key)) return;
     this.told.add(key);
@@ -3994,6 +4191,7 @@ const LOADER = {
   load(given, now = Date.now()) {
     const s = showById(given); // an old id (SHOW_ALIASES) loads its new show's file
     if (!s) return Promise.resolve(false);
+    if (s.show) return this.load(s.show, now).then((ok) => ok && !!s.loaded); // an entry: its show's file
     const id = s.id, st = this.st(id);
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
@@ -4074,9 +4272,11 @@ const LOADER = {
     this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
-  // Release the painted sprites of every show not in keep.
+  // Release the painted sprites of every show not in keep (ids; an entry
+  // keeps its show's: the art is the show's own).
   release(keep) {
-    for (const s of SEASONS) if (!keep.has(s.id) && s.arts) for (const a of s.arts) a.release();
+    const shows = new Set([...keep].map((id) => { const s = showById(id); return s ? s.show || s.id : id; }));
+    for (const s of SEASONS) if (!s.show && !shows.has(s.id) && s.arts) for (const a of s.arts) a.release();
   },
 };
 
@@ -4857,7 +5057,7 @@ console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -4998,7 +5198,8 @@ function editorPanels() {
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
-// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
+// dialog counts until its own dialog-closed, DIALOG.edit); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -5008,12 +5209,12 @@ function editorPanels() {
 // (played, expired, cancelled or replaced), so the editor can clear its line.
 // gen counts the calls: a try started for an earlier call (even of the same
 // pick) that resolves late is ignored, so it can never leave a timer behind.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, seen: 0, WAIT: 120000, AGAIN: 10000, EDIT_MAX: 600000, onEnd: null };
 function editorPreview(pick, onEnd = null) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  Object.assign(P, { pick: id, timer: 0, next: 0, seen: Date.now(), until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
   if (end && was) {
     try {
       end(was);
@@ -5023,7 +5224,15 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; } // the clock starts when they close
+    // the clock starts when they close. DIALOG.edit too: Home Assistant's card
+    // dialog may still be open after a dialog it opened on top has closed
+    // (dialog-closed clears DIALOG.open), and its code editor removes ours
+    // (#58). That flag alone holds the pick for at most EDIT_MAX after the
+    // last dialog or editor was seen, in case it was never cleared: then the
+    // pick plays.
+    const now = Date.now();
+    if (DIALOG.open || EDITOR.shells.size) P.seen = now;
+    if (DIALOG.open || EDITOR.shells.size || (DIALOG.edit && now - P.seen < P.EDIT_MAX)) { until = P.until = now + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs
