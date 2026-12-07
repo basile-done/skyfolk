@@ -160,11 +160,30 @@ describe("sprite data", () => {
     for (const f of I.GARLIC) assert.deepEqual(size(f), [8, 19]);
     assert.ok(ink(I.GARLIC[1], /W/g) > ink(I.GARLIC[0], /W/g));
   });
-  test("ghost: 4 frames of 12 × 13 (float, float, shy, peek)", () => {
-    assert.equal(I.GHOST.length, 4);
-    for (const f of I.GHOST) assert.deepEqual(size(f), [12, 13]);
+  test("ghost: 6 frames of 14 × 13 (float, float, shy, wave up, wave out, peek last)", () => {
+    assert.equal(I.GHOST.length, 6);
+    for (const f of I.GHOST) assert.deepEqual(size(f), [14, 13]);
     assert.notDeepEqual(I.GHOST[0], I.GHOST[1]);
     assert.notDeepEqual(I.GHOST[2], I.GHOST[0]);
+    assert.equal(I.PEEK, I.GHOST.length - 1, "the shelter shows the strip's last frame");
+    assert.deepEqual(I.WAVE, [3, 4]);
+  });
+  test("the goodbye wave: an arm stands off the body's right side (an empty column between), up, then out", () => {
+    const col = (f, x) => f.map((r) => r[x]);
+    const [up, out] = I.WAVE.map((i) => I.GHOST[i]);
+    // the arm in the last column, beside rows where the column before it is empty (outlined between)
+    const free = (f) => f.filter((r) => r[13] === "n" && r[12] === ".").length;
+    assert.ok(free(up) >= 3, "raised: at least 3 pixels of arm off the body");
+    assert.ok(free(out) >= 1, "held out");
+    assert.ok(col(up, 13).indexOf("n") < col(out, 13).indexOf("n"), "the hand is higher on the first");
+    for (const i of [0, 1, 2, I.PEEK]) assert.equal(col(I.GHOST[i], 13).join("").replace(/\./g, ""), "", `frame ${i}: no arm`);
+    assert.deepEqual(up.slice(5), I.GHOST[1].slice(5), "the body under the arm is the floating one");
+  });
+  test("breath: a small white cloud with a soft outline (not the sprites' dark one)", () => {
+    assert.deepEqual(size(I.BREATH[0]), [5, 3]);
+    const { breath } = I.ART;
+    assert.notEqual(breath.pal.o, I.AND_PAL.o, "a soft outline that reads on a white card");
+    assert.equal(breath.pal.n.toLowerCase().slice(0, 3), "#f4");
   });
   test("the wheat dish grows: bare, sown, short sprouts, tall wheat", () => {
     assert.equal(I.WHEAT.length, 4);

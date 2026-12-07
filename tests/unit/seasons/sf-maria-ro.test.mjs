@@ -223,6 +223,21 @@ describe("sprite data", () => {
     assert.deepEqual(size([I.LIGHTHOUSE]), [8, 17]);
     assert.deepEqual(size([I.WAVES]), [16, 8]);
   });
+  test("the lighthouse's beam reads (#4): a band up to 56 px tall and 300 px long that turns, never brighter or dimmer; it fits under the keep-clear line", () => {
+    const B = I.BEAM;
+    assert.ok(B.h >= 48 && B.l >= 260, `${B.h} × ${B.l}`);
+    assert.ok(B.ms >= 5000, "a slow turn");
+    assert.ok(B.back > 0 && B.back < 1, "shorter on the far side of its turn");
+    const sp = { w: 20, h: 38 }; // the lighthouse as painted (8 × 17, outlined, at 2×)
+    // the band is centred on the lamp, BEAM.lamp px under the box top; the box stands 2 px into the card
+    const lamp = (top) => top + 2 - sp.h + B.lamp;
+    for (const top of [180, 240, 400]) {
+      const h = I.beamRoom(top, sp, 120);
+      assert.equal(lamp(top) - h / 2, 122, `the room ends 2 px under the line (card at ${top})`);
+    }
+    assert.ok(I.beamRoom(240, sp, 120) >= B.h, "a card in the second row has room for the whole band");
+    assert.ok(I.beamRoom(173, sp, 123) < B.h, "a first-row card right under the strip does not");
+  });
   test("the monastery: 35 × 29, white walls, a shingle roof, a gate and a sand tray; the small plain cross on its tower and no picture; snow whitens only the roofs", () => {
     assert.deepEqual([I.MON_W, I.MON_H], [35, 29]);
     assert.deepEqual(size([I.MONASTERY]), [I.MON_W, I.MON_H]);
