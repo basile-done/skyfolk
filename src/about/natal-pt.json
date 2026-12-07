@@ -1,0 +1,72 @@
+{
+  "id": "natal-pt",
+  "summary": "Natal is Christmas in Portugal. It turns on the consoada, the family supper of the evening of 24 December: across most of the country salt cod boiled with potatoes, cabbage and eggs, followed by fried sweets and the ring-shaped bolo-rei. Christmas Day, 25 December, is a public holiday: what was left of the supper is fried up as roupa-velha, and a roast of kid, lamb or turkey follows.",
+  "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "22 December: the wheat on the steps",
+      "phases": { "small": "sossego", "dawn": "trigo", "morning": "trigo", "afternoon": "trigo", "dusk": "trigo", "night": "trigo" }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "23 December: the fried sweets",
+      "phases": { "small": "sossego", "dawn": "fritos", "morning": "fritos", "afternoon": "fritos", "dusk": "fritos", "night": "fritos" }
+    },
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "24 December: the consoada",
+      "phases": { "small": "sossego", "dawn": "mesa", "morning": "mesa", "afternoon": "mesa", "dusk": "consoada", "night": "consoada" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "25 December, Christmas Day",
+      "phases": { "small": "sossego", "dawn": "presentes", "morning": "roupa-velha", "afternoon": "assado", "dusk": "assado", "night": "assado" }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "26 December: the day after",
+      "phases": { "all": "depois" }
+    }
+  ],
+  "scenes": {
+    "sossego": "In the small hours the father walks quietly past the lit tree and nobody else is up. The show's own quiet beat. On the 25th the presents are already waiting under the tree.",
+    "trigo": "The grandmother sets a saucer of green wheat on the steps of the stand at the foot of the tree, then the child brings an orange. In the Algarve, wheat sown in saucers early in December to sprout is set with oranges on the steps of the family's crib (one source); the show draws the steps, the saucers and the oranges.",
+    "fritos": "The mother stands at the stove while sweets fry in the pan, dusts them with sugar and cinnamon and carries a plate of them away. Slices of soaked bread and filhós are fried for the Christmas table and dusted with sugar and cinnamon; the show makes them the day before.",
+    "mesa": "The table is laid on another card. The grandmother sets the bolo-rei on it, then the child brings the plate of fried sweets. The ring-shaped bolo-rei and the fried sweets belong on the Christmas table.",
+    "consoada": "From dusk the mother carries the dish of salt cod, potatoes, cabbage and boiled eggs to the middle of the table, and the father sets the olive-oil cruet beside it. This is the consoada, the family supper of 24 December. On the northern coast it may be octopus; the show draws the cod.",
+    "presentes": "At dawn the child walks to the tree and takes one of the presents waiting under it. The show's own beat: the presents are simply there in the morning.",
+    "roupa-velha": "The mother fries the leftovers of the supper in the pan, cod, cabbage and potato, until they brown. What is left of the consoada is fried up on Christmas Day as roupa-velha, old clothes.",
+    "assado": "The father carries a roast to the table, beside the bolo-rei and the sweets. Christmas Day brings roast kid, lamb or turkey.",
+    "depois": "The wrappings of the presents lie on the cards and the tree and the wheat are still up. The grandmother brings the last of the sweets back to the table and the child walks by with a present. The decorations stay up into January; the rest is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the walkers carry umbrellas, and the cod and the roast cross the cards under a lid.",
+    "storm": "In a storm everyone hurries, and the cod and the roast are carried under a lid.",
+    "snow": "In snow there is snow on the tree and on everyone's head, and the cod and the roast are carried under a lid.",
+    "fog": "In fog the tree's lights are lit and the walkers carry a glow.",
+    "freezing": "When it is freezing the walkers' breath shows and one of them may slip on the ice.",
+    "hot": "When it is hot the walkers wear dark glasses or sweat; the supper is the same."
+  },
+  "sources": [
+    {
+      "publisher": "24 Notícias (SAPO)",
+      "title": "Natal português: as principais tradições nas diferentes regiões do país",
+      "url": "https://24noticias.sapo.pt/atualidade/artigos/natal-portugues-estas-sao-as-principais-tradicoes-nas-diferentes-regioes-do-pais"
+    },
+    {
+      "publisher": "RFM",
+      "title": "Os costumes escondidos e únicos do Natal português",
+      "url": "https://rfm.pt/atualidade/21863/descobre-os-costumes-escondidos-e-unicos-que-fazem-do-natal-portugues-um-dos-mais-ricos-do-mundo"
+    },
+    {
+      "publisher": "Sabias Que (mirror of the Labour Code, Lei 7/2009)",
+      "title": "Código do Trabalho, artigo 234.º, Feriados obrigatórios (text of the article)",
+      "url": "https://sabiasque.pt/codigo-trabalho/1322-artigo-234-feriados-obrigatorios.html"
+    },
+    {
+      "publisher": "Wikipédia",
+      "title": "Dia de Reis",
+      "url": "https://pt.wikipedia.org/wiki/Dia_de_Reis"
+    }
+  ]
+}
