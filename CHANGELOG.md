@@ -1,5 +1,71 @@
 # Changelog
 
+## Unreleased
+
+The visual editor, laid out again: the same settings, easier to use.
+
+- **Most used first, one scroll.** Shows, Countries, Holidays and Everyday
+  shows come first. Rhythm, Weather, Sky and Advanced fold away under them,
+  each saying in its closed header what is set ("Plays without a pause",
+  "Default strengths"). A section that needs attention (no weather entity,
+  no sun entity) opens by itself and says why in its header. The holiday
+  list no longer scrolls in a box of its own inside the dialog.
+- **"With these settings" next to the editor.** On a wide screen the card's
+  preview half of the dialog shows, under the card, the next 30 days as a
+  strip (one line per holiday: the day, its lead-up and afterglow, the days
+  it takes turns, the days it is behind another show), a line on the
+  everyday shows and the days left free, and the preview you picked, with
+  Cancel. It follows every change before you press Save, and shows only
+  while you edit. On a phone it sits under the editor. It replaces the
+  "Coming up" list.
+- **A short holiday list.** The first 8 holidays (by next date: the next 8),
+  then "Show all"; "Show fewer" closes them again. The search and the
+  filters stay at the top while you scroll the list. The filters say what
+  they choose ("Followed countries", "Any kind", "On and off"), and the sort
+  is on the count line.
+- **A row is two short lines until you open it.** The name with its country
+  and kind, and the next date. ▶ opens the row in place: what the holiday
+  is, its full dates with the lead-up and afterglow, whether it takes turns
+  with another show, the parts to preview, and "Copy preview link". Escape
+  closes it.
+- **A preview you pick says so where you clicked:** the row closes and says
+  that it plays on the dashboard when you close the dialog, with "Cancel
+  preview" and a filled ▶. A picked preview no longer expires while the
+  dialog is open: its two minutes start when you close it.
+- **Countries as compact rows:** "National" and "Regional" are buttons with
+  their counts, and a button removes the country. "Add a country" is under
+  them. "Show in list" is gone: the list opens on the countries you follow.
+- **The search finds holidays by their names in their own language:**
+  "craciun" finds Christmas, "pasti" finds Paște, "fasching" finds Karneval,
+  "Божић" finds Božić. A hyphen counts as a space.
+- **"Reset all" is at the end of Advanced** and goes back to what a new card
+  gets: the calendar of your home's country, not Romania's.
+- **A new card from the card picker names a weather entity** (`entity:`):
+  the first one that is available and reports a temperature, else the first
+  one, so it keeps following it when you add another weather integration.
+  Without a weather entity nothing is written, as before. "Reset all" does
+  the same.
+- **The Weather section says what your weather entity does not give:** with
+  no temperature the sky's colours stay on the "cool" band and the strip
+  shows none; with no humidity or wind speed, "feels like" uses an estimate
+  (50% humidity, a calm wind).
+- **The holiday list opens on the countries you follow,** the holidays you
+  ticked by hand and those you switched off; "All countries" shows every
+  holiday. Before, the unticked holidays of a country you had removed still
+  sat at the top and looked as if they were back. Nothing was stored wrongly.
+- **"Copy preview link" works when Home Assistant is opened over plain
+  http,** where the browser offers no clipboard to a page. If copying fails
+  anyway, the row shows the link in a field, selected, to copy by hand.
+- A search that finds nothing says "No holiday matches." instead of showing
+  an empty box.
+- A holiday you tick or untick stays in the list until you change the
+  filters or another setting, so a mis-click can be undone where it was
+  made. The holiday whose preview you picked always stays in the list.
+- A holiday that is not on says which shows it "would share its day with",
+  instead of saying that they take turns.
+- In the "what's on today" card's editor, the line saying where the settings
+  go is one small grey line when all is well.
+
 ## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour

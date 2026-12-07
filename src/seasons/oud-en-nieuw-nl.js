@@ -477,6 +477,7 @@ defineSeason({
   name: "Oud en Nieuw",
   since: "0.2.8",
   about: "The Dutch see the year out with oliebollen, round doughnuts fried in oil. On New Year's Day thousands run into the cold North Sea.",
+  aka: ["Oudejaarsavond", "Nieuwjaar"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["netherlands"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

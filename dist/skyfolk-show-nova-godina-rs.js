@@ -5,7 +5,7 @@ export const id = "nova-godina-rs";
 export const helpers = ["fireworks","midnight","sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, evening, firstBox, follow, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, sweat, treeDress, treeOn } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, evening, firstBox, follow, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, sweat, treeDress, treeOn } = K;
 { // the show's own code
 // nova-godina-rs: Nova godina, New Year in Serbia, 31 Dec–2 Jan (31 Dec: the decorated tree stands on a card and a parent puts the star on its top in the morning; in the afternoon Deda Mraz, in the older long coat of hide and wool with a fur cap, a bag and a staff, walks over the cards and hands a child a paketić in person by the tree; in the evening he comes by the lit tree if he has not been, then the clock strikes twelve, the family cheers and fireworks go up above the cards; 1 Jan: the grandmother walks home in the small hours, a parent and the child take a slow walk on the day off; 2 Jan: the grandmother and the child take the walk)
 //
@@ -400,6 +400,7 @@ defineSeason({
   name: "Nova godina",
   since: "0.2.8",
   about: "New Year is the first holiday of the Serbian year and the feast of the decorated tree. Deda Mraz brings children a packet of sweets and a toy, and towns count down to midnight.",
+  aka: ["Нова година"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(12, 31, 1, 2),
   region: "nationwide",

@@ -5,7 +5,7 @@ export const id = "sao-martinho-pt";
 export const helpers = ["embers","route","spots"];
 export default function (K) {
 "use strict";
-const { $, CLAY_JUG, DATE, DECOR, EMBER, LIT, LOOKS, NAMES, PAL, STOP, WILD, blank, byTop, cardLeg, cardSpots, cast, castPass, cell, defineSeason, dots, emberFire, emberSet, emberSteps, evening, eyesOf, fadeIn, fadeOut, firstBox, flyby, follow, frameEl, frameHtml, glowHtml, grid, hl, imgHtml, lazyArt, legDir, legOnCard, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, setDecor, setFrame, shadesAt, shadesOn, skyLook, smallHours, snowTop, stamp, stretchLeg, walkRoute, wearFrame, windOf } = K;
+const { $, CLAY_JUG, DATE, DECOR, EMBER, LIT, LOOKS, NAMES, PAL, SEASONS, STOP, WILD, blank, byTop, cardLeg, cardSpots, cast, castPass, cell, defineSeason, dots, emberFire, emberSet, emberSteps, evening, eyesOf, fadeIn, fadeOut, firstBox, flyby, follow, frameEl, frameHtml, glowHtml, grid, hl, imgHtml, lazyArt, legDir, legOnCard, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, setDecor, setFrame, shadesAt, shadesOn, skyLook, smallHours, snowTop, stamp, stretchLeg, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // sao-martinho-pt: São Martinho, the chestnut roast (11 Nov; eve 10 Nov: the fire laid, the chestnuts scored, the cones decorated; the day: embers, the cask tapped, chestnuts raked out and shared in paper cones, a soot smudge, the far rider with his red cloak when the sky is fair, the Seven Stars at night; 12 Nov: the last embers and the empty cones)
 //
@@ -837,6 +837,7 @@ defineSeason({
   name: "São Martinho",
   since: "0.2.8",
   about: "On 11 November friends roast chestnuts on an open fire and taste the new wine, smudging each other with soot. The mild, bright days around it are Saint Martin's summer.",
+  aka: ["Magusto"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   date: DATE.fixed(11, 11),
   region: "nationwide",

@@ -577,6 +577,7 @@ defineSeason({
   name: "25 de Abril",
   since: "0.2.8",
   about: "On 25 April an almost bloodless coup ended Portugal's dictatorship, and soldiers put red carnations in their rifles. Each year crowds walk through Lisbon with a carnation on the lapel.",
+  aka: ["Dia da Liberdade"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   region: "nationwide",
   date: DATE.fixed(4, 25),

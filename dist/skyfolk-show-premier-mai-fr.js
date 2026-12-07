@@ -5,7 +5,7 @@ export const id = "premier-mai-fr";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, bob, boxesOf, cardLeg, castPass, defineSeason, dots, edgeLeg, firstBox, fr, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onLeg, out, pinOn, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sway, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, bob, boxesOf, cardLeg, castPass, defineSeason, dots, edgeLeg, firstBox, fr, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, legDir, legOnCard, onLeg, out, pinOn, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, stamp, sway, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // premier-mai-fr: Le 1er mai, a sprig of lily of the valley for luck (France, 1 May only: no lead-up, no afterglow; a street seller sits on a card with a zinc bucket of muguet, a child gets a sprig from her and gives it to a grown-up, who pins it on a lapel with a little red bow; at dawn the two pick it on the card tops, at dusk the seller hands over her last sprig and folds her stool, at night it goes in a glass of water)
 //
@@ -700,6 +700,7 @@ defineSeason({
   name: "Le 1er mai",
   since: "0.2.6",
   about: "On 1 May the French give each other a sprig of lily of the valley for luck. For this one day anyone may sell the flower in the street.",
+  aka: ["Fête du Travail"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["france"],
   region: "nationwide",
   date: DATE.fixed(5, 1),

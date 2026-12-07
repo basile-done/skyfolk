@@ -1137,6 +1137,7 @@ defineSeason({
   name: "Paște",
   since: "0.1.0",
   about: "Paște, Orthodox Easter, is the biggest feast of the Romanian year. Eggs are dyed red, the light is carried home from the midnight service, and at the table everyone knocks eggs to see whose holds.",
+  aka: ["Paști"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",

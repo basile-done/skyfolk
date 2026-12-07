@@ -4,7 +4,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "./env.mjs";
-import { build, seasonFiles, seasonFacts, regionOf } from "../../dev/build.mjs";
+import { build, seasonFiles, seasonFacts, regionOf, akaOf } from "../../dev/build.mjs";
 
 const { DATE, DAY } = T;
 const FACTS = JSON.parse(`[${(/\nconst SHOW_FACTS = \[\n([\s\S]*?)\];\n/.exec(build()) || [])[1].trim().replace(/,$/, "")}]`);
@@ -82,5 +82,19 @@ describe("calendar facts", () => {
     }
     const size = Buffer.byteLength(JSON.stringify(FACTS));
     assert.ok(size < 30 * 1024, `calendar facts ${(size / 1024).toFixed(1)} KB: above 30 KB they move to a file per calendar (docs/DECISIONS.md, "Show files")`);
+  });
+  test("other names in the holiday's own language (aka): in the show file, checked by the build, written into the editor file, not into the core's facts", async () => {
+    const aka = seasonFacts(seasonFiles()).aka;
+    assert.ok(Object.keys(aka).length > 0);
+    for (const [id, names] of Object.entries(aka)) assert.deepEqual(T.season(id).aka, names, `${id}: the season carries it too`);
+    assert.deepEqual(aka.christmas, ["Crăciun"]);
+    assert.deepEqual(aka["bozic-rs"], ["Божић"], "Serbian names in Cyrillic too");
+    assert.ok(FACTS.every((f) => !("aka" in f)), "not a calendar fact of the core");
+    const ed = await T.EDITOR.load();
+    assert.deepEqual(ed.pure.SHOW_AKA, aka, "the editor file holds them");
+    assert.equal(akaOf({ id: "x", name: "X" }), undefined);
+    assert.deepEqual(akaOf({ id: "x", name: "X", aka: "Yy" }), ["Yy"]);
+    for (const bad of [[], ["Yy", "Yy"], ["X"], [""], [" Yy"], ["a<b"], ["n1", "n2", "n3", "n4", "n5", "n6", "n7"]]) assert.throws(() => akaOf({ id: "x", name: "X", aka: bad }), /aka/, JSON.stringify(bad));
+    assert.throws(() => akaOf({ id: "x", name: "X", weather: { family: "snow" }, aka: ["Yy"] }), /everyday/);
   });
 });

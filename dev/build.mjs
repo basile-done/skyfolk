@@ -227,6 +227,21 @@ export function aboutOf(spec) {
   if (typeof a !== "string" || a !== a.trim() || a.length < 20 || a.length > 240 || /[\n<>]/.test(a)) throw new Error(`season ${spec.id}: about: what the holiday is, one or two short sentences of 20 to 240 characters, plain text (dev/SEASONS.md, "about")`);
   return a;
 }
+// A season's `aka` (dev/SEASONS.md, "aka"): the other names the holiday is
+// known by in its own country's language, which the editor's search finds
+// ("Crăciun" for Christmas in Romania). Optional: 1 to 6 names of 2 to 40
+// characters, plain text, none twice and none the show's own name; none for
+// an everyday show. → the list, or undefined
+export function akaOf(spec) {
+  const bad = (why) => new Error(`season ${spec.id}: aka: ${why} (dev/SEASONS.md, "aka")`);
+  if (spec.aka === undefined) return undefined;
+  const list = [].concat(spec.aka);
+  if (spec.weather) throw bad("an everyday show has none");
+  if (!list.length || list.length > 6) throw bad("1 to 6 names");
+  for (const a of list) if (typeof a !== "string" || a !== a.trim() || a.length < 2 || a.length > 40 || /[\n<>]/.test(a)) throw bad(`a name of 2 to 40 characters, plain text, not ${JSON.stringify(a)}`);
+  if (new Set(list).size !== list.length || list.includes(spec.name)) throw bad("a name given twice, or the show's own name");
+  return list;
+}
 export function seasonFacts(seasons) {
   const ctx = vm.createContext({ console });
   const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
@@ -234,8 +249,8 @@ export function seasonFacts(seasons) {
     get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === Symbol.iterator ? function* () {} : nothing),
     apply: () => nothing, construct: () => nothing,
   });
-  const core = coreNames(), words = [...core, ...Object.values(helperNames(core)).flat()];
-  return seasons.map((s) => {
+  const core = coreNames(), words = [...core, ...Object.values(helperNames(core)).flat()], aka = {};
+  const facts = seasons.map((s) => {
     const got = [], src = read(s.file);
     const K = new Proxy({}, { get: (t, k) => (k === "defineSeason" ? (spec) => got.push(spec) : Object.prototype.hasOwnProperty.call(real, k) ? real[k] : nothing) });
     vm.runInContext(`(function (K) {\n${showBody(src, namesUsed(src, words))}})`, ctx, { filename: path.relative(ROOT, s.file) })(K);
@@ -243,10 +258,15 @@ export function seasonFacts(seasons) {
     regionOf(got[0]);
     sinceOf(got[0]);
     aboutOf(got[0]);
+    const names = akaOf(got[0]);
+    if (names) aka[got[0].id] = names;
     const season = real.makeSeason(got[0]);
     if (season.id !== s.id) throw new Error(`${s.file}: defineSeason names "${season.id}", the file is "${s.id}"`);
     return JSON.parse(JSON.stringify(real.factsOf(season))); // plain objects of this realm
   });
+  // the other names of each show (akaOf), for the editor's search: not a
+  // calendar fact of the core (the editor file gets them, SHOW_AKA)
+  return Object.defineProperty(facts, "aka", { value: aka });
 }
 
 // "+<short commit>" of the working tree, "-dirty" appended when it has
@@ -314,7 +334,10 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false } = 
   const facts = seasonFacts(seasons), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
   const words = [...core, ...Object.values(helpers).flat()];
   const kitNames = core.filter((n) => [...seasons, ...hfiles].some((s) => namesUsed(read(s.file), [n]).length));
-  const edSrc = editorSource(), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
+  // and one of the editor file: the shows' other names (editor/20-config.js)
+  const edRaw = editorSource(), akaLine = "const SHOW_AKA = {};\n";
+  if (edRaw.split(akaLine).length !== 2) throw new Error(`build: expected exactly one "${akaLine.trim()}" in src/editor/`);
+  const edSrc = edRaw.replace(akaLine, () => `const SHOW_AKA = ${JSON.stringify(facts.aka)};\n`), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
   const fill = {
     "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],

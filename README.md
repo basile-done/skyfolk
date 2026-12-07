@@ -478,7 +478,7 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Seven calendars** so far (Romania, France, Germany, the Netherlands,
   Portugal, Serbia, the United States). A card added from the card picker
   starts with the calendar of the home's country (Settings, System, General),
-  or none for a country without one yet; a card without `shows:` in its YAML
+  or none for a country without one yet, and with a weather entity (the first that reports a temperature); a card without `shows:` in its YAML
   plays the Romanian calendar; pick others in the editor. Portugal does not yet have
   its own Christmas, New Year or Easter; more holidays and calendars are
   planned.

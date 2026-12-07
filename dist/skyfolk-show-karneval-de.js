@@ -5,7 +5,7 @@ export const id = "karneval-de";
 export const helpers = ["route","spots","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorAt, arcFrames, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, arcFrames, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // karneval-de: Karneval (Western Easter −52 to −47, ties cut Thursday, parades at the weekend, the great parade on Rosenmontag, the straw doll taken away Tuesday night; Ash Wednesday purses washed)
 //
@@ -984,6 +984,7 @@ defineSeason({
   name: "Karneval",
   since: "0.2.6",
   about: "Karneval is the last fling before Lent, biggest in the Rhineland. For six days people go out in costume, parades throw sweets to the crowd, and a straw doll takes the blame at the end.",
+  aka: ["Fasching", "Fastnacht"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany"],
   date: DATE.westernEaster(-52, 6), // Weiberfastnacht (Thursday) to Shrove Tuesday
   region: "nationwide",

@@ -791,6 +791,7 @@ defineSeason({
   name: "Christmas",
   since: "0.1.0",
   about: "Romanian Christmas is the season of carols. Children carry a paper star from door to door, Santa brings the gifts, and after the day the goat and the bear dance their way through the village.",
+  aka: ["Crăciun"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 25),
   region: "nationwide",
