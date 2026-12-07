@@ -629,13 +629,30 @@ function addCandle(mon, ctx) {
   mon.data.fresh = -1;
   return true;
 }
-// The lighthouse in fog: a soft beam sweeping slowly from a card (never flashing).
+// The lighthouse in fog: a warm beam sweeping slowly from its lamp, a steady
+// glow round the lamp (never flashing; the beam only turns, its light never
+// changes, and it lights nothing but its own band). The beam widens from the
+// lamp to BEAM.h px and reaches BEAM.l px (less on a narrow screen) towards the
+// middle of the screen, BEAM.back of that on the far side of its turn; it stays
+// under the keep-clear line: the lighthouse prefers a card with that much room
+// above it, and on any other the band is narrowed to fit.
+const BEAM = { l: 300, h: 56, lamp: 6, vw: 0.45, ms: 6400, back: 0.4 };
+const beamRoom = (top, sp, clear) => 2 * (top - sp.h + 2 + BEAM.lamp - clear - 2); // the band's height that fits over a card at top
+function beamHtml(sp, h, l) {
+  return `<div class="sm-beam" style="position:absolute;left:${sp.w / 2}px;top:${BEAM.lamp - h / 2}px;width:${l}px;height:${h}px;transform-origin:0 50%;pointer-events:none;`
+    + "background:linear-gradient(90deg,rgba(255,206,96,.75),rgba(255,222,140,.45) 40%,rgba(255,236,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>"
+    + (h >= 30 ? steadyGlowHtml(30, sp.w / 2, BEAM.lamp, { opacity: 0.9, attrs: 'data-part="lamp"' }) : "");
+}
 function lighthouseDecor(run, S, st) {
   const sp = S.lighthouse;
-  return standOn(run, st, "lighthouse", sp.w, sp.h, "top-left", null, () => true, (box) => {
-    box.el.innerHTML = `<div class="sm-beam" style="position:absolute;left:${sp.w / 2}px;top:-4px;width:190px;height:26px;transform-origin:0 50%;pointer-events:none;`
-      + "background:linear-gradient(90deg,rgba(255,240,190,.55),rgba(255,240,190,0));clip-path:polygon(0 42%,100% 0,100% 100%,0 58%)\"></div>" + imgHtml(sp);
-    box.el.firstChild.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(-1)" }], { duration: 4800, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+  const roomy = (c) => beamRoom(c.top, sp, keepClear(run.owner).y) >= BEAM.h;
+  const fits = (c) => roomy(c) || !DECOR.forDecor(run.owner).some(roomy);
+  return standOn(run, st, "lighthouse", sp.w, sp.h, "top-left", null, fits, (box) => {
+    const h = Math.max(0, Math.min(BEAM.h, Math.floor(2 * (box.y + BEAM.lamp - keepClear(run.owner).y - 2))));
+    box.el.innerHTML = (h >= 8 ? beamHtml(sp, h, Math.round(Math.min(BEAM.l, innerWidth * BEAM.vw))) : "") + imgHtml(sp);
+    // it turns: full length towards the middle of the screen, foreshortened on the far side
+    const beam = box.el.querySelector(".sm-beam"), d = box.x + sp.w / 2 < innerWidth / 2 ? 1 : -1;
+    if (beam) beam.animate([{ transform: `scaleX(${d})` }, { transform: `scaleX(${-d * BEAM.back})` }], { duration: BEAM.ms, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
   }, { inset: 8, keep: () => run.ctx().family === "fog" });
 }
 // Swallows gathering on a wire on a card top, as on a telegraph wire before
@@ -1005,7 +1022,7 @@ defineSeason({
   },
   internals: {
     ART, SM_PAL, OILSKIN, PEACOAT, NIGHT, WOMAN, WOMAN0, MAN, MAN0, KID, SAILOR, SF, SHIP, SHIP_W, SHIP_H, brig, ROWBOAT, WAVES, GULL, SWALLOW, SIGNALS, SIGNAL_KEYS,
-    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, LANTERN, sprites,
+    PAPER_BOAT, BASKET, BOUQUET, BASIL, HAT, LIGHTHOUSE, BEAM, beamRoom, LANTERN, sprites,
     MONASTERY, MONASTERY_SNOW, MON_W, MON_H, MON_GATE, MON_TRAY, MON_SLOTS, CANDLE, CANDLE_SHORT, CANDLE_JAR, MON_TOP,
     candleTime, candleKind, lastCard, toMonastery, fromMonastery,
     sailsOf, SHIP_MS, lampOn, quiet, dressOf, flagPlan, walkDir, walkersFor, dayScene, swallowsFor, flagsAlong, FLAP, tugPair, climbable, sameWay, play,

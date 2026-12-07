@@ -128,6 +128,31 @@ describe("Sfânta Maria", () => {
     assert.ok(r.faint > 0 && r.faint < 0.3 && r.beam === 1, JSON.stringify(r));
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "morning", temperature: 18 }), timeout: 90000 });
 
+  h.test("the lighthouse's beam reads (#4): a wide warm band that turns slowly, steady in its light, under the weather strip", async (p) => {
+    await until(p, () => T.decor("lighthouse").length === 1 && T.decor("lighthouse")[0].querySelector(".sm-beam"), null, 15000);
+    const r = await p.evaluate(async () => {
+      const beam = document.querySelector('[data-sf-decor="lighthouse"] .sm-beam'), lamp = document.querySelector('[data-sf-decor="lighthouse"] [data-part="lamp"]');
+      const zone = sfTest.keepClear(wb), out = { long: 0, tall: 0, top: Infinity, opacities: new Set(), y: zone.y };
+      const t0 = performance.now();
+      while (performance.now() - t0 < 7000) {
+        const q = __rect(beam);
+        out.long = Math.max(out.long, q.width);
+        out.tall = Math.max(out.tall, q.height);
+        out.top = Math.min(out.top, q.top);
+        out.opacities.add(getComputedStyle(beam).opacity);
+        await T.sleep(40);
+      }
+      const keys = beam.getAnimations().flatMap((a) => a.effect.getKeyframes()).flatMap((k) => Object.keys(k)).filter((k) => !["offset", "easing", "composite", "computedOffset"].includes(k));
+      return { ...out, opacities: [...out.opacities], keys: [...new Set(keys)], lamp: !!lamp && getComputedStyle(lamp).animationName };
+    });
+    assert.ok(r.long >= 240, `reaches ${Math.round(r.long)} px`);
+    assert.ok(r.tall >= 40, `a band ${Math.round(r.tall)} px tall at its end`);
+    assert.ok(r.top >= r.y, `under the keep-clear line (${Math.round(r.top)} / ${r.y})`);
+    assert.deepEqual(r.keys, ["transform"], "it only turns");
+    assert.equal(r.opacities.length, 1, "its light never changes");
+    assert.equal(r.lamp, "none", "a steady glow round the lamp");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "morning", temperature: 18 }), timeout: 90000 });
+
   h.test("the day at night: walkers with lanterns, flowers laid on a card, the ship far off and small with lit portholes", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="pilgrim"] [data-look="lantern"]'), null, 20000);
     const ship = await until(p, () => { const b = document.querySelector('#skyfolk-show [data-sf-actor="brig"]'); return b && b.getBoundingClientRect().width; }, null, 20000).then((x) => x.jsonValue());
