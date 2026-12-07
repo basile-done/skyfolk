@@ -98,7 +98,7 @@ describe("the files of a build", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
-  test("npm run build:check checks every file of dist/", () => {
+  test("npm run build:check checks every file of dist/ (skip: SF_SKIP_BUILT_CHECK=1)", { skip: process.env.SF_SKIP_BUILT_CHECK === "1" && "SF_SKIP_BUILT_CHECK=1 (holiday branch: the reviewer rebuilds)" }, () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, "dev/build.mjs"), "--check"], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /dist\/ is current/);

@@ -25,11 +25,13 @@ them all from its own folder):
   `skyfolk-dev-show-<id>.js` and `skyfolk-dev-helpers-<family>.js` files and
   its self-test, stamped `+test`.
 
-One unit test checks that `dist/` holds exactly what the build produces,
-the core and every show and helper file. **Holiday branches do not commit a rebuilt
+Three unit checks look at `dist/` itself: that it holds exactly what the
+build produces (the core and every show and helper file), that
+`npm run build:check` says so, and that its file names are the build's.
+**Holiday branches do not commit a rebuilt
 `dist/`** (it would conflict on every merge; the
 reviewer rebuilds after merging), so they run `SF_SKIP_BUILT_CHECK=1 npm run test:unit`,
-which skips only that test. (The CI workflow always checks it: a holiday
+which skips only those. (The CI workflow always checks it: a holiday
 branch is tested on CI after the reviewer's rebuild.)
 
 Three layers, one command for the first two:
@@ -326,7 +328,7 @@ Options (environment variables):
 
 | Variable | Effect |
 | --- | --- |
-| `SF_SKIP_BUILT_CHECK=1` | skip the "dist/ is current" unit test (the core and every show and helper file) |
+| `SF_SKIP_BUILT_CHECK=1` | skip the "dist/ is current" unit checks (the core and every show and helper file, `npm run build:check`, and the names of the files in `dist/`) |
 | `SF_SEASON=<id>` | the files split by show (the conformance suites, `keep-clear-shows.test.mjs`, `phases.test.mjs`) check only that season (or several: `SF_SEASON=craciun-ro,paste-ro`; an unknown id is an error); phases' tests not about one show then run only with `SF_SHARED` |
 | `SF_SHARED=phases` | with `SF_SEASON`: phases also runs its tests not about one show (the shard plan sets it in one shard) |
 | `SF_PREBUILT=1` | browser tests and `npm run test:shard`: the test builds are written already, so nothing builds them again (the local full run writes them once and sets it for every shard) |
