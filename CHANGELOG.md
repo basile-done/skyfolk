@@ -42,6 +42,14 @@ Fixed:
 - **Decorations on a scroll:** with a GPU, their fade out could start late and
   be cut short by the return, leaving them faintly in place; they now fade
   out fully before coming back (#77).
+- **Sf. Maria:** the lighthouse in fog now sweeps a long, wide, warm beam
+  with a steady glow round its lamp, easy to see on white cards; it turns
+  slowly, never flashes and stays clear of the weather strip.
+- **Sf. Andrei:** the wolves leave pairs of paw prints in the snow on the
+  cards; breath in the frost is a small outlined cloud that shows on a white
+  card too; on 2 December the last ghost really waves goodbye.
+- **Moș Nicolae:** on 4 December the child goes straight to the boots and
+  polishes a pair on every walk, with gold sparkles.
 
 ## 0.2.9
 
