@@ -1,6 +1,6 @@
-// Skyfolk 0.2.8, helper file "tiles": built from src/helpers/tiles.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.9, helper file "tiles": built from src/helpers/tiles.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.2.8";
+export const version = "0.2.9";
 export const family = "tiles";
 export default function (K) {
 "use strict";

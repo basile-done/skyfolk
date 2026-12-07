@@ -1,6 +1,6 @@
-// Skyfolk 0.2.8, show file "festa-da-coca-pt": built from src/seasons/festa-da-coca-pt.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.9, show file "festa-da-coca-pt": built from src/seasons/festa-da-coca-pt.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.8";
+export const version = "0.2.9";
 export const id = "festa-da-coca-pt";
 export const helpers = ["route","tiles"];
 export default function (K) {

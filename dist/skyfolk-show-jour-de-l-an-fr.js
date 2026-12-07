@@ -1,6 +1,6 @@
-// Skyfolk 0.2.8, show file "jour-de-l-an-fr": built from src/seasons/jour-de-l-an-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.2.9, show file "jour-de-l-an-fr": built from src/seasons/jour-de-l-an-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.8";
+export const version = "0.2.9";
 export const id = "jour-de-l-an-fr";
 export const helpers = ["midnight","sleigh","trail"];
 export default function (K) {
