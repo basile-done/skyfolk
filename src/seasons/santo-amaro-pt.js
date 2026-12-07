@@ -1,4 +1,4 @@
-// santo-amaro-pt: Santo Amaro (Madeira, 15 Jan; one day: the lapinha is taken down in the morning, its oranges, wheat and greenery packed into a box; in the afternoon a neighbour with a broom on the shoulder knocks and the cupboard's last honey biscuits are "swept"; at dusk the last broa and the empty tin; at night the doors close and the broom leans by them)
+// santo-amaro-pt: Santo Amaro (Madeira, 15 Jan; one day: the lapinha is taken down in the morning, its oranges, wheat and greenery packed into a box; in the afternoon a neighbour, broom in hand, knocks and the cupboard's last honey biscuits are "swept"; at dusk the last broa and the empty tin; at night the doors close and the broom leans by them)
 //
 // "Varrer os armários": on Saint Amaro's day, the end of the Festa,
 // neighbours go from house to house, broom in hand, to finish the last
@@ -16,16 +16,17 @@ const SA_PAL = {
   I: "#8e9aa8", i: "#c9d2dc", V: "#3f7a5a", // the tin, its rim; the plain bottle
   X: "#c49a62", x: "#9a7444", // the cardboard box
   h: "#b88a4a", Y: "#e0b84a", Z: "#8a6a2a", // the broom: handle, straw, its binding
-  c: "#3d4b63", // the neighbour's cap
+  c: "#566a8c", // the neighbour's cap
 };
 const pal = (o) => ({ ...SA_PAL, ...o });
-const VIZ_P = pal({ N: PAL.a, P: "#5a6b4a", S: "#5a6b4a", J: PAL.w, L: "#3b3a40" });
-const DONA_P = pal({ N: "#3a2a22", P: "#7a3b52", S: "#7a3b52", J: PAL.w, L: "#3b3a40" });
+// hair, trousers, skirt and cap a step lighter than A Festa's, so they stay apart from a dark card
+const VIZ_P = pal({ N: PAL.a, P: "#5a6b4a", S: "#5a6b4a", J: PAL.w, L: "#56545e" });
+const DONA_P = pal({ N: "#6a4a36", P: "#7a3b52", S: "#7a3b52", J: PAL.w, L: "#5a5660" });
 
 // A grown-up facing right, after A Festa's townsfolk (rewritten here: a
 // show is its own file). o.w: the host (a woman, 18 × 21; else the
-// neighbour, 20 × 22, room behind for the broom's straw), dy: bent over,
-// legs [a, b] | "tuck", arm (a path from the shoulder), broom: "shoulder" |
+// neighbour, 20 × 22, room in front for the broom), dy: bent over,
+// legs [a, b] | "tuck", arm (a path from the shoulder), broom: "hand" |
 // "sweep" | "sweep2", munch: a full cheek, box: the cardboard box carried.
 const ARMS = {
   side: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4]], carry: [[1, 1], [2, 2], [3, 2], [4, 2]], hold: [[1, 1], [2, 2], [3, 2]],
@@ -34,9 +35,15 @@ const ARMS = {
   up: [[1, 0], [2, -1], [3, -2], [4, -3]], wave: [[1, 0], [2, -1], [2, -2], [2, -3], [2, -4], [2, -5]],
 };
 function person(o = {}) {
-  const w = !!o.w, ox = w ? 2 : 4, g = grid(w ? 18 : 20, w ? 21 : 22), [P, H] = pen(g), dy = o.dy || 0, X = (x) => x + ox;
+  const w = !!o.w, ox = w ? 2 : 4, g = grid(w ? 18 : 20, w ? 21 : 22), [P, H, V] = pen(g), dy = o.dy || 0, X = (x) => x + ox;
   // the broom first: whatever of the body stands in front of it hides it
-  if (o.broom === "shoulder") { line(g, 19, 11, 4, 3, "h"); H(0, 2, 0, "Y"); H(0, 3, 1, "Y"); H(0, 3, 2, "Y"); P(3, 3, "Z"); H(0, 1, 3, "Y"); }
+  // in the hand, head down and off the ground; with the hand busy, stood on its straw against him
+  if (o.broom === "hand") {
+    const up = (o.arm || "side") === "carry" ? 1 : 0, b = 17 - up;
+    if (up) line(g, 18, 5, 17, b - 1, "h"); else line(g, 14, 7, 16, b - 1, "h");
+    const c = up ? 17 : 16;
+    P(c, b, "Z"); H(c - 1, c + 1, b + 1, "Y"); H(c - 1, c + 2, b + 2, "Y"); H(c - 2, c + 2, b + 3, "Y"); H(c - 1, c + 2, b + 4, "Y");
+  }
   if (o.broom === "sweep" || o.broom === "sweep2") {
     const s = o.broom === "sweep2" ? 1 : 0;
     line(g, 14, 7, 17 - s, 17, "h"); H(16 - s, 18 - s, 18, "Z"); H(15 - s, 19 - s, 19, "Y"); H(14 - s, 19 - s, 20, "Y"); H(14 - s, 19, 21, "Y");
@@ -70,7 +77,7 @@ const W4 = [[-1, 1], [0, 0], [1, -1], [0, 0]];
 const sheet = (list) => { const s = list.map(person); return { frames: s.map((q) => q.rows), eyes: s.map((q) => q.eye) }; };
 // the neighbour: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 knock, 8-9 sweep, 10 munch, 11 reach, 12 wave
 function neighbour(broom) {
-  const b = broom ? "shoulder" : null, arm = broom ? "carry" : "side";
+  const b = broom ? "hand" : null, arm = broom ? "carry" : "side";
   return sheet([
     ...W4.map((legs) => ({ legs, arm, broom: b })), { legs: "tuck", arm, broom: b }, { legs: [-2, 2], arm, broom: b }, { arm, broom: b },
     { arm: "knock", broom: b }, { arm: broom ? "sweep" : "low", broom: broom && "sweep" }, { arm: broom ? "sweep" : "low", broom: broom && "sweep2" },
@@ -95,12 +102,12 @@ const DF = { stand: 6, carry: 7, bend: 9, up: 10, reach: 11, wave: 12, munch: 13
 const LAP_TOP = 4;
 const ORANGES = [[5, 20], [9, 20], [18, 20], [22, 20]], SAUCERS = [[7, 17], [19, 17], [10, 13], [16, 13]], BOX_AT = [35, 25];
 function lapinha(f) {
-  const g = grid(42, 34), [P, H] = pen(g), fruit = f <= 1, wheat = f <= 2;
+  const g = grid(42, 34), [P, H, V] = pen(g), fruit = f <= 1, wheat = f <= 2;
   for (let y = 26; y <= 30; y++) H(1, 27, y, y === 30 ? "u" : "W");
-  for (let x = 1; x <= 27; x += 2) P(x, 30, "W");
+  for (let x = 1; x <= 27; x += 2) { P(x, 30, "W"); if (x < 27) P(x + 1, 29, "u"); }
   H(1, 2, 26, "M"); H(26, 27, 26, "M");
   for (let y = 31; y <= 33; y++) { P(2, y, "b"); P(26, y, "b"); }
-  [[3, 25, 22], [6, 22, 18], [9, 19, 14]].forEach(([a, b, y0]) => { for (let y = y0; y < y0 + 4; y++) H(a, b, y, y === y0 + 3 ? "A" : "W"); });
+  [[3, 25, 22], [6, 22, 18], [9, 19, 14]].forEach(([a, b, y0]) => { for (let y = y0; y < y0 + 4; y++) H(a, b, y, y === y0 + 3 ? "A" : "W"); V(b, y0 + 1, y0 + 3, "A"); });
   for (let k = 0; k <= 120; k++) {
     const t = (Math.PI * k) / 120, x = Math.round(14 + 13 * Math.cos(t)), y = Math.round(25 - 20 * Math.sin(t));
     P(x, y, "K");
@@ -147,8 +154,11 @@ function cupboard(f) {
       V(17, 8, 13, "i"); V(16, 9, 12, "I"); // the lid, on its edge
       BROAS.slice(0, [0, 3, 2, 1, 1][f]).forEach(([x, y]) => { H(x, x + 2, y, "B"); H(x, x + 2, y + 1, "B"); P(x + 1, y, "q"); });
     } else {
-      [1, 2, 3, 3, 3, 2, 1].forEach((r, i) => { const y = 7 + i; H(11 - r, 11 + r, y, "I"); if (r > 1) H(12 - r, 10 + r, y, "k"); });
-      P(9, 8, "i"); P(8, 9, "i"); P(8, 10, "i"); P(16, 13, "B"); P(18, 13, "q");
+      // the tin on its side, its open mouth (dark inside a light rim) to the right, the lid flat beside it
+      for (let y = 10; y <= 13; y++) H(6, 12, y, y === 11 ? "i" : "I");
+      H(13, 15, 9, "i"); V(13, 10, 13, "i"); V(16, 10, 12, "i"); H(14, 15, 13, "i");
+      for (let y = 10; y <= 12; y++) H(14, 15, y, "k");
+      H(17, 20, 13, "I"); H(18, 19, 12, "i"); P(5, 13, "q");
     }
     H(6, 12, 26, "w"); P(5, 25, "w"); P(13, 25, "w");
     if (f <= 3) { H(8, 10, 22, "E"); for (let y = 23; y <= 25; y++) H(7, 11, y, "E"); P(8, 23, "q"); P(10, 23, "q"); P(9, 22, "q"); }
@@ -184,7 +194,7 @@ const art = (frames, o) => ({ frames, pal: SA_PAL, ...o }), over = (frames) => a
 const shades = (sh, ox) => over(shadesOn(sh.frames, (g, i) => (sh.eyes[i] == null ? null : [sh.eyes[i], ox + 7, ox + 10])));
 const ART = {
   vizinho: art(VIZ.frames, { pal: VIZ_P }), vizinhoLivre: art(VIZ_FREE.frames, { pal: VIZ_P }), dona: art(DONA.frames, { pal: DONA_P }),
-  vizinhoSnow: over(snowTop(VIZ.frames, { rel: true })), vizinhoLivreSnow: over(snowTop(VIZ_FREE.frames, { rel: true })), donaSnow: over(snowTop(DONA.frames, { rel: true })),
+  vizinhoSnow: over(snowTop(VIZ.frames, { rel: true, skip: "YhZ" })), vizinhoLivreSnow: over(snowTop(VIZ_FREE.frames, { rel: true })), donaSnow: over(snowTop(DONA.frames, { rel: true })),
   vizinhoShades: shades(VIZ, 4), vizinhoLivreShades: shades(VIZ_FREE, 4), donaShades: shades(DONA, 2),
   lapinha: art(LAPINHA), armario: art(ARMARIO), janela: art(JANELA),
   ...Object.fromEntries(Object.entries(PROPS).map(([k, f]) => [k, art(f)])),
@@ -200,29 +210,30 @@ const sceneOf = (ctx) => SCENE_OF[cell(ctx)];
 const LAP_AT = { espreitar: 0, desmanchar: 0, visita: 4, ultima: 4, fechar: 4 };
 const CUP_AT = { espreitar: 0, desmanchar: 0, visita: 0, ultima: 0, fechar: 5 };
 function plan(ctx) {
-  const f = ctx.family, b = ctx.band, scene = sceneOf(ctx), wild = WILD(f), wet = f === "rain" || f === "storm";
+  const f = ctx.family, b = ctx.band, scene = sceneOf(ctx), wild = WILD(f);
   return {
-    scene, wild, wet, lap: LAP_AT[scene], cup: CUP_AT[scene],
-    broas: wild ? 1 : 2, cake: !wild, shake: wet, appear: f === "fog",
+    scene, wild, lap: LAP_AT[scene], cup: CUP_AT[scene],
+    broas: wild ? 1 : 2, cake: !wild, shake: f === "rain" || f === "storm", appear: f === "fog",
     lit: lampsLit(ctx), mist: b === "freezing" || b === "cold" || f === "snow",
-    look: skyLook(ctx), hurry: !!LOOKS.of(ctx).hurry, slip: !!LOOKS.of(ctx).slip,
+    slip: !!LOOKS.of(ctx).slip,
     main: scene === "desmanchar" ? "lapinha" : "armario",
   };
 }
 const windowOf = (P) => (P.mist ? 2 : 0) + (P.lit ? 1 : 0);
 
 // ---- the house: one card, the stand on its left, the cupboard on its right
-const BOTH = 340, ONE = 190, GAP = 4;
+// GAP: between the cupboard and the window, on the host's side: room for her to stand clear of it
+const BOTH = 280, ONE = 190, GAP = 34;
 const cupW = (S) => S.janela.w + GAP + S.armario.w;
 function houseCard(run, st) {
-  const cards = DECOR.forPass(run.owner), own = ownCard(run), o = { room: 76, own };
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), o = { room: 76, own };
   for (const need of [BOTH, ONE]) {
     const c = pickCard(cards, need, { ...o, avoid: st.last ? [st.last] : [] }) || pickCard(cards, need, o);
     if (c) return c;
   }
   return null;
 }
-const deco = (run, spec, el) => run.decorate({ zone: "centre-top", inset: 4, sink: 2, pick: (cs) => cs.filter((c) => c.el === el), grow: fadeIn, leave: fadeOut, ...spec });
+const deco = (run, spec, el) => run.decorate({ zone: "centre-top", inset: 4, sink: 2, pick: onCardEl(el), grow: fadeIn, leave: fadeOut, ...spec });
 // wr: the window on the right of the cupboard (on the host's side, so the
 // neighbour's broom never stands in front of it)
 function setHouse(run, S, P, card, wr) {
@@ -275,9 +286,9 @@ async function leave(X, a, dir) {
   return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
 }
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 260));
-const mouthOf = (a) => onActor(a, [30, 13]);
+const mouthOf = (a, host) => onActor(a, [host ? 26 : 30, 13]);
 async function eat(X, a, sp, from) {
-  const { C, S, run } = X, m = mouthOf(a);
+  const { C, S, run } = X, m = mouthOf(a, a === X.host);
   await $(C.toss(sp, 0, from, m, 16, 650));
   C.pose(a, a === X.host ? DF.munch : VF.munch);
   await $(C.wait(500));
@@ -309,13 +320,12 @@ function routeTo(run, el, side) {
   if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
   return { legs: legs.slice(0, k + 1), k };
 }
-async function atHouse(X0, card, act) {
+async function atHouse(X0, act) {
   const { run, side, P, r } = X0, look = LOOKS.of(X0.ctx), k0 = look.hurry ? LOOKS.HURRY : 1;
-  if (!r) return stroll(X0, look);
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => {
     const L = legs[r.k], d = legDir(L), X = { ...X0, C, legs, k: r.k, L, d, look, slip: P.slip };
     stretchLeg(L, L.x0 - d * 200, L.x1 + d * 200, 8);
-    await safe(() => act(X));
+    await act(X);
   });
 }
 // the walk in along the route to x on the house's leg (one slip on ice, on an earlier leg)
@@ -334,13 +344,13 @@ async function arrive(X, x) {
 function places(X) {
   const { S, h, L, d } = X, cx = cupCx(h.cup, S), half = S.armario.w / 2;
   if (cx == null) return null;
-  return { cx, viz: onLeg(L, cx - d * (half + 10)), host: onLeg(L, cx + d * (half + 6)) };
+  return { cx, viz: onLeg(L, cx - d * (half + 14)), host: onLeg(L, cx + d * (half + 6)) };
 }
 
 // ---- the scenes
 const SCENES = {
   // small hours and dawn: the host looks in on the full cupboard; the stand is still dressed
-  espreitar: (X0) => atHouse(X0, X0.card, async (X) => {
+  espreitar: (X0) => atHouse(X0, async (X) => {
     const { C, S, h } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona"));
@@ -358,7 +368,7 @@ const SCENES = {
     return $(leave(X, host, X.d));
   }),
   // morning: the lapinha comes down, one thing at a time into the box
-  desmanchar: (X0) => atHouse(X0, X0.card, async (X) => {
+  desmanchar: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, L, run } = X, d = h.lap;
     if (!firstBox(d)) return;
     const host = (X.host = actor(X, "dona")), bx = boxCx(d), x = onLeg(L, bx + 26);
@@ -379,12 +389,12 @@ const SCENES = {
     await hold(X, host, DF.bend, 900, -1);
     await fadeFrame(run, d, 4, 600);
     await hold(X, host, DF.stand, 1400, -1);
-    if (X.P.look === "palm" || X.P.look === "nod") nod(run, host);
+    nod(run, host);
     await $(C.wait(700));
     return $(leave(X, host, 1));
   }),
   // afternoon: the visit; the broom sweeps the shelf, the broas go one by one
-  visita: (X0) => atHouse(X0, X0.card, async (X) => {
+  visita: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, P, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona")), viz = (X.viz = actor(X, "vizinho"));
@@ -414,7 +424,7 @@ const SCENES = {
     return $(Promise.all([leave(X, viz, -X.d), C.wait(400).then((ok) => ok && leave(X, host, X.d))]));
   }),
   // dusk: the last broa; both reach, the broom gets there first; the empty tin; the crumbs swept off the edge
-  ultima: (X0) => atHouse(X0, X0.card, async (X) => {
+  ultima: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, L, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona")), viz = (X.viz = actor(X, "vizinho"));
@@ -432,16 +442,17 @@ const SCENES = {
     await $(C.hold([[host, DF.stand, -X.d], [viz, VF.stand, X.d]], 900, 900));
     bob(run, viz, [0, -2, 0, -2, 0], 700); bob(run, host, [0, -2, 0, -2, 0], 700);
     await $(C.wait(800));
-    // the crumbs off the card's edge, behind the neighbour
+    // the crumbs off the card's edge: back along the card to its end, a sweep, the puff over the edge
+    await $(C.walk(viz, L, onLeg(L, L.x0 + X.d * 14)));
     await hold(X, viz, VF.sweep, 1000, -X.d);
-    puff(run, viz.x - X.d * 22, L.y - 2, { n: 5, spread: 8, colour: SA_PAL.B, dx: -X.d * 6, dy: 4 });
+    puff(run, viz.x - X.d * 26, L.y - 2, { n: 5, spread: 8, colour: SA_PAL.B, dx: -X.d * 8, dy: 6 });
     await $(C.wait(700));
     C.pose(viz, 6, X.d);
     await $(C.wait(800));
     return $(Promise.all([leave(X, viz, -X.d), C.wait(500).then((ok) => ok && leave(X, host, X.d))]));
   }),
   // the evening: the last call finds the tin empty; the doors close, the broom leans by them, the neighbour goes home
-  fechar: (X0) => atHouse(X0, X0.card, async (X) => {
+  fechar: (X0) => atHouse(X0, async (X) => {
     const { C, S, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona")), viz = (X.viz = actor(X, "vizinho"));
@@ -465,12 +476,13 @@ const SCENES = {
     return $(Promise.all([leave(X, viz, -X.d), C.wait(900).then((ok) => ok && leave(X, host, X.d))]));
   }),
 };
-// No card to stand on: the neighbour walks along the bottom of the screen
-// with the broom on the shoulder (in the morning, the host with the box).
+// No card to stand on: one of them walks along the bottom of the screen
+// (until the morning the host, then with the box; from the afternoon the
+// neighbour, the broom in hand).
 function stroll(X0, look) {
-  const { run, side, P, S } = X0;
+  const { run, side, P } = X0, host = P.scene === "espreitar" || P.scene === "desmanchar";
   return castPass(run, { side, legs: null }, async (C) => {
-    const X = { ...X0, C, look }, a = actor(X, P.scene === "desmanchar" ? "dona" : "vizinho");
+    const X = { ...X0, C, look }, a = actor(X, host ? "dona" : "vizinho");
     if (P.scene === "desmanchar") a.carry = DF.carry;
     await C.stroll(a, side, 11000);
   });
@@ -481,12 +493,13 @@ async function show(run, ctx) {
   const S = sprites(), st = run.sa || (run.sa = { seq: 0, last: null });
   const seq = st.seq++, P = plan(ctx), side = seq % 2 ? -1 : 1, X0 = { run, S, ctx, P, st, side };
   if (!(await run.settle(1500))) return;
+  // the house on a decoration's card; on a stand-in (no character may go there) it stays up while the stroll plays
   const card = houseCard(run, st), r = card && routeTo(run, card.el, side);
-  if (!r) { await stroll(X0, LOOKS.of(ctx)); return run.sleep(1200); }
+  if (!card) { await stroll(X0, LOOKS.of(ctx)); return run.sleep(1200); }
   st.last = card.el;
-  const h = setHouse(run, S, P, card, legDir(r.legs[r.k]) > 0);
+  const h = setHouse(run, S, P, card, r ? legDir(r.legs[r.k]) > 0 : side > 0);
   try {
-    await SCENES[P.scene]({ ...X0, card, h, r });
+    await (r ? SCENES[P.scene]({ ...X0, card, h, r }) : stroll(X0, LOOKS.of(ctx)));
     await run.sleep(1200);
   } finally {
     for (const d of Object.values(h)) if (d && !d.dead) DECOR.retire(d);

@@ -3,7 +3,7 @@
 // visit in the afternoon (the neighbour with the broom, the cupboard opened,
 // the broas going one by one), the last broa and the tipped tin at dusk, the
 // broom leaned by the shut doors in the evening, the umbrella in the rain,
-// the lit window at night, a phone, no cards, and the real date with the
+// the window lit at night and misted in snow, a phone, no cards, and the real date with the
 // show switched on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -84,7 +84,24 @@ describe("Santo Amaro", () => {
     await until(p, () => __seen("vizinho").some((a) => a.querySelector("img.st").getAttribute("src") === __url("vizinhoLivre")), null, 5000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
-  h.test("rain: the neighbour comes under an umbrella, the broom still on the shoulder", async (p) => {
+  h.test("snow by day: the window beside the cupboard misted, not lit", async (p) => {
+    await install(p);
+    await until(p, () => __decoF("armario", "janela") != null, null, 15000);
+    assert.equal(await p.evaluate(() => __decoF("armario", "janela")), 2);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon" }), timeout: 60000 });
+
+  h.test("snow in the evening: the window misted and lit; with the broom set down the snow on the neighbour follows the sheet without it", async (p) => {
+    await install(p);
+    await until(p, () => __decoF("armario", "janela") != null, null, 15000);
+    assert.equal(await p.evaluate(() => __decoF("armario", "janela")), 3);
+    await until(p, () => __seen("vizinho").some((a) => a.querySelector("img.st").getAttribute("src") === __url("vizinhoLivre")), null, 45000);
+    assert.equal(await p.evaluate(() => {
+      const a = __seen("vizinho").find((q) => q.querySelector("img.st").getAttribute("src") === __url("vizinhoLivre")), snow = a && a.querySelector('[data-look="snow"]');
+      return snow && snow.getAttribute("src") === __url("vizinhoLivreSnow");
+    }), true);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("rain: the neighbour comes under an umbrella, the broom still in hand", async (p) => {
     await install(p);
     await until(p, () => __seen("vizinho").some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
     assert.equal(await p.evaluate(() => __seen("vizinho")[0].querySelector("img.st").getAttribute("src") === __url("vizinho")), true);
@@ -93,8 +110,8 @@ describe("Santo Amaro", () => {
   h.test("the small hours: the host looks in on the full cupboard; the stand still dressed", async (p) => {
     await install(p);
     await until(p, () => __decoF("armario", "armario") === 1 && __seen("dona").length === 1, null, 30000);
-    const lap = await p.evaluate(() => (T.decor("lapinha").length ? __decoF("lapinha", "lapinha") : 0));
-    assert.equal(lap, 0);
+    assert.equal(await p.evaluate(() => T.decor("lapinha").length > 0), true, "the stand beside the cupboard on the desktop");
+    assert.equal(await p.evaluate(() => __decoF("lapinha", "lapinha")), 0);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
   h.test("a phone: the visit plays on one card", async (p) => {

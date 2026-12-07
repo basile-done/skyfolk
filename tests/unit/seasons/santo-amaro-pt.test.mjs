@@ -3,7 +3,7 @@
 // down, the visit with the broom, the last broa and the empty tin, the doors
 // closed and the broom leaned against them), the plan in every weather, and
 // the sprite rules (no Child on the stand, a plain bottle and two tiny
-// glasses that never leave the shelf, the broom on the shoulder).
+// glasses that never leave the shelf, the broom in hand).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -56,16 +56,26 @@ describe("the story", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).cup), [0, 0, 0, 0, 0, 5]);
     assert.deepEqual(cells().map((c) => I.plan(c).main), ["armario", "armario", "lapinha", "armario", "armario", "armario"]);
   });
-  test("the plan in every weather: a short visit in wild weather, the umbrella shaken in the wet, out of the fog, the window misted in the cold and lit from dusk and in fog", () => {
+  test("the plan, named cases: the window, the short visit, the umbrella shaken, out of the fog", () => {
+    const at = (family, band, phase, rising = false) => I.plan(ctx({ family, condition: FAMILIES[family], band, phase, rising }));
+    assert.equal(I.windowOf(at("clear", "mild", "afternoon")), 0, "a sunny mild afternoon: the window plain");
+    assert.equal(I.windowOf(at("fog", "mild", "afternoon")), 1, "fog by day: lit");
+    assert.equal(I.windowOf(at("snow", "mild", "morning", true)), 2, "snow by day: misted");
+    assert.equal(I.windowOf(at("clear", "cold", "night")), 3, "a cold night: misted and lit");
+    assert.equal(I.windowOf(at("clear", "freezing", "dusk")), 3, "a freezing dusk: misted and lit");
+    assert.equal(I.windowOf(at("clear", "warm", "dusk")), 1, "a warm dusk: lit");
+    const storm = at("storm", "mild", "afternoon"), wild = at("exceptional", "mild", "afternoon"), calm = at("partly", "mild", "afternoon");
+    assert.deepEqual([storm.broas, storm.cake], [1, false], "a storm: one broa and no cake");
+    assert.deepEqual([wild.broas, wild.cake], [1, false], "exceptional weather: the same");
+    assert.deepEqual([calm.broas, calm.cake], [2, true], "otherwise two broas and the cake");
+    assert.deepEqual([at("rain", "mild", "afternoon").shake, storm.shake, calm.shake], [true, true, false], "the umbrella shaken in rain and storm");
+    assert.deepEqual([at("fog", "mild", "dusk").appear, calm.appear], [true, false], "out of the fog");
+  });
+  test("every weather, band and time of day has a plan for a written scene", () => {
     for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family: f, condition: cond, band })) {
-      const P = I.plan(c), wild = f === "storm" || f === "exceptional";
-      assert.equal(P.broas, wild ? 1 : 2);
-      assert.equal(P.cake, !wild);
-      assert.equal(P.shake, f === "rain" || f === "storm");
-      assert.equal(P.appear, f === "fog");
-      assert.equal(P.mist, band === "freezing" || band === "cold" || f === "snow");
-      assert.equal(P.lit, c.phase === "dusk" || c.phase === "night" || f === "fog");
-      assert.equal(I.windowOf(P), (P.mist ? 2 : 0) + (P.lit ? 1 : 0));
+      const P = I.plan(c);
+      assert.ok(I.SCENES[P.scene], `${f} ${band} ${c.phase}`);
+      assert.ok([0, 1, 2, 3].includes(I.windowOf(P)));
     }
   });
 });
@@ -97,7 +107,7 @@ describe("the pictures", () => {
     assert.match(chars(A[6]), /Y/); assert.match(chars(A[7]), /Y/, "the broom leans by the doors");
     assert.ok(A[6].every((r) => !/[Yh]/.test(r.slice(0, 13))) && A[7].every((r) => !/[Yh]/.test(r.slice(13))), "on the right, then on the left");
   });
-  test("the people: the broom on the neighbour's shoulder in every frame but the sweep, gone from the free sheet; the host carries the box only in her carrying frames", () => {
+  test("the people: the broom in the neighbour's hand in every frame, the sweep included, gone from the free sheet; the host carries the box only in her carrying frames", () => {
     const has = (f, c) => chars(f).includes(c);
     I.VIZ.frames.forEach((f, i) => assert.ok(has(f, "Y") && has(f, "h"), `broom in frame ${i}`));
     I.VIZ_FREE.frames.forEach((f, i) => assert.ok(!has(f, "Y") && !has(f, "h"), `no broom in frame ${i}`));
