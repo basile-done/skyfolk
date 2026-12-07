@@ -160,7 +160,8 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     else assert.equal(s.region, undefined, "an everyday show has no region");
     assert.match(String(s.since), /^\d+\.\d+\.\d+$/, "since: the release the show first shipped in");
     assert.ok(typeof s.about === "string" && s.about.length >= 20 && s.about.length <= 240, "about: one or two sentences on what the day is");
-    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "about", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    if (s.aka !== undefined) assert.ok(Array.isArray(s.aka) && s.aka.length >= 1 && s.aka.length <= 6 && s.aka.every((a) => typeof a === "string" && a.length >= 2 && a.length <= 40 && a !== s.name), "aka: 1 to 6 other names in the holiday's own language");
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "about", "aka", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 

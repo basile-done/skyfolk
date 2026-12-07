@@ -5,7 +5,7 @@ export const id = "boboteaza";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, sharedArt, snowTop, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, sharedArt, snowTop, sweat } = K;
 { // the show's own code
 // boboteaza: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river for the wooden cross (the winner holds it up, the others clap) and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -874,6 +874,7 @@ defineSeason({
   name: "Boboteaza",
   since: "0.1.0",
   about: "Boboteaza, on 6 January, is the Orthodox Epiphany and often the coldest time of the year. Young men dive into icy water for a wooden cross, and the next day everyone named Ion has a name day.",
+  aka: ["Botezul Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(1, 6, 1, 7),
   region: "nationwide",

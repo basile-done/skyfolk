@@ -601,6 +601,7 @@ defineSeason({
   name: "Rusalii",
   since: "0.1.0",
   about: "Rusalii is the Orthodox Pentecost, fifty days after Easter. Green branches hang at the gates, and troupes of Călușari dance their leaping dance with bells and sticks.",
+  aka: ["Cincizecimea"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(49, 2), // Pentecost Sunday and Monday (both public holidays in Romania)
   region: "nationwide",

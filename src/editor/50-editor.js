@@ -1,8 +1,13 @@
 // ---------------------------------------------------------------- the editor
-// Mounted by the shell (card/30-editor.js) into its shadow root: one column
-// of sections (Weather, Shows with the calendars, the holiday list, the
-// everyday shows and the rhythm, Sky, Advanced) and a note for a device that
-// asks for reduced motion. The plain options are Home Assistant's form
+// Mounted by the shell (card/30-editor.js) into its shadow root: one column,
+// the most used first (docs/DECISIONS.md, "Visual editor"): Shows with its
+// switch and summary, the countries, the holiday list, the everyday shows;
+// then four fold-away sections (Rhythm, Weather, Sky, Advanced with Reset
+// all at its end), each saying in its closed header what is set, and
+// opening by itself when it holds a warning; a note for a device that asks
+// for reduced motion. The answer to a click appears where the click was;
+// the card in the dialog's preview repeats it under itself ("With these
+// settings", the panel below, drawn from this editor's live settings). The plain options are Home Assistant's form
 // (ha-form) with selector schemas, or the editor's own form when ha-form is
 // not there after 2 seconds; the lists are the editor's own. Every change is
 // one config-changed event with the whole configuration in canonical form
@@ -49,27 +54,28 @@ function formTag() {
 const EDITOR_CSS = `
 .ed{display:flex;flex-direction:column;gap:12px;color:var(--primary-text-color,CanvasText);font-size:var(--ha-font-size-m,14px)}
 section{border-bottom:1px solid var(--divider-color,GrayText);padding-bottom:12px}
-h3{margin:0 0 8px;font-size:var(--ha-font-size-l,16px);font-weight:500}
+h3{margin:0 0 4px;font-size:var(--ha-font-size-l,16px);font-weight:500}
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
-.agenda{list-style:none;margin:0 0 6px;padding:0}
-.agenda li{padding:2px 0}
-.agenda b{font-weight:500;margin-right:8px}
+h4{margin:14px 0 6px;font-size:inherit;font-weight:500}
 .warn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warning-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--secondary-background-color,Canvas)}
 .info{border-left-color:var(--primary-color,Highlight)}
-.lbl,.also,.note,.bad,.pend,.upn,.hint,.h{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
+.tl{margin:0;padding:0;border:0;background:none;color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px)}
+.lbl,.also,.note,.bad,.hint,.h{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .h{font-size:var(--ha-font-size-s,12px);margin:2px 0 8px}
-.lbl{color:var(--primary-text-color,CanvasText);font-weight:500}
-.pend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--primary-text-color,CanvasText)}
+.say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
-.cal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-md,8px)}
-.cal b{font-weight:500;min-width:7em}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--divider-color,GrayText)}
+.cal b{font-weight:500;overflow-wrap:anywhere}
+.cal .tg{padding:0 10px}
+.cal .tg[aria-pressed=true]{background:var(--primary-color,Highlight);border-color:var(--primary-color,Highlight);color:var(--text-primary-color,HighlightText)}
+.cal .rm{min-width:30px;padding:0 8px;color:var(--secondary-text-color,GrayText)}
 .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--primary-color,AccentColor);width:18px;height:18px;margin:0}
 select,input.n{font:inherit;color:inherit;background:var(--card-background-color,Canvas);border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-sm,6px);padding:4px 6px}
 input.n{width:4em}
-.add{display:flex;gap:8px;align-items:center;margin:6px 0}
+.add{display:block;margin:8px 0 0}
+.add select{color:var(--primary-color,LinkText);background:none;border:1px dashed var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:4px 12px;cursor:pointer}
 .flds{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 0}
 .flds label{display:flex;flex-direction:column;gap:2px}
 fieldset{border:0;margin:8px 0 0;padding:0}
@@ -77,8 +83,17 @@ legend{font-weight:500;padding:0;margin:0 0 4px}
 .unk ul{margin:0 0 8px;padding-left:18px}
 .unk li{display:flex;gap:8px;align-items:center;margin:2px 0}
 .ask{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rst{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--divider-color,GrayText)}
 pre{margin:0 0 8px;padding:8px 12px;overflow:auto;background:var(--secondary-background-color,Canvas);border-radius:var(--ha-border-radius-sm,4px);font-family:var(--ha-font-family-code,monospace);font-size:var(--ha-font-size-s,12px);user-select:all}
-details>summary{cursor:pointer;font-weight:500;padding:6px 0}
+details{border-bottom:1px solid var(--divider-color,GrayText);padding:0 0 4px}
+details>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:8px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";flex:none;align-self:center;width:6px;height:6px;margin:0 2px 0 4px;border:solid var(--secondary-text-color,GrayText);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+details[open]>summary::before{transform:rotate(45deg)}
+.st{font-weight:500}
+.sv{color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px);min-width:0;overflow-wrap:anywhere}
+.warned .sv{color:var(--warning-color,CanvasText);font-weight:500}
+details[open]>summary{margin-bottom:4px}
 [hidden]{display:none!important}
 `;
 
@@ -104,6 +119,41 @@ function wholeField(key, text, neg, onText) {
   return l;
 }
 
+// The panel "With these settings" (Editor.panel), under the card in the
+// dialog's preview: the card's look, a strip of the next 30 days (solid: the
+// day; pale: lead-up or afterglow; striped: takes turns; outlined: behind
+// another show), theme variables only.
+const PANEL_CSS = `
+:host{display:block;margin-top:8px}
+.wp{padding:12px 14px;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-card-border-radius,12px);background:var(--ha-card-background,var(--card-background-color,Canvas));color:var(--primary-text-color,CanvasText);font-size:var(--ha-font-size-s,13px)}
+h3{margin:0;font-size:var(--ha-font-size-m,15px);font-weight:500}
+h4{margin:12px 0 6px;font-size:inherit;font-weight:500}
+p{margin:6px 0 0}
+.mk,.ev,.none,.key,.ax{color:var(--secondary-text-color,GrayText)}
+.mk{margin:0;font-size:var(--ha-font-size-xs,11px)}
+.pk{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:10px 0 0;padding:6px 10px;border-left:3px solid var(--primary-color,Highlight);background:var(--secondary-background-color,Canvas);border-radius:var(--ha-border-radius-sm,6px)}
+button{font:inherit;color:var(--primary-color,LinkText);background:none;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-pill,999px);padding:2px 10px;min-height:28px;cursor:pointer}
+.ax,.cells{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1px}
+.ax{margin:0 0 2px 38%;font-size:var(--ha-font-size-xs,10px);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:2px 0}
+.nm{flex:0 0 37%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cells{flex:1 1 auto;min-width:0;background:var(--secondary-background-color,Canvas);border-radius:2px}
+.c{display:block;height:12px;border-radius:2px;box-sizing:border-box}
+.c.day{background:var(--primary-color,Highlight)}
+.c.near{background:var(--primary-color,Highlight);opacity:.35}
+.c.turns{background:repeating-linear-gradient(135deg,var(--primary-color,Highlight) 0 3px,transparent 3px 6px)}
+.c.behind{border:1px solid var(--primary-color,Highlight)}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--ha-font-size-xs,11px)}
+.key span{display:inline-flex;align-items:center;gap:4px}
+.key .c{width:14px;height:10px}
+.say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+`;
+
+// How long "Preview link copied." stays in its row.
+const COPIED_FOR = 4000;
+
 class Editor {
   constructor(shell) {
     this.shell = shell;
@@ -115,8 +165,18 @@ class Editor {
     this.h = null;
     this.forms = {};
     this.f = {}; // the holiday list's filters, as it reports them
-    this.pending = null; // { name, part } of a preview picked here
-    this.status = "";
+    this.pick = null; // the preview picked: { id, key, text }, drawn in its row
+    this.copied = null; // the last copy of a preview link: { id, text, link }, drawn in its row
+    this.copyTimer = 0;
+    // the pick ended (played, expired, cancelled, replaced): its line goes;
+    // an editor no longer on the page only clears the line in its lists
+    // (a full draw would reach the cards' panels for nothing)
+    this.ended = (key) => {
+      if (!this.pick || this.pick.key !== key) return;
+      this.pick = null;
+      if (this.shell.isConnected) this.render();
+      else for (const l of [this.hol, this.evd]) l.picked = null;
+    };
     this.key = null;
     this.asking = false; // "Reset all" waits for its confirm
     this.started = false;
@@ -124,38 +184,33 @@ class Editor {
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
       <section class="target" hidden><p class="warn info tg" role="status"></p><p class="warn tp" role="status" hidden></p><p class="yl" hidden></p><pre class="yaml" hidden></pre></section>
       <p class="warn rs" role="status" hidden></p>
-      <section class="weather"><h3></h3><p class="warn nw" role="status" hidden></p><p class="warn ns" role="status" hidden></p><div data-slot="weather"></div></section>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="hint" hidden></p><p class="bad" hidden></p>
         <div class="lists"><h4 class="tc"></h4><div class="cals"></div>
-          <label class="add"><span></span><select class="addsel"></select></label>
+          <label class="add"><select class="addsel"></select></label>
           <div class="unk" hidden><h4></h4><p class="h"></p><ul></ul></div>
-          <h4 class="th"></h4><h4 class="te"></h4><p class="pend" role="status" hidden><span></span><button type="button"></button></p>
-          <details class="up"><summary></summary><ul class="agenda"></ul><p class="upn"></p></details></div>
-        <details class="rh"><summary></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
+          <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
-      <details class="sky"><summary></summary><div data-slot="sky"></div></details>
-      <details class="adv"><summary></summary><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p></details>
-      <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div>
+      <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
+      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="sky"></div></details>
+      <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
+        <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
     const $ = (s) => r.querySelector(s);
-    $(".weather h3").textContent = tr("weather");
     $(".shows .t").textContent = tr("shows");
     this.editing = new Set(); // the forms being typed into: not handed their data back meanwhile
-    $(".tc").textContent = tr("calendars");
-    $(".add span").textContent = tr("addCountryLabel");
+    this.opened = new Set(); // the warnings that opened their section once (it stays as the user leaves it)
+    $(".tc").textContent = tr("countries");
     $(".addsel").setAttribute("aria-label", tr("addCountryLabel"));
     $(".unk h4").textContent = tr("notHere");
     $(".unk .h").textContent = tr("notHereHint");
     $(".th").textContent = tr("holidays");
     $(".te").textContent = tr("everydayShows");
-    $(".rh summary").textContent = tr("rhythm");
+    for (const [cls, key] of [[".rh", "rhythm"], [".weather", "weather"], [".sky", "sky"], [".adv", "advanced"]]) $(`${cls} .st`).textContent = tr(key);
     $(".rh .sw span").textContent = tr("label.breaks");
     $(".hb").textContent = tr("help.breaks");
     $(".hm").textContent = tr("help.whole", { lo: 1, hi: 99 });
-    $(".up summary").textContent = tr("comingUp", { n: UPCOMING });
-    $(".sky summary").textContent = tr("sky");
-    $(".adv summary").textContent = tr("advanced");
     $(".bands legend").textContent = tr("label.bands");
     $(".bands .h").textContent = tr("help.bands");
     $(".bo").textContent = tr("bandsOrder");
@@ -167,8 +222,6 @@ class Editor {
     $(".rst .ask > span").textContent = tr("resetAsk");
     $(".rst .yes").textContent = tr("resetYes");
     $(".rst .no").textContent = tr("keep");
-    $(".pend button").textContent = tr("cancel");
-    $(".pend button").addEventListener("click", () => { editorPreview(null); this.pending = null; this.status = ""; this.render(); });
     // the countries: "Add a country" (a native dropdown: typing a name finds it)
     const add = $(".addsel");
     add.addEventListener("change", () => { const c = add.value; add.value = ""; if (c) this.commit(CHANGE.follow(this.cfg, c, null, true)); });
@@ -180,20 +233,27 @@ class Editor {
     // Reset all, with an inline confirm; stored only on Save
     $(".ra").addEventListener("click", () => { this.asking = true; this.render(); $(".rst .no").focus(); });
     $(".rst .no").addEventListener("click", () => { this.asking = false; this.render(); $(".ra").focus(); });
-    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg)); });
+    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h)); $(".ra").focus(); });
     this.hol = document.createElement(NAMES.editorList);
     this.hol.dated = true;
     this.evd = document.createElement(NAMES.editorList);
     $(".th").after(this.hol);
     $(".te").after(this.evd);
-    this.hol.addEventListener("sf-toggle", (e) => this.commit(CHANGE.toggle(this.cfg, e.detail.id)));
-    this.evd.addEventListener("sf-toggle", (e) => this.commit(CHANGE.shows(this.cfg, { [e.detail.id]: !!e.detail.on })));
+    this.hol.addEventListener("sf-toggle", (e) => this.commit(CHANGE.toggle(this.cfg, e.detail.id), true));
+    this.evd.addEventListener("sf-toggle", (e) => this.commit(CHANGE.shows(this.cfg, { [e.detail.id]: !!e.detail.on }), true));
     this.hol.addEventListener("sf-filter", (e) => { this.f = e.detail.f; this.render(); });
     this.hol.addEventListener("sf-follow", () => { const g = filterGroup(this.cfg, this.f); if (g) this.commit(CHANGE.follow(this.cfg, g.calendar, g.half, !g.on)); });
     this.hol.addEventListener("sf-clear", () => this.commit(CHANGE.clear(this.cfg)));
     for (const l of [this.hol, this.evd]) {
       l.addEventListener("sf-preview", (e) => this.preview(e.detail.id, e.detail.part));
       l.addEventListener("sf-copy", (e) => this.copy(e.detail.id, e.detail.part));
+      l.addEventListener("sf-cancel", () => this.cancel());
+    }
+    // a pick made before this editor opened (the dialog opened again before it played): shown in its row
+    const live = editorPicked(this.ended);
+    if (live) {
+      const [id, part = "day"] = live.split(":"), s = byId(id);
+      if (s) this.pick = { id, key: live, ...this.pickText(s, part) };
     }
     formTag().then((tag) => this.makeForms(tag));
   }
@@ -248,10 +308,16 @@ class Editor {
   set hass(h) {
     this.h = h;
     for (const f of Object.values(this.forms)) f.hass = h;
-    // the lists depend on the locale, the date and the entities only
+    if (this.keyOf(h) !== this.key) this.render();
+  }
+
+  // What a new hass redraws for: the locale, the date and the entities (the
+  // lists), and what the weather entity gives (the Weather section's notes
+  // and header). Other state changes redraw nothing.
+  keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
-    const key = [localeOf(h), today(), ids].join("|");
-    if (key !== this.key) this.render();
+    const cfg = this.cfg || {};
+    return [localeOf(h), today(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -302,8 +368,11 @@ class Editor {
   }
 
   // A new configuration: kept, and handed to Home Assistant. A field being
-  // typed into is not redrawn (render leaves the focused field alone).
-  commit(next) {
+  // typed into is not redrawn (render leaves the focused field alone). Any
+  // change but a row's own tick (toggle) lets the holiday list forget the
+  // rows it kept in view after a tick: they belonged to the settings before.
+  commit(next, toggle = false) {
+    if (!toggle) this.hol.forget();
     if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
     this.cfg = next;
     this.send();
@@ -330,43 +399,116 @@ class Editor {
     return null;
   }
 
+  // What a pick says until the dialog closes: in its row (text: the name is
+  // on the row's line already), and in the announcement and the preview's
+  // panel (said: with the name).
+  pickText(s, part) {
+    const name = s.name || s.id, ev = isEveryday(s), word = tr(`partWord.${part}`);
+    return { text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
+  }
+
+  // The one polite announcement of the pick and the copy (the row shows them).
+  say(text) {
+    const el = this.root.querySelector(".say");
+    if (el) el.textContent = text;
+  }
+
+  // A preview picked: kept by the core until the dialog closes, its line in
+  // the row that was clicked (the one picked before goes).
   preview(id, part) {
     const s = byId(id);
     if (!s || this.previewOff()) return;
-    editorPreview(isEveryday(s) ? id : `${id}:${part}`);
-    this.pending = { name: s.name || id, part };
-    this.status = "";
+    const key = isEveryday(s) ? id : `${id}:${part}`;
+    editorPreview(key, this.ended);
+    this.pick = { id, key, ...this.pickText(s, part) };
+    this.say(this.pick.said);
     this.render();
   }
 
+  cancel() {
+    editorPreview(null);
+    this.pick = null;
+    this.say(tr("cancelled"));
+    this.render();
+  }
+
+  // "Copy preview link": the clipboard where the page has one (https or
+  // localhost), else, still inside the click, a hidden text field and the
+  // browser's copy command (plain http, where most homes run). If neither
+  // works, the row shows the link in a field, selected, to copy by hand.
+  // Nothing is stored and nothing is requested.
   copy(id, part) {
     const s = byId(id);
     if (!s) return;
     const link = previewLink(location.href, isEveryday(s) ? id : `${id}:${part}`);
-    const done = (text) => { this.status = text; this.render(); };
+    const shown = (ok) => {
+      clearTimeout(this.copyTimer);
+      const c = (this.copied = ok ? { id, text: tr("copied") } : { id, text: tr("copyHere"), link });
+      this.say(c.text);
+      if (ok) this.copyTimer = setTimeout(() => { if (this.copied === c) { this.copied = null; this.render(); } }, COPIED_FOR);
+      this.render();
+      if (!ok) for (const l of [this.hol, this.evd]) l.selectLink(id);
+    };
+    const clip = navigator.clipboard;
+    if (clip && typeof clip.writeText === "function") {
+      let p;
+      try {
+        p = Promise.resolve(clip.writeText(link));
+      } catch (e) {
+        p = Promise.reject(e);
+      }
+      p.then(() => shown(true), () => shown(this.copyByHand(link)));
+    } else shown(this.copyByHand(link));
+  }
+
+  // The copy without the clipboard: a text field out of sight holding the
+  // link, selected, document.execCommand("copy"), then removed; the focus
+  // goes back where it was. True when the browser says it copied.
+  copyByHand(link) {
+    let back = document.activeElement;
+    while (back && back.shadowRoot && back.shadowRoot.activeElement) back = back.shadowRoot.activeElement;
+    const t = document.createElement("textarea");
+    t.value = link;
+    t.readOnly = true;
+    t.tabIndex = -1;
+    t.setAttribute("aria-hidden", "true");
+    t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0";
+    this.root.append(t);
+    let ok = false;
     try {
-      navigator.clipboard.writeText(link).then(() => done(tr("copied")), () => done(link));
+      t.focus({ preventScroll: true });
+      t.select();
+      t.setSelectionRange(0, link.length);
+      // After a clipboard that refused (copy() above), some browsers refuse
+      // execCommand too: the click's gesture is over by then. It answers
+      // false, and the row shows the link in a field to copy by hand.
+      ok = document.execCommand("copy") === true;
     } catch (e) {
-      done(link); // no clipboard here: the link to copy by hand
+      ok = false;
     }
+    t.remove();
+    if (back && back.focus) back.focus({ preventScroll: true });
+    return ok;
   }
 
   render() {
     const r = this.root, $ = (s) => r.querySelector(s), cfg = this.cfg, h = this.h, g = gated(cfg);
-    this.key = [localeOf(h), today(), Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join()].join("|");
-    // the today card's editor: where the settings go
+    this.key = this.keyOf(h);
+    // the today card's editor: where the settings go (one small grey line
+    // when all is well; the box for the cases that need attention)
     const tgt = $(".target"), ro = this.ro, none = this.today && (!this.target || ro === "none" || ro === "strategy" || ro === "generated");
     tgt.hidden = !this.today;
     if (this.today) {
-      const t = this.target || { state: "none" };
+      const t = this.target || { state: "none" }, plain = !ro && t.state === "ok" && t.count <= 1 && t.here;
       $(".tg").textContent = ro ? tr(`target.${ro}`) : t.state !== "ok" ? tr("target.none") : t.count > 1 ? tr("target.many", { n: t.count }) : !t.here ? tr("target.other", { view: t.view.title }) : tr("target.ok");
+      $(".tg").className = plain ? "tg tl" : "warn info tg";
       $(".tp").hidden = !this.carried;
       $(".tp").textContent = tr("target.pending");
       $(".yaml").hidden = $(".yl").hidden = ro !== "yaml";
       if (ro === "yaml") $(".yaml").textContent = yamlText(canonical(cfg, Object.keys(cfg)));
     }
-    for (const s of [".weather", ".shows", ".sky", ".adv", ".rst"]) $(s).hidden = !!none;
-    if (none) return;
+    for (const s of [".shows", ".rh", ".weather", ".sky", ".adv"]) $(s).hidden = !!none;
+    if (none) return editorPanels();
     // settings an update reset
     // (named from the first configuration: the note stays after they are dropped)
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
@@ -384,12 +526,17 @@ class Editor {
     $(".lists").hidden = !sum;
     if (sum) {
       const n = today(), pvOff = this.previewOff();
-      // the country blocks
-      $(".cals").replaceChildren(...calendarBlocks(cfg).map((b) => this.block(b, off)));
+      // the countries: one compact row each; the focus stays on the button it was on
+      const cals = $(".cals"), had = r.activeElement && cals.contains(r.activeElement) ? r.activeElement : null, row = had && had.closest("[data-calendar]"), was = had && { calendar: row && row.dataset.calendar, half: had.dataset.half };
+      cals.replaceChildren(...calendarBlocks(cfg).map((b) => this.block(b, off)));
       const add = $(".addsel"), opts = addable(cfg);
-      add.replaceChildren(new Option(tr("addCountry"), ""), ...opts.map((o) => new Option(o.label, o.value)));
+      add.replaceChildren(new Option(tr("addCountryLabel"), ""), ...opts.map((o) => new Option(o.label, o.value)));
       add.disabled = off || !opts.length;
       $(".add").hidden = !opts.length;
+      if (was) {
+        const back = cals.querySelector(`[data-calendar="${was.calendar}"] [data-half="${was.half}"]`) || (add.hidden ? null : add);
+        if (back) back.focus();
+      }
       // what this version does not know
       const unk = unknowns(cfg);
       $(".unk").hidden = !unk.length;
@@ -409,16 +556,7 @@ class Editor {
       this.hol.group = filterGroup(cfg, this.f);
       this.hol.changes = sum.changed;
       this.evd.rows = everydayRows(cfg);
-      for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; }
-      // "Coming up": read-only, recomputed on every change
-      const up = comingUp(cfg, n, localeOf(h));
-      $(".agenda").replaceChildren(...up.map((x) => {
-        const li = document.createElement("li"), b = document.createElement("b");
-        b.textContent = x.when;
-        li.append(b, x.text);
-        return li;
-      }));
-      $(".upn").textContent = off ? tr("showsOff") : up.length ? tr("upHint") : tr("upNone", { n: UPCOMING });
+      for (const l of [this.hol, this.evd]) { l.disabled = off; l.previewOff = pvOff; l.picked = this.pick; l.copied = this.copied; }
     }
     // the rhythm: the switch, and its two fields only while it is on
     const eff = effective(cfg), focused = r.activeElement;
@@ -432,49 +570,137 @@ class Editor {
     // Reset all
     $(".ra").hidden = this.asking;
     $(".rst .ask").hidden = !this.asking;
-    const pend = $(".pend"), text = this.status || (this.pending ? tr("pending", { name: this.pending.name, part: tr(`partWord.${this.pending.part}`) }) : "");
-    pend.hidden = !text;
-    pend.querySelector("span").textContent = text;
-    pend.querySelector("button").hidden = !this.pending || !!this.status;
     const also = alsoYaml(cfg);
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    // what the card needs and Home Assistant does not have (only once hass is here)
-    const miss = missing(cfg, h);
+    // what the card needs and Home Assistant does not have (only once hass
+    // is here), and what the weather entity does not give
+    const miss = missing(cfg, h), notes = miss.weather ? [] : weatherNotes(cfg, h);
     $(".nw").hidden = !miss.weather;
     $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    const caps = $(".caps"), capText = notes.map((x) => x.text).join("|");
+    if (caps.dataset.t !== capText) {
+      caps.dataset.t = capText;
+      caps.replaceChildren(...notes.map((x) => Object.assign(document.createElement("p"), { className: "warn cap", textContent: x.text })));
+    }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
     $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
+    // the fold-away sections: what is set, in the closed header; a warning
+    // there instead, and the section opens by itself (once per warning)
+    const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
+    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
+    this.fold(".rh", rhythmValue(cfg), "");
+    this.fold(".weather", weatherValue(cfg, h), weatherWarn);
+    this.fold(".sky", skyValue(cfg), "");
+    this.fold(".adv", advancedValue(cfg), sunWarn);
+    editorPanels(); // the card in the dialog's preview follows
   }
 
-  // One country block: its name, the two switches, "Show in list".
+  // A fold-away section's closed header: its value, or its warning (⚠),
+  // which opens the section the first time it appears.
+  fold(sel, value, warn) {
+    const d = this.root.querySelector(sel), sv = d.querySelector(".sv");
+    sv.textContent = warn ? `⚠ ${warn}` : value;
+    d.classList.toggle("warned", !!warn);
+    if (warn && !this.opened.has(`${sel} ${warn}`)) {
+      this.opened.add(`${sel} ${warn}`);
+      d.open = true;
+    }
+  }
+
+  // One country's compact row: its name, the two halves as toggle buttons
+  // ("National 6", pressed: followed; both off removes the country, as the
+  // core's showsFollow does), and a remove button.
   block(b, off) {
-    const d = document.createElement("div"), name = document.createElement("b"), show = document.createElement("button");
+    const d = document.createElement("div"), name = document.createElement("b"), rm = document.createElement("button");
     d.className = "cal";
     d.dataset.calendar = b.calendar;
     name.textContent = b.name;
     d.append(name);
     for (const half of HALVES) {
-      const l = document.createElement("label"), c = document.createElement("input");
-      l.className = "sw";
-      c.type = "checkbox";
-      c.setAttribute("role", "switch");
-      c.dataset.half = half;
-      c.checked = b[half].on;
-      c.disabled = off;
-      c.setAttribute("aria-label", `${b.name}: ${tr(`half.${half}`, { n: b[half].n })}`);
-      c.addEventListener("change", () => this.commit(CHANGE.follow(this.cfg, b.calendar, half, c.checked)));
-      l.append(c, tr(`half.${half}`, { n: b[half].n }));
-      d.append(l);
+      const t = document.createElement("button"), text = tr(`half.${half}`, { n: b[half].n });
+      t.type = "button";
+      t.className = "tg";
+      t.dataset.half = half;
+      t.textContent = text;
+      t.setAttribute("aria-pressed", String(!!b[half].on));
+      t.setAttribute("aria-label", tr(`halfLabel.${half}`, { n: b[half].n, name: b.name }));
+      t.disabled = off;
+      t.addEventListener("click", () => this.commit(CHANGE.follow(this.cfg, b.calendar, half, !b[half].on)));
+      d.append(t);
     }
-    show.type = "button";
-    show.textContent = tr("showInList");
-    show.setAttribute("aria-label", `${tr("showInList")}: ${b.name}`);
-    show.addEventListener("click", () => this.hol.showCountry(b.calendar));
-    d.append(show);
+    rm.type = "button";
+    rm.className = "rm";
+    rm.dataset.half = "all";
+    rm.textContent = "✕";
+    rm.setAttribute("aria-label", tr("removeCountry", { name: b.name }));
+    rm.disabled = off;
+    rm.addEventListener("click", () => this.commit(CHANGE.follow(this.cfg, b.calendar, null, false)));
+    d.append(rm);
     return d;
+  }
+
+  // "With these settings": drawn by the card in the dialog's preview into
+  // slot (core: editorPanel), from this editor's live settings and pick, in
+  // memory; read-only but for Cancel preview. Under it: the card itself.
+  // Nothing is stored and nothing is requested; worked out again only when
+  // the settings, the pick, the day or the language changed.
+  panel(slot) {
+    const r = slot.shadowRoot || slot.attachShadow({ mode: "open" });
+    if (!r.firstChild) {
+      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
+      r.querySelector("h3").textContent = tr("withThese");
+      r.querySelector(".mk").textContent = tr("editOnly");
+      r.querySelector("h4").textContent = tr("comingUp", { n: UPCOMING });
+      r.querySelector(".wp").setAttribute("aria-label", tr("withThese"));
+      const cx = r.querySelector(".pk button");
+      cx.textContent = tr("cancelPreview");
+      cx.addEventListener("click", (e) => { e.stopPropagation(); this.cancel(); });
+      r.querySelector(".key").replaceChildren(...["day", "near", "turns", "behind"].map((k) => {
+        const x = document.createElement("span"), c = document.createElement("i");
+        c.className = `c ${k}`;
+        x.append(c, tr(`key.${k === "behind" ? "hidden" : k}`));
+        return x;
+      }));
+    }
+    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg);
+    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, n, locale, readable]);
+    if (slot.dataset.k === key) return;
+    slot.dataset.k = key;
+    const pk = r.querySelector(".pk");
+    pk.hidden = !this.pick;
+    pk.querySelector("span").textContent = this.pick ? this.pick.said : "";
+    const st = readable ? strip(this.cfg, n, locale) : { days: [], rows: [], free: 0, everyday: [], off: false };
+    const cells = (list) => list.map((c) => { const i = document.createElement("i"); i.className = c ? `c ${c.kind === "hidden" ? "behind" : c.kind}` : "c"; return i; });
+    // the days: a date every week over the strip
+    const f = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+    r.querySelector(".ax").replaceChildren(...st.days.filter((d, i) => i % 7 === 0).map((d, i) => {
+      const x = document.createElement("span");
+      x.textContent = f.format(DAY.date(d));
+      x.style.gridColumn = `${i * 7 + 1} / span 7`;
+      return x;
+    }));
+    r.querySelector(".st").replaceChildren(...st.rows.map((row) => {
+      const li = document.createElement("li"), nm = document.createElement("span"), strip1 = document.createElement("span"), say = document.createElement("span");
+      li.dataset.id = row.id;
+      nm.className = "nm";
+      nm.textContent = row.name;
+      nm.setAttribute("aria-hidden", "true");
+      strip1.className = "cells";
+      strip1.setAttribute("aria-hidden", "true");
+      strip1.append(...cells(row.cells));
+      say.className = "say";
+      say.textContent = row.text;
+      li.append(nm, strip1, say);
+      return li;
+    }));
+    const none = r.querySelector(".none");
+    none.hidden = st.off || !!st.rows.length || !readable;
+    none.textContent = tr("upNone", { n: UPCOMING });
+    r.querySelector(".ev").textContent = readable ? everydayLine(st) : "";
+    r.querySelector(".ax").hidden = r.querySelector(".key").hidden = !st.rows.length;
   }
 }
 
@@ -486,8 +712,8 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED,
+    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    missing, fold, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, comingUp, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

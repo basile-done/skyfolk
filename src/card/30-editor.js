@@ -64,6 +64,8 @@ class SkyfolkEditorShell extends HTMLElement {
   connectedCallback() {
     EDITOR.shells.add(this);
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    // back on the page (the dialog's Visibility tab and back): its panel too
+    if (this._ed) setTimeout(() => editorPanels(), 0);
     if (this._ed || this._loading) return;
     this._loading = true;
     this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>";
@@ -84,6 +86,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   disconnectedCallback() {
     EDITOR.shells.delete(this);
+    setTimeout(() => editorPanels(), 0); // the panel under the card in the dialog's preview goes with its editor
     // The today card's editor closed (Save or Cancel): a transient key the
     // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
     if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
@@ -99,36 +102,96 @@ class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
 }
 if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
+// "With these settings" (docs/DECISIONS.md, "Visual editor"): a Skyfolk
+// card or a today card draws the editor's panel under itself only in the
+// edit dialog's preview, and fails closed: a Skyfolk editor is open on the
+// page, the card sits inside Home Assistant's edit dialog (an ancestor,
+// through the shadow roots, named DIALOG.EDIT_TAG) and has no dashboard
+// above it (lovelaceOf; Home Assistant sets `preview` on every card in edit
+// mode, so that alone does not tell). Anything else (the card picker's
+// previews, a card on the dashboard) draws none. The card only gives it a
+// place, a box after its own in its shadow root; the editor file draws it
+// (Editor.panel) from its live settings, in memory. An editor that throws
+// there leaves the card as it is (one console line).
+const inEditDialog = (host) => ancestors(host).some((n) => n !== host && n.localName === DIALOG.EDIT_TAG);
+let panelWarned = false;
+function editorPanel(host) {
+  const r = host && host.shadowRoot;
+  let slot = host && host._sfWith;
+  if (!r || (!slot && !EDITOR.shells.size)) return;
+  let ed = null;
+  if (host.isConnected && inEditDialog(host) && !lovelaceOf(host)) for (const s of EDITOR.shells) if (s._ed && typeof s._ed.panel === "function") ed = s._ed;
+  if (!ed) {
+    if (slot) slot.remove();
+    host._sfWith = null;
+    return;
+  }
+  if (!slot || slot.parentNode !== r) {
+    slot = host._sfWith = document.createElement("div");
+    slot.className = "sf-with";
+    r.append(slot);
+  }
+  try {
+    ed.panel(slot);
+  } catch (e) {
+    if (!panelWarned) console.warn(`${NAMES.log}: the editor's panel could not be drawn (${e && e.message})`);
+    panelWarned = true;
+  }
+}
+// Every card that may draw it: when the editor changed, or closed.
+function editorPanels() {
+  for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
+}
+
 // A preview picked in the editor ("mos-nicolae:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open; tried again until it
-// has played, for at most two minutes from the pick, or until a cancel
-// (null). Once a window has started nothing is looked at or expires until it
-// ends (a long play_minutes, a dialog closed late): motion stays forced for
-// the whole window, and the force goes when play() resolves.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, WAIT: 120000, AGAIN: 10000 };
-function editorPreview(pick) {
-  const P = EDITOR_PICK, id = pick ? String(pick) : null;
+// has played, for at most two minutes, or until a cancel (null). The two
+// minutes count from the moment the last dialog and editor closed: while one
+// is open the pick waits without expiring. Once a window has started nothing
+// is looked at or expires until it ends (a long play_minutes, a dialog closed
+// late): motion stays forced for the whole window, and the force goes when
+// play() resolves. onEnd(pick), if given, is called once when that pick ends
+// (played, expired, cancelled or replaced), so the editor can clear its line.
+// gen counts the calls: a try started for an earlier call (even of the same
+// pick) that resolves late is ignored, so it can never leave a timer behind.
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
+function editorPreview(pick, onEnd = null) {
+  const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT });
+  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  if (end && was) {
+    try {
+      end(was);
+    } catch (e) { /* an editor already gone */ }
+  }
   if (!id) return;
-  const until = P.until;
+  let until = P.until;
   const look = () => {
+    if (P.gen !== gen) return;
+    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; } // the clock starts when they close
     if (Date.now() > P.until) return editorPreview(null);
-    if (Date.now() < P.next || DIALOG.open || EDITOR.shells.size || document.hidden || !SHOW.owner()) return;
+    if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs
     Object.assign(P, { timer: 0, next: Infinity, until: Infinity });
     SHOW.force = true; // the viewer asked for it: plays even with reduced motion
     const again = () => { // it could not play now: tried again later, until the pick's own deadline
-      if (P.pick !== id) return;
+      if (P.gen !== gen) return;
       SHOW.force = false;
       Object.assign(P, { next: Date.now() + P.AGAIN, until, timer: setInterval(look, 400) });
     };
     SHOW.play(id).then((ok) => {
-      if (P.pick !== id) return;
+      if (P.gen !== gen) return;
       if (ok) editorPreview(null);
       else again();
     }, again);
   };
   P.timer = setInterval(look, 400);
+}
+// The pick waiting now, or null; a newly opened editor shows it in its row,
+// and its onEnd replaces the one of the editor that picked it.
+function editorPicked(onEnd) {
+  const P = EDITOR_PICK;
+  if (P.pick && typeof onEnd === "function") P.onEnd = onEnd;
+  return P.pick;
 }

@@ -560,6 +560,7 @@ defineSeason({
   name: "Independence Day",
   since: "0.2.6",
   about: "The Fourth of July is the national holiday of the United States. Towns hold a parade in the morning, families have a cookout in the afternoon, and fireworks start when it gets dark.",
+  aka: ["Fourth of July", "July 4th"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["usa"],
   date: DATE.fixed(7, 4),
   region: "nationwide",

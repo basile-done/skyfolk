@@ -16,6 +16,24 @@
                         Assistant's (see below); window.haForm(slotName) is the
                         form of a slot, .fire(value) fires value-changed
     later=1             do not open the editor; window.openEditor() does
+    dialog=1            the editor inside a scrolling box of 560 x 620 px
+                        (window.box), standing in for Home Assistant's
+                        dialog; window.inView(el) says whether an element
+                        is wholly inside the visible area of every box that
+                        scrolls around it (the list's own, the dialog's, the
+                        window); every Escape keydown that reaches the box
+                        is kept in window.escapes
+    preview=1           with dialog=1: the dialog's two halves, as Home
+                        Assistant draws them (hui-dialog-edit-card): 1000 px
+                        wide or more, the editor column (window.box) and the
+                        preview column side by side, each scrolling by itself
+                        (100vh - 209 px high); narrower, one column, the
+                        preview under the editor, the dialog's body
+                        scrolling (window.dlg). The preview column holds the
+                        edited card (window.preview: the Skyfolk card, or the
+                        today card with today=1), outside any dashboard, at
+                        most 500 px wide, handed every config-changed as Home
+                        Assistant hands its preview the dialog's config
     today=1             the "what's on today" card's editor, on a mock
                         dashboard: a ha-panel-lovelace element holding a
                         Lovelace object ({ config: dash, mode, saveConfig },
@@ -151,7 +169,51 @@ window.addEventListener("value-changed", (e) => window.leaks.push(e.type));
 // Like hui-card-element-editor: the element lives in a shadow root.
 const host = document.createElement("div");
 host.attachShadow({ mode: "open" });
-document.body.appendChild(host);
+if (Q.get("dialog") === "1" && Q.get("preview") === "1") {
+  // hui-dialog-edit-card: two equal columns from 1000 px, each its own scroll box; one column below
+  const st = document.createElement("style");
+  st.textContent = `#dlg{display:flex;gap:24px;box-sizing:border-box;margin:20px auto;width:calc(100vw - 40px);max-width:1200px;padding:16px 24px;background:#fff;border:1px solid #ccc}
+    #dlg>div{flex:1 1 0;min-width:0;box-sizing:border-box}
+    #box,#pv{max-height:calc(100vh - 209px);overflow:auto}
+    #pv>*{display:block;max-width:500px;margin:0 auto}
+    @media (max-width:999px){#dlg{flex-direction:column;margin:0;width:100vw;height:100vh;overflow:auto;border:0;padding:12px 16px}#box,#pv{max-height:none;overflow:visible}#pv>*{max-width:390px}}`;
+  document.head.appendChild(st);
+  // named as Home Assistant's edit dialog: the panel is drawn only inside it
+  const dlg = document.createElement("hui-dialog-edit-card"), box = document.createElement("div"), pv = document.createElement("div");
+  dlg.id = "dlg";
+  box.id = "box";
+  pv.id = "pv";
+  box.appendChild(host);
+  dlg.append(box, pv);
+  document.body.appendChild(dlg);
+  window.dlg = dlg;
+  window.box = box;
+  window.pvBox = pv;
+  window.escapes = [];
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") window.escapes.push(e.composedPath()[0].localName); });
+} else if (Q.get("dialog") === "1") {
+  const box = document.createElement("div");
+  box.id = "box";
+  box.style.cssText = "width:560px;height:620px;overflow:auto;box-sizing:border-box;padding:16px 24px;margin:20px;border:1px solid #ccc;background:#fff";
+  box.appendChild(host);
+  document.body.appendChild(box);
+  window.box = box;
+  window.escapes = [];
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") window.escapes.push(e.composedPath()[0].localName); });
+} else document.body.appendChild(host);
+// Is el wholly inside the visible area of every element that scrolls around
+// it (across shadow roots) and of the window?
+window.inView = (el) => {
+  const r = el.getBoundingClientRect();
+  if (!r.width && !r.height) return false;
+  const inside = (b) => r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5 && r.left >= b.left - 0.5 && r.right <= b.right + 0.5;
+  for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) {
+    if (n.nodeType !== 1) continue;
+    const o = getComputedStyle(n).overflowY;
+    if ((o === "auto" || o === "scroll" || o === "hidden") && !inside(n.getBoundingClientRect())) return false;
+  }
+  return inside({ top: 0, left: 0, bottom: innerHeight, right: innerWidth });
+};
 window.host = host;
 window.openEditor = (cfg = CFG) => {
   const Card = customElements.get(TAG);
@@ -220,6 +282,16 @@ if (Q.get("today") === "1") {
     closed();
   };
   window.cancel = () => { window.ed.remove(); closed(); };
+}
+// The dialog's preview: the edited card, outside any dashboard, handed the dialog's config.
+if (window.pvBox) {
+  const tag = Q.get("today") === "1" ? TAG.replace("skyfolk-card", "skyfolk-today-card") : TAG;
+  const card = document.createElement(tag);
+  card.setConfig(Q.get("today") === "1" ? { type: `custom:${tag}` } : CFG);
+  card.hass = window.hass;
+  window.pvBox.appendChild(card);
+  window.preview = card;
+  window.addEventListener("config-changed", (e) => { card.setConfig(e.detail.config); card.hass = window.hass; });
 }
 if (Q.get("later") !== "1") window.openEditor();
 window.mockReady = true;

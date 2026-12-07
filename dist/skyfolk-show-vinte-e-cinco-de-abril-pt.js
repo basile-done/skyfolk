@@ -5,7 +5,7 @@ export const id = "vinte-e-cinco-de-abril-pt";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, bob, cast, castPass, defineSeason, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onActor, out, pinOn, puff, px, routeVia, setDecor, setFrame, shadesOn, shown, snowTop, stretchLeg, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, bob, cast, castPass, defineSeason, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onActor, out, pinOn, puff, px, routeVia, setDecor, setFrame, shadesOn, shown, snowTop, stretchLeg, sway, wearFrame, windOf } = K;
 { // the show's own code
 // vinte-e-cinco-de-abril-pt: 25 de Abril, red carnations and nothing else (Portugal, 25 April only: no lead-up, no afterglow; a grandfather, a child and a neighbour fill a jar on a windowsill at dawn, the child gives a carnation for the grandfather's buttonhole in the morning, the three walk the card tops with a carnation in hand in the afternoon, and at dusk the child's flower joins the jar as the window lights)
 //
@@ -586,6 +586,7 @@ defineSeason({
   name: "25 de Abril",
   since: "0.2.8",
   about: "On 25 April an almost bloodless coup ended Portugal's dictatorship, and soldiers put red carnations in their rifles. Each year crowds walk through Lisbon with a carnation on the lapel.",
+  aka: ["Dia da Liberdade"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   region: "nationwide",
   date: DATE.fixed(4, 25),

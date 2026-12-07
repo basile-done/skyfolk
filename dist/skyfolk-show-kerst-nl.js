@@ -5,7 +5,7 @@ export const id = "kerst-nl";
 export const helpers = ["route","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, breath, castPass, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, mirror, onLeg, out, puff, px, route, routeVia, shown, smallHours, snowTop, stamp, stretchLeg, sweat, treeOn, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, castPass, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, mirror, onLeg, out, puff, px, route, routeVia, shown, smallHours, snowTop, stamp, stretchLeg, sweat, treeOn, upperCards } = K;
 { // the show's own code
 // kerst-nl: Kerst, the Dutch Christmas, 25–26 Dec (lead-up 24 Dec: a parent carries the Christmas box from work over the cards, sets it down and opens it, tins and jars beside it, and the tree with its spike glows from dusk; 25 Dec the table laid by day and the long dinner by candlelight from dusk; 26 Dec a visit through a front door by day and the second dinner in the evening; 27 Dec the tree still up; 28 Dec the bare tree carried out, needles falling behind)
 //
@@ -326,6 +326,7 @@ defineSeason({
   name: "Kerst",
   since: "0.2.8",
   about: "The Netherlands keeps two Christmas days. The first is for a long family dinner at home, the second for visits and a second dinner.",
+  aka: ["Kerstmis"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["netherlands"],
   date: DATE.fixed(12, 25, 12, 26),
   region: "nationwide",

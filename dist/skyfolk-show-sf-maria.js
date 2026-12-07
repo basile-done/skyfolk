@@ -5,7 +5,7 @@ export const id = "sf-maria";
 export const helpers = ["church","route","sea"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SF, actorNamed, blank, bob, cardPass, cast, castPass, cruise, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, line, onLeg, out, plainCross, px, roofSnow, route, routeVia, seaOn, sharedArt, shown, snowTop, steadyGlowHtml, stretchLeg, sweat, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, SF, actorNamed, blank, bob, cardPass, cast, castPass, cruise, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, lazyArt, line, onLeg, out, plainCross, px, roofSnow, route, routeVia, seaOn, sharedArt, shown, snowTop, steadyGlowHtml, stretchLeg, sweat, windOf } = K;
 { // the show's own code
 // sf-maria: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
 //
@@ -995,6 +995,7 @@ defineSeason({
   name: "Sfânta Maria",
   since: "0.1.0",
   about: "On 15 August Romania keeps the feast of the Virgin Mary, with walks to the monasteries. The same day is Navy Day on the coast, with ships dressed in flags.",
+  aka: ["Adormirea Maicii Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(8, 15),
   region: "nationwide",

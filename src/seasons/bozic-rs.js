@@ -1326,6 +1326,7 @@ defineSeason({
   name: "Božić",
   since: "0.2.6",
   about: "Serbian Christmas falls on 7 January. A young oak branch is brought into the house with straw for the floor, and the first visitor of the morning stirs the fire for luck.",
+  aka: ["Божић"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   region: "nationwide",
   // 7–9 January (25–27 December of the Julian calendar), each feast day with

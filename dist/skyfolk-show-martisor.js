@@ -5,7 +5,7 @@ export const id = "martisor";
 export const helpers = ["trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, imgHtml, lazyArt, line, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, imgHtml, lazyArt, line, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //
@@ -985,6 +985,7 @@ defineSeason({
   name: "Mărțișor",
   since: "0.1.0",
   about: "On 1 March Romanians give each other a mărțișor, a small token on a red-and-white cord, to welcome spring. The first nine days belong to Baba Dochia, an old woman of legend who sheds a coat a day.",
+  aka: ["1 Martie"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),
   region: "nationwide",

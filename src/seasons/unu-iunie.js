@@ -894,6 +894,7 @@ defineSeason({
   name: "1 Iunie",
   since: "0.1.0",
   about: "1 June is Children's Day in Romania, a day off school for play outdoors. Kites, balloons, soap bubbles and chalk drawings fill the streets.",
+  aka: ["Ziua Copilului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(6, 1),
   region: "nationwide",
