@@ -17,6 +17,7 @@
 //                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-about-<id>.js, skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
+//                                         #    (--entries tests/fixtures/entries: with extra entries)
 //   node dev/build.mjs --single [--out f] # one file with every show inside, no editor (dev/build-preview.py only)
 //
 // The core, in this order (deterministic, by sorted file name in each folder):
@@ -67,6 +68,10 @@
 // opens that holiday's row (its summary). Every show of src/seasons/
 // has one (the build fails otherwise), so the core never asks for a file
 // that does not exist; a test-only season (--extra) has none.
+// Entries: entries/<id>.json, a show listed again under its own id, name,
+// date and parts (docs/DECISIONS.md, "Entries"; entryFacts below): no show
+// file, its facts in SHOW_FACTS after the shows', its own about file (the
+// build fails without it; a test-only entry, --entries, needs none).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,6 +84,8 @@ export const SRC = path.join(ROOT, "src");
 export const OUT = path.join(ROOT, "dist", "skyfolk.js");
 export const SELFTEST = path.join(ROOT, "dist", "skyfolk-selftest.js");
 export const FIXTURE_SEASONS = path.join(ROOT, "tests", "fixtures", "seasons");
+export const ENTRIES_SRC = path.join(SRC, "entries");
+export const FIXTURE_ENTRIES = path.join(ROOT, "tests", "fixtures", "entries");
 export const DEV_DIR = path.join(ROOT, "dist-dev");
 export const DEV_OUT = path.join(DEV_DIR, "skyfolk-dev.js");
 export const DEV_SELFTEST = path.join(DEV_DIR, "skyfolk-dev-selftest.js");
@@ -143,12 +150,12 @@ export const ABOUT_RULES = Object.freeze({
   summary: [120, 600], scene: [80, 500], weather: 200, title: 200, source: 200, url: 500,
   phases: ["small", "dawn", "morning", "afternoon", "dusk", "night"],
   weatherKeys: ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "freezing", "cold", "cool", "mild", "warm", "hot"],
-  match: ["part", "day", "toDay", "fromDay", "year"],
+  match: ["part", "day", "toDay", "fromDay", "year", "which"],
 });
 // Plain text: trimmed, one line, no markup.
 const plain = (t) => typeof t === "string" && t === t.trim() && !!t && !/[\n\r\t<>]/.test(t);
 // The problems of one about file's data (id: its file name; ids: the show
-// ids of the build) → [] when it is right. Checked: the keys, the lengths,
+// and entry ids of the build) → [] when it is right. Checked: the keys, the lengths,
 // plain text, every scene named in days exists and every scene is used, the
 // match fields, the weather keys. (Whether days covers every day and phase
 // of the show, and agrees with the show's code, is the unit tests' part:
@@ -158,7 +165,7 @@ export function aboutProblems(data, id, ids) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return ["the file holds one JSON object"];
   for (const k of Object.keys(data)) if (!["id", "summary", "days", "scenes", "weather", "sources"].includes(k)) bad(`unknown key ${k}`);
   if (data.id !== id) bad(`id is ${JSON.stringify(data.id)}, the file is ${id}`);
-  if (ids && !ids.includes(id)) bad(`${id} is not a show of this build (src/seasons/${id}.js)`);
+  if (ids && !ids.includes(id)) bad(`${id} is not a show of this build (src/seasons/${id}.js) nor an entry (src/entries/${id}.json)`);
   const len = (t, [lo, hi], what) => { if (!plain(t) || t.length < lo || t.length > hi) bad(`${what}: plain text of ${lo} to ${hi} characters, one line, no markup`); };
   len(data.summary, R.summary, "summary");
   const scenes = data.scenes && typeof data.scenes === "object" && !Array.isArray(data.scenes) ? data.scenes : null;
@@ -302,7 +309,7 @@ export const todayBody = (src, names) => `"use strict";\nconst { ${names.join(",
 // defineSeason records the spec instead of registering it. A season file
 // whose top level needs the page fails the build here.
 const PURE = ["core/00-version.js", "core/01-names.js", "core/20-art.js", "core/30-calendar.js", "core/80-seasons.js"];
-const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS"];
+const PURE_NAMES = ["VERSION", "NAMES", "PAL", "fr", "blank", "stamp", "dots", "mirror", "padTo", "pen", "snowTop", "UMBRELLA", "paint", "lazyArt", "SHARED_ART", "sharedArt", "DAY", "DATE", "CALENDAR", "orthodoxEaster", "westernEaster", "rule", "makeSeason", "factsOf", "PARTS", "SHOW_ALIASES", "CULTURES"];
 // A season's region (docs/DECISIONS.md, "A region for every holiday"),
 // checked here so the core need not: "nationwide" alone, or 1 to 6 names of
 // 1 to 40 characters, none twice; none for an everyday show. → the list
@@ -345,9 +352,13 @@ export function akaOf(spec) {
   if (new Set(list).size !== list.length || list.includes(spec.name)) throw bad("a name given twice, or the show's own name");
   return list;
 }
-export function seasonFacts(seasons) {
+// The pure parts of the core in a Node sandbox → { ctx, real (their names) }.
+function sandbox() {
   const ctx = vm.createContext({ console });
-  const real = vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" });
+  return { ctx, real: vm.runInContext(`${PURE.map((f) => read(path.join(SRC, f))).join("\n")}\n({ ${PURE_NAMES.join(", ")} })`, ctx, { filename: "core (facts sandbox)" }) };
+}
+export function seasonFacts(seasons) {
+  const { ctx, real } = sandbox();
   const nothing = new Proxy(function () {}, {
     get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === Symbol.iterator ? function* () {} : nothing),
     apply: () => nothing, construct: () => nothing,
@@ -370,6 +381,82 @@ export function seasonFacts(seasons) {
   // the other names of each show (akaOf), for the editor's search: not a
   // calendar fact of the core (the editor file gets them, SHOW_AKA)
   return Object.defineProperty(facts, "aka", { value: aka });
+}
+
+// ---- entries (docs/DECISIONS.md, "Entries"; dev/SEASONS.md, "An entry")
+// A show listed again in a calendar under its own name, date and parts: a
+// holiday of its own that plays the show's code. One file per entry,
+// entries/<id>.json (and, for the tests, more folders):
+//   { "id", "show", "name", "aka"?, "cultures", "region", "date": [rule, ...args],
+//     "parts"?, "since", "variant"? }
+// → [{ file, id, data }], sorted by id. A file that is not JSON fails here.
+export const ENTRY_KEYS = Object.freeze(["id", "show", "name", "aka", "cultures", "region", "date", "parts", "since", "variant"]);
+export function entryFiles(dirs = [ENTRIES_SRC]) {
+  const out = [];
+  for (const dir of dirs) if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
+    const file = path.join(dir, f);
+    let data;
+    try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { throw new Error(`${file}: not valid JSON (${e.message})`); }
+    out.push({ file, id: f.slice(0, -5), data });
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+// The calendar facts of each entry, checked like a show's (regionOf,
+// akaOf, sinceOf, its date through DATE and factsOf, its cultures), and
+// that its id is free (no show's, no old id of SHOW_ALIASES, no other
+// entry's), that its show is a dated show of this build (not an everyday
+// show, not an entry), and a variant is a short word. Its parts are its
+// own, or its show's when it gives none; its snow caps are its show's (the
+// caps belong to the show's scene). facts: the shows' (seasonFacts).
+// → the facts (with `show`, and `variant` when it has one), with .aka: the
+// entries' other names, for the editor's search.
+export function entryFacts(entries, facts) {
+  const { real } = sandbox(), aka = {}, seen = new Set();
+  const out = entries.map(({ file, id, data: e }) => {
+    const bad = (why) => new Error(`${path.relative(ROOT, file)}: ${why} (dev/SEASONS.md, "An entry")`);
+    if (!e || typeof e !== "object" || Array.isArray(e)) throw bad("one JSON object");
+    for (const k of Object.keys(e)) if (!ENTRY_KEYS.includes(k)) throw bad(`unknown key ${k}`);
+    if (e.id !== id) throw bad(`id is ${JSON.stringify(e.id)}, the file is ${id}`);
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) throw bad("the id: lower-case letters, digits and hyphens, from a letter (its own name plus its country's code)");
+    if (facts.some((f) => f.id === id)) throw bad(`the id ${id} is a show's`);
+    if (Object.hasOwn(real.SHOW_ALIASES, id)) throw bad(`the id ${id} is an old id of ${real.SHOW_ALIASES[id]} (SHOW_ALIASES)`);
+    if (seen.has(id)) throw bad(`two entries named ${id}`);
+    seen.add(id);
+    const show = facts.find((f) => f.id === e.show);
+    if (!show) throw bad(`show: ${JSON.stringify(e.show)} is not a show of this build`);
+    if (!show.date) throw bad(`show: ${e.show} is an everyday show; an entry plays a holiday's show`);
+    if (typeof e.name !== "string" || e.name !== e.name.trim() || !e.name || e.name.length > 60 || /[\n<>]/.test(e.name)) throw bad("name: plain text of 1 to 60 characters");
+    if (e.variant !== undefined && !(typeof e.variant === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(e.variant))) throw bad("variant: a short word the show reads, lower-case letters, digits and hyphens");
+    if (!Array.isArray(e.cultures) || !e.cultures.length) throw bad('cultures: the calendars it belongs to, e.g. ["serbia"]');
+    for (const c of e.cultures) if (!Object.hasOwn(real.CULTURES, c)) throw bad(`cultures: unknown calendar ${JSON.stringify(c)} (${Object.keys(real.CULTURES).join(", ")}: CULTURES in core/80-seasons.js)`);
+    if (e.region === undefined) throw bad('region: "nationwide", or the regions where it is kept');
+    const spec = { ...e, id };
+    regionOf(spec);
+    sinceOf(spec);
+    const names = akaOf(spec);
+    if (names) aka[id] = names;
+    const how = e.date;
+    if (!Array.isArray(how) || typeof how[0] !== "string" || how[0] === "custom" || !Object.hasOwn(real.DATE, how[0]) || typeof real.DATE[how[0]] !== "function") throw bad(`date: [rule, ...arguments], a rule of DATE as data (${Object.keys(real.DATE).filter((k) => k !== "custom").join(", ")})`);
+    let season, date;
+    try {
+      date = real.DATE[how[0]](...how.slice(1));
+    } catch (x) {
+      throw bad(`date: ${x.message}`);
+    }
+    // the rule gives whole days in a few years (["fixed", 7] gives none)
+    for (const y of [2024, 2025, 2026, 2027, 2028]) {
+      let occ;
+      try { occ = date.occ(y); } catch (x) { throw bad(`date: ${JSON.stringify(how)} fails in ${y} (${x.message})`); }
+      if (!Array.isArray(occ) || occ.some((o) => !o || !Number.isInteger(o.start) || !Number.isInteger(o.end) || o.end < o.start)) throw bad(`date: ${JSON.stringify(how)} gives no whole days in ${y}: check its arguments against DATE.${how[0]}`);
+    }
+    try {
+      season = real.makeSeason({ id, name: e.name, date, cultures: e.cultures, region: e.region, since: e.since, parts: e.parts === undefined ? show.parts : e.parts, show: e.show, ...(e.variant !== undefined ? { variant: e.variant } : {}), snowCaps: show.snowCaps });
+      return JSON.parse(JSON.stringify(real.factsOf(season)));
+    } catch (x) {
+      throw bad(x.message.replace(/^[^:]*: /, ""));
+    }
+  });
+  return Object.defineProperty(out, "aka", { value: aka });
 }
 
 // "+<short commit>" of the working tree, "-dirty" appended when it has
@@ -419,8 +506,9 @@ const mine = (files) => { const ch = files[0] && files[0].channel; return (n) =>
 // show (sorted, about: the show's id). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside (no show files; for dev/preview.html only);
-// aboutDir: the about files' folder (default src/about/; tests).
-export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC } = {}) {
+// aboutDir: the about files' folder (default src/about/; tests); entries:
+// more entry folders (tests), after src/entries/.
+export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC, entries: entryDirs = [] } = {}) {
   if (dev && stamp == null) stamp = gitStamp();
   const seasons = seasonFiles(extra);
   const ids = new Set();
@@ -428,14 +516,16 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
     if (ids.has(s.id)) throw new Error(`two season files named ${s.id}`);
     ids.add(s.id);
   }
-  // the about files, each checked (a file whose id is not a show of this build fails)
+  // the entries (checked with the shows' facts, below)
+  const entries = entryFiles([ENTRIES_SRC, ...entryDirs]);
+  // the about files, each checked (a file whose id is not a show or an entry of this build fails)
   const abouts = aboutFiles(aboutDir);
   for (const a of abouts) {
-    const bad = aboutProblems(a.data, a.id, [...ids]);
+    const bad = aboutProblems(a.data, a.id, [...ids, ...entries.map((e) => e.id)]);
     if (bad.length) throw new Error(`${path.relative(ROOT, a.file)}: ${bad.join("; ")} (dev/SEASONS.md, "The about file")`);
   }
   // every show of src/seasons/ has its about file (test-only seasons need none)
-  const without = seasons.filter((s) => path.dirname(s.file) === path.join(SRC, "seasons") && !abouts.some((a) => a.id === s.id)).map((s) => s.id);
+  const without = [...seasons.filter((s) => path.dirname(s.file) === path.join(SRC, "seasons")), ...entries.filter((e) => path.dirname(e.file) === ENTRIES_SRC)].filter((s) => !abouts.some((a) => a.id === s.id)).map((s) => s.id);
   if (without.length) throw new Error(`no about file for ${without.join(", ")}: each show has its src/about/<id>.json (dev/SEASONS.md, "The about file")`);
   // the ids, wrapped at 79 columns (a show file starts with its summary)
   const lines = [];
@@ -449,7 +539,9 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   // Two generated lines of the core: the calendar facts of every show
   // (core/80-seasons.js) and the toolkit handed to show files, the core
   // names they use (core/85-loader.js).
-  const facts = seasonFacts(seasons), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
+  // (the shows' facts, then the entries', after them)
+  const shown = seasonFacts(seasons), listed = entryFacts(entries, shown), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
+  const facts = Object.defineProperty([...shown, ...listed], "aka", { value: { ...shown.aka, ...listed.aka } });
   const words = [...core, ...Object.values(helpers).flat()];
   const kitNames = core.filter((n) => [...seasons, ...hfiles].some((s) => namesUsed(read(s.file), [n]).length));
   // and one of the editor file: the shows' other names (editor/20-config.js)
@@ -565,7 +657,7 @@ export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
 // like an install: the core, its show and helper files and a copy of the
 // self-test (the card loads them all from its own folder):
 //   tests/.build/skyfolk.js            the shipped set of seasons
-//   tests/.build/fixtures/skyfolk.js   + tests/fixtures/seasons/*
+//   tests/.build/fixtures/skyfolk.js   + tests/fixtures/seasons/* and tests/fixtures/entries/*
 //   tests/.build/dev/skyfolk-dev.js    the dev build (+ skyfolk-dev-selftest.js),
 //                                      stamped TEST_STAMP, not the commit: the
 //                                      test builds do not depend on git
@@ -580,7 +672,7 @@ export function writeTestBuilds() {
   };
   return {
     main: put(TEST_BUILD, {}),
-    fixtures: put(path.join(TEST_BUILD, "fixtures"), { extra: [FIXTURE_SEASONS] }),
+    fixtures: put(path.join(TEST_BUILD, "fixtures"), { extra: [FIXTURE_SEASONS], entries: [FIXTURE_ENTRIES] }),
     dev: writeDev(path.join(TEST_BUILD, "dev"), TEST_STAMP).main,
   };
 }
@@ -607,9 +699,10 @@ export function testBuilds() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const extra = args.flatMap((a, i) => (args[i - 1] === "--extra" ? [path.resolve(a)] : []));
+  const entries = args.flatMap((a, i) => (args[i - 1] === "--entries" ? [path.resolve(a)] : []));
   const kb = (t) => `${(Buffer.byteLength(t) / 1024).toFixed(1)} KB`;
   if (args.includes("--check")) {
-    const bad = staleFiles(path.dirname(OUT), buildFiles({ extra }));
+    const bad = staleFiles(path.dirname(OUT), buildFiles({ extra, entries }));
     console.log(bad.length ? `dist/ is stale (${bad.join(", ")}): run npm run build` : "dist/ is current");
     process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
@@ -619,11 +712,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show and helper files`);
   } else if (args.includes("--single")) {
-    const [f] = buildFiles({ extra, single: true }), out = opt("--out");
+    const [f] = buildFiles({ extra, entries, single: true }), out = opt("--out");
     if (!out) process.stdout.write(f.text);
     else { write(path.resolve(out), f.text); console.log(`wrote ${out} (${kb(f.text)}, every season inside; not a release file)`); }
   } else {
-    const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra });
+    const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra, entries });
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
     const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), abs = files.filter((f) => f.about), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;

@@ -199,6 +199,10 @@ export async function run(card, api, options = {}) {
     ensureShow();
   };
 
+  // The show file a season is played from: its own, or an entry's show's
+  // ("sanziene-ro, for ivanjdan-rs").
+  const showOf = (s) => (s.show ? `${s.show}, for ${s.id}` : s.id);
+
   // ---- the checks: [id, name, timeout ms, needs, fn(w)]; fn returns a detail
   // string (PASS), or throws fail(...) / skip(...). w(fn, ms) waits for fn().
   const checks = [
@@ -206,8 +210,8 @@ export async function run(card, api, options = {}) {
       const main = new URL(api.url), self = new URL(import.meta.url);
       if (api.SELFTEST_API !== API) throw fail(`API ${api.SELFTEST_API} in skyfolk.js, ${API} here: install both files of the same release (manual install: bump ?v=)`);
       if (main.search !== self.search) throw fail(`cache tags differ: card "${main.search}", self-test "${self.search}"`);
-      if (shown === false) throw fail(`the show file of ${season.id} or a helper file it needs did not load (missing next to the card, or of another version: install every file of the release; manual install: bump ?v=)`);
-      return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}${season ? `; show file of ${season.id} ${shown ? "loaded now" : "already loaded"}` : ""}`;
+      if (shown === false) throw fail(`the show file of ${showOf(season)} or a helper file it needs did not load (missing next to the card, or of another version: install every file of the release; manual install: bump ?v=)`);
+      return `${main.pathname}${main.search || " (no cache tag)"}; ${PAGE.title} ${api.VERSION || "?"}${(api.names && api.names.stamp) || ""}; self-test ${VERSION}${season ? `; show file of ${showOf(season)} ${shown ? "loaded now" : "already loaded"}` : ""}`;
     }],
     ["card", "Card configured, entities exist", 12000, [], async (w) => {
       if (!card._config) throw fail("card has no config");
