@@ -39,6 +39,10 @@ Fixed:
 - In Home Assistant's dark mode the weather strip now has its dark,
   see-through background, as it was meant to; it stayed light, under the
   dark mode's light text.
+- With only one row of cards under the weather strip, the Christmas trees
+  (Crăciun, Christmas, Kerst, Noël, Nova godina, Weihnachten) no longer
+  reach over it: the lights' glow stays round the tree, and the presents
+  and wrappings settle in place instead of dropping in from above (#108).
 
 ## 0.2.9
 
