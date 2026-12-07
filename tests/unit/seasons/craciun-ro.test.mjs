@@ -8,7 +8,8 @@ import { T, card } from "../env.mjs";
 
 const { looks, PAL, UMBRELLA, SF } = T;
 const XMAS = T.season("craciun-ro");
-const { SANTA, UPPER, UPPER_B, PASS, SLEIGH, GIFT, gift, overlay, SNOW_ON, SHADES } = XMAS.internals;
+const { SANTA, UPPER, UPPER_B, PASS, SANTA_RIDER, SLEIGH_GIFTS, overlay, SNOW_ON, SHADES } = XMAS.internals;
+const K = T.TOOLKIT; // the helper families' pure parts (tree, sleigh)
 const I = XMAS.internals;
 const TZ0 = process.env.TZ;
 after(() => { if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0; });
@@ -112,16 +113,20 @@ describe("sprite data", () => {
     grid(UMBRELLA, 17, 17, "UMBRELLA");
     for (const row of UMBRELLA.slice(6)) assert.equal(row[8], "k");
   });
-  test("sleigh + two reindeer: 2 gallop frames of 48 × 13, no red noses", () => {
-    assert.equal(SLEIGH.length, 2);
-    SLEIGH.forEach((f, i) => grid(f, 13, 48, `SLEIGH[${i}]`));
-    assert.notDeepEqual(SLEIGH[0], SLEIGH[1]);
-    for (const f of SLEIGH) for (const row of f) assert.ok(!/[rd]/.test(row.slice(16)), "no red on the reindeer");
+  test("the sleigh (the sleigh family's) with Santa in its seat: 2 gallop frames of 48 × 13, no red noses", () => {
+    assert.ok(SANTA_RIDER.length <= 7 && SANTA_RIDER.every((r) => r.length <= 10), "the family's rider: up to 7 × 10");
+    for (const r of SANTA_RIDER) for (const ch of r) assert.ok(PALETTE.has(ch), `rider: "${ch}"`);
+    const f = K.sleighFrames({ rider: SANTA_RIDER });
+    assert.equal(f.frames.length, 2);
+    for (const g of f.frames) { assert.equal(g.length, 13); assert.ok(g.every((r) => r.length === 48)); }
+    assert.ok(f.frames[0].slice(2, 7).some((r) => r.slice(2, 12).includes("s")), "Santa's face over the sleigh's side");
+    for (const g of f.frames) for (const row of g) assert.ok(!/[rd]/.test(row.slice(16)), "no red on the reindeer");
   });
-  test("gifts: 7 × 7 in three colourways, only palette colours", () => {
-    grid(GIFT.map((r) => r.replace(/[xz]/g, "r")), 7, 7, "GIFT");
-    for (const [box, ribbon] of [["r", "y"], ["u", "n"], ["e", "r"]]) {
-      const [g] = gift(box, ribbon);
+  test("the gifts the sleigh drops: the tree family's 7 × 7 boxes in three colourways of palette letters", () => {
+    assert.equal(SLEIGH_GIFTS.length, 3);
+    for (const [box, ribbon] of SLEIGH_GIFTS) {
+      assert.ok(PALETTE.has(box) && PALETTE.has(ribbon));
+      const [g] = K.treeGiftFrames(box, ribbon).frames;
       grid(g, 7, 7, `gift ${box}/${ribbon}`);
       assert.ok(g.join("").includes(box) && g.join("").includes(ribbon));
     }
@@ -272,6 +277,21 @@ describe("sprite data of the Romanian Christmas", () => {
     assert.notEqual(head(C[6]), head(C[7]), "dance: shut, open");
     assert.ok(C.every((f) => f.slice(13).join("").includes("b")), "trousers below the cloth");
   });
+  test("Capra's head reads as a goat's, not a horse's: short horns swept back, a beard under the chin, a short muzzle; the beard drops with the jaw", () => {
+    const H = I.GOAT_HEAD, O = I.GOAT_OPEN, col = (g, ch) => g.flatMap((r, y) => [...r].map((c, x) => (c === ch ? [x, y] : null)).filter(Boolean));
+    assert.equal(H.length, 9);
+    assert.ok(H.every((r) => r.length === 9) && O.every((r) => r.length === 9));
+    const horns = col(H, "a"), wood = col(H, "m"), eye = col(H, "k")[0];
+    assert.ok(horns.length >= 6 && horns.every(([, y]) => y <= 2), "the horns on top, short (three rows)");
+    assert.ok(Math.min(...horns.map(([x]) => x)) < Math.min(...wood.map(([x]) => x)), "swept back, behind the face");
+    const front = Math.max(...wood.map(([x]) => x));
+    assert.ok(front - eye[0] <= 3, `a short muzzle: ${front - eye[0]} px in front of the eye`);
+    const chin = Math.max(...wood.map(([, wy]) => wy)), beard = col(H, "b").filter(([, y]) => y > chin);
+    assert.ok(beard.length >= 2, "a beard hanging under the chin");
+    assert.deepEqual(H.slice(0, 6), O.slice(0, 6), "only the jaw moves");
+    assert.ok(O.join("").includes("r"), "the mouth opens red");
+    assert.ok(col(O, "b").filter(([, y]) => y > chin).length >= 2, "the beard goes with the jaw");
+  });
   test("Ursul: 8 frames of 16 × 20; a costume: the dancer's face shows under the bear's head, red tassels and belt", () => {
     for (const k of ["ursul", "ursulSnow"]) frames(k).forEach((fr, i) => grid(fr, 20, 16, `${k}[${i}]`));
     for (const f of I.BEAR) {
@@ -280,25 +300,31 @@ describe("sprite data of the Romanian Christmas", () => {
     }
     assert.notDeepEqual(I.BEAR[6], I.BEAR[7], "arms up");
   });
-  test("the tree: 8 frames of 15 × 21 (bare, lights, baubles, star; two twinkle frames each)", () => {
-    for (const k of ["tree", "treeSnow"]) frames(k).forEach((fr, i) => grid(fr, 21, 15, `${k}[${i}]`));
-    const T8 = I.TREE, has = (f, chars) => f.join("").split("").some((c) => chars.includes(c));
+  test("the tree (the tree family's fir): 8 frames of 15 × 21 (bare, lights, baubles, star; two twinkle frames each), dressed in the show's colours", () => {
+    const F = K.treeFrames(I.XM_TREE), T8 = F.frames, has = (f, chars) => f.join("").split("").some((c) => chars.includes(c));
     assert.equal(T8.length, 2 * I.TREE_STAGES);
+    for (const f of [...T8, ...F.snow]) { assert.equal(f.length, 21); assert.ok(f.every((r) => r.length === 15)); }
     assert.deepEqual(T8[0], T8[1], "bare: nothing twinkles");
     assert.ok(!has(T8[0], "yrvi"), "bare: no lights");
     for (let s = 1; s < 4; s++) assert.notDeepEqual(T8[2 * s], T8[2 * s + 1], `stage ${s} twinkles`);
     for (let s = 0; s < 3; s++) assert.equal(T8[2 * s].slice(0, 3).join("").replace(/\./g, ""), "", `stage ${s}: no star on top`);
     assert.ok(T8[6][0].includes("y"), "the star on top at the end");
-    for (const [x, y] of I.LIGHTS) assert.ok("ej".includes(I.TREE[0][y][x]), `light ${x},${y} on a branch`);
-    assert.ok(I.TREE_SNOW[0].join("").includes("n") && !I.TREE[0].join("").includes("n"));
+    assert.deepEqual(K.TREE_BAUBLE_AT.map(([x, y]) => T8[4][y][x]), ["d", "u", "d", "u", "c", "c"], "the baubles as the show had them");
+    for (const [x, y] of K.TREE_LIGHT_AT) assert.ok("yrvi".includes(T8[2][y][x]), `light ${x},${y}`);
+    assert.ok(F.snow[0].join("").includes("n") && !T8[0].join("").includes("n"), "snow on the branches only in snow");
   });
-  test("small things: rewards 9 × 7 (covrig, apple, nuts), wrappings 16 × 5, notes", () => {
+  test("small things: rewards 9 × 7 (covrig, apple, nuts), the pile of presents 16 × 9, the wrappings (the tree family's) in palette letters, notes", () => {
     I.REWARDS.forEach((f, i) => grid(f, 7, 9, `reward ${I.REWARD_KINDS[i]}`));
     assert.deepEqual(I.REWARD_KINDS, ["covrig", "apple", "nuts"]);
-    grid(I.WRAPS, 5, 16, "WRAPS");
+    grid(I.GIFTS, 9, 16, "GIFTS");
+    assert.ok(I.WRAP_COLOURS.length <= 3 && I.WRAP_COLOURS.every((c) => c.length === 5 && c.every((x) => ok.has(x))), "up to three colourways of five letters");
+    const W = K.treeWrapFrames(I.WRAP_COLOURS).frames;
+    assert.equal(W.length, I.WRAP_COLOURS.length);
+    W.forEach((f, i) => { assert.equal(f.length, 5, `wraps ${i}`); assert.ok(f.every((r) => r.length === 16)); });
     grid(frames("note1")[0], 5, 5, "note1");
     grid(frames("note2")[0], 5, 7, "note2");
-    assert.equal(XMAS.art.sleighFar.scale, 1, "the far sleigh is the sleigh at half size");
-    assert.equal(XMAS.art.sleighFar.frames, SLEIGH);
+  });
+  test("no show-local copy of a family's picture: the sleigh, the far sleigh, the fir and the wrappings come from the families", () => {
+    for (const k of ["sleigh", "sleighFar", "gift0", "gift1", "gift2", "tree", "treeSnow", "wraps"]) assert.equal(XMAS.art[k], undefined, k);
   });
 });
