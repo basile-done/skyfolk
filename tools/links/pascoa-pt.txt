@@ -7,11 +7,11 @@ Holy Saturday, afternoon: the table dressed: onion-skin pot, lace cloth and brow
 Holy Saturday, evening: the dressed table, the lit pane | pascoa-pt:lead:1,clear-night,night,rising:0,cool,9
 Easter Sunday, small hours: calm, the Easter table set, the doorstep bare | pascoa-pt:day,clear-night,night,rising:1,cool,7
 Easter Sunday, dawn in the wind: petals, rosemary and mint strewn before the door, drifting | pascoa-pt:day,windy,dawn,cool,11
-Easter Sunday, morning: the boy with the hand bell and the man with the basket at the door; an egg into the basket; then the folar | pascoa-pt:day,sunny,morning,mild,17
+Easter Sunday, morning: the godmother hands the folar to the girl; then the boy with the hand bell and the man with the basket at the door, an egg into the basket | pascoa-pt:day,sunny,morning,mild,17
 Easter Sunday, morning in rain: the visit under umbrellas | pascoa-pt:day,rainy,morning,cool,12
 Easter Sunday, afternoon: the godmother hands the folar to the girl, who holds it up | pascoa-pt:day,sunny,afternoon,mild,16
 Easter Sunday, afternoon in snow: the folar, snow on heads, roof and table | pascoa-pt:day,snowy,afternoon,freezing,-3
-Easter Sunday, afternoon in heat: the folar, a drop of sweat | pascoa-pt:day,sunny,afternoon,hot,34
+Easter Sunday, afternoon in heat: the folar, a blue drop of sweat from a brow every second or so | pascoa-pt:day,sunny,afternoon,hot,34
 Easter Sunday, dusk: the girl carries the folar home | pascoa-pt:day,clear-night,dusk,cool,9
 Easter Monday, afternoon: the visit passes on, a ring of the bell on the way; the door shut | pascoa-pt:after,partlycloudy,afternoon,mild,18
 Easter Monday, evening: the boy with the bell and the man with the full basket walk home by lamplight | pascoa-pt:after,clear-night,night,rising:0,cool,8

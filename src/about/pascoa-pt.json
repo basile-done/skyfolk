@@ -14,8 +14,8 @@
     },
     {
       "match": { "part": "day" },
-      "title": "Easter Sunday: the visit and the folar",
-      "phases": { "small": "calm", "dawn": "strew", "morning": ["visit", "folar"], "afternoon": "folar", "dusk": "home", "night": "home" }
+      "title": "Easter Sunday: the folar and the visit",
+      "phases": { "small": "calm", "dawn": "strew", "morning": ["folar", "visit"], "afternoon": "folar", "dusk": "home", "night": "home" }
     },
     {
       "match": { "part": "after" },

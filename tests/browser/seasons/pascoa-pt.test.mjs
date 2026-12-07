@@ -4,9 +4,9 @@
 // and from the afternoon she dresses the table step by step (the onion-skin
 // pot, the lace cloth with three brown-red eggs, the vase); on Easter
 // Sunday at dawn the doorstep is strewn in handfuls; in the morning the
-// visit (the boy with the hand bell and the man with the basket) stops at
-// the door, which opens, and an egg goes into the basket, then the
-// godmother brings the folar and the child takes it; in the rain the visit
+// godmother brings the folar and the child takes it, then the visit (the
+// boy with the hand bell and the man with the basket) stops at the door,
+// which opens, and an egg goes into the basket; in the rain the visit
 // walks under umbrellas; at dusk the child carries the folar home; on
 // Monday the visit passes on and the door stays shut, and in the evening
 // the two of it walk home; and on its real dates. Scrolling,
@@ -68,9 +68,11 @@ describe("pascoa-pt", () => {
     assert.deepEqual(out.actors, ["dona"]);
   }, { mode: "window", cfg: cfg("day", "windy", "dawn"), timeout: 60000 });
 
-  h.test("Easter Sunday morning: the visit stops at the door, which opens, and an egg goes into the basket; then the godmother brings the folar", async (p) => {
+  h.test("Easter Sunday morning: the godmother brings the folar first; then the visit stops at the door, which opens, and an egg goes into the basket", async (p) => {
     await until(p, () => document.querySelector('[data-pt="casa"]'), null, 15000);
-    await seen(p, actor("sineta"));
+    await seen(p, actor("madrinha"));
+    assert.equal(await p.evaluate(() => !document.querySelector('#skyfolk-show [data-sf-actor="sineta"]')), true, "the folar before the visit");
+    await seen(p, actor("sineta"), 50000);
     const out = await p.evaluate(async () => {
       const t0 = performance.now(), fills = [], doors = new Set(), during = new Set();
       while (performance.now() - t0 < 40000) {
@@ -79,15 +81,14 @@ describe("pascoa-pt", () => {
         const c = document.querySelector('[data-pt="casa"]');
         if (c) doors.add(+c.dataset.frame);
         for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) during.add(a.dataset.sfActor);
-        if (document.querySelector('#skyfolk-show [data-sf-actor="madrinha"]')) break;
+        if (wb.pascoaPt && wb.pascoaPt.st.visited && fills.length > 1) break;
         await T.sleep(50);
       }
-      return { fills, doors: [...doors], during: [...during], madrinha: !!document.querySelector('#skyfolk-show [data-sf-actor="madrinha"]') };
+      return { fills, doors: [...doors], during: [...during] };
     });
     assert.ok(out.doors.some((f) => f >= 2), `the door opened (${out.doors})`);
     assert.deepEqual(out.fills, [2, 3], "an egg into the basket");
-    assert.deepEqual(out.during.filter((n) => n !== "madrinha" && n !== "afilhada").sort(), ["cesteiro", "sineta"], "only the boy and the man in the visit");
-    assert.ok(out.madrinha, "then the folar");
+    assert.deepEqual(out.during.sort(), ["cesteiro", "sineta"], "only the boy and the man in the visit");
     assert.equal(await p.evaluate(() => wb.pascoaPt.st.visited), true);
   }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
 

@@ -88,11 +88,11 @@ describe("pascoa-pt: the scene per day and phase", () => {
       assert.equal(sat(o.phase, o, { table: T_VASE }).table, T_VASE);
     }
   });
-  test("Easter Sunday: calm before dawn; the doorstep strewn at dawn; the visit once in the morning, then the folar; the folar in the afternoon; the walk home at dusk and in the evening", () => {
+  test("Easter Sunday: calm before dawn; the doorstep strewn at dawn; the folar in the morning, then the visit once; the folar in the afternoon; the walk home at dusk and in the evening", () => {
     assert.deepEqual([sun("night", SMALL).scene, sun("night", SMALL).strew], ["calm", 0]);
     assert.deepEqual([sun("dawn").scene, sun("dawn").strew, sun("dawn", {}, { strew: 2 }).strew], ["strew", 0, 2]);
-    assert.deepEqual([sun("morning").opener, sun("morning").scene, sun("morning").strew], ["visit", "folar", 3]);
-    assert.equal(sun("morning", {}, { visited: true }).opener, undefined, "the visit comes once a date");
+    assert.deepEqual([sun("morning").opener, sun("morning").scene, sun("morning").strew], ["folar", "visit", 3]);
+    assert.deepEqual([sun("morning", {}, { visited: true }).opener, sun("morning", {}, { visited: true }).scene], [undefined, "folar"], "the visit comes once a date");
     assert.deepEqual([sun("afternoon").opener, sun("afternoon").scene], [undefined, "folar"]);
     for (const o of [{ phase: "dusk" }, { phase: "night", ...EVE }]) assert.equal(sun(o.phase, o).scene, "home", o.phase);
     for (const ph of PHASES) for (const rising of [null, true, false]) {
@@ -154,7 +154,7 @@ describe("pascoa-pt: the art", () => {
   test("the house front in five frames and three mirrored; the doorstep from bare to full; the table in its six steps", () => {
     assert.equal(CASA.length, 8);
     assert.deepEqual(size(CASA)[0], [18, 20]);
-    assert.deepEqual(STREW_N, [0, 12, 24, 38]);
+    assert.deepEqual(STREW_N, [0, 16, 32, 50]);
     const count = (f) => f.join("").replace(/\./g, "").length;
     assert.deepEqual(STREW.map(count).map((n, i) => n > 0 === i > 0), [true, true, true, true]);
     assert.ok(count(STREW[1]) < count(STREW[2]) && count(STREW[2]) < count(STREW[3]));

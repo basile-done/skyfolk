@@ -1,4 +1,4 @@
-// pascoa-pt: Páscoa, Easter in Portugal on the Western date, Good Friday to Easter Monday (Good Friday: a quiet day, the householder lays a salt cod on the table; Holy Saturday: she whitewashes the house front, then dresses the table with the lace cloth, the eggs dyed brown-red in onion skins and a vase of flowers; Easter Sunday: at dawn she strews petals, rosemary and mint before the door; in the morning the Easter visit comes by, a boy with a hand bell and a man with a basket, and is given an egg at the door; then a godmother brings her godchild the folar, the loaf with a whole egg baked on top; at dusk and in the evening the child carries it home; Easter Monday: the visit goes on to the next houses and in the evening walks home)
+// pascoa-pt: Páscoa, Easter in Portugal on the Western date, Good Friday to Easter Monday (Good Friday: a quiet day, the householder lays a salt cod on the table; Holy Saturday: she whitewashes the house front, then dresses the table with the lace cloth, the eggs dyed brown-red in onion skins and a vase of flowers; Easter Sunday: at dawn she strews petals, rosemary and mint before the door; in the morning a godmother brings her godchild the folar, the loaf with a whole egg baked on top, and then the Easter visit comes by, a boy with a hand bell and a man with a basket, and is given an egg at the door; at dusk and in the evening the child carries it home; Easter Monday: the visit goes on to the next houses and in the evening walks home)
 //
 // A household story on the cards: one house front and its best table.
 // Only what the sources record (their ids in the show's research notes):
@@ -29,7 +29,7 @@
 //     dresses the table: the pot of onion skins, the lace cloth and the
 //     dish of brown-red eggs, the vase (once dressed, she stands at it).
 //   Easter Sunday: small hours calm; at dawn she strews the doorstep; in
-//     the morning the visit first, then the folar; in the afternoon the
+//     the morning the folar first, then the visit; in the afternoon the
 //     folar; at dusk and in the evening the godchild carries it home.
 //   Easter Monday: small hours calm; by day the visit passes on, ringing
 //     on its way; in the evening the two of it walk home, the basket full.
@@ -38,7 +38,7 @@
 // it happens: nothing goes back.
 // Weather: LOOKS on every figure (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, breath in a
-// frost, sweat in the heat; one slip on ice for the godmother, and for
+// frost, a drop of sweat in the heat; one slip on ice for the godmother, and for
 // the householder except on quiet Good Friday; never in the visit); snow on the roof
 // and the table while it snows; the petals drift with the wind.
 
@@ -49,7 +49,7 @@ const PT_PAL = {
   p: "#efe7d4", // her apron
   m: "#2c2830", // the godmother's black dress
   c: "#7a4a6e", // her plum shawl
-  F: "#c9863a", f: "#ecbe66", Z: "#764119", // the folar: crust, its light, the dough strips
+  F: "#e0a24c", f: "#f7d68c", Z: "#8a4c1c", // the folar: crust, its light, the dough strips
   C: "#ece2c6", q: "#b9aa86", // the salt cod and its shade
   x: "#d6a03c", z: "#94631f", // the hand bell's brass and its shade
   h: "#7a6f66", // grey trousers
@@ -135,14 +135,9 @@ const PROP = {
     if (pose === "carry" || pose === "down" || pose === "jump" || pose === "slip") { H(hx - 4, hx, hy + 1, "b"); [..."PyGPe"].forEach((ch, i) => P(hx - 4 + i, hy, ch)); return; }
     P(hx, hy + 2, "P"); P(hx + 1, hy + 4, "G"); P(hx - 1, hy + 5, "y"); P(hx, hy + 7, "P");
   },
-  // the folar: a sweet loaf, one whole egg (shaded under) held on top by two strips of dough
+  // the folar: a round sweet loaf, one whole egg (shaded right) held on top by two crossed strips of dough
   folar: (P, H, hx, hy) => {
-    const x = hx - 4, y = hy - 4;
-    H(x + 2, x + 4, y - 1, "w");
-    P(x + 1, y, "f"); H(x + 2, x + 4, y, "w"); P(x + 5, y, "f");
-    P(x, y + 1, "f"); P(x + 1, y + 1, "Z"); H(x + 2, x + 4, y + 1, "q"); P(x + 5, y + 1, "Z"); P(x + 6, y + 1, "f");
-    H(x, x + 6, y + 2, "F"); P(x + 2, y + 2, "Z"); P(x + 4, y + 2, "Z");
-    H(x, x + 6, y + 3, "F"); H(x + 1, x + 5, y + 4, "F");
+    ["...wwq...", "..ZwwqZ..", ".fFZwZFf.", "fFFFZFFFf", "FFFFFFFFF", ".FFFFFFF."].forEach((row, i) => [...row].forEach((ch, j) => { if (ch !== ".") P(hx - 5 + j, hy - 5 + i, ch); }));
   },
   // the hand bell, hanging by its handle and swung (tilt)
   bell: (P, H, hx, hy, pose, tilt = 0) => {
@@ -192,12 +187,14 @@ const doorway = (rows) => rows.map((r, y) => (y < 2 ? r : r.slice(0, 3) + [...r.
 const CASA0 = [0, 1, 2, 3, 4].map((f) => houseFront(f, { dress: (g) => { for (let y = 12; y <= 17; y++) hl(g, 9, 11, y, "p"); } }));
 const CASA = [...CASA0, ...CASA0.slice(2).map(doorway)];
 const CASA_PAL = { ...PT_PAL, ...DOOR_PAL.portaAzul, Q: "#55657e", q: PAL.a, X: "#b65a34", x: "#8c3f24", t: "#a09a8f", l: "#9a6b3f" };
-const PAINT = { dull: { h: "#c8bc9f", H: "#a19376" }, white: { h: "#fbfaf4", H: "#d9d5c9" } };
+// The door's pane lit from inside (over the shut door, frame 0).
+const PANE = (() => { const g = grid(18, 20), [, H] = pen(g); H(8, 9, 6, "y"); H(8, 9, 7, "Y"); return out(g); })();
+const PAINT = { dull: { h: "#b3a685", H: "#8e8064" }, white: { h: "#fbfaf4", H: "#d9d5c9" } };
 // Before the door: petals, rosemary and mint, 26 × 3; 0 bare, 1-3 a handful more each.
-const STREW_N = [0, 12, 24, 38];
+const STREW_N = [0, 16, 32, 50];
 const STREW = STREW_N.map((n) => {
   const g = grid(26, 3), [P] = pen(g);
-  for (let i = 0; i < n; i++) P((i * 7 + (i >> 2)) % 26, (i * 5 + (i >> 1)) % 3, "PyGePGrP"[i % 8]);
+  for (let i = 0; i < n; i++) { const c = (i * 29) % 78; P(c % 26, Math.floor(c / 26), "PyGePGrP"[i % 8]); }
   return out(g);
 });
 // The best table, 34 × 16: 0 bare, 1 the salt cod on a plate, 2 the pot of
@@ -238,7 +235,7 @@ const ART = {
   ...Object.fromEntries(Object.entries(SHEETS).flatMap(([n, sh]) => [[n, SP(sheetFrames(sh))], [`${n}Snow`, SP(snowTop(sheetFrames(sh, false), { rel: true, maxRow: 2 }), PT_PAL, { ring: false })]])),
   casaDull: SP(CASA, { ...CASA_PAL, ...PAINT.dull }), casaWhite: SP(CASA, { ...CASA_PAL, ...PAINT.white }),
   casaSnow: SP(snowTop([CASA[0]], { maxRow: 1 }), CASA_PAL, { ring: false }),
-  strew: SP(STREW, PT_PAL, { ring: false }),
+  strew: SP(STREW, PT_PAL, { ring: false }), pane: SP([PANE], { ...PT_PAL, y: "#ffd76a", Y: "#ffb43c" }, { ring: false }),
   mesa: SP(MESA, MESA_PAL), mesaSnow: SP(snowTop(MESA, { maxRow: 15 }), MESA_PAL, { ring: false }),
 };
 const sprites = lazyArt(ART);
@@ -254,8 +251,8 @@ const BASKET_AT = [17, 15]; // the basket on the carrier's crooked arm (px on hi
 // st: what this date has seen: cod (laid on the table), white (the
 // house whitewashed), table (the table's step reached), strew (handfuls
 // before the door), visited (the visit was at the door).
-// → { day ("fri", "sat", "sun", "mon"), scene, opener (played first,
-// once), white (the house: 0 dull, 1 white), strew (0-3), table (frame) }
+// → { day ("fri", "sat", "sun", "mon"), scene, opener (played first, right
+// before the scene), white (the house: 0 dull, 1 white), strew (0-3), table (frame) }
 const dayOf = (ctx) => (ctx.part === "lead" ? ((ctx.daysToDay || 1) >= 2 ? "fri" : "sat") : ctx.part === "after" ? "mon" : "sun");
 function plan(ctx, st = {}) {
   const day = dayOf(ctx), c = cell(ctx);
@@ -269,7 +266,7 @@ function plan(ctx, st = {}) {
     const P = { day, white: 1, table: T_EASTER };
     if (c === 0) return { ...P, scene: "calm", strew: 0 };
     if (c === 1) return { ...P, scene: "strew", strew: st.strew || 0 };
-    if (c === 2) return { ...P, scene: "folar", strew: 3, ...(!st.visited && { opener: "visit" }) };
+    if (c === 2) return { ...P, strew: 3, ...(st.visited ? { scene: "folar" } : { opener: "folar", scene: "visit" }) };
     return { ...P, scene: c === 3 ? "folar" : "home", strew: 3 };
   }
   return { day, scene: c === 0 ? "calm" : c === 5 ? "homeward" : "onward", white: 1, strew: 2, table: T_EASTER };
@@ -291,7 +288,7 @@ function casaOn(run, p) {
       const D = box.data, c = box.ctx || {}, hx = D.hx, sx = Math.round((w - st.w) / 2);
       let html = frameHtml(D.white ? S.casaWhite : S.casaDull, D.f, hx, 0, { attrs: `data-pt="casa" data-frame="${D.f}" data-white="${D.white}"` });
       if (c.family === "snow") html += frameHtml(S.casaSnow, 0, hx, 0);
-      if (lampsLit(c) && D.f === 0) html += steadyGlowHtml(22, hx + 19, 16, { opacity: 0.75, attrs: "data-pane" });
+      if (lampsLit(c) && D.f === 0) html += frameHtml(S.pane, 0, hx, 0) + steadyGlowHtml(22, hx + 19, 16, { opacity: 0.75, attrs: "data-pane" });
       html += frameHtml(st, D.strew, sx, h - st.h, { attrs: `data-pt="strew" data-frame="${D.strew}"` });
       box.el.innerHTML = html;
     },
@@ -328,10 +325,24 @@ function scenery(run, p) {
 const target = (d, more = 8) => { const b = live(d) && firstBox(d); return b ? { el: d.data.el, x: b.x + b.w / 2, reach: b.w / 2 + more } : null; };
 
 // ---- the people
-const FIT = { adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80 }, kid: { umbrella: [2, -16], mouth: [4, 14], glow: 70 } };
+const FIT = { adult: { umbrella: [4, -16], mouth: [6, 10], brow: [6, 6], glow: 80 }, kid: { umbrella: [2, -16], mouth: [4, 14], brow: [4, 10], glow: 70 } };
+// In the heat a drop of sweat now and then, larger, darker and slower than
+// the toolkit's so that it reads on a white card: one drop from the brow
+// that falls a little and fades.
+function heatDrop(run, x, y, o = {}) {
+  const p = particle(o.fixed);
+  y = Math.max(y, KEEP.y + 2);
+  if (!o.fixed) y = Math.min(y, KEEP.floor);
+  Object.assign(p.style, { background: "#2f7fd0", width: "3px", height: "4px", borderRadius: "1px 1px 2px 2px" });
+  run.stage.appendChild(p);
+  const base = `translate(${Math.round(x - 1)}px,${Math.round(y)}px)`;
+  run.fx(p, [{ transform: `${base} translate(0,0)`, opacity: 1 }, { transform: `${base} translate(0,4px)`, opacity: 1, offset: 0.5 }, { transform: `${base} translate(0,12px)`, opacity: 0 }],
+    { duration: 1100, easing: "ease-in", fill: "both" }).finished.then(() => p.remove(), () => p.remove());
+}
 const dress = (run, el, look, sheet) => {
   const f = BODY[SHEETS[sheet].body].w === ADULT.w ? FIT.adult : FIT.kid;
-  return LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: sprites()[`${sheet}Snow`] }, glow: f.glow, mouth: f.mouth });
+  LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: sprites()[`${sheet}Snow`] }, glow: f.glow, mouth: f.mouth, sweat: false });
+  if (look.sweat) follow(run, el, breather(run, f.brow, { every: 1000, fx: heatDrop }), 150);
 };
 const see = (D, k, v = true) => { D.st = { ...D.st, [k]: v }; };
 const speedOf = (look, v) => (look.hurry ? v * LOOKS.HURRY : v);
@@ -407,7 +418,7 @@ async function strew(run, ctx, p, D) {
     for (let k = from + 1; k <= Math.max(3, from + 1); k++) {
       for (let i = 0; i < 3; i++) {
         const hand = onActor(a, [32, 18]);
-        puff(run, hand.x, hand.y, { n: 3, spread: 6, colour: ["#e3708f", "#4f7d3a", "#f2c443"][i], dx: drift * a.d, dy: 12 });
+        puff(run, hand.x, hand.y, { n: 5, spread: 8, ms: 700, colour: ["#e3708f", "#4f7d3a", "#f2c443"][i], dx: drift * a.d, dy: 12 });
         await $(C.hold([[a, i % 2 ? ACT_B : ACT_A]], 330));
       }
       if (k <= 3) { see(D, "strew", k); fadeFrame(run, run.pt.casa, k, 600, "strew"); }
@@ -535,7 +546,8 @@ async function pascoa(run, ctx) {
   if (!(await run.settle(1500))) return;
   const D = dateState(run), p = plan(ctx, D.st);
   scenery(run, p);
-  await SCENES[p.opener || p.scene](run, ctx, p, D);
+  if (p.opener) await SCENES[p.opener](run, ctx, p, D);
+  if (!run.dead) await SCENES[p.scene](run, ctx, p, D);
 }
 
 defineSeason({
