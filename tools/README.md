@@ -91,7 +91,9 @@ loop is copied there by hand, then `bash tools/privacy-check.sh` must print
 nothing under "MUST BE EMPTY". A `.webp` is not one of the image kinds the
 check passes on its own, so each new or changed loop is inspected (its frames
 and its chunks: only `VP8X`, `ANIM`, `ANMF`, no `EXIF` or `XMP`) and approved
-for its push (`SF_PRIVACY_ALLOW_BINARY`).
+for its push (`SF_PRIVACY_ALLOW_BINARY`). Once in the repository, the
+check's tree search skips `docs/images/*.webp`, as it skips the PNGs, so
+random bytes in a loop cannot match a word of `.privacy-local`.
 
 The same tokens work on a real dashboard: open it with
 `#sf_preview=<tokens>` at the end of the address.
