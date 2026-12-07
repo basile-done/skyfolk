@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Decorations on a scroll:** with a GPU, their fade out could start late and
+  be cut short by the return, leaving them faintly in place; they now fade
+  out fully before coming back (#77).
+
 ## 0.2.9
 
 **Manual install: copy the new `skyfolk-about-<id>.js` files with the

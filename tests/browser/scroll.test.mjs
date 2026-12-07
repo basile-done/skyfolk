@@ -139,6 +139,33 @@ describe("scrolling rule", () => {
     assert.ok(r.sleighs >= 1);
   }, { mode: "inner", cfg: { ...XMAS, ...rhythm(0.5) }, timeout: 60000 });
 
+  // #77: drawing with a GPU, a fade's start can wait on the compositor; the
+  // re-measure 280 ms after the scroll must not cut the fade out short.
+  h.test("a fade out that starts late still reaches nothing before the caps come back", async (p) => {
+    await capsSettled(p);
+    const r = await p.evaluate(async () => {
+      const A = Element.prototype.animate;
+      Element.prototype.animate = function (k, o) {
+        const a = A.call(this, k, o);
+        if (this.id === "skyfolk-decor" && k.length === 1 && k[0].opacity === 0) { a.pause(); setTimeout(() => a.play(), 160); }
+        return a;
+      };
+      try {
+        const t0 = await T.scrollBy(150);
+        let min = 1, back = null;
+        while (performance.now() - t0 < 1500) {
+          const op = T.capOpacity();
+          min = Math.min(min, op);
+          if (min < 0.05 && op > 0.99) { back = performance.now() - t0; break; }
+          await T.sleep(5);
+        }
+        return { min, back };
+      } finally { Element.prototype.animate = A; }
+    });
+    assert.ok(r.min < 0.05, `the caps faded out fully (lowest opacity ${r.min})`);
+    assert.ok(r.back !== null, "and came back afterwards");
+  }, { cfg: XMAS });
+
   h.test("a side-panel scroller (not an ancestor of the card) is ignored", async (p) => {
     await capsSettled(p);
     await santaOnCard(p);

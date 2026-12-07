@@ -556,10 +556,11 @@ scrolling.
   Elements of the show overlay carry `data-sf-tied`.
   - Decorations live in one overlay (`#skyfolk-decor`, z-index 5)
     owned by `DECOR` (core/50-decor.js). It fades out within ~150 ms of the
-    first scroll event. When scrolling has been quiet for 280 ms, the cards
-    are measured once and every decoration is redrawn at the new positions
-    (no build-up, the caps' dents dropped), fading back in. There are no
-    layout reads while scrolling.
+    first scroll event. When scrolling has been quiet for 280 ms and that
+    fade has ended (drawing with a GPU, its start can wait on the
+    compositor; at most 1 s past it), the cards are measured once and every
+    decoration is redrawn at the new positions (no build-up, the caps' dents
+    dropped), fading back in. There are no layout reads while scrolling.
   - Decorations are also re-measured, fading out and in, on resize, when the
     tab comes back, when a card changes size without a scroll
     (ResizeObserver, plus a 4 s check for cards that move without resizing),
