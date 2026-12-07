@@ -16,8 +16,9 @@
 //                  table, a child carrying a plate);
 //                  dusk: the family on a blanket, waiting for dark, a child
 //                  walks over with the hand flag;
-//                  night (evening): small fireworks, one burst at a time, in
-//                  red, white and blue; the family looks up.
+//                  night (evening): small fireworks (the shared family),
+//                  one burst at a time, in red, white and blue; the family
+//                  looks up.
 //   after          none.
 // Weather: rain and storms put the fireworks off (the family waits under a
 // porch with its light on; nothing is fired); in rain the cook grills under
@@ -222,8 +223,6 @@ function plan(ctx) {
   if (ph === "dusk") return { scene: "wait", bunting, decor: ["blanket"] };
   return { scene: "fireworks", bunting, decor: ["blanket"], burst: ctx.family === "fog" ? "glow" : "burst" };
 }
-// The rocket's colours in order: red, white, blue, then one in all three.
-const BURSTS = [["R"], ["W"], ["B"], COLOURS];
 // How hard the bunting flaps: windOf (0 wet and limp … 3 a storm).
 const FLAP = [{ deg: 3, ms: 2200 }, { deg: 6, ms: 1600 }, { deg: 15, ms: 650 }, { deg: 22, ms: 420 }];
 // Pennants along a string of width W: centres, colours red, white, blue from the left.
@@ -428,83 +427,34 @@ async function parade(run, ctx, side, band) {
   await Promise.all([lead, behind]);
 }
 
-// ---- fireworks (fixed to the screen)
-// A burst: two rings of sparks with short tails. The outer ring's radius is
-// up to RADIUS px on a wide screen (smaller on a phone); it droops by up to
-// DROOP. REACH: how far a burst reaches from its centre.
-const RADIUS = 70, DROOP = 18, REACH = RADIUS + DROOP;
-const RINGS = [{ n: 26, r: 1, size: 4 }, { n: 13, r: 0.55, size: 3 }];
-const SPARKS_PER_BURST = RINGS.reduce((a, g) => a + g.n * 2, 0); // a head and a tail each
+// ---- fireworks: the shared family (fwRocket, fwBurst, fwGlow), one at a time
+// The painted rocket rises, then its burst opens where it stopped: two rings
+// (the family's "double": the outer ring in the first colour, the inner in
+// the second), or one ring of two colours in turn; in fog a soft glow. The
+// next rocket goes up only when the last burst has faded, so there is never
+// more than one burst in the sky. The radius is up to RADIUS px on a wide
+// screen (smaller on a phone); a burst droops by up to DROOP. REACH: how far
+// a burst reaches from its centre. The family keeps every limit (no flash,
+// a faint bloom that is never white, slow fades).
+const RADIUS = 62, DROOP = 18, REACH = RADIUS + DROOP;
 const burstRadius = (vw) => RADIUS * Math.min(1, 0.6 + vw / 3200);
-const RIM = "box-shadow:0 0 0 1px rgba(46,32,31,.55)"; // a dark outline: sparks read on any sky
-function particle(run, css, kf, opts) {
-  const p = document.createElement("div");
-  p.className = "pt";
-  p.dataset.burst = "";
-  p.style.cssText = css;
-  run.stage.appendChild(p);
-  return run.fx(p, kf, { fill: "forwards", ...opts }).finished.then(() => { p.remove(); return true; }, () => { p.remove(); return false; });
-}
-// One burst: two rings of sparks open, each spark trailing a short tail,
-// droop a little and fade (about 2 s). No flash and no light on the rest of
-// the screen.
-function burst(run, x, y, cols) {
-  const R = burstRadius(innerWidth) * (0.88 + Math.random() * 0.12), all = [];
-  RINGS.forEach((g, gi) => {
-    const turn = Math.random() * Math.PI * 2, ms = 2300 - gi * 150 + Math.random() * 300, droop = DROOP * (1 - gi * 0.3);
-    for (let i = 0; i < g.n; i++) {
-      const a = turn + (i / g.n) * Math.PI * 2, k = R * g.r * (0.93 + Math.random() * 0.1), dx = Math.cos(a) * k, dy = Math.sin(a) * k;
-      const col = SPARK[cols[(i + gi) % cols.length]], deg = Math.round((a * 180) / Math.PI), s2 = g.size / 2;
-      const at = (fx, fy, sc) => `translate(${Math.round(x + fx - s2)}px,${Math.round(y + fy - s2)}px) scale(${sc})`;
-      all.push(particle(run, `width:${g.size}px;height:${g.size}px;background:${col};${RIM}`, [
-        { transform: at(0, 0, 0.6), opacity: 1 },
-        { transform: at(dx * 0.85, dy * 0.85, 1), opacity: 1, offset: 0.4 },
-        { transform: at(dx, dy + droop * 0.55, 0.9), opacity: 0.9, offset: 0.75 },
-        { transform: at(dx, dy + droop, 0.6), opacity: 0 },
-      ], { duration: ms, easing: "cubic-bezier(.2,.75,.35,1)" }));
-      // the tail: a short streak behind the spark, pointing back to the centre
-      const L = 12, tail = (fx, fy, sc) => `translate(${Math.round(x + fx - L)}px,${Math.round(y + fy - 1)}px) rotate(${deg}deg) scaleX(${sc})`;
-      all.push(particle(run, `width:${L}px;height:2px;transform-origin:100% 50%;background:linear-gradient(to right,${col}00,${col}dd)`, [
-        { transform: tail(0, 0, 0.2), opacity: 0.9 },
-        { transform: tail(dx * 0.85, dy * 0.85, 1), opacity: 0.9, offset: 0.4 },
-        { transform: tail(dx, dy + droop * 0.55, 0.4), opacity: 0, offset: 0.72 },
-        { transform: tail(dx, dy + droop * 0.55, 0.1), opacity: 0 },
-      ], { duration: ms, easing: "cubic-bezier(.2,.75,.35,1)" }));
-    }
-  });
-  return Promise.all(all);
-}
-// In fog: a soft coloured glow opens and fades instead.
-function glowBurst(run, x, y, cols) {
-  return Promise.all(cols.map((c, i) => particle(run,
-    `width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,${SPARK[c]}99 0%,${SPARK[c]}33 35%,${SPARK[c]}00 70%)`,
-    [{ transform: `translate(${x - 55 + i * 8}px,${y - 55}px) scale(.4)`, opacity: 0 },
-      { transform: `translate(${x - 55 + i * 8}px,${y - 55}px) scale(1)`, opacity: 0.7, offset: 0.4 },
-      { transform: `translate(${x - 55 + i * 8}px,${y - 50}px) scale(1)`, opacity: 0 }],
-    { duration: 2400, delay: i * 160, easing: "ease-out" })));
-}
-// A rocket rises from below and bursts once at (x, y). Resolves when its
-// burst is over.
-async function rocket(run, x, y, cols, kind) {
-  const S = sprites(), sp = S.rocket, K = keepClear(run.owner), el = run.actor(sp, "rocket");
-  el.dataset.sfFixed = "";
-  const y0 = Number.isFinite(K.floor) ? K.floor - sp.h - 4 : innerHeight + 4;
-  const at = (py) => ({ transform: `translate(${Math.round(x - sp.w / 2)}px,${Math.round(py)}px)` });
-  const ok = await run.move(el, [at(y0), at(y - sp.h / 2)], Math.min(1800, 900 + (y0 - y) * 1.2), "cubic-bezier(.3,.6,.45,1)");
-  el.remove();
-  if (!ok) return false;
-  return kind === "glow" ? glowBurst(run, x, y, cols) : burst(run, x, y, cols);
-}
-// Four rockets, one after another: the next goes up when the last burst has
-// faded, so there is never more than one burst in the sky.
+// A burst's colours (SPARK keys) and shape: red, a white heart in a red ring,
+// blue, then red and blue in turn. The family never makes a burst's first
+// colour (its bloom) white, so white is always the second.
+const BURSTS = [{ colours: ["R", "R"] }, { colours: ["R", "W"] }, { colours: ["B", "B"] }, { colours: ["R", "B"], shape: "ring" }];
+// Four rockets, one after another: each rises from below and bursts once.
 async function fireworks(run, p) {
-  const band = burstBand(keepClear(run.owner), innerHeight, REACH);
+  const K = keepClear(run.owner), band = burstBand(K, innerHeight, REACH);
   if (!band) return run.sleep(6000);
+  const sp = sprites().rocket, y0 = Number.isFinite(K.floor) ? K.floor - sp.h - 4 : innerHeight + 4;
   const xs = [0.25, 0.7, 0.45, 0.55].map((f) => innerWidth * (f + (Math.random() - 0.5) * 0.1));
   for (let i = 0; i < BURSTS.length; i++) {
-    const y = band[0] + Math.random() * (band[1] - band[0]);
-    if (!(await rocket(run, xs[i], y, BURSTS[i], p.burst))) return false;
-    if (!(await run.sleep(300 + Math.random() * 300))) return false;
+    const y = band[0] + Math.random() * (band[1] - band[0]), x = xs[i], b = BURSTS[i], colours = b.colours.map((c) => SPARK[c]);
+    if (await fwRocket(run, x, y0, y, { sprite: sp, ms: Math.min(1800, 900 + (y0 - y) * 1.2) })) {
+      await (p.burst === "glow" ? fwGlow(run, x, y, { colours })
+        : fwBurst(run, x, y, { colours, shape: b.shape || "double", r: burstRadius(innerWidth) * (0.88 + Math.random() * 0.12), sparks: 24, droop: DROOP, ms: 1400 }));
+    }
+    if (run.dead || !(await run.sleep(300 + Math.random() * 300))) return false;
   }
   return run.sleep(1200);
 }
@@ -576,6 +526,6 @@ defineSeason({
   },
   internals: {
     ID_PAL, SPARK, COLOURS, FLAG, HAND_FLAG, KID1, KID2, DRUMMER, HORN, BIKE, ADULT, COOK, TABLE, BLANKET, PORCH, ROCKET, PLATE,
-    ART, sprites, plan, wet, BURSTS, FLAP, pennants, burstBand, pennant, REACH, RADIUS, RINGS, SPARKS_PER_BURST, burstRadius, FLAG_AT, MOUTHS, marchLag, MARCH_GAP,
+    ART, sprites, plan, wet, BURSTS, FLAP, pennants, burstBand, pennant, REACH, RADIUS, DROOP, burstRadius, FLAG_AT, MOUTHS, marchLag, MARCH_GAP,
   },
 });
