@@ -885,7 +885,9 @@ and use it in `views.mjs`; the gallery picks it up by itself. The rules:
 
 A release is a tag `vX.Y.Z` pushed to GitHub; `.github/workflows/release.yml`
 checks it and publishes the release with every `.js` file of `dist/` (the
-core, every show file and the self-test). Its header
+core, every show file and the self-test) and `skyfolk.zip`, the same files
+at the ZIP's root, checked against the build before it is attached
+(`DECISIONS.md`, "Names, files and release"). Its header
 lists the steps (version in two places, `CHANGELOG.md`, build, commit, a
 pull request to `main` with a green "Skyfolk tests" check, merge, tag the
 merge on `main`). The release workflow runs only the unit tests itself, in

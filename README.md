@@ -139,8 +139,9 @@ an administrator account.
    link** (upper-right corner), enter `https://github.com/basile-done/skyfolk`
    under **GitHub link** and select **Add**. The first time, the Marketplace
    asks you to connect GitHub; custom repositories need that connection.
-2. Open **Skyfolk** and select **Install**. The Marketplace downloads every
-   file of the release into `www/community/skyfolk/` and adds the dashboard
+2. Open **Skyfolk** and select **Install**. The Marketplace puts every
+   file of the release into `www/community/skyfolk/` (from 2026.12 it takes
+   them in one download, the release's `skyfolk.zip`) and adds the dashboard
    resource `/local/community/skyfolk/skyfolk.js` for you, with a version
    tag that changes on every update.
 3. Reload the browser, then add the card to a dashboard (below).
@@ -154,7 +155,8 @@ new release and changes the version tag itself.
 
 ### Manual
 
-1. Download every `.js` file of the release (from the release's assets, or
+1. Download `skyfolk.zip` from the release's assets and unpack it, or
+   download every `.js` file of the release (from the release's assets, or
    from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`, every
    `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js`,
    every `skyfolk-about-<id>.js` and `skyfolk-selftest.js`.
