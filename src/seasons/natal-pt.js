@@ -355,7 +355,7 @@ async function natal(run, ctx) {
 defineSeason({
   id: "natal-pt",
   name: "Natal",
-  since: "0.2.9",
+  since: "0.3.0",
   cultures: ["portugal"],
   date: DATE.fixed(12, 24, 12, 25),
   region: "nationwide",

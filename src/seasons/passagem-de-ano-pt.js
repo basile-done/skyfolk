@@ -573,7 +573,7 @@ async function passagemDeAno(run, ctx) {
 defineSeason({
   id: "passagem-de-ano-pt",
   name: "Passagem de Ano",
-  since: "0.2.9",
+  since: "0.3.0",
   aka: ["Ano Novo"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   date: DATE.fixed(12, 31, 1, 1),

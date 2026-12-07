@@ -553,7 +553,7 @@ async function pascoa(run, ctx) {
 defineSeason({
   id: "pascoa-pt",
   name: "Páscoa",
-  since: "0.2.9",
+  since: "0.3.0",
   cultures: ["portugal"],
   date: DATE.westernEaster(0, 1),
   region: "nationwide",
