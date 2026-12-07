@@ -103,17 +103,21 @@ describe("Independence Day", () => {
     await until(p, (s) => document.querySelectorAll(s).length >= 10, BURST, 10000);
     // one burst at a time (the pieces of one burst share an id; no rocket while a burst is in the sky), at least three rockets
     const seen = await p.evaluate(async ([ROCKET, BURST]) => {
-      let most = 0, both = 0;
+      let most = 0, both = 0, trail = 0, bloom = 0, dots = 0;
       const rockets = new Set();
       for (let i = 0; i < 260 && rockets.size < 3; i++) {
         const b = new Set([...document.querySelectorAll(BURST)].map((e) => e.dataset.fwId)), r = [...document.querySelectorAll(ROCKET)];
+        trail += document.querySelectorAll('#skyfolk-show [data-fw="trail"]').length;
+        bloom += document.querySelectorAll('#skyfolk-show [data-fw="bloom"]').length;
+        dots += [...document.querySelectorAll('#skyfolk-show [data-fw="tail"]')].filter((e) => e.offsetWidth < 12).length;
         most = Math.max(most, b.size);
         if (b.size && r.some((e) => !b.has(e.dataset.fwId))) both++;
         for (const e of r) rockets.add(e.dataset.fwId);
         await T.sleep(100);
       }
-      return { most, both, rockets: rockets.size };
+      return { most, both, trail, bloom, dots, rockets: rockets.size };
     }, [ROCKET, BURST]);
+    assert.deepEqual([seen.trail, seen.bloom, seen.dots], [0, 0, 0], "no trail, no bloom, streak tails only");
     assert.ok(seen.most <= 1, `${seen.most} bursts at once`);
     assert.equal(seen.both, 0, "the next rocket waits for the last burst");
     assert.ok(seen.rockets >= 3, `${seen.rockets} rockets`);
@@ -143,7 +147,7 @@ describe("Independence Day", () => {
       }
       return { most, small };
     }, BURST);
-    assert.ok(r.most <= 1, `${r.most} glows at once`);
+    assert.ok(r.most <= 3, `${r.most} glows at once (one per colour of a burst)`);
     assert.equal(r.small, 0, "no sparks in fog");
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "fog", phase: "night" }), timeout: 90000 });
 

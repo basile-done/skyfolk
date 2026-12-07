@@ -437,20 +437,17 @@ async function parade(run, ctx, side, band) {
 }
 
 // ---- fireworks: the shared family (fwRocket, fwBurst, fwGlow), one at a time
-// The painted rocket rises, then its burst opens where it stopped: two rings
-// (the family's "double": the outer ring in the first colour, the inner in
-// the second), or one ring of two colours in turn; in fog a soft glow. The
-// next rocket goes up only when the last burst has faded, so there is never
-// more than one burst in the sky. The radius is up to RADIUS px on a wide
-// screen (smaller on a phone); a burst droops by up to DROOP. REACH: how far
-// a burst reaches from its centre. The family keeps every limit (no flash,
-// a faint bloom that is never white, slow fades).
+// The painted rocket rises (no trail), then its burst opens where it
+// stopped: two rings of sparks with short streak tails and no bloom, the
+// colours taken in turn; in fog a soft glow for each colour. The next rocket
+// goes up only when the last burst has faded, so there is never more than
+// one burst in the sky. The radius is up to RADIUS px on a wide screen
+// (smaller on a phone; the family's most); a burst droops by up to DROOP.
+// REACH: how far a burst reaches from its centre.
 const RADIUS = 62, DROOP = 18, REACH = RADIUS + DROOP;
 const burstRadius = (vw) => RADIUS * Math.min(1, 0.6 + vw / 3200);
-// A burst's colours (SPARK keys) and shape: red, a white heart in a red ring,
-// blue, then red and blue in turn. The family never makes a burst's first
-// colour (its bloom) white, so white is always the second.
-const BURSTS = [{ colours: ["R", "R"] }, { colours: ["R", "W"] }, { colours: ["B", "B"] }, { colours: ["R", "B"], shape: "ring" }];
+// The rockets' colours in order: red, white, blue, then one in all three.
+const BURSTS = [["R"], ["W"], ["B"], COLOURS];
 // Four rockets, one after another: each rises from below and bursts once.
 async function fireworks(run, p) {
   const K = keepClear(run.owner), band = burstBand(K, innerHeight, REACH);
@@ -458,10 +455,10 @@ async function fireworks(run, p) {
   const sp = sprites().rocket, y0 = Number.isFinite(K.floor) ? K.floor - sp.h - 4 : innerHeight + 4;
   const xs = [0.25, 0.7, 0.45, 0.55].map((f) => innerWidth * (f + (Math.random() - 0.5) * 0.1));
   for (let i = 0; i < BURSTS.length; i++) {
-    const y = band[0] + Math.random() * (band[1] - band[0]), x = xs[i], b = BURSTS[i], colours = b.colours.map((c) => SPARK[c]);
-    if (await fwRocket(run, x, y0, y, { sprite: sp, ms: Math.min(1800, 900 + (y0 - y) * 1.2) })) {
-      await (p.burst === "glow" ? fwGlow(run, x, y, { colours })
-        : fwBurst(run, x, y, { colours, shape: b.shape || "double", r: burstRadius(innerWidth) * (0.88 + Math.random() * 0.12), sparks: 24, droop: DROOP, ms: 1400 }));
+    const y = band[0] + Math.random() * (band[1] - band[0]), x = xs[i], colours = BURSTS[i].map((c) => SPARK[c]);
+    if (await fwRocket(run, x, y0, y, { sprite: sp, trail: false, ms: Math.min(1800, 900 + (y0 - y) * 1.2) })) {
+      await (p.burst === "glow" ? fwGlow(run, x, y, { colours, glows: colours.length })
+        : fwBurst(run, x, y, { colours, shape: "double", tails: "streak", bloom: false, r: burstRadius(innerWidth) * (0.88 + Math.random() * 0.12), sparks: 24, droop: DROOP, ms: 1400 }));
     }
     if (run.dead || !(await run.sleep(300 + Math.random() * 300))) return false;
   }

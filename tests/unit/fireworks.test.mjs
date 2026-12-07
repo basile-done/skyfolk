@@ -414,3 +414,55 @@ describe("fireworks: on the stage (a recording run)", () => {
     try { assert.equal((await K.fwVolley(run, { family: "clear" }, { wait: 0 })).fired, 0); } finally { globalThis.innerHeight = h; }
   });
 });
+
+describe("fireworks: the optional bursts (defaults unchanged)", () => {
+  const sparkCol = (s) => /background:(#[0-9a-f]{6})/.exec(s.css)[1];
+  const kinds = (p, k) => p.filter((s) => s.kind === k);
+  test("defaults: a pair, and one colour, keep fwColours's rule (a white first colour never in the bloom)", () => {
+    assert.deepEqual(K.fwPalette(["#fff1c9", "#8fc8ff"]), { bloom: "#8fc8ff", sparks: ["#8fc8ff", "#fff1c9"], pair: true });
+    assert.deepEqual(K.fwPalette(["#ffffff"]), { bloom: "#ffc94a", sparks: ["#ffc94a", "#ffffff"], pair: true });
+    assert.deepEqual(K.fwPalette(["#2a5bb5"]).sparks, ["#2a5bb5", "#2a5bb5"]);
+    const p = K.fwBurstPlan(300, 300, { colours: ["#ff7aa8", "#ffc94a"] }, seeded(4)), q = K.fwBurstPlan(300, 300, { colours: ["#ff7aa8", "#ffc94a"], tails: "dots", glows: 1 }, seeded(4));
+    assert.deepEqual(p, q, "no option: the same plan");
+    assert.equal(K.fwGlowPlan(300, 300, { colours: ["#ff7aa8", "#ffc94a"] }).length, 1);
+  });
+  test("an all-white burst: one white colour without a bloom; white is never a bloom", () => {
+    const p = K.fwBurstPlan(300, 300, { colours: ["#ffffff"], bloom: false }, seeded(1));
+    assert.equal(kinds(p, "bloom").length, 0);
+    assert.ok(kinds(p, "spark").every((s) => sparkCol(s) === "#ffffff"));
+    const b = kinds(K.fwBurstPlan(300, 300, { colours: ["#ffffff", "#ffffff", "#f7f7f2"] }), "bloom")[0];
+    assert.equal(K.fwWhite(gradientFirst(b.css)), false, "three near-white colours: a gold bloom");
+  });
+  test("three colours: the sparks take them in turn, a double ring's inner ring one later; the bloom the first that is not white", () => {
+    const cs = ["#ff4a50", "#ffffff", "#6a9cff"], p = K.fwBurstPlan(300, 300, { colours: cs, shape: "double", sparks: 24 }, seeded(2));
+    const sp = kinds(p, "spark").map(sparkCol);
+    assert.deepEqual(sp.slice(0, 6), [cs[0], cs[1], cs[2], cs[0], cs[1], cs[2]]);
+    assert.equal(sp[24], cs[1], "the inner ring starts one later");
+    assert.equal(gradientFirst(kinds(p, "bloom")[0].css), "#ff4a50");
+    assert.deepEqual(K.fwPalette(["#ffffff", "#6a9cff", "#ff4a50", "#000000"]).sparks, ["#ffffff", "#6a9cff", "#ff4a50"], "more than three: cut to three");
+    assert.throws(() => K.fwBurstPlan(0, 0, { colours: ["#ff4a50", "red", "#6a9cff"] }), /#rrggbb/);
+  });
+  test("streak tails: one short streak behind each spark, under the house rule (from nothing and back, 400 ms ramps, small)", () => {
+    for (const shape of SHAPES) {
+      const p = K.fwBurstPlan(300, 300, { colours: ["#ff4a50", "#6a9cff"], shape, tails: "streak" }, seeded(5)), sp = kinds(p, "spark"), tl = kinds(p, "tail");
+      assert.equal(tl.length, sp.length, shape);
+      for (const s of tl) {
+        assert.ok(s.w <= 12 && s.h === 2 && /rotate\(/.test(s.kf[1].transform));
+        assert.deepEqual([s.kf[0].opacity, s.kf[s.kf.length - 1].opacity], [0, 0]);
+        assert.ok(shortestRamp(s) >= K.FW_RAMP - 1e-6);
+        assert.ok(peak(s) <= 0.9);
+      }
+    }
+  });
+  test("several fog glows: one per colour that is not white, apart and one after another, together at FW_GLOW_MAX at most", () => {
+    for (const n of [2, 3, 9]) {
+      const g = K.fwGlowPlan(300, 300, { colours: ["#ff4a50", "#ffffff", "#6a9cff"], glows: n }), k = Math.min(3, n);
+      assert.equal(g.length, k);
+      assert.ok(1 - g.reduce((a, s) => a * (1 - peak(s)), 1) <= K.FW_GLOW_MAX + 1e-9, "together");
+      assert.deepEqual(g.map((s) => gradientFirst(s.css)), ["#ff4a50", "#6a9cff", "#ff4a50"].slice(0, k));
+      assert.deepEqual(g.map((s) => s.delay), [0, 160, 320].slice(0, k));
+      for (const s of g) { assert.ok(s.w <= K.FW_SIZE_MAX && shortestRamp(s) >= 800); assert.deepEqual([s.kf[0].opacity, s.kf[2].opacity], [0, 0]); }
+    }
+    assert.ok(K.fwGlowPlan(0, 0, { colours: ["#ffffff", "#ffffff", "#ffffff"], glows: 3 }).every((s) => !K.fwWhite(gradientFirst(s.css))), "all white: gold");
+  });
+});
