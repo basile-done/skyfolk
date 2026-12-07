@@ -105,6 +105,15 @@ const clipboard = (kind) => (ctx) => ctx.addInitScript((k) => {
 for (const haform of [true, false]) {
   const kind = haform ? "with a stand-in ha-form" : "without ha-form (the editor's own form)";
   describe(`the editor, ${kind}`, () => {
+    edTest("Tab from \"Shows on\" goes to the first country's button: leaving the form does not redraw the controls the focus moves to (#107)", async (p) => {
+      await ready(p);
+      await helpers(p);
+      await p.getByLabel("Shows on", { exact: true }).first().focus();
+      await p.keyboard.press("Tab");
+      const f = await p.evaluate(() => { const e = $focus(); return e === document.body ? "page" : e.dataset.half ? `${e.closest("[data-calendar]").dataset.calendar}:${e.dataset.half}` : e.localName; });
+      assert.equal(f, "romania:national", "the focus is on the first country's first button, not on the page");
+    });
+
     edTest("opens, draws the sections and writes nothing until something changes", async (p) => {
       await ready(p);
       await helpers(p);

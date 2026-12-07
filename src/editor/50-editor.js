@@ -528,7 +528,14 @@ class Editor {
       const n = today(), pvOff = this.previewOff();
       // the countries: one compact row each; the focus stays on the button it was on
       const cals = $(".cals"), had = r.activeElement && cals.contains(r.activeElement) ? r.activeElement : null, row = had && had.closest("[data-calendar]"), was = had && { calendar: row && row.dataset.calendar, half: had.dataset.half };
-      cals.replaceChildren(...calendarBlocks(cfg).map((b) => this.block(b, off)));
+      // rebuilt only when they changed: a render while the browser moves the
+      // focus into them (Tab out of the form, its focusout) must not replace
+      // the button about to get it (#107)
+      const blocks = calendarBlocks(cfg), key = JSON.stringify([blocks, off]);
+      if (key !== this.calsKey || cals.childElementCount !== blocks.length) {
+        this.calsKey = key;
+        cals.replaceChildren(...blocks.map((b) => this.block(b, off)));
+      }
       const add = $(".addsel"), opts = addable(cfg);
       add.replaceChildren(new Option(tr("addCountryLabel"), ""), ...opts.map((o) => new Option(o.label, o.value)));
       add.disabled = off || !opts.length;

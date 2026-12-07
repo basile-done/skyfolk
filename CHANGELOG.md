@@ -13,6 +13,8 @@
   closes (#58).
 - **Visual editor:** a holiday opened at the bottom of the dialog stays
   wholly in sight when its description arrives a moment later.
+- **Visual editor:** Tab from "Shows on" now goes on to the first
+  country's button; the focus no longer drops to the page there (#107).
 
 ## 0.2.9
 
