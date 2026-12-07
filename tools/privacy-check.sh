@@ -4,7 +4,10 @@
 # "MUST BE EMPTY" has to print nothing.
 #
 #   bash tools/privacy-check.sh            # checks the repository it lives in
-#   bash tools/privacy-check.sh <folder>   # checks another folder
+#   bash tools/privacy-check.sh <folder>   # checks another folder, with the
+#       word list of the repository the script lives in (below)
+#   bash tools/privacy-check.sh --local <file> ...   # (first, in either mode)
+#       uses <file> as the word list instead; it must exist
 #   bash tools/privacy-check.sh --commit <sha> [--range "<revs>"] [--rev <arg>]... [--ref <name>]...
 #       checks what a push sends. <revs> are git rev-list arguments, split at
 #       blanks, for example "<old>..<new>" or "<new> --not --remotes=origin";
@@ -36,7 +39,8 @@
 #       - the ref names given with --ref (the pushed branch or tag).
 #       Exits 1 when "MUST BE EMPTY" is not empty, 2 when the check could not
 #       run (a bad commit or range, an invalid or malformed .privacy-local, no
-#       .privacy-local, a step whose output is missing or inconsistent). The
+#       .privacy-local, a step whose output is missing or inconsistent).
+#       Folder mode exits 2 the same way for a missing or malformed word list. The
 #       pre-push hook (tools/pre-push, installed by npm run hooks) runs this
 #       for every push.
 #
@@ -47,9 +51,12 @@
 # git-ignored and must never be committed: it is itself a list of what you
 # want to keep private. They are matched against the file contents, the added
 # lines, the commit and tag messages, the file paths, the author, committer
-# and tagger names, and the ref names. In a linked worktree the file of the
-# main worktree is used. With --commit a missing file blocks (exit 2), unless
-# SF_PRIVACY_NO_LOCAL=1 is set to check with the generic rules only. The file
+# and tagger names, and the ref names. The file is always the one of the
+# repository the script lives in, whatever folder is checked (a .privacy-local
+# inside a checked folder is neither used nor searched); in a linked worktree
+# the file of the main worktree is used; --local <file> names another one. In
+# both modes a missing file blocks (exit 2), unless SF_PRIVACY_NO_LOCAL=1 is
+# set to check with the generic rules only. The file
 # must be UTF-8 (a byte-order mark is ignored) with LF or CRLF line ends;
 # blanks at the end of a line are ignored; a line that starts with a blank,
 # or ends with a tab, UTF-16, NUL bytes or CR-only line ends stop the check
@@ -68,8 +75,15 @@ die() { echo "privacy-check: BLOCKED: $*" >&2; exit 2; }
 # a remote URL in a message without its user name and password
 redact() { sed -E 's#([A-Za-z][A-Za-z0-9+.-]*://)[^/@[:space:]]*@#\1#g'; }
 
-COMMIT="" RANGE=() REFS=()
-usage() { echo "usage: privacy-check.sh [<folder>] | --commit <sha> [--range <revs>] [--rev <arg>]... [--ref <name>]..." >&2; exit 2; }
+COMMIT="" RANGE=() REFS=() GIVEN=""
+usage() { echo "usage: privacy-check.sh [--local <file>] [<folder>] | [--local <file>] --commit <sha> [--range <revs>] [--rev <arg>]... [--ref <name>]..." >&2; exit 2; }
+# the repository the script lives in: its word list is used whatever is checked
+REPO="$(cd "$(dirname "$0")/.." && pwd)" || exit 2
+if [ "$1" = "--local" ]; then
+  [ $# -ge 2 ] && [ -n "$2" ] || usage
+  GIVEN="$2"; shift 2
+  case "$GIVEN" in /*|[A-Za-z]:[/\\]*) ;; *) GIVEN="$PWD/$GIVEN";; esac
+fi
 if [ "$1" = "--commit" ]; then
   [ $# -ge 2 ] || usage
   COMMIT="$2"; shift 2
@@ -84,22 +98,35 @@ if [ "$1" = "--commit" ]; then
     shift 2
   done
   [ -n "$COMMIT" ] || usage
-  ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+  ROOT="$REPO"
 else
-  ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+  [ $# -le 1 ] || usage
+  ROOT="${1:-$REPO}"
+fi
+
+# .privacy-local: the one given with --local, else the repository's (this
+# worktree, else the main worktree), never the checked folder's
+if [ -n "$GIVEN" ]; then
+  [ -f "$GIVEN" ] || { echo "privacy-check: BLOCKED: the word list given with --local is not a file" >&2; exit 2; }
+  LOCAL="$GIVEN" WHERE="the file given with --local"
+else
+  LOCAL="$REPO/.privacy-local" WHERE="$REPO and in its main worktree"
+  if [ ! -f "$LOCAL" ] && common=$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(cd "$common/.." 2>/dev/null && pwd) && [ -f "$main/.privacy-local" ]; then
+    LOCAL="$main/.privacy-local"
+  fi
 fi
 cd "$ROOT" || exit 2
-
-# .privacy-local: in this worktree, else in the main worktree
-LOCAL="$ROOT/.privacy-local"
-if [ ! -f "$LOCAL" ] && common=$(git rev-parse --git-common-dir 2>/dev/null) && main=$(cd "$common/.." 2>/dev/null && pwd) && [ -f "$main/.privacy-local" ]; then
-  LOCAL="$main/.privacy-local"
+# the word list's path inside the checked folder, if it is there: never
+# searched, so its contents are never printed
+SELF=""
+if [ -f "$LOCAL" ]; then
+  ldir=$(cd "$(dirname "$LOCAL")" && pwd -P) && here=$(pwd -P) && case "$ldir/" in "$here"/*) SELF="./${ldir#"$here"}/$(basename "$LOCAL")"; SELF="${SELF/.\/\//./}";; esac
 fi
-if [ -n "$COMMIT" ] && [ ! -f "$LOCAL" ]; then
+if [ ! -f "$LOCAL" ]; then
   if [ "$SF_PRIVACY_NO_LOCAL" = 1 ]; then
     echo "(SF_PRIVACY_NO_LOCAL=1 and no .privacy-local: only the generic rules are checked)" >&2
   else
-    echo "privacy-check: BLOCKED: no .privacy-local (looked in $ROOT and in the main worktree)," >&2
+    echo "privacy-check: BLOCKED: no .privacy-local (looked in $WHERE)," >&2
     echo "  so your own words cannot be checked. Create it, or, to check with the generic" >&2
     echo "  rules only, run again with SF_PRIVACY_NO_LOCAL=1 (for example" >&2
     echo "  SF_PRIVACY_NO_LOCAL=1 git push ...)." >&2
@@ -152,7 +179,8 @@ G() {
   local out st
   case "$SRC" in
     tree) out=$(git grep --no-column -naE "$@" "$COMMIT" -- . ':!.privacy-local' ':!tools/privacy-check.sh' ':(exclude,glob)docs/images/*.png' 2>/dev/null); st=$? ;;
-    work) out=$(grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude=.privacy-local --exclude=privacy-check.sh "$@" . 2>/dev/null); st=$? ;;
+    work) out=$(grep -rnIE --exclude-dir=.git --exclude-dir=node_modules --exclude=.privacy-local --exclude=privacy-check.sh "$@" . 2>/dev/null); st=$?
+          [ -n "$SELF" ] && [ -n "$out" ] && out=$(printf '%s\n' "$out" | SELF="$SELF:" awk 'index($0, ENVIRON["SELF"]) != 1') ;;
     *) out=$(grep -naE "$@" "$TMP/$SRC" 2>/dev/null); st=$? ;;
   esac
   if [ "$st" -gt 1 ]; then
@@ -229,7 +257,6 @@ if [ -z "$COMMIT" ]; then
   # your own words in the file paths
   git -c core.quotepath=false ls-files --cached --others --exclude-standard 2>/dev/null | awk '{ print "path\t" $0 }' | located paths
   on paths "the file paths" own_words
-  [ -f "$LOCAL" ] || echo "(no .privacy-local file: only the generic rules were checked)" >&2
   fails
   echo "== last commit (check the author and the message) =="
   git log --no-show-signature --format='%an <%ae> | %cn <%ce>%n%B' -1 2>/dev/null | head -12

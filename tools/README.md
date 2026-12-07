@@ -58,19 +58,40 @@ node tools/readme-shots.mjs /tmp/readme            # all of them
 node tools/readme-shots.mjs /tmp/readme storm-sky   # one
 ```
 
-The list inside the script gives, per image, the demo view, the viewport, the
-device scale, the `sf_preview` tokens and what the chosen frame must show; it
-also has alternatives (Christmas at 1440 × 900 and at scale 2, Easter at scale 2) and full-page
-overviews without a show. Each image gets a frame every 2 s from 4 s to 40 s
-in `<outDir>/<name>/tNN.png` and an `info.json` with what each frame shows.
-Choosing a frame: read `info.json` for the frames that have the right actors
-and decorations, then look at those and take the one where the moment reads
-best (a character standing on a card top rather than mid-jump, nothing over
-the strip, no name, state or heading hidden behind a character). Timing varies
-a little from run to run, so when the 2 s grid misses the moment, run the image
-again or take frames closer together around it. The script never writes into `docs/images/`: an approved frame is
-copied there by hand, then `bash tools/privacy-check.sh` must print nothing
-under "MUST BE EMPTY".
+The list inside the script gives, per image, the demo view, the viewport
+(desktop 1920 × 1080, phone 390 × 844 at device scale 2), the `sf_preview`
+tokens and what the chosen frame must show, plus first-screen and full-page
+views without a show (`frame-*`, `overview-*`) for planning a crop. `hideTag`
+hides the strip's PREVIEW tag. A still entry gets a frame every 2 s (or every
+`every` s) from 4 s to 40 s in `<outDir>/<name>/tNN.png` and an `info.json`
+with what each frame shows. Choosing a frame: read `info.json` for the frames
+that have the right actors and decorations, then look at those and take the
+one where the moment reads best (a character standing on a card top rather
+than mid-jump, nothing over the strip, no name, state or heading hidden behind
+a character). Desktop stills for the README's two-up row are 720 × 405 CSS px
+crops of the 1080p screen (1440 × 810 at scale 2), cut by hand around the
+action with the crop edges in the gutters where possible.
+
+An entry with `loop` records a screencast instead (lossless frames with their
+timestamps, in `<outDir>/<name>/loop/`). `tools/readme-webp.mjs` cuts it into
+the README's animated WebP (needs ffmpeg with libwebp):
+
+```sh
+node tools/readme-webp.mjs /tmp/readme/christmas-night-loop docs/images/christmas-night.webp \
+  --from 14 --seconds 8 --fps 12 --crop 0,56,1280,720 --q 75
+```
+
+`--from` counts from the first recorded frame; `--crop` is in frame pixels;
+`--width` scales down with an area filter. Keep each loop under about 2 MB:
+lower `--q`, then `--fps`, then the size. A 1:1 crop of the 1080p screen reads
+better than the whole screen scaled down, since the pixel art stays sharp.
+
+The scripts never write into `docs/images/` by themselves: an approved frame or
+loop is copied there by hand, then `bash tools/privacy-check.sh` must print
+nothing under "MUST BE EMPTY". A `.webp` is not one of the image kinds the
+check passes on its own, so each new or changed loop is inspected (its frames
+and its chunks: only `VP8X`, `ANIM`, `ANMF`, no `EXIF` or `XMP`) and approved
+for its push (`SF_PRIVACY_ALLOW_BINARY`).
 
 The same tokens work on a real dashboard: open it with
 `#sf_preview=<tokens>` at the end of the address.
@@ -147,8 +168,17 @@ The same check by hand:
 
 ```sh
 bash tools/privacy-check.sh                                # the working tree
+bash tools/privacy-check.sh <folder>                       # any other folder
 bash tools/privacy-check.sh --commit HEAD --range "origin/main..HEAD"   # what a push of HEAD sends
 ```
+
+Whatever folder it checks, it uses the `.privacy-local` of the repository the
+script lives in (in a linked worktree, the main worktree's), never one inside
+the checked folder; `--local <file>`, given first, names another word list.
+In every mode a missing word list stops the check (exit 2) before it prints
+any result; `SF_PRIVACY_NO_LOCAL=1` checks with the generic rules only. The
+word list is never searched or printed, even when it sits inside the checked
+folder.
 
 It lists every line that looks like a private network address, a local host
 name, an e-mail address, a path on somebody's machine or a secret, and files
