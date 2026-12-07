@@ -166,6 +166,24 @@ describe("scrolling rule", () => {
     assert.ok(r.back !== null, "and came back afterwards");
   }, { cfg: XMAS });
 
+  h.test("a fade out that never starts: the caps still come back, about 1 s after it was asked for", async (p) => {
+    await capsSettled(p);
+    const r = await p.evaluate(async () => {
+      const A = Element.prototype.animate;
+      Element.prototype.animate = function (k, o) {
+        const a = A.call(this, k, o);
+        if (this.id === "skyfolk-decor" && k.length === 1 && k[0].opacity === 0) a.pause();
+        return a;
+      };
+      try {
+        const t0 = await T.scrollBy(150);
+        const back = await T.until(() => sfTest.DECOR.state === "shown", 3000, 10);
+        return { back: back ? performance.now() - t0 : null };
+      } finally { Element.prototype.animate = A; }
+    });
+    assert.ok(r.back !== null && r.back >= 900 && r.back < 2000, `back after ${Math.round(r.back)} ms (the wait for the fade ends 1 s after it)`);
+  }, { cfg: XMAS });
+
   h.test("a side-panel scroller (not an ancestor of the card) is ignored", async (p) => {
     await capsSettled(p);
     await santaOnCard(p);

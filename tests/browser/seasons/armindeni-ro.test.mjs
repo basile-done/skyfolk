@@ -234,11 +234,17 @@ describe("Armindeni", () => {
   // frame does its drawing reach the strip or above the keep-clear line.
   for (const wx of [{ condition: "lightning-rainy", phase: "morning" }, { condition: "windy", phase: "afternoon" }]) h.test(`the pole stays out of the weather strip on the card under it (${wx.condition}, ${wx.phase})`, async (p) => {
     await install(p);
-    await until(p, () => __pole(), null, 15000);
+    const raise = wx.condition !== "windy";
+    // the storm: from the pole lying to standing after the raise (4.5 s, its 10° peak at 3.6 s); wind: the sway
+    if (raise) await until(p, () => { const s = __pole(); return s && s.lying; }, null, 15000);
+    await until(p, () => { const s = __pole(); return s && s.turning; }, null, 30000);
     const r = await p.evaluate(async () => {
-      const out = { n: 0, turned: 0, worst: Infinity, gap: null, hits: [] };
+      const out = { n: 0, turned: 0, worst: Infinity, gap: null, hits: [], lying: false, up: false };
       const t0 = performance.now();
-      while (performance.now() - t0 < 25000) {
+      while (performance.now() - t0 < 7000) {
+        const ps = __pole();
+        if (ps && ps.lying) out.lying = true;
+        if (ps && !ps.lying) out.up = true; // redrawn standing: the raise has ended
         const b = T.decor("armindeni-pole")[0], rig = b && b.querySelector(".rig");
         if (rig) {
           const kc = sfTest.keepClear(wb), q = __rect(rig.firstElementChild), s = kc.strip;
@@ -253,6 +259,7 @@ describe("Armindeni", () => {
       return out;
     });
     assert.ok(r.n > 100 && r.turned > 0, `the pole watched turning (${r.turned} of ${r.n} frames)`);
+    if (raise) assert.ok(r.lying && r.up, `the whole raise watched (lying ${r.lying}, then standing ${r.up})`);
     assert.ok(r.gap < 40, `its card is right under the strip (box ${r.gap} px under the line)`);
     assert.deepEqual(r.hits, [], "never over the strip");
     assert.ok(r.worst >= -3, `never above the line (${r.worst.toFixed(1)} px)`);
