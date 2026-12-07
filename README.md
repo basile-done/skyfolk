@@ -14,39 +14,47 @@ of 11 November is in both the German and the Dutch calendar), plus a snowman for
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
 
+<p align="center"><img src="docs/images/christmas-night.webp" width="100%" alt="Christmas night in the snow on a desktop dashboard: snow falls over snow-capped cards, the sleigh crosses the top of the view, a tree and gifts stand on a card, the porch camera shows the night"></p>
+
 ## Quick start
 
-1. **Install** it from the Marketplace: **Settings → Marketplace → Add from
-   link**, enter `https://github.com/basile-done/skyfolk`, open **Skyfolk**,
-   select **Install**, then reload the browser. (A manual install and the
-   details are under [Install](#install).)
-2. **Add the card:** open a dashboard, select the pencil (**Edit
-   dashboard**), then **Add card**, search for **Skyfolk** and pick it. Put
-   it at the top of a view; it takes the full width by itself.
-3. **Add the "what's on today" card** (optional, and the easy way to set
-   things up): **Add card**, search for **Skyfolk: what's on today**. It
-   says which show plays today, and tapped, what each one is about.
-4. **Open the visual editor:** while the dashboard is in edit mode, select
-   **Edit** on the "what's on today" card, or on the Skyfolk card's own
-   box (it draws the sky behind the view, so its box is easy to miss: use
-   its **⋮** menu, then **Edit**). Both open the same editor. If YAML appears
-   instead of the form, select **Show visual editor**. There you pick the
-   weather entity, add a country (with its national and regional
-   holidays), tick or untick single holidays, and preview a show with its
-   ▶ button (it plays on the dashboard once you close the dialog). **Save**
-   writes the settings into the Skyfolk card; the "what's on today" card
-   keeps nothing of its own. On a dashboard kept in YAML, Home Assistant
-   opens no card editor, so set the options in the Skyfolk card's YAML
-   (for example `shows:` with `cultures: [romania]`, see
-   [Configuration](#configuration)); the "what's on today" card says so when
-   tapped. A dashboard Home Assistant makes for you has to be taken over
-   first (**Edit dashboard**, then **Take control**).
+> **Installed it? Nothing shows until you add the cards to a dashboard.**
+> Installing only puts the files in place. The steps below take about a
+> minute, all in Home Assistant's dashboard editor.
 
-A new card starts with the calendar of your home's country when Skyfolk has
-one (otherwise no holidays are ticked, and the "what's on today" card asks
-you to pick a country in the editor).
-Everything else is optional; the options are under
-[Configuration](#configuration).
+1. **Install** from the Marketplace: **Settings → Marketplace → Add from
+   link**, enter `https://github.com/basile-done/skyfolk`, open
+   **Skyfolk**, select **Install**, then reload the browser. (A manual
+   install and the details are under [Install](#install).)
+2. **Open your dashboard for editing:** select the pencil (**Edit
+   dashboard**) in the upper-right corner. If Home Assistant made the
+   dashboard for you, it asks you to **Take control** first: accept.
+3. **Add the Skyfolk card:** select **Add card**, type **Skyfolk** in the
+   search box and pick **Skyfolk**. Put it at the top of the view; it takes
+   the full width by itself and paints the sky behind the whole view.
+4. **Add the "what's on today" card:** select **Add card** again, type
+   **Skyfolk** and pick **Skyfolk: what's on today**. Place it anywhere on
+   the same view. It names today's show and, tapped, tells what each one is
+   about. It is also the easy way into Skyfolk's settings: the Skyfolk
+   card's own box is hard to find, because it draws behind the view.
+5. **Set Skyfolk up:** while the dashboard is still in edit mode, select
+   **Edit** on the "what's on today" card. The Skyfolk settings open (if
+   YAML appears instead of the form, select **Show visual editor**). Pick
+   your weather entity, add a country (its national and regional
+   holidays), tick or untick single holidays, and try any show with its ▶
+   button (it plays on the dashboard once you close the dialog).
+6. **Save**, then **Done**. The settings are written into the Skyfolk
+   card; the "what's on today" card keeps nothing of its own. To change
+   them later, edit the "what's on today" card again.
+
+A new card starts with the calendar of your home's country when Skyfolk
+has one (otherwise no holidays are ticked, and the "what's on today" card
+asks you to pick a country). If the weather strip says "No weather
+entity", see [Requirements](#requirements). Everything else is optional;
+every option is under [Configuration](#configuration).
+
+**Dashboards kept in YAML** have no card editor in Home Assistant: see
+[Setup for YAML dashboards](#setup-for-yaml-dashboards) at the end.
 
 ## Requirements
 
@@ -78,14 +86,20 @@ rain from before the page was opened, the card asks Home Assistant once per
 page load for the weather entity's last 4 hours of history; nothing else is
 ever asked.
 
-![Christmas night in the snow: the sleigh over the dashboard, snow caps on every card and gifts on card tops](docs/images/christmas-snow-night.png)
+<p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
 
-| | |
-| --- | --- |
-| ![Easter Monday: the hare hides eggs along the card tops](docs/images/easter-egg-hunt.png) | ![Children's Day on the Outside view: a girl with a kite, a boy blowing bubbles and balloons on the cards](docs/images/childrens-day-kite.png) |
-| ![A thunderstorm at dusk over the dashboard, no show](docs/images/storm-sky.png) | ![1 Decembrie at phone width: bunting and hora dancers on the cards](docs/images/phone-national-day.png) |
+<p align="center">
+  <img src="docs/images/phone-koningsdag.png" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
+  <img src="docs/images/phone-halloween.png" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
+  <img src="docs/images/phone-martinstag.webp" width="32%" alt="Martinstag night on a phone: St Martin on the white horse leads the lantern walk across the cards, a goose in front">
+</p>
 
-The screenshots come from the project's demo dashboard: an invented home with drawn camera pictures.
+<p align="center">
+  <img src="docs/images/new-year-midnight.png" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, a firework bursting over the next card">
+  <img src="docs/images/junii-ride.png" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
+</p>
+
+The pictures come from the project's demo dashboard (an invented home with drawn camera pictures), at 1920×1080 on a desktop and 390×844 on a phone; the moving ones are short loops.
 
 ## What makes it different
 
@@ -510,6 +524,78 @@ from `src/`, and
 pull request to `main`; GitHub Actions runs the same full suite on that pull
 request, which needs it to pass before merging
 (see [tests/README.md](tests/README.md)).
+
+## Setup for YAML dashboards
+
+For dashboards kept in YAML files, where Home Assistant opens no card
+editor. Written as exact steps, so that a person or an automated assistant
+can follow them as they are. Skyfolk needs nothing outside the dashboard
+and, in step 1, the resource list.
+
+**Facts to rely on**
+
+- Card types: `custom:skyfolk-card` (the sky and the shows) and
+  `custom:skyfolk-today-card` (the "what's on today" card, optional).
+- One resource loads both cards: `skyfolk.js`, type `module`. Never add a
+  resource for any other Skyfolk file; `skyfolk.js` loads them from its own
+  folder.
+- Every setting goes on the `custom:skyfolk-card` entry. The today card
+  takes no options and reads the Skyfolk card on the same view.
+- Calendars for `shows: cultures:` are `romania`, `france`, `germany`,
+  `netherlands`, `portugal`, `serbia`, `usa`, or one half of one, such as
+  `romania/national` or `romania/regional`. Without `shows:` the card
+  plays the Romanian calendar.
+
+**Steps**
+
+1. **The resource.** With a Marketplace install and resources managed in
+   the UI (**Settings → Dashboards → ⋮ → Resources**), it is already
+   listed as `/local/community/skyfolk/skyfolk.js`: change nothing. If
+   resources are kept in YAML (`lovelace:` → `resources:` in
+   `configuration.yaml`), make sure exactly one Skyfolk entry exists, add
+   it if missing, then restart Home Assistant:
+
+   ```yaml
+   lovelace:
+     resources:
+       - url: /local/community/skyfolk/skyfolk.js   # manual install: /local/skyfolk/skyfolk.js?v=1
+         type: module
+   ```
+
+   Check the file exists: `config/www/community/skyfolk/skyfolk.js`
+   (manual install: `config/www/skyfolk/skyfolk.js`), with
+   `skyfolk-today.js` and the `skyfolk-show-*.js` files next to it.
+2. **The cards.** In each view that should have the sky, make
+   `custom:skyfolk-card` the first card (in a sections view, the first
+   card of the first section) and add `custom:skyfolk-today-card` anywhere
+   in the same view. If a `custom:skyfolk-card` entry exists already, keep
+   its options as they are.
+
+   ```yaml
+   views:
+     - title: Home
+       cards:
+         - type: custom:skyfolk-card
+           entity: weather.home     # optional; default: the first weather.* entity
+           shows:
+             cultures: [romania]    # optional; for example [france] or [germany, usa]
+         - type: custom:skyfolk-today-card
+         # … the view's other cards, unchanged
+   ```
+
+   Other options (all optional) are in [Configuration](#configuration).
+3. **Check.** Reload the dashboard in the browser (a YAML dashboard is read
+   again on reload; no restart needed for it). Expected:
+   - the sky fills the view behind the cards, and the slim weather strip
+     shows the condition and temperature (not "No weather entity");
+   - the "what's on today" card names today's show, or says that no
+     holiday plays today; tapped, it lists what plays in each part of the day;
+   - the browser console has no errors that mention `skyfolk`.
+
+   If the today card says it "could not be loaded", `skyfolk-today.js` is
+   missing next to `skyfolk.js`. If it says it is "from another version",
+   reload the page; for a manual install, copy every `.js` file of the
+   release and bump `?v=`.
 
 ## Licence
 
