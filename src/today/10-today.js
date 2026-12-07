@@ -102,7 +102,7 @@ const andOf = joinWith("and"), orOf = joinWith("or");
 // now: the card's seasonCtx. → { day, off, noCountry, shows, turns, hidden,
 // everyday, now, phases: [{ phase, now, plays, turns, waiting, everyday,
 // fits }] }: shows: the holidays due (agenda), each with its beat (part,
-// dayIndex, partDays, daysToDay, daysFromDay, phases); everyday: on a day
+// dayIndex, partDays, daysToDay, daysFromDay, which, phases); everyday: on a day
 // without a holiday, the everyday shows switched on (phases: their
 // condition's, or null); per phase, plays: the shows due whose part may
 // play in it; waiting: those that do not; everyday: those whose condition
@@ -127,7 +127,7 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   const bool = (v) => (typeof v === "boolean" ? v : null);
   return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
 }
-const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, phases: b.phases ? [...b.phases] : null });
+const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, which: b.which == null ? null : b.which, phases: b.phases ? [...b.phases] : null });
 
 // A beat's part in words ("the day itself, day 8 of 9"); where: as the
 // about view's line ("Today, day 8 of 9").

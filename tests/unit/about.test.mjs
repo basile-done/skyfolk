@@ -47,7 +47,7 @@ function beatsOf(s, years = [2027, 2028, 2029, 2030]) {
 // and the beat), in mild, clear weather.
 const ctxOf = (n, b, phase, rising) => ({
   date: DAY.date(n), condition: "sunny", family: "clear", band: "mild", phase, phaseBy: "sun", rising, noon: false, wet: 0, temperature: 18, feelsLike: 18, dark: phase === "night",
-  part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay,
+  part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, which: b.which,
 });
 
 // The guard against drift: which scenes the show's code plays in a context,

@@ -1,0 +1,225 @@
+// The date rules of other calendars and of several days a year
+// (docs/DECISIONS.md, "Calendar"; dev/SEASONS.md, "Date rules"):
+// DATE.weekdaysBefore (Materice: the three Sundays before Orthodox
+// Christmas, each with `which`), DATE.hebrew (Hanukkah; pure arithmetic,
+// held against Node's ICU 1990–2100), DATE.lunarNewYear (the table of
+// 1990–2100, held against ICU, then ICU itself) and DATE.islamic (a table
+// of published days, then the Umm al-Qura calendar). Each is kept as data
+// (factsOf) and made again from it, as the core makes a show's rule from
+// its calendar facts. Sample dates: the research's (Serbia: Materice and
+// Ramazanski bajram; the United States: Hanukkah and Lunar New Year).
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T } from "./env.mjs";
+
+const { DAY, DATE, makeSeason, factsOf, fromFacts } = T;
+const { INTL_CAL, CNY_FROM, CNY_DAYS, chineseNewYear } = T.CALENDAR;
+const iso = (n) => DAY.iso(n);
+const starts = (r, y) => r.occ(y).map((o) => iso(o.start));
+const fake = (id, date, extra) => makeSeason({ id, date, play: async () => {}, ...extra });
+// What Node's ICU says of day n in a calendar: { year, month (text), day }.
+const intl = (cal, n, month = "numeric") => {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat(`en-u-ca-${cal}`, { year: "numeric", month, day: "numeric", timeZone: "UTC" }).formatToParts(new Date(n * 864e5 + 432e5))) p[x.type] = x.value;
+  return { year: parseInt(p.relatedYear || p.year, 10), month: p.month, day: +p.day };
+};
+// Every rule kept as data: factsOf takes it, and the rule made again from
+// the facts gives the same occurrences.
+function asData(rule, years) {
+  const f = factsOf(fake("zz-data", rule, { cultures: ["serbia"], region: "nationwide" }));
+  assert.deepEqual(f.date, JSON.parse(JSON.stringify(rule.how)));
+  const again = fromFacts(f);
+  for (const y of years) assert.deepEqual(again.date.occ(y), rule.occ(y), `${y}: the same from the facts`);
+}
+// INTL_CAL.of replaced while fn runs (a browser without that calendar).
+function without(cal, fn) {
+  const of = INTL_CAL.of;
+  INTL_CAL.of = function (c) { return c === cal ? null : of.call(this, c); };
+  try { return fn(); } finally { INTL_CAL.of = of; }
+}
+
+describe("DATE.weekdaysBefore: Materice, the three Sundays before Orthodox Christmas", () => {
+  const MATERICE = DATE.weekdaysBefore(1, 7, 0, [3, 2, 1]);
+  const which = (y, k) => MATERICE.occ(y).filter((o) => o.which === k).map((o) => iso(o.start));
+  test("the research's sample dates: Detinjci (3), Materice (2), Oci (1)", () => {
+    for (const y of [2027, 2028, 2029]) assert.deepEqual(which(y, 2), [{ 2027: "2027-12-26", 2028: "2028-12-24", 2029: "2029-12-30" }[y]], `Materice ${y}`);
+    for (const y of [2027, 2028, 2029]) assert.deepEqual(which(y, 3), [{ 2027: "2027-12-19", 2028: "2028-12-17", 2029: "2029-12-23" }[y]], `Detinjci ${y}`);
+    assert.deepEqual(which(2028, 1), ["2028-01-02", "2028-12-31"], "Oci: two in 2028, for Christmas 2028 and 2029");
+    assert.deepEqual(which(2030, 1), ["2030-01-06"]);
+    assert.deepEqual(which(2029, 1), [], "none in 2029: Oci of Christmas 2030 is 6 January 2030");
+  });
+  test("the two published dates the research checked: 29 December 2024 is Materice; 2 January 2022 is Oci (Materice was 26 December 2021)", () => {
+    assert.deepEqual(which(2024, 2), ["2024-12-29"]);
+    assert.deepEqual(which(2022, 1), ["2022-01-02"], "Christmas 2022 was a Friday: the first Sunday before it, Oci");
+    assert.deepEqual(which(2021, 2), ["2021-12-26"]);
+  });
+  test("1990–2100: every one a Sunday that starts in its year, once; each Christmas gets its three Sundays, the k-th 7k days or fewer before it", () => {
+    const seen = new Map();
+    for (let y = 1990; y <= 2100; y++) {
+      const occ = MATERICE.occ(y);
+      assert.equal(new Set(occ.map((o) => o.start)).size, occ.length, `${y}: no duplicates`);
+      for (const o of occ) {
+        assert.equal(DAY.ymd(o.start)[0], y, `${y}: starts in its year`);
+        assert.equal(DAY.weekday(o.start), 0, iso(o.start));
+        assert.equal(o.end, o.start);
+        const xmas = DAY.num(DAY.ymd(o.start + 7 * o.which)[0], 1, 7), gap = xmas - o.start;
+        assert.ok(gap > 7 * (o.which - 1) && gap <= 7 * o.which, `${iso(o.start)} is Sunday ${o.which} before ${iso(xmas)}`);
+        seen.set(`${iso(xmas)}#${o.which}`, (seen.get(`${iso(xmas)}#${o.which}`) || 0) + 1);
+      }
+    }
+    for (let y = 1991; y <= 2100; y++) for (const k of [1, 2, 3]) assert.equal(seen.get(`${y}-01-07#${k}`), 1, `Christmas ${y}, Sunday ${k}`);
+  });
+  test("days, other weekdays and nths; kept as data; its label", () => {
+    const long = DATE.weekdaysBefore(1, 7, 0, [2], 2);
+    assert.deepEqual(long.occ(2027).map((o) => [iso(o.start), iso(o.end), o.which]), [["2027-12-26", "2027-12-27", 2]]);
+    assert.deepEqual(DATE.weekdaysBefore(12, 25, 6, [1]).occ(2026).map((o) => iso(o.start)), ["2026-12-19"], "the Saturday strictly before 25 Dec 2026 (a Friday)");
+    assert.deepEqual(DATE.weekdaysBefore(12, 25, 5, [1]).occ(2026).map((o) => iso(o.start)), ["2026-12-18"], "strictly before: not the day itself");
+    assert.deepEqual(MATERICE.how, ["weekdaysBefore", 1, 7, 0, [3, 2, 1], 1]);
+    assert.equal(MATERICE.label, "weekday 0 #3,2,1 before 7.1");
+    asData(MATERICE, [2027, 2028, 2030]);
+  });
+  test("which reaches the beat, the show's ctx and the about file's match", async () => {
+    const s = fake("zz-materice", MATERICE, { parts: { lead: 0, after: 0 } });
+    const b = T.CALENDAR.beatOn(s, DAY.num(2028, 12, 31));
+    assert.deepEqual([b.part, b.which], ["day", 1]);
+    assert.equal(T.CALENDAR.beatOn(s, DAY.num(2028, 12, 24)).which, 2);
+    const ctx = T.beatCtx({ _sc: {}, _date: () => DAY.date(DAY.num(2028, 12, 17)) }, T.CALENDAR.beatOn(s, DAY.num(2028, 12, 17)));
+    assert.deepEqual([ctx.which, ctx.season], [3, "zz-materice"]);
+    const { pure: P } = await T.TODAY.load();
+    const data = { days: [{ match: { part: "day", which: 3 }, title: "Detinjci" }, { match: { part: "day", which: [1, 2] }, title: "Materice or Oci" }, { match: {}, title: "other" }] };
+    assert.equal(P.aboutDay(data, { part: "day", dayIndex: 0, which: 3 }, 2028).title, "Detinjci");
+    assert.equal(P.aboutDay(data, { part: "day", dayIndex: 0, which: 1 }, 2028).title, "Materice or Oci");
+    assert.equal(P.aboutDay(data, { part: "day", dayIndex: 0, which: null }, 2028).title, "other", "a beat without which does not match one");
+    const w = P.whatsOn(DAY.num(2028, 12, 24), { shows: { holidays: { "zz-materice": true } } }, { phase: "dusk" }, [s]);
+    assert.equal(w.shows[0].which, 2, "the today card's beat carries it");
+  });
+});
+
+describe("DATE.hebrew: the Hebrew calendar by arithmetic", () => {
+  const HANUKKAH = DATE.hebrew(9, 25, 8);
+  test("Hanukkah, 25 Kislev for eight days: the research's sample dates (Hebcal)", () => {
+    const want = { 2027: "2027-12-25", 2028: "2028-12-13", 2029: "2029-12-02", 2030: "2030-12-21", 2031: "2031-12-10" };
+    for (const [y, d] of Object.entries(want)) {
+      const occ = HANUKKAH.occ(+y);
+      assert.deepEqual(occ.map((o) => iso(o.start)), [d], y);
+      assert.equal(occ[0].end - occ[0].start, 7, "eight days");
+    }
+    assert.equal(iso(HANUKKAH.occ(2027)[0].end), "2028-01-01", "it may run into the next year; it starts in this one");
+    assert.equal(HANUKKAH.label, "Hebrew 25.9");
+    asData(HANUKKAH, [2027, 2028]);
+  });
+  test("the same as Node's ICU (Intl hebrew calendar) for every year 1990–2100: 25 Kislev, 1 Tishri, 15 Nisan, 14 Adar (Adar II in a leap year), 14 Adar I", () => {
+    const rules = [[DATE.hebrew(9, 25), ["Kislev"], 25], [DATE.hebrew(7, 1), ["Tishri"], 1], [DATE.hebrew(1, 15), ["Nisan"], 15], [DATE.hebrew(13, 14), ["Adar", "Adar II"], 14], [DATE.hebrew(12, 14), ["Adar", "Adar I"], 14]];
+    for (let y = 1990; y <= 2100; y++) for (const [r, months, day] of rules) {
+      const occ = r.occ(y);
+      assert.equal(occ.length, 1, `${y}: ${day} ${months.join(" or ")} once`);
+      const h = intl("hebrew", occ[0].start, "long");
+      assert.equal(h.day, day, `${y}: ${iso(occ[0].start)} is ${h.day} ${h.month}`);
+      assert.ok(months.includes(h.month), `${y}: ${iso(occ[0].start)} is ${h.day} ${h.month}, not ${months.join(" or ")}`);
+    }
+    // Adar in a leap year: 12 is Adar I and 13 Adar II; in a common year both are Adar
+    assert.equal(intl("hebrew", DATE.hebrew(12, 14).occ(2024)[0].start, "long").month, "Adar I");
+    assert.equal(intl("hebrew", DATE.hebrew(13, 14).occ(2024)[0].start, "long").month, "Adar II");
+    assert.deepEqual(DATE.hebrew(12, 14).occ(2025), DATE.hebrew(13, 14).occ(2025));
+    assert.equal(intl("hebrew", DATE.hebrew(13, 14).occ(2025)[0].start, "long").month, "Adar");
+  });
+  test("each Gregorian year has its 25 Kislev once (1950–2100)", () => {
+    for (let y = 1950; y <= 2100; y++) assert.equal(HANUKKAH.occ(y).length, 1, `${y}`);
+  });
+});
+
+describe("DATE.lunarNewYear: the Chinese New Year from a table, then the browser's calendar", () => {
+  test("the research's sample dates", () => {
+    const want = { 2027: "2027-02-06", 2028: "2028-01-26", 2029: "2029-02-13", 2030: "2030-02-03", 2031: "2031-01-23" };
+    for (const [y, d] of Object.entries(want)) assert.deepEqual(starts(DATE.lunarNewYear(), +y), [d], y);
+    assert.equal(DATE.lunarNewYear().label, "Chinese New Year");
+    assert.equal(DATE.lunarNewYear(-1).label, "Chinese New Year-1");
+  });
+  // ICU's own Chinese calendar puts the new moon of 6 February 2027 (23:56
+  // in Beijing) after midnight and that of 3 February 2030 (00:07) before
+  // it: a day late in 2027 and a day early in 2030. The table follows the
+  // published calendar (the Hong Kong Observatory's), as do the research's
+  // sample dates for those years.
+  const ICU_OFF = { 2027: "2027-02-07", 2030: "2030-02-02" };
+  test("the table (1990–2100, 21 Jan to 20 Feb) equals Node's ICU (Intl chinese calendar) in every year it covers, but 2027 and 2030", () => {
+    assert.equal(CNY_FROM, 1990);
+    assert.equal(CNY_DAYS.length, 111, "1990–2100");
+    for (let y = 1990; y <= 2100; y++) {
+      const n = chineseNewYear(y), [, m, d] = DAY.ymd(n);
+      assert.ok((m === 1 && d >= 21) || (m === 2 && d <= 20), `${y}: ${iso(n)}`);
+      let icu = null;
+      for (let k = DAY.num(y, 1, 19); k <= DAY.num(y, 2, 22) && icu == null; k++) { const c = intl("chinese", k); if (c.month === "1" && c.day === 1) icu = k; }
+      if (ICU_OFF[y]) { assert.equal(iso(icu), ICU_OFF[y], `${y}: ICU still differs`); assert.notEqual(n, icu); continue; }
+      assert.equal(iso(n), iso(icu), `${y}`);
+    }
+  });
+  test("outside the table: the browser's chinese calendar; without it, no occurrence and no error", () => {
+    for (const y of [1950, 1989, 2101, 2150]) {
+      const [n] = DATE.lunarNewYear().occ(y).map((o) => o.start), c = intl("chinese", n), b = intl("chinese", n - 1);
+      assert.deepEqual([c.month, c.day], ["1", 1], `${y}: ${iso(n)}`);
+      assert.notDeepEqual([b.month, b.day], ["1", 1]);
+    }
+    assert.equal(iso(DATE.lunarNewYear().occ(1989)[0].start), "1989-02-06");
+    // a fresh year, not looked up before (the core keeps what Intl said)
+    without("chinese", () => {
+      assert.deepEqual(DATE.lunarNewYear().occ(2190), []);
+      assert.deepEqual(starts(DATE.lunarNewYear(), 2028), ["2028-01-26"], "the table needs nothing");
+    });
+  });
+  test("offset and days; each occurrence starts in its year; kept as data", () => {
+    const eve = DATE.lunarNewYear(-1, 3);
+    assert.deepEqual(eve.occ(2028).map((o) => [iso(o.start), iso(o.end)]), [["2028-01-25", "2028-01-27"]]);
+    for (let y = 1990; y <= 2100; y++) assert.equal(DATE.lunarNewYear(-30).occ(y).every((o) => DAY.ymd(o.start)[0] === y), true, `${y}`);
+    asData(DATE.lunarNewYear(0, 3), [2027, 2030]);
+  });
+});
+
+describe("DATE.islamic: a table of published days, then the Umm al-Qura calendar", () => {
+  // Ramazanski bajram's table, as the research gives it (2027–2035)
+  const TABLE = {
+    2027: "2027-03-09", 2028: "2028-02-26", 2029: "2029-02-14", 2030: "2030-02-04", 2031: "2031-01-24", 2032: "2032-01-14",
+    2033: ["2033-01-02", "2033-12-23"], 2034: "2034-12-12", 2035: "2035-12-01",
+  };
+  const BAJRAM = DATE.islamic(10, 1, 3, TABLE);
+  const uq = (y) => { const out = []; for (let n = DAY.num(y, 1, 1); n < DAY.num(y + 1, 1, 1); n++) { const c = intl("islamic-umalqura", n); if (c.month === "10" && c.day === 1) out.push(iso(n)); } return out; };
+  test("the table decides 2027–2035: its dates, three days each; two in 2033", () => {
+    for (const [y, d] of Object.entries(TABLE)) assert.deepEqual(starts(BAJRAM, +y), [].concat(d), y);
+    assert.equal(BAJRAM.occ(2027)[0].end - BAJRAM.occ(2027)[0].start, 2, "three days");
+    assert.deepEqual(starts(BAJRAM, 2033), ["2033-01-02", "2033-12-23"]);
+    assert.deepEqual(uq(2033), ["2033-01-03", "2033-12-23"], "Umm al-Qura is a day late on 3 January 2033: the table wins");
+    assert.equal(BAJRAM.label, "Islamic 1.10, table 2027–2035");
+    asData(BAJRAM, [2027, 2033, 2036]);
+  });
+  test("a year missing inside the table's span has none; outside it, Umm al-Qura", () => {
+    const gap = DATE.islamic(10, 1, 3, { 2027: "2027-03-09", 2029: "2029-02-14" });
+    assert.deepEqual(starts(gap, 2028), [], "2028 is inside the span and not listed");
+    assert.deepEqual(starts(gap, 2030), ["2030-02-04"]);
+    assert.deepEqual(starts(gap, 2026), ["2026-03-20"]);
+  });
+  test("2036–2100 and 2000–2026 from Umm al-Qura: the same as Node's ICU for 1 Shawwal", () => {
+    for (let y = 2000; y <= 2100; y++) if (y < 2027 || y > 2035) assert.deepEqual(starts(BAJRAM, y), uq(y), `${y}`);
+  });
+  test("Umm al-Qura in 2010 and 2016: 10 September and 6 July (the research: a day after the day kept in Serbia)", () => {
+    assert.deepEqual(starts(BAJRAM, 2010), ["2010-09-10"]);
+    assert.deepEqual(starts(BAJRAM, 2016), ["2016-07-06"]);
+    assert.deepEqual(starts(DATE.islamic(9, 1), 2026), ["2026-02-18"], "1 Ramadan 1447");
+  });
+  test("without the browser's Umm al-Qura calendar: the table only, no occurrence outside it, no error", () => {
+    without("islamic-umalqura", () => {
+      const r = DATE.islamic(10, 1, 3, TABLE);
+      assert.deepEqual(starts(r, 2040), []);
+      assert.deepEqual(starts(r, 2027), ["2027-03-09"]);
+      assert.deepEqual(starts(DATE.islamic(10, 1), 2026), []);
+    });
+  });
+  test("a table that is not years and dates of those years fails when the rule is made", () => {
+    assert.throws(() => DATE.islamic(10, 1, 3, { 2027: "2028-03-09" }), /a date of that year/);
+    assert.throws(() => DATE.islamic(10, 1, 3, { 2027: "9 March" }), /a date of that year/);
+    assert.throws(() => DATE.islamic(10, 1, 3, { "27": "2027-03-09" }), /is not a year/);
+    assert.throws(() => DATE.islamic(10, 1, 3, { 2027: "2027-02-30" }), /a date of that year/);
+  });
+});
+
+test("factsOf names every rule kept as data, and refuses DATE.custom", () => {
+  assert.throws(() => factsOf(fake("zz-custom", DATE.custom("x", (y) => [[y, 1, 1]]))), /weekdaysBefore, hebrew, lunarNewYear or islamic/);
+});

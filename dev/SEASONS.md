@@ -349,6 +349,15 @@ DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox E
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
+                                 //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
+DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
+                                 //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
+DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
+                                 //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
+                                 // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
+                                 //   inside its span has none), any other year the browser's Umm al-Qura calendar
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
@@ -365,6 +374,9 @@ So they must be plain values: a date rule from `DATE.fixed`,
 as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
+The rules of other calendars and of several days a year are data too:
+`weekdaysBefore`, `hebrew`, `lunarNewYear` and `islamic` (docs/DECISIONS.md,
+"Calendar", says how each is computed and where its dates come from).
 
 ## The about file
 
@@ -454,6 +466,7 @@ How the dialog lays out a day:
 | `scenes` | yes | each scene written once, 80 to 500 characters each, under a name of the text's own: a letter, then letters, digits or hyphens. Text scenes are mapped to the code's scenes in the unit test (below); where they are the same, nothing needs mapping. Every scene named in `days` must exist here and every scene here must be used |
 | `days` | yes | which scene plays when: a list of `{ match, title, phases, noon, weather }`; for today, the first entry whose `match` fits wins |
 | `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day. An everyday show's first entry is used whatever it says |
+| `days[].match.which` | no | for a date rule with several days a year (`DATE.weekdaysBefore`): which of them, a number or `[from, to]` (Materice: `{ "part": "day", "which": 3 }` is Detinjci); the beat's and `ctx.which`. A beat of another rule has none, so a `days` entry with `which` never matches it |
 | `days[].title` | no | a day with a name of its own ("29 November: the Pinheiro (the pine)"), up to 200 characters; shown after "Today, day 1 of 9" |
 | `days[].phases` | yes | `small` (the night before dawn: the phase `night` while the sun is rising, your code's `rising`), `dawn`, `morning`, `afternoon`, `dusk`, `night` (the evening), and `all` (every phase at once; a phase named beside it wins). A value is a scene name, a list of names (the first opens, the others follow or take turns: an opener such as Nicolinas's `raise`, then the scene), or `null` (nothing plays then). `small` left out is the same as `night` |
 | `days[].noon` | no | the scene of that entry played in the hour after solar noon (your code's `ctx.noon`), a scene its `phases` play; the dialog marks that scene's heading "(now)" in that hour (above) |
@@ -510,6 +523,7 @@ any moment, e.g. between steps):
 | `daysToDay` | lead-up: days until the day (1 = tomorrow); else 0 |
 | `daysFromDay` | afterglow: days since the (last) day (1 = yesterday); else 0 |
 | `season`, `kind` | your id; `"date"` or `"weather"` |
+| `which` | for a date rule with several days a year (`DATE.weekdaysBefore`): which one this is (Materice: 3 Detinjci, 2 Materice, 1 Oci); else `null` |
 | `family` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional` |
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |

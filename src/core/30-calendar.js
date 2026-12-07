@@ -62,6 +62,126 @@ function westernEaster(y) {
   return DAY.num(y, Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
 }
 
+// ---- other calendars (docs/DECISIONS.md, "Calendar": the Hebrew, Chinese
+// and Islamic dates). Day numbers as everywhere; R.D. (Dershowitz and
+// Reingold's fixed dates, day 1 = 1 January of year 1) is RD_UNIX days
+// before day 0.
+const RD_UNIX = 719163;
+// The Hebrew calendar, by arithmetic (the molad and the postponements of
+// the new year; Dershowitz and Reingold, "Calendrical Calculations"): no
+// table, no Intl. Months from Nisan = 1: Tishrei 7, Heshvan 8, Kislev 9,
+// Tevet 10, Shevat 11, Adar 12 (Adar I in a leap year), Adar II 13.
+const hebrewLeap = (h) => (7 * h + 1) % 19 < 7;
+function hebrewElapsed(h) {
+  const months = Math.floor((235 * h - 234) / 19), days = 29 * months + Math.floor((12084 + 13753 * months) / 25920);
+  return (3 * (days + 1)) % 7 < 3 ? days + 1 : days;
+}
+// 1 Tishrei of Hebrew year h, as a day number.
+function hebrewNewYear(h) {
+  const a = hebrewElapsed(h - 1), b = hebrewElapsed(h), c = hebrewElapsed(h + 1);
+  return -1373427 - RD_UNIX + b + (c - b === 356 ? 2 : b - a === 382 ? 1 : 0);
+}
+function hebrewMonthDays(m, h) {
+  const len = hebrewNewYear(h + 1) - hebrewNewYear(h); // 353–355 or 383–385
+  return [2, 4, 6, 10, 13].includes(m) || (m === 12 && !hebrewLeap(h)) || (m === 8 && len % 10 !== 5) || (m === 9 && len % 10 === 3) ? 29 : 30;
+}
+// Day m/d of Hebrew year h → its day number. Month 13 in a common year is
+// Adar (12), so 14 Adar II is Purim in every year; a day past the month's
+// end runs on into the next month.
+function hebrewDay(h, m, d) {
+  if (m === 13 && !hebrewLeap(h)) m = 12;
+  let n = hebrewNewYear(h) + d - 1;
+  if (m < 7) for (let i = 7; i <= (hebrewLeap(h) ? 13 : 12); i++) n += hebrewMonthDays(i, h);
+  for (let i = m < 7 ? 1 : 7; i < m; i++) n += hebrewMonthDays(i, h);
+  return n;
+}
+// The browser's own calendars (Intl), for the Chinese and the Islamic
+// dates outside their tables: a formatter of calendar `cal` (UTC), or null
+// when the browser does not have it (Intl then falls back to the Gregorian
+// calendar without a word, so that is checked). INTL_CAL.of may be replaced
+// by the tests.
+const INTL_CAL = {
+  made: new Map(),
+  of(cal) {
+    if (!this.made.has(cal)) {
+      let f = null;
+      try {
+        f = new Intl.DateTimeFormat(`en-u-ca-${cal}`, { year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC" });
+        if (f.resolvedOptions().calendar !== cal) f = null;
+      } catch (e) { f = null; }
+      this.made.set(cal, f);
+    }
+    return this.made.get(cal);
+  },
+};
+// Day n in a calendar's formatter → { year, month (text: "1", a Chinese
+// leap month "1bis"), day }.
+function intlDate(f, n) {
+  const p = {};
+  for (const x of f.formatToParts(new Date(n * 864e5 + 432e5))) p[x.type] = x.value;
+  return { year: parseInt(p.relatedYear || p.year, 10), month: String(p.month), day: parseInt(p.day, 10) };
+}
+// The Chinese New Year (the first day of the first month) of 1990–2100:
+// one character per year, base 36, the days after 21 January. The Hong
+// Kong Observatory's calendar; Node's ICU agrees except in 2027 and 2030,
+// where its new moon falls a few minutes on the other side of midnight in
+// Beijing (tests/unit/calendar.test.mjs).
+const CNY_FROM = 1990;
+const CNY_DAYS = "6pe2kath7qf3mb1j8sh5od2kati7qf4mb1k8rg5nd2lati7pe3mb1k9rg5oc2lbti7pe3mc0j8rf5od2lath6pf3mc1j8rg5od3k9sh6pf4mb0j";
+const CNY_SEEN = new Map(); // year → day (or null), from Intl outside the table
+// The Chinese New Year of year y → a day number: the table, else the
+// browser's chinese calendar, else null.
+function chineseNewYear(y) {
+  const i = y - CNY_FROM;
+  if (i >= 0 && i < CNY_DAYS.length) return DAY.num(y, 1, 21) + parseInt(CNY_DAYS[i], 36);
+  if (!CNY_SEEN.has(y)) {
+    const f = INTL_CAL.of("chinese");
+    let found = null;
+    if (f) for (let n = DAY.num(y, 1, 19); n <= DAY.num(y, 2, 22) && found == null; n++) { const p = intlDate(f, n); if (p.month === "1" && p.day === 1) found = n; }
+    CNY_SEEN.set(y, found);
+  }
+  return CNY_SEEN.get(y);
+}
+// The days of year y whose Umm al-Qura date (the browser's
+// islamic-umalqura calendar) is month/day, found near the arithmetic
+// Islamic calendar's date (within a few days of it), or [] without that
+// calendar. seen: a cache, year → days.
+function ummAlQura(y, month, day, seen) {
+  if (seen.has(y)) return seen.get(y);
+  const f = INTL_CAL.of("islamic-umalqura"), out = [];
+  if (f) {
+    const civil = (h) => day + 29 * (month - 1) + Math.floor((6 * month - 1) / 11) + (h - 1) * 354 + Math.floor((3 + 11 * h) / 30) + 227014 - RD_UNIX;
+    const h0 = Math.floor((DAY.num(y, 1, 1) - civil(1)) / 354.367) + 1;
+    for (let h = h0 - 1; h <= h0 + 2; h++) {
+      const e = civil(h);
+      for (let n = e - 3; n <= e + 3; n++) {
+        if (DAY.ymd(n)[0] !== y) continue;
+        const p = intlDate(f, n);
+        if (p.year === h && p.month === String(month) && p.day === day) { out.push(n); break; }
+      }
+    }
+  }
+  seen.set(y, out);
+  return out;
+}
+// An Islamic rule's table ({ "2027": "2027-03-09", "2033": ["2033-01-02",
+// "2033-12-23"] }) → { from, to, days: Map(year → [day numbers]) }; a key
+// that is not a year, or a date not in its key's year, throws.
+function islamicTable(table) {
+  const days = new Map();
+  for (const [k, v] of Object.entries(table || {})) {
+    const y = Number(k);
+    if (!/^\d{4}$/.test(k)) throw new Error(`DATE.islamic: the table's key ${k} is not a year`);
+    days.set(y, [].concat(v).map((t) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+      if (!m || +m[1] !== y || DAY.iso(DAY.num(+m[1], +m[2], +m[3])) !== t) throw new Error(`DATE.islamic: ${JSON.stringify(t)} under ${k}: a date of that year, "YYYY-MM-DD"`);
+      return DAY.num(+m[1], +m[2], +m[3]);
+    }));
+  }
+  const ys = [...days.keys()];
+  return { from: ys.length ? Math.min(...ys) : Infinity, to: ys.length ? Math.max(...ys) : -Infinity, days };
+}
+
 // Date rules for a season's `day`: rule.occ(year) → [{ start, end }] (day
 // numbers, inclusive) of the occurrences that START in that year. rule.how
 // records how the rule was made (["fixed", 12, 25, 12, 25]), so the build can
@@ -112,6 +232,49 @@ const DATE = {
       return [{ start: s, end: s + days - 1 }];
     }, ["fixedMoved", m, d, weekday, by, days]);
   },
+  // The nths weekdays (0 = Sunday) strictly before m/d, each `days` long:
+  // Materice is weekdaysBefore(1, 7, 0, [3, 2, 1]), the third, second and
+  // first Sunday before 7 January (Detinjci, Materice, Oci). Each occurrence
+  // carries which one it is (`which`: 3, 2, 1), handed to the beat and the
+  // show (ctx.which) and matched by an about file (match.which). The ones
+  // that start in the year asked, whichever year's m/d they come before.
+  weekdaysBefore(m, d, weekday, nths, days = 1) {
+    const ks = [...new Set([].concat(nths))].sort((a, b) => b - a), back = Math.floor((7 * Math.max(...ks)) / 365) + 1;
+    return rule(`weekday ${weekday} #${ks.join(",")} before ${d}.${m}`, (y) => {
+      const out = [];
+      for (let yy = y; yy <= y + back; yy++) {
+        const t = DAY.num(yy, m, d) - 1, last = t - ((DAY.weekday(t) - weekday + 7) % 7);
+        for (const k of ks) { const s = last - 7 * (k - 1); if (DAY.ymd(s)[0] === y) out.push({ start: s, end: s + days - 1, which: k }); }
+      }
+      return out;
+    }, ["weekdaysBefore", m, d, weekday, ks, days]);
+  },
+  // Day d of month m of the Hebrew calendar (from Nisan = 1: Kislev 9,
+  // Adar 12, Adar II 13; 13 is Adar in a common year), `days` long:
+  // Hanukkah is hebrew(9, 25, 8). Pure arithmetic (hebrewDay).
+  hebrew(m, d, days = 1) {
+    return rule(`Hebrew ${d}.${m}`, (y) => [y + 3760, y + 3761].map((h) => hebrewDay(h, m, d)).filter((s) => DAY.ymd(s)[0] === y).map((s) => ({ start: s, end: s + days - 1 })), ["hebrew", m, d, days]);
+  },
+  // The Chinese New Year + offset days, `days` long: the table of 1990–2100
+  // (CNY_DAYS), else the browser's chinese calendar, else no occurrence.
+  lunarNewYear(offset = 0, days = 1) {
+    return rule(`Chinese New Year${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
+      const out = [];
+      for (const yy of [y - 1, y, y + 1]) { const n = chineseNewYear(yy); if (n != null && DAY.ymd(n + offset)[0] === y) out.push({ start: n + offset, end: n + offset + days - 1 }); }
+      return out;
+    }, ["lunarNewYear", offset, days]);
+  },
+  // Day d of month m of the Islamic calendar, `days` long: Ramazanski
+  // bajram is islamic(10, 1, 3, table). table: the first days as published,
+  // { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"], … }; for
+  // a year from its first to its last it decides (a year it leaves out has
+  // none). Any other year: the Umm al-Qura calendar the browser carries
+  // (Intl, islamic-umalqura), else no occurrence.
+  islamic(m, d, days = 1, table = null) {
+    const t = islamicTable(table), seen = new Map();
+    return rule(`Islamic ${d}.${m}${t.days.size ? `, table ${t.from}–${t.to}` : ""}`, (y) => (y >= t.from && y <= t.to ? t.days.get(y) || [] : ummAlQura(y, m, d, seen)).map((s) => ({ start: s, end: s + days - 1 })),
+      ["islamic", m, d, days, ...(table ? [table] : [])]);
+  },
   // Anything else: fn(year) → [[y, m, d, days = 1], …].
   custom(label, fn) {
     return rule(label, (y) => fn(y).map(([yy, m, d, days = 1]) => { const s = DAY.num(yy, m, d); return { start: s, end: s + days - 1 }; }));
@@ -123,7 +286,8 @@ const DATE = {
 //   { season, id, part: "lead" | "day" | "after", dayIndex (0-based within
 //     the part), partDays, daysToDay (lead: days until the day, else 0),
 //     daysFromDay (after: days since the last day, else 0), start, end (day
-//     numbers of the day part), kind: "date" | "weather", phases }
+//     numbers of the day part), which (the occurrence's: DATE.weekdaysBefore;
+//     else null), kind: "date" | "weather", phases }
 const RANK = { day: 3, lead: 2, after: 1 };
 function beatIn(s, o, n) {
   const lead = s.parts.lead.days, after = s.parts.after.days;
@@ -132,7 +296,7 @@ function beatIn(s, o, n) {
   else if (n < o.start && n >= o.start - lead) { part = "lead"; dayIndex = n - (o.start - lead); partDays = lead; toDay = o.start - n; }
   else if (n > o.end && n <= o.end + after) { part = "after"; dayIndex = n - o.end - 1; partDays = after; fromDay = n - o.end; }
   else return null;
-  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, phases: s.parts[part].phases || null };
+  return { season: s, id: s.id, kind: "date", part, dayIndex, partDays, daysToDay: toDay, daysFromDay: fromDay, start: o.start, end: o.end, which: o.which == null ? null : o.which, phases: s.parts[part].phases || null };
 }
 // The overlap rule (dev/SEASONS.md): is dated beat a better than b? (Any
 // dated beat beats every weather moment: seasonFor asks for a moment only
@@ -204,7 +368,7 @@ function nearestOcc(s, n) {
 // A forced beat (seasonal_preview / playSeasonal): part and index given, or
 // the real beat if n is in the season's window, else its day (index 0).
 function forcedBeat(s, n, part, index) {
-  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, phases: s.parts.day.phases || null };
+  if (s.kind === "weather") return part && part !== "day" ? null : { season: s, id: s.id, kind: "weather", part: "day", dayIndex: 0, partDays: 1, daysToDay: 0, daysFromDay: 0, which: null, phases: s.parts.day.phases || null };
   if (!part) { const real = beatOn(s, n); if (real) return real; part = "day"; }
   const o = nearestOcc(s, n), len = o.end - o.start + 1;
   const partDays = part === "day" ? len : s.parts[part].days;
@@ -218,4 +382,4 @@ function parsePick(v) {
   const [id, part, index] = String(v).trim().split(":");
   return { id, part: part && RANK[part] ? part : part ? "?" : null, index: index == null ? 0 : Number(index) };
 }
-const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };
+const CALENDAR = { DAY, DATE, solarDate, orthodoxEaster, westernEaster, hebrewDay, chineseNewYear, INTL_CAL, CNY_FROM, CNY_DAYS, resolveAll, agenda, turnOf, nextTurn, beatOn, beatIn, better, forcedBeat, nearestOcc, parsePick };

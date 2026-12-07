@@ -143,7 +143,7 @@ export const ABOUT_RULES = Object.freeze({
   summary: [120, 600], scene: [80, 500], weather: 200, title: 200, source: 200, url: 500,
   phases: ["small", "dawn", "morning", "afternoon", "dusk", "night"],
   weatherKeys: ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "freezing", "cold", "cool", "mild", "warm", "hot"],
-  match: ["part", "day", "toDay", "fromDay", "year"],
+  match: ["part", "day", "toDay", "fromDay", "year", "which"],
 });
 // Plain text: trimmed, one line, no markup.
 const plain = (t) => typeof t === "string" && t === t.trim() && !!t && !/[\n\r\t<>]/.test(t);

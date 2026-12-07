@@ -34,6 +34,14 @@ download.
 - Manual install: you can download `skyfolk.zip` and unpack it into the
   card's folder instead of downloading every `.js` file.
 
+Groundwork for the next holidays (nothing new plays yet):
+
+- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
+  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
+  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
+  and several Sundays before a date (Materice). Worked out on your device,
+  nothing is fetched.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
