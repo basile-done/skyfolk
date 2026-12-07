@@ -25,11 +25,13 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
+  // "Sky and weather" (sky: false turns the sky off), leading the Sky section
+  skyon: [{ name: "sky", selector: { boolean: {} } }],
   sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider", "%") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.
-const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
+const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], skyon: ["sky"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
 
 // Which form draws the plain options: Home Assistant's when it is defined
 // (now, or within 2 seconds), else the editor's own. One console line says
@@ -192,8 +194,8 @@ class Editor {
           <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
-      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="sky"></div></details>
+      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -216,7 +218,8 @@ class Editor {
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
     $(".hint").textContent = tr("noCountryHint");
-    $(".note").textContent = tr("reducedNote");
+    $(".sb").textContent = tr("skyBothOff");
+    $(".wl").textContent = tr("weatherNoSky");
     $(".yl").textContent = tr("yamlFor");
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
@@ -328,8 +331,6 @@ class Editor {
   makeForms(tag) {
     for (const slot of Object.keys(SLOTS)) {
       const el = document.createElement(tag);
-      el.computeLabel = (s) => tr(`label.${s.name}`);
-      el.computeHelper = (s) => this.helper(s.name);
       el.addEventListener("value-changed", (e) => {
         e.stopPropagation();
         this.fromForm(slot, (e.detail && e.detail.value) || {});
@@ -340,7 +341,17 @@ class Editor {
       if (this.h) el.hass = this.h;
       this.root.querySelector(`[data-slot="${slot}"]`).append(el);
     }
+    this.labels();
     this.render();
+  }
+
+  // The forms' labels and help, new functions each time, so that a form
+  // draws them again: they follow the sky (skyTr), switched on or off.
+  labels() {
+    for (const el of Object.values(this.forms)) {
+      el.computeLabel = (s) => skyTr(`label.${s.name}`, {}, noSky(this.cfg));
+      el.computeHelper = (s) => this.helper(s.name);
+    }
   }
 
   helper(name) {
@@ -348,7 +359,7 @@ class Editor {
       const id = weatherEntity(undefined, this.h && this.h.states);
       return id ? tr("help.entityAuto", { id }) : tr("help.entityNone");
     }
-    return TEXT[`help.${name}`] || "";
+    return TEXT[`help.${name}`] == null ? "" : skyTr(`help.${name}`, {}, noSky(this.cfg));
   }
 
   // A form's new data → the changes it makes, as one config-changed.
@@ -514,7 +525,12 @@ class Editor {
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false;
+    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    // the sky off: the sliders hidden (their values kept), the texts without the sky
+    if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
+    $('[data-slot="sky"]').hidden = ns;
+    $(".sb").hidden = !(ns && off);
+    $(".wl").hidden = !ns;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -582,11 +598,12 @@ class Editor {
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    $(".note").textContent = skyTr("reducedNote", {}, ns);
     // what the card needs and Home Assistant does not have (only once hass
     // is here), and what the weather entity does not give
     const miss = missing(cfg, h), notes = miss.weather ? [] : weatherNotes(cfg, h);
     $(".nw").hidden = !miss.weather;
-    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    $(".nw").textContent = miss.weather === "entity" ? skyTr("noWeatherId", { id: miss.weatherId }, ns) : miss.weather ? skyTr("noWeather", {}, ns) : "";
     const caps = $(".caps"), capText = notes.map((x) => x.text).join("|");
     if (caps.dataset.t !== capText) {
       caps.dataset.t = capText;
@@ -594,7 +611,7 @@ class Editor {
     }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
+    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
@@ -720,7 +737,7 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
+    TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
     missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },

@@ -28,6 +28,7 @@ const TEXT = {
   "label.band_strength": "Temperature colour strength",
   "label.phase_strength": "Dawn and dusk tint",
   "label.sun": "Sun entity",
+  "label.sky": "Sky and weather",
   "help.entityAuto": "Empty: follows the first weather entity (now {id})",
   "help.entityNone": "Empty: follows the first weather entity (there is none now)",
   "help.feels_like": "Off: the plain temperature",
@@ -39,6 +40,12 @@ const TEXT = {
   "help.band_strength": "How far the temperature pushes the colours, in percent: 50 to 160",
   "help.phase_strength": "Strength of the dawn and dusk tint, in percent: 30 to 150",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
+  "help.sky": "Off: no sky behind the dashboard and no puddles. The dashboard keeps its own background. The weather strip stays, and the shows still play and still follow the real weather.",
+  // with the sky off (sky: false), these say the same without the sky (skyTr)
+  "label.feels_likeNoSky": "Use the \"feels like\" temperature",
+  "help.seasonalNoSky": "Off: no shows; the weather strip stays",
+  skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
+  weatherNoSky: "The strip and the shows follow this weather.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -151,6 +158,8 @@ const TEXT = {
   upEverydayNone: "No day is left free for the everyday shows.",
   upNoEveryday: "No everyday show is on: the {n} days left free have the sky alone.",
   upOff: "Shows are switched off. The sky stays.",
+  upNoEverydayNoSky: "No everyday show is on: the {n} days left free have no show.",
+  upOffNoSky: "Shows are switched off. The weather strip stays.",
   "up.lead": "lead-up",
   "up.day": "the day",
   "up.after": "afterglow",
@@ -193,13 +202,17 @@ const TEXT = {
   linkLabel: "Preview link of {name}",
   showsOff: "Shows are switched off.",
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
+  reducedNoteNoSky: "Animations are turned off on this device (reduced motion), so the card plays no shows here. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the card needs and does not find (Home Assistant's own menu names)
   noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
   noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
+  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the shows take it to be afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
+  noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
   capTemp: "{id} gives no temperature, so the sky's colours stay on the \"cool\" band and the weather strip shows no temperature.",
+  capTempNoSky: "{id} gives no temperature, so the shows take the \"cool\" band and the weather strip shows no temperature.",
   capFeels: "{id} gives no {what}, so \"feels like\" uses an estimate for it: {guess}.",
   andNo: "and no",
   "cap.humidity": "humidity",
@@ -213,7 +226,10 @@ const TEXT = {
   "val.noEntity": "No weather entity",
   "val.feelsOn": "feels-like colours on",
   "val.feelsOff": "feels-like colours off",
+  "val.feelsOnNoSky": "\"feels like\" on",
+  "val.feelsOffNoSky": "\"feels like\" off",
   "val.skyDefault": "Default strengths",
+  "val.skyOff": "Off: the dashboard keeps its own background",
   "short.intensity": "Animation",
   "short.band_strength": "Temperature colour",
   "short.phase_strength": "Dawn and dusk",
@@ -226,6 +242,7 @@ const TEXT = {
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
+  noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
   resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now; it is dropped when you change any setting and save.",
   "setting.shows.cultures": "the countries followed",
@@ -250,3 +267,6 @@ const TEXT = {
 };
 // The text for key, with {name} placeholders filled in from vars.
 const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
+// The same with the sky off (noSky: sky: false): the key's "NoSky" text
+// where it has one (docs/DECISIONS.md, "Shows without the sky").
+const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`] != null ? `${key}NoSky` : key, vars);

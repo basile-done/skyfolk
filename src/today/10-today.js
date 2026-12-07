@@ -43,11 +43,13 @@ const TODAY_TEXT = {
   notThen: "{show} plays only at {phases}",
   hidden: "Behind it today (the overlap rule): {list}.",
   offLine: "Shows are switched off on this card: only the sky plays.",
+  offLineNoSky: "Shows are switched off on this card, and the sky too: only the weather strip shows.",
   free: "No holiday today.",
   maybe: "If the weather fits: {list}.",
   fitsNow: "The weather fits now: {show} plays.",
   fitsNot: "The weather does not fit any everyday show now.",
   bare: "No holiday and no everyday show at this time of day: only the sky.",
+  bareNoSky: "No holiday and no everyday show at this time of day.",
   weatherNow: "Weather now: {family}, feels {band}.",
   weatherNow0: "Weather now: {family}.",
   weatherHoliday: "The shows play in the weather as it comes; the weather of later phases is not known yet.",
@@ -100,8 +102,8 @@ const andOf = joinWith("and"), orOf = joinWith("or");
 // ---------------------------------------------------------------- the data (pure)
 // What plays on day n for a card config, phase by phase, as plain data.
 // now: the card's seasonCtx. → { day, off, noCountry, shows, turns, hidden,
-// everyday, now, phases: [{ phase, now, plays, turns, waiting, everyday,
-// fits }] }: shows: the holidays due (agenda), each with its beat (part,
+// everyday, now, sky, phases: [{ phase, now, plays, turns, waiting, everyday,
+// fits }] }: sky: false with the sky off (sky: false); shows: the holidays due (agenda), each with its beat (part,
 // dayIndex, partDays, daysToDay, daysFromDay, which, phases); everyday: on a day
 // without a holiday, the everyday shows switched on (phases: their
 // condition's, or null); per phase, plays: the shows due whose part may
@@ -125,7 +127,7 @@ function whatsOn(n, cfg, now = {}, seasons = SEASONS) {
   // no country chosen: no group followed and no holiday ticked by hand
   const groups = followedGroups(cfg || {}), noCountry = !off && !Object.values(groups).some((g) => g.national || g.regional) && !on.some((s) => !isEveryday(s));
   const bool = (v) => (typeof v === "boolean" ? v : null);
-  return { day: n, off, noCountry, shows, turns: d.turns, hidden, everyday: everyday.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
+  return { day: n, off, sky: !(cfg && cfg.sky === false), noCountry, shows, turns: d.turns, hidden, everyday: everyday.map((s) => ({ ...named(s), phases: s.when && s.when.phase ? [...s.when.phase] : null })), now: { family: now.family || null, band: now.band || null, phase: now.phase || null, rising: bool(now.rising), noon: bool(now.noon) }, phases };
 }
 const pick = (b) => ({ part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay, which: b.which == null ? null : b.which, phases: b.phases ? [...b.phases] : null });
 
@@ -155,7 +157,8 @@ function whenText(when) {
 function phaseLines(w) {
   return w.phases.map((p) => {
     const lines = [];
-    if (w.off) lines.push(tt("offLine"));
+    const ns = w.sky === false ? "NoSky" : ""; // the sky off: the lines without it
+    if (w.off) lines.push(tt(`offLine${ns}`));
     else if (w.shows.length) {
       if (p.turns) lines.push(tt("turns", { list: andOf(p.plays.map((b) => b.name)) }));
       for (const b of p.plays) lines.push(tt("plays", { show: b.name, part: partText(b) }));
@@ -164,7 +167,7 @@ function phaseLines(w) {
     } else {
       lines.push(tt("free"));
       if (p.everyday.length) lines.push(tt("maybe", { list: andOf(p.everyday.map((s) => [s.name, whenText(s.when)].filter(Boolean).join(" "))) }));
-      else lines.push(tt("bare"));
+      else lines.push(tt(`bare${ns}`));
       if (p.now && w.now.family) {
         lines.push(weatherLine(w.now));
         if (p.everyday.length) lines.push(p.fits ? tt("fitsNow", { show: p.fits.name }) : tt("fitsNot"));
