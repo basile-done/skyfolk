@@ -58,14 +58,16 @@ const A_LEGS = [
 const A_ARMS = [{}, { 7: "..JJWWWWJJ..", 8: ".sJWWWWJ...." }, {}, { 7: "..JJWWWWJJ..", 8: ".sJWWWWJ...." }, { 5: ".s.SSSSSS.s.", 6: "..JJWWWWJJ.." }, { 7: "sJJWWWWJJJJs", 8: "...JWWWWJ..." }, {}, { 6: "..JJWWWWJJss", 7: "..JJWWWWJ..." }];
 const ADULT = A_ARMS.map((a, i) => [...fr(A_TOP, a), ...A_LEGS[i]]);
 const PEOPLE = {
-  hostess: { C: "a", H: "a", M: "s", S: "U", J: "U", W: "w", L: "U", B: "k" },
+  hostess: { C: "k", H: "k", M: "s", S: "U", J: "U", W: "w", L: "U", B: "k" },
   host: { C: "k", H: "k", M: "s", S: "n", J: "j", W: "n", L: "j", B: "k" },
   elder: { C: "i", H: "i", M: "i", S: "t", J: "t", W: "t", L: "j", B: "k" },
   guestA: { C: "a", H: "a", M: "s", S: "e", J: "h", W: "h", L: "j", B: "k" },
-  guestB: { C: "i", H: "a", M: "s", S: "f", J: "f", W: "f", L: "j", B: "k" },
+  guestB: { C: "b", H: "b", M: "b", S: "f", J: "f", W: "f", L: "j", B: "k" },
 };
-const people = (who) => tint(ADULT, PEOPLE[who]);
-const JUMP = 4, SLIP = 5, STAND = 6, REACH = 7;
+// The woman of the house wears her hair in a bun: one pixel behind the head.
+const BUN = ADULT.map((g) => dots(g, [[1, 1, "C"]]));
+const people = (who) => tint(who === "hostess" ? BUN : ADULT, PEOPLE[who]);
+const SLIP = 5, STAND = 6, REACH = 7;
 
 // The round slava bread seen from the side, 15 × 6: 0 dough, 1 with the
 // braided rim, 2 and the dove, 3 and the wheat ear, 4 baked, 5 baked and
@@ -75,7 +77,7 @@ const DOME = ["....XXXXX....", "..XXXXXXXXX..", ".XXXXXXXXXXX.", "XXXXXXXXXXXXX"
 const DOVE = [[3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [5, 2]];
 const WHEAT = [[6, 3], [7, 2], [7, 1], [8, 1], [9, 2], [8, 0]];
 function loaf(stage, baked) {
-  const [X, S, b1, b2, dove, ear] = baked ? ["m", "M", "z", "M", "p", "Y"] : ["p", "P", "P", "p", "w", "P"];
+  const [X, S, b1, b2, dove, ear] = baked ? ["m", "M", "z", "M", "p", "Y"] : ["p", "P", "p", "P", "w", "P"];
   let g = DOME.map((r) => r.replace(/X/g, X).replace(/S/g, S));
   if (stage >= 1) g = fr(g, { 4: Array.from({ length: 13 }, (_, x) => (x % 2 ? b1 : b2)).join("") });
   if (stage >= 2) g = dots(g, DOVE.map(([x, y]) => [x, y, dove]));
@@ -143,17 +145,24 @@ function table(bread, flame) {
 }
 const TABLE = [table(null, null), table(4, null), table(4, 0), table(4, 1), table(5, 0), table(5, 1), table(6, 0), table(6, 1)];
 const TABLE_STATE = { bare: 0, laid: 1, lit: [2, 2], turned: [4, 2], broken: [6, 2] };
-// The house front (the doors family's): a brown door, the host in a dark
-// waistcoat holding the bowl of wheat; 5–7 as 2–4 with the doorway mirrored
-// (his arm towards the left).
+// The house front (the doors family's): a brown door, the host as at the
+// table (bareheaded, short brown hair, a white shirt front between the
+// dark waistcoat's sides, dark trousers, two legs) holding the bowl of
+// wheat; 5–7 as 2–4 with the doorway mirrored (his arm towards the left).
 const doorway = (rows) => rows.map((r, y) => (y < 2 ? r : r.slice(0, 3) + [...r.slice(3, 15)].reverse().join("") + r.slice(15)));
-const HOUSE0 = [0, 1, 2, 3, 4].map((f) => houseFront(f, { shade: "W", more: (g) => { if (f === 2) hl(g, 10, 12, 11, "z"); if (f === 3) hl(g, 5, 6, 11, "z"); } }));
+function hostInDoor(g) {
+  hl(g, 8, 10, 6, "s"); px(g, 7, 7, "k"); px(g, 11, 7, "k"); // short hair: a crown row and the temples, the face from the brow down
+  for (let y = 9; y <= 13; y++) hl(g, 8, 10, y, "n");
+  for (let y = 14; y <= 17; y++) px(g, 9, y, "k");
+}
+const HOUSE0 = [0, 1, 2, 3, 4].map((f) => houseFront(f, { shade: "W", dress: hostInDoor, more: (g) => { if (f === 2) hl(g, 10, 12, 11, "z"); if (f === 3) hl(g, 5, 6, 11, "z"); } }));
 const HOUSE = [...HOUSE0, ...HOUSE0.slice(2).map(doorway)];
-const DOOR_ART_PAL = { ...NK_PAL, ...DOOR_PAL.portaCastanha, Q: "#33343d", q: "#2e2a2a", h: "#f1ece2", X: "#9a4a2a", x: "#b8653c", t: "#8b9099", l: "#a8643a", v: "#a9b4b0", k: "#5a3f2a" }; // k: the lit room behind the host
+const DOOR_ART_PAL = { ...NK_PAL, ...DOOR_PAL.portaCastanha, Q: "#33343d", q: "#2e2a2a", h: "#f1ece2", X: "#9a4a2a", x: "#b8653c", t: "#8b9099", l: "#a8643a", v: "#a9b4b0", k: "#5a3f2a" }; // Q the host's waistcoat and trousers, q his hair; k the lit room behind him
 
 const NK = (frames, o = {}) => ({ frames, pal: NK_PAL, ...o });
 const ART = {
-  ...Object.fromEntries(Object.keys(PEOPLE).flatMap((who) => [[who, NK(people(who))], [`${who}Snow`, NK(snowTop(people(who), { rel: true }), { ring: false })]])),
+  ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, NK(people(who))])),
+  ...Object.fromEntries(["guestA", "guestB"].map((who) => [`${who}Snow`, NK(snowTop(people(who), { rel: true }), { ring: false })])), // only the guests come from outside
   bread: NK(BREAD), held: NK(HELD), board: NK(BOARD), stove: NK(STOVE), table: NK(TABLE, { pal: TABLE_PAL }),
   door: NK(HOUSE, { pal: DOOR_ART_PAL }), doorSnow: NK(snowTop([HOUSE[0]], { maxRow: 1, thick: 2 }), { ring: false, pal: DOOR_ART_PAL }),
 };
@@ -192,15 +201,27 @@ function places(run) {
   W.doorEl = other ? other.el : W.home;
   return W;
 }
-const live = (d) => (d && !d.dead ? d : null);
-const onEl = (el) => (cards) => cards.filter((k) => k.el === el);
+const live = (d) => (d && !d.dead && !d.leaving ? d : null);
+// A fire kept from an earlier sequence takes this one's glow size.
+function glowTo(d, size) {
+  if (d.data.glow !== size) { d.data.glow = size; DECOR.redraw(d); }
+  return d;
+}
+// What this sequence's plan does not name goes (a new part or phase in the same window).
+function tidy(run, p) {
+  const W = run.nk, drop = (k) => { if (live(W[k])) DECOR.retire(W[k]); W[k] = null; };
+  if (!p.stove) { drop("stove"); drop("board"); }
+  if (p.table == null) drop("table");
+  if (!p.door) drop("door");
+}
 function stoveOn(run, p) {
   const W = places(run);
-  if (live(W.stove) || !W.home) return live(W.stove);
+  if (live(W.stove)) { emberSet(run, W.stove, "fire", 400); return glowTo(W.stove, p.stoveGlow); } // a halted bake leaves it open
+  if (!W.home) return null;
   const sp = sprites().stove;
   return (W.stove = emberFire(run, { el: W.home }, {
     id: "stove", sprite: sp, frames: STOVE_STATE, lit: STOVE, state: "fire", zone: "top-left", inset: 14, sink: 2,
-    glow: p.stoveGlow, glowAt: [9, 25], smokeAt: [29, 2], pick: onEl(W.home),
+    glow: p.stoveGlow, glowAt: [9, 25], smokeAt: [29, 2], pick: onCardEl(W.home),
   }));
 }
 function boardOn(run, f) {
@@ -209,7 +230,7 @@ function boardOn(run, f) {
   if (!W.home) return null;
   const sp = sprites().board;
   return (W.board = run.decorate({
-    id: "board", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h, inset: 10, sink: 2, data: { f }, pick: onEl(W.home),
+    id: "board", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h, inset: 10, sink: 2, data: { f }, pick: onCardEl(W.home),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: `data-board="${box.data.f}"` }); },
   }));
 }
@@ -223,44 +244,44 @@ function setBoard(run, f) {
 }
 function tableOn(run, p) {
   const W = places(run);
-  if (live(W.table)) { emberSet(run, W.table, p.table, 800); return W.table; } // each sequence starts from its own state
+  if (live(W.table)) { emberSet(run, W.table, p.table, 800); return glowTo(W.table, p.glow); } // each sequence starts from its own state
   if (!W.home) return null;
   const sp = sprites().table, alone = W.doorEl === W.home;
   return (W.table = emberFire(run, { el: W.home }, {
     id: "table", sprite: sp, frames: TABLE_STATE, lit: TABLE, state: p.table, zone: "centre-top", at: alone ? 0.32 : 0.5, inset: 10, sink: 2,
-    glow: p.glow, glowAt: [11, 3], smoke: false, pick: onEl(W.home),
+    glow: p.glow, glowAt: [11, 3], smoke: false, pick: onCardEl(W.home),
   }));
 }
+// The house front sits DX px in from the box's sides and DY px down; the
+// warm light of the open door, when lamps are lit, is a steady glow DOOR_GLOW
+// px wide centred on the doorway, its light showing round the house.
+const DX = 24, DY = 16, DOOR_GLOW = 96;
 function doorOn(run, p) {
   const W = places(run);
   if (live(W.door) || !W.doorEl) return live(W.door);
   const sp = sprites().door, alone = W.doorEl === W.home;
   return (W.door = run.decorate({
-    id: "door", zone: alone ? "top-right" : "centre-top", at: alone ? undefined : 0.68, w: sp.w + 20, h: sp.h + 4, inset: 14, sink: 2, data: { f: p.rest }, pick: onEl(W.doorEl),
+    id: "door", zone: alone ? "top-right" : "centre-top", at: alone ? undefined : 0.68, w: sp.w + 2 * DX, h: sp.h + DY, inset: 24 - DX, sink: 2, data: { f: p.rest }, pick: onCardEl(W.doorEl),
     draw: (box) => {
       const c = box.ctx || {}, f = box.data.f;
-      box.el.innerHTML = (f >= 2 && lampsLit(c) ? steadyGlowHtml(36, 10 + sp.w / 2, 4 + sp.h * 0.55, { opacity: 0.7 }) : "")
-        + frameHtml(sp, f, 10, 4, { attrs: `data-door="${f}"` }) + (c.family === "snow" ? frameHtml(sprites().doorSnow, 0, 8, 2, { attrs: "data-snow" }) : "");
+      box.el.innerHTML = (f >= 2 && lampsLit(c) ? steadyGlowHtml(DOOR_GLOW, DX + sp.w / 2, DY + sp.h * 0.5, { opacity: 0.8, attrs: "data-door-glow" }) : "")
+        + frameHtml(sp, f, DX, DY, { attrs: `data-door="${f}"` }) + (c.family === "snow" ? frameHtml(sprites().doorSnow, 0, DX, DY, { attrs: "data-snow" }) : "");
     },
   }));
 }
-function setDoor(run, f) {
-  const d = live(run.nk.door);
-  if (!d || d.data.f === f) return;
-  d.data.f = f;
-  DECOR.redraw(d);
-}
+const setDoor = (run, f) => setDecor(run.nk.door, "f", f);
 // Where a decoration's first box is: its card, its middle and ends (viewport px), or null.
 function spot(d) {
   const b = live(d) && firstBox(d);
   return b ? { el: b.card.el, x: b.x + b.w / 2, l: b.x, r: b.x + b.w, b } : null;
 }
-// One leg across a card a figure of `room` px fits on, or null.
-function legOn(run, el, room) {
-  const c = el && DECOR.forPass(run.owner).find((k) => k.el === el && k.room >= room);
-  return c ? { c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) } : null;
+// The card of element el a figure of `room` px fits on, or null.
+const roomOn = (run, el, room) => (el && DECOR.forPass(run.owner).find((k) => k.el === el && k.room >= room)) || null;
+// One leg across it (from the left), or null.
+function legOn(run, el, room, side = 1) {
+  const c = roomOn(run, el, room);
+  return c ? cardLeg(c, side, 16) : null;
 }
-const clampTo = (L, x) => Math.max(Math.min(L.x0, L.x1), Math.min(Math.max(L.x0, L.x1), x));
 
 // ---- the people
 const FIT = { umbrella: [4, -16], mouth: [6, 10], glow: 80 };
@@ -280,7 +301,7 @@ async function bake(run, ctx, p) {
   await castPass(run, { side: 1, legs: L ? [L] : null, speed: 56, stand: STAND }, async (C) => {
     const a = C.actor(S.hostess, "hostess", { dress: (el) => indoor(run, el, look) });
     if (!L) { setBoard(run, 5); hold(a.el, 1); return C.stroll(a, run.nkSide, 8000); }
-    const right = Math.max(L.x0, L.x1), atBoard = clampTo(L, b.r + 6), atStove = clampTo(L, s.r + 4);
+    const right = Math.max(L.x0, L.x1), atBoard = onLeg(L, b.r + 6), atStove = onLeg(L, s.r + 4);
     await $(C.drop(a, L, right, -1));
     await $(C.walk(a, L, atBoard));
     for (let k = 1; k <= 3; k++) {
@@ -340,8 +361,7 @@ async function atTable(run, ctx, who, carry, beat) {
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, i ? -1 : 1, 8000))));
       return;
     }
-    stretchLeg(L, t.l - 14, t.r + 14);
-    const at = A.map((a, i) => ({ a, d: i ? -1 : 1, from: i ? Math.max(L.x0, L.x1) : Math.min(L.x0, L.x1), x: clampTo(L, i ? t.r + 6 : t.l - 6) }));
+    const at = A.map((a, i) => ({ a, d: i ? -1 : 1, from: i ? Math.max(L.x0, L.x1) : Math.min(L.x0, L.x1), x: onLeg(L, i ? t.r + 6 : t.l - 6) }));
     const go = await Promise.all(at.map((q, i) => C.wait(i * 700).then((ok) => ok && C.drop(q.a, L, q.from, q.d)).then((ok) => ok && C.walk(q.a, L, q.x)).then((ok) => ok && (C.pose(q.a, STAND, q.d), true))));
     if (!go.every(Boolean) || !(await beat(C, at, H))) return;
     await Promise.all(at.map((q, i) => C.wait(i * 400).then((ok) => ok && C.walk(q.a, L, q.from)).then((ok) => ok && C.exit(q.a, -q.d))));
@@ -407,27 +427,34 @@ async function knock(run, C) {
   if (el) run.fx(el, [{ transform: "translateX(0)" }, { transform: "translateX(1px)" }, { transform: "translateX(0)" }], { duration: 240 });
   return $(C.wait(360));
 }
-// The afternoon and dusk: two guests over the cards to the door; the
-// weather's beat, a knock; the host opens with the bowl of wheat and gives
-// each a spoonful; they nod and go in; the door shuts.
+// The afternoon and dusk: two guests over the cards to the door (with no
+// route, along the door's card; with no card to walk on, along the bottom
+// while the host waves from the door); the weather's beat, a knock; the host opens with the
+// bowl of wheat; each in turn steps up, takes a spoonful, nods and goes in;
+// the door shuts.
+const GUEST = { name: "guest" }; // the guests' actor name, written as `name: "guest"` for the self-test descriptor's check
 async function guests(run, ctx, p) {
   tableOn(run, p);
   const dr = doorOn(run, p);
   if (!(await run.settle(1500))) return;
   const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, side = run.nkSide, d0 = spot(dr);
   const room = S.guestA.h + (look.acc === "umbrella" ? 18 : 4);
-  const legs = routeVia(run, { side, room, max: 3, want: d0 ? new Set([d0.el]) : undefined });
+  const one = d0 && roomOn(run, d0.el, room);
+  const legs = routeVia(run, { side, room, max: 3, want: d0 ? new Set([d0.el]) : undefined }) || (one ? [cardLeg(one, side)] : null);
   await castPass(run, { side, legs, speed: 58 * k, cycle: 480 / k, stand: STAND }, async (C, L) => {
     const M = ["guestA", "guestB"].map((w, i) => ({ i, a: C.actor(S[w], GUEST.name, { dress: (el) => outdoor(run, el, look, w) }) }));
     const d = spot(dr), g = L && d ? legOnCard(L, d.el) : -1;
     if (g >= 0) { const dir = legDir(L[g]); stretchLeg(L[g], d.x - dir * 80, d.x + dir * 4); }
     const stops = g < 0 ? [] : [{ ...lineAt(L, g, d.x, 24, 2, 22), end: true, action: () => safe(() => atDoor(run, C, M, L[g], d.x, ctx, p)) }];
+    // No card the guests may walk on (one row right under the strip): they pass along the bottom while the host waves from the door.
+    if (g < 0 && d) doorWaves(run, { data: { spots: [d] } }, (s, f) => setDoor(run, f), p.rest);
     return groupPass(C, L, M, { side, gap: 22, formation: "line", beat: "all", stops, stand: STAND, edge: 20, slip: look.slip && { who: (m) => m.i === 0, min: 90, frame: SLIP } });
   });
+  if (!run.dead) setDoor(run, p.rest);
   await run.sleep(1200);
 }
 async function atDoor(run, C, M, L, cx, ctx, p) {
-  const face = Math.sign(cx - M[0].a.x) || 1, frame = (f) => setDoor(run, f >= 2 && face > 0 ? f + 3 : f);
+  const front = M[0].a.x, face = Math.sign(cx - front) || 1, frame = (f) => setDoor(run, f >= 2 && face > 0 ? f + 3 : f);
   M.forEach((m) => C.pose(m.a, STAND, face));
   await $(arrive(run, C, M, arrival(ctx)));
   const ok = await doorStop(C, frame, {
@@ -435,16 +462,15 @@ async function atDoor(run, C, M, L, cx, ctx, p) {
     gifts: M.length, gap: 250,
     give: async (C2, i) => {
       const m = M[i];
+      if (i) { await $(C.walk(m.a, L, front)); C.pose(m.a, STAND, face); } // steps up to where the first stood
       C.pose(m.a, REACH, face);
       await $(C.wait(900));
       C.pose(m.a, STAND, face);
       nod(run, m.a, 600);
-      return C.wait(500);
+      await $(C.wait(500));
+      return throughDoor(C, m.a, cx, false, { L, stand: STAND, ms: 400 });
     },
-    after: async () => {
-      for (const m of M) await $(throughDoor(C, m.a, cx, false, { L, stand: STAND, ms: 400 }));
-      return C.wait(400);
-    },
+    after: () => C.wait(400),
     close: 600, rest: p.rest,
   });
   if (!ok) throw STOP;
@@ -467,11 +493,12 @@ async function farewell(run, ctx, p) {
     frame(1);
     await $(C.wait(350));
     frame(2);
-    for (const [i, a] of M.entries()) {
+    for (const [i, a] of M.entries()) { // each out of the doorway; the first walks on to make room
       a.el.style.opacity = "0";
       C.place(a, cx, L.y, dir);
       C.pose(a, STAND, dir);
-      await $(throughDoor(C, a, clampTo(L, cx + dir * (16 + i * 22)), true, { d: dir, step: 12, stand: STAND, ms: 450 }));
+      await $(throughDoor(C, a, onLeg(L, cx + dir * 16), true, { d: dir, step: 12, stand: STAND, ms: 450 }));
+      if (!i) await $(C.walk(a, L, onLeg(L, cx + dir * 38)));
     }
     M.forEach((a) => C.pose(a, STAND, -dir));
     frame(4);
@@ -486,7 +513,6 @@ async function farewell(run, ctx, p) {
   if (!run.dead) setDoor(run, p.rest);
   await run.sleep(1200);
 }
-const GUEST = { name: "guest" }; // the guests' actor name, written out for the self-test descriptor
 const PLAY = { bake, lay, bread, guests, farewell };
 
 // ---- one sequence
@@ -494,6 +520,7 @@ async function nikoljdan(run, ctx) {
   run.nk = run.nk || {};
   run.nkSide = -(run.nkSide || -1); // alternate the side the guests come from
   const p = plan(ctx);
+  tidy(run, p);
   await PLAY[p.scene](run, ctx, p);
 }
 
@@ -517,6 +544,6 @@ defineSeason({
   },
   internals: {
     ART, NK_PAL, TABLE_PAL, DOOR_ART_PAL, PEOPLE, ADULT, BREAD, BAKED, BROKEN, DOVE, WHEAT, HELD, BOARD, STOVE, STOVE_STATE, TABLE, TABLE_STATE, HOUSE,
-    JUMP, SLIP, STAND, REACH, SCENES, plan, arrival, people, sprites,
+    SLIP, STAND, REACH, SCENES, CLAY_JUG, plan, arrival, people, sprites,
   },
 });

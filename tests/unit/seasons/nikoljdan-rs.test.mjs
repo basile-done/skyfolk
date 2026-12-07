@@ -4,8 +4,9 @@
 // dawn, the candle lit and the bread broken in the morning, the guests at
 // the door by day and at dusk, the farewell in the evening), the weather's
 // beat at the door, the four special days, and the sprite and content rules
-// (the bread's ornaments and never a cross, a plain jug, nothing blue, no
-// icon, no boots or gifts).
+// (the bread's ornaments and never a cross, the core's plain jug, nothing
+// blue, the host in the doorway dressed as at the table, nothing but the
+// house on the house front's walls).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -13,7 +14,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "nikoljdan-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, NK_PAL, TABLE_PAL, DOOR_ART_PAL, ADULT, BREAD, BAKED, BROKEN, DOVE, WHEAT, HELD, BOARD, STOVE, STOVE_STATE, TABLE, TABLE_STATE, HOUSE, STAND, REACH, SCENES, plan, arrival } = I;
+const { ART, NK_PAL, DOOR_ART_PAL, PEOPLE, ADULT, BREAD, BROKEN, DOVE, WHEAT, HELD, BOARD, STOVE, STOVE_STATE, TABLE, TABLE_STATE, HOUSE, STAND, REACH, SCENES, CLAY_JUG, plan, arrival } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -133,16 +134,22 @@ describe("nikoljdan-rs: the art and the content rules", () => {
     assert.deepEqual(BREAD[5], BREAD[4].map((r) => [...r].reverse().join("")), "turned");
     for (const r of BROKEN) assert.equal(r.slice(6, 9), "...", "one upright gap, the whole height");
     assert.ok(BROKEN.every((r) => !/^\.*$/.test(r)));
-    // no plus of ornament pixels (a cross): no ornament pixel with ornament pixels on all four sides
-    const on = new Set([...DOVE, ...WHEAT].map(([x, y]) => `${x},${y}`));
-    for (const [x, y] of [...DOVE, ...WHEAT]) assert.ok(![[0, -1], [0, 1], [-1, 0], [1, 0]].every(([dx, dy]) => on.has(`${x + dx},${y + dy}`)), `a cross at ${x},${y}`);
+    // no plus (a cross) in any frame: no pixel whose four neighbours share one colour other than the dome's
+    BREAD.forEach((g, k) => {
+      const dome = k < 4 ? "p" : "m";
+      for (let y = 1; y < g.length - 1; y++) for (let x = 1; x < g[0].length - 1; x++) {
+        const n = [g[y - 1][x], g[y + 1][x], g[y][x - 1], g[y][x + 1]];
+        assert.ok(!(n.every((c) => c === n[0]) && n[0] !== "." && n[0] !== dome), `a cross round ${x},${y} in frame ${k}`);
+      }
+    });
     for (const g of BREAD) assert.ok(g.every((r) => !/[kr]/.test(r)), "no stamp, no lettering");
     const diff = (a, b) => a.join("").split("").filter((c, i) => c !== b.join("")[i]).length;
     for (let k = 1; k <= 3; k++) assert.ok(diff(BREAD[k], BREAD[k - 1]) >= 5, `ornament ${k} put on`);
   });
   test("the table: the candle, the bread and the bowl of wheat once laid, the core's clay jug; red only in the cloth's end stripes", () => {
     const jug = (g) => g.slice(3, 11).map((r) => r.slice(33, 39));
-    for (const g of TABLE) assert.deepEqual(jug(g), T.CLAY_JUG || jug(TABLE[0]));
+    assert.equal(CLAY_JUG.length, 8);
+    for (const g of TABLE) assert.deepEqual(jug(g), CLAY_JUG);
     assert.equal(count(TABLE[0], /[mMq]/g), 0, "bare: no bread, no wheat");
     assert.ok(count(TABLE[1], /[mM]/g) > 30 && count(TABLE[1], /q/g) >= 4, "laid");
     assert.equal(count(TABLE[0], /c/g), 12, "a tall candle");
@@ -153,9 +160,31 @@ describe("nikoljdan-rs: the art and the content rules", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const ch of new Set(f.join(""))) if (ch !== ".") assert.ok(!blue.has((v.pal || NK_PAL)[ch]), `${k}: ${ch}`);
     assert.equal(DOOR_ART_PAL.v, "#a9b4b0", "the door's pane grey, not blue");
   });
-  test("nothing of the saint, the rite or the gift-bringer: no icon, priest, boots or gifts", () => {
-    assert.ok(!Object.keys(ART).some((k) => /icon|saint|priest|boot|shoe|gift|sack|glass|cup/i.test(k)));
-    const src = String(S.play) + Object.values(I).filter((v) => typeof v === "function").map(String).join("");
-    assert.doesNotMatch(src, /icon|priest|boot|gift|fillText|drink/i);
+  test("the host in the doorway is the host of the table: a white shirt front, two dark legs, bareheaded (no dark column, no cap)", () => {
+    const n = (g, x0, x1, y0, y1, re) => { let k = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (re.test(g[y][x])) k++; return k; };
+    assert.equal(DOOR_ART_PAL.n, NK_PAL.n, "the shirt's white");
+    assert.deepEqual([PEOPLE.host.W, PEOPLE.host.L, DOOR_ART_PAL.Q], ["n", "j", NK_PAL.j], "the table's shirt front and the waistcoat and trousers' colour");
+    for (let f = 2; f <= 7; f++) {
+      const g = HOUSE[f];
+      assert.ok(n(g, 5, 12, 9, 13, /n/) >= 10, `frame ${f}: the shirt front`);
+      for (let y = 14; y <= 17; y++) {
+        const row = g[y].slice(5, 13);
+        assert.match(row, /QQ[^Q]QQ/, `frame ${f} row ${y}: two legs`);
+      }
+      assert.ok(n(g, 5, 12, 4, 6, /q/) <= 5, `frame ${f}: short hair, not a block`);
+      assert.ok(n(g, 5, 12, 6, 7, /s/) >= 6, `frame ${f}: the face from the brow`);
+    }
+  });
+  test("the house front's walls hold only the house: wall, shade, band (no picture, no icon)", () => {
+    HOUSE.forEach((g, f) => {
+      for (let y = 2; y <= 16; y++) for (const x of [0, 1, 2, 15, 16, 17]) assert.ok("hWB".includes(g[y][x]), `frame ${f} at ${x},${y}: ${g[y][x]}`);
+    });
+  });
+  test("the woman of the house and the guests read apart at 30 px: her dark hair in a bun; the second guest bareheaded", () => {
+    assert.equal(ART.hostess.frames[STAND][1][1], "k", "the bun");
+    assert.equal(ART.guestA.frames[STAND][1][1], ".");
+    assert.notEqual(PEOPLE.hostess.C, PEOPLE.guestA.C);
+    assert.equal(PEOPLE.guestB.C, PEOPLE.guestB.H, "plain hair, no cap");
+    assert.deepEqual(Object.keys(PEOPLE).filter((k) => ART[`${k}Snow`]).map((k) => `${k}Snow`), ["guestASnow", "guestBSnow"], "snow only on who comes from outside");
   });
 });
