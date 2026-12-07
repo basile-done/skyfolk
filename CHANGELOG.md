@@ -39,6 +39,13 @@ Fixed:
 - In Home Assistant's dark mode the weather strip now has its dark,
   see-through background, as it was meant to; it stayed light, under the
   dark mode's light text.
+- With only one row of cards under the weather strip, the Christmas trees
+  (Crăciun, Christmas, Kerst, Noël, Nova godina, Weihnachten) no longer
+  reach over it: the lights' glow stays round the tree, and the presents
+  and wrappings settle in place instead of dropping in from above (#108).
+- Crăciun: the Capra's head reads as a goat's (short horns swept back, a
+  beard, a shorter muzzle); the tree, the presents, the wrappings, Santa's
+  walk and the sleigh are now the ones the other Christmas shows share.
 
 ## 0.2.9
 
