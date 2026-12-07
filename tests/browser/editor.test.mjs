@@ -13,6 +13,7 @@
 // open. And the dev build's editor with its own names.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
@@ -20,6 +21,10 @@ import { until, SOON, LATER, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
 const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "lib", "instrument.js");
+// A show's summary, as its about file has it (src/about/<id>.json).
+const summaryOf = (id) => JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "about", `${id}.json`), "utf8")).summary;
+// The about files a page asked for (path and query).
+const aboutReqs = (p) => p.reqs.filter((r) => /skyfolk-about-/.test(r.url)).map((r) => new URL(r.url).pathname + new URL(r.url).search);
 
 // A page of the mock editor. o: { haform, cfg, query, reduced, src, tag,
 // route(context) (to answer the editor file's requests), missing (a 404 in
@@ -63,6 +68,15 @@ const LIST = () => {
   window.$list = (i = 0) => [...window.ed.shadowRoot.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list"))[i].shadowRoot;
   window.$rows = (i = 0) => [...$list(i).querySelectorAll("li:not([hidden])")].map((li) => li.dataset.id);
   window.$last = () => window.changes[window.changes.length - 1];
+  window.$li = (id) => [$list(0), $list(1)].map((r) => r.querySelector(`li[data-id="${id}"]`)).find(Boolean);
+  // the holiday list in full ("Show all n"), when it is short
+  window.$all = () => { const m = $list(0).querySelector(".more"); if (!m.hidden && m.getAttribute("aria-expanded") !== "true") m.click(); };
+  // a fold-away section opened
+  window.$open = (sel) => { $ed(sel).open = true; };
+  // the element that has the focus, through the shadow roots
+  window.$focus = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; };
+  // the preview link of a pick on this page, as the editor makes it
+  window.$link = (pick) => { const u = new URL(location.href); u.searchParams.delete("edit"); u.hash = `sf_preview=${pick}`; return u.href; };
   // The build's counts, for any number of calendars: every holiday, those of
   // the default calendar (Romania), the nationwide ones, the everyday shows.
   const H = sfTest.SEASONS.filter((s) => !sfTest.isEveryday(s));
@@ -70,6 +84,23 @@ const LIST = () => {
 };
 const counts = (p) => p.evaluate(() => window.$n);
 const helpers = (p) => p.evaluate(LIST);
+// The clipboard of a page: "none" (plain http: no navigator.clipboard) or
+// "reject" (writeText refuses); document.execCommand("copy") records the
+// text selected in the focused field (window.__copies) and answers
+// window.__copyOk (true unless a test sets it).
+const clipboard = (kind) => (ctx) => ctx.addInitScript((k) => {
+  Object.defineProperty(Navigator.prototype, "clipboard", { configurable: true, get: () => (k === "reject" ? { writeText: () => Promise.reject(new Error("refused")) } : undefined) });
+  window.__copies = [];
+  window.__copyOk = true;
+  const ex = Document.prototype.execCommand;
+  Document.prototype.execCommand = function (cmd, ...a) {
+    if (cmd !== "copy") return ex.call(this, cmd, ...a);
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+    window.__copies.push(el && typeof el.value === "string" ? el.value.slice(el.selectionStart, el.selectionEnd) : String(getSelection()));
+    return window.__copyOk;
+  };
+}, kind);
 
 for (const haform of [true, false]) {
   const kind = haform ? "with a stand-in ha-form" : "without ha-form (the editor's own form)";
@@ -78,25 +109,29 @@ for (const haform of [true, false]) {
       await ready(p);
       await helpers(p);
       const got = await p.evaluate(() => ({
-        sections: [...$ed(".ed").children].filter((c) => !c.hidden).map((c) => c.className),
+        sections: [...$ed(".ed").children].filter((c) => !c.hidden).map((c) => c.className.split(" ")[0]),
         label: $ed(".lbl").textContent,
         changes: window.changes.length,
         form: $ed('[data-slot="weather"]').firstElementChild.localName,
-        rows: $rows(0).length, everyday: $rows(1),
-        cals: [...$ed(".cals").children].map((c) => [c.dataset.calendar, ...[...c.querySelectorAll("input")].map((i) => i.checked)]),
+        rows: $rows(0).length, count: $list(0).querySelector(".count").textContent, everyday: $rows(1), country: $list(0).querySelector('[data-f="country"]').value, choices: [...$list(0).querySelector('[data-f="country"]').options].slice(0, 2).map((o) => o.textContent),
+        filters: [...$list(0).querySelectorAll(".bar select")].map((x) => [x.getAttribute("aria-label"), x.options[x.selectedIndex].textContent, !!x.closest("label")]),
+        cals: [...$ed(".cals").children].map((c) => [c.dataset.calendar, ...[...c.querySelectorAll(".tg")].map((i) => i.getAttribute("aria-pressed") === "true")]),
         add: [...$ed(".addsel").options].map((o) => o.value),
         also: $ed(".also").hidden, note: $ed(".note").hidden, bad: $ed(".bad").hidden, chips: !!$list(0).querySelector(".chips"),
         mins: $ed(".mins").hidden, unk: $ed(".unk").hidden, reset: $ed(".rs").hidden,
         bulk: [...$list(0).querySelectorAll("button")].map((b) => b.textContent).filter((x) => /check all/i.test(x)),
       }));
-      assert.deepEqual(got.sections, ["weather", "shows", "sky", "adv", "rst"]);
+      assert.deepEqual(got.sections, ["shows", "rh", "weather", "sky", "adv"], "most used first, then the fold-away sections");
       const n = await counts(p);
       assert.equal(got.label, `Romania · ${n.romania} holidays on`, "only the default calendar's holidays are on");
       assert.equal(got.changes, 0, "opening writes nothing");
       assert.equal(got.form, haform ? "ha-form" : "sf-form");
-      assert.equal(got.rows, n.all, "every holiday of every calendar is listed");
+      assert.equal(got.rows, 8, "the list opens short, on the holidays followed");
+      assert.equal(got.count, `The next 8 of ${n.romania} holidays`);
+      assert.deepEqual([got.country, got.choices], ["followed", ["Followed countries", "All countries"]]);
+      assert.deepEqual(got.filters, [["Country", "Followed countries", false], ["Kind", "Any kind", false], ["State", "On and off", false]], "the dropdowns name themselves, no side labels");
       assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
-      assert.deepEqual(got.cals, [["romania", true, true]], "one block per country followed, both switches on");
+      assert.deepEqual(got.cals, [["romania", true, true]], "one row per country followed, both halves pressed");
       assert.deepEqual(got.add, ["", ...(await p.evaluate(() => Object.keys(sfTest.CULTURES).filter((c) => c !== "romania")))]);
       assert.equal(got.chips, false, "no region chips");
       assert.deepEqual(got.bulk, [], "no Check all or Uncheck all");
@@ -150,7 +185,8 @@ for (const haform of [true, false]) {
         assert.deepEqual(read.labels, ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
         assert.equal(read.helper, "Empty: follows the first weather entity (now weather.backyard)");
         assert.deepEqual(read.range, [["intensity", "30", "150", "1", "100"], ["band_strength", "50", "160", "1", "100"], ["phase_strength", "30", "150", "1", "100"]], "whole percents");
-        const weather = p.locator("sf-form").first();
+        await p.evaluate(() => { window.ed.shadowRoot.querySelector(".weather").open = true; });
+        const weather = p.locator('[data-slot="weather"] sf-form');
         await weather.locator("select").selectOption("weather.home");
         await p.getByRole("checkbox", { name: "Colour the sky by the \"feels like\" temperature" }).uncheck();
         await p.getByText("Sky", { exact: true }).click();
@@ -172,7 +208,7 @@ for (const haform of [true, false]) {
       const n = await counts(p);
       const search = p.getByRole("searchbox", { name: "Search holidays" });
       await search.fill("SANZ");
-      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene"], `1 of ${n.all} shown`, "polite"]);
+      assert.deepEqual(await p.evaluate(() => [$rows(0), $list(0).querySelector(".count").textContent, $list(0).querySelector(".count").getAttribute("aria-live")]), [["sanziene"], "1 holiday", "polite"]);
       await search.fill("maramures");
       assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), ["sambra-oilor", "tanjaua"], "a region's name finds its holidays");
       assert.equal(await search.evaluate((s) => s.maxLength), 64);
@@ -192,10 +228,11 @@ for (const haform of [true, false]) {
       assert.equal(await p.evaluate(() => $list(0).querySelector(".grp").hidden), true, "a kind alone names no group");
       await p.getByRole("combobox", { name: "Kind", exact: true }).selectOption("");
       await p.getByRole("combobox", { name: "State", exact: true }).selectOption("on");
-      assert.equal((await p.evaluate(() => $rows(0))).length, n.romania + sr.length);
+      assert.equal(await p.evaluate(() => $list(0).querySelector(".count").textContent), `The next 8 of ${n.romania + sr.length} holidays`);
       await p.getByRole("combobox", { name: "State", exact: true }).selectOption("");
+      await p.evaluate(() => $all());
       // the four states: a grey tick unticked → "switched off by you" → back; an empty box → coloured tick → off
-      const look = (id) => p.evaluate((x) => { const li = $list(0).querySelector(`li[data-id="${x}"]`), b = li.querySelector("input"); return [li.dataset.state, b.checked, b.classList.contains("inh"), li.querySelector(".by").hidden ? "" : li.querySelector(".by").textContent]; }, id);
+      const look = (id) => p.evaluate((x) => { const li = $list(0).querySelector(`li[data-id="${x}"]`), b = li.querySelector("input"); return [li.dataset.state, b.checked, b.classList.contains("inh"), li.querySelector(".sub").textContent.split(" · ").slice(2).join(" · ")]; }, id);
       assert.deepEqual(await look("paste"), ["inherited", true, true, ""]);
       assert.deepEqual(await look("paques-fr"), ["off", false, false, ""]);
       await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
@@ -203,47 +240,57 @@ for (const haform of [true, false]) {
       assert.deepEqual(await look("paste"), ["excluded", false, false, "switched off by you"]);
       await p.getByRole("checkbox", { name: "Pâques", exact: true }).click();
       await p.evaluate(() => window.ed.setConfig($last().config));
-      assert.deepEqual(await look("paques-fr"), ["added", true, false, ""]);
+      assert.deepEqual(await look("paques-fr"), ["added", true, false, "added by you"]);
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"], holidays: { "paques-fr": true, paste: false } });
       assert.equal(await p.evaluate(() => $ed(".lbl").textContent), `Romania · Serbia national · 1 added · 1 off · ${n.romania + sr.length} holidays on`);
       // Clear my changes, with an inline confirm
-      await p.getByRole("button", { name: "Clear my changes" }).click();
+      await p.getByRole("button", { name: "Clear my 2 changes" }).click();
       assert.equal(await p.evaluate(() => $list(0).querySelector(".ask span").textContent), "Clear 2 changes made by hand?");
       await p.getByRole("button", { name: "Keep", exact: true }).first().click();
       assert.deepEqual(await p.evaluate(() => $last().config.shows.holidays), { "paques-fr": true, paste: false }, "Keep: nothing changes");
-      await p.getByRole("button", { name: "Clear my changes" }).click();
+      await p.getByRole("button", { name: "Clear my 2 changes" }).click();
       await p.getByRole("button", { name: "Clear", exact: true }).click();
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"] });
-      // the row's text: country, kind as plain text, the date
-      const row = await p.evaluate(() => { const li = $list(0).querySelector('li[data-id="caloianul"]'); return { line: li.querySelector(".line").textContent, tags: [...li.querySelectorAll(".tag")].map((t) => t.textContent), kind: li.querySelector(".kd").textContent }; });
-      assert.deepEqual([row.tags, row.kind], [["Romania"], "Regional · Muntenia, Dobrogea"]);
-      assert.match(row.line, /\d{4}/);
+      // the row's text: country, kind as plain text, the next date, short
+      const row = await p.evaluate(() => { const li = $list(0).querySelector('li[data-id="caloianul"]'); return { sub: li.querySelector(".sub").textContent, short: li.querySelector(".nx").textContent }; });
+      assert.equal(row.sub, "Romania · Regional · Muntenia, Dobrogea");
+      assert.match(row.short, /^\d{1,2} \w{3}/);
     }, { haform });
 
-    edTest("countries: Add a country, the two switches, Show in list, both off removes it; keyboard and names", async (p) => {
+    edTest("countries: Add a country, the National and Regional toggle buttons, the remove button, both off removes it; keyboard, names and focus", async (p) => {
       await ready(p);
       await helpers(p);
+      assert.equal(await p.evaluate(() => $ed(".tc").textContent), "Countries");
       await p.getByLabel("Add a country").selectOption("france");
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "france"] });
       await p.evaluate(() => window.ed.setConfig($last().config));
-      const fr = await p.evaluate(() => [...$ed('.cal[data-calendar="france"]').querySelectorAll("input")].map((i) => [i.checked, i.getAttribute("aria-label")]));
-      assert.equal(fr.length, 2);
-      assert.ok(fr.every((x) => x[0]), "both on when added");
-      assert.match(fr[0][1], /^France: National holidays \(\d+\)$/);
-      await p.getByRole("switch", { name: /^France: Regional holidays/ }).click();
+      const fr = await p.evaluate(() => [...$ed('.cal[data-calendar="france"]').querySelectorAll("button")].map((i) => [i.textContent, i.getAttribute("aria-pressed"), i.getAttribute("aria-label")]));
+      assert.equal(fr.length, 3);
+      assert.match(fr[0][0], /^National \d+$/);
+      assert.deepEqual(fr.map((x) => x[1]), ["true", "true", null], "both pressed when added");
+      assert.equal(fr[0][2], `${fr[0][0]}, France`, "the name says the country, and holds the visible text");
+      assert.equal(fr[2][2], "Remove France");
+      assert.equal(await p.evaluate(() => [...$ed(".cal").querySelectorAll("button")].some((b) => /Show in list/.test(b.textContent))), false, "no Show in list");
+      await p.getByRole("button", { name: /^Regional \d+, France$/ }).click();
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "france/national"] });
       await p.evaluate(() => window.ed.setConfig($last().config));
-      await p.getByRole("button", { name: "Show in list: France" }).click();
-      assert.equal(await p.evaluate(() => $list(0).querySelector('[data-f="country"]').value), "france");
-      assert.ok((await p.evaluate(() => $rows(0))).includes("chandeleur-fr"));
-      await p.getByRole("switch", { name: /^France: National holidays/ }).click();
+      assert.deepEqual(await p.evaluate(() => [$focus().dataset.half, $focus().closest(".cal").dataset.calendar, $focus().getAttribute("aria-pressed")]), ["regional", "france", "false"], "the focus stays on the button");
+      // keyboard: Enter on National: both off removes the country, the focus goes to Add a country
+      await p.getByRole("button", { name: /^National \d+, France$/ }).focus();
+      await p.keyboard.press("Enter");
       assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" }, "both off: the country is gone");
       await p.evaluate(() => window.ed.setConfig($last().config));
-      assert.equal(await p.evaluate(() => $list(0).querySelector('[data-f="country"]').value), "france", "the filter stays: France is still in the dropdown");
+      assert.equal(await p.evaluate(() => $focus() === $ed(".addsel")), true);
+      // the remove button
+      await p.getByLabel("Add a country").selectOption("serbia");
+      await p.evaluate(() => window.ed.setConfig($last().config));
+      await p.getByRole("button", { name: "Remove Serbia" }).click();
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" });
+      await p.evaluate(() => window.ed.setConfig($last().config));
       // keyboard on a holiday's checkbox
       const box = p.getByRole("checkbox", { name: "Moș Nicolae" });
-      await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
-      assert.match(await box.evaluate((b) => b.getRootNode().getElementById(b.getAttribute("aria-describedby")).textContent), /2 days before/);
+      await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+      assert.equal(await box.evaluate((b) => b.getRootNode().getElementById(b.getAttribute("aria-describedby")).textContent), "Romania · National");
       await box.focus();
       await p.keyboard.press("Space");
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae": false } });
@@ -352,37 +399,54 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
     assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: .*Take breaks/, "the note stays");
     await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.equal(await p.evaluate(() => !!$ed(".adv .rst")), true, "Reset all is at the end of Advanced");
+    await p.evaluate(() => $open(".adv"));
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     assert.match(await p.evaluate(() => $ed(".rst .ask").textContent), /Every setting of the card goes back to its default\. Nothing is stored until you press Save\./);
     await p.getByRole("button", { name: "Keep", exact: true }).click();
     assert.equal(await p.evaluate(() => $last().config.feels_like), false);
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 } }, "type alone, and Home Assistant's own keys");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, entity: "weather.backyard" }, "type, Home Assistant's own keys, the first weather entity, and the home's country (Romania: nothing to write)");
+    assert.equal(await p.evaluate(() => $focus() === $ed(".ra")), true, "the focus back on Reset all");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, feels_like: false, breaks: true, versions: { breaks: 9 }, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } } });
 
-  edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong", async (p) => {
-    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+  edTest("Reset all lands on the home's country (Portugal here), as a new card from the picker would", async (p) => {
+    await p.evaluate(() => { window.hass = { ...window.hass, config: { country: "PT" } }; window.openEditor(); });
+    await ready(p);
+    await helpers(p);
+    await p.evaluate(() => $open(".adv"));
+    await p.getByRole("button", { name: "Reset all", exact: true }).click();
+    await p.getByRole("button", { name: "Reset all settings" }).click();
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard", shows: { cultures: ["portugal"] } });
+    assert.deepEqual(await p.evaluate(() => $last().config), await p.evaluate(() => ({ type: "custom:skyfolk-card", ...customElements.get("skyfolk-card").getStubConfig(window.hass) })), "the picker's stub");
+  }, { haform: true, query: { later: "1" }, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 }, shows: { cultures: ["france"], holidays: { paste: true } } } });
+
+  edTest("a weather entity that is set but missing, and an unavailable sun entity: each says what is wrong, in its section, which opens by itself and says so in its header", async (p) => {
+    const warn = () => p.evaluate(() => [".weather .nw", ".adv .ns"].map((s) => { const w = window.ed.shadowRoot.querySelector(s); return w.hidden ? null : w.textContent; }));
+    const head = () => p.evaluate(() => [".weather", ".adv"].map((s) => { const d = window.ed.shadowRoot.querySelector(s); return [d.open, d.querySelector("summary .sv").textContent]; }));
     await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "unavailable", attributes: {} } } }; window.openEditor(); });
     await ready(p);
     const [nw, ns] = await warn();
     assert.match(nw, /^The weather entity weather\.gone was not found.*"Weather unavailable"/);
     assert.match(ns, /^The sun entity \(sun\.sun\) is unavailable right now.*home's location/);
     assert.doesNotMatch(ns, /integration is missing/);
-    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.gone": { entity_id: "weather.gone", state: "sunny", attributes: {} }, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual(await head(), [[true, "⚠ weather.gone not found"], [true, "⚠ sun.sun unavailable"]]);
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.gone": { entity_id: "weather.gone", state: "sunny", attributes: { temperature: 3, humidity: 80, wind_speed: 12 } }, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
     assert.deepEqual(await warn(), [null, null]);
+    assert.deepEqual((await head()).map((x) => x[1]), ["weather.gone · feels-like colours on", "sun.sun · default temperature bands"], "all well: the header says what is set");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", entity: "weather.gone" } });
 
   edTest("no sun.sun and no weather entity: a warning for each, saying how to add it; gone once they are there", async (p) => {
-    const warn = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".weather .warn")].map((w) => (w.hidden ? null : w.textContent)));
+    const warn = () => p.evaluate(() => [".weather .nw", ".adv .ns"].map((s) => { const w = window.ed.shadowRoot.querySelector(s); return w.hidden ? null : w.textContent; }));
     await p.evaluate(() => { window.hass = { ...window.hass, states: { "sensor.temperature": window.hass.states["sensor.temperature"] } }; window.openEditor(); });
     await ready(p);
     const [nw, ns] = await warn();
     assert.match(nw, /^No weather entity found\..*clear sky.*Settings, Devices & services, Add integration/);
     assert.match(ns, /^No sun entity \(sun\.sun\) found.*Settings, Devices & services, Add integration, Sun\.$/);
-    const box = await p.evaluate(() => { const b = window.ed.shadowRoot.querySelector(".weather .warn").getBoundingClientRect(); return b.width > 0 && b.height > 0; });
-    assert.equal(box, true, "seen in the Weather section");
-    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12 } } } }; window.ed.hass = window.hass; });
+    const box = await p.evaluate(() => [".weather .nw", ".adv .ns"].map((s) => { const b = window.ed.shadowRoot.querySelector(s).getBoundingClientRect(); return b.width > 0 && b.height > 0; }));
+    assert.deepEqual(box, [true, true], "seen: Weather and Advanced opened by themselves");
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.home": { entity_id: "weather.home", state: "sunny", attributes: { temperature: 12, humidity: 60, wind_speed: 5 } } } }; window.ed.hass = window.hass; });
     assert.deepEqual((await warn()).map((w) => w && w.slice(0, 12)), [null, "No sun entit"], "the weather entity came: its warning goes");
     await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } } }; window.ed.hass = window.hass; });
     assert.deepEqual(await warn(), [null, null]);
@@ -395,38 +459,32 @@ describe("the editor, other cases", () => {
     await helpers(p);
     const got = await p.evaluate(() => {
       const li = $list(0).querySelector("li"), pv = li.querySelector(".pv"), why = li.querySelector(".why");
-      return { off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("li input[type=checkbox]")].every((b) => b.disabled), pv: pv.disabled, why: [why.hidden, why.textContent, why.getBoundingClientRect().width > 0, pv.getAttribute("aria-describedby") === why.id], cals: [...$ed(".cals").querySelectorAll("input")].every((i) => i.disabled), add: $ed(".addsel").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length, up: [$ed(".agenda").childElementCount, $ed(".upn").textContent], on: $ed(".lbl").textContent };
+      return { off: $ed(".shows").classList.contains("off"), disabled: [...$list(0).querySelectorAll("li input[type=checkbox]")].every((b) => b.disabled), pv: pv.disabled, why: [why.hidden, why.textContent, why.getBoundingClientRect().width > 0, pv.getAttribute("aria-describedby") === why.id], cals: [...$ed(".cals").querySelectorAll("button")].every((i) => i.disabled), add: $ed(".addsel").disabled, now: $list(0).querySelectorAll(".now:not([hidden])").length, on: $ed(".lbl").textContent };
     });
-    assert.deepEqual(got, { off: true, disabled: true, pv: true, why: [false, "Shows are switched off.", true, true], cals: true, add: true, now: 0, up: [0, "Shows are switched off."], on: "Romania · 0 holidays on" }, "a disabled ▶ says why in visible words beside it");
+    assert.deepEqual(got, { off: true, disabled: true, pv: true, why: [false, "Shows are switched off.", true, true], cals: true, add: true, now: 0, on: "Romania · 0 holidays on" }, "a disabled ▶ says why in visible words under it");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", seasonal: false } });
 
-  edTest("shows that share a day: ON NOW on each, the \"they take turns\" note, and Coming up from the core's agenda", async (p) => {
+  edTest("shows that share a day: ON NOW on each, and the \"they take turns\" note in the opened row", async (p) => {
     await ready(p);
     await helpers(p);
     const look = () => p.evaluate(() => {
       const row = (id) => $list(0).querySelector(`li[data-id="${id}"]`);
+      if (row("opt-martie").querySelector(".pv").getAttribute("aria-expanded") !== "true") row("opt-martie").querySelector(".pv").click();
       return {
         now: [...$list(0).querySelectorAll("li")].filter((li) => !li.querySelector(".now").hidden).map((li) => li.dataset.id).sort(),
-        note: row("opt-martie").querySelector(".line").textContent.split(" · ").pop(),
+        note: row("opt-martie").querySelector(".op .tn").textContent,
         why: row("opt-martie").querySelector(".why").hidden,
-        summary: $ed(".up summary").textContent,
-        up: [...$ed(".agenda").children].map((li) => li.lastChild.textContent),
       };
     });
     const a = await look();
     assert.deepEqual(a.now, ["martisor", "opt-martie"], "ON NOW marks every show that takes turns today");
     assert.equal(a.note, "shares its day with Mărțișor: they take turns");
-    assert.equal(a.why, true, "an enabled ▶ has no reason beside it");
-    assert.equal(a.summary, "Coming up (the next 30 days)");
-    assert.equal(a.up[0], "Mărțișor and 8 Martie take turns · behind it: Maslenița (lead-up)");
-    assert.ok(a.up.length > 2);
-    // Mărțișor unticked: 8 Martie plays alone, the note and Coming up follow at once
+    assert.equal(a.why, true, "an enabled ▶ has no reason under it");
+    // Mărțișor unticked: 8 Martie plays alone, the note follows at once
     await p.evaluate(() => { const b = $list(0).querySelector('li[data-id="martisor"] input'); b.click(); window.ed.setConfig($last().config); });
     const b = await look();
     assert.deepEqual(b.now, ["opt-martie"]);
-    assert.notEqual(b.note, a.note);
-    assert.match(b.up[0], /^8 Martie · behind it: Maslenița \(lead-up\)$/);
-    assert.ok(b.up.every((t) => !/Mărțișor/.test(t)), "only the ticked shows");
+    assert.equal(b.note, "");
   }, { haform: true, route: (ctx) => ctx.clock.setFixedTime(new Date(2027, 2, 8, 12)) });
 
   edTest("the dev build's editor uses its own names and file", async (p) => {
@@ -446,7 +504,8 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await opened(p);
     const t = await tgt(p);
     assert.equal(t.hidden, false);
-    assert.match(t.text, /^These are the settings of the Skyfolk card on this view\./);
+    assert.equal(t.text, "Editing the Skyfolk card on this view. Save writes these settings into it.");
+    assert.equal(await p.evaluate(() => $ed(".tg").className), "tg tl", "one small grey line when all is well");
     assert.equal(await p.evaluate(() => window.changes.length), 0, "opening writes nothing");
     await p.getByLabel("Add a country").selectOption("france");
     const ch = await p.evaluate(() => $last().config);
@@ -554,8 +613,8 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(await p.evaluate(() => window.changes.length), 0, "opening hands the dialog nothing: Cancel asks nothing");
     await p.getByLabel("Add a country").selectOption("germany");
-    await p.getByRole("switch", { name: /^Germany: National/ }).click();
-    await p.getByRole("switch", { name: /^Germany: Regional/ }).click();
+    await p.getByRole("button", { name: /^National \d+, Germany$/ }).click();
+    await p.getByRole("button", { name: /^Regional \d+, Germany$/ }).click();
     assert.deepEqual(await p.evaluate(() => $last().config.save_to_skyfolk_card.config.shows), { cultures: ["romania", "france"] }, "changed and changed back: the waiting settings, with this editor's key");
     await p.evaluate(() => window.save());
     await until(p, () => window.saves.length === 4);
@@ -588,6 +647,579 @@ describe("the editor file missing or of another version (served by the test serv
   }, { haform: true, route: (ctx) => { n = 0; return ctx.route(EDITOR_FILE, (r) => (n++ === 0 ? r.fulfill({ status: 200, contentType: "text/javascript", body: 'export const version = "0.0.0";\n' }) : r.continue())); } });
 });
 
+describe("the preview, the copy and the list inside a dialog-sized box (dialog=1)", () => {
+  const DLG = { haform: true, query: { dialog: "1" } };
+  // what a row shows of a pick and of a copy, and where
+  // the copy's status: "Preview link copied." on the opened row's copy
+  // button, or the line with the link to copy by hand
+  const row = (p, id) => p.evaluate((x) => {
+    const li = $li(x), pk = li.querySelector(".pk"), cp = li.querySelector(".cp"), lk = li.querySelector(".lk"), cl = li.querySelector(".cl"), done = !li.querySelector(".op").hidden && cl.textContent !== "Copy preview link";
+    return {
+      pick: pk.hidden ? null : pk.querySelector("span").textContent, pickSeen: !pk.hidden && inView(pk), cancel: !pk.hidden && !pk.querySelector("button").hidden,
+      copy: !cp.hidden ? cp.querySelector("span").textContent : done ? cl.textContent : null, copySeen: !cp.hidden ? inView(cp) : done && inView(cl),
+      field: lk.hidden ? null : { value: lk.value, all: lk.selectionStart === 0 && lk.selectionEnd === lk.value.length, focused: $focus() === lk, seen: inView(lk), readOnly: lk.readOnly },
+      filled: li.querySelector(".pv").classList.contains("on"), focusPv: $focus() === li.querySelector(".pv"), focusCopy: $focus() === cl, open: !li.querySelector(".op").hidden,
+      say: $ed(".say").textContent, sayRole: $ed(".say").getAttribute("role"),
+    };
+  }, id);
+  // ▶ opens the row (the whole list first, if the row is beyond the first 8), then a part
+  const pick = async (p, id, part) => {
+    await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
+    await p.locator(`li[data-id="${id}"] .pv`).click();
+    if (part) await p.locator(`li[data-id="${id}"] .op button[data-part="${part}"]`).click();
+  };
+  const copyLink = async (p, id) => {
+    await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
+    if (!(await p.evaluate((x) => !$li(x).querySelector(".op").hidden, id))) await p.locator(`li[data-id="${id}"] .pv`).click();
+    await p.locator(`li[data-id="${id}"] .op .cl`).click();
+  };
+
+  edTest("a preview picked: the row closes and says so on a line of its own, inside the dialog's visible area, ▶ filled; one polite announcement; an everyday show too", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await pick(p, "mos-nicolae", "day");
+    const a = await row(p, "mos-nicolae");
+    const said = "Moș Nicolae, the day, plays on the dashboard when you close this dialog.";
+    assert.deepEqual([a.pick, a.pickSeen, a.cancel, a.filled, a.focusPv, a.open], ["Plays the day on the dashboard when you close this dialog.", true, true, true, true, false], "seen where the user clicked, the row closed, the focus back on ▶");
+    assert.deepEqual([a.say, a.sayRole], [said, "status"]);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day");
+    assert.equal(await p.evaluate(() => $ed(".pend")), null, "no line far from the row");
+    // an everyday show (no menu): the same in its row; the holiday's line goes
+    await pick(p, "snowman");
+    const b = await row(p, "snowman"), c = await row(p, "mos-nicolae");
+    assert.equal(b.pick, "Plays on the dashboard when you close this dialog.");
+    assert.equal(b.say, "Snowman plays on the dashboard when you close this dialog.");
+    assert.deepEqual([b.pickSeen, b.filled], [true, true]);
+    assert.deepEqual([c.pick, c.filled], [null, false], "one pick at a time");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "snowman");
+  }, DLG);
+
+  edTest("copy link without a clipboard (plain http): copied inside the click by the fallback, said in the row; if that fails too, a selected field with the link", async (p) => {
+    await ready(p);
+    await helpers(p);
+    assert.equal(await p.evaluate(() => navigator.clipboard), undefined);
+    await copyLink(p, "mos-nicolae");
+    const link = await p.evaluate(() => $link("mos-nicolae:day"));
+    assert.deepEqual(await p.evaluate(() => window.__copies), [link], "the link, selected in a field, copied");
+    const a = await row(p, "mos-nicolae");
+    assert.deepEqual([a.copy, a.copySeen, a.field, a.focusCopy, a.say], ["Preview link copied.", true, null, true, "Preview link copied."], "on the copy button, which keeps the focus");
+    assert.equal(await p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll("textarea")].length), 0, "the field used for the copy is gone");
+    await until(p, () => $li("mos-nicolae").querySelector(".cl").textContent === "Copy preview link", null, LATER); // for a few seconds only
+    // both ways fail: the link in a field of the row, selected
+    await p.evaluate(() => { window.__copyOk = false; });
+    await copyLink(p, "mos-nicolae");
+    const b = await row(p, "mos-nicolae");
+    assert.equal(b.copy, "Copying did not work here. Copy the link from this field:");
+    assert.deepEqual(b.field, { value: link, all: true, focused: true, seen: true, readOnly: true });
+    assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "nothing written");
+  }, { ...DLG, route: clipboard("none") });
+
+  edTest("copy link with a clipboard: the link without edit mode, said in the row", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await copyLink(p, "ignat");
+    const want = await p.evaluate(() => $link("ignat:day"));
+    assert.doesNotMatch(want, /edit=1/);
+    assert.match(want, /#sf_preview=ignat:day$/);
+    await until(p, () => $li("ignat").querySelector(".cl").textContent === "Preview link copied.");
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), want);
+    const a = await row(p, "ignat");
+    assert.deepEqual([a.copy, a.copySeen], ["Preview link copied.", true]);
+  }, { ...DLG, query: { dialog: "1", edit: "1" }, route: (ctx) => ctx.grantPermissions(["clipboard-read", "clipboard-write"]) });
+
+  edTest("copy link when the clipboard refuses: the fallback copies it", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await copyLink(p, "ignat");
+    await until(p, () => window.__copies.length === 1);
+    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("ignat:day"))]);
+    await until(p, () => $li("ignat").querySelector(".cl").textContent === "Preview link copied.");
+    assert.equal((await row(p, "ignat")).copy, "Preview link copied.");
+  }, { ...DLG, route: clipboard("reject") });
+
+  edTest("copy link when the browser's own clipboard refuses: the browser's copy command, read back from the clipboard", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const link = await p.evaluate(() => $link("ignat:day"));
+    await copyLink(p, "ignat");
+    await until(p, () => /copied|did not work/.test($li("ignat").querySelector(".cl").textContent + $li("ignat").querySelector(".cp").textContent));
+    const a = await row(p, "ignat");
+    if (a.copy === "Preview link copied.") assert.equal(await p.evaluate(() => navigator.clipboard.readText()), link, "the real clipboard holds the link");
+    else {
+      // this browser refused the copy command after the clipboard's refusal (the gesture over): the field shows
+      console.log("# note: the copy command was refused after the clipboard's refusal; checked the field instead");
+      assert.deepEqual(a.field, { value: link, all: true, focused: true, seen: true, readOnly: true });
+    }
+  }, { ...DLG, route: async (ctx) => {
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await ctx.addInitScript(() => { Clipboard.prototype.writeText = () => Promise.reject(new DOMException("refused", "NotAllowedError")); });
+  } });
+
+  edTest("pick, then copy: the pick's line and its Cancel stay; Cancel forgets the pick", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await pick(p, "mos-nicolae", "lead");
+    await copyLink(p, "mos-nicolae");
+    const a = await row(p, "mos-nicolae");
+    assert.deepEqual([a.pick, a.cancel, a.copy, a.filled], ["Plays the lead-up on the dashboard when you close this dialog.", true, "Preview link copied.", true]);
+    assert.deepEqual(await p.evaluate(() => window.__copies), [await p.evaluate(() => $link("mos-nicolae:day"))]);
+    await p.locator('li[data-id="mos-nicolae"] .pk button').click();
+    const b = await row(p, "mos-nicolae");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null);
+    assert.deepEqual([b.pick, b.filled, b.focusPv, b.say], [null, false, true, "Preview cancelled."], "the focus goes back to ▶");
+  }, { ...DLG, route: clipboard("none") });
+
+  edTest("the pick does not expire while the editor is open; once closed it expires, and an editor opened afterwards promises nothing; one opened before shows the pick still waiting", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await pick(p, "mos-nicolae", "day");
+    await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 1000; });
+    await p.waitForTimeout(2500);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day", "kept while the editor is open");
+    assert.equal((await row(p, "mos-nicolae")).pick !== null, true);
+    // closed: no card here to play on, so after its time it is forgotten
+    await p.evaluate(() => { window.old = window.ed; window.ed.remove(); });
+    await until(p, () => sfTest.EDITOR_PICK.pick === null, null, LATER);
+    assert.equal(await p.evaluate(() => [...window.old.shadowRoot.querySelectorAll("*")].filter((e) => e.localName.endsWith("show-list")).every((l) => [...l.shadowRoot.querySelectorAll(".pk")].every((x) => x.hidden))), true, "the closed editor heard of it and cleared its line");
+    await p.evaluate(() => window.openEditor());
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!$li("mos-nicolae"));
+    const gone = await p.evaluate(() => [$ed(".say").textContent, [$list(0), $list(1)].every((l) => [...l.querySelectorAll(".pk")].every((x) => x.hidden)), [...$list(0).querySelectorAll(".pv.on")].length]);
+    assert.deepEqual(gone, ["", true, 0], "no stale promise");
+    // a pick still waiting when the editor opens again: shown in its row,
+    // a row far beyond the first 8 (Sânziene, in June), the list short
+    await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 120000; });
+    await pick(p, "sanziene", "after");
+    await p.evaluate(() => { window.ed.remove(); window.openEditor(); });
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!$li("sanziene") && !$li("sanziene").querySelector(".pk").hidden);
+    const shown = () => p.evaluate(() => ({ hidden: $li("sanziene").hidden, short: $list(0).querySelector(".more").getAttribute("aria-expanded") === "false", first8: $rows(0).slice(0, 8).includes("sanziene"), pick: $li("sanziene").querySelector(".pk").hidden ? null : $li("sanziene").querySelector(".pk span").textContent }));
+    const want = { hidden: false, short: true, first8: false, pick: "Plays the afterglow on the dashboard when you close this dialog." };
+    assert.deepEqual(await shown(), want, "the picked row is shown after the first 8, without Show all");
+    // outside the filters (a search that does not find it): still shown, with its line
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("sanziene"), $rows(0).includes("mos-nicolae"), $li("sanziene").querySelector(".pk").hidden]), [true, true, false], "outside the search too");
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
+    // Show all, then Show fewer: still there
+    await p.evaluate(() => $all());
+    await p.evaluate(() => $list(0).querySelector(".more").click());
+    assert.deepEqual(await shown(), want, "after Show fewer");
+    assert.equal((await row(p, "sanziene")).pick, want.pick);
+    await p.locator('li[data-id="sanziene"] .pk button').click();
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "and can be cancelled there");
+    assert.equal(await p.evaluate(() => $li("sanziene").hidden), true, "once cancelled, the short list as before");
+  }, DLG);
+
+  edTest("the Country filter opens on Followed: the followed countries' holidays and the hand ticks; All lists every holiday; a row changed by hand stays in view until the filters change; nothing followed: a line says how", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const n = await counts(p);
+    const pt = await p.evaluate(() => sfTest.SEASONS.filter((s) => !sfTest.isEveryday(s) && s.cultures.includes("portugal")).map((s) => s.id).sort());
+    const ro = await p.evaluate(() => sfTest.SEASONS.filter((s) => s.cultures && s.cultures.includes("romania") && !s.cultures.includes("portugal")).map((s) => s.id));
+    assert.equal(await p.evaluate(() => $list(0).querySelector('[data-f="country"]').value), "followed");
+    assert.equal(await p.evaluate(() => $list(0).querySelector(".count").textContent), `The next 8 of ${pt.length} holidays`);
+    await p.evaluate(() => $all());
+    const rows = (await p.evaluate(() => $rows(0))).sort();
+    assert.deepEqual(rows, pt, "Portugal's holidays");
+    assert.ok(!rows.some((id) => ro.includes(id)), "no Romanian row");
+    assert.equal(await p.evaluate(() => $list(0).querySelector(".count").textContent), `${pt.length} holidays`);
+    const country = p.getByRole("combobox", { name: "Country", exact: true });
+    await country.selectOption("");
+    assert.equal((await p.evaluate(() => $rows(0))).length, n.all, "All countries: every holiday (the whole list stays open)");
+    await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    await country.selectOption("followed");
+    assert.ok((await p.evaluate(() => $rows(0))).includes("paste"), "a hand tick is followed too");
+    // unticked again under Followed: it stays until the filters change (a mis-click can be undone)
+    await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.deepEqual(await p.evaluate(() => [$rows(0).includes("paste"), $li("paste").dataset.state]), [true, "off"]);
+    await country.selectOption("");
+    await country.selectOption("followed");
+    assert.equal(await p.evaluate(() => $rows(0).includes("paste")), false, "gone once the filters changed");
+    // nothing followed, nothing ticked
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
+    const none = await p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [$rows(0).length, e.hidden, e.textContent, inView(e) || e.getBoundingClientRect().height > 0, $list(0).querySelector("ul").hidden]; });
+    assert.deepEqual(none, [0, false, "No holiday followed yet. Add a country above, or choose All countries.", true, true]);
+  }, { ...DLG, cfg: { type: "custom:skyfolk-card", shows: { cultures: ["portugal"] } } });
+
+  edTest("a row kept in view after an untick goes with any other change: Portugal removed, the line for nothing followed, not one row", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const id = await p.evaluate(() => $rows(0)[0]);
+    const name = await p.evaluate((x) => $li(x).querySelector(".nm").textContent, id);
+    await p.getByRole("checkbox", { name, exact: true }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.deepEqual(await p.evaluate((x) => [$rows(0).includes(x), $li(x).dataset.state], id), [true, "excluded"], "unticked under Followed: kept in view");
+    await p.getByRole("button", { name: "Remove Portugal" }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    const look = await p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [$rows(0), e.hidden, e.textContent, $list(0).querySelector("ul").hidden]; });
+    assert.deepEqual(look, [[], false, "No holiday followed yet. Add a country above, or choose All countries.", true]);
+    // a tick kept in view stays through Home Assistant handing the config back (setConfig), not through a change of country
+    await p.getByLabel("Add a country").selectOption("portugal");
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    await p.getByRole("checkbox", { name, exact: true }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.equal(await p.evaluate((x) => $rows(0).includes(x), id), true);
+    await p.getByRole("button", { name: /^National \d+, Portugal$/ }).click();
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    const reg = await p.evaluate(() => sfTest.SEASONS.filter((s) => !sfTest.isEveryday(s) && s.cultures.includes("portugal") && sfTest.holidayKind(s) === "regional").map((s) => s.id));
+    if (!reg.includes(id)) assert.equal(await p.evaluate((x) => $rows(0).includes(x), id), false, "a half switched off: the row kept in view goes");
+  }, { ...DLG, cfg: { type: "custom:skyfolk-card", shows: { cultures: ["portugal"] } } });
+
+  edTest("a search that finds nothing: one line, not an empty box", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const n = await counts(p);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
+    const look = () => p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [e.hidden, e.textContent, $list(0).querySelector("ul").hidden, $list(0).querySelector(".count").textContent]; });
+    assert.ok(n.all > 0);
+    assert.deepEqual(await look(), [false, "No holiday you follow matches. Choose All countries to look in every country.", true, "No holiday"]);
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    assert.deepEqual(await look(), [false, "No holiday matches.", true, "No holiday"]);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("sanz");
+    assert.deepEqual((await look()).slice(0, 3), [true, "", false]);
+  }, DLG);
+
+  edTest("no box scrolls inside the dialog: the list is short, \"Show all\" and \"Show fewer\"; the search and filters stick to the top; a row opened at the dialog's bottom edge is brought into sight", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const n = await counts(p);
+    const look = () => p.evaluate(() => { const m = $list(0).querySelector(".more"); return { rows: $rows(0).length, count: $list(0).querySelector(".count").textContent, more: m.hidden ? null : m.textContent, expanded: m.getAttribute("aria-expanded") }; });
+    assert.deepEqual(await look(), { rows: 8, count: `The next 8 of ${n.romania} holidays`, more: `Show all ${n.romania}`, expanded: "false" });
+    const scrolls = await p.evaluate(() => [$list(0).querySelector("ul"), ...[...$list(0).querySelectorAll("*")]].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length);
+    assert.equal(scrolls, 0, "no scroll box of its own");
+    // the 8th row, at the dialog's bottom edge: opened, it is brought into sight
+    const last = await p.evaluate(() => $rows(0)[7]);
+    await p.evaluate((x) => { $li(x).scrollIntoView({ block: "end" }); $li(x).querySelector(".pv").click(); }, last);
+    assert.deepEqual(await p.evaluate((x) => { const o = $li(x).querySelector(".op"); return [o.hidden, inView(o)]; }, last), [false, true], `the opened row ${last} is wholly in sight`);
+    await p.getByRole("button", { name: `Show all ${n.romania}` }).click();
+    assert.deepEqual(await look(), { rows: n.romania, count: `${n.romania} holidays`, more: "Show fewer", expanded: "true" });
+    assert.equal(await p.evaluate(() => $focus() === $list(0).querySelector(".more")), true, "the focus stays on the button");
+    // scrolled down the open list: the search and the filters stay at the top of the dialog
+    await p.evaluate(() => { window.box.scrollTop = window.box.scrollHeight / 2; });
+    const stuck = await p.evaluate(() => { const f = $list(0).querySelector(".flt").getBoundingClientRect(), b = window.box.getBoundingClientRect(); return f.top - b.top; });
+    assert.ok(stuck >= 0 && stuck < 20, `the filter block sticks to the top (${stuck} px)`);
+    await p.getByRole("button", { name: "Show fewer" }).click();
+    assert.equal((await look()).rows, 8);
+    // a list of 10 or fewer is never cut
+    await p.getByRole("combobox", { name: "Kind", exact: true }).selectOption("regional");
+    const reg = await p.evaluate(() => sfTest.SEASONS.filter((s) => (s.cultures || []).includes("romania") && sfTest.holidayKind(s) === "regional").length);
+    assert.equal((await look()).rows, reg <= 10 ? reg : 8);
+    assert.equal((await look()).more === null, reg <= 10);
+  }, DLG);
+
+  edTest("a row opened by ▶: what the holiday is (its about file, fetched then), its full dates, the parts to preview and the link; one open at a time", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    assert.deepEqual(aboutReqs(p), [], "no about file while no row is open");
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    // what it is: the summary of its about file, shown once it is here
+    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
+    const got = await p.evaluate(() => {
+      const li = $li("mos-nicolae"), o = li.querySelector(".op"), pv = li.querySelector(".pv");
+      return { open: !o.hidden, expanded: pv.getAttribute("aria-expanded"), controls: pv.getAttribute("aria-controls") === o.id, label: o.getAttribute("aria-label"), about: o.querySelector(".ab").textContent, shown: !o.querySelector(".ab").hidden, dates: [...o.querySelectorAll(".ds p")].map((x) => x.textContent.split(":")[0]), buttons: [...o.querySelectorAll("button")].map((b) => b.textContent) };
+    });
+    assert.deepEqual([got.open, got.expanded, got.controls, got.label], [true, "true", true, "More about Moș Nicolae"]);
+    assert.equal(got.about, summaryOf("mos-nicolae"), "its about file's summary");
+    assert.equal(got.shown, true);
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test"], "that holiday's file only, next to the card, with its query string");
+    assert.deepEqual(got.dates, ["Lead-up", "The day", "Afterglow"]);
+    assert.deepEqual(got.buttons, ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
+    // another row opened: the first closes
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("");
+    await p.evaluate(() => $all());
+    await p.locator('li[data-id="ignat"] .pv').click();
+    assert.deepEqual(await p.evaluate(() => [$li("mos-nicolae").querySelector(".op").hidden, $li("ignat").querySelector(".op").hidden]), [true, false], "one open at a time");
+    await until(p, () => !!$li("ignat").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".ab").textContent), summaryOf("ignat"));
+    await p.locator('li[data-id="ignat"] .pv').click();
+    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".op").hidden), true, "▶ again closes it");
+    // opened again: the text at once, nothing fetched again (once per page)
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
+    assert.deepEqual(aboutReqs(p), ["/tests/.build/skyfolk-about-mos-nicolae.js?v=test", "/tests/.build/skyfolk-about-ignat.js?v=test"]);
+  }, DLG);
+
+  edTest("a row whose about file cannot be loaded opens all the same, without the text; one console line; the next opening tries again", async (p) => {
+    const warns = [];
+    p.on("console", (m) => { if (m.type() === "warning") warns.push(m.text()); });
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await until(p, () => !$li("mos-nicolae").querySelector(".op").hidden);
+    for (let i = 0; i < 100 && !warns.length; i++) await p.waitForTimeout(50); // the failure, said in the console
+    const got = await p.evaluate(() => { const o = $li("mos-nicolae").querySelector(".op"); return { ab: o.querySelector(".ab").textContent, hidden: o.querySelector(".ab").hidden, dates: o.querySelectorAll(".ds p").length }; });
+    assert.deepEqual(got, { ab: "", hidden: true, dates: 3 }, "no text, no empty gap; the rest of the row is there");
+    assert.equal(warns.filter((w) => /could not load skyfolk-about-mos-nicolae\.js/.test(w)).length, 1, "one console line");
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await p.locator('li[data-id="mos-nicolae"] .pv').click();
+    await until(p, () => !!$li("mos-nicolae").querySelector(".ab").textContent);
+    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".ab").textContent), summaryOf("mos-nicolae"));
+    assert.equal(aboutReqs(p).length, 2, "tried again (at another address) at the next opening");
+    assert.match(aboutReqs(p)[1], /sf_retry=1/);
+  }, { ...DLG, missing: true, route: (ctx) => { let n = 0; return ctx.route("**/tests/.build/skyfolk-about-mos-nicolae.js*", (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue())); } });
+
+  edTest("▶ stays on the name's line, in the dialog's editor column (415 px) and on a 390 px phone", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    await p.evaluate(() => $all());
+    const wrapped = () => p.evaluate(() => [$list(0), $list(1)].flatMap((l) => [...l.querySelectorAll("li:not([hidden])")]).filter((li) => {
+      const pv = li.querySelector(".pv").getBoundingClientRect(), box = li.querySelector("input[type=checkbox]").getBoundingClientRect(), nm = li.querySelector(".nm").getBoundingClientRect(), r = li.getBoundingClientRect();
+      return !(pv.top < box.bottom && pv.top < nm.bottom && pv.right <= r.right + 0.5 && pv.left >= nm.left);
+    }).map((li) => li.dataset.id));
+    await p.evaluate(() => { window.host.style.width = "415px"; });
+    assert.deepEqual(await wrapped(), [], "415 px column");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate(() => { Object.assign(window.box.style, { width: "390px", margin: "0", padding: "0 16px" }); window.host.style.width = ""; });
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= 390), true, "no sideways scroll");
+    assert.deepEqual(await wrapped(), [], "390 px phone");
+  }, DLG);
+
+  edTest("Escape closes an opened row, gives the focus back to ▶ and does not reach the dialog", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("searchbox", { name: "Search holidays" }).fill("nicolae");
+    const pv = p.locator('li[data-id="mos-nicolae"] .pv');
+    await pv.focus();
+    await p.keyboard.press("Enter");
+    assert.equal(await p.evaluate(() => $li("mos-nicolae").querySelector(".op").hidden), false);
+    await p.keyboard.press("Tab");
+    assert.equal(await p.evaluate(() => $focus().dataset.part), "lead");
+    await p.keyboard.press("Escape");
+    const got = await p.evaluate(() => [$li("mos-nicolae").querySelector(".op").hidden, $focus() === $li("mos-nicolae").querySelector(".pv"), $li("mos-nicolae").querySelector(".pv").getAttribute("aria-expanded"), window.escapes.length]);
+    assert.deepEqual(got, [true, true, "false", 0]);
+    await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => window.escapes.length), 1, "with no menu open, Escape is the dialog's");
+  }, DLG);
+});
+
+describe("\"With these settings\": the panel under the card in the dialog's preview (dialog=1, preview=1)", () => {
+  const PV = { haform: true, query: { dialog: "1", preview: "1" } };
+  // the panel under a card, or null
+  const panelOf = (p, which = "preview") => p.evaluate((w) => {
+    const c = w === "preview" ? window.preview : w === "today" ? window.todayCard() : document.querySelector(w), slot = c && c.shadowRoot && [...c.shadowRoot.children].find((e) => e.classList.contains("sf-with"));
+    if (!slot) return null;
+    const r = slot.shadowRoot;
+    return {
+      title: r.querySelector("h3").textContent, mark: r.querySelector(".mk").textContent, head: r.querySelector("h4").textContent,
+      rows: [...r.querySelectorAll(".st li")].map((li) => li.dataset.id), cells: Object.fromEntries([...r.querySelectorAll(".st li")].map((li) => [li.dataset.id, [...li.querySelectorAll(".cells .c")].map((c) => c.className.replace(/^c ?/, "") || "-").join(" ")])),
+      said: Object.fromEntries([...r.querySelectorAll(".st li")].map((li) => [li.dataset.id, li.querySelector(".say").textContent])),
+      pick: r.querySelector(".pk").hidden ? null : r.querySelector(".pk span").textContent, ev: r.querySelector(".ev").textContent,
+      below: slot.getBoundingClientRect().top >= (c.shadowRoot.querySelector("ha-card") || slot).getBoundingClientRect().bottom - 0.5,
+    };
+  }, which);
+
+  edTest("drawn under the Skyfolk card in the dialog's preview: the next 30 days from the core's agenda, the everyday line; it follows an unsaved change and the pick, with Cancel", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
+    const a = await panelOf(p);
+    assert.deepEqual([a.title, a.mark, a.head, a.below], ["With these settings", "shown only while you edit", "Coming up, the next 30 days", true]);
+    assert.deepEqual(a.rows.slice(0, 3), ["ziua-nationala", "sf-andrei", "mos-nicolae"]);
+    assert.equal(a.cells["mos-nicolae"].split(" ").slice(0, 8).join(" "), "- - near near day near near -", "solid the day, pale its lead-up and afterglow");
+    assert.match(a.cells["sf-andrei"], /^behind/, "outlined: behind 1 Decembrie");
+    assert.match(a.said["mos-nicolae"].replace(/\s+/g, " "), /^Moș Nicolae: .*4 Dec.*5 Dec lead-up · .*6 Dec the day · .*afterglow$/);
+    assert.match(a.ev, /^Everyday shows \(.*\) can play on the \d+ days left free, when their weather comes\.$/);
+    assert.equal(await p.evaluate(() => window.changes.length), 0, "drawing it writes nothing");
+    // an unsaved change: Moș Nicolae unticked; the strip follows at once
+    await p.getByRole("checkbox", { name: "Moș Nicolae" }).click();
+    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !r.querySelector('.st li[data-id="mos-nicolae"]'); });
+    // the pick, with Cancel
+    await p.getByRole("checkbox", { name: "Moș Nicolae" }).click();
+    await p.locator('li[data-id="ignat"] .pv').click();
+    await p.locator('li[data-id="ignat"] .op button[data-part="lead"]').click();
+    assert.equal((await panelOf(p)).pick, "Ignat, the lead-up, plays on the dashboard when you close this dialog.");
+    await p.evaluate(() => window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".pk button").click());
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "Cancel there cancels the pick");
+    assert.equal((await panelOf(p)).pick, null);
+    assert.equal(await p.evaluate(() => $li("ignat").querySelector(".pk").hidden), true, "and its row says so");
+    // Shows off
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", seasonal: false }));
+    const off = await panelOf(p);
+    assert.deepEqual([off.rows, off.ev], [[], "Shows are switched off. The sky stays."]);
+    assert.deepEqual(await p.evaluate(() => [window.__S, window.changes.length]), [[], 2], "nothing stored; written: the two ticks only, nothing by the panel");
+    // the editor closed: the panel goes
+    await p.evaluate(() => window.ed.remove());
+    await until(p, () => !window.preview.shadowRoot.querySelector(".sf-with"));
+  }, { ...PV, route: (ctx) => ctx.clock.setFixedTime(new Date(2026, 11, 2, 12)) });
+
+  edTest("not drawn while no editor is open (the card picker, a card on its own), and not by a card on a dashboard", async (p) => {
+    // no editor yet: the card alone, as in the card picker
+    await p.evaluate(() => { window.preview.hass = window.hass; });
+    await p.waitForTimeout(300);
+    assert.equal(await panelOf(p), null, "no editor open: no panel");
+    await p.evaluate(() => window.openEditor());
+    await ready(p);
+    await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
+    // a card with a dashboard above it (its Lovelace object), while the editor is open
+    const onDash = await p.evaluate(async () => {
+      const panel = document.createElement("ha-panel-lovelace"), view = document.createElement("hui-view"), c = document.createElement("skyfolk-card");
+      panel.lovelace = { config: { views: [{ cards: [] }] }, mode: "storage", saveConfig: async () => {} };
+      view.index = 0;
+      panel.append(view);
+      document.body.append(panel);
+      c.setConfig({});
+      view.append(c);
+      c.hass = window.hass;
+      await new Promise((r) => setTimeout(r, 200));
+      c.hass = window.hass;
+      return !![...c.shadowRoot.children].find((e) => e.classList.contains("sf-with"));
+    });
+    assert.equal(onDash, false, "a card on a dashboard draws none");
+    assert.ok(await panelOf(p), "the card in the dialog's preview still does");
+  }, { ...PV, query: { ...PV.query, later: "1" } });
+
+  edTest("fails closed: a card with preview on a dashboard in edit mode, and a card in the card picker's dialog, draw none; the editor back from the Visibility tab brings it back", async (p) => {
+    // the card picker's dialog (a stand-in hui-dialog-create-card), no editor open yet
+    const make = () => p.evaluate(async () => {
+      const dlg = document.createElement("hui-dialog-create-card"), c = document.createElement("skyfolk-card");
+      dlg.attachShadow({ mode: "open" });
+      document.body.append(dlg);
+      c.setConfig({});
+      c.preview = true;
+      dlg.shadowRoot.append(c);
+      c.hass = window.hass;
+      window.picked = c;
+      await new Promise((r) => setTimeout(r, 100));
+      c.hass = window.hass;
+    });
+    const has = (c) => p.evaluate((w) => !![...window[w].shadowRoot.children].find((e) => e.classList.contains("sf-with")), c);
+    await make();
+    assert.equal(await has("picked"), false, "the card picker's preview, no editor open: none");
+    await p.evaluate(() => window.openEditor());
+    await ready(p);
+    await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
+    await p.evaluate(() => { window.picked.hass = window.hass; });
+    assert.equal(await has("picked"), false, "the card picker's preview with an editor open elsewhere: none (not inside the edit dialog)");
+    // a card with preview on a dashboard in edit mode
+    await p.evaluate(async () => {
+      const panel = document.createElement("ha-panel-lovelace"), view = document.createElement("hui-view"), c = document.createElement("skyfolk-card");
+      panel.lovelace = { config: { views: [{ cards: [] }] }, mode: "storage", editMode: true, saveConfig: async () => {} };
+      view.index = 0;
+      panel.append(view);
+      document.body.append(panel);
+      c.setConfig({});
+      c.preview = true;
+      view.append(c);
+      c.hass = window.hass;
+      window.onDash = c;
+      await new Promise((r) => setTimeout(r, 100));
+      c.hass = window.hass;
+    });
+    assert.equal(await has("onDash"), false, "a card on a dashboard in edit mode, preview set: none");
+    // the dialog's Visibility tab and back: the editor detached, then attached again
+    await p.evaluate(() => { window.shellHome = window.ed.parentNode; window.ed.remove(); });
+    await until(p, () => !window.preview.shadowRoot.querySelector(".sf-with"));
+    await p.evaluate(() => window.shellHome.appendChild(window.ed));
+    await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
+    assert.equal((await panelOf(p)).title, "With these settings", "back with the editor, without a new hass");
+    assert.deepEqual([await has("picked"), await has("onDash")], [false, false]);
+  }, { ...PV, query: { ...PV.query, later: "1" } });
+
+  edTest("under the today card in its editor's preview; not under the today card on the dashboard", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!window.preview.shadowRoot && !!window.preview.shadowRoot.querySelector(".sf-with"), null, LATER);
+    const a = await panelOf(p);
+    assert.equal(a.title, "With these settings");
+    assert.equal(await panelOf(p, "today"), null, "the today card on the dashboard: none");
+    await p.getByLabel("Add a country").selectOption("france");
+    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !!r.querySelector('.st li[data-id="ziua-nationala"]'); });
+    assert.ok((await panelOf(p)).rows.length > 0, "the Skyfolk card's settings as edited, before Save");
+  }, { ...PV, query: { ...PV.query, today: "1" }, route: (ctx) => ctx.clock.setFixedTime(new Date(2026, 11, 2, 12)) });
+
+  edTest("the fold-away sections: Rhythm, Weather, Sky, Advanced after the everyday shows, each saying what is set; a warning opens its section", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const heads = () => p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll("details")].map((d) => [d.className.replace(/ ?warned/, ""), d.querySelector(".st").textContent, d.querySelector(".sv").textContent, d.open]));
+    assert.deepEqual(await heads(), [
+      ["rh", "Rhythm", "Plays without a pause", false],
+      ["weather", "Weather", "⚠ \"Feels like\" estimated", true],
+      ["sky", "Sky", "Animation 80%", false],
+      ["adv", "Advanced", "sun.sun · default temperature bands", false],
+    ], "weather.backyard gives no humidity and no wind speed: its section opens by itself");
+    assert.equal(await p.evaluate(() => $ed(".weather .cap").textContent), "weather.backyard gives no humidity and no wind speed, so \"feels like\" uses an estimate for it: 50% humidity and a calm wind.");
+    // each header shows a marker, a chevron that turns when the section opens
+    const marker = (sel) => p.evaluate((x) => {
+      const s = $ed(`${x} > summary`), b = getComputedStyle(s, "::before"), r = s.getBoundingClientRect();
+      return { content: b.content, w: parseFloat(b.width), h: parseFloat(b.height), border: parseFloat(b.borderRightWidth) + parseFloat(b.borderBottomWidth), visible: b.display !== "none" && b.visibility !== "hidden" && parseFloat(b.opacity) > 0, colour: b.borderRightColor, transform: b.transform, inside: r.width > 0 && r.height > 0 };
+    }, sel);
+    const closed = await marker(".sky"), opened = await marker(".weather");
+    for (const m of [closed, opened]) {
+      assert.deepEqual([m.content, m.visible, m.inside, m.w > 0 && m.h > 0, m.border > 0], ['""', true, true, true, true], "drawn, with a size and a border");
+      assert.notEqual(m.colour, "rgba(0, 0, 0, 0)", "a visible colour");
+    }
+    assert.notEqual(closed.transform, opened.transform, "it turns when the section opens");
+    // closed by the user: it stays closed while the warning stays
+    await p.evaluate(() => { $ed(".weather").open = false; window.ed.hass = { ...window.hass }; });
+    assert.equal(await p.evaluate(() => $ed(".weather").open), false);
+    // a temperature missing: the other note, and the section opens again (a new warning)
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.backyard": { entity_id: "weather.backyard", state: "rainy", attributes: {} } } }; window.ed.hass = window.hass; });
+    assert.equal(await p.evaluate(() => $ed(".weather .cap").textContent), "weather.backyard gives no temperature, so the sky's colours stay on the \"cool\" band and the weather strip shows no temperature.");
+    assert.deepEqual((await heads())[1].slice(2), ["⚠ No temperature from weather.backyard", true]);
+    // all given: the header says what is set
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "weather.backyard": { entity_id: "weather.backyard", state: "rainy", attributes: { temperature: 9, humidity: 90, wind_speed: 20, friendly_name: "Backyard" } } } }; window.ed.hass = window.hass; });
+    assert.deepEqual((await heads())[1].slice(2, 3), ["First weather entity, now Backyard (weather.backyard) · feels-like colours on"]);
+    assert.equal(await p.evaluate(() => $ed(".weather .caps").childElementCount), 0);
+    // the rhythm's header follows a change
+    await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", breaks: true, play_minutes: 2 }));
+    assert.equal((await heads())[0][2], "Plays 2 min, rests 3 min");
+  }, { ...PV, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 } } });
+
+  edTest("the search finds local names: \"craciun\" finds Christmas, \"pasti\" Paște", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const search = p.getByRole("searchbox", { name: "Search holidays" });
+    await search.fill("craciun");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["christmas"]);
+    await search.fill("PAȘTI");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste"]);
+    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    await search.fill("weihnachten");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["weihnachten-de"]);
+  }, PV);
+});
+
+describe("the editor's settings saved and read back (mock dashboard)", () => {
+  const S = "custom:skyfolk-card";
+  edTest("Romania removed and Portugal added: saved, and read back as one block, Romania offered again; then no country at all", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.getByRole("button", { name: /^National \d+, Romania$/ }).click();
+    await p.getByRole("button", { name: /^Regional \d+, Romania$/ }).click();
+    await p.getByLabel("Add a country").selectOption("portugal");
+    await p.evaluate(() => window.save());
+    await until(p, () => window.saves.length === 2);
+    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards[1]), { type: S, intensity: 80, shows: { cultures: ["portugal"] }, versions: { intensity: 2 } });
+    const back = async () => {
+      await p.evaluate(() => { window.changes.length = 0; window.openEditor(); });
+      await ready(p);
+      await helpers(p);
+      return p.evaluate(() => ({ cals: [...$ed(".cals").children].map((c) => c.dataset.calendar), add: [...$ed(".addsel").options].map((o) => o.value), label: $ed(".lbl").textContent, rows: $rows(0) }));
+    };
+    const a = await back();
+    assert.deepEqual(a.cals, ["portugal"], "one block");
+    assert.ok(a.add.includes("romania"), "Romania offered under Add a country");
+    assert.match(a.label, /^Portugal · \d+ holidays on$/);
+    assert.ok(a.rows.length > 0 && !a.rows.includes("paste"));
+    // no country at all
+    await p.getByRole("button", { name: /^National \d+, Portugal$/ }).click();
+    await p.getByRole("button", { name: /^Regional \d+, Portugal$/ }).click();
+    await p.evaluate(() => window.save());
+    await until(p, () => window.saves.length === 4);
+    assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards[1].shows), { cultures: [] });
+    const b = await back();
+    assert.deepEqual([b.cals, b.add.includes("romania"), b.add.includes("portugal"), b.rows], [[], true, true, []]);
+    assert.match(b.label, /^No country chosen/);
+  }, { haform: true, query: { today: "1" } });
+});
+
 describe("a preview picked in the editor", () => {
   h.test("plays one window on the dashboard after the dialog has closed, never while it is open", async (p) => {
     // the editor in a dialog, as Home Assistant opens it
@@ -601,11 +1233,11 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(0).length === $n.all);
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
-    assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae"] .menu button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .menu button[data-part="day"]').click());
-    assert.equal(await p.evaluate(() => $ed(".pend span").textContent), "Moș Nicolae, the day, plays on the dashboard when you close this dialog.");
+    assert.deepEqual(await p.evaluate(() => [...$list(0).querySelectorAll('li[data-id="mos-nicolae"] .op button')].map((b) => b.textContent)), ["Lead-up", "The day", "Afterglow", "Copy preview link"]);
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
+    assert.equal(await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pk span').textContent), "Plays the day on the dashboard when you close this dialog.");
     // nothing plays while the dialog is open (the pick is looked at every 0.4 s)
     await p.waitForTimeout(1500);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run), null);
@@ -614,6 +1246,27 @@ describe("a preview picked in the editor", () => {
     await p.evaluate(() => mock.closeDialog());
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.forced, sfTest.EDITOR_PICK.next === Infinity]), ["day", true, true], "one try at a time; the pick goes once the window has played");
+  }, { cfg: { ...only(), ...rhythm(0.25) } });
+
+  h.test("the pick does not expire while the dialog is open: its two minutes start when the dialog closes", async (p) => {
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("show-dialog"));
+      const el = customElements.get("skyfolk-card").getConfigElement();
+      el.hass = mock.hass;
+      el.setConfig({ type: "custom:skyfolk-card", ...JSON.parse(new URLSearchParams(location.search).get("cfg")) });
+      mock.dialog().appendChild(el);
+      window.ed = el;
+    });
+    await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
+    await p.evaluate(LIST);
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
+    await p.evaluate(() => { sfTest.EDITOR_PICK.WAIT = 1000; });
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
+    await p.waitForTimeout(2500);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae:day", "kept while the dialog is open");
+    await p.evaluate(() => mock.closeDialog());
+    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 
   h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {
@@ -627,11 +1280,11 @@ describe("a preview picked in the editor", () => {
     });
     await until(p, () => !!(window.ed.shadowRoot && window.ed.shadowRoot.querySelector(".lists")), null, LATER);
     await p.evaluate(LIST);
-    await until(p, () => $rows(0).length === $n.all);
+    await until(p, () => !!$list(0).querySelector('li[data-id="mos-nicolae"]'));
     assert.equal(await p.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
     assert.equal(await p.evaluate(() => $ed(".note").hidden), false);
     await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .pv').click());
-    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .menu button[data-part="day"]').click());
+    await p.evaluate(() => $list(0).querySelector('li[data-id="mos-nicolae"] .op button[data-part="day"]').click());
     await p.evaluate(() => mock.closeDialog());
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae", null, LATER);
     assert.equal(await p.evaluate(() => sfTest.SHOW.reduced()), false, "forced while the preview runs");
@@ -653,7 +1306,7 @@ describe("a preview picked in the editor", () => {
     await until(p, () => $rows(1).length === 2);
     await p.evaluate(() => $list(1).querySelector('li[data-id="snowman"] .pv').click()); // an everyday show: no menu
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "snowman");
-    await p.evaluate(() => $ed(".pend button").click());
+    await p.evaluate(() => $list(1).querySelector('li[data-id="snowman"] .pk button').click());
     assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null);
     await p.evaluate(() => mock.closeDialog());
     await p.waitForTimeout(1500);

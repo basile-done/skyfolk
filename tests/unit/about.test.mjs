@@ -482,11 +482,13 @@ describe("the core's loader of about files (ABOUT)", () => {
     assert.equal(await ABOUT.load("snowman"), null);
     assert.equal(lines.length, 2, "another show says it once too");
   });
-  test("the Skyfolk card itself never asks for one: only the today card's file names ABOUT.load", () => {
+  test("the Skyfolk card itself never asks for one: only the today card's file and the editor file (a holiday's opened row) name ABOUT.load", () => {
     const core = BUILT[0].text;
     const uses = core.split("\n").filter((l) => /ABOUT\.load\(/.test(l) && !/^\s*\/\//.test(l));
     assert.deepEqual(uses, [], "the core only defines the loader");
     assert.match(BUILT.find((f) => f.today).text, /ABOUT\.load\(id\)/);
+    assert.match(BUILT.find((f) => f.editor).text, /ABOUT\.load\(row\.id\)/);
+    for (const f of BUILT.filter((x) => x.id || x.family)) assert.doesNotMatch(f.text, /ABOUT\.load\(/, `${f.name}: no show or helper file asks for one`);
   });
 });
 

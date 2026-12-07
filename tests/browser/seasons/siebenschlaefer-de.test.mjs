@@ -35,8 +35,11 @@ const record = (p) => p.evaluate(({ NEST, WEEKS, ID }) => {
     const a = document.querySelector('#skyfolk-show [data-sf-actor="dormouse"]');
     const shown = a && +getComputedStyle(a).opacity > 0.5;
     if (a && !was) r.seq++;
-    // gone: off the screen if it was last seen at (or past) an edge
-    if (!a && was && last && (last.left > innerWidth - 80 || last.right < 80 || last.top > innerHeight - 40)) r.left = true;
+    // gone: off the screen if it was last seen at (or past) an edge, and not
+    // into its nest (a nest on a card at the screen's edge is home, not away)
+    const nb = T.decor(NEST)[0], nq = nb && __rect(nb);
+    const home = (q) => !!nq && Math.min(q.right, nq.right) - Math.max(q.left, nq.left) > 0 && Math.abs(q.bottom - nq.bottom) < 30;
+    if (!a && was && last && !home(last) && (last.left > innerWidth - 80 || last.right < 80 || last.top > innerHeight - 40)) r.left = true;
     if (!a) last = null;
     was = !!a;
     if (a) {

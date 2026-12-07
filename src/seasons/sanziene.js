@@ -674,6 +674,7 @@ defineSeason({
   id: "sanziene",
   name: "Sânziene",
   since: "0.1.0",
+  aka: ["Drăgaica"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(6, 24),
   region: "nationwide",

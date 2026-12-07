@@ -779,6 +779,7 @@ defineSeason({
   id: "anul-nou",
   name: "Anul Nou",
   since: "0.1.0",
+  aka: ["Revelion"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

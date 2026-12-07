@@ -390,6 +390,7 @@ defineSeason({
   id: "nova-godina-rs",
   name: "Nova godina",
   since: "0.2.8",
+  aka: ["Нова година"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(12, 31, 1, 2),
   region: "nationwide",

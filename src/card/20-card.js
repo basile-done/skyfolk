@@ -6,6 +6,25 @@ function weatherEntity(configured, states) {
   for (const id in states || {}) if (id.startsWith("weather.") && (first === null || id < first)) first = id;
   return first;
 }
+// A new card's config, for the card picker (getStubConfig) and the editor's
+// Reset all: a weather entity, written down so that the card keeps it when
+// others are added (stubWeather; none: no entity, the card works without
+// one), and the calendar of the home's country (stubShows).
+function stubConfig(hass) {
+  const entity = stubWeather(hass && hass.states);
+  return { ...(entity ? { entity } : {}), ...stubShows(hass) };
+}
+// The weather entity a new card starts with: the first weather.* by id that
+// is available (not "unavailable" or "unknown") and gives a temperature (a
+// number, finiteOf); else the first weather.* by id; else null.
+function stubWeather(states) {
+  const ids = Object.keys(states || {}).filter((id) => id.startsWith("weather.")).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const good = ids.find((id) => {
+    const s = states[id];
+    return s && s.state !== "unavailable" && s.state !== "unknown" && Number.isFinite(finiteOf(s.attributes && s.attributes.temperature));
+  });
+  return good || ids[0] || null;
+}
 
 // The sun the card follows: its sun entity (`id`, default sun.sun) while
 // that is there and available; else, when Home Assistant knows the home's
@@ -37,10 +56,9 @@ function rivalOnView(card, names = NAMES.rivals) {
 }
 
 class SkyfolkCard extends HTMLElement {
-  // The card picker's starting config: no entity needed (see weatherEntity());
-  // the calendar of the home's country (stubShows).
+  // The card picker's starting config (stubConfig).
   static getStubConfig(hass) {
-    return stubShows(hass);
+    return stubConfig(hass);
   }
 
   // The visual editor's shell (card/30-editor.js).
@@ -139,11 +157,13 @@ class SkyfolkCard extends HTMLElement {
     }
     let condition = w ? w.state : "unavailable";
     const a = (w && w.attributes) || {};
-    const temp = Number(a.temperature);
+    // a value that is not there (null, "") is none, never 0: the "cool" band
+    // and no degrees, 50% humidity, a calm wind (SF.feelsLike)
+    const temp = finiteOf(a.temperature);
     const unitF = (a.temperature_unit || "°C").indexOf("F") >= 0;
     const tempC = Number.isFinite(temp) ? (unitF ? ((temp - 32) * 5) / 9 : temp) : NaN;
-    const windMs = SF.windMs(a.wind_speed, a.wind_speed_unit);
-    const feelsC = this._config.feels_like !== false ? SF.feelsLike(tempC, Number(a.humidity), windMs) : tempC;
+    const windMs = SF.windMs(finiteOf(a.wind_speed), a.wind_speed_unit);
+    const feelsC = this._config.feels_like !== false ? SF.feelsLike(tempC, finiteOf(a.humidity), windMs) : tempC;
     const driveC = Number.isFinite(feelsC) ? feelsC : tempC;
     const band = SF.BAND[o.band] ? o.band : Number.isFinite(driveC) ? SF.bandStable(driveC, this._config.bands, this._band) : "cool";
     const phase = SF.PHASE[o.phase] ? o.phase : sun ? SF.phase(sun) : condition === "clear-night" ? "night" : "afternoon";
@@ -201,6 +221,7 @@ class SkyfolkCard extends HTMLElement {
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
     this._sunWatch();
+    editorPanel(this); // in the edit dialog's preview: the editor's panel under the strip (card/30-editor.js)
   }
 
   // A sun computed in the browser (sunOf) moves without any state update:

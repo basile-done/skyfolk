@@ -690,6 +690,7 @@ defineSeason({
   id: "premier-mai-fr",
   name: "Le 1er mai",
   since: "0.2.6",
+  aka: ["Fête du Travail"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["france"],
   region: "nationwide",
   date: DATE.fixed(5, 1),

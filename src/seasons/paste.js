@@ -1136,6 +1136,7 @@ defineSeason({
   id: "paste",
   name: "Paște",
   since: "0.1.0",
+  aka: ["Paști"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(0, 3), // Easter Sunday, Monday, Tuesday
   region: "nationwide",

@@ -827,6 +827,7 @@ defineSeason({
   id: "sao-martinho-pt",
   name: "São Martinho",
   since: "0.2.8",
+  aka: ["Magusto"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   date: DATE.fixed(11, 11),
   region: "nationwide",

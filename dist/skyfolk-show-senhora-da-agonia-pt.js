@@ -572,12 +572,15 @@ async function kneel(X, C, a, g) {
   if (X.st.carpet.data.laid % 2 === 0) await $(C.hold([[a, F.lift]], 500));
   knee(C, a);
 }
-// The wind lifts a finished tile; she hurries and sieves it again.
+// The wind lifts a finished tile on her card (any of them, at random); she
+// hurries and sieves it again. None finished on her card: no gust this pass.
 async function repair(X, C, a, L) {
-  const T = X.st.carpet.data, done = Math.floor(T.laid / 2);
-  if (!done) return;
-  const g = Math.floor(Math.random() * done), t = tileAt(X, g);
-  if (!t || t.c.el !== L.c.el) return;
+  const T = X.st.carpet.data, done = Math.floor(T.laid / 2), here = [];
+  if (!done || !L.c) return;
+  eachTile(X, (tile, k, box) => { if (k < done && box.card.el === L.c.el) here.push(k); });
+  if (!here.length) return;
+  const g = here[Math.floor(Math.random() * here.length)], t = tileAt(X, g);
+  if (!t) return;
   retile(X, g, (D) => D.over.set(g, MOTIF[g % 4] + 6));
   puff(X.run, t.x + 8, t.y + 8, { n: 6, spread: 12, colour: colourOf(g), dx: 40 });
   try {

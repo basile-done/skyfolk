@@ -5,7 +5,7 @@ export const id = "sanziene";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, puff, px, rise, route, sharedArt, snowTop, sway, sweat, upperCards } = K;
+const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, puff, px, rise, route, sharedArt, snowTop, sway, sweat, upperCards } = K;
 { // the show's own code
 // sanziene: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -683,6 +683,7 @@ defineSeason({
   id: "sanziene",
   name: "Sânziene",
   since: "0.1.0",
+  aka: ["Drăgaica"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(6, 24),
   region: "nationwide",

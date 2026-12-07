@@ -476,6 +476,7 @@ defineSeason({
   id: "oud-en-nieuw-nl",
   name: "Oud en Nieuw",
   since: "0.2.8",
+  aka: ["Oudejaarsavond", "Nieuwjaar"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["netherlands"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

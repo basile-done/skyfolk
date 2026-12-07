@@ -604,6 +604,7 @@ defineSeason({
   id: "opt-martie", // "8 Martie" read aloud; a season id must start with a letter
   name: "8 Martie",
   since: "0.1.0",
+  aka: ["Ziua Femeii"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(3, 8),
   region: "nationwide",

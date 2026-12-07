@@ -748,6 +748,7 @@ defineSeason({
   id: "quatorze-juillet-fr",
   name: "Le 14 juillet",
   since: "0.2.6",
+  aka: ["Fête nationale"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["france"],
   date: DATE.fixed(7, 14),
   region: "nationwide",

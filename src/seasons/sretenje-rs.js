@@ -741,6 +741,7 @@ defineSeason({
   id: "sretenje-rs",
   name: "Sretenje",
   since: "0.2.6",
+  aka: ["Dan državnosti", "Сретење", "Дан државности"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(2, 15, 2, 16),
   region: "nationwide",

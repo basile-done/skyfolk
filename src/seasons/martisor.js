@@ -975,6 +975,7 @@ defineSeason({
   id: "martisor",
   name: "Mărțișor",
   since: "0.1.0",
+  aka: ["1 Martie"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(3, 1, 3, 9),
   region: "nationwide",

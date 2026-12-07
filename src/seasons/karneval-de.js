@@ -974,6 +974,7 @@ defineSeason({
   id: "karneval-de",
   name: "Karneval",
   since: "0.2.6",
+  aka: ["Fasching", "Fastnacht"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany"],
   date: DATE.westernEaster(-52, 6), // Weiberfastnacht (Thursday) to Shrove Tuesday
   region: "nationwide",

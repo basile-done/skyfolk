@@ -1,0 +1,42 @@
+# The unit tests in shards: the one definition of the "unit" job. Both
+# tests.yml (every pull request to main, and by hand) and release.yml
+# (every tag) call it, so a release runs exactly the unit shards a pull
+# request runs, and a change to them is made here once.
+#
+# 20 shards (npm ci, dist/ is what src/ builds, its share of the unit
+# files from tests/tools/unit-shards.mjs: the files balanced by their
+# measured time, each heavy build file alone; npm run test:unit-shard --
+# 3/20 repeats one), all at once; every shard reports (fail-fast off). The
+# count and the limit are in tests/ci-config.json (unit.shards,
+# unit.shardMinutes) and written out below; tests/unit/shards.test.mjs
+# fails, naming this file and the key, when one differs.
+name: Unit tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    # tests/ci-config.json, unit.shardMinutes (a unit test checks they agree)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # tests/ci-config.json, unit.shards: the shard count is the number of entries
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    name: unit (shard ${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: dist/skyfolk.js is what src/ builds
+        run: npm run build:check
+      - name: Unit tests, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        run: npm run test:unit-shard -- ${{ matrix.shard }}/${{ strategy.job-total }}

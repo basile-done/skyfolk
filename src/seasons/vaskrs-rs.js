@@ -436,6 +436,7 @@ defineSeason({
   id: "vaskrs-rs",
   name: "Vaskrs",
   since: "0.2.8",
+  aka: ["Uskrs", "Васкрс", "Ускрс"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(0, 3),
   region: "nationwide",

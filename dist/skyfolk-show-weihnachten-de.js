@@ -5,7 +5,7 @@ export const id = "weihnachten-de";
 export const helpers = ["sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, out, puff, px, rise, shown, smallHours, snowTop, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, out, puff, px, rise, shown, smallHours, snowTop, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
 { // the show's own code
 // weihnachten-de: Weihnachten, Christmas in Germany, 24–26 Dec (lead-up 22–23 Dec: the Advent wreath with its four candles lit at dusk, a calendar door opened each morning, biscuits baked, the Barbara branch in bud; the 24th: the last door, the branch in bloom, the tree dressed in the afternoon, then the children wait at the closed door until it opens on the lit room and the presents, and sing; sausages and potato salad later; the 25th: the roast goose; the 26th: a walk past the tree)
 //
@@ -427,6 +427,7 @@ defineSeason({
   id: "weihnachten-de",
   name: "Weihnachten",
   since: "0.2.8",
+  aka: ["Heiligabend"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany"],
   date: DATE.fixed(12, 24, 12, 26),
   region: "nationwide",

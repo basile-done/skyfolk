@@ -1325,6 +1325,7 @@ defineSeason({
   id: "bozic-rs",
   name: "Božić",
   since: "0.2.6",
+  aka: ["Божић"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   region: "nationwide",
   // 7–9 January (25–27 December of the Julian calendar), each feast day with

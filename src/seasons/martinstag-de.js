@@ -1401,6 +1401,7 @@ defineSeason({
   id: "martinstag-de",
   name: "Martinstag",
   since: "0.2.6",
+  aka: ["Sankt Martin", "Sint-Maarten"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany", "netherlands"], // one show for 11 November in both calendars
   date: DATE.fixed(11, 11),
   region: "nationwide",

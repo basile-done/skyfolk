@@ -5,7 +5,7 @@ export const id = "mos-nicolae";
 export const helpers = ["spots"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
 { // the show's own code
 // mos-nicolae: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -337,6 +337,7 @@ defineSeason({
   id: "mos-nicolae",
   name: "Moș Nicolae",
   since: "0.1.0",
+  aka: ["Sfântul Nicolae"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 6),
   region: "nationwide",

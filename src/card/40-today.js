@@ -69,6 +69,7 @@ class SkyfolkTodayCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (this._ui) this._ui.update();
+    editorPanel(this); // in the edit dialog's preview: the editor's panel (card/30-editor.js)
   }
 
   get hass() {
@@ -89,6 +90,7 @@ class SkyfolkTodayCard extends HTMLElement {
     TODAY.load().then((api) => {
       this._loading = false;
       if (!this._ui) this._ui = api.mount(this);
+      editorPanel(this);
     }).catch((e) => {
       this._loading = false;
       console.warn(`${NAMES.log}: ${e && e.message}`);

@@ -316,6 +316,7 @@ defineSeason({
   id: "kerst-nl",
   name: "Kerst",
   since: "0.2.8",
+  aka: ["Kerstmis"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["netherlands"],
   date: DATE.fixed(12, 25, 12, 26),
   region: "nationwide",

@@ -452,6 +452,7 @@ defineSeason({
   id: "jour-de-l-an-fr",
   name: "Jour de l'An",
   since: "0.2.8",
+  aka: ["Nouvel An"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["france"],
   date: DATE.fixed(12, 31, 1, 1),
   region: "nationwide",

@@ -234,10 +234,14 @@ const CHANGE = {
     if (!readable(cfg)) return cfg;
     return canonical(showsClear(gated(cfg)), Object.keys(cfg));
   },
-  // "Reset all": every setting back to its default; only `type` and Home
-  // Assistant's own keys (where the card sits, when it shows) stay.
-  reset(cfg) {
-    return resetSettings(cfg);
+  // "Reset all": every setting back to what a new card gets: `type` and
+  // Home Assistant's own keys (where the card sits, when it shows) stay; the
+  // rest is the card picker's stub (stubConfig): the first weather entity by
+  // id that is available and gives a temperature, else the first by id, and
+  // the calendar of the home's country (nothing written for Romania, which
+  // no shows.cultures means).
+  reset(cfg, hass) {
+    return canonical({ ...resetSettings(cfg), ...stubConfig(hass) }, Object.keys(isPlainMap(cfg) ? cfg : {}));
   },
   // Remove an entry this version does not know ("not in this version"):
   // kind "cultures" (an entry), "holidays", "everyday" or "seasons" (an id).
@@ -267,7 +271,7 @@ function effective(cfg) {
 // The number of holidays of a calendar's half ("national", "regional").
 const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
 // The country blocks: one per calendar followed (this version's), in order,
-// with its two switches and their counts.
+// with its two halves (the toggle buttons "National n", "Regional n") and their counts.
 function calendarBlocks(cfg) {
   const g = followedGroups(gated(cfg));
   return followedCalendars(cfg).map((c) => ({
@@ -326,9 +330,54 @@ function missing(raw, h) {
   return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
 }
 
+// What the weather entity the card follows does not give, and how the
+// card copes (card/20-card.js _scene, SF.feelsLike), each value a number
+// as the card reads it (null and "" are none, never 0): no temperature: the
+// sky's colours stay on the "cool" band and the strip shows none; with
+// "feels like" on, no humidity or no wind speed: 50% humidity and a calm
+// wind are assumed for what is missing. → the notes, in words ([] before hass, for an entity that is
+// missing or unavailable: missing() says so).
+const hasNumber = (v) => v != null && v !== "" && Number.isFinite(Number(v));
+function weatherNotes(raw, h) {
+  const st = h && h.states, e = effective(raw);
+  const id = st ? weatherEntity(e.entity || undefined, st) : null, w = id ? st[id] : null;
+  if (!w || w.state === "unavailable" || w.state === "unknown") return [];
+  const a = w.attributes || {};
+  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: tr("capTemp", { id }), short: tr("warn.capTemp", { id }) }];
+  if (!e.feels_like) return [];
+  const gone = ["humidity", "wind"].filter((k) => !hasNumber(a[k === "wind" ? "wind_speed" : k]));
+  if (!gone.length) return [];
+  const no = (k) => tr(`cap.${k}`);
+  return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
+}
+// What the closed header of each fold-away section says is set.
+function rhythmValue(cfg) {
+  const e = effective(cfg);
+  return e.breaks ? tr("val.breaks", { play: e.play_minutes, rest: e.break_minutes }) : tr("val.noBreaks");
+}
+function weatherValue(cfg, h) {
+  const e = effective(cfg), st = (h && h.states) || {}, id = e.entity || weatherEntity(undefined, st);
+  const name = id && st[id] && st[id].attributes && st[id].attributes.friendly_name;
+  const who = !id ? tr("val.noEntity") : name ? `${name} (${id})` : id;
+  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${tr(e.feels_like ? "val.feelsOn" : "val.feelsOff")}`;
+}
+function skyValue(cfg) {
+  const e = effective(cfg), changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
+  return changed.length ? changed.map((k) => `${tr(`short.${k}`)} ${e[k]}%`).join(" · ") : tr("val.skyDefault");
+}
+function advancedValue(cfg) {
+  const e = effective(cfg), own = BAND_KEYS.some((k) => e.bands[k] !== SF.BANDS_DEFAULT[k]);
+  return `${e.sun} · ${tr(own ? "val.bandsCustom" : "val.bandsDefault")}`;
+}
+
 // ---- rows of the lists
-// Text folded for the search: lower case, accents dropped ("Sânziene" → "sanziene").
-const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// The other names of each show in the language of its own country
+// ({ christmas: ["Crăciun", "Crăciunul"] }), which the search finds: each
+// show file's `aka` (dev/SEASONS.md), written here by the build.
+const SHOW_AKA = {};
+// Text folded for the search: lower case, accents dropped, a hyphen read as
+// a space ("Sânziene" → "sanziene", "Oud-en-Nieuw" → "oud en nieuw").
+const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/-/g, " ").toLowerCase();
 // A holiday's regions (the calendar fact `region`: "nationwide", or the
 // regions by name; a name or a list), or [] for a show without one. Plain
 // text for people: a region is never selected, filtered by or stored.
@@ -403,63 +452,115 @@ function turnMates(s, o, on) {
   }
   return [...mates];
 }
-// What a holiday's row shows on day n: its state (rowState), its countries
-// and kind as plain text, the next date with lead-up and afterglow, ON NOW,
-// "New in <release>", the preview's parts; hay: what the search looks in
-// (the name, the countries, the region names), folded.
-function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg)) {
+// "6 Dec", or "24 Dec – 26 Dec" for days a to b (the row's short date).
+const shortFormat = (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+function shortDate(a, b, locale, f = shortFormat(locale)) {
+  return a === b ? f.format(DAY.date(a)) : `${f.format(DAY.date(a))} – ${f.format(DAY.date(b))}`;
+}
+// The full dates of occurrence o, one line per part with days: "Lead-up:
+// Fri 4 – Sat 5 Dec 2026 (2 days)", "The day: Sun 6 Dec 2026", "Afterglow:
+// …"; a part limited to some phases says so ("dusk, night only").
+function datesOf(s, o, locale, fmt = dateFormat(locale)) {
+  if (!o) return [];
+  const span = { lead: [o.start - s.parts.lead.days, o.start - 1], day: [o.start, o.end], after: [o.end + 1, o.end + s.parts.after.days] };
+  return PARTS.filter((p) => p === "day" || s.parts[p].days > 0).map((p) => {
+    const [a, b] = span[p];
+    let when = dateText({ start: a, end: b }, locale, fmt);
+    if (p !== "day") when = tr("date.days", { when, days: daysText(b - a + 1) });
+    if (s.parts[p].phases) when = tr("date.phases", { when, phases: s.parts[p].phases.join(", ") });
+    return tr(`date.${p}`, { when });
+  });
+}
+// What a holiday's row shows on day n: its state (rowState), the second
+// line (its countries, its kind as plain text, "switched off by you" or
+// "added by you"), the next main day(s) short, ON NOW, "New in <release>";
+// opened: the full dates, the "take turns" note and
+// the preview's parts (what it is comes from its about file, loaded by the
+// list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
+// the countries, the region names, its other names in its own language),
+// folded.
+function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
-  const bits = [];
-  if (o) bits.push(dateText(o, locale, fmt));
-  if (s.parts.lead.days || s.parts.after.days) bits.push(tr("daysAround", { lead: daysText(s.parts.lead.days), after: s.parts.after.days }));
-  for (const p of ["lead", "day", "after"]) if (s.parts[p].phases) bits.push(phasesText(p, s.parts[p].phases));
-  if (turns.length) bits.push(tr("turns", { names: andList(turns.map(nameOf)) }));
   const countries = (s.cultures || []).filter((c) => CULTURES[c]);
-  const tags = countries.map((c) => CULTURES[c]);
+  const tags = countries.map((c) => CULTURES[c]), on = state === "inherited" || state === "added";
+  const sub = [tags.join(", "), kindText(s), state === "excluded" ? tr("offTag") : state === "added" ? tr("addedTag") : ""].filter(Boolean).join(" · ");
   return {
-    id: s.id, name: s.name || s.id, state, on: state === "inherited" || state === "added", countries, tags, kind: holidayKind(s), kindText: kindText(s),
-    now: playing.includes(s.id), turns, fresh: newIn(s), next: o ? o.start : null, line: bits.join(" · "), parts: partsOf(s),
+    id: s.id, name: s.name || s.id, state, on, countries, tags, kind: holidayKind(s), kindText: kindText(s), sub,
+    now: playing.includes(s.id), turns, fresh: newIn(s), next: o ? o.start : null, short: o ? shortDate(o.start, o.end, locale, sfmt) : "",
+    dates: datesOf(s, o, locale, fmt),
+    // a row that is not on does not take turns yet: what ticking it would share
+    turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
+    parts: partsOf(s),
     off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags, ...regions].join(" ")),
+    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || [])].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
-  const fmt = dateFormat(locale), playing = playingOn(cfg, n), on = onHolidays(cfg);
-  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, fmt, playing, phase, on));
+  const fmt = dateFormat(locale), playing = playingOn(cfg, n), on = onHolidays(cfg), sfmt = shortFormat(locale);
+  return holidaysOf().map((s) => holidayRow(s, cfg, n, locale, fmt, playing, phase, on, sfmt));
 }
 // The rows the search and the dropdowns leave: f = { q, country, kind,
 // state } (q: at most SEARCH_MAX characters, case and accents ignored;
-// country: a calendar; kind: "national" or "regional"; state: "on" or
-// "off"; empty: all).
+// country: a calendar, or FOLLOWED: the holidays of the followed groups and
+// those ticked by hand, "switched off by you" included so that they stay
+// findable (every row whose state is not "off"); kind: "national" or
+// "regional"; state: "on" or "off"; empty: all).
+const FOLLOWED = "followed";
+const countryHas = (x, c) => !c || (c === FOLLOWED ? x.state !== "off" : x.countries.includes(c));
 function filterRows(rows, f = {}) {
-  const q = fold(String(f.q || "").slice(0, SEARCH_MAX).trim());
-  return rows.filter((x) => (!q || x.hay.includes(q)) && (!f.country || x.countries.includes(f.country)) && (!f.kind || x.kind === f.kind) && (!f.state || (f.state === "on") === x.on));
+  const q = fold(String(f.q || "").slice(0, SEARCH_MAX)).trim();
+  return rows.filter((x) => (!q || x.hay.includes(q)) && countryHas(x, f.country) && (!f.kind || x.kind === f.kind) && (!f.state || (f.state === "on") === x.on));
 }
 // The group the filters name, when they name exactly one: a country (the
 // whole country) or a country and a kind (its half) → { calendar, half,
-// on, text }; else null.
+// on, text }; else null (also for FOLLOWED, which is no group).
 function filterGroup(cfg, f = {}) {
-  if (!f.country || !CULTURES[f.country]) return null;
+  if (!f.country || f.country === FOLLOWED || !CULTURES[f.country]) return null;
   const half = f.kind === "national" || f.kind === "regional" ? f.kind : null, g = followedGroups(gated(cfg))[f.country] || {};
   const on = half ? !!g[half] : !!(g.national && g.regional), name = CULTURES[f.country];
   return { calendar: f.country, half, on, text: tr(half ? `follow.${half}` : "follow.all", { name, n: half ? halfCount(f.country, half) : halfCount(f.country, "national") + halfCount(f.country, "regional") }) };
 }
-// "Coming up": the next `days` days from day n for this card, from the
-// core's agenda: runs of days with the same shows, [{ start, end, when,
-// text }] ("Sat 5 – Sun 6 Dec", "Moș Nicolae (lead-up)"); free days left out.
+// "Coming up" (the panel under the card in the dialog's preview): the next
+// `days` days from day n for this card, from the core's agenda (the
+// resolver the card plays by). One row per holiday on that touches the
+// period, in order of its first day: { id, name, cells, text }, cells one
+// per day, null or { kind, part } (kind "day": its main day; "near": its
+// lead-up or afterglow; "turns": it takes turns that day; "hidden": behind
+// another show that day); text: the same in words, runs of days ("Fri 4 –
+// Sat 5 Dec lead-up · Sun 6 Dec the day"). → { days: [day numbers], rows,
+// free (days without a holiday), everyday (the everyday shows on), off }.
 const UPCOMING = 30;
-function comingUp(cfg, n, locale, days = UPCOMING) {
-  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }), out = [];
-  const what = (x) => (x.part === "day" ? nameOf(x.id) : `${nameOf(x.id)} (${tr(`up.${x.part}`)})`);
-  for (const d of agenda(n, days, onHolidays(cfg))) {
-    if (!d.shows.length) continue;
-    let text = d.turns ? tr("upTurns", { list: andList(d.shows.map(what)) }) : what(d.shows[0]);
-    if (d.hidden.length) text += ` · ${tr("upHidden", { list: andList(d.hidden.map(what)) })}`;
-    const last = out[out.length - 1];
-    if (last && last.text === text && last.end === d.day - 1) last.end = d.day;
-    else out.push({ start: d.day, end: d.day, text });
+function strip(raw, n, locale, days = UPCOMING) {
+  const cfg = gated(raw), off = cfg.seasonal === false, ag = agenda(n, days, onHolidays(raw)), rows = new Map();
+  const row = (id) => rows.get(id) || rows.set(id, { id, name: nameOf(id), cells: Array(days).fill(null) }).get(id);
+  ag.forEach((d, i) => {
+    for (const x of d.shows) row(x.id).cells[i] = { kind: d.turns ? "turns" : x.part === "day" ? "day" : "near", part: x.part };
+    for (const x of d.hidden) row(x.id).cells[i] = { kind: "hidden", part: x.part };
+  });
+  const f = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" });
+  const words = (c) => [tr(`up.${c.part}`), ...(c.kind === "turns" ? [tr("upTurns")] : c.kind === "hidden" ? [tr("upHidden")] : [])].join(", ");
+  for (const r of rows.values()) {
+    const runs = [];
+    r.cells.forEach((c, i) => {
+      const last = runs[runs.length - 1], w = c && words(c);
+      if (!c) return;
+      if (last && last.w === w && last.end === i - 1) last.end = i;
+      else runs.push({ w, start: i, end: i });
+    });
+    r.text = `${r.name}: ${runs.map((x) => tr("upRun", { when: dateText({ start: ag[x.start].day, end: ag[x.end].day }, locale, f), part: x.w })).join(" · ")}`;
   }
-  return out.map((x) => ({ ...x, when: dateText(x, locale, f) }));
+  const first = (r) => r.cells.findIndex(Boolean);
+  return {
+    days: ag.map((d) => d.day), rows: [...rows.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name)),
+    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off,
+  };
+}
+// The panel's line on the everyday shows and the free days.
+function everydayLine(st) {
+  if (st.off) return tr("upOff");
+  if (!st.everyday.length) return tr("upNoEveryday", { n: st.free });
+  if (!st.free) return tr("upEverydayNone");
+  return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
 }
 // An everyday show's weather condition in words (its weather facts).
 function conditionWords(when) {
@@ -479,7 +580,7 @@ function conditionWords(when) {
 }
 const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, gated(cfg));
-  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", now: false, fresh: newIn(s), next: null, line: conditionWords(s.when), parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
+  return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
 // ---- the "what's on today" card's editor

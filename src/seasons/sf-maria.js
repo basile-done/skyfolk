@@ -985,6 +985,7 @@ defineSeason({
   id: "sf-maria",
   name: "Sfânta Maria",
   since: "0.1.0",
+  aka: ["Adormirea Maicii Domnului"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(8, 15),
   region: "nationwide",

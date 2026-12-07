@@ -576,6 +576,7 @@ defineSeason({
   id: "vinte-e-cinco-de-abril-pt",
   name: "25 de Abril",
   since: "0.2.8",
+  aka: ["Dia da Liberdade"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["portugal"],
   region: "nationwide",
   date: DATE.fixed(4, 25),

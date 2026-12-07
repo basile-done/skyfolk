@@ -418,6 +418,7 @@ defineSeason({
   id: "weihnachten-de",
   name: "Weihnachten",
   since: "0.2.8",
+  aka: ["Heiligabend"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany"],
   date: DATE.fixed(12, 24, 12, 26),
   region: "nationwide",

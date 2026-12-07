@@ -4,10 +4,12 @@
 // file, built from src/about/<id>.json; every show has one (the build fails
 // otherwise). A module: `export const version`, `export const id` and the
 // data as the default export. Asked for only by the today card's dialog when
-// it opens, for the shows of that day; once per page per show, kept in
-// memory. A failure (not fetched, another version or show) leaves the
-// dialog's short view, says so once per show per page in the console, and is
-// tried again, at another address, at the next opening. Nothing is stored.
+// it opens, for the shows of that day, and by the visual editor when the
+// user opens a holiday's row, for that holiday only (its summary); once per
+// page per show, kept in memory. A failure (not fetched, another version or
+// show) leaves the dialog's short view (the row: no text), says so once per
+// show per page in the console, and is tried again, at another address, at
+// the next opening. Nothing is stored.
 // An about file's URL (as showUrl).
 const aboutUrl = (moduleUrl, id, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.aboutFile}${id}.js`);
 const ABOUT = {
@@ -41,7 +43,7 @@ const ABOUT = {
       })
       .catch((e) => {
         st.failed = true;
-        if (!st.said) st.said = true, console.warn(`${NAMES.log}: could not load ${file} (next to the card): ${e && e.message}; the "what's on today" card shows its short text and tries again when it is next opened`);
+        if (!st.said) st.said = true, console.warn(`${NAMES.log}: could not load ${file} (next to the card): ${e && e.message}; the "what's on today" card shows its short text (the editor's row, none) and tries again when it is next opened`);
         return null;
       })
       .finally(() => { st.p = null; });

@@ -5,7 +5,7 @@ export const id = "vaskrs-rs";
 export const helpers = ["eggs"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketFill, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggVisit, evening, firstBox, follow, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, puff, px, rise, setFrame, smallHours, snowTop, sweat, upperCards, wearFrame } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggVisit, evening, firstBox, follow, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, puff, px, rise, setFrame, smallHours, snowTop, sweat, upperCards, wearFrame } = K;
 { // the show's own code
 // vaskrs-rs: Vaskrs, Easter in Serbia, Good Friday to Easter Tuesday (Good Friday: the woman of the house lifts the first egg, red, out of the dye pot and sets it on its shelf as the guardian of the house, quietly, and nothing else moves; Holy Saturday: the rest of the eggs dyed in the pot and carried to the basket one by one, a child helping, then the covered dish of the Easter food set on the table; Easter Sunday: the red egg and green sprigs laid in a bowl of water at dawn and the child washes in it, then egg tapping at the basket until one egg cracks, in the evening the child walks past with the egg that held; Easter Monday: the round Easter bread with red eggs set in it, a guest given a dyed egg; Easter Tuesday: a guest and the woman of the house meet and greet; the guardian egg stays on its shelf to the end)
 //
@@ -445,6 +445,7 @@ defineSeason({
   id: "vaskrs-rs",
   name: "Vaskrs",
   since: "0.2.8",
+  aka: ["Uskrs", "Васкрс", "Ускрс"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(0, 3),
   region: "nationwide",

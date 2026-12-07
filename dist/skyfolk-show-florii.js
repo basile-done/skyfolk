@@ -5,7 +5,7 @@ export const id = "florii";
 export const helpers = ["church","trail","wind"];
 export default function (K) {
 "use strict";
-const { $, CSS, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, line, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
+const { $, CSS, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, line, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
 { // the show's own code
 // florii: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: in the morning two families walk to a small church far off with their willow and come back with the same branches while its bell swings, and at home the bundle is put up behind a small gold-framed picture on a shelf; then the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -758,6 +758,7 @@ defineSeason({
   id: "florii",
   name: "Florii",
   since: "0.1.0",
+  aka: ["Duminica Floriilor"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-7),
   region: "nationwide",

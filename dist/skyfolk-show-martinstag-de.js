@@ -5,7 +5,7 @@ export const id = "martinstag-de";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, WIND_SWAY, arcFrames, blank, bob, breath, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeLeg, evening, fadeIn, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, pickCard, puff, px, rise, route, routeVia, rule, setDecor, shadesOn, shown, smallHours, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, SEASONS, WIND_SWAY, arcFrames, blank, bob, breath, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeLeg, evening, fadeIn, firstBox, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, pickCard, puff, px, rise, route, routeVia, rule, setDecor, shadesOn, shown, smallHours, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // martinstag-de: Martinstag, St Martin's Day (11 Nov; eve 10 Nov: lanterns made by day, a goose-led lantern walk to a front door to sing at dusk and night; the day: the bread men baked in the small hours and one escapes the goose, the white horse groomed at dawn, then St Martin in his red cloak rides at the head of the lantern walk to a bonfire and shares his cloak with a man sitting by it, bread men for every child, singing at doors)
 //
@@ -1410,6 +1410,7 @@ defineSeason({
   id: "martinstag-de",
   name: "Martinstag",
   since: "0.2.6",
+  aka: ["Sankt Martin", "Sint-Maarten"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["germany", "netherlands"], // one show for 11 November in both calendars
   date: DATE.fixed(11, 11),
   region: "nationwide",

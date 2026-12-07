@@ -499,6 +499,7 @@ defineSeason({
   id: "ziua-nationala",
   name: "1 Decembrie",
   since: "0.1.0",
+  aka: ["Ziua Națională"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.fixed(12, 1),
   region: "nationwide",

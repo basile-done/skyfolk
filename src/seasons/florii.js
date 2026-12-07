@@ -749,6 +749,7 @@ defineSeason({
   id: "florii",
   name: "Florii",
   since: "0.1.0",
+  aka: ["Duminica Floriilor"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["romania"],
   date: DATE.orthodoxEaster(-7),
   region: "nationwide",

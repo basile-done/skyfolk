@@ -559,6 +559,7 @@ defineSeason({
   id: "independence-day-us",
   name: "Independence Day",
   since: "0.2.6",
+  aka: ["Fourth of July", "July 4th"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["usa"],
   date: DATE.fixed(7, 4),
   region: "nationwide",
