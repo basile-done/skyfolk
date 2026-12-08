@@ -68,6 +68,16 @@ Groundwork for the next holidays (nothing new plays yet):
   switch in the editor, so later releases can bring, for example, Ivanjdan
   on 7 July with the Sânziene show.
 
+New shows:
+
+- Portugal's own Christmas, New Year and Easter, three new national
+  shows: **Natal** (the consoada, the fried sweets, the wheat sprouting in
+  saucers), **Passagem de Ano** (the twelve raisins at the twelve strokes,
+  the step into the year with the right foot, a few soft rockets) and
+  **Páscoa** (on the Western date: the godparent's folar, the flowers
+  strewn before the door). Following Portugal plays them with its other
+  national shows.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
