@@ -3,9 +3,10 @@
 // cozonac, the hen), Easter night (the light carried home: the church far
 // off, the candles, one lit from another, the windows warming; in rain and
 // in wind), Sunday (the table, the knocking pair, the lamb), the
-// hunt on Monday and Tuesday by daylight (by sight; glints at dusk; asleep
-// with glowing eggs at night) and weather (rain: eggs under the card
-// bottoms and an umbrella; fog: bumping into eggs), the afterglow (the nap,
+// hunt on Monday and Tuesday by daylight (the eggs family's hidden eggs
+// and hunt: by sight; glints at dusk; asleep with glinting eggs at night)
+// and weather (rain: eggs under the card bottoms and an umbrella; fog: he
+// comes upon them), the afterglow (the nap,
 // then the lamb and the hare walk off together), and its real dates.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -25,7 +26,8 @@ const candles = (p) => p.evaluate(() => [...document.querySelectorAll('#skyfolk-
   return [b.closest("[data-sf-actor]").dataset.sfActor, Math.round(-m.m41 / parseFloat(b.style.width))];
 }));
 const ctxNow = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.part, c.dayIndex, c.family, c.phase]; });
-const decoData = (p, id) => p.evaluate((id) => { const d = sfTest.DECOR.list.find((x) => x.id === id); return d ? JSON.parse(JSON.stringify(d.data, (k, v) => (v instanceof Element || k === "c" || k === "wrap" || k === "node" ? undefined : v))) : null; }, id);
+const decoData = (p, id) => p.evaluate((id) => { const d = sfTest.DECOR.list.find((x) => x.id === id); return d ? JSON.parse(JSON.stringify(d.data, (k, v) => (v instanceof Element || k === "node" || k === "glint" ? undefined : v))) : null; }, id);
+const found = (id) => `sfTest.DECOR.list.find((x) => x.id === "${id}")?.data.spots.filter((s) => s.found).length`;
 
 describe("paste-ro", () => {
   h.test("Good Friday: the pot of red dye, eggs appear white and turn red on the cards; no character at all", async (p) => {
@@ -108,35 +110,35 @@ describe("paste-ro", () => {
   h.test("Easter Monday, morning: eggs tucked behind card tops (only a sliver shows); the hare hunts by sight and his basket fills", async (p) => {
     await until(p, () => T.decor("hidden-eggs").length >= 2, null, 15000);
     assert.deepEqual(await ctxNow(p), ["day", 1, "clear", "morning"]);
-    const sliver = await p.evaluate(() => { const w = T.decor("hidden-eggs")[0].querySelector(".hid"), img = w.querySelector("img"); return [parseFloat(w.style.height), +img.getAttribute("height"), getComputedStyle(w).overflow]; });
+    const sliver = await p.evaluate(() => { const w = T.decor("hidden-eggs")[0].querySelector(".egg"), img = w.querySelector("img"); return [parseFloat(w.style.height), +img.getAttribute("height"), getComputedStyle(w).overflow]; });
     assert.ok(sliver[0] < sliver[1] / 2 && sliver[2] === "hidden", `a sliver: ${sliver}`);
-    assert.equal((await decoData(p, "hidden-eggs")).mode.sense, "sight");
+    assert.deepEqual(Object.entries(await decoData(p, "hidden-eggs")).filter(([k]) => k === "hidden" || k === "below"), [["hidden", true], ["below", false]]);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="hidden-eggs"] [data-egg-glint]').length), 0, "by sight: no glint");
     await until(p, (s) => document.querySelector(s + ' [data-look="basket"]'), actor("hare"), 20000);
     await until(p, (s) => document.querySelector(s), actor("egg"), 20000); // an egg pops out
-    await p.waitForFunction(() => sfTest.DECOR.list.find((x) => x.id === "hidden-eggs")?.data.found >= 2, null, { timeout: 30000, polling: 100 });
-    assert.ok(await p.evaluate(() => sfTest.DECOR.list.find((x) => x.id === "hidden-eggs").data.eggs.filter((e) => e.found).length >= 2));
+    await p.waitForFunction(`${found("hidden-eggs")} >= 2`, null, { timeout: 30000, polling: 100 });
   }, { mode: "window", cfg: cfg("day:1", "sunny", "morning"), timeout: 90000 });
 
-  h.test("the hunt at dusk: the eggs glint; at night the hare sleeps by his basket and the eggs glow", async (p) => {
+  h.test("the hunt at dusk: the eggs glint; at night the hare sleeps by his basket and the eggs glint", async (p) => {
     await until(p, () => T.decor("hidden-eggs").length >= 2, null, 15000);
-    assert.equal((await decoData(p, "hidden-eggs")).mode.sense, "glint");
-    assert.ok(await p.evaluate(() => T.decor("hidden-eggs").some((b) => b.querySelectorAll(":scope > div:not(.hid):not(.glow)").length > 0)), "sparkles");
+    await until(p, () => T.decor("hidden-eggs").some((b) => b.querySelector("[data-egg-glint]")), null, 10000); // the family's glint
     await p.evaluate(() => { wb.setPreview({ condition: "clear-night", phase: "night", temperature: 6 }); wb.playSeasonal("paste-ro:day:2"); });
-    await until(p, () => T.decor("nap").length === 1 && T.decor("hidden-eggs").length >= 2 && !!document.querySelector('[data-sf-decor="hidden-eggs"] .glow'), null, 15000);
+    await until(p, () => T.decor("nap").length === 1 && T.decor("hidden-eggs").length >= 2 && !!document.querySelector('[data-sf-decor="hidden-eggs"] [data-egg-glint]'), null, 15000);
     assert.equal(await p.evaluate((f) => (0, eval)(f)(T.decor("nap")[0].querySelector(".hare")), FRAME), 8, "asleep");
     await p.waitForTimeout(4000);
     assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("hare")), false, "no hunting at night");
   }, { mode: "window", cfg: cfg("day:2", "partlycloudy", "dusk", 12), timeout: 90000 });
 
-  h.test("the hunt in rain: eggs tucked under the card bottoms; the hare under an umbrella; in fog he bumps into them", async (p) => {
-    await until(p, () => T.decor("hidden-eggs").length >= 2, null, 15000);
-    const under = await p.evaluate(() => { const bottoms = T.deepAll((n) => n.localName === "ha-card").map((e) => __rect(e).bottom); return T.decor("hidden-eggs").every((b) => bottoms.some((y) => Math.abs(__rect(b).top - y) < 2)); });
+  h.test("the hunt in rain: eggs tucked under the card bottoms; the hare under an umbrella; in fog he comes upon them", async (p) => {
+    await until(p, () => T.decor("hidden-eggs-below").length >= 2, null, 15000);
+    const under = await p.evaluate(() => { const bottoms = T.deepAll((n) => n.localName === "ha-card").map((e) => __rect(e).bottom); return T.decor("hidden-eggs-below").every((b) => bottoms.some((y) => Math.abs(__rect(b).top - y) < 2)); });
     assert.ok(under, "every box hangs from a card's bottom edge");
-    assert.equal((await decoData(p, "hidden-eggs")).under, true);
+    assert.equal((await decoData(p, "hidden-eggs-below")).below, true);
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("hare"), 20000);
     await p.evaluate(() => { wb.setPreview({ condition: "fog", phase: "afternoon", temperature: 9 }); wb.playSeasonal("paste-ro:day:1"); });
-    await until(p, () => sfTest.DECOR.list.find((x) => x.id === "hidden-eggs")?.data.mode.sense === "bump", null, 15000);
+    await until(p, () => T.decor("hidden-eggs").length >= 2, null, 15000);
     await until(p, (s) => document.querySelector(s), actor("hare"), 20000);
+    await p.waitForFunction(`${found("hidden-eggs")} >= 1`, null, { timeout: 40000, polling: 100 });
   }, { mode: "window", cfg: cfg("day:1", "rainy", "afternoon", 11), timeout: 90000 });
 
   h.test("afterglow, the last day: the full basket and shells; the hare wakes, and the lamb and the hare walk off together", async (p) => {

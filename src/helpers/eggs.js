@@ -21,6 +21,7 @@ const EGG_CACHE_MAX = 24;
 const EGG_PAINTED = new Map(); // options → painted sprites (a few; kept for the page)
 const EGG_SHOW = 8; // px of a hidden egg that peek over the card's edge (EGG_SHOW_SNOW in snow)
 const EGG_SHOW_SNOW = 11;
+const EGG_BY = Symbol("by"); // who drew a spot (not in JSON)
 
 // ---- colours
 function eggHex(c) {
@@ -170,17 +171,20 @@ const eggLive = (d) => (d && !d.dead ? d : null);
 // ({ el, frac, frame (-1: not there yet), found (taken: not drawn, its
 // frame kept) }; what happens is written into them). o.hidden: half behind
 // the card (a sliver over its edge, more in snow), glinting by eggSense on
-// one clock; else standing on it. o.sprite, o.keep. → the decoration
-// (data: { spots, hidden, sprite }); each spot drawn gets cx, cy, top.
+// one clock; with o.below, tucked under its bottom edge instead (a sliver
+// under it: out of the rain); else standing on it. o.sprite, o.keep. → the
+// decoration (data: { spots, hidden, below, sprite }); each spot drawn gets
+// cx, cy, top.
 function eggsOn(run, spots, o = {}) {
   const key = `sfEggs:${o.id || "eggs"}`;
   if (run[key]) return eggLive(run[key]);
   const sp = o.sprite || eggArt();
   return eggLive(run[key] = run.decorate({
-    id: o.id || "eggs", zone: "top", h: sp.h, inset: 6, sink: o.hidden ? 0 : 3, keep: o.keep,
-    data: { spots, hidden: !!o.hidden, sprite: sp },
+    id: o.id || "eggs", zone: o.hidden && o.below ? "bottom" : "top", h: sp.h, inset: 6, sink: o.hidden ? 0 : 3, keep: o.keep,
+    data: { spots, hidden: !!o.hidden, below: !!(o.hidden && o.below), sprite: sp },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
     draw(box) {
+      if (this.leaving || this.dead) return; // the spots may be another's now
       const D = box.data;
       // a new pass draws every box afresh: the last pass's glints stop, those of cards not drawn now too
       if (!this.boxes || !this.boxes.size) D.spots.forEach(eggGlintOff);
@@ -192,25 +196,28 @@ function eggsOn(run, spots, o = {}) {
       });
     },
     grow: (box) => box.el.querySelectorAll(".egg").forEach((el, i) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 200 + (box.i + i) * 160, fill: "backwards" })),
-    gone: (d) => d.data.spots.forEach((s) => { eggGlintOff(s); s.node = null; }),
+    gone: (d) => { // only its own
+      d.data.spots.forEach((s) => { if (s[EGG_BY] === d.data) { eggGlintOff(s); s.node = s[EGG_BY] = null; } });
+      if (run[key] === d) run[key] = null;
+    },
   }));
 }
 // Spot s (the i-th) drawn into its box: where it is (cx, cy, top), and its
 // egg with its glint when it is there and not found. → the egg's node or null.
 function eggPut(run, box, s, i) {
   const D = box.data, sp = D.sprite, h = box.h, snow = box.ctx && box.ctx.family === "snow";
-  const show = D.hidden ? Math.min(h, snow ? EGG_SHOW_SNOW : EGG_SHOW) : h, left = Math.round(s.frac * Math.max(0, box.w - sp.w)), top = h - show;
-  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null });
+  const show = D.hidden ? Math.min(h, snow ? EGG_SHOW_SNOW : EGG_SHOW) : h, left = Math.round(s.frac * Math.max(0, box.w - sp.w)), top = D.below ? 0 : h - show;
+  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null, [EGG_BY]: D });
   if (s.frame == null || s.frame < 0 || s.found) return null;
   const w = document.createElement("div");
   w.className = "egg";
   w.dataset.egg = String(i);
   w.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${sp.w}px;height:${show}px;overflow:hidden;transform-origin:50% 100%`;
-  w.innerHTML = imgHtml(sp, 0, 0, { style: `transform:translateX(${-s.frame * sp.w}px)` });
+  w.innerHTML = imgHtml(sp, 0, D.below ? show - h : 0, { style: `transform:translateX(${-s.frame * sp.w}px)` });
   box.el.appendChild(w);
   s.node = w;
   if (D.hidden && eggSense(box.ctx) === "glint") {
-    const G = eggOwn().glint, [g, inner] = eggGlintEl(G, left + sp.w / 2 - G.w / 2, Math.max(0, top - G.h + 4));
+    const G = eggOwn().glint, [g, inner] = eggGlintEl(G, left + sp.w / 2 - G.w / 2, D.below ? show - 2 : Math.max(0, top - G.h + 4));
     box.el.appendChild(g);
     // one clock for every egg: a glint drawn again goes on where it was
     const a = run.fx(inner, eggGlintKf(), { duration: EGG_GLINT_MS, delay: -((performance.now() + i * 1170) % EGG_GLINT_MS), iterations: Infinity });
@@ -355,8 +362,8 @@ function basketOn(run, o = {}) {
     data: { el: c.el, fill: Math.max(0, Math.min(BASKET_FULL, o.fill || 0)) },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = frameHtml(eggWindy(box.ctx) ? A.basketWind : A.basket, box.data.fill, 0, 0, { foot: true, attrs: "data-basket" }); },
-    // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    // it grows in from its foot, never above its box (a lowered box's top is the keep-clear line)
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out" }); },
   }));
 }
 // The basket's fill to n (a squash when it changes on view).
@@ -445,8 +452,10 @@ function hareDress(run, ctx, o = {}) {
 // for it (dress included); one at a time. On ice (o.look.slip) one slip a
 // pass on a walk of 120 px or more, with frames.slip. o: sprite, name,
 // side, speed, cycle, frames ({ walk, jump, stand, slip }), hop, look,
-// dress(el, a), halt(C), reach. → { dir, done, visited } or null (no target
-// on a card it can walk, dressed as it is; nothing played).
+// dress(el, a), halt(C), reach, inside (it stands with all of its width on
+// the card, never past an end: by default its middle keeps 4 px in). →
+// { dir, done, visited } or null (no target on a card it can walk, dressed
+// as it is; nothing played).
 async function eggVisit(run, o, targets, at) {
   const sp = o.sprite, cards = DECOR.forPass(run.owner), byEl = new Map(cards.map((c) => [c.el, c]));
   const T = targets.map((t) => ({ t, c: byEl.get(t.el) })).filter((x) => x.c && Number.isFinite(x.t.x) && x.c.room >= sp.h - 2);
@@ -462,8 +471,8 @@ async function eggVisit(run, o, targets, at) {
     if (!(await C.drop(a, g0, x0, Math.sign(go[0].t.x - x0) || side))) return;
     let cur = g0.c;
     for (const { t, c } of go) {
-      const g = leg(c), d = Math.sign(t.x - a.x) || a.d, reach = o.reach != null ? o.reach : a.w / 2 + 4;
-      const x = Math.min(c.r - 4, Math.max(c.l + 4, t.x - d * reach));
+      const g = leg(c), d = Math.sign(t.x - a.x) || a.d, reach = o.reach != null ? o.reach : a.w / 2 + 4, end = o.inside ? a.w / 2 : 4;
+      const x = Math.min(c.r - end, Math.max(c.l + end, t.x - d * reach));
       if (c !== cur) {
         if (!(await C.jump(a, x, g.y, Math.min(70, 30 + Math.abs(x - a.x) * 0.15)))) return;
         C.land(a, g);
@@ -513,9 +522,11 @@ async function eggSlip(run, C, a, frame, d) {
 // o.onFind(s, n) the moment it is taken. One seeker at a time. o: eggs,
 // sprite, name, side, look, dress(el) (LOOKS.dress with o.wear), speed
 // (60), cycle, frames ({ walk, jump, stand, stoop, slip }; HARE_WALK), hop,
-// basket (basketArt's, at o.basketAt [x, y] from frame o.fill), finds (3 by
-// sight, else 2), onFind. Nothing to find or no cards: a walk past with the
-// basket. → { dir, done, found }.
+// inside (as eggVisit), basket (basketArt's, at o.basketAt [x, y] from frame o.fill), finds (3 by
+// sight, else 2), onFind, after(s, a, C) (awaited once the egg is in the
+// basket, before it stands again: a rest of the show's own; false stops).
+// Nothing to find or no cards: a walk past with the basket. → { dir, done,
+// found }.
 async function eggHunt(run, ctx, o = {}) {
   const d = eggLive(o.eggs), sense = eggSense(ctx), F = o.frames || {}, look = o.look || LOOKS.of(ctx), side = o.side || 1;
   const left = d ? d.data.spots.filter((s) => s.frame >= 0 && !s.found && s.cx != null && d.boxes && d.boxes.has(s.el)) : [];
@@ -526,7 +537,7 @@ async function eggHunt(run, ctx, o = {}) {
     (o.dress || ((e) => LOOKS.dress(run, e, look, o.wear || {})))(el);
     if (bsp) { basket = wearFrame(el, bsp, at[0], at[1], "basket"); setFrame(basket, bsp, Math.min(BASKET_FULL, o.fill || 0)); }
   };
-  const base = { sprite: o.sprite, name: o.name || "seeker", side, speed: (o.speed || 60) * (look.hurry ? LOOKS.HURRY : 1), cycle: o.cycle, frames: F, hop: o.hop, look, dress, halt: () => flying.forEach((g) => g.remove()) };
+  const base = { sprite: o.sprite, name: o.name || "seeker", side, speed: (o.speed || 60) * (look.hurry ? LOOKS.HURRY : 1), cycle: o.cycle, frames: F, hop: o.hop, inside: o.inside, look, dress, halt: () => flying.forEach((g) => g.remove()) };
   const r = await eggVisit(run, base, targets, async ({ s }, a, C) => {
     if (sense === "glint" && !(await C.wait(1300))) return false;
     if (sense === "near") {
@@ -541,6 +552,7 @@ async function eggHunt(run, ctx, o = {}) {
     eggFly(run, d, s, a, bsp && basket ? [a.x + a.d * (at[0] + bsp.w / 2 - a.w / 2), a.y - a.h + 2 + at[1] + 4] : [a.x, a.y - a.h / 2], flying);
     if (!(await C.wait(650))) return false;
     if (basket) { setFrame(basket, bsp, Math.min(BASKET_FULL, (o.fill || 0) + n)); run.fx(basket, [{ transform: "scale(1)" }, { transform: "scale(1.2,.85)" }, { transform: "scale(1)" }], { duration: 300 }); }
+    if (o.after && (await o.after(s, a, C)) === false) return false;
     C.pose(a, F.stand != null ? F.stand : 0);
     return C.wait(350);
   });

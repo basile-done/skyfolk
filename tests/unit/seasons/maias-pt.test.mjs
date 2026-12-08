@@ -105,6 +105,31 @@ describe("doors in bloom and the crown", () => {
     assert.deepEqual(PH.map(([ph, r]) => I.crownAt("lead", ph, r)), ["none", "none", "none", "making", "hang", "up", "up"]);
     assert.deepEqual(PH.map(([ph, r]) => I.crownAt("day", ph, r)), PH.map(() => "up"));
   });
+  test("a sprig nudged swings from its top; two nudges within the swing restore the origin from before the first (it cannot stick at the top); the swing animates the transform only", async () => {
+    const anims = [], sprig = { style: { transformOrigin: "" }, animate(kf, o) {
+      let ok, no;
+      const a = { kf, o, finished: new Promise((r, j) => { ok = r; no = j; }), cancel() { no(new Error("cancelled")); }, end() { ok(); } };
+      anims.push(a);
+      return a;
+    } };
+    const st = { doors: [{ dead: false, boxes: new Map([["c", { el: { querySelector: (q) => (q === ".ma-s" ? sprig : null) } }]]) }] };
+    const tick = () => new Promise((r) => setImmediate(r));
+    I.nudge(st, 0);
+    assert.equal(sprig.style.transformOrigin, "50% 0", "swings from its top");
+    I.nudge(st, 0); // 700 ms not over
+    await tick();
+    assert.equal(sprig.style.transformOrigin, "50% 0", "the first's end does not restore under the second");
+    anims[1].end();
+    await tick();
+    assert.equal(sprig.style.transformOrigin, "", "back to the origin from before the first");
+    assert.ok(anims.every((a) => a.kf.every((k) => Object.keys(k).join() === "transform")), "transform only: on the graphics chip");
+    sprig.style.transformOrigin = "50% 100%";
+    I.nudge(st, 0);
+    anims[2].end();
+    await tick();
+    assert.equal(sprig.style.transformOrigin, "50% 100%", "one nudge: its own origin back");
+    I.nudge({ doors: [] }, 0); // no door: nothing
+  });
 });
 
 describe("weather and temperature", () => {

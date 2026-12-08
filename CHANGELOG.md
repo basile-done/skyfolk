@@ -67,6 +67,20 @@ download.
   a cost ceiling (the animated area, the running animations and the
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
+- The Easter shows' baskets, props and eggs and As Maias's sprigs now
+  grow in on the graphics chip alone, as everything else does; they kept
+  a television's slower main processor busy while they grew (#109).
+- **Paște** now draws its eggs, hare, basket and egg hunt with the same
+  shared code as the other Easter shows. It looks as before, with a few
+  small differences: at night the hidden eggs glint softly instead of
+  glowing, the basket fills one egg at a time, and on ice the hare may
+  slip. In fog a clearer red "!" shows when the hare finds an egg (rising
+  less, or not at all, on a card just under the weather strip), and he
+  no longer stands half off the end of a card. When rain starts or stops
+  during the hunt the hidden eggs move under or back over the cards
+  without losing their glint or a found egg staying behind, as often as
+  the weather changes; the hen lays two eggs at most, never beside
+  another egg.
 
 New show:
 
@@ -242,6 +256,21 @@ Fixed:
 - **Maslenița:** at phone width the villagers stand on the short cards'
   tops instead of over their title and value; the pelicans stay away in
   the rain; the boat at the foot of the page stays whole on screen.
+- **1 Iunie:** the hopscotch's numbers can be read: whole digits 1 to 6,
+  one in each box (they were 3 × 4 blobs touching the box lines).
+- **1 Iunie:** on 2 and 3 June the kite stuck on a card keeps its tail: the
+  tail hangs from the kite's bottom tip over the card's edge (it hung
+  apart from the kite).
+- **Sânziene:** the night fairies can be seen on white cards: a darker
+  violet outline, a stronger lavender shade on the dress and a lavender
+  ring round their moonlight glow (it was white on white).
+- **Rusalii:** in the heat the dancers' mopped brows can be seen: the
+  sleeve wiped across the brow, drops of sweat on the face and flicked off
+  the hat, the pose held 1.5 s (it was 0.9 s and a few pixels).
+- **Rusalii:** in fog the dancers no longer fall as faint ghosts through
+  the cards: each is unseen as he drops in, his bells sparkle alone for a
+  moment, then he comes out of the mist (on the lead-up days the bells
+  sparkle as he stretches).
 - **Mărțișor and Dragobete:** the snowdrops read as snowdrops, not green
   tufts: each is a white bell hanging from an arched stem under a green
   cap, a green tip between its petals.

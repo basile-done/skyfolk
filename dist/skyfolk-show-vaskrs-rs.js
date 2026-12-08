@@ -192,7 +192,7 @@ function prop(run, id, f) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = propHtml(id, box.data.f); },
     // it grows in from its foot, never above its box
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // A thing's frame changed: redrawn, the new egg popping in when on view.
@@ -201,7 +201,7 @@ function setProp(run, d, f) {
   d.data.f = f;
   DECOR.redraw(d);
   const e = firstBox(d) && firstBox(d).el.querySelector("[data-guard]");
-  if (e) run.fx(e, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out", transformOrigin: "50% 100%" });
+  if (e) { e.style.transformOrigin = "50% 100%"; run.fx(e, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out" }); }
 }
 // Whether the pot is still at work (pure): Good Friday until the red egg
 // is on its shelf, Holy Saturday until the basket is full.

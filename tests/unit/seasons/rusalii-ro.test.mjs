@@ -168,6 +168,13 @@ describe("the troupe's path", () => {
     assert.ok(back.segs.filter((s) => s.pose === "walk").every((s) => s.dir === -1));
     assert.ok(back.pts[back.pts.length - 1].x < 0);
   });
+  test("the bells sparkle through the stretch on landing too (a lead-up day in fog: the bells show while the dancer is still in the mist)", () => {
+    const p = I.buildPath(legs, { ...o, stretch: 1100 }), st = p.segs.find((s) => s.pose === "stretch");
+    assert.ok(st && st.t1 - st.t0 === 1100);
+    assert.ok(I.BELL_POSES.includes("stretch"));
+    for (const k of ["walk", "leap"]) assert.ok(I.BELL_POSES.includes(k), k);
+    assert.ok(!I.BELL_POSES.includes("jump"), "not in the air between cards");
+  });
   test("segAt finds the segment at a time", () => {
     const p = I.buildPath(legs, o), s = p.segs[3];
     assert.equal(I.segAt(p.segs, (s.t0 + s.t1) / 2), s);

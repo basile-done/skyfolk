@@ -171,7 +171,7 @@ function belfryOn(run, f) {
       loop = D.ring ? run.loop(box.el.querySelector("[data-pq] img"), sp.w, 760, 2, SWING) : null;
     },
     // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // The belfry's frame changed (and the swing on or off), with a soft dip on view.

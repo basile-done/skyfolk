@@ -5,7 +5,7 @@ export const id = "sanziene-ro";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, puff, px, rise, route, sharedArt, snowTop, sway, sweat, upperCards } = K;
+const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, pickCard, puff, px, rise, route, sharedArt, snowTop, sway, sweat, upperCards } = K;
 { // the show's own code
 // sanziene-ro: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -34,8 +34,9 @@ const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass
 // ---- art
 const SZ_PAL = { ...PAL, y: "#f5c833", j: "#ffe680", q: "#e3c97a", m: "#8a9a4a", x: "#b39466" };
 // y / j: the sânziene yellows; q: straw; m: olive (drying leaves); x: dry brown
-const FAIRY_PAL = { ...SZ_PAL, p: "#fbfaf4", i: "#cfd6f2", c: "#f3d27a", t: "#fbe0cc", o: "#6d6496" };
-// p: the white dress; i: its lavender shade; c: golden hair; t: pale skin; o: a soft violet outline
+const FAIRY_PAL = { ...SZ_PAL, p: "#fbfaf4", i: "#aeb8ec", c: "#f0c95e", t: "#fbe0cc", o: "#4a3f86" };
+// p: the white dress; i: its lavender shade; c: golden hair; t: pale skin; o: a violet outline, dark
+// enough that a white dress reads on a white card
 
 // The girl, 14 × 22: dark braid, an ia (white blouse, red-black altiță on the
 // shoulders, red-black bands on chest and sleeves), a red brâu, a dark red
@@ -203,12 +204,30 @@ function ringAt(i, n, cx, y, R, th) {
 // ---- small helpers
 // Roofs for a scene: the upper cards, not the weather card itself nor a card
 // right under it (its text stays readable: a scene stands up to `tall` px
-// over a card). Falls back to every upper card but its own.
+// over a card). Falls back to every upper card but its own. A list, for
+// things spread over several roofs; one roof for one scene is the toolkit's
+// pickCard (roof() below).
 function roofs(run, minW = 90, tall = 56) {
   const own = ownCard(run), o = own && own.getBoundingClientRect ? own.getBoundingClientRect() : null;
   const all = upperCards(DECOR.forDecor(run.owner), minW).filter((c) => c.el !== own);
   const ok = all.filter((c) => !(o && c.top >= o.top && c.top - o.bottom < tall && c.l < o.right && c.r > o.left));
   return ok.length >= 2 ? ok : all;
+}
+// One roof for a scene at least minW wide (pickCard with the show's own card
+// and tall): at random among the first four (o.nth: the nth clear one in
+// order instead, 0 the top-most). → a card, or null.
+function roof(run, minW, tall, o = {}) {
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), first = () => 0;
+  if (o.nth == null) return pickCard(cards, minW, { own, tall });
+  const avoid = [];
+  let c = null;
+  for (let k = 0; k <= o.nth; k++) {
+    const n = pickCard(cards, minW, { own, tall, rnd: first, avoid });
+    if (!n) break;
+    c = n;
+    avoid.push(n.el);
+  }
+  return c;
 }
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const side = (run) => (run.szSide = -(run.szSide || -1));
@@ -216,7 +235,8 @@ const sparkle = (run, x, y, parent) => { for (const colour of ["#ffe680", "#f5c8
 const hop = (run, el, px = 12) => run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(-${px}px)`, offset: 0.45 }, { transform: "translateY(0)" }], { duration: 440, easing: "ease-out" });
 // A soft glow (pale gold for the flowers, moonlight white for the fairies).
 const GLOWS = { gold: "radial-gradient(circle,rgba(255,236,130,.8) 0%,rgba(255,220,90,.32) 42%,rgba(255,220,90,0) 70%)",
-  moon: "radial-gradient(circle,rgba(255,255,245,.7) 0%,rgba(215,225,255,.28) 42%,rgba(210,220,255,0) 70%)",
+  // moonlight: a white heart in a lavender ring, seen on the night sky and on a white card alike
+  moon: "radial-gradient(circle,rgba(255,255,245,.7) 0%,rgba(178,168,250,.42) 40%,rgba(170,160,245,0) 70%)",
   halo: "radial-gradient(circle,rgba(255,255,245,.42) 0%,rgba(225,232,255,.2) 50%,rgba(220,228,255,0) 72%)" };
 // A deterministic number 0…1 for a card (stable across redraws).
 const cardRnd = (c, k = 1) => { const v = Math.sin(Math.round(c.left) * 12.9898 + Math.round(c.width) * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
@@ -392,7 +412,7 @@ async function weave(run, ctx, p) {
   const F = flowersFor(run, p);
   if (F) regrow(run, F);
   if (!run.szWeaver || run.szWeaver.dead) {
-    const c = roofs(run, 150, 40)[0];
+    const c = roof(run, 150, 40, { nth: 0 });
     run.szWeaver = c ? weaverOn(run, c) : null;
   }
   const d = run.szWeaver;
@@ -494,8 +514,7 @@ async function flyWreath(run, from, t, o) {
 async function toss(run, ctx, p) {
   flowersFor(run, p);
   const W = placeWreaths(run, p);
-  const cards = roofs(run, 110, 56);
-  const c = cards.length >= 2 ? cards[Math.floor(Math.random() * Math.min(4, cards.length))] : null;
+  const c = roofs(run, 110, 56).length >= 2 ? roof(run, 110, 56) : null; // a roof to stand on and another to toss onto
   if (!c) { await girlPass(run, ctx); return; } // no roofs: she strolls along the bottom of the screen
   if (run.szGirl && !run.szGirl.dead) await DECOR.retire(run.szGirl);
   const G = (run.szGirl = standOn(run, c, 0.25 + Math.random() * 0.5, p));
@@ -641,7 +660,7 @@ async function omen(run, ctx, p) {
 }
 function herbsFor(run) {
   if (run.szHerbs && !run.szHerbs.dead) return run.szHerbs;
-  const c = roofs(run, 120, 40)[1] || roofs(run, 120, 40)[0], sp = sprites().herbs;
+  const c = roof(run, 120, 40, { nth: 1 }), sp = sprites().herbs;
   if (!c) return null;
   return (run.szHerbs = run.decorate({
     id: "herbs", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el },

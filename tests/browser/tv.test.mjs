@@ -553,12 +553,7 @@ describe("the television profile", () => {
     }
   }, open(TV[0], { cfg: XMAS, timeout: 420000 }));
 
-  // A finding of this suite (kept as a todo, the card is not changed here):
-  // the eggs' grow (src/helpers/eggs.js, and the Easter shows that copy it)
-  // puts a constant transformOrigin in its keyframes, which takes the whole
-  // animation off the compositor; setting it on the element instead would
-  // not. The other shows measured here change only transform and opacity.
-  test("every running animation measured above changes only transform and opacity", { todo: "the eggs' grow animates transform-origin (a constant one) besides transform and opacity" }, (t) => {
+  test("every running animation measured above changes only transform and opacity", (t) => {
     if (!costsChecked) return t.skip("no cost test ran");
     for (const [what, off] of OFF_MAIN) console.log(`# off the compositor: ${what}: ${off.join("; ")}`);
     assert.deepEqual(Object.fromEntries(OFF_MAIN), {}, "running animations that change other properties (where: element: property)");
