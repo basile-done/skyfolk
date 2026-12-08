@@ -1407,6 +1407,33 @@ describe("the preview frame: ▶ plays in the dialog's preview half where it has
     assert.equal(await frameOf(p), null);
   }, WIDE);
 
+  edTest("falls back when the show's file cannot be loaded into the frame (its window cannot play)", async (p) => {
+    await start(p);
+    await p.route(/skyfolk-show-mos-nicolae-ro\.js/, (r) => r.abort());
+    await play(p);
+    await until(p, () => sfTest.EDITOR_PICK.pick === "mos-nicolae-ro:day", null, LATER);
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Plays the day on the dashboard when you close this dialog.", "Cancel preview"]);
+    assert.equal(await frameOf(p), null, "nothing left behind");
+  }, { ...WIDE, missing: true });
+
+  edTest("a second ▶ while the first frame is still coming up: one frame, the second pick; ▶ while a pick waits for the dialog: that pick goes", async (p) => {
+    await start(p);
+    // a pick waiting for the dialog (as from one column), then ▶ in the frame
+    await p.evaluate(() => sfTest.editorPreview("snowman"));
+    let held = null;
+    await p.route(/\/skyfolk\.js(\?|$)/, (r) => { if (!held) held = r; else r.continue(); });
+    await play(p);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "the waiting pick went");
+    await play(p, "snowman", null);
+    await until(p, () => { const f = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"); return !!(f && f.contentDocument && f.contentDocument.getElementById(sfTest.ids.SHOW_ID)); }, null, LATER);
+    if (held) await held.continue().catch(() => {});
+    await p.waitForTimeout(800);
+    assert.equal(await p.evaluate(() => window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelectorAll(".fr iframe").length), 1);
+    assert.deepEqual(await rowPick(p, "snowman"), ["Playing in the preview.", "Stop"]);
+    assert.equal(await rowPick(p, "mos-nicolae-ro"), null);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null);
+  }, WIDE);
+
   edTest("one column (under 1000 px): today's behaviour, no frame", async (p) => {
     await start(p);
     await play(p);

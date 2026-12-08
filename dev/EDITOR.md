@@ -735,7 +735,8 @@ preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
   core's own address (`CORE_URL`, `card/30-editor.js`); no inline script.
   On a marked page (`framedPage`) the core starts no window by itself,
   preloads no show file, adds no picker entry and no console line. The
-  editor makes one Skyfolk card there with its unsaved settings and a
+  editor makes one Skyfolk card there with its unsaved settings (as they
+are at the click) and a
   cut-down hass (`frameHass`: the weather entity's and the sun's states,
   the home's location and time zone, dark mode, the language; no
   `callWS`, no connection), and calls `framePlay(pick)`: one window with
@@ -748,10 +749,12 @@ preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
   panel leaves the page (looked at every 0.5 s), or when the tab is hidden.
   A pick played there is spent: nothing waits for the dialog to close.
 - When the frame has not come up within 4 seconds (`FRAME.WAIT`: the core
-  file refused or slow, the card refusing the settings), it goes and the
-  pick waits for the dialog to close as below; the row's line changes to
-  say so. The same where the dialog has one column, or where no panel is
-  drawn.
+  file refused or slow, the card refusing the settings), or its window
+  could not play (`framePlay` answered false: the show's file not loaded
+  into it, a part not playable at this time), it goes and the pick waits
+  for the dialog to close as below; the row's line changes to say so. The
+  same where the dialog has one column, or where no panel is drawn. Theme
+  values that would fetch something (`url(…)`) are not copied in.
 - Inside the frame the sky and the stage are full-screen layers, as they
   are built to be: the frame is the screen, so no show and no part of the
   core's drawing code knows about it. The frame's sizes are tested with
@@ -769,7 +772,7 @@ picks and goes on configuring still gets it). Home Assistant's card dialog
 counts until it has closed (`DIALOG.open` stays true while it is open, also
 when a dialog it opened on top has closed and its code editor has taken our
 editor out of the page, #58): its own `dialog-closed` ends it, or a Back
-after which its element is seen gone or closed (core/50-decor.js, DIALOG).
+after which its element is seen closed or disconnected (core/50-decor.js, DIALOG).
 `editorPreview(pick, onEnd)`
 calls `onEnd` once when the pick ends (played, expired, cancelled or
 replaced), and the editor clears its line then (an editor no longer on

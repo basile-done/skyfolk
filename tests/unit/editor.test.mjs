@@ -975,6 +975,7 @@ describe("the preview frame's page and hass (editor/45-frame.js)", () => {
     assert.match(one, /grid-template-columns:1fr;/);
     assert.match(two, /--primary-color:red/);
     assert.match(P.framePage([["--x", "a}b<c>d;e"]], "f<o>n}t", false, 500), /--x:abcde[^<]*font-family:font;/, "values cannot leave their rule or the style");
+    assert.doesNotMatch(P.framePage([["--ha-card-background", "url(/local/bg.png)"], ["--y", "image-set('a.png' 1x)"]], "", false, 500), /url\(|image-set|:root\{[^}]*--/, "nothing that would fetch");
   });
   test("its hass: the weather entity's and the sun's states, the home's location, dark mode; nothing to call or subscribe with", () => {
     const h = { states: { "weather.b": { state: "rainy" }, "weather.a": { state: "sunny" }, "sun.sun": { state: "below_horizon" }, "sun.x": { state: "above_horizon" }, "light.k": { state: "on" } },

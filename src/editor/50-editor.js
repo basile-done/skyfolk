@@ -452,7 +452,8 @@ class Editor {
     this.say(this.pick.said);
     this.render();
     const mine = this.pick;
-    this.frame.start(key, this.cfg, this.h, this.ended).then((up) => { if (!up && this.pick === mine) wait(); });
+    const back = () => { if (this.pick === mine) wait(); };
+    this.frame.start(key, this.cfg, this.h, this.ended, back).then((up) => { if (!up) back(); });
   }
 
   cancel() {
