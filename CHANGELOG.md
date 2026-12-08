@@ -202,6 +202,9 @@ Fixed:
 - **Rusalii:** in the heat the dancers' mopped brows can be seen: the
   sleeve wiped across the brow, drops of sweat on the face and flicked off
   the hat, the pose held 1.5 s (it was 0.9 s and a few pixels).
+- **Rusalii:** in fog the dancers no longer fall as faint ghosts through
+  the cards: each is unseen as he drops in, his bells sparkle alone for a
+  moment, then he comes out of the mist.
 
 ## 0.2.9
 

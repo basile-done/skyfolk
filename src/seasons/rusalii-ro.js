@@ -503,7 +503,10 @@ async function troupe(run, S, ctx, plan, side) {
           const kf = path.pts.map((p) => ({ transform: at(m, p.x, p.y), offset: Math.min(1, p.t / path.T), easing: p.easing }));
           m.el.style.transform = kf[0].transform;
           anims.push(run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" }));
-          if (fog) run.fx(m.el.sq, [{ opacity: 0.1 }, { opacity: 0.1, offset: 0.45 }, { opacity: 1 }], { duration: m.delay + 5200, fill: "both" });
+          if (fog) { // unseen through the drop-in, then the bells alone for a moment, then he comes out of the mist
+            const hide = m.delay + path.lands[0].t + 1200;
+            run.fx(m.el.sq, [{ opacity: 0 }, { opacity: 0, offset: hide / (hide + 3000) }, { opacity: 1 }], { duration: hide + 3000, fill: "both" });
+          }
           pose(m, "jump", side);
           for (const s of path.segs) later(m.delay + s.t0, () => {
             m.seg = s;
