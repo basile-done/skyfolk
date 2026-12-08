@@ -325,6 +325,9 @@ function buildPath(legs, o) {
 }
 // The segment a character is in at time t of its own path.
 const segAt = (segs, t) => segs.find((s) => t >= s.t0 && t < s.t1) || null;
+// The poses whose bells jingle (sparkles at the ankles): stepping, the leap,
+// and the stretch on landing (in fog the bells show before the dancer does).
+const BELL_POSES = ["walk", "leap", "stretch"];
 
 // ---- small helpers
 // A sprite strip in its own clipped window (appended to el), showing frames
@@ -579,7 +582,7 @@ async function troupe(run, S, ctx, plan, side) {
         if (!m.el.isConnected || !m.seg) continue;
         const r = m.el.getBoundingClientRect();
         if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
-        if (m.seg.pose === "walk" || m.seg.pose === "leap") puff(run, r.left + r.width / 2 + (Math.random() - 0.5) * 12, r.bottom - 6, { n: fog ? 2 : 1, spread: 8, colour: "#ffe27a", ms: fog ? 600 : 380 });
+        if (BELL_POSES.includes(m.seg.pose)) puff(run, r.left + r.width / 2 + (Math.random() - 0.5) * 12, r.bottom - 6, { n: fog ? 2 : 1, spread: 8, colour: "#ffe27a", ms: fog ? 600 : 380 });
         else if (m.seg.pose === "mop") puff(run, r.left + r.width / 2 - 6, r.top + 14, { n: 2, spread: 8, colour: "#9ad0ff", ms: 700 });
       }
       if (!(await run.sleep(300))) return;
@@ -632,6 +635,6 @@ defineSeason({
   },
   internals: {
     RU_PAL, HEADS, BODY, LEGS, CAL, BEAR, MUT, PLANTED, FLAG_FRAMES, FIDDLER, RESTER, RESTER_SEAT, LEAVES, POSES, ART, sprites,
-    ribbons, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, FLAG_TOP_H,
+    ribbons, lanterns, leafPlan, flagPlanted, troupePlan, buildPath, segAt, BELL_POSES, FLAG_TOP_H,
   },
 });

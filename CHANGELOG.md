@@ -218,7 +218,8 @@ Fixed:
   the hat, the pose held 1.5 s (it was 0.9 s and a few pixels).
 - **Rusalii:** in fog the dancers no longer fall as faint ghosts through
   the cards: each is unseen as he drops in, his bells sparkle alone for a
-  moment, then he comes out of the mist.
+  moment, then he comes out of the mist (on the lead-up days the bells
+  sparkle as he stretches).
 
 ## 0.2.9
 
