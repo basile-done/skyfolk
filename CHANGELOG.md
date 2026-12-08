@@ -193,6 +193,9 @@ Fixed:
   the rain; the boat at the foot of the page stays whole on screen.
 - **1 Iunie:** the hopscotch's numbers can be read: whole digits 1 to 6,
   one in each box (they were 3 × 4 blobs touching the box lines).
+- **1 Iunie:** on 2 and 3 June the kite stuck on a card keeps its tail: the
+  tail hangs from the kite's bottom tip over the card's edge (it hung
+  apart from the kite).
 
 ## 0.2.9
 

@@ -451,17 +451,27 @@ function caughtFor(run, el, stage, w) {
 }
 // The kite after the day: stuck on a card top, tilted, its tail hanging over
 // the card's right edge (it flutters in the wind). data.taken once fetched.
-function stuckFor(run, el, w) {
-  const S = sprites(), k = S.kite, t = S.tail, r = (58 * Math.PI) / 180;
+// Where its pictures go in the box (px): the kite turned by 58° about a
+// point 60 % down its spine, its bottom tip at the box's right edge, the
+// tail's string starting at that tip. Pure on the two sprites' sizes.
+function stuckLayout(k, t) {
+  const r = (58 * Math.PI) / 180, oy = 0.6 * k.h, d = k.h - 3 - oy; // the tip pixel's centre, below the turning point
   // the turned kite's corner reaches above its picture: the box includes it
-  const over = Math.max(0, Math.ceil(2 - 0.6 * k.h + (k.w / 2) * Math.sin(r) + 0.6 * k.h * Math.cos(r)));
+  const over = Math.max(0, Math.ceil(2 - oy + (k.w / 2) * Math.sin(r) + oy * Math.cos(r)));
+  const w = k.w + 8, ky = over - 2, kx = Math.round(w - 1 - k.w / 2 - d * Math.sin(r));
+  const tip = { x: kx + k.w / 2 + d * Math.sin(r), y: ky + oy + d * Math.cos(r) };
+  const sx = t.w / 2; // the tail's string: the middle of its picture, its top row under the clear ring
+  return { w, h: k.h - 6 + over, over, kx, ky, tx: Math.round(tip.x - sx), ty: Math.round(tip.y - 3), tip, mid: kx + k.w / 2 };
+}
+function stuckFor(run, el, w) {
+  const S = sprites(), k = S.kite, t = S.tail, L = stuckLayout(k, t);
   return run.decorate({
-    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6 + over, inset: 8, sink: 3,
-    data: { el, taken: false },
+    id: "stuck-kite", zone: "top-right", w: L.w, h: L.h, inset: 0, sink: 3,
+    data: { el, taken: false, mid: L.mid },
     pick: (cards, d) => (d.data.taken ? [] : cards.filter((c) => c.el === d.data.el)),
     draw(box) {
-      box.el.innerHTML = frameHtml(t, 0, box.w - 2, box.h - 8, { cls: "tl", style: "transform-origin:50% 0" })
-        + frameHtml(k, 0, 0, over - 2, { cls: "kt", style: "transform:rotate(-58deg);transform-origin:50% 60%" });
+      box.el.innerHTML = frameHtml(t, 0, L.tx, L.ty, { cls: "tl", style: "transform-origin:50% 0" })
+        + frameHtml(k, 0, L.kx, L.ky, { cls: "kt", style: "transform:rotate(-58deg);transform-origin:50% 60%" });
       const tl = box.el.querySelector(".tl");
       run.loop(tl.querySelector("img"), t.w, w.wind ? 400 : 1600, 2);
       if (w.wind) run.fx(tl, [{ transform: "rotate(-18deg)" }, { transform: "rotate(-34deg)" }, { transform: "rotate(-18deg)" }], { duration: 700, iterations: Infinity });
@@ -809,7 +819,7 @@ async function fetchVisit(run, ctx, p) {
   const st = run.ijStuck, w = p.w, look = lookOf(ctx, w);
   const box = st && !st.dead && !st.data.taken ? st.boxes.values().next().value : null, c = box && cardOf(run, st.data.el);
   if (!c) return kitePass(run, ctx, { ...p, kite: "none" });
-  const kx = box.x + box.w / 2;
+  const kx = box.x + st.data.mid; // the kite's middle
   const ok = await visit(run, {
     sprite: kidSprite("kite", w), name: "kite-girl", card: c, side: 1, speed: 80,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [6, -14], glow: 80 }),
@@ -907,7 +917,7 @@ defineSeason({
   },
   internals: {
     ART, sprites, IJ_PAL, KID_UP, kid, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, TAIL_FLAT,
-    STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE,
+    STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE, stuckLayout,
     weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
   },
 });
