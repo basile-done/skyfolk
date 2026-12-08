@@ -55,7 +55,7 @@ New show:
   home, the razor stays shut, and a wolf watches from the edge of the
   trees.
 
-Groundwork for the next holidays (nothing new plays yet):
+Groundwork for the next holidays:
 
 - **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
   Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
@@ -92,6 +92,21 @@ Three more Serbian shows (#85):
   small bells on ribbons round her children's necks; the family walks to a
   small church and comes out with pussy-willow twigs, and the children run
   ahead ringing; the twigs go into a jar by the lamp at dusk.
+
+New holidays:
+
+- **Hanukkah** (United States, regional: Jewish communities), eight days
+  from 25 Kislev, with the eve before: a lamp in a window gains one light
+  each evening, lit from its helper candle, with the dreidel, latkes and a
+  small gift.
+- **Lunar New Year** (United States, regional: Chinese, Vietnamese and
+  Korean Americans), on the first day of the lunar year: the cleaning and
+  the red paper by the door, the reunion dinner on the eve, red envelopes
+  and a lion and a dragon dance on the day, then the visits and lanterns.
+- **Ramazanski bajram** (Serbia, regional: Muslim communities), listed
+  twice, once by each Islamic community's calendar: "Novi Pazar calendar"
+  and "Belgrade calendar". Three days, with two days before: airing the
+  rugs, the baklava, children coming for bajramluk, guests at the table.
 
 Fixed:
 
