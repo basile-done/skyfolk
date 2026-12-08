@@ -143,12 +143,13 @@ const NEST_DONE = 5;
 // snowdrop open (3), two open (4), a snowdrop and a crocus (5), picked:
 // only the leaves left (6). Snowy: a little mound of snow round the stems.
 // A snowdrop hangs from its arched stem: a green cap, a white bell three
-// pixels wide and four tall, a green tip between the outer petals.
+// pixels wide and four tall against the stem (no gap for the outline to
+// fill), a green tip between the outer petals.
 const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
 const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."]);
 const LEAF = inCell([".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."]);
-const BUD = ["..iii.", ".i...i", ".e...i", ".n...i", ".nn..i", ".n...i", ".....i", "....ii", "...eei", "....ii", "...i.i", "...eie"];
-const DROP = ["..iii.", ".i...i", ".e...i", "nnn..i", "nnn..i", "nnn..i", "nin..i", "....ii", "...eei", ".i..ii", ".ii.i.", ".eiei."];
+const BUD = padTo([".iii.", ".e.i.", ".n.i.", ".nni.", ".n.i.", "...i.", "...i.", "...i.", "..ei.", "...ii", "..iie", "..eie"], 6);
+const DROP = padTo([".iii.", ".e.i.", "nnni.", "nnni.", "nnni.", "nini.", "...i.", "...i.", "..ei.", ".i.ii", ".iiie", ".eie."], 6);
 const CROCUS = inCell([".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."]);
 const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [

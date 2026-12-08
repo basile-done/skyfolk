@@ -216,12 +216,13 @@ const CHARMS = [
 // leaves (1), a bud (2), one open (3), two open (4), with a crocus (5), with
 // a violet (6), crocus and violet (7). Snowy: a mound of snow round the stems.
 // A snowdrop hangs from its arched stem: a green cap, a white bell three
-// pixels wide and four tall, a green tip between the outer petals.
+// pixels wide and four tall against the stem (no gap for the outline to
+// fill), a green tip between the outer petals.
 const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
 const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."]);
 const LEAF = inCell([".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."]);
-const BUD = ["..xxx.", ".x...x", ".e...x", ".n...x", ".nn..x", ".n...x", ".....x", "....xx", "...eex", "....xx", "...x.x", "...exe"];
-const DROP = ["..xxx.", ".x...x", ".e...x", "nnn..x", "nnn..x", "nnn..x", "nxn..x", "....xx", "...eex", ".x..xx", ".xx.x.", ".exex."];
+const BUD = padTo([".xxx.", ".e.x.", ".n.x.", ".nnx.", ".n.x.", "...x.", "...x.", "...x.", "..ex.", "...xx", "..xxe", "..exe"], 6);
+const DROP = padTo([".xxx.", ".e.x.", "nnnx.", "nnnx.", "nnnx.", "nxnx.", "...x.", "...x.", "..ex.", ".x.xx", ".xxxe", ".exe."], 6);
 const CROCUS = inCell([".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."]);
 const VIOLET = inCell([".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."]);
 const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
