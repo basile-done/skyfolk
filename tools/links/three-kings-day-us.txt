@@ -1,0 +1,22 @@
+5 Jan, small hours: the grass cut into the shoebox by the child's glow | three-kings-day-us:lead,clear-night,night,rising:1,mild,18
+5 Jan, dawn: the child brings the empty box to the grass | three-kings-day-us:lead,sunny,dawn,mild,20
+5 Jan, morning: the grass snipped, tuft by tuft into the box | three-kings-day-us:lead,sunny,morning,warm,25
+5 Jan, afternoon: the box heaped green and carried off | three-kings-day-us:lead,partlycloudy,afternoon,warm,26
+5 Jan, dusk: the box by the bed, the cup beside it, the child to bed, the three horses | three-kings-day-us:lead,sunny,dusk,mild,22
+5 Jan, evening: the three horses eat the grass, one after another, the window lit | three-kings-day-us:lead,clear-night,night,rising:0,mild,20
+6 Jan, small hours: the child wakes to the presents in the empty box's place | three-kings-day-us:day,clear-night,night,rising:1,mild,19
+6 Jan, dawn: sitting up, the presents found | three-kings-day-us:day,sunny,dawn,mild,20
+6 Jan, morning: a present held up, a look into the empty box | three-kings-day-us:day,sunny,morning,warm,25
+6 Jan, afternoon: the ring cake cut, the tiny figure found | three-kings-day-us:day,partlycloudy,afternoon,warm,27
+6 Jan, dusk: the ring cake, the window lit | three-kings-day-us:day,sunny,dusk,mild,23
+6 Jan, evening: the ring cake by lamplight | three-kings-day-us:day,clear-night,night,rising:0,mild,21
+Snow on the eve: the grass dug out of the snow, then cut | three-kings-day-us:lead,snowy,afternoon,freezing,-3
+Snow at night: snow on the horses' backs, footprints in the caps | three-kings-day-us:lead,snowy,night,rising:0,freezing,-5
+Frost on the eve: the grass white, breath, one slip | three-kings-day-us:lead,sunny,morning,freezing,-4
+Rain on the eve: an umbrella, the grass wet and dark | three-kings-day-us:lead,rainy,afternoon,mild,17
+Storm at dusk: the horses hurry, one bite each | three-kings-day-us:lead,lightning-rainy,dusk,cool,14
+Fog at night: the horses come out of the fog | three-kings-day-us:lead,fog,night,rising:0,cool,10
+Rain on the day: the window streaked, a look out | three-kings-day-us:day,rainy,morning,mild,18
+Heat on the day: the grown-up fans herself at the table | three-kings-day-us:day,sunny,afternoon,hot,33
+Snow on the day: the window misted at the table | three-kings-day-us:day,snowy,afternoon,cold,-1
+Phone: the horses on one card | three-kings-day-us:lead,clear-night,night,rising:0,mild,20
