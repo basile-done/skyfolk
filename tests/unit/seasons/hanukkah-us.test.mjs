@@ -66,6 +66,11 @@ describe("the lamp", () => {
     assert.ok(I.CUPS >= 3, "raised above the eight");
     assert.equal(L[0].replace(/\./g, "").length, 3, "nothing else up there");
   });
+  test("each cup on a post of its own over the bar, apart from the next (an empty lamp reads as a lamp, not a beam on a stand)", () => {
+    const posts = [...L[I.CUPS + 1]].map((ch, x) => (ch !== "." ? x : -1)).filter((x) => x >= 0);
+    assert.deepEqual(posts, [...I.LIGHTS, I.HELPER].sort((a, b) => a - b), "a post under each cup, and the stem");
+    for (const x of I.LIGHTS) assert.equal(cups[x - 1] + cups[x + 1], "..", `the cup at ${x} stands apart`);
+  });
   test("candles: new, lit (a flame over the wick) and burned down; the flame is one still picture", () => {
     assert.deepEqual(I.CANDLE.map((f) => f.map((r) => r[0]).join("")), ["..kccc", "qfkccc", "....kc"]);
     assert.ok(I.CANDLE.every((f) => f.every((r) => r[1] === ".")), "one pixel wide");

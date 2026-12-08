@@ -101,16 +101,17 @@ function house(f) {
   return out(g);
 }
 // The lamp, 29 × 11: the helper candle's cup raised on the stem in the
-// middle (row 0), the eight cups in one row (row 4), the bar under them,
-// the stem and the foot. Candles stand on the cups (drawn on their own).
+// middle (row 0), the eight cups in one row (row 4), each on a post of its
+// own over the bar (rows 5-6: eight holders standing apart, so that even an
+// empty lamp reads as a lamp, never as a beam on a stand), the stem and the
+// foot. Candles stand in the cups (drawn on their own).
 const LIGHTS = [1, 4, 7, 10, 18, 21, 24, 27], HELPER = 14, LAMP_AT = [8, 14], CUPS = 4;
 function lamp() {
   const g = grid(29, 11), [P, H, V] = pen(g);
   H(13, 15, 0, "1"); P(14, 0, "3");
   V(14, 1, 8, "1");
-  for (const x of LIGHTS) { H(x - 1, x + 1, CUPS, "1"); P(x, CUPS, "3"); }
-  H(0, 28, 5, "2");
-  H(13, 15, 6, "1");
+  for (const x of LIGHTS) { P(x, CUPS, "3"); P(x, CUPS + 1, "1"); }
+  H(0, 28, CUPS + 2, "1"); H(1, 27, CUPS + 3, "2");
   H(10, 18, 9, "1"); H(9, 19, 10, "2");
   return out(g);
 }
@@ -226,17 +227,79 @@ async function swap(run, d, key, v, ms = 500) {
   await Promise.all(fades);
   return !d.dead && !run.dead;
 }
-// The window's card, kept for the window; the lamp as the sequence opens.
+// Text and icons on the view (viewport rects): what a thing standing on a
+// card must leave readable on the card above it (its title, its value).
+const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
+function inkRects(run, root) {
+  const out = [], stack = [root || document.body], r = document.createRange();
+  for (let seen = 0; stack.length && seen < 8000; seen++) {
+    const n = stack.pop();
+    if (n.nodeType === 3) {
+      if (!n.data.trim()) continue;
+      r.selectNodeContents(n);
+      for (const b of r.getClientRects()) if (b.width && b.height) out.push(b);
+      continue;
+    }
+    if (n.nodeType !== 1 && n.nodeType !== 11) continue;
+    const tag = n.localName;
+    if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
+    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
+    if (n.shadowRoot) stack.push(n.shadowRoot);
+    for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
+  }
+  return out;
+}
+// Shares 0 … 1 of a span in n steps, from the left, the right or the middle out.
+function spotOrder(n, from) {
+  const ts = [...Array(n + 1).keys()].map((k) => k / n);
+  return from === "right" ? ts.reverse() : from === "mid" ? ts.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5)) : ts;
+}
+// The first place, in the order of the cards in list (on each from the
+// left, from the right with o.from "right", from the middle out with "mid"),
+// where a w × h box standing on a card (sunk o.sink px, o.inset px in from
+// its sides) covers no text or icon; else the least covered one. o.avoid:
+// [{ el, l, r }], spans of a card already taken. → { el, at (the box's
+// middle as a share of the card's width), cover, l, r }, or null.
+function clearSpot(run, list, w, h, o = {}) {
+  const inset = o.inset || 0, sink = o.sink || 0, pad = 3, ink = list.length ? inkRects(run, DECOR.forDecor(run.owner).root) : [];
+  let best = null;
+  for (const c of list) {
+    const span = c.width - 2 * inset - w, y0 = c.top + sink - h - pad, y1 = c.top + sink;
+    if (span < 0) continue;
+    const n = Math.max(2, Math.round(span / 8));
+    for (const t of spotOrder(n, o.from)) {
+      const x0 = c.left + inset + span * t, x1 = x0 + w;
+      if ((o.avoid || []).some((a) => a.el === c.el && x0 < a.r + 8 && x1 > a.l - 8)) continue;
+      let cover = 0;
+      for (const b of ink) {
+        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
+        if (dx > 0 && dy > 0) cover += dx * dy;
+      }
+      if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover, l: x0, r: x1 };
+      if (!cover) return best;
+    }
+  }
+  return best;
+}
+// The window's card, kept for the window, and its place on it: one of the
+// first cards as pickCard would choose them (wide enough, with room above
+// it), where the house front leaves the text of the card above readable;
+// the lamp as the sequence opens.
 const NEED = 170, SMALL = 110;
 function windowOn(run, S, P) {
   const H = run.hk, state = stateOf(P);
   if (H.win && !H.win.dead && firstBox(H.win)) return H.win;
   if (H.win && !H.win.dead) DECOR.retire(H.win);
-  const cards = DECOR.forDecor(run.owner), o = { room: 70, own: ownCard(run) };
-  const card = pickCard(cards, NEED, o) || pickCard(cards, SMALL, o);
-  if (!card) return (H.win = null);
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run);
+  const fit = (need) => byTop(cards, (c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
+  const roomy = (c) => (c.room != null ? c.room : c.top - KEEP.y) >= 70, wide = fit(NEED), first = [...wide.filter(roomy), ...wide.filter((c) => !roomy(c))];
+  const mix = [...first.slice(0, 4).sort(() => Math.random() - 0.5), ...first.slice(4)], o = { sink: 2, from: "mid" };
+  const a = clearSpot(run, mix, S.house.w, S.house.h, { ...o, inset: 36 }); // room beside it for the family
+  const b = (!a || a.cover) && clearSpot(run, fit(SMALL).filter((c) => c.width < NEED), S.house.w, S.house.h, { ...o, inset: 4 });
+  const at = b && (!a || b.cover < a.cover) ? b : a;
+  if (!at) return (H.win = null);
   H.win = run.decorate({
-    id: "window", zone: "centre-top", inset: 4, sink: 2, w: S.house.w, h: S.house.h, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, data: { ...state, el: card.el },
+    id: "window", zone: "centre-top", at: at.at, inset: 4, sink: 2, w: S.house.w, h: S.house.h, pick: onCardEl(at.el), grow: fadeIn, leave: fadeOut, data: { ...state, el: at.el },
     draw: (box) => { box.el.innerHTML = SLOTS.map((k) => slotHtml(S, k, box.data)).join(""); },
   });
   return H.win;

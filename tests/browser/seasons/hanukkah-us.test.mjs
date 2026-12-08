@@ -36,8 +36,9 @@ describe("Hanukkah", () => {
     await until(p, () => __lamp() && __n(1) === 4, null, 15000);
     assert.deepEqual(await p.evaluate(() => __lamp().lights), [0, 0, 0, 0, 1, 1, 1, 1]);
     await until(p, () => __lamp().helper === 2 || !!document.querySelector('[data-slot="hand"] img'), null, 15000);
-    await until(p, () => __lamp().lights[4] === 2, null, 15000);
-    assert.equal(await p.evaluate(() => __lamp().lights[7]), 1, "the newest (left) lit first");
+    // the lamp as it is the moment the newest light is lit, read in the same poll
+    const first = await (await until(p, () => { const l = __lamp(); return l && l.lights[4] === 2 && l.lights; }, null, 15000)).jsonValue();
+    assert.equal(first[7], 1, "the newest (left) lit first");
     await until(p, () => __n(2) === 4 && __lamp().helper === 2, null, 20000);
     assert.equal(await p.evaluate(() => { const g = T.decor("window").pop().querySelector(".glow"); return g && getComputedStyle(g).animationName; }), "none");
     await until(p, () => __seen("passer").length === 1, null, 30000);
