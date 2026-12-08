@@ -39,7 +39,7 @@ download.
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
 
-Groundwork for the next holidays (nothing new plays yet):
+Groundwork for the next holidays:
 
 - **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
   Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
