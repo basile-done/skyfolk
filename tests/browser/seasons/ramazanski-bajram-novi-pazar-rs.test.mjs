@@ -126,11 +126,13 @@ describe("Ramazanski bajram", () => {
     assert.equal(await p.evaluate(() => !!T.decor("bajram-house")[0]), false);
   }, { mode: "window", cfg: cfg("day:1", { condition: "sunny", phase: "afternoon" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
 
+  // the entry (the Belgrade calendar) is due on the same days and takes turns
+  // with the show, from a random start: switched off here, so the show plays
   h.test("on its real date, switched on: 9 March 2027, the first day", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, ID, null, "day", 0]);
     await until(p, () => __seen("guest").length >= 1, null, 30000);
-  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-03-09", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
+  }, { mode: "window", cfg: { ...ON, shows: { ...ON.shows, holidays: { [ID]: true, [ENTRY]: false } }, preview: { date: "2027-03-09", condition: "cloudy", phase: "afternoon" } }, timeout: 60000 });
 
   h.test("the entry: #sf_preview=ramazanski-bajram-beograd-rs:day plays this show's code from this show's file, with the entry's ctx", async (p) => {
     await until(p, () => !!(sfTest.SHOW.run && sfTest.SHOW.run.ctx), null, 20000);

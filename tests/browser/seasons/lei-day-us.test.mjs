@@ -37,6 +37,8 @@ const install = (p) => p.evaluate(() => {
     const t = an.effect.getTiming(), per = 2 * t.duration;
     return ((an.currentTime - document.timeline.currentTime) % per + per) % per;
   }));
+  // the sway's period, to compare two phases round the wrap (just under the period and just over 0 are the same step)
+  window.__period = (id) => { const an = T.decor(id).flatMap((b) => [...b.querySelectorAll(".ld-sw")])[0].getAnimations()[0]; return 2 * an.effect.getTiming().duration; };
 });
 // once the guest wears the lei, the visitor who gave it is bare from then on
 const giverBare = async (p) => {
@@ -118,7 +120,8 @@ describe("Lei Day", () => {
     assert.equal(before.filter((v) => v != null).length, 6, "all six sway");
     await until(p, () => __in("lei-rail", ".ld-rib") === 1, null, 30000);
     const after = await p.evaluate(() => __phases("lei-rail"));
-    for (let k = 0; k < 6; k++) assert.ok(Math.abs(after[k] - before[k]) < 40, `lei ${k}: ${before[k]} then ${after[k]}`);
+    const per = await p.evaluate(() => __period("lei-rail"));
+    for (let k = 0; k < 6; k++) { const d = Math.abs(after[k] - before[k]) % per; assert.ok(Math.min(d, per - d) < 40, `lei ${k}: ${before[k]} then ${after[k]}`); }
   }, { mode: "window", cfg: cfg("day", { condition: "windy", phase: "afternoon" }), timeout: 120000 });
 
   h.test("dusk: two dancers and two musicians, a lamp lit", async (p) => {
