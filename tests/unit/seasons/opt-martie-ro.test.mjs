@@ -172,6 +172,8 @@ describe("8 Martie: sprites", () => {
       assert.notDeepEqual(f[DROOP], f[OPEN]);
       assert.ok(FLOWERS_SNOW[i].every((g) => has(g, "n")), `kind ${i}: snow`);
       assert.ok(FLOWERS_SNOW[i].every((g) => g[11].startsWith("nn")), `kind ${i}: a mound round the stem`);
+      // Every flower past the sprout wears a hat a still can show: 3 white pixels or more over its head (was 1–2).
+      assert.ok(FLOWERS_SNOW[i].slice(1).every((g) => g.slice(0, 6).join("").split("n").length - 1 >= 3), `kind ${i}: a snow hat on each head`);
     }
   });
   test("a closed tulip is not an open one: a slim pointed egg, 3 wide with a darker fold, against the 5-wide cup", () => {
