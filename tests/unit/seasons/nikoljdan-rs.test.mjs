@@ -41,7 +41,7 @@ describe("nikoljdan-rs on the calendar", () => {
     assert.deepEqual(S.region, ["nationwide"]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Nikoljdan");
-    assert.equal(S.since, "0.2.9");
+    assert.equal(S.since, "0.3.0");
     assert.deepEqual(S.aka, ["Никољдан", "Sveti Nikola", "Свети Никола"]);
   });
   test("through the card, on its own dates only", () => {
