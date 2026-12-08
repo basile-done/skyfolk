@@ -1,4 +1,4 @@
-// leidens-ontzet-nl: Leidens Ontzet (Zuid-Holland, Leiden; 3 Oct with its eve: on the eve at dusk a flat-bottomed boat brings townsfolk up the canal to the long street table, where a neighbour ladles orange hutspot from a big pot; at night a child lifts the lid of an iron pot left by a dead fire in an empty camp, still steaming; on the day a queue at the weigh-house at dawn, each leaving with a herring and a white loaf, and the carousel at the fair from the afternoon; rain lets the water rise in the canal and round the camp, wind sends a gust)
+// leidens-ontzet-nl: Leidens Ontzet (Zuid-Holland; 3 Oct with its eve: on the eve at dusk a flat-bottomed boat brings townsfolk up the canal to the long street table, where a neighbour ladles orange hutspot from a big pot; at night a child lifts the lid of an iron pot left by a dead fire in an empty camp, still steaming; on the day a queue at the weigh-house at dawn, each leaving with a herring and a white loaf, and the carousel at the fair from the afternoon; rain lets the water rise in the canal and round the camp, wind sends a gust)
 //
 // The relief of Leiden on 3 October, kept in the town every year. Each
 // sequence is one scene on one card: its decorations (the canal and the
@@ -273,19 +273,26 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// The day: the small hours are still the night of 2 to 3 October (the
-// camp); the weigh-house at dawn and in the morning; the fair from the
-// afternoon. The eve plays at dusk (the boat, then the table) and at night (the camp).
-const DAY_OF = ["camp", "waag", "waag", "fair", "fair", "fair"];
+// The eve: at dusk the boat, then the table; in the evening the table opens
+// the window, then the camp; its small hours (the night of 1 to 2 October)
+// keep the table. The day: the small hours are still the night of 2 to 3
+// October (the camp opens, then the queue at the weigh-house); the
+// weigh-house at dawn and in the morning; the fair from the afternoon.
+const DAY_OF = ["waag", "waag", "waag", "fair", "fair", "fair"];
 function sceneOf(ctx) {
-  const c = cell(ctx);
-  if (ctx.part === "lead") return c === 0 || c === 5 ? "camp" : "hutspot";
-  return DAY_OF[c];
+  if (ctx.part === "lead") return ctx.phase === "night" && evening(ctx) ? "camp" : "hutspot";
+  return DAY_OF[cell(ctx)];
+}
+// the opener plays first: the boat at dusk (each time, inside the table's
+// scene); the table, the camp once a window before the scene
+function openerOf(ctx, scene) {
+  if (ctx.part === "lead") return ctx.phase === "dusk" ? "boats" : scene === "camp" ? "hutspot" : null;
+  return cell(ctx) === 0 ? "camp" : null;
 }
 function plan(ctx) {
   const f = ctx.family, scene = sceneOf(ctx), wind = windOf(ctx);
   return {
-    scene, opener: scene === "hutspot" ? "boats" : null,
+    scene, opener: openerOf(ctx, scene),
     flood: f === "rain" || f === "storm", gust: wind >= 2, still: WILD(f),
     lit: lampsLit(ctx), slip: !!LOOKS.of(ctx).slip,
   };
@@ -333,23 +340,8 @@ async function leave(X, a, dir) {
   if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
   return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
 }
-// a walk along the scene's card; on ice the one slip of the scene on a long walk
-async function walkTo(X, a, x) {
-  const { C, L, run } = X, d = Math.sign(x - a.x) || a.d;
-  if (X.slip && Math.abs(x - a.x) > 90) {
-    X.slip = false;
-    await $(C.walk(a, L, a.x + d * 40));
-    C.pose(a, 5, d);
-    const x0 = a.x;
-    a.x = onLeg(L, x0 + d * 30);
-    puff(run, x0, L.y - 1, { n: 6, spread: 12, colour: "#eef3fb", dx: -d * 8, ms: 600 });
-    run.fx(a.el.sq, [0, -10, 8, -6, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 900, easing: "ease-in-out" });
-    await $(C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)"));
-    await $(C.wait(300));
-  }
-  await $(C.walk(a, L, onLeg(L, x)));
-  return true;
-}
+// a walk along the scene's card; on ice the one slip of the scene on a long walk (walkRoute's)
+const walkTo = (X, a, x) => $(walkRoute(X.C, [X.L], { a, g: 0 }, 0, x, { slip: () => X.slip && !(X.slip = false) }));
 // steam off a pot: a few soft puffs rising
 function steam(X, p, n = 3) {
   if (!p) return;
@@ -373,8 +365,9 @@ function scene(X0, act) {
 const SCENES = {
   // the eve at dusk: the boat comes up the canal and the two aboard step off
   // to the long table, where the neighbour ladles hutspot into their bowls
+  // (by night, and on a narrow card, the table without the canal)
   hutspot: (X0) => scene(X0, async (X) => {
-    const { C, S, P, run, card, s, L } = X, canal = card.width >= CANAL_MIN, T = S.tafel;
+    const { C, S, P, run, card, s, L } = X, canal = P.opener === "boats" && card.width >= CANAL_MIN, T = S.tafel;
     const cw = canal ? Math.min(220, Math.round(card.width * 0.48)) : 0, ut = canal ? cw + 20 + T.w / 2 : Math.max(T.w / 2 + 48, card.width - T.w / 2 - 36);
     const tab = deco(X, "tafel", T, ut, { f: P.lit ? 1 : 0 }, (box) => {
       const D = box.data, lx = s > 0 ? 25 * 2 + 1 : T.w - 25 * 2 - 1;
@@ -404,17 +397,18 @@ const SCENES = {
         bt.y = yb(lv);
       }
       rock.cancel();
-      C.pose(bt, 2, s);
       const ua = u1 - bt.w / 2 + (BOAT_SEAT + 1) * 2, uc = u1 - bt.w / 2 + (BOAT_POLE + 1) * 2;
       await Promise.all([appear(X, A, at(X, ua), s, 400, bt.y - 6), appear(X, B, at(X, uc), s, 400, bt.y - 6)]);
+      C.pose(bt, 2, s);
       await $(Promise.all([C.jump(A, at(X, ua + 14), L.y, 10), C.jump(B, at(X, uc + 12), L.y, 10)]));
       C.land(A, L); C.land(B, L);
     } else {
-      await $(C.drop(A, L, at(X, 26), s));
-      await $(C.drop(B, L, at(X, 14), s));
+      await $(C.drop(B, L, at(X, 26), s));
+      await $(C.drop(A, L, at(X, 14), s));
     }
-    await Promise.all([walkTo(X, A, at(X, g1)), C.wait(300).then((ok) => ok && walkTo(X, B, at(X, g2)))]);
-    for (const g of [A, B]) {
+    // the poler, ahead, to the place by the table; the one seated behind
+    await Promise.all([walkTo(X, B, at(X, g1)), C.wait(300).then((ok) => ok && walkTo(X, A, at(X, g2)))]);
+    for (const g of [B, A]) {
       await hold(X, g, FF.reach, 500, s);
       C.pose(g, FF.bowl, s);
       await hold(X, buur, BF.dip, 600, -s);
@@ -425,12 +419,12 @@ const SCENES = {
       steam(X, artPt(X, tab, T, POT_AT), 2);
       await $(C.wait(300));
     }
-    await $(C.hold([[A, [FF.eat, FF.full], s], [B, [FF.full, FF.eat], s]], 2600, 420));
+    await $(C.hold([[A, [FF.eat, FF.full], s], [B, [FF.full, FF.eat], s]], 1800, 420));
     nod(run, A); nod(run, B);
     await hold(X, buur, BF.wave, 1200, -s);
     C.pose(buur, BF.stand, -s);
     A.carry = FF.carryBowl; B.carry = FF.carryBowl;
-    await $(Promise.all([leave(X, B, -s), C.wait(300).then((ok) => ok && leave(X, A, -s))]));
+    await $(Promise.all([leave(X, A, -s), C.wait(300).then((ok) => ok && leave(X, B, -s))]));
     await $(C.wait(800));
     return $(leave(X, buur, s));
   }),
@@ -445,7 +439,8 @@ const SCENES = {
     await $(C.drop(kid, L, at(X, 20), s));
     if (P.flood) frame((level = 1), 0);
     await walkTo(X, kid, at(X, ukid));
-    if (P.gust) gust(X, artPt(X, kamp, K, [26, 11]).x, L.y - 8, LO_PAL.A, 12);
+    const ash = artPt(X, kamp, K, [26, 11]);
+    if (P.gust && ash) gust(X, ash.x, L.y - 8, LO_PAL.A, 12);
     await hold(X, kid, KF.stand, 700, s);
     await hold(X, kid, KF.bend, 700, s);
     await frame(level, 1);
@@ -473,7 +468,8 @@ const SCENES = {
     });
     const q0 = uw - Wg.w / 2 - 10, Q = [q0, q0 - 32, q0 - 64].map((u) => Math.max(20, u));
     const line0 = ["folkB", "folkA", "folkC"].map((k) => actor(X, k));
-    for (let i = 0; i < 3; i++) { await $(C.drop(line0[i], L, at(X, Q[i]), s)); await $(C.wait(250)); }
+    // they walk the queue in from the card's end, one after the other
+    await $(Promise.all(line0.map((a, i) => C.wait(i * 900).then((ok) => ok && C.drop(a, L, at(X, 14), s)).then((ok) => ok && walkTo(X, a, at(X, Q[i]))))));
     const queue = [...line0];
     while (queue.length) {
       const a = queue[0];
@@ -542,7 +538,10 @@ function stroll(X0) {
 
 // ---- one sequence: one scene on one card
 async function show(run, ctx) {
-  const S = sprites(), st = run.lo || (run.lo = { seq: 0, last: null }), P = plan(ctx), side = st.seq++ % 2 ? -1 : 1;
+  const S = sprites(), st = run.lo || (run.lo = { seq: 0, last: null, done: {} }), side = st.seq++ % 2 ? -1 : 1;
+  // the window's opener (the table, the camp) plays once first, unless it has played already
+  const P0 = plan(ctx), key = SCENES[P0.opener] && !st.done[P0.opener] ? P0.opener : P0.scene, P = { ...P0, scene: key };
+  st.done[key] = true;
   const X0 = { run, S, ctx, P, side, s: side, look: LOOKS.of(ctx), decos: [] };
   if (!(await run.settle(1500))) return;
   const card = sceneCard(run, P, st);
@@ -562,7 +561,7 @@ defineSeason({
   since: "0.3.0",
   cultures: ["netherlands"],
   date: DATE.fixed(10, 3),
-  region: ["Zuid-Holland", "Leiden"],
+  region: "Zuid-Holland",
   parts: { lead: { days: 1, phases: ["dusk", "night"] }, after: { days: 0 } },
   play: show,
   art: ART,

@@ -1,15 +1,14 @@
 2 Oct, dusk: the boat comes up the canal, the two step off to the long table, hutspot ladled into their bowls | leidens-ontzet-nl:lead,partlycloudy,dusk,14
 2 Oct, dusk, rain: the canal rises twice and lifts the boat; umbrellas | leidens-ontzet-nl:lead,rainy,dusk,12
 2 Oct, dusk, windy: spray blown off the canal, the boat rocks | leidens-ontzet-nl:lead,windy,dusk,13
-2 Oct, evening: a child lifts the lid of the iron pot by the dead fire in the empty camp, steam rises | leidens-ontzet-nl:lead,clear-night,night,rising:0,11
+2 Oct, evening: the table first, then a child lifts the lid of the iron pot by the dead fire in the empty camp, steam rises | leidens-ontzet-nl:lead,clear-night,night,rising:0,11
 2 Oct, evening, storm: the water creeps round the camp, a gust blows the ash, the child hurries | leidens-ontzet-nl:lead,lightning-rainy,night,rising:0,12
-3 Oct, small hours: the camp, the same night | leidens-ontzet-nl:day,clear-night,night,rising,9
+3 Oct, small hours: the camp, the same night, then the queue at the weigh-house | leidens-ontzet-nl:day,clear-night,night,rising,9
 3 Oct, dawn: the queue at the weigh-house, a herring and a white loaf each | leidens-ontzet-nl:day,partlycloudy,dawn,rising,9
 3 Oct, morning, fog: the weigh-house lit, a glow about the queue | leidens-ontzet-nl:day,fog,morning,rising,10
 3 Oct, afternoon: the carousel turns, the child rides two rounds, the parent waves | leidens-ontzet-nl:day,sunny,afternoon,17
 3 Oct, evening: the carousel lit | leidens-ontzet-nl:day,clear-night,night,rising:0,12
 3 Oct, afternoon, storm: the carousel stands still, no ride | leidens-ontzet-nl:day,lightning-rainy,afternoon,14
 3 Oct, afternoon, snow: snow on caps and cards | leidens-ontzet-nl:day,snowy,afternoon,freezing,-2
-3 Oct, morning, ice: a slip on the way to the queue | leidens-ontzet-nl:day,sunny,morning,rising,freezing,-3
+3 Oct, morning, ice: a slip as the queue walks in | leidens-ontzet-nl:day,sunny,morning,rising,freezing,-3
 3 Oct, afternoon, hot: sunglasses | leidens-ontzet-nl:day,sunny,afternoon,hot,32
-2 Oct, dusk, phone: the table, without the canal on a narrow card | leidens-ontzet-nl:lead,partlycloudy,dusk,14

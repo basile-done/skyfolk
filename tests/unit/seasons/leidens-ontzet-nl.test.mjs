@@ -1,8 +1,9 @@
-// Leidens Ontzet (Zuid-Holland, Leiden; 3 October with its eve): the
+// Leidens Ontzet (Zuid-Holland; 3 October with its eve): the
 // calendar (the eve on 2 October at dusk and at night only, the day on the
 // 3rd, Dierendag on the 4th), the scene for each part and time of day (the
-// boat and the hutspot table at dusk on the eve, the empty camp at night and
-// in the small hours of the 3rd, the weigh-house at dawn and in the morning,
+// boat and the hutspot table at dusk on the eve, the table opening the
+// eve's evening before the empty camp, the camp opening the small hours of
+// the 3rd before the weigh-house, the weigh-house at dawn and in the morning,
 // the fair from the afternoon), the weather's choices (the flood in rain and
 // storm, the gust in wind, the carousel still in wild weather), and the
 // sprite rules (no flame in the camp, the herring and the loaf in hand, the
@@ -41,13 +42,13 @@ describe("Leidens Ontzet on the calendar", () => {
       assert.deepEqual(beat(y, 10, 4, both), ["dierendag-nl", "day", 0]);
     }
   });
-  test("the facts: fixed 3 Oct, an eve at dusk and night, no afterglow, the Netherlands, Zuid-Holland and Leiden (a regional holiday), snow caps, its name", () => {
+  test("the facts: fixed 3 Oct, an eve at dusk and night, no afterglow, the Netherlands, Zuid-Holland (a regional holiday, by province), snow caps, its name", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 10, 3]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.deepEqual(S.parts.lead.phases, ["dusk", "night"]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.deepEqual(S.region, ["Zuid-Holland", "Leiden"]);
+    assert.deepEqual(S.region, ["Zuid-Holland"]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Leidens Ontzet");
   });
@@ -60,16 +61,16 @@ describe("Leidens Ontzet on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("the eve: the boat and the table at dusk, the camp at night (the evening and the small hours)", () => {
-    const lead = (phase, rising) => I.plan(ctx({ part: "lead", phase, rising }));
-    assert.deepEqual([lead("dusk", false).opener, lead("dusk", false).scene], ["boats", "hutspot"]);
-    assert.equal(lead("night", false).scene, "camp");
-    assert.equal(lead("night", true).scene, "camp");
-    assert.equal(lead("night", null).scene, "camp");
+  test("the eve: the boat and the table at dusk, the table then the camp in the evening, the table alone in its small hours (the night of 1 to 2 October)", () => {
+    const lead = (phase, rising) => { const p = I.plan(ctx({ part: "lead", phase, rising })); return [p.opener, p.scene]; };
+    assert.deepEqual(lead("dusk", false), ["boats", "hutspot"]);
+    assert.deepEqual(lead("night", false), ["hutspot", "camp"]);
+    assert.deepEqual(lead("night", null), ["hutspot", "camp"], "unknown counts as the evening");
+    assert.deepEqual(lead("night", true), [null, "hutspot"]);
   });
-  test("the day: the camp in the small hours, the weigh-house at dawn and in the morning, the fair from the afternoon", () => {
-    assert.deepEqual(cells().map((c) => I.plan(c).scene), ["camp", "waag", "waag", "fair", "fair", "fair"]);
-    assert.ok(cells().every((c) => I.plan(c).opener === null));
+  test("the day: the camp then the weigh-house in the small hours, the weigh-house at dawn and in the morning, the fair from the afternoon", () => {
+    assert.deepEqual(cells().map((c) => I.plan(c).scene), ["waag", "waag", "waag", "fair", "fair", "fair"]);
+    assert.deepEqual(cells().map((c) => I.plan(c).opener), ["camp", null, null, null, null, null]);
     assert.deepEqual(Object.keys(I.SCENES).sort(), ["camp", "fair", "hutspot", "waag"], "every scene played is written, and every scene written is played");
   });
   test("the weather: the flood in rain and storm, the gust in wind and storm, the carousel still in wild weather, lamps from dusk and in fog, the slip on ice", () => {
@@ -84,6 +85,7 @@ describe("the story", () => {
     for (const part of ["lead", "day"]) for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ part, family: f, condition: cond, band })) {
       const P = I.plan(c);
       assert.ok(I.SCENES[P.scene], `${part} ${f} ${band} ${c.phase}`);
+      assert.ok(P.opener === null || P.opener === "boats" || I.SCENES[P.opener], `${part} ${f} ${band} ${c.phase}: opener`);
       assert.ok(I.NEED[P.scene]);
     }
   });

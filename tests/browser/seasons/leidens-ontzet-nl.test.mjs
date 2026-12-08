@@ -1,6 +1,6 @@
 // Leidens Ontzet on the mock dashboard: the eve at dusk (the boat comes up
 // the canal, the hutspot ladled into the two bowls), the canal rising in the
-// rain, the empty camp at night (the lid lifted) and the water round it in a
+// rain, the table then the empty camp at night (the lid lifted) and the water round it in a
 // storm, the weigh-house at dawn (the herring and the loaf handed out), the
 // carousel in the afternoon (the child aboard) and standing still in a
 // storm, a phone (the table without the canal), no cards, and the real
@@ -63,14 +63,16 @@ describe("Leidens Ontzet", () => {
     await until(p, () => __seen("folk").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
   }, { mode: "window", cfg: cfg("lead", { condition: "rainy", phase: "dusk" }), query: { cols: "1" }, timeout: 90000 });
 
-  h.test("the eve at night: a child in the empty camp lifts the iron pot's lid and puts it back", async (p) => {
+  h.test("the eve at night: the table opens the evening (no canal), then a child in the empty camp lifts the iron pot's lid and puts it back", async (p) => {
     await install(p);
-    await until(p, () => __decoF("kamp", "kamp") === 0 && __seen("kind").length === 1, null, 20000);
+    await until(p, () => !!T.decor("tafel")[0] && __seen("buur").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => T.decor("canal").length), 0, "no boat by night");
+    await until(p, () => __decoF("kamp", "kamp") === 0 && __seen("kind").length === 1, null, 60000);
     const r = await p.evaluate(() => __watch(16000, "kamp", "kamp", [], "kind"));
     assert.deepEqual(r.frames.slice(0, 3), [0, 1, 0]);
     const KF = await p.evaluate(() => sfTest.season("leidens-ontzet-nl").internals.KF);
     assert.ok(r.body.includes(KF.lidUp) && r.body.includes(KF.lidOut), `${r.body}`);
-  }, { mode: "window", cfg: cfg("lead", { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("lead", { condition: "clear-night", phase: "night", rising: false }), timeout: 150000 });
 
   h.test("the camp in a storm: the water creeps round it, level by level", async (p) => {
     await install(p);

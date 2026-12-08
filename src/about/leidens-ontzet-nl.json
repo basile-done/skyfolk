@@ -1,28 +1,28 @@
 {
   "id": "leidens-ontzet-nl",
-  "summary": "Leidens Ontzet, 3 October, is Leiden's yearly feast for the end of the siege of 1574, when a storm in the night of 2 October drove the flood up to the walls and boats brought herring and white bread into the starving town. On the eve hutspot, a mash of carrot and onion, is eaten in the street; on the day herring and white bread are handed out at the weigh-house and a fair runs all day. Many in Leiden take the day off.",
+  "summary": "Leidens Ontzet, 3 October, is Leiden's yearly feast for the end of the siege of 1574, when a storm drove the flood up to the walls and boats brought herring and white bread into the starving town. On the eve hutspot, a mash of carrot and onion, is eaten in the street; on the day herring and white bread are handed out at the weigh-house and a fair runs all day. Many in Leiden take the day off.",
   "days": [
     {
       "match": { "part": "lead" },
       "title": "2 October, the eve",
-      "phases": { "dusk": ["boats", "hutspot"], "night": "camp" }
+      "phases": { "small": "hutspot", "dusk": ["boats", "hutspot"], "night": ["hutspot", "camp"] }
     },
     {
       "match": { "part": "day" },
       "title": "3 October, the relief",
-      "phases": { "small": "camp", "dawn": "waag", "morning": "waag", "afternoon": "fair", "dusk": "fair", "night": "fair" }
+      "phases": { "small": ["camp", "waag"], "dawn": "waag", "morning": "waag", "afternoon": "fair", "dusk": "fair", "night": "fair" }
     }
   ],
   "scenes": {
     "boats": "A flat-bottomed boat comes up a canal along a card, one of the two aboard pushing a punting pole; it stops by the long table and both step off. One source has boats with townspeople aboard come up the canal on the evening of the 2nd, as the relief came by water in 1574. The two aboard are plain townspeople.",
-    "hutspot": "A neighbour stands by a long table in the street with a big pot of orange hutspot and ladles it into the bowls of the two who came by boat; they eat it standing, and the neighbour waves them off. Hutspot is eaten in the street on the evening of the 2nd. On a narrow card the table plays without the canal.",
+    "hutspot": "A neighbour stands by a long table in the street with a big pot of orange hutspot and ladles it into the bowls of two townspeople; they eat it standing, and the neighbour waves them off. Hutspot is eaten in the street on the evening of the 2nd. At dusk the two come by boat. By night the table plays once before the camp, and alone before dawn on the 2nd, without the canal, as on a narrow card.",
     "camp": "By night a child walks into an empty camp, a ring of stones with cold ash and an iron pot beside it, lifts the lid, finds it steaming, and puts it back. One source tells the legend: in the abandoned camp a boy found a pot of hutspot still warm. The show plays it on the night of the eve and in the small hours of the 3rd, the same night.",
-    "waag": "Three townspeople queue at the hatch of the weigh-house. Each holds up a ticket and is handed a herring and a small white loaf, then walks off with them. Early on the 3rd herring and white bread are handed out free at the weigh-house to those who registered for them, as boats brought herring and white bread into the hungry town in 1574.",
-    "fair": "A carousel turns at the fair, its lamps lit from dusk. A parent and a child come to it; the child rides two rounds while the parent waves, then they go. The fair runs all day on the 3rd. The parade and the fireworks that close the day are left out."
+    "waag": "Three townspeople queue at the hatch of the weigh-house. Each holds up a ticket and is handed a herring and a small white loaf, then walks off with them. Early on the 3rd herring and white bread are handed out free at the weigh-house to those who registered for them, as boats brought herring and white bread into the hungry town in 1574. In the small hours of the 3rd the queue follows the camp.",
+    "fair": "A carousel turns at the fair, its lamps lit from dusk. A parent and a child come to it; the child rides two rounds while the parent waves, then they go. The fair runs all day on the 3rd."
   },
   "weather": {
-    "partly": "On a windy day a gust replays the storm of that night: spray off the canal, ash off the dead fire, leaves past the carousel.",
-    "rain": "In rain everyone carries an umbrella and the storm of that night is replayed: the canal rises twice and lifts the boat, and the water creeps round the camp.",
+    "partly": "On a windy day a gust replays the storm: spray off the canal, ash off the dead fire, leaves past the carousel.",
+    "rain": "In rain everyone carries an umbrella and the storm is replayed: the canal rises twice and lifts the boat, and the water creeps round the camp.",
     "storm": "In a storm everyone hurries, the water rises in the canal and round the camp, a gust blows across, and the carousel stands still.",
     "exceptional": "In exceptional weather everyone hurries and the carousel stands still: the child does not ride.",
     "snow": "In snow it settles on caps, scarves and the cards.",
