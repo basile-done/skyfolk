@@ -106,11 +106,10 @@ describe("the story", () => {
   });
   test("the fireworks: red, white and blue one at a time, then one in all three; small, under the strip, above a lower strip", () => {
     assert.deepEqual(I.BURSTS, [["R"], ["W"], ["B"], ["R", "W", "B"]]);
-    assert.ok(I.RADIUS <= 70 && I.REACH <= 90, "a small burst");
+    assert.ok(I.BURSTS.flat().every((c) => /^#[0-9a-f]{6}$/i.test(I.SPARK[c])), "every colour is #rrggbb for the family");
+    assert.ok(I.RADIUS <= 62 && I.REACH <= 90, "a small burst, inside the family's radius");
     assert.equal(I.burstRadius(1280), I.RADIUS, "full size on a desktop");
     assert.ok(I.burstRadius(390) < 55, "smaller on a phone");
-    assert.equal(I.RINGS.length, 2, "two rings");
-    assert.equal(I.SPARKS_PER_BURST, I.RINGS.reduce((a, g) => a + 2 * g.n, 0), "a head and a tail per spark");
     const wide = I.burstBand({ y: 60, floor: Infinity }, 800, I.REACH);
     assert.ok(wide[1] - wide[0] >= 800 * 0.3, "a tall band: bursts open at different heights");
     const b = I.burstBand({ y: 80, floor: Infinity }, 800, I.REACH);

@@ -179,8 +179,11 @@ describe("which season plays (seasonFor)", () => {
   test("the shipped seasons include craciun-ro (dated) and snowman (a weather moment), in file order", () => {
     assert.equal(T.season("craciun-ro").kind, "date");
     assert.equal(T.season("snowman").kind, "weather");
-    const ids = T.SEASONS.map((s) => s.id);
-    assert.deepEqual(ids, ids.slice().sort(), "sorted by file name");
+    // the shows, then the calendar entries (src/entries/), each sorted by file name
+    const shows = T.SEASONS.filter((s) => !s.show).map((s) => s.id), entries = T.SEASONS.filter((s) => s.show).map((s) => s.id);
+    assert.deepEqual(T.SEASONS.map((s) => s.id), [...shows, ...entries]);
+    assert.deepEqual(shows, shows.slice().sort(), "sorted by file name");
+    assert.deepEqual(entries, entries.slice().sort(), "sorted by file name");
   });
   test("a weather moment plays when its weather holds and no dated season is on", () => {
     assert.equal(id(T.seasonFor(owner({}, NOV, SNOW))), "snowman");

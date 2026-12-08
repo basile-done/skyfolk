@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, show file "craciun-ro": built from src/seasons/craciun-ro.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "craciun-ro": built from src/seasons/craciun-ro.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "craciun-ro";
 export const helpers = ["sleigh","tree"];
 export default function (K) {

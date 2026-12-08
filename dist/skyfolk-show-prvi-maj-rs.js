@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, show file "prvi-maj-rs": built from src/seasons/prvi-maj-rs.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "prvi-maj-rs": built from src/seasons/prvi-maj-rs.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "prvi-maj-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
